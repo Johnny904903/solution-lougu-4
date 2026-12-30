@@ -1,0 +1,160 @@
+{
+ "pid": "CF119C",
+ "type": "CF",
+ "name": "Education Reform",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 399,
+ "totalAccepted": 125,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 5 2\n1 10 1\n1 10 2\n1 10 3\n1 20 4\n1 100 5\n",
+   "YES\n2 8\n3 10\n4 20\n5 40\n"
+  ],
+  [
+   "3 4 3\n1 3 1\n2 4 4\n2 3 3\n2 2 2\n",
+   "NO"
+  ]
+ ],
+ "content": {
+  "name": "Education Reform",
+  "background": "",
+  "description": "## 【题意】\n有一所学校，这个学校一个学期有 $n$ 天，要学习 $m$ 门学科。每天都要学习一门学科，每个学科最多只能学习一天。\n\n每门学科有 $3$ 个限制：$a_i,b_i,c_i$。\n\n每天都要布置作业，每一天布置的作业量都有一定限制。\n\n- 每天只能布置一科作业，且作业量保证在该学科的 $a_i,b_i$ 之间。\n\n- 每天作业学科的 $c_i$ 值严格单调递增。\n\n- 每一天的作业量 $x$ 都应该是前一天的作业量 $+k$ 或 $\\times k$ （ $k$ 是定值）\n\n求一种方案，使得总作业量最大（~~咳咳~~）",
+  "formatI": "第一行三个整数 $n, m, k$ ，具体意义见题目。\n\n后面 $m$ 行，每行三个整数 $a_i,b_i,c_i$ 表示编号为　$i$ 的学科的三个指标。",
+  "formatO": "第一行输出 `YES`或`NO` ，表示按这种性质是否每天都能有作业布置下来。\n\n后面 $n$ 行每行输出两个整数，分别表示这天布置作业的学科编号与作业量。",
+  "hint": "$$\nn,m \\leq 50,k\\leq 100\n$$\n$$\na_i\\leq b_i\\leq 10^{16},b_i-a_i\\leq 100,c_i \\leq 100\n$$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "budxj8m4",
+   "title": "题解 CF119C 【Education Reform】",
+   "category": 2,
+   "time": 1600758421,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 66511,
+    "name": "DPair"
+   },
+   "content": "一道很恶心的 $DP$ 题。\n\n## 【思路】\n首先判断这道题是一个有一堆限制还带输出的 $DP$ 。\n\n然后不难发现要把学科按 $c$ 排序，由于最后输出的是学科编号，要把 $id$ 也记录一下。\n\n然后设计状态。\n\n这里设 $dp[i][j][p]$ 表示选了第 $i$ 门学科，到了第 $j$ 天，最后一门学科作业量是 $p$ 能得到的最大总作业量。\n\n发现 $a_i\\leq b_i \\leq 10^{16}$ 空间必炸。\n\n然后又发现 $b_i-a_i\\leq 100$。\n\n好办了，直接改变 $p$ 的定义为 最后一门学科作业量是 $p+a_i$ ，由于 $i$ 已经确定 $p+a_i$ 仍然是定值。\n\n最后空间复杂度 $O(nm(b_i-a_i))$ 。\n\n考虑转移。\n\n首先要求 $c$ 严格递增，由于已经排过序，这里只要判是否相等即可，相等即退出。\n\n然后判 **当前的** $a_i+p -k$ 与 $(a_i+p)/k$ 是否在目标的 $[a,b]$ 之间即可（除法还要判一个整除）。最后如果转移过来的结果大于当前结果，直接更新答案。 \n\n输出其实也不难，每一次成功转移记录一下前驱就行，最后递归输出。\n\n时间复杂度 $O(m^2n(b_i-a_i))$\n\n然后就这么做完了。\n\n## 【代码】\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ntemplate <typename T>\ninline void read(T &x){\n    x = 0;int fu = 1;\n    char c = getchar();\n    while(c > 57 || c < 48){\n        if(c == 45) fu = -1;\n        c = getchar();\n    }\n    while(c <= 57 && c >= 48){\n        x = (x << 3) + (x << 1) + c - 48;\n        c = getchar();\n    }\n    x *= fu;\n}\ntemplate <typename T>\ninline void fprint(T x){\n    if(x < 0) putchar(45), x = -x;\n    if(x > 9) fprint(x / 10);\n    putchar(x % 10 + 48);\n}\ntemplate <typename T>\ninline void fprint(T x, char ch){\n    fprint(x);putchar(ch);\n}\n#define int long long\nint n, m, k;\n\nint dp[55][55][105];\ntypedef pair <int, int> pi;\n\npi pre[55][55][105];\n\nstruct Subject {\n    int l, r, val, id;\n    inline bool operator < (const Subject &tmp) const{\n        return val < tmp.val;\n    }\n}a[55];\n\ninline void output(int x, int y, int z){\n    if(y == 1) {printf(\"%lld %lld\\n\", a[x].id, a[x].l + z);return;}\n    pi cur = pre[x][y][z];\n    output(cur.first, y - 1, cur.second);\n    printf(\"%lld %lld\\n\", a[x].id, a[x].l + z);\n}\n\nsigned main(){\n    read(n);read(m);read(k);\n    for (register int i = 1;i <= m;i ++){read(a[i].l);read(a[i].r);read(a[i].val);a[i].id = i;}\n    sort(a + 1, a + m + 1);\n    for (register int i = 1;i <= m;i ++){\n        for (register int j = 1;j <= n && j <= i;j ++){\n            for (register int p = a[i].l;p <= a[i].r;p ++){\n                int dis = p - a[i].l;\n                if(j == 1) {dp[i][j][dis] = p;continue;}\n                for (register int q = 1;q < i;q ++){\n                    if(a[q].val == a[i].val) continue;\n                    if(p - k >= a[q].l && p - k <= a[q].r && dp[q][j - 1][p - k - a[q].l] && dp[q][j - 1][p - k - a[q].l] + p > dp[i][j][dis]) dp[i][j][dis] = dp[q][j - 1][p - k - a[q].l] + p, pre[i][j][dis] = make_pair(q, p - k - a[q].l);\n                    if(p % k == 0 && (p / k) >= a[q].l && (p / k) <= a[q].r && dp[q][j - 1][(p / k) - a[q].l] && dp[q][j - 1][(p / k) - a[q].l] + p > dp[i][j][dis]) dp[i][j][dis] = dp[q][j - 1][(p / k) - a[q].l] + p, pre[i][j][dis] = make_pair(q, (p / k) - a[q].l);\n                }\n            }\n        }\n    }\n    pi pos;\n    int ans = -0x3f3f3f3f;\n    for (register int i = n;i <= m;i ++){\n        for (register int p = a[i].r;p >= a[i].l;p --){\n            int dis = p - a[i].l;\n            if(dp[i][n][dis] && dp[i][n][dis] > ans) pos = make_pair(i, dis), ans = dp[i][n][dis];\n        }\n    }\n    if(ans == -0x3f3f3f3f) printf(\"NO\\n\");\n    else{\n        printf(\"YES\\n\");\n        output(pos.first, n, pos.second);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/budxj8m4"
+  },
+  {
+   "lid": "x4dz6gnp",
+   "title": "CF119CEducation Reform题解",
+   "category": 2,
+   "time": 1699857766,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 369904,
+    "name": "zplqwq"
+   },
+   "content": "首先 $c_i$ 的限制你排个序就好了。\n\n这种题你显然考虑类似这样的状态：$dp_{i,j}$ 表示当前时间为第 $j$  天，第 $i$ 科必选的最大值。但你发现这样你没法转移，因为你不知道前一天的作业量，于是你再加一维，$dp_{i,j,k}$ 第 $j$  天，第  $i$  科必选且今天的作业量为 $k$ 的最大值，但因为 $a_i \\le 10^{16}$ 这样空间肯定就寄了。再读一遍题发现 $b_i-a_i\\le100$ 也就是说每一个作业量的范围都很小，所以你设 $dp_{i,j,k}$ 为第 $j$  天，第  $i$  科必选且今天的作业量为 $k+a_i$ 的最大值。注意，这里的 $k$ 和下文的 $k$ 意义不同。\n\n考虑转移，当前的作业量必定是从前一天选择的科目的作业量 $\\times k$ 或 $+k$ 得到，所以你枚举前一天选的是哪科，然后根据你今天的作业量可以推断出前一天的作业量，具体地：\n\n- 当 $a_{pre} \\le o-k \\le b_{pre}$  时，可以由 $dp_{pre,j-1,o-k-a_{\\text{pre}}}$ 转移\n\n- 当 $a_{pre} \\le \\frac{o}{k} \\le b_{pre}$ 时，可以由 $dp_{pre,j-1,\\frac{o}{k}-a_{\\text{pre}}}$  转移。\n\n对于输出方案，典中典做法就是记录每个状态从哪个状态转移来递归输出即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int inf=1e18;\nconst int N=1e6+10;\nconst int M=110;\nint n,m,k,dp[M][M][M];\npair<int,int> pre[M][M][M];\nstruct node{\n\tint l,r,val,id;\n}a[N];\nint cmp(node x,node y){\n\treturn x.val<y.val;\n}\nvoid print(int i,int j,int p){\n\tif(j==1){cout<<a[i].id<<\" \"<<p+a[i].l<<\"\\n\";return ;}\n\tprint(pre[i][j][p].first,j-1,pre[i][j][p].second);\n\tcout<<a[i].id<<\" \"<<p+a[i].l<<\"\\n\";\n}\nsigned main(){\n\tcin>>n>>m>>k;\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>a[i].l>>a[i].r>>a[i].val;\n\t\ta[i].id=i;\n\t}\n\tsort(a+1,a+1+m,cmp);\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tfor(int o=a[i].l;o<=a[i].r;o++){\n\t\t\t\tint p=o-a[i].l;\n\t\t\t\tif(j==1){dp[i][j][p]=o;continue;}\n\t\t\t\tfor(int z=1;z<i;z++){\n\t\t\t\t\tif(a[i].val==a[z].val) continue;\n\t\t\t\t\tif(o-k>=a[z].l and o-k<=a[z].r and dp[z][j-1][o-k-a[z].l] and dp[z][j-1][o-k-a[z].l]+o>dp[i][j][p]){\n\t\t\t\t\t\tdp[i][j][p]=dp[z][j-1][o-a[z].l-k]+o;\n\t\t\t\t\t\tpre[i][j][p]=make_pair(z,o-a[z].l-k);\n\t\t\t\t\t}\n\t\t\t\t\tif(o%k==0 and o/k>=a[z].l and o/k<=a[z].r and dp[z][j-1][(o/k)-a[z].l] and dp[z][j-1][(o/k)-a[z].l]+o>dp[i][j][p]){\n\t\t\t\t\t\tdp[i][j][p]=dp[z][j-1][(o/k)-a[z].l]+o;\n\t\t\t\t\t\tpre[i][j][p]=make_pair(z,o/k-a[z].l);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=-inf;pair<int,int> pos;\n\tfor(int i=n;i<=m;i++){\n\t\tfor(int o=a[i].l;o<=a[i].r;o++){\n\t\t\tint p=o-a[i].l;\n\t\t\tif(dp[i][n][p] and dp[i][n][p]>ans){\n\t\t\t\t// cout<<ans<<\" \"<<i<<\" \"<<n<<\" \"<<p<<\" \"<<dp[i][n][p]<<endl;\n\t\t\t\tans=dp[i][n][p];pos=make_pair(i,p);\n\t\t\t}\n\t\t}\n\t}\n\tif(ans!=-inf){\n\t\tcout<<\"YES\\n\";\n\t\tprint(pos.first,n,pos.second);\n\t}\n\telse cout<<\"NO\\n\";\n\treturn 0;\n}\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x4dz6gnp"
+  },
+  {
+   "lid": "pl5vt0hb",
+   "title": "题解：CF119C Education Reform",
+   "category": 2,
+   "time": 1777944289,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1517090,
+    "name": "DrDuck"
+   },
+   "content": "先将所有课程按 $c$ 升序排序。\n\n观察数据范围，注意到 $b_i - a_i \\le 100$，直接上值域 dp，我们设 $f_{i,j,p}$ 为考虑到第 $i$ 天，这一天选了课程 $j$，这一天作业量为 $a_j + p$ 的总最大作业量。我们枚举下一天选的课程 $t$，然后设 $q$ 为下一天的作业量，则 $q = a_j + p + k$ 或 $q = (a_j + p) \\times k$。若 $a_{t} \\le q \\le b_{t}$ 则再令 $r = q - a_{t}$，然后做转移 $f_{i+1,t,r} \\leftarrow f_{i,j,p}+q$。\n\n输出方案的话给 $f$ 绑个结构体记录最优决策点，再重载一下最大值函数即可。\n\n时间复杂度 $O(nm^2d)$，其中 $d = \\max_{1 \\le i \\le m} b_i - a_i$。\n\n:::success[CODE]\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define pii pair<int, int>\nusing namespace std;\nconst int maxn = 55, inf = 1e17;\nint n, m, k;\nstruct V {\n    int w, x, y;\n};\ninline V max(V x, V y) {\n    return x.w > y.w ? x : y;\n}\nV f[maxn][maxn][105];\nstruct o2 {\n    int a, b, c, id;\n}a[maxn];\nvector<pii> v;\nsigned main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    cin >> n >> m >> k;\n    for (int i = 1; i <= m; i++) {\n        cin >> a[i].a >> a[i].b >> a[i].c;\n        a[i].id = i;\n    }\n    sort(a + 1, a + m + 1, [](o2 x, o2 y){return x.c < y.c;});\n    for (int i = 0; i <= n; i++) {\n        for (int j = 0; j <= m; j++) {\n            for (int o = 0; o <= 100; o++) {\n                f[i][j][o] = {-inf, -inf, -inf};\n            }\n        }\n    }\n    for (int j = 1; j <= m; j++) {\n        for (int o = 0; o <= a[j].b - a[j].a; o++) {\n            f[1][j][o] = {o + a[j].a, 0, 0};\n        }\n    }\n    for (int i = 1; i < n; i++) {\n        for (int j = i; j <= m; j++) {\n            for (int o = j + 1; o <= m; o++) {\n                if (a[j].c == a[o].c) continue;\n                for (int p = 0; p <= a[j].b - a[j].a; p++) {\n                    int q = p + a[j].a + k;\n                    if (a[o].a <= q && q <= a[o].b) {\n                        int r = q - a[o].a;\n                        f[i + 1][o][r] = max(f[i + 1][o][r], {f[i][j][p].w + q, j, p});\n                    }\n                    q = (p + a[j].a) * k;\n                    if (a[o].a <= q && q <= a[o].b) {\n                        int r = q - a[o].a;\n                        f[i + 1][o][r] = max(f[i + 1][o][r], {f[i][j][p].w + q, j, p});\n                    }\n                }\n            }\n        }\n    }\n    V ans = {-inf, -inf, -inf};\n    for (int j = 1; j <= m; j++) {\n        for (int o = 0; o <= a[j].b - a[j].a; o++) {\n            ans = max(ans, {f[n][j][o].w, j, o});\n        }\n    }\n    cout << (ans.w < 0 ? \"NO\" : \"YES\") << '\\n';\n    if (ans.w >= 0) {\n        n++;\n        while (ans.x) {\n            v.push_back({ans.x, ans.y});\n            n--;\n            ans = f[n][ans.x][ans.y];\n        }\n        reverse(v.begin(), v.end());\n        for (pii i : v) cout << a[i.first].id << ' ' << i.second + a[i.first].a << '\\n';\n    }\n    return 0;\n}\n```\n\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pl5vt0hb"
+  },
+  {
+   "lid": "45up4abq",
+   "title": "题解：CF119C Education Reform",
+   "category": 2,
+   "time": 1716523911,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1359673,
+    "name": "jzp_1025"
+   },
+   "content": "# 题目分析\n\n因为要求 $c_i$ 递增，所以我们肯定排序一下再来处理。\n\n现在题目就转化为让一个**合法子序列**的作业数量和最大。所以我们考虑子序列 dp。\n\n后效性只跟**上一个学科**和**学科作业数**有关，考虑把这两维记在状态中。因为 $a_i,b_i\\le10^{16}$ 所以直接记作业数是肯定不行的，但 $b_i-a_i\\le100$ 所以我们考虑做差后存到状态中。\n\n我们就能得出状态 $f_{t,i,w}$ 表示第 $t$ 天学第 $i$ 门学科且当天学科作业数量为 $a_i+w$ 的最大作业总和。\n\n得到转移方程 $f_{t,i,w}=\\max\\limits_{j=1}^{i-1}({f_{t-1,j,w+a_i-k-a_j}+w+a_i,f_{t-1,j,(w+a_i)/k-a_j}+w+a_i})$。\n\n我们得到最大的作业和后，就递归往前找就可以了。\n\n总时间复杂度 $O(nm^2(b_i-a_i))$。\n\n式子看起来有点丑，详见代码。\n\n# Code\n\n```cpp\nconst int maxn=100+10;\nint d,n,val;\nstruct Subject{\n\tint l,r,c;\n\tint id;\n\tbool operator < (const Subject &it)const{\n\t\treturn c<it.c;\n\t}\n}s[maxn];\nint mx,tmp;\nint p;\nint f[maxn][maxn][maxn];\nvoid find(int t,int x,int now){\n\tif(!t)return ;\n\tmx=-1,p=0,tmp=0;\n\tfor(int i=1;i<x;i++){\n\t\tif(s[i].c>=s[x].c)continue ;\n\t\tint j=now-val-s[i].l;\n\t\tif(j>=0&&j<=s[i].r-s[i].l&&f[t-1][i][j]){\n\t\t\tif(f[t-1][i][j]>mx){\n\t\t\t\tmx=f[t-1][i][j];\n\t\t\t\ttmp=j+s[i].l;\n\t\t\t\tp=i;\n\t\t\t}\n\t\t}\n\t\tif(now%val==0){\n\t\t\tj=now/val-s[i].l;\n\t\t\tif(j>=0&&j<=s[i].r-s[i].l&&f[t-1][i][j]){\n\t\t\t\tif(f[t-1][i][j]>mx){\n\t\t\t\t\tmx=f[t-1][i][j];\n\t\t\t\t\ttmp=j+s[i].l;\n\t\t\t\t\tp=i;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tfind(t-1,p,tmp);\n\tcout<<s[x].id<<' '<<now<<'\\n';\n}\nsigned main(){\n\tcin>>d>>n>>val;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>s[i].l>>s[i].r>>s[i].c;\n\t\ts[i].id=i;\n\t}\n\tsort(s+1,s+1+n);\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=0;j<=s[i].r-s[i].l;j++){\n\t\t\tf[1][i][j]=s[i].l+j;\n\t\t}\n\t}\n\tfor(int t=2;t<=d;t++){\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<i;j++){\n\t\t\t\tif(s[i].c<=s[j].c)continue ;\n\t\t\t\tfor(int k=0;k<=s[j].r-s[j].l;k++){\n\t\t\t\t\tif(f[t-1][j][k]==0)continue ;\n\t\t\t\t\tint now=1ll*(s[j].l+k)+val-s[i].l;\n\t\t\t\t\tif(now>=0&&now<=s[i].r-s[i].l){\n\t\t\t\t\t\tf[t][i][now]=max(f[t][i][now],f[t-1][j][k]+now+s[i].l);\n\t\t\t\t\t}\n\t\t\t\t\tnow=1ll*(s[j].l+k)*val-s[i].l;\n\t\t\t\t\tif(now>=0&&now<=s[i].r-s[i].l){\n\t\t\t\t\t\tf[t][i][now]=max(f[t][i][now],f[t-1][j][k]+now+s[i].l);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=0;j<=s[i].r-s[i].l;j++){\n\t\t\tif(f[d][i][j]>mx){\n\t\t\t\tmx=f[d][i][j];\n\t\t\t\ttmp=j+s[i].l;\n\t\t\t\tp=i;\n\t\t\t}\n\t\t}\n\t}\n\tif(!p){\n\t\tcout<<\"NO\\n\";\n\t\treturn 0;\n\t}\n\tcout<<\"YES\\n\";\n\tfind(d,p,tmp);\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/45up4abq"
+  },
+  {
+   "lid": "ejrlb5e3",
+   "title": "CF119C",
+   "category": 2,
+   "time": 1638452229,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "个人感觉有 pj T3 的难度 (\n\n首先看到这种题目，发现它有很多限制，并且是最优问题，一般情况下可以考虑 DP。\n\n首先需要满足 $c_i$ 单调递增，不妨对 $c_i$ 进行排序，然后再这上面进行 DP。\n\n那么我们考虑，每一天要在前一天基础上 $\\times k$ 或者 $+k$，再看一眼数据范围 $b_i \\le 10^{16}$，那好像是无法直接进行一个背包的，然后我们再看一眼 $b_i-a_i \\le 100$ ！！！那不是可以将无用状态全部压缩掉？\n\n那么我们设状态，$f_{i,j,k}$ 当前是第 $i$ 天，已经前面有了 $j$ 天选择了，当天的作业量是 $k$，所拥有的作业量最大值。\n\n当然我们这里要记录前驱。\n\n因为我考虑到有 $\\times k$ ，如果是直接枚举当前这个状态，然后枚举前面的来更新有点麻烦，于是我们直接考虑用刷表来做，就是当前枚举这个状态去更新后面的状态。\n\n这样的话复杂度大概是 $O(n^3 \\times 100)$，是可以通过这道题目的。\n\n细节这边要注意一点这个数组的下标不能超过 $100$，以及你当前计算最大作业要加上 $a_i$。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#define int long long\nusing namespace std;\nconst int INF=105;\nconst int INFN=55;\nint kk,f[INFN][INFN][INF],f1[INFN][INFN][INF][2];\nstruct ND {\n        int x,y,z,id;\n} aa[INF];\n//\nint n,m,k;\nbool cmp(ND xx,ND yy) {\n        return xx.z<yy.z;\n}\nvoid print(int x,int y,int z) {\n        if (x==0) return;\n        print(f1[x][z][y][0],f1[x][z][y][1],z-1);\n        // cout<<y<<\"\\n\";\n        cout<<aa[x].id<<\" \"<<y+aa[x].x<<\"\\n\";\n        return;\n}\nsigned main()\n{\n        memset(f,-63,sizeof f);\n        scanf(\"%lld %lld %lld\",&n,&m,&kk);\n        for (int i=1; i<=m; i++)\n                scanf(\"%lld %lld %lld\",&aa[i].x,&aa[i].y,&aa[i].z),aa[i].id=i;\n        sort(aa+1,aa+1+m,cmp);\n        // for (int i=0;i<=100;i++)\n        f[0][0][0]=0; // 50*50*50*100 = 125000*50 = 6250000\n        for (int i=0; i<=m; i++) {\n                for (int l=0; l<=aa[i].y-aa[i].x; l++) f[i][1][l]=aa[i].x+l;\n                for (int j=0; j<=i; j++) {\n                        for (int l=0; l<=aa[i].y-aa[i].x; l++)\n                                for (int k=i+1; k<=m; k++) {\n                                        if (f[i][j][l]<-1e9) continue;\n                                        if (aa[i].z<aa[k].z) {\n                                                if (0<=l+kk+aa[i].x-aa[k].x&&l+kk+aa[i].x-aa[k].x<=100)\n                                                        if (f[k][j+1][l+kk+aa[i].x-aa[k].x]<f[i][j][l]+l+kk+aa[i].x)\n                                                        {\n                                                                f[k][j+1][l+kk+aa[i].x-aa[k].x]=f[i][j][l]+l+kk+aa[i].x;\n                                                                f1[k][j+1][l+kk+aa[i].x-aa[k].x][0]=i;\n                                                                f1[k][j+1][l+kk+aa[i].x-aa[k].x][1]=l;\n                                                        }\n                                                if (0<=(aa[i].x+l)*kk-aa[k].x && (aa[i].x+l)*kk-aa[k].x<=100)\n                                                        if (f[k][j+1][(aa[i].x+l)*kk-aa[k].x]<f[i][j][l]+(aa[i].x+l)*kk)\n                                                        {\n                                                                f[k][j+1][(aa[i].x+l)*kk-aa[k].x]=f[i][j][l]+(aa[i].x+l)*kk;\n                                                                f1[k][j+1][(aa[i].x+l)*kk-aa[k].x][0]=i;\n                                                                f1[k][j+1][(aa[i].x+l)*kk-aa[k].x][1]=l;\n                                                        }\n                                        }\n                                }\n                }\n        }\n        // cout<<f[5][3][2]<<\" \"<<\"\\n\";\n        int ans=-1,ans1=-1,ans2=-1;\n        for (int i=n; i<=m; i++) {\n                for (int j=0; j<=aa[i].y-aa[i].x; j++) {\n                        if (f[i][n][j]>0) {\n                                if (f[i][n][j]>ans) {\n                                        ans=f[i][n][j],ans1=i; ans2=j;\n                                        // cout<<i<<\" \"<<n<<\" \"<<j<<\" \"<<f[i][n][j]<<\"\\n\";\n                                        // cout<<ans<<\"\\n\";\n                                }\n                        }\n                }\n        }\n        if (ans==-1) cout<<\"NO\\n\";\n        else {\n                cout<<\"YES\\n\";\n                print(ans1,ans2,n);\n        }\n        return 0;\n}\n\n```\n\n若有问题还请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ejrlb5e3"
+  },
+  {
+   "lid": "tau2wuhk",
+   "title": "题解：CF119C Education Reform",
+   "category": 2,
+   "time": 1750860185,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1658782,
+    "name": "_2eyks"
+   },
+   "content": "很容易写错代码的题。\n\n显然，先对 $c_i$ 排序。\n\n因为 $b_i-a_i$ 很小，考虑将枚举 $[a_i,b_i]$ 内的作业量作为一个维度。容易得出状态：$dp_{i,j,t}$ 为当前已经遍历完前 $i$ 个科目，选中了 $j$ 个科目（包括第 $i$ 个科目），且第 $i$ 个科目的课后作业量为 $t+a_i$ 时的**前驱科目**、**前驱科目的课后作业量**和**所有科目的总作业量**（事实上对于每个 $dp_{i,j,t}$ 都是含有 $3$ 个元素的元组）。\n\n然后考虑转移。\n\n- 如果希望从第 $i$ 个科目开始，即 $j=1$ 时，$dp_{i,j,t}$ 固定为 $(0,0,t+a_i)$。\n- 反之，需要枚举前驱 $lst$，有两种转移\n  - 加法运算，$dp_{i,j,t}$ 由 $dp_{lst,j-1,t+a_i-k-a_{lst}}$ 转移而来。前提是 $t+a_i-k-a_{lst}$ 在 $[a_{lst},b_{lst}]$ 范围内。\n  - 乘法运算，$dp_{i,j,t}$ 由 $dp_{lst,j-1,\\frac{t+a_i}{k}-a_{lst}}$ 转移而来。注意除了 $\\frac{t+a_i}{k}-a_{lst}$ 在 $[a_{lst},b_{lst}]$ 范围内的限制，还需满足 $k\\mid(t+a_i)$。\n\n当然，转移结果需要对**所有科目的总作业量**取最大值。\n\n最后，在寻找到 $j=n$ 且**所有科目的总作业量**最大的状态后，进行对该状态的回溯操作即可。\n\n实际代码和上述文段略有差异。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define fr first\n#define sc second\n#define in(x,y,t) (x<=t&&t<=y)\nconst int N=105;\nint n,m,k;\nstruct node{\n    int a,b,c,id;\n    bool operator<(node _)const{\n        return c<_.c;\n    }\n}p[N];\nstruct node2{\n    int a,b,c,d;\n}dp[N][N][N];\nstack<pair<int,int> >ans;\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0),cout.tie(0);\n    cin>>n>>m>>k;\n    for (int i=1;i<=m;i++)\n        cin>>p[i].a>>p[i].b>>p[i].c,p[i].id=i;\n    sort(p+1,p+m+1);\n    dp[0][0][0]={1,0,0,0};\n    for (int i=1;i<=m;i++){\n        for (int t=0;t<=p[i].b-p[i].a;t++)\n            dp[i][1][t]={1,0,0,t+p[i].a};\n        for (int lst=1;lst<i;lst++){\n            if (p[i].c<=p[lst].c)\n                continue;\n            for (int j=2;j<=n;j++)\n                for (int t=p[i].a;t<=p[i].b;t++){\n                    if (in(p[lst].a,p[lst].b,t-k)&&dp[lst][j-1][t-k-p[lst].a].d+t>dp[i][j][t-p[i].a].d)\n                        dp[i][j][t-p[i].a]={dp[lst][j-1][t-k-p[lst].a].a,lst,t-k,dp[lst][j-1][t-k-p[lst].a].d+t};\n                    if (t%k==0&&in(p[lst].a,p[lst].b,t/k)&&dp[lst][j-1][t/k-p[lst].a].d+t>dp[i][j][t-p[i].a].d)\n                        dp[i][j][t-p[i].a]={dp[lst][j-1][t/k-p[lst].a].a,lst,t/k,dp[lst][j-1][t/k-p[lst].a].d+t};\n                }\n        }\n    }\n    int mx=0;\n    for (int i=n;i<=m;i++)\n        for (int t=p[i].b-p[i].a;t>=0;t--)\n            if (dp[i][n][t].a)\n                mx=max(mx,dp[i][n][t].d);\n    for (int i=n;i<=m;i++)\n        for (int t=p[i].b-p[i].a;t>=0;t--)\n            if (dp[i][n][t].a&&dp[i][n][t].d==mx){\n                cout<<\"YES\\n\";\n                int id=i,num=t+p[i].a;\n                node2 now=dp[i][n][t];\n                for (int x=1;x<=n;x++){\n                    ans.push({id,num});\n                    num=now.c,id=now.b;\n                    now=dp[id][n-x][now.c-p[now.b].a];\n                }\n                while (ans.size()){\n                    cout<<p[ans.top().fr].id<<' '<<ans.top().sc<<'\\n';\n                    ans.pop();\n                }\n                return 0;\n            }\n    cout<<\"NO\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tau2wuhk"
+  },
+  {
+   "lid": "ilms7tmh",
+   "title": "CF119C Education Reform",
+   "category": 2,
+   "time": 1723813930,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 361141,
+    "name": "_JF_"
+   },
+   "content": "[Link](https://www.luogu.com.cn/problem/CF119C)\n\n我无言以对，代码能力还是差。\n\n思路不算很难，但是代码难度有点大。\n\n肯定是先对 $c$ 进行排序，设 $dp_{i,j,k}$ 表示以第 $i$ 个学科为末尾，选择 $j$ 个学科，$i$ 学科获得 $k$ 个作业的最大作业量。\n\n这样设的原因是方便我们到时候输出方案。（如果你设前 $i$ 个就，很难输出）。\n\n但是 $a_i,b_i$ 可以很大，用 map 存储的话也不行，因为这样带个 $\\log$，时间不能承受。\n\n但是我们观察到 $b_i-a_i\\le 100$ 的性质，所以不妨把这段空间对应的数平推到 $[0,b_i-a_i]$ 上去代替表示即可。\n\n这样 $k$ 的空间就被我们解决。这是本题用到平推空间的一个寄巧。\n\n转移方程是显然的，设 $\\max(j-1,1)\\le l < i$，显然有转移方程：\n\n$$dp_{i,j,k}=\\max\\{dp_{i,j,k},dp_{l,j-1,\\frac{k}{K}}+k ,dp_{i,j-1,k-K}+k\\}$$\n\n这里还需要注意一些判断条件。\n\n然后记录方案的话就直接对 $dp_{i,j,k}$ 记录上一步然后递归输出即可。\n\n时间复杂度为 $O(nm^2\\times \\max(b_i-a_i))$\n\n~~我的代码不存在可读性。~~\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N =105;\n#define int long long\nstruct node{\n\tint a,b,c,id;\n}Nw[200];\nint dp[N][N][N],lst[N][N][N],lst1[N][N][N];\nbool vis[N][N][N];\nbool cmp(node A,node B){\n\treturn A.c<B.c;\n}\nvoid Print(int i,int j,int k){\n\tif(j==0)\treturn ;\n\tPrint(lst[i][j][k-Nw[i].a],j-1,lst1[i][j][k-Nw[i].a]);\n\tprintf(\"%lld %lld\\n\",Nw[i].id,k);\n}\nsigned main(){\n\tint n,m,K;\n\tscanf(\"%lld%lld%lld\",&n,&m,&K);\n\tfor(int i=1;i<=m;i++)\tscanf(\"%lld%lld%lld\",&Nw[i].a,&Nw[i].b,&Nw[i].c),Nw[i].id=i;\n\tsort(Nw+1,Nw+m+1,cmp);\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=min(i,n);j++)\n\t\t\tfor(int k=Nw[i].a;k<=Nw[i].b;k++){\n\t\t\t\tif(j==1){\n\t\t\t\t\tdp[i][j][k-Nw[i].a]=max(dp[i][j][k-Nw[i].a],k),vis[i][j][k-Nw[i].a]=true; \n\t\t\t\t}\n\t\t\t\tfor(int l=max(1ll,j-1);l<i;l++){\n\t\t\t\t\tif(Nw[i].c<=Nw[l].c||l<j-1)\tcontinue;\n\t\t\t\t\tif(k%K==0&&(k/K>=Nw[l].a&&k/K<=Nw[l].b)){\t\n\t\t\t\t\t\tif(vis[l][j-1][k/K-Nw[l].a]==true)\tvis[i][j][k-Nw[i].a]=true;\n\t\t\t\t\t\tif(dp[i][j][k-Nw[i].a]<dp[l][j-1][k/K-Nw[l].a]+k&&vis[l][j-1][k/K-Nw[l].a]==true)\tlst[i][j][k-Nw[i].a]=l,lst1[i][j][k-Nw[i].a]=k/K,\n\t\t\t\t\t\t\tdp[i][j][k-Nw[i].a]=max(dp[i][j][k-Nw[i].a],dp[l][j-1][k/K-Nw[l].a]+k),vis[i][j][k-Nw[i].a]=true;\n\t\t\t\t\t\t}\t\n\t\t\t\t\tif(k-K>0&&(k-K>=Nw[l].a&&k-K<=Nw[l].b)){\n\t\t\t\t\t\tif(vis[l][j-1][k-K-Nw[l].a]==true)\tvis[i][j][k-Nw[i].a]=true;\n\t\t\t\t\t\tif(dp[i][j][k-Nw[i].a]<dp[l][j-1][k-K-Nw[l].a]+k&&vis[l][j-1][k-K-Nw[l].a]==true)\tlst[i][j][k-Nw[i].a]=l,lst1[i][j][k-Nw[i].a]=k-K,\n\t\t\t\t\t\t\tdp[i][j][k-Nw[i].a]=max(dp[i][j][k-Nw[i].a],dp[l][j-1][k-K-Nw[l].a]+k),vis[i][j][k-Nw[i].a]=true;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tint ans=0;\n\tfor(int i=1;i<=m;i++)\n\t\tfor(int j=Nw[i].a;j<=Nw[i].b;j++)\n\t\t\tans=max(ans,dp[i][n][j-Nw[i].a]);\n//\tcout<<ans<<endl;\n//\tcout<<dp[1][1][7]<<endl;\n\tif(ans==0)\tputs(\"NO\"),exit(0);\n\tfor(int i=1;i<=m;i++)\n\t\tfor(int j=Nw[i].a;j<=Nw[i].b;j++){\n\t\t\tif(ans==dp[i][n][j-Nw[i].a])\tcout<<\"YES\"<<endl,Print(i,n,j),exit(0);\n\t\t}\n//\tcout<<\"NO\"<<endl;\n\treturn 0;\n}\n// dp[i][j][k] [1,i] chose j , hw k 's max \n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ilms7tmh"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF119C",
+ "fetched_at": "2026-12-30T15:25:45+08:00",
+ "source": "luogu.com.cn"
+}

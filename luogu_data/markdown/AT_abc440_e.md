@@ -1,6 +1,6 @@
 # AT_abc440_e [ABC440E] Cookies
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 堆, 排序, 优先队列
 - 提供者：洛谷
 - 时间限制：2000 ms

@@ -1,6 +1,6 @@
 # AT_joi2013ho3 現代的な屋敷 (Modern Mansion)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：图论, 图论建模, 最短路
 - 提供者：洛谷
 - 时间限制：1000 ms

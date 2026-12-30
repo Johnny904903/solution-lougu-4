@@ -1,0 +1,68 @@
+{
+ "pid": "CF217B",
+ "type": "CF",
+ "name": "Blackboard Fibonacci",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 60,
+ "totalAccepted": 20,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6 10\n",
+   "2\nTBBTTB\n"
+  ],
+  [
+   "4 5\n",
+   "0\nTBTB\n"
+  ],
+  [
+   "2 1\n",
+   "IMPOSSIBLE\n"
+  ]
+ ],
+ "content": {
+  "name": "Blackboard Fibonacci",
+  "background": null,
+  "description": "斐波那契数列是一串整数：$ f_{0}=0 $，$ f_{1}=1 $，$ f_{2}=1 $，$ f_{3}=2 $，$ f_{4}=3 $，$ f_{5}=5 $，$\\ldots$，$ f_{n}=f_{n-2}+f_{n-1} $。也就是说，每一个后继的数字等于前两个数字之和。\n\nBajtek 发明了一种在黑板上计算斐波那契数的方法。他首先写下 $0$，在其下方再写下 $1$。之后，他可以执行以下两种操作：\n\n- 操作“T”：用两数之和替换顶部数字；\n- 操作“B”：用两数之和替换底部数字。\n\n若他进行了 $n$ 次操作，始终以“T”开始，且接下来每一步交替选择操作（即操作序列为“TBTBTB\\ldots”），则最后写下的数字恰好为 $ f_{n+1} $。\n\n不幸的是，Bajtek 有时会犯错误，导致连续重复某个操作两次或更多次。例如，如果 Bajtek 想要计算 $ f_{7} $，他应该做 $n=6$ 步操作：“TBTBTB”。但若实际操作为“TTTBBT”，他一共犯了 3 次错误，且最后算出的第七个斐波那契数为 10。操作序列中的错误数为相邻相同操作的对数（即“TT”或“BB”的数量）。\n\n现在给定 Bajtek 执行的操作次数 $n$，以及他操作后写下的结果 $r$（即最后写下的数字），请你求出 Bajtek 至少犯了多少次错误，以及输出一种具体的操作顺序，使得错误次数最少且能够正确计算出结果 $r$。\n\n保证 Bajtek 始终以“T”开头。",
+  "formatI": "第一行包含两个整数 $n$ 和 $r$（$1 \\leq n, r \\leq 10^{6}$）。",
+  "formatO": "输出两行：\n\n第一行输出一个整数，表示 Bajtek 所犯的最少错误次数；\n\n第二行输出一个长度为 $n$ 的，仅由“T”和“B”组成的字符串，表示按最少错误次数所得结果 $r$ 的一种操作序列，且一定以“T”开头。\n\n若不存在满足条件的操作序列，输出“IMPOSSIBLE”。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "g3eph0nr",
+   "title": "CF217B",
+   "category": 2,
+   "time": 1663902247,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 302383,
+    "name": "Feyn"
+   },
+   "content": "[link](https://www.luogu.com.cn/problem/CF217B)\n\n考虑如果逆向实现这个过程会是什么样子的。当前有两个数 $x,y$，执行一次 top 操作，然后就会得到 $x+y,y$。显然第一个数会比第二个数大，而 bottom 操作也是一样的，换句话说，执行一次操作之后我们看哪个数大就可以知道上一次到底操作的是哪个数。而大的数是唯一的，所以假如我们知道了最后剩下了哪两个数就可以通过这样的方法逆推出整个过程（简单来说就是找到当前的较大数，减去较小数）。至于最后两个数到底是什么，由于已经确定了一个数了，另一个数只需要枚举就可以了。\n\n大致框架如此，有许多细节需要注意一下。\n\n会发现这个过程本质上是一个辗转相减法，可以用辗转相除法做到 $O(\\log N)$，这样可以快速去掉很多不合法的数。另外就是在保存方案的时候尽量不要用 string，会卡爆（也有可能是我不会用）。其它还有一些细节可以对着 CF 的数据调。\n\n```cpp\n#include<bits/stdc++.h>\n//#define feyn\nconst int N=1000010;\nusing namespace std;\ninline void read(int &wh){\n\twh=0;char w=getchar();int f=1;\n\twhile(w<'0'||w>'9'){if(w=='-')f=-1;w=getchar();}\n\twhile(w<='9'&&w>='0'){wh=wh*10+w-'0';w=getchar();}\n\twh*=f;return;\n}\ninline void swap(int &s1,int &s2){\n\tint s3=s1;s1=s2;s2=s3;return;\n}\n\nint m,n,ans=1e9;\nchar now[N],out[N];\ninline bool check(int x){\n\tint y=n,an=0,nowx=x;\n\twhile(true){\n\t\tif(x<y)swap(x,y);\n\t\tif(y==0)break;\n\t\tan+=x/y;x%=y;\n\t}\n\treturn x==1&&an==m;\n}\nvoid work(int x){\n\tif(check(x)==false)return;\n\tint y=n,nowx=x,cnt=m+1;now[cnt]='\\0';\n\twhile(x>1||y>1){\n\t\tif(x>y)x-=y,now[--cnt]='T';\n\t\telse y-=x,now[--cnt]='B';\n\t}\n\tif(now[2]=='T')for(int i=2;i<=m;i++)now[i]='B'+'T'-now[i];\n\tnow[1]='T';int num=0;\n\tfor(int i=2;i<=m;i++)num+=now[i]==now[i-1];\n\tif(num<ans){\n\t\tans=num;\n\t\tfor(int i=1;i<=m+1;i++)out[i]=now[i];\n\t}\n}\n\nsigned main(){\n\t\n\t#ifdef feyn\n\tfreopen(\"in.txt\",\"r\",stdin);\n\t#endif\n\t\n\tread(m);read(n);\n\tfor(int i=1;i<=n;i++)work(i);\n\tif(ans>m)printf(\"IMPOSSIBLE\\n\");\n\telse printf(\"%d\\n%s\\n\",ans,out+1);\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g3eph0nr"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF217B",
+ "fetched_at": "2026-12-30T15:34:36+08:00",
+ "source": "luogu.com.cn"
+}

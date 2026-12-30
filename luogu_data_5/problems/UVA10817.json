@@ -1,0 +1,260 @@
+{
+ "pid": "UVA10817",
+ "type": "UVA",
+ "name": "校长的烦恼 Headmaster's Headache",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  151,
+  244
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "状态合并",
+  "进制"
+ ],
+ "totalSubmit": 1793,
+ "totalAccepted": 469,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2 2 2\n10000 1\n20000 2\n30000 1 2\n40000 1 2\n0 0 0",
+   "60000"
+  ]
+ ],
+ "content": {
+  "name": "校长的烦恼 Headmaster's Headache",
+  "background": "",
+  "description": "斯普林菲尔德（春之田野？？？）学院的校长正在考虑为某些科目招聘新老师 现在有一批申请岗位的老师 每个老师能教一个或多个科目 校长想要选择一些申请者以保证每个科目都至少有两名老师能教 同时总共花的钱要最小",
+  "formatI": "输入由多组测试组成，它们的格式如下： 第一行包含三个给定的整数S，M和N， S (<=8)是科目的总数 M(<=20)是在职教师数，N(<=100)是应聘者的数量\n\n接下来M行每行描述一个在职教师 首先给出雇佣他的花费C (10000<=C<=50000) ,接下来是他能教的科目列表 科目用1—S的整数表示 你必须保证继续聘用他们\n\n之后N行，以同样格式给出应聘者的信息\n\n输入以一个空测试S=0结束，你不应当处理它 （这句有些别扭，不过懂意思就好）",
+  "formatO": "对于每组测试，输出符合条件的最小花费\n翻译贡献者UID：60885",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "24rc759n",
+   "title": "题解 UVA10817 【Headmaster's Headache】",
+   "category": 2,
+   "time": 1519747345,
+   "upvote": 13,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 59062,
+    "name": "小闸蟹"
+   },
+   "content": "```cpp\n// 首先先了解一下位运算的一些基本操作：\n// &：表示一个元素是否在这个集合里\n// |：表示将这个元素加入这个集合中\n// ^：表示将这个元素从这个集合中删除\n// 然后我们就用二进制数的每一位表示一个科目的状态\n// 最后就是简单的dp，难点在于对各个科目状态的表达\n// 详见代码和注释\n#include <iostream>\n#include <cstring>\n#include <sstream>\n#include <algorithm>\n#include <string>\n\nconstexpr int MaxN = 100 + 20 + 5;\nconstexpr int MaxS = 8;\nconstexpr int INF = 1000000000;\n\nint m, n, s, c[MaxN], st[MaxN], d[MaxN][1 << MaxS][1 << MaxS];\n\n// dp(i, s0, s1, s2)表示：\n// 已经考虑了前i个人，还剩s0种没人会的科目，s1种一人会的科目，s2种两人以上会的科目\nint dp(int i, int s0, int s1, int s2)\n{\n    if (i == m + n) // 搜完了所有的人了\n    {   // 如果s2还没满的话，那就说明不可能满足了\n        return s2 == (1 << s) - 1 ? 0 : INF;\n    }\n\n    int &Ans = d[i][s1][s2];\n    if (Ans >= 0)   // 记忆化搜索的体现，因为没被搜过的时候是-1\n    {\n        return Ans;\n    }\n\n    Ans = INF;  // 没被搜过，就先初始化一下，设为INF\n    if (i >= m)\n    {\n        // 在可选的情况下却不选i。先算出不选i的结果，等待后面与选i的的结果比较。\n        Ans = dp(i + 1, s0, s1, s2);\n    }\n\n    // 下面是选i的情况：\n    // m0：在st[i]中没人会的，但i会的\n    // m1：在st[i]中只有一个人会的，i也会的\n    int m0 = st[i] & s0, m1 = st[i] & s1;\n    s0 ^= m0;   // 在s0中消除那些i会的\n    s1 = (s1 ^ m1) | m0;    // 在已经有一个人会的技能里面减去i会的，\n                            // 因为不减的话就是两个人会了\n                            // 然后再加上i独有的会的，就成了新的一人会的集合\n    s2 |= m1;   // 在s2中加上m1，表示现在有两个人会的有这么多\n    Ans = std::min(Ans, c[i] + dp(i + 1, s0, s1, s2));  // 看是选i贵还是不选i贵\n\n    return Ans;\n}\n\nint main()\n{\n    int x;\n    std::string Line;\n    while (std::getline(std::cin, Line))\n    {\n        std::stringstream ss(Line);\n        ss >> s >> m >> n;  // 共s个科目，m名在职，n名应聘\n        if (s == 0)\n        {\n            break;\n        }\n\n        for (int i = 0; i < m + n; ++i)\n        {\n            std::getline(std::cin, Line);\n            std::stringstream ss(Line);\n            ss >> c[i]; // 第i人所需要的工资\n            st[i] = 0;  // 他能教的科目先设为空\n            while (ss >> x)\n            {\n                st[i] |= (1 << (x - 1));    // 添加进去他所能教的科目集合里面\n            }                               // 减一是因为输入中的编号从1开始\n        }\n\n        std::memset(d, -1, sizeof(d));  // 表示还没有被搜过\n        std::cout << dp(0, (1 << s) - 1, 0, 0) << std::endl;\n    }             // 初始搜时所有科目都没人教，从0号开始搜\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/24rc759n"
+  },
+  {
+   "lid": "gebvlo4u",
+   "title": "题解 UVA10817 【Headmaster's Headache】",
+   "category": 2,
+   "time": 1531740744,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 70324,
+    "name": "Ezios"
+   },
+   "content": "###### ~~蒟蒻的第一篇题解~~\n\n\n\n------------\n\n\n\n# Problem : Headmaster's Headache\n\n\n _Problemsetter: Mak Yan Kei _ \n\n _Idea from \"Linear Optimization in Applications\", S. L. Tang, Hong Kong University Press, 1999_ \n\n\n \n\n------------\n\n这道题可以用状态压缩来做。\n \n\n \n由于这道题的课程数量最多只有8，考虑 **[ 无人教 ]** 、 **[ 一人教 ]** 、 **[ 两人教 ] **也顶多有**0,1,2**三种状况；\n\n所以可以考虑将原有的8位二进制数拓展至16位，分别以**00,01,11(**或者**10)**对应三种情况，进行状态压缩。然后这道题就很像一个01背包了。\n\n那么DP方程可以表示如下：\n\n\t\tdp[i][j]表示决策到第i位教师时授课状态为j，那么转移方程也很简单，\n        直接从前往后推即可：\n        dp[i][con]=min(dp[i][con],dp[i+1][new_con]+cost[i])\n        你甚至还可以砍掉[i]那一维？\n        \n\n~~然而不会拓~~\n\n于是自然又想到可以用3进制来对三种状况，进行状态压缩，那么状态和转移同上面几乎完全一样，只是可能预处理3进制要花点空间。\n\n~~不会写3进制~~\n\n\n------------\n\n\n最后在~~看了一位[dalao的题解](https://blog.csdn.net/u013625492/article/details/44239089)后~~确定可以将DP方程定义如下：\n\n\t\tDP[i][j] 中i , j 分别以二进制表示当前情况下课程已经满足至少\n        有一人教授的状态和课程已经满足至少有二人教授的状态，即把课程\n        的两种状态用二维拆开来表示。\n\n例如，现在有两位老师分别能教授编号为**1、2**的课程和编号为**1、3**的课程，那么**i** , **j** 在二进制下分别为**00000111, 00000001**。\n\n那么状态的转移可以表示如下：\n```cpp\n\t\tdp[ji][ki]=min(dp[ji][ki],dp[j][k]+teacher[i].cost);\n```\n其中 **ji**，**ki** 分别对应如果招聘该老师的授课情况，该情况由未招聘该老师的授课情况转移而来。\n那么启用该状态转移的前提条件是：\n```cpp\n\t\t(j|k)==j && dp[j][k]!=INT_MAX/2\n```\n其中 **( j | k ) == j** 用于保证k状态的合法性：\n\n 如果该课程已经至少有两人教授（即 **k** 在二进制下对应是1），那么由状态定义可得对应有一人教授的课程的状态下“该课程至少有一人教授”必须为**真**（即 **j** 的对应位也必定是1），否则与定义矛盾；\n\n所以该判断可以用  _或（如果两个数在二进制下对应位有一个数为1，那么对应位的操作结果便为1）_ 来进行判断，且由于 **“有两个老师教的课程”**  包含于**“有至少一个老师教的课程”**中，所以 **k** 二进制对应的1的个数总是不超过 **j** 二进制对应的1的个数，且位置严格对应，从而保证了结果为 **j** 。（dalao请忽略这段话）\n\n**dp[ j ][ k ] != INT_MAX/2** 则是保证该状态可行。（但因为最优解肯定不会傻到去取INT_MAX，所以去掉这个限制也没有多大影响，程序也慢不了多少。~~至于那个/2可以忽略~~）\n\n------------\n\n\n下面是改得乱七八糟的代码：\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<bitset>\n#include<climits>\n#include<iostream>\nusing std::bitset;\nusing std::cout;\nusing std::min;\n#define endl \"\\n\"\nbool isdight(char a)\n{\n\tif(a>='0'&&a<='9') return true;\n\treturn false;\n}\nint T,S,M,N;\nint ans;\nstruct employes{\n\tint cost;\n\tint could_teach[10];\n\tint tail=0;\n}teacher[128];\nint classes[16];//存储课程数量 \nint dp[300][300];\nint state[181];//预处理应聘教师的二进制下的教授课程 \nint limit,defult0,defult1;\nvoid init()\n{\n\tlimit=(1<<S)-1;\n\tdefult0=0;\n\tdefult1=0;\n\tfor(int i=0;i<=limit;i++)\n\t\tfor(int j=0;j<=limit;j++)\n\t\t\tdp[i][j]=INT_MAX/2;\n\tfor(int i=1;i<=N;i++)\n\t\tfor(int j=0;j<teacher[i].tail;j++)\n\t\t\tstate[i]=state[i]|(1<<(teacher[i].could_teach[j]-1));//此处把应聘教师的教授课程转换成二进制下的形式 \n\tfor(int i=1;i<=8;i++){\n\t\tif(classes[i]<2&&classes[i]>0) defult0|=(1<<(i-1));//初始状态下课程是否已满足至少有一人教授\n\t\telse if(classes[i]>=2){\n\t\t\tdefult0|=(1<<(i-1));\n\t\t\tdefult1|=(1<<(i-1));//初始状态下课程是否已满足二人教授 \n\t\t}\n\t}\n\tdp[defult0][defult1]=ans;\n}\nvoid DPs()\n{\n\tfor(int i=1;i<=N;i++)\n    {\n        for(int j=limit;j>=0;j--)//倒着搞背包\n        {\n            for(int k=limit;k>=0;k--)\n            {\n                if((j|k)==j && dp[j][k]!=INT_MAX/2)\n                {\n                    int s=state[i];\n                    int could_two=(s&j);//该教师能让多少已经有至少一人教授的课程变成二人教授 \n                    int ji=(j|s);//转移后的至少一人教授的课程的状态 \n                    int ki=(k|could_two);//转移后的二人教授的课程的状态 \n                    dp[ji][ki]=min(dp[ji][ki],dp[j][k]+teacher[i].cost);\n                }\n            }\n        }\n    }\n}\nint main()\n{\n\tint cost=0;\n\tchar scin;\n\twhile(1)\n\t{\n\t\tans=0;\n\t\tmemset(classes,0,sizeof classes);\n\t\tmemset(teacher,0,sizeof teacher);\n\t\tmemset(state,0,sizeof state);//因为这4句话没有加, WA 了一天 \n\t\tscanf(\"%d%d%d\",&S,&M,&N);\n\t\tif(S==0&&M==0&&N==0) return 0;\n\t\tfor(int i=1;i<=M;i++){\n\t\t\tscanf(\"%d \",&cost);\n\t\t\tans+=cost;//因为是强制聘用(官僚制度? ),所以可以直接累加费用 \n\t\t\twhile(1){\n\t\t\t\tscin=getchar();//还是getchar最稳妥 \n\t\t\t\tif(isdight(scin)) classes[scin-'0']++;//记录\n\t\t\t\telse if(scin=='\\n') break;\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=N;i++)\n\t\t{\n\t\t\tscanf(\"%d \",&teacher[i].cost);\n\t\t\twhile(1){\n\t\t\t\tscin=getchar();\t\n\t\t\t\tif(isdight(scin))teacher[i].could_teach[teacher[i].tail]=(scin-'0'),teacher[i].tail++;//把应聘教师能教的课程存起来 \n\t\t\t\telse if(scin=='\\n') break;\n\t\t\t}\n\t\t}\n\t\tbool flag=true;\n\t\tfor(int i=1;i<=8;i++) if(classes[i]<2) flag=false;\n\t\tif(flag==true) printf(\"%d\\n\",ans);//十分没用的剪枝:如果本来就满足题意，就无需招聘新教师 \n\t\telse{\n\t\t\tinit();\n\t\t\tDPs();\n\t\t\tprintf(\"%d\\n\",dp[limit][limit]);\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gebvlo4u"
+  },
+  {
+   "lid": "mgd5p7ly",
+   "title": "UVA10817 校长的烦恼 Headmaster's Headache 题解",
+   "category": 2,
+   "time": 1636800010,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 484076,
+    "name": "mcDinic"
+   },
+   "content": "[更好的阅读效果](https://www.luogu.com.cn/blog/484076/uva10817-xiao-zhang-di-fan-nao-headmasters-headache-ti-xie)\n\n~~一道水题。~~\n\n这题需要用状压 dp （还有点背包的意味），与普通状压的区别仅仅是进制不同。开个 dp，$dp_{i,j}$ 表示到第 i 个应聘者，每门科目的老师数量（不包括在职教师）用三进制表示后转化为十进制时为 j，所需的最少钱数。这样说有点拗口，但学了状压的读者应该都懂是什么意思吧。\n\n但是问题来了，我们如果枚举 j，它可能由前面的好几种状态转化而成，若再枚举一遍之前的状态，就要超时了。所以逆推思路是不可取的，我们只有枚举 $dp_{i-1,k}$，才能确定对应的 $dp_{i,j}$。\n\n有个细节的处理再说说，既然本人思路中的 $dp_{i,j}$ 是不包括在职教师的，那么对于最后的答案该怎么办呢？首先，弄出一个数，该数等于每位上均取 2 的三进制数，减去每门科目已有的教师数拼成的三进制数。可能这样讲大家有些不明白，就举个例子吧。\n\n比如有 2 科目，现在在职教师有 2 个，分别可以教 1，2\n两门课。那么上文中的“每位上均取 2 的三进制数”就是 $(22)_3$，化为十进制就是 8。而“每门科目已有的教师数拼成的三进制数”就是这么算的：第一门课已有教师 1 教，共 1 名教师，第二门课已有 教师 2 \n教，共有一名教师。那么该数就是 $(11)_3$。\n\n回到刚才的话题，“弄出的这个数”干什么用呢？相信大家发现了，它转化成三进制后，第 i 位（从低到高数）就表示第 i 门课还要几名教师。设它为 hp，那么最终的答案就是 $dp_{n,hp}$。\n\n每次在用前一位的状态 k，与现在这个应聘者能教的课对应的数，进行求和时，如果第 i 位大于第 i 个科目还需要的教师数（即 hp 中的第 i 位），就把它变成 hp 中的第 i 位。当然，这里指的 hp 是化成三进制后的。\n\n讲了那么多，赶紧上代码（都说那么清楚了，所以不加注释，也更方便各位食用）。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint s,m,n,a,b[105][2],dp[105][50005],hp[105],ht;\nsigned wei(int x,int y,int z){\n\tint o1[55]={0},o2[55]={0},t1=-1,t2=-1,ans=0;\n\tif(x==0)++t1;\n\tif(y==0)++t2;\n\twhile(x>0){\n\t\to1[++t1]=x%3;\n\t\tx/=3;\n\t}\n\twhile(y>0){\n\t\to2[++t2]=y%3;\n\t\ty/=3;\n\t}\n\tint xpp=max(t1,t2);\n\tfor(int i=0;i<=xpp;i++){\n\t\tint ki=o1[i]+o2[i],biao=(z==1?2:hp[i]);\n\t\tif(ki>=biao)ki=biao;\n\t\tans+=pow(3,i)*ki;\n\t}\n\treturn ans;\n}\nsigned main(){\n\twhile(~scanf(\"%lld%lld%lld\",&s,&m,&n)){\n\t\tif(s==0)break;\n\t\ta=0;\n\t\tht=-1;\n\t\tmemset(hp,0,sizeof(hp));\n\t\tmemset(b,0,sizeof(b));\n\t\tmemset(dp,0x3f3f3f3f,sizeof(dp));\n\t\tdp[0][0]=0;\n\t\tstring st;\n\t\tgetline(cin,st);\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tgetline(cin,st);\n\t\t\tint klop=st.size(),ck=0,j;\n\t\t\tfor(j=0;j<klop;j++){\n\t\t\t\tif(st[j]>='0'&&st[j]<='9')ck=ck*10+st[j]-48;\n\t\t\t\telse break;\n\t\t\t}\n\t\t\tdp[0][0]+=ck;\n\t\t\tck=0;\n\t\t\tfor(j=j+1;j<klop;j++){\n\t\t\t\tif(st[j]>='0'&&st[j]<='9')ck=ck*10+st[j]-48;\n\t\t\t\telse{\n\t\t\t\t\ta=wei(a,pow(3,ck-1),1);\n\t\t\t\t\tck=0;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(ck>0)a=wei(a,pow(3,ck-1),1);\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tgetline(cin,st);\n\t\t\tint klop=st.size(),ck=0,j;\n\t\t\tfor(j=0;j<klop;j++){\n\t\t\t\tif(st[j]>='0'&&st[j]<='9')ck=ck*10+st[j]-48;\n\t\t\t\telse break;\n\t\t\t}\n\t\t\tb[i][0]=ck;\n\t\t\tck=0;\n\t\t\tfor(j=j+1;j<klop;j++){\n\t\t\t\tif(st[j]>='0'&&st[j]<='9')ck=ck*10+st[j]-48;\n\t\t\t\telse{\n\t\t\t\t\tb[i][1]+=pow(3,ck-1);\n\t\t\t\t\tck=0;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(ck>0)b[i][1]+=pow(3,ck-1);\n\t\t}\n\t\tint ok=pow(3,s)-1-a,lo=ok;\n\t\twhile(lo>0){\n\t\t\thp[++ht]=lo%3;\n\t\t\tlo/=3;\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tb[i][1]=wei(b[i][1],0,2);\n\t\t\tfor(int j=0;j<=ok;j++){\n\t\t\t\tdp[i][j]=min(dp[i-1][j],dp[i][j]);\n\t\t\t\tint teacher_hei_was_AKIOI=wei(j,b[i][1],2);\n\t\t\t\tdp[i][teacher_hei_was_AKIOI]=min(dp[i-1][teacher_hei_was_AKIOI],dp[i][teacher_hei_was_AKIOI]);\n\t\t\t\tdp[i][teacher_hei_was_AKIOI]=min(dp[i][teacher_hei_was_AKIOI],dp[i-1][j]+b[i][0]);\n\t\t\t}\n\t\t}\n\t\tprintf(\"%lld\\n\",dp[n][ok]);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mgd5p7ly"
+  },
+  {
+   "lid": "4rnc98uf",
+   "title": "题解 UVA10817 【校长的烦恼 Headmaster's Headache】",
+   "category": 2,
+   "time": 1569744766,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 84282,
+    "name": "andyli"
+   },
+   "content": "用两个集合，$s1$表示恰好有一个人教的科目集合，$s2$表示至少有两个人教的科目集合，而$d(i,s1,s2)$表示已经考虑了前$i$个人时的最小花费。注意，把所有人一起从$0$编号，则编号$0\\sim m-1$是在职教师，$m\\sim n+m-1$是应聘者。状态转移方程为$d_{i,s1,s2}\\min\\{d_{i+1,s1',s2'}+c_i,d_{i+1,s1',s2'}\\}$，其中第一项表示“聘用”，第二项表示“不聘用”。当$i\\geq m$时状态转移方程才会出现第二项。这里$s1'$和$s2'$表示“招聘第$i$个人后$s1$和$s2$的新值”，具体计算方法见代码。  \n下面代码中的$st_i$表示第$i$个人能教的科目集合，$s0$表示没有任何人能教的科目集合。$s0$这个参数并不需要记忆，仅是为了编程的方便。  \n主要代码如下：  \n```cpp\nconst int maxn = 130, maxs = 9, INF = -1u / 4; // -1u / 4 = 1073741823\n\nint c[maxn], st[maxn], d[maxn][1 << maxs][1 << maxs], s, m, n;\nint dp(int i, int s0, int s1, int s2)\n{\n    if (i == m + n)\n        return s2 == (1 << s) - 1 ? 0 : INF;\n    int& ans = d[i][s1][s2];\n    if (~ans)\n        return ans;\n    ans = INF;\n    if (i >= m)\n        ans = dp(i + 1, s0, s1, s2); // 不选\n    int m0 = st[i] & s0, m1 = st[i] & s1;\n    return ans = min(ans, dp(i + 1, s0 ^ m0, (s1 ^ m1) | m0, s2 | m1) + c[i]); // 选\n}\nint main()\n{\n    while (io.read(s, m, n), s) {\n        memset(d, -1, sizeof(d));\n        memset(st, 0, sizeof(st));\n        for (int i = 0; i < m + n; i++) {\n            io.read(c[i]);\n            char str[20];\n            io.readline(str); // 读取这一行剩下的字符串\n            stringstream ss;\n            ss << str;\n            int t;\n            while (ss >> t)\n                st[i] |= (1 << (t - 1)); // 科目以0开始编号\n        }\n        writeln(dp(0, (1 << s) - 1, 0, 0));\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4rnc98uf"
+  },
+  {
+   "lid": "hq81izls",
+   "title": "题解 UVA10817 校长的烦恼",
+   "category": 2,
+   "time": 1630674127,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 119062,
+    "name": "Lates"
+   },
+   "content": "设 $f[i][s0][s1]$ 表示前 $i$ 个求职的教师的最小花费，$s0$ 表示无人教的科目集合，$s1$ 表示有且仅有一人教的科目集合。\n\n先把 $m$ 个在职教师所教每个科目几个桶，然后可以得到出状态就是 $f[0][S0][S1]=\\sum C[i]$，$S0$ 表示在职教师中没人教的科目集合，$S1$ 表示表示有且仅有一人教的科目集合。$C[i]$ 表示 $m$ 个教师的花费总和。\n\n预处理每个人能达到的集合 $e[i]$\n\n然后转移就是枚举每个求职的选或者不选。\n\n选的时候的转移的集合是 $s0'=s0\\ \\ \\hat{}\\ (s0\\  \\& \\ e[i] ),s1'=s1 \\ \\hat{}\\ (s1\\ \\& \\ e[i]) \\ |\\ (s0\\  \\& \\ e[i] ) $\n\n就是选中以后取两个集合与 $e[i]$ 的交集然后加加减减。\n\n```cpp\n\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <vector>\n#include <cmath>\nusing namespace std;\nint flbreak;\ninline int read(){\n\tregister int x=0,f=0,ch=getchar();\n\twhile('0'>ch||ch>'9')f^=ch=='-',ch=getchar();\n\twhile('0'<=ch&&ch<='9')x=(x<<1)+(x<<3)+(ch^'0'),ch=getchar();\n\tif(ch=='\\n')flbreak=1;\n\treturn f?-x:x;\n}\nconst int MAXS=(1<<8)+5;\nint s,n,m; \nint e[205],c[205],cost,ALL;\n\nint f[200][MAXS][MAXS];\nint used[20];\ninline void sol(){\n\t\n\tm=read(),n=read();\n\tALL=(1<<s)-1;\n\t\n\tcost=0;\n\tmemset(used,0,sizeof(used));\n\tmemset(e,0,sizeof(e));\n\tmemset(c,0,sizeof(c)); \n\tmemset(f,0x3f,sizeof(f));\n\t\n\tint S0=0,S1=0;\n\tfor(register int i=1,x;i<=m;++i){\n\t\tx=read();cost+=x;\n\t\tflbreak=0;\n\t\twhile(!flbreak)x=read(),used[x]++;\n\t}\n\tfor(register int i=1,x;i<=n;++i){\n\t\tc[i]=read();\n\t\tflbreak=0;\n\t\twhile(!flbreak)x=read(),e[i]|=1<<(x-1);\n\t}\n\tfor(register int i=1;i<=s;++i){\n\t\tif(used[i]==0)S0=S0|(1<<i-1);\n\t\tif(used[i]==1)S1=S1|(1<<i-1);\n\t}\n\tf[0][S0][S1]=cost;\n\t\n\tfor(register int i=1;i<=n;++i){\n\t\tfor(register int s0=0;s0<=ALL;++s0){\n\t\t\tfor(register int s1=0;s1<=ALL;++s1){\n\t\t\t\t// bu选\n\t\t\t\tf[i][s0][s1]=f[i-1][s0][s1];\n\t\t\t\tint s0_=s0^(s0&e[i]);\n\t\t\t\tint s1_=(s1^(s1&e[i]))|(s0&e[i]);\n\t\t\t\tf[i][s0_][s1_]=min(f[i][s0_][s1_],f[i][s0][s1]+c[i]);\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",f[n][0][0]);\n}\nsigned main(){\n\t\n\twhile(s=read())sol(); \n\t\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hq81izls"
+  },
+  {
+   "lid": "w81y90e3",
+   "title": "校长的烦恼题解",
+   "category": 2,
+   "time": 1691125748,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 716099,
+    "name": "lovely_hyzhuo"
+   },
+   "content": "萌新写的第一篇状态压缩 dp 题解，如有错误，请私信指出。\n\n## 1.题目大意\n\n就是说有两种教师，一种在职教师，你必须聘用他们；一种申请者，要选至少每个科目都有两个人教。求最小代价。\n\n\n## 2.初步分析\n\n对于在职教师，直接把费用和科目加到初始状态里就可以了。\n\n看一眼数据范围，你好状压。\n\n令 $f_{i,j,k}$ 表示抉择到了第 $i$ 个教师，有 $j$ 个科目仅有 $1$ 个人教，有 $k$ 个科目至少有两个人教。\n\n## 3.细节\n\n这是 UVA 的题，输入比较恐怖。\n\n要吃掉换行符，读入字符教哪个科目。\n\n具体输入看代码。\n\n## 4.代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint f[130][1<<10][1<<10],w[130],teach[130];\nint s,n,m;\nvoid solve()\n{\n\tmemset(f,0x7f7f7f,sizeof(f));\n\tmemset(w,0,sizeof(w));\n\tmemset(teach,0,sizeof(teach));\t\n\tint ss1=0,ss2=0,sum=0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint t;\n\t\tcin>>t;\n\t\tsum+=t;\n\t\tint x=0;\n\t\twhile(1)\n\t\t{\n\t\t\tcin>>x;\n\t\t\tif(ss1&(1<<(x-1)))\n\t\t\t\tss2|=1<<(x-1);\n\t\t\tss1|=1<<(x-1);\n\t\t\tchar c=getchar();\n\t\t\tif(c=='\\n') \n\t\t\t\tbreak;\n\t\t}\n\t}\n\tf[0][ss1][ss2]=sum;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint t;\n\t\tcin>>t;\n\t\tw[i]=t;\n\t\tint x=0;\n\t\twhile(1)\n\t\t{\n\t\t\tcin>>x;\n\t\t\tteach[i]|=1<<(x-1);\n\t\t\tchar c=getchar();\n\t\t\tif(c=='\\n') \n\t\t\t\tbreak;\n\t\t}\n\t}\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tfor(int j=0;j<(1<<s);j++)\n\t\t{\n\t\t\tint k=j;\n\t\t\tf[i+1][j][k]=min(f[i+1][j][k],f[i][j][k]);\n\t\t\tint s1=j|teach[i+1];\n\t\t\tint s2=k|(j&teach[i+1]);\n\t\t\tif(f[i+1][s1][s2]>f[i][j][k]+w[i+1])\n\t\t\tf[i+1][s1][s2]=min(f[i+1][s1][s2],f[i][j][k]+w[i+1]);\n\t\t\tk=((k-1)&j);\n\t\t\twhile(k!=j)\n\t\t\t{\n\t\t\t\tf[i+1][j][k]=min(f[i+1][j][k],f[i][j][k]);\n\t\t\t\tint s1=j|teach[i+1];\n\t\t\t\tint s2=k|(j&teach[i+1]);\n\t\t\t\tif(f[i+1][s1][s2]>f[i][j][k]+w[i+1])\n\t\t\t\tf[i+1][s1][s2]=min(f[i+1][s1][s2],f[i][j][k]+w[i+1]);\n\t\t\t\tk=((k-1)&j);\n\t\t\t}\n\t\t}\n\t}\n\tcout<<f[n][(1<<s)-1][(1<<s)-1]<<endl;\n}\nint main()\n{\n\twhile(cin>>s>>m>>n&&s)\n\t\tsolve();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w81y90e3"
+  },
+  {
+   "lid": "9nhb45z7",
+   "title": "[UVA10817] Headmaster's Headache 题解",
+   "category": 2,
+   "time": 1667130242,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 502658,
+    "name": "Ray_Wu"
+   },
+   "content": "[洛谷 传送门](https://www.luogu.com.cn/problem/UVA10817) | [UVA 传送门](https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=20&page=show_problem&problem=1758)\n\n[更好的阅读体验](https://www.luogu.com.cn/blog/sunrize/solution-uva10817)\n\n题目大意：\n\n- 有 $m$ 个在职教师和 $n$ 个求职者，需教授 $s$ 门课程；\n\n- 已知每个人的工资 $c$ 和能教的课程集合，要求支付最少的工资使得每门课都至少有两名教师能教（在职教师不能辞退）；\n\n- $1 \\le m \\le 20, 1 \\le n \\le 100, 10^4 \\le c \\le 5 \\times 10^4$。\n\n---\n\n### 分析\n\n- $m$ 比较小，考虑状态压缩。\n\n- $m_1$：恰好有 $1$ 个人能教的科目集合。\n\n- $m_2$：$\\ge 2$ 个人能教的科目的集合。\n\n- $f(i, m_1, m_2)$：已经考虑了前 $i$ 个人时，剩余花费的最小值。\n\n- 所有人从 $0$ 开始编号（方便位运算），$0 \\sim (m - 1)$ 是任职教师，$m \\sim (m + n - 1)$ 是应聘者。\n\n- 状态转移方程如下（其实就是选 or 不选的分别讨论）：\n\n$$\nf(i, m_1, m_2) = \\min\\{f(i + 1, {m_1}', {m_2}') + c_i, f(i + 1, m_1, m_2)\\}\n$$\n\n- 故答案为：\n\n$$\nf(m + n, 0, 2^s - 1)\n$$\n\n---\n\n总体复杂度：$O(4^s(m + n))$。\n\n注：本题输入较为特殊，具体详见代码。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 125, M = 10, INF = 2e9;\nint s, m, n, C[N], T[N], f[N][1 << M][1 << M];\nint DP(int i, int s0, int s1, int s2) {\n\tif (i == m + n) {\n\t\tif (s2 == (1 << s) - 1) return 0;\n\t\treturn INF;\n\t}\n\tint & F = f[i][s1][s2];\n\tif (F >= 0) return F;\n\tF = INF;\n\tif (i >= m) F = DP(i + 1, s0, s1, s2);\n\tint m0 = T[i] & s0, m1 = T[i] & s1;\n\treturn F = min(F, C[i] + DP(i + 1, s0 ^ m0, (s1 ^ m1) | m0, s2 | m1));\n}  // 我写的是记忆化，和 DP 无本质区别\nint main() {\n\tios::sync_with_stdio(false), cin.tie(0);\n\t// 本题的特殊输入：不知道每个人能教几个学科，故先整行读入再做处理，具体看代码\n\twhile (cin >> s >> m >> n && s) {\n\t\tcin.ignore();\n\t\tstring line;\n\t\tfor (int i = 0, x; i < m + n; i ++ ) {\n\t\t\tgetline(cin, line);\n\t\t\tstringstream ss(line);\n\t\t\tss >> C[i], T[i] = 0;\n\t\t\twhile (ss >> x) T[i] |= (1 << (x - 1));\n\t\t}\n\t\tmemset(f, -1, sizeof(f));\n\t\tprintf(\"%d\\n\", DP(0, (1 << s) - 1, 0, 0));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9nhb45z7"
+  },
+  {
+   "lid": "pkjy8hva",
+   "title": "UVA10817",
+   "category": 2,
+   "time": 1623423297,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 437795,
+    "name": "wanggiaoxing"
+   },
+   "content": "### 三进制状态压缩\n这道题与其他题不一样的是需要每一门课上有至少 $2$ 名老师，那么二进制在这里显然不好使，那我们可以尝试使用三进制，其中三进制中每一位的意义为：$0$ 代表 $0$ 名老师，$1$ 代表 $1$ 名，$2$ 代表 $2$ 名及 $2$ 名以上。\n\n那么我们就可以愉快的推 $dp$ 方程辣。\n\n$dp[x]=\\min(dp[x],dp[t]+value[i])$\n\n其中 $t$ 必须满足题目一开始所给的集合（就是那些必须雇用的人），那么 $t$ 是枚举出来的，$x$ 即为 $t$ 与 第 $i$ 个教师所教科目集合的并集。\n#### 一些预处理\n预处理 $3$ 的幂，满足题目一开始所给的集合的数，十进制数在三进制下的每一位。\n#### 关于三进制并集与判断是否在同一集合\n当这一位与另一位的和大于 $2$ 时取 $2$，否则就取这两位数的和。\n\n当需要判断的数的每一位都大于等于这个集合上对应的那一位，这个数被此集合包含。\n#### 关于输入\n我们可用字符串的方式读入，详情见代码，在输入是也要取并集，在输入应聘者时可以一边输入一边转移。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint s,m,n,now,v[11];\nstruct node\n{\n\tint q,w;\n};\nnode x[301];\nint dp[60000],get1[60000][16],use[60000];\nint main()\n{\n\tv[0]=1;\n\tfor(int i=1;i<=9;i++)\n\t\tv[i]=v[i-1]*3;\n\tfor(int i=0;i<v[9];i++)\n\t{\n\t\tint o=i;\n\t\tfor(int k=1;k<=9;k++)\n\t\t{\n\t\t\tget1[i][k]=o%3;\n\t\t\to/=3;\n\t\t}\n\t}\n\twhile(cin>>s>>m>>n,s!=0)\n\t{\t\t\n\t\tmemset(dp,0x3f,sizeof(dp));\n\t\tint h=0;\n\t\tnow=0;\n\t\tint k;\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tcin>>k;\n\t\t\th+=k;\n\t\t\tchar ch;\n\t\t\twhile((ch=getchar())!='\\n')//输入\n\t\t\t{\n\t\t\t\tif(ch==' ')\n\t\t\t\t\tcontinue;\n\t\t\t\telse\t\t\t\t\t\n\t\t\t\t{\n\t\t\t\t\tint x1=0,k=v[ch-'0'-1];\n\t\t\t\t\tfor(int j=1;j<=s;j++)\n\t\t\t\t\t\tif(get1[k][j]+get1[now][j]>2)\n\t\t\t\t\t\t\tx1+=2*v[j-1];\n\t\t\t\t\telse\n\t\t\t\t\t\tx1+=(get1[k][j]+get1[now][j])*v[j-1];\n\t\t\t\t\tnow=x1;//now即为初始状态，进行并集操作\n\t\t\t\t}\t\n\t\t\t}\n\t\t}\n\t\tuse[0]=0;\n\t\tfor(int i=now;i<v[s];i++)\n\t\t{\n\t\t\tbool flag=0;\t\n\t\t\tfor(int r=1;r<=s;r++)\n\t\t\t\tif(get1[i][r]<get1[now][r])\n\t\t\t\t{\n\t\t\t\t\tflag=1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\tif(flag==1)\n\t\t\t\tcontinue;\n\t\t\tuse[++use[0]]=i;\n\t\t}//初始化合法的数\n\t\tdp[now]=h;\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tcin>>x[i].q;\n\t\t\tx[i].w=0;\n\t\t\tchar ch;\n\t\t\twhile((ch=getchar())!='\\n')\n\t\t\t{\n\t\t\t\tif(ch==' ')\n\t\t\t\t\tcontinue;\n\t\t\t\telse\t\t\t\t\t\n\t\t\t\t{\n\t\t\t\t\tint x1=0,k=v[ch-'0'-1];\n\t\t\t\t\tfor(int j=1;j<=s;j++)\n\t\t\t\t\t\tif(get1[k][j]+get1[x[i].w][j]>2)\n\t\t\t\t\t\t\tx1+=2*v[j-1];\n\t\t\t\t\telse\n\t\t\t\t\t\tx1+=(get1[k][j]+get1[x[i].w][j])*v[j-1];\n\t\t\t\t\tx[i].w=x1;\t\t\t\t\t\t\n\t\t\t\t}\t\n\t\t\t}\n\t\t\tfor(int k=use[0];k>=1;k--)\n\t\t\t{\n\t\t\t\tint x1=0;\n\t\t\t\tfor(int j=1;j<=s;j++)\n\t\t\t\t\tif(get1[use[k]][j]+get1[x[i].w][j]>2)\n\t\t\t\t\t\tx1+=2*v[j-1];\n\t\t\t\t\telse\n\t\t\t\t\t\tx1+=(get1[use[k]][j]+get1[x[i].w][j])*v[j-1];\n\t\t\t\tdp[x1]=min(dp[x1],dp[use[k]]+x[i].q);\n\t\t\t}//进行转移\n\t\t\t\n\t\t}\t\t\n\t\tcout<<dp[v[s]-1]<<endl;\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pkjy8hva"
+  },
+  {
+   "lid": "c8sljmaf",
+   "title": "UVA10817 Headmaster's Headache",
+   "category": 2,
+   "time": 1601907959,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 148851,
+    "name": "wtyqwq"
+   },
+   "content": "- [UVA10817 Headmaster's Headache](https://www.luogu.com.cn/problem/UVA10817)\n\n- 解题思路：\n\n  - 令集合 $S_1$ 表示恰好有 $1$ 个人教的科目集合，$S_2$ 表示至少有 $2$ 个人教的科目集合，$f(i,S_1,S_2)$ 表示已经考虑了前 $i$ 个人时**要达到目标状态的**最小花费。\n  \n  - 注意，把所有人一起从 $0$ 编号，则编号 $0\\sim m-1$ 是在职教师，$m\\sim n+m-1$ 是应聘者。状态转移方程为：\n  \n    $$f(i,S_1,S_2)=\\min\\{f(i+1,S_1',S_2')+c_i,f(i+1,S_1,S_2)\\}$$\n    \n  - 状态转移方程中的第一项表示“聘用”，第二项表示不聘用，即当 $i\\ge m$ 时状态转移方程中才出现第二项。这里的 $S_1'$ 和 $S_2'$ 表示“招聘第 $i$ 个人之后 $S_1$ 和 $S_2$ 的新值”，具体计算方法见代码。\n  \n  - 下面的代码中的 $a_i$ 表示第 $i$ 个人能教的科目集合（注意输入中科目从 $1$ 开始编号，程序中我们最好从 $0$ 开始编号，因此输入时要转换一下）。下面的代码中用到了一个技巧：记忆化搜索中有一个参数 $S_0$，表示没有任何人能教的科目集合。这个参数**不需要被记忆**，因为有了 $S_1$ 和 $S_2$ 就可以计算出 $S_0$，仅是为了编程的方便（详见 $S_1'$ 和 $S_2'$ 的计算方式）。\n\n- 代码实现：\n \n------------\n```cpp\n#include <bits/stdc++.h>\n#define S (1 << 3)\n#define MAX (1 << 8)\n#define TOT (1 << 7)\n#define INF 0x3F3F3F3F\nusing namespace std;\nstring Line;\nint n, m, k, x, c[TOT], a[TOT];\nint f[TOT][MAX][MAX];\nint dfs(int i, int A, int B, int C) {\n\tif (i == n + m)\n\t\treturn C == (1 << k) - 1 ? 0 : INF;\n\tif (f[i][B][C] != -1)\n\t\treturn f[i][B][C];\n\tint &ret = f[i][B][C];\n\tret = INF;\n\tif (i >= m)\n\t\tret = dfs(i + 1, A, B, C);\n\tint D = a[i] & A, E = a[i] & B;\n\tA ^= D, B = (B ^ E) | D, C |= E;\n\tret = min(ret, c[i] + dfs(i + 1, A, B, C));\n\treturn ret;\n}\nint main() {\n\twhile (getline(cin, Line)) {\n\t\tstringstream A(Line);\n\t\tA >> k >> m >> n;\n\t\tif (k == 0 && m == 0 && n == 0)\n\t\t\treturn 0;\n\t\tfor (int i = 0; i < n + m; ++i) {\n\t\t\tgetline(cin, Line);\n\t\t\tstringstream A(Line);\n\t\t\tA >> c[i], a[i] = 0;\n\t\t\twhile (A >> x) a[i] |= (1 << x - 1);\n\t\t}\n\t\tmemset(f, -1, sizeof(f));\n\t\tcout << dfs(0, (1 << k) - 1, 0, 0) << \"\\n\";\n\t}\n\treturn 0;\n}\n```\n- 算法标签：状态压缩类 $\\text{DP}$。\n\n- 时间复杂度：$O(2^{2k}\\times (n+m))$。\n\n- 空间复杂度：$O(2^{2k}\\times (n+m))$。\n\n- 期望得分：$100$ 分。[提交记录](https://www.luogu.com.cn/record/39336636)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c8sljmaf"
+  },
+  {
+   "lid": "hwvdcyb7",
+   "title": "题解 UVA10817 【校长的烦恼 Headmaster's Headache】",
+   "category": 2,
+   "time": 1586585981,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 67952,
+    "name": "白鲟"
+   },
+   "content": "## 前言\n显示出现问题请到[博客](https://www.luogu.com.cn/blog/bzlz-zdx/solution-uva10817-new)阅读。\n\n## 题意简述\n给出一些集合和它们的权值，取其中某些集合（其中限制某些集合必须取），使它们在多重集意义下的并集中每个出现的元素均出现至少两次，求所取集合权值和的最小值。\n\n## 题目分析\n较为显然的状态压缩型动态规划。由于要求每个出现的元素出现至少两次，可以想到将每一个集合压缩成一个三进制数。容易得到以下方程式：\n$$\nf_S=\\max_{T \\cup set_i}f_T+value_i\n$$\n边界条件为\n$$\nf_{MUST}=\\sum_{set_i \\subset MUST}{value_i}\n$$\n其中 $MUST$ 指必须取的集合的集合（谔谔为什么写得这么绕），$T,S$ 均为满足初始状态 $MUST$ 是其子集的多重集，$set_i,value_i$ 分别对应一个集合及其权值。  \n\n这时可以发现，这道题的难点在于三进制集合的处理。通常有两种方法来实现三进制集合操作：拆分成两个二进制集合与模仿二进制集合来实现。前者时间复杂度较低，更易实现（也许吧），但空间复杂度更高；后者则相反。  \n\n对于第一种思路，意即用两个二进制数分别表示只出现一次的元素和出现至少两次的元素两个集合。对于第二种思路，是对三进制上每一位分别进行操作。在这里给出的是第二种思路的代码。  \n\n首先我们可以预处理出 $3$ 的幂。然后观察方程式我们发现此题需要实现的是三进制意义下的并集和判断一个集合是否包含于另一个集合。而这两个操作的前提是实现取三进制的某一位。这个操作与十进制取某一位类似。\n```cpp\ninline int at(int x,int i)\n{\n\treturn x%power[i+1]/power[i];\n}\n```\n对于并集，可以理解为将三进制下每一位分别相加，大于 $2$ 的部分舍去，即不进位的加法。\n```cpp\ninline int union_of(int x,int y)\n{\n\tint res=0;\n\tfor(int i=0;i<10;++i)\n\t\tres+=power[i]*min(2,at(x,i)+at(y,i));\n\treturn res;\n}\n```\n对于判断某一个集合是否包含于另一个集合，可以比较它们三进制上的每一位，如果集合 $S$ 的每一位都不大于 $T$ 的对应位，则 $S \\subset T$。\n```cpp\ninline bool belong(int x,int y)\n{\n\tfor(int i=0;i<10;++i)\n\t\tif(at(x,i)>at(y,i))\n\t\t\treturn false;\n\treturn true;\n}\n```\n对于每组数据时间复杂度为 $\\operatorname{O}(3^s\\log_3s\\cdot n)$（我也不知道我算错没……）。\n\n## 完整代码\n由于类似于 01 背包，每个集合只能取一次，故要注意循环顺序。可以预处理出可转移的集合（即满足 $MUST \\subset S$ 的集合 $S$），减少时间开销。对于此题有点麻烦的输入，可以直接使用 `getline` 读一行，也可以使用类似快读的方式每次读到 `'\\n'` 为止。注意有多组数据。\n```cpp\n#include<cctype>\n#include<cstdio>\n#include<cstdlib>\n#include<cstring>\nusing namespace std;\nconst int power[15]={1,3,9,27,81,243,729,2187,6561,19683,59049};\nint s,m,n,x,tot,all,money,status,start,f[60001],usable[60001];\ninline int min(int x,int y)\n{\n\treturn x<y?x:y;\n}\ninline int at(int x,int i)\n{\n\treturn x%power[i+1]/power[i];\n}\ninline int union_of(int x,int y)\n{\n\tint res=0;\n\tfor(int i=0;i<10;++i)\n\t\tres+=power[i]*min(2,at(x,i)+at(y,i));\n\treturn res;\n}\ninline bool belong(int x,int y)\n{\n\tfor(int i=0;i<10;++i)\n\t\tif(at(x,i)>at(y,i))\n\t\t\treturn false;\n\treturn true;\n}\ninline int read(void)\n{\n\tint res=0;\n\tchar t=getchar();\n\tbool check=false;\n\twhile(!check)\n\t{\n\t\twhile(!isdigit(t))\n\t\t{\n\t\t\tif(t=='\\n')\n\t\t\t{\n\t\t\t\tcheck=true;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tt=getchar();\n\t\t}\n\t\tint x=0;\n\t\twhile(isdigit(t))\n\t\t{\n\t\t\tx=x*10+t-'0';\n\t\t\tt=getchar();\n\t\t}\n\t\tres=union_of(res,power[x-1]);\n\t\tx=0;\n\t}\n\treturn res;\n}\nint main()\n{\n\twhile(scanf(\"%d%d%d\",&s,&m,&n)!=EOF)\n\t{\n\t\tif(!s)\n\t\t\tbreak;\n\t\tmemset(f,0x3f,sizeof f);\n\t\tall=power[s]-1;\n\t\tstart=money=0;\n\t\twhile(m--)\n\t\t{\n\t\t\tscanf(\"%d\",&x);\n\t\t\tmoney+=x;\n\t\t\tstart=union_of(start,read());\n\t\t}\n\t\tf[start]=money;\n\t\tusable[0]=0;\n\t\tfor(int i=start;i<=all;++i)\n\t\t\tif(belong(start,i))\n\t\t\t\tusable[++usable[0]]=i;\n\t\twhile(n--)\n\t\t{\n\t\t\tscanf(\"%d\",&x);\n\t\t\tstatus=read();\n\t\t\tfor(int i=usable[0];i>0;--i)\n\t\t\t{\n\t\t\t\tint t=union_of(status,usable[i]);\n\t\t\t\tf[t]=min(f[t],f[usable[i]]+x);\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",f[all]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hwvdcyb7"
+  },
+  {
+   "lid": "b4m8v5ru",
+   "title": "题解 UVA10817 【校长的烦恼 Headmaster's Headache】",
+   "category": 2,
+   "time": 1557144915,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 68207,
+    "name": "CreeperLordVader"
+   },
+   "content": "### 另一种状态定义和DP的方法\n\n### 状态的定义是LRJ大神的,DP的记忆化搜索是我自己写的\n\n### 设$ d(x,S_1,S_2)$为当前考虑到第x个人,无人教的课程集合为S_1,只有一个人教的课程集合为S_2时,最小的花费\n\n则初态为$ d(1,0,0) $,因为初始时所有课都没人教\n\n末态为$ d(m+n,U,0) $,$U$为全集,此时所有课都有至少有两个人教,不存在只有一个人教的课程\n\nDP时,我们定义$1,2...m$为在职教师,$m+1,m+2...m+n$为应聘者\n\n当$x \\le m$时,初值为$INF$\n\n当$x>m$时,初值为$INF$,但在DP中我们可以先将其设为$d(x+1,S_1,S_2)$,表示不雇佣这个人,然后在此基础上继续更新\n\nDP的边界有些复杂\n\n当$x==m+n+1$时,已经考虑完了所有人\n\n此时DP边界为$\n 0\\qquad if(S_1==U,S_2==0)\n$\n\n$INF\\qquad otherwise$\n\n### 如果按照我的写法,在代码中实际要变成$INF-1$,这是为了记忆化,我在记忆化时的依据是$d(x,S_1,S_2)<INF$,但实际上,如果这个状态被访问过,但是由于DP边界为$INF$而且该状态的值没有被更新,导致该状态值为$INF$,但是实际上访问过,记忆化时无法查出来,程序效率大打折扣\n\n当然,你也可以选个够大而且小于$INF$的值,你也可以开个数组来标记当前状态是否被访问\n\nDP时就简单了,用能教的所有课程得到新的集合然后DP\n\n我们直接用能教的所有课程去更新,是因为这样做一定能最大限度地~~压榨人力资源~~利用花在这个教师上的钱\n\n一门课的老师永远不嫌多,能教就教,一定更容易满足每门课的教师人数下限\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,k,ok;\nint d[150][1<<8][1<<8];\nint a[150],c[150];\nvoid read(int& x)\n{\n\tchar c=getchar();\n\tx=0;\n\twhile(c<'0'||c>'9')\n\t{\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9')\n\t{\n\t\tx=x*10+c-'0';\n\t\tc=getchar();\n\t}\n\tif(c=='\\n')ok=1;\n}\nint dp(int x,int s1,int s2)\n{\n\tif(x>m+k)\n\t{\n//\t\tcout<<s1<<\" \"<<s2<<endl;\n\t\tif(s1==((1<<n)-1)&&!s2)return 0;\n\t\telse return 0x3f3f3f3f-1;\n\t}\n\tif(d[x][s1][s2]<0x3f3f3f3f)return d[x][s1][s2];\n\tif(x>m)d[x][s1][s2]=dp(x+1,s1,s2);\n\tint nxt1=s1,nxt2=s2;//如果选了这个老师,下一刻的状态\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tif(a[x]&(1<<i))//能教 \n\t\t{\n\t\t\tif(!(s1&(1<<i)))//没人教\n\t\t\t{\n\t\t\t\tnxt1|=(1<<i);\n\t\t\t\tnxt2|=(1<<i);\n\t\t\t}\n\t\t\telse//有人教\n\t\t\t{\n\t\t\t\tif(s2&(1<<i))nxt2^=(1<<i);//只有一个人教\n\t\t\t\t//如果已经至少有两个人教,状态不变 \n\t\t\t}\n\t\t}\n\t}\n\td[x][s1][s2]=min(d[x][s1][s2],dp(x+1,nxt1,nxt2)+c[x]);\n//\tcout<<d[x][nxt1][nxt2]<<endl;\n\treturn d[x][s1][s2];\n}\nint main()\n{\n//\tfreopen(\"fuck.out\",\"w\",stdout);\n\twhile(1)\n\t{\n\t\tread(n);\n\t\tif(!n)return 0;\n\t\tread(m);\n\t\tread(k);\n\t\tmemset(a,0,sizeof(a));\n\t\tfor(int i=1;i<=m+k;i++)\n\t\t{\n\t\t\tread(c[i]);\n\t\t\tint x;\n\t\t\twhile(1)\n\t\t\t{\n\t\t\t\tok=0;\n\t\t\t\tread(x);\n\t\t\t\ta[i]|=(1<<x-1);\n\t\t\t\tif(ok)break;\n\t\t\t}\n\t\t}\n\t\tmemset(d,0x3f3f3f3f,sizeof(d));\n\t\tprintf(\"%d\\n\",dp(1,0,0));\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b4m8v5ru"
+  },
+  {
+   "lid": "rn5aigc3",
+   "title": "题解 UVA10817 【Headmaster's Headache】",
+   "category": 2,
+   "time": 1531791119,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 54160,
+    "name": "Prurite"
+   },
+   "content": "这一道题确实比较坑，让我 ~~在看了题解之后~~ 琢磨了很久，主要问题在于**细节**很多。\n\n## 题目大意\n\n现在有一些在职教师和一些应聘的老师，每个老师需要一定的工资同时可以教一些科目，在职教师不能解雇，问使每个科目都至少有2位老师教的最小总工资支出。\n\n## 分析与解\n\n### 状压DP\n因为此题数据范围很小（只有不超过8个科目），并且每个科目又有多个状态（没人教，1人教，2人教），我们就可以想到用状态压缩的思想进行解题。本题是可以使用3进制状压的，但是为方便我就使用4进制了（用两个2进制位表示一个状态）。\n\n我们设 00，01，11 分别表示一个科目有0人，1人，1人以上时的情况，容易想出先算出所有在职老师可以教的科目情况，再逐个枚举应聘老师进行转移。\n\n令 `dp[i][m]` 表示当前考虑到第 $i$ 个应聘老师，各科目状态为 $m$ 时的最小花费，则\n```\ndp[i][m]=min( dp[i-1][m], dp[i-1][temp]+c[i] )\n```\n（其中temp为假设没有该老师时的状态）。\n\n初始化及边界：先全部置为 INF ，然后\n```\ndp[0][当前在职老师能教的状态]=在职老师的工资和\n```\n\n听上去这题就做完了，对吧。\n\n但是这里有一个大坑：试试这组数据\n```\n2 2 2\n10000 1\n10000 1\n10000 1 2\n10000 2\n```\n如果这么做程序会输出 INF 。\n\n因为题目只要求“每科目有至少2个老师”，换而言之，新聘来的老师的科目与原来已经有2个及以上老师教的科目重复也是可以的。所以，我们还需要把所有“在职教师能教的状态的子状态”的花费也置为原来的花费，即，如果某一科目原来就有2人教了，我们还需要把描述这一科目只有1人教、没人教的状态进行初始化。\n\n此题还有很多细节，具体的实现可以看代码。\n\n注意灵活运用位运算。\n\n## 代码\n\n并不是很优秀，大家凑合着看吧。\n\n```cpp\n#include <cstdio>\n#include <cstring>\nusing namespace std;\n\nconst int MAXN=100+1, MAXS=16, INF=0x3f3f3f3f;\nint c[MAXN], a[MAXN];\n// a[i]表示第i位老师能教的科目，c[i]表示第i位老师的工资\nint dp[MAXN][1<<MAXS];\nint s, p1, p2, k1, c1;\n\ninline int min( int a, int b )\n{\n\treturn a<b?a:b;\n}\n\ninline void read( );\ninline int solve( );\n\nint main( )\n{\n\twhile ( ~scanf( \"%d %d %d\", &s, &p1, &p2 ) && s!=0 )\n\t{\n\t\tread( );\n\t\tint ans=solve( );\n\t\tprintf( \"%d\\n\", ans );\n\t}\n\treturn 0;\n}\n\ninline void read( )\n{\n\tmemset( a, 0, sizeof a );\n\tmemset( c, 0, sizeof c );\n\tk1=c1=0;\n//\tk1表示原在职老师的授课情况，c1表示原总工资\n\tfor ( int i=1; i<=p1; i++ )\n\t{\n\t\tint c2;\n\t\tscanf( \"%d\", &c2 );\n\t\tc1+=c2;\n\t\tint k2=0;\n\t\twhile ( getchar( )!='\\n' )\n\t\t{\n\t\t\tscanf( \"%d\", &k2 );\n\t\t\tif ( (k1>>2*(k2-1)&3) == 1 )\n\t\t\t\tk1|=1<<2*k2-1; // 由01改为11\n\t\t\telse if ( (k1>>2*(k2-1)&3) == 0 )\n\t\t\t\tk1|=1<<2*(k2-1); // 由00改为01\n\t\t}\n\t} // 处理在职老师\n\tfor ( int i=1; i<=p2; i++ )\n\t{\n\t\tscanf( \"%d\", &c[i] );\n\t\tint k2;\n\t\twhile ( getchar( )!='\\n' )\n\t\t{\n\t\t\tscanf( \"%d\", &k2 );\n\t\t\ta[i]|=1<<2*(k2-1);\n\t\t}\n\t} // 读入新老师\n\treturn;\n}\n\ninline int solve( )\n{\n\tmemset( dp, INF, sizeof dp ); // 初始化为INF\n\tfor ( int m=0; m<1<<2*s; m++ )\n\t{\n\t\tbool ok=1;\n\t\tfor ( int i=1; i<=s; i++ )\n\t\t{\n\t\t\tint x=m>>2*(i-1)&3, y=k1>>2*(i-1)&3;\n\t\t\tif ( x==2 ) ok=0;\n\t\t\tif ( x>y ) ok=0;\n\t\t}\n\t\tif ( ok )\n\t\t\tdp[0][m]=c1;\n\t} // 将所有“子状态”的花费设为c1\n\tfor ( int i=1; i<=p2; i++ )\n\t\tfor ( int m=0; m<1<<2*s; m++ )\n\t\t{\n\t\t\tint m1=m;\n\t\t\tdp[i][m]=dp[i-1][m];\n\t\t\tbool ok=1;\n\t\t\tfor ( int j=1; j<=s; j++ )\n\t\t\t\tif ( a[i]&1<<2*(j-1) && ( m&1<<2*(j-1) || m&1<<2*j-1 )  )\n\t\t\t\t{\n\t\t\t\t\tif ( (m>>2*(j-1)&3) == 3 )\n\t\t\t\t\t\tm1^=1<<2*j-1;\n\t\t\t\t\telse if ( (m>>2*(j-1)&3) == 1 )\n\t\t\t\t\t\tm1^=1<<2*(j-1);\n\t\t\t\t\telse if ( (m>>2*(j-1)&3) == 0 )\n\t\t\t\t\t{\n\t\t\t\t\t\tok=0;\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\t\t}\n//\t\t\t\t获得“如果当前老师不教”时的状态\n\t\t\tif ( !ok )\n\t\t\t\tcontinue;\n\t\t\tdp[i][m]=min( dp[i][m], dp[i-1][m1]+c[i] );\n\t\t}\n\treturn dp[p2][(1<<2*s)-1];\n}\n```\n[提交记录](https://www.luogu.org/record/show?rid=8546536)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rn5aigc3"
+  },
+  {
+   "lid": "y21f02n3",
+   "title": "UVA10817 校长的烦恼 Headmaster's Headache",
+   "category": 2,
+   "time": 1648736849,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "# 题目大意\n\n某中学开设有 $s$ 门课程，现有教师 $m$ 个。今天有 $n$ 个求职者来应聘新教师。已知每个人工资和能教授的课程。\n\n在职教师不能辞退，校长想知道，最少支付多少工资就能使得每门课都有至少两名教师能教。\n\n# 题目分析\n\n这是一道状压 $\\rm dp$。\n\n令 $dp[i,j,k]$ 表示选了 $i$ 个求职者，集合 $j$ 的课程是正好一个老师讲课的课程集合,集合 $k$ 的课程是至少两个老师讲课的课程集合的情况下，满足条件的最小代价。\n\n对于集合 $s$，若每一位为 $0/1$。例如对于集合 $j$，$j$ 的某一位为 $1$ 表示该位置所对应的课程有且仅有 $1$ 个老师教。\n\n根据定义，答案即为 $dp[n,0,2^s-1]$。\n\n状态转移方程见代码，注释较详细。\n\n这道题输入很坑，很多人用的 `getline`，但其实可以用快读的，改一改就好了。\n\n# 代码\n\n这里只给出单次询问的代码，多次询问请自己实现，多测请注意清零。\n\n```cpp\n\n\n//2022/3/30\n#define _CRT_SECURE_NO_WARNINGS\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <numeric>\n#include <algorithm>\n#include <utility>\n#define enter putchar(10)\n#define debug(c,que) cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) cout << arr[i] << w;\n#define speed_up() ios::sync_with_stdio(false),cin.tie(0),cout.tie(0)\n#define mst(a,k) memset(a,k,sizeof(a))\n#define Abs(x) ((x) > 0 ? (x) : (-x))\nconst int mod = 1e9 + 7;\ninline int MOD(int x) {\n\tif (x < 0) x += mod;\n\treturn x % mod;\n}\ntypedef std::pair<int,int> PII;\nnamespace Newstd {\n\tchar buf[1 << 21],*p1 = buf,*p2 = buf;\n\tinline int getc() {\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++;\n\t}\n\tinline PII read() {\n\t\tint ret = 1,sum = 0;\n\t\tchar ch = getchar();\n\t\twhile (ch < '0' || ch > '9') {\n\t\t\tif (ch == '-') ret = -1;\n\t\t\tif (ch == '\\n' || ch == EOF) return std::make_pair(0,1);\n\t\t\tch = getchar();\n\t\t}\n\t\twhile (ch >= '0' && ch <= '9') {\n\t\t\tsum = sum * 10 + ch - '0';\n\t\t\tch = getchar();\n\t\t}\n\t\tif (ch == '\\n' || ch == EOF) return std::make_pair(0,1);\n\t\treturn std::make_pair(ret * sum,0);\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\nusing namespace std;\n\nconst int INF = 0x3f3f3f3f;\nconst int N1 = 105,N2 = 257;\nint cost[N1],teach[N1],dp[N1][N2][N2];\n//dp[i][j][k]:选了 i 个求职者,集合 j 的课程正好一个老师讲课的课程集合,集合 k 的课程至少两个老师讲课的课程集合的最小代价 \nint s,n,m,sum;\nint main(void) {\n\tscanf(\"%d%d%d\",&s,&m,&n);\n\tint st1 = 0,st2 = 0;\n\tfor (register int i = 1;i <= m; ++ i) {\n\t\tint w;\n\t\tscanf(\"%d\",&w);\n\t\tsum += w;\n\t\tPII now = read();\n\t\twhile (now.second == 0) {\n\t\t\tint x = now.first - 1;\t\n\t\t\tif ((st2 & (1 << x)) == 0) {//这一位为 0,表示不到两个老师教\n\t\t\t\tif (st1 & (1 << x)) {//这一位为 1,表示有一个老师教\n\t\t\t\t\tst1 = st1 ^ (1 << x);//现在有两个老师教了,可以变为 0 了\n\t\t\t\t\tst2 = st2 ^ (1 << x);//现在有两个老师教了,可以变为 1 了\n\t\t\t\t} else {//否则表示有没有老师教\n\t\t\t\t\tst1 = st1 ^ (1 << x);//现在有一个老师教了\n\t\t\t\t}\n\t\t\t}\n\t\t\tnow = read();\n\t\t}\n\t}\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tscanf(\"%d\",&cost[i]);\n\t\t//teach[i] 表示当前求职者能教的课程集合\n\t\tPII now = read();\n\t\twhile (now.second == 0) {\n\t\t\tint x = now.first - 1;\n\t\t\tteach[i] = teach[i] ^ (1 << x);//第 x 门课能教\n\t\t\tnow = read();\n\t\t}\n\t}\n\tmst(dp,0x3f);\n\tdp[0][st1][st2] = sum;//一个求职者都不录取,现有老师可以教的代价\n\tfor (register int i = 0;i < n; ++ i) {\n\t\tfor (register int j = 0;j < (1 << s); ++ j) {\n\t\t\tfor (register int k = 0;k < (1 << s); ++ k) {\n\t\t\t\tif (dp[i][j][k] != INF) {\n\t\t\t\t\t//不录取\n\t\t\t\t\tdp[i + 1][j][k] = min(dp[i + 1][j][k],dp[i][j][k]);\n\t\t\t\t\t//录取\n\t\t\t\t\tint to1 = j,to2 = k;\n\t\t\t\t\tfor (register int v = 0;v < s; ++ v) {\n\t\t\t\t\t\tif ((teach[i + 1] & (1 << v)) == 0) continue;\n\t\t\t\t\t\tif ((k & (1 << v))) continue;\n\t\t\t\t\t\t//必须要能教\n\t\t\t\t\t\tif (j & (1 << v)) {\n\t\t\t\t\t\t\tto1 = to1 ^ (1 << v);\n\t\t\t\t\t\t\tto2 = to2 ^ (1 << v);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tto1 = to1 ^ (1 << v);\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tdp[i + 1][to1][to2] = min(dp[i + 1][to1][to2],dp[i][j][k] + cost[i + 1]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tif (dp[n][0][(1 << s) - 1] == INF) {\n\t\tcout << \"-1\\n\";\n\t} else {\n\t\tcout << dp[n][0][(1 << s) - 1] << \"\\n\";\n\t}\n\t\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y21f02n3"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10817",
+ "fetched_at": "2026-12-30T15:44:09+08:00",
+ "source": "luogu.com.cn"
+}

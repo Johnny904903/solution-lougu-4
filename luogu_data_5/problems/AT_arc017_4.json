@@ -1,0 +1,55 @@
+{
+ "pid": "AT_arc017_4",
+ "type": "AT",
+ "name": "[ARC017D] ARCたんクッキー",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 63,
+ "totalAccepted": 32,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "[ARC017D] ARCたんクッキー",
+  "background": "",
+  "description": "给定一个长度为$N$的序列$A$，要求维护两种操作：\r\n- 将一个区间里的数加上$x$\r\n- 问一个区间里的所有数的最大公约数",
+  "formatI": "第一行一个正整数$N$，代表序列长度\r\n\r\n第二行$N$个正整数，代表序列$A$\r\n\r\n第三行一个正整数$M$，代表操作次数\r\n\r\n接下来有$M$行，每行三个整数$op,L,R$\r\n- 如果$op=0$，那么要求输出$[L,R]$之间的所有数的最大公约数\r\n- 如果$op\\ne 0$，那么将$[L,R]$里的所有数加上$op$",
+  "formatO": "对每个查询操作，输出一行一个正整数，代表区间里的最大公约数",
+  "hint": "$1\\le N,M\\le 100000,1\\le op,A_i\\le 10^9$\r\n\r\n有$30\\%$数据点满足每次只修改一个数\r\n### 样例1解释\r\n- `A=[6,3,38,49]`\r\n- `Output gcd(6,3,38)=1`\r\n- `A->[6,3,36,49]`\r\n- `Output gcd(6,3,36)=3`\r\n- `A->[6,12,36,49]`\r\n- `Output gcd(6,12)=6`\r\n- `A->[6,12,42,49]`\r\n- `Output gcd(42,49)=7`",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "04u74bva",
+   "title": "题解 AT810 【ARCたんクッキー】",
+   "category": 2,
+   "time": 1598236656,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 151924,
+    "name": "YueYang1235"
+   },
+   "content": "[原题链接](https://atcoder.jp/contests/arc017/tasks/arc017_4)\n因为洛谷上不能提交，所以我是在原OJ上提交的，[提交记录](https://atcoder.jp/contests/arc017/submissions/16192347)\n\n\n------------\n\n对于这道题中的区间修改，区间查询操作，我们自然就会想到用线段树维护。但是我们需要维护什么呢？是原数组吗？肯定不是，因为区间修改没法高效地维护gcd。\n\n求gcd主要有两种方法：辗转相除法 $\\gcd(a,b)=\\gcd(b,a\\mod b)$，更相减损法 $\\gcd (a,b)=\\gcd(a,\\lvert a-b\\rvert)$，受到更相减损法的启发，我们可以构造差分数组$t_i=a_i-a_{i-1}$，其中 $a$ 是原数组，不难发现，$a_i=\\sum\\limits_{i=1}^n t_i$。\n\n假设我们有一个区间 $[l,r]$ ，怎样求出这个区间的gcd值呢？\n\n$$ \\gcd(a_l,a_{l+1},...,a_{r-1},a_r)=\\gcd(a_l,...,\\gcd(a_{r-1},\\lvert a_r-a_{r-1}\\rvert)) $$\n\n因为 $\\gcd(a,\\gcd(b,c))=\\gcd(a,b,c)$，然后我们再把 $a_r-a_{r-1}$ 替换成 $t_i$，得到：\n\n$$\\gcd(a_l,...,a_{r-1},\\lvert t_i\\rvert)$$\n\n一直做下去,再把 $a_l$ 替换成 $\\sum\\limits_{i=1}^n t_i$，得到：\n\n$$\\gcd(\\sum\\limits_{i=1}^n t_i,\\lvert t_{l+1}\\rvert,...,\\lvert t_{r-1}\\rvert,\\lvert t_r\\rvert)$$\n\n我们注意到，这个式子中 $\\sum\\limits_{i=1}^n t_i$ 和 $\\gcd(\\lvert t_{l+1}\\rvert,...,\\lvert t_{r-1}\\rvert,\\lvert t_r\\rvert)$ 都可以用线段树的 $O(\\log n)$的时间复杂度求出来。\n\n至于修改操作，由于是差分数组，直接再 $l$ 位置加上，$r+1$ 位置减去就行了。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \nusing namespace std;\nint n,m,a[105000],t[105000];\nstruct tree{\n\tint sum,gcd;//线段树维护区间和与区间gcd\n}tr[405000];\nvoid build(int rt,int l,int r){\n\tif(l==r){\n\t\ttr[rt].sum=t[l];\n\t\ttr[rt].gcd=abs(t[l]);//差分数组可能为负数，别忘了取绝对值\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tbuild(rt*2,l,mid);\n\tbuild(rt*2+1,mid+1,r);\n\ttr[rt].sum=tr[rt*2].sum+tr[rt*2+1].sum;\n\ttr[rt].gcd=__gcd(tr[rt*2].gcd,tr[rt*2+1].gcd);\n}//线段树常规操作：建树。\nvoid update(int rt,int l,int r,int x,int k){//修改操作\n\tif(l==r){\n\t\ttr[rt].sum+=k;\n\t\ttr[rt].gcd=abs(tr[rt].sum);\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tif(mid>=x)update(rt*2,l,mid,x,k);\n\telse update(rt*2+1,mid+1,r,x,k);\n\ttr[rt].sum=tr[rt*2].sum+tr[rt*2+1].sum;\n\ttr[rt].gcd=__gcd(tr[rt*2].gcd,tr[rt*2+1].gcd);\n}\nint query_sum(int rt,int l,int r,int ll,int rr){//区间和\n\tif(l>=ll&&r<=rr)return tr[rt].sum;\n\tint mid=(l+r)/2,sum=0;\n\tif(mid>=ll)sum+=query_sum(rt*2,l,mid,ll,rr);\n\tif(mid<rr)sum+=query_sum(rt*2+1,mid+1,r,ll,rr);\n\treturn sum;\n}\nint query_gcd(int rt,int l,int r,int ll,int rr){//区间gcd\n\tif(l>=ll&&r<=rr)return tr[rt].gcd;\n\tint mid=(l+r)/2,gcd=0;\n\tif(mid>=ll)gcd=__gcd(gcd,query_gcd(rt*2,l,mid,ll,rr));\n\tif(mid<rr)gcd=__gcd(gcd,query_gcd(rt*2+1,mid+1,r,ll,rr));\n\treturn gcd;\n}\nsigned main(){\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;++i){\n\t\tscanf(\"%lld\",&a[i]);\n\t\tt[i]=a[i]-a[i-1];\n\t}\n\tbuild(1,1,n);\n\tscanf(\"%lld\",&m);\n\twhile(m--){\n\t\tint opt,l,r;\n\t\tscanf(\"%lld%lld%lld\",&opt,&l,&r);\n\t\tif(opt==0)printf(\"%lld\\n\",__gcd(query_sum(1,1,n,1,l),query_gcd(1,1,n,l+1,r)));\n\t\telse{\n\t\t\tupdate(1,1,n,l,opt);\n\t\t\tif(r<n)update(1,1,n,r+1,-opt);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04u74bva"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc017_4",
+ "fetched_at": "2026-12-30T15:20:51+08:00",
+ "source": "luogu.com.cn"
+}

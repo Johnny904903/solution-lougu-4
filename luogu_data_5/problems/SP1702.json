@@ -1,0 +1,124 @@
+{
+ "pid": "SP1702",
+ "type": "SP",
+ "name": "CLEANRBT - Cleaning Robot",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 238,
+ "totalAccepted": 51,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   609
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "7 5\r\n.......\r\n.o...*.\r\n.......\r\n.*...*.\r\n.......\r\n15 13\r\n.......x.......\r\n...o...x....*..\r\n.......x.......\r\n.......x.......\r\n.......x.......\r\n...............\r\nxxxxx.....xxxxx\r\n...............\r\n.......x.......\r\n.......x.......\r\n.......x.......\r\n..*....x....*..\r\n.......x.......\r\n10 10\r\n..........\r\n..o.......\r\n..........\r\n..........\r\n..........\r\n.....xxxxx\r\n.....x....\r\n.....x.*..\r\n.....x....\r\n.....x....\r\n0 0",
+   "8\r\n49\r\n-1"
+  ]
+ ],
+ "content": {
+  "name": "CLEANRBT - Cleaning Robot",
+  "background": null,
+  "description": "Here, we want to solve path planning for a mobile robot cleaning a rectangular room floor with furniture.\n\n Consider the room floor paved with square tiles whose size fits the cleaning robot (1 × 1). There are 'clean tiles' and 'dirty tiles', and the robot can change a 'dirty tile' to a 'clean tile' by visiting the tile. Also there may be some obstacles (furniture) whose size fits a tile in the room. If there is an obstacle on a tile, the robot cannot visit it. The robot moves to an adjacent tile with one move. The tile onto which the robot moves must be one of four tiles (i.e., east, west, north or south) adjacent to the tile where the robot is present. The robot may visit a tile twice or more.\n\n Your task is to write a program which computes the minimum number of moves for the robot to change all 'dirty tiles' to 'clean tiles', if ever possible.",
+  "formatI": "IThe input consists of multiple maps, each representing the size and arrangement of the room. A map is given in the following format.\n\n w h  \n c11 c12 c13 ... c1w  \n c21 c22 c23 ... c2w  \n ...  \n ch1 ch2 ch3 ... chw\n\n The integers w and h are the lengths of the two sides of the floor of the room in terms of widths of floor tiles. w and h are less than or equal to 20. The character cyx represents what is initially on the tile with coordinates (x, y) as follows.\n\n '.' : a clean tile  \n '\\*' : a dirty tile  \n 'x' : a piece of furniture (obstacle)  \n 'o' : the robot (initial position)\n\n In the map the number of 'dirty tiles' does not exceed 10. There is only one 'robot'.\n\n The end of the input is indicated by a line containing two zeros.",
+  "formatO": "For each map, your program should output a line containing the minimum number of moves. If the map includes 'dirty tiles' which the robot cannot reach, your program should output -1.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "eog3bg2p",
+   "title": "题解 SP1702 【CLEANRBT - Cleaning Robot】",
+   "category": 2,
+   "time": 1567121003,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 144702,
+    "name": "littleseven"
+   },
+   "content": "## 题解：\n\n**状压DP（简化TSP问题） + BFS求最短路径**\n\n> 题目大意：\n>\n> m*n矩阵，有不超过10个需要走到的点，给出起点，以及一些障碍，问走最少的步子把所有点走完。n、m <= 20\n\n对于整道题来讲，看到给定的一张图，首先我们能够想到的就是用BFS（广度优先搜索）找出任意两个可行点（对于起点和所有要到达的‘*’点）之间的距离，那么我们就对每一个可行点跑一遍BFS将$dis[][]$数组预处理出来，最终按照简化的TSP问题，状态压缩求解即可。\n\n对于这道题有以下需要注意的：\n\n1.BFS的过程是否正确（可以手推）\n\n2.对于状态压缩的状态更新是否正确\n\n3.由于计算$dp[][]$时候可能涉及到两个$inf$相加而出现爆$int$的情况，所以对于$ans,dp[][],dis[][]$我们需要开$long long$\n\n\n\n## AC代码\n\n```cpp\n//#include <bits/stdc++.h>\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cstring>\n#include <queue>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst ll inf = 0x3f3f3f3f3f3f;\nint n, m, cnt;\nchar str[25][25];\nll dis[25][25], dp[5050][25], vis[25][25];\nint dir[4][2] = { {1, 0}, {-1, 0}, {0, 1}, {0, -1} };\nstruct Point{\n\tint x, y;\n}point[25];\nvoid bfs(int s)\n{\n\tqueue <Point> q;\n\tPoint cur, next;\n\tcur.x = point[s].x;\n\tcur.y = point[s].y;\n\tmemset(vis, -1, sizeof vis);\n\tvis[cur.x][cur.y] = 0;\n\tq.push(cur);\n\twhile (!q.empty())\n\t{\n\t\tcur = q.front();\n\t\tq.pop();\n\t\tfor (int i = 0; i < 4; i ++ )\n\t\t{\n\t\t\tnext.x = cur.x + dir[i][0];\n\t\t\tnext.y = cur.y + dir[i][1];\n\t\t\tif (next.x < 0 || next.y < 0 || next.x >= n || next.y >= m)\n\t\t\t\tcontinue ;\n\t\t\tif (str[next.x][next.y] == 'x')\n\t\t\t\tcontinue ;\n\t\t\tif (vis[next.x][next.y] == -1)\n\t\t\t{\n\t\t\t\tvis[next.x][next.y] = vis[cur.x][cur.y] + 1;\n\t\t\t\tq.push(next);\n\t\t\t\tchar ch = str[next.x][next.y];\n\t\t\t\tif (ch >= 'a' && ch < 'o')\n\t\t\t\t\tdis[s][ch - 'a' + 1] = dis[ch -'a' + 1][s] = vis[next.x][next.y];\n\t\t\t}\n\t\t}\n\t}\n}\nint main()\n{\n\twhile(scanf(\"%d%d\", &m, &n) != EOF)\n\t{\n\t\tif (n == 0 && m == 0)\n\t\t\tbreak;\n\t\tfor (int i = 0; i < n; i ++ )\n\t\t\tscanf(\"%s\", str[i]);\n\t\tcnt = 0;\n\t\tfor (int i = 0; i < n; i ++ )\n\t\t{\n\t\t\tfor (int j = 0; j < m; j ++ )\n\t\t\t{\n\t\t\t\tif (str[i][j] == 'o')\n\t\t\t\t{\n\t\t\t\t\tpoint[0].x = i;\n\t\t\t\t\tpoint[0].y = j;\n\t\t\t\t}\n\t\t\t\telse if (str[i][j] == '*')\n\t\t\t\t{\n\t\t\t\t\tcnt ++ ;\n\t\t\t\t\tstr[i][j] = 'a' + cnt - 1;\n\t\t\t\t\tpoint[cnt].x = i;\n\t\t\t\t\tpoint[cnt].y = j;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif (cnt == 0)\n\t\t{\n\t\t\tprintf(\"0\\n\");\n\t\t\tcontinue ;\n\t\t}\n\t\tmemset(dis, 0x3f3f3f3f, sizeof dis);\n\t/*\tfor(int i=1;i<=cnt;i++ )\n\t\t\tfor (int j = 1; j <= cnt; j ++ )\n\t\t\t\tdis[i][j] = inf;*/\n\t\tfor (int i = 0; i < cnt; i ++ )\n\t\t{\n\t\t\tbfs(i);\n\t\t\t/*for (int j = 0; j <= cnt; j ++ )\n\t\t\t{\n\t\t\t\tif (dis[i][j] == -1)\n\t\t\t\t\tdis[i][j] = inf;\n\t\t\t}*/\n\t\t}\n\t\t/*cout << endl << endl;\n\t\tfor (int i = 1; i <= cnt; i ++ )\n\t\t{\n\t\t\tprintf(\"%d \", dis[0][i]);\n\t\t}\n\t\tcout << endl;*/\n\t\t//memset(dp, -1, sizeof dp);\n\t\t//dp[0][0] = 0;\n\t\tint tot = (1 << cnt) - 1;\n\t\tfor (int s = 0; s <= tot; s ++ )\n\t\t{\n\t\t\tfor (int i = 1; i <= cnt; i ++ )\n\t\t\t{\n\t\t\t\tif (s & (1 << (i - 1)))\n\t\t\t\t{\n\t\t\t\t\tif (s == (1 << (i - 1)))\n\t\t\t\t\t\tdp[s][i] = dis[0][i];\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[s][i] = inf;\n\t\t\t\t\t\tfor (int j = 1; j <= cnt; j ++ )\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tif (s & (1 << (j - 1)) && i != j)\n\t\t\t\t\t\t\t\tdp[s][i] = min(dp[s][i], dp[s ^ (1 << (i - 1))][j] + dis[j][i]);\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tll ans = inf;\n\t\tfor (int i = 1; i <= cnt; i ++ )\n\t\t\tans = min(ans, dp[tot][i]);\n\t\tif (ans >= 80000)\n\t\t\tprintf(\"-1\\n\");\n\t\telse printf(\"%lld\\n\", ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eog3bg2p"
+  },
+  {
+   "lid": "fm1keuyx",
+   "title": "题解 SP1702 【CLEANRBT - Cleaning Robot】",
+   "category": 2,
+   "time": 1558428629,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123055,
+    "name": "亦笙箫"
+   },
+   "content": " [题目传送门](https://www.luogu.org/problemnew/show/SP1702)\n \n------------\n#  分析做法\n- 机房~~做我旁边的~~某~~菜鸡~~大佬看到这道题首先想到了BFS，把机器人的坐标设为起点，\n找到最近的一个垃圾（其实不一定是），然后把这个坐标标记已找到，设为起点，再次BFS找垃圾…………  ~~这位大佬至今没有这样做出来。~~\n\n###  显然，直接BFS是会出问题的\n\n我们首先可以确定两点：\n\n* 机器人的起始点可以作为一个垃圾。\n* BFS虽然不一定对，但可以处理出距离。\n\n所以，正确做法应该是~~简单的~~\n\n##  TSP！\n\n详情请参考[百度百科](https://baike.baidu.com/item/TSP%E9%97%AE%E9%A2%98/840008)。\n\n###  综上\n\n* 我们先用BFS处理出距离\n* 搜索得出答案\n\n**附上AC代码：**\n\n```cpp\n#include<iostream>\n#include<cstring>\n#include<cstdio>\n#include<queue>\n\nusing namespace std;\n\nconst int INF=0x3f3f3f3f;\n\nstruct node{\n    int x,y,l;\n};\n\nnode u,v;\nbool f[12];\nnode P[12];\nqueue<node> q;\nchar s[25][25];\nint mp[12][12];\nint r,c,pk,ans;\nint dx[]={1,0,-1,0};\nint dy[]={0,1,0,-1};\n\nint fnd(int x,int y)\n{\n    for(int i=0;i<pk;i++)\n        if(P[i].x==x&&P[i].y==y)\n            return i;\n}\n\nbool is()\n{\n    for(int i=1;i<pk;i++)\n        if(mp[0][i]==INF)\n            return 1;\n    return 0;\n}\n\nvoid dfs(int t,int sum,int cur)\n{\n    if(cur==pk)\n    {\n        if(sum<ans) ans=sum;\n            return;\n    }\n    for(int i=1;i<pk;i++)\n        if(!f[i]&&sum+mp[t][i]<ans)\n        {\n            f[i]=1;\n            dfs(i,sum+mp[t][i],cur+1);\n            f[i]=0;\n        }\n}\nint main()\n{\n    while(true)\n    {\n    \tscanf(\"%d %d\",&c,&r);\n\t    if(r==0&&c==0)\n\t        return 0;\n\t    pk=1;\n\t    for(int i=0;i<r;i++)\n\t    {\n\t\t\tscanf(\"%s\",s[i]);\n\t        for(int j=0;j<c;++j)\n\t            if(s[i][j]=='o')\n\t            {\n\t                P[0].x=i;\n\t                P[0].y=j;\n\t                s[i][j]='*';\n\t            }\n\t            else if(s[i][j]=='*')\n\t            {\n\t                P[pk].x=i;\n\t                P[pk++].y=j;\n\t            }\n\t    }\n\t    for(int i=0;i<12;i++)\n\t        for(int j=0;j<12;++j)\n\t            mp[i][j]=INF;\n\t    for(int i=0;i<pk;i++)\n\t    {\n\t        int f[25][25];\n\t        memset(f,0,sizeof(f));\n\t        u.x=P[i].x;\n\t        u.y=P[i].y;\n\t        u.l=0;\n\t        q.push(u);\n\t        f[u.x][u.y]=1;\n\t        int cnt=pk;\n\t        while(!q.empty()&&cnt)\n\t        {\n\t            u=q.front();\n\t            q.pop();\n\t            for(int j=0;j<4&&cnt;++j)\n\t            {\n\t            \tint xx,yy;\n\t                xx=u.x+dx[j];\n\t                yy=u.y+dy[j];\n\t                if(xx<0||xx>=r||yy<0||yy>=c)\n\t                    continue;\n\t                if(s[xx][yy]=='x'||f[xx][yy])\n\t                    continue;\n\t                if(s[xx][yy]=='*')\n\t                {\n\t                    cnt--;\n\t                    mp[i][fnd(xx,yy)]=u.l+1;\n\t                }\n\t                f[xx][yy]=1;\n\t                v.x=xx;\n\t                v.y=yy;\n\t                v.l=u.l+1;\n\t                q.push(v);\n\t            }\n\t        }\n\t        while(!q.empty())\n\t            q.pop();\n\t    }\n        if(is()) { printf(\"-1\\n\"); continue; }\n        ans=INF;\n        memset(f,0,sizeof(f));\n        dfs(0,0,1);\n        if(ans==INF||ans==0)\n            ans=-1;\n\t\tprintf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fm1keuyx"
+  },
+  {
+   "lid": "7bm8mb2y",
+   "title": "[SP1702] CLEANRBT - Cleaning Robot",
+   "category": 2,
+   "time": 1558332520,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123809,
+    "name": "crashed"
+   },
+   "content": "(问题题目参见原题)\n\n# 分析：\n## 显而易见的两点：\n1.将原来的机器人也认作一个“垃圾”  \n2.可以想到用预处理出垃圾两两之间的距离（BFS）  \n## 继续看：\n现在题目的模型变成了：  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*从第一个垃圾（机器人）出发，不重复地遍历其他的所有垃圾，最后可以在任意一个垃圾处停下，求最小花费。*  \n哇！好像TSP的模型呀！~~好简单呀！~~  \n于是套用DP即可：  \n### 定义状态：\n&nbsp;&nbsp;&nbsp;&nbsp;$DP( k, i, S )$:走过k步后到达i结点，已遍历结点的集合为S，此时的最小花费。  \n&nbsp;&nbsp;&nbsp;&nbsp;$ dis( i, j )$: $i$, $j$垃圾之间的距离（BFS得到）\n### 转移方程：\n&nbsp;&nbsp;&nbsp;&nbsp;$sta$:机器人的起始位置。  \n&nbsp;&nbsp;&nbsp;&nbsp;$DP(k, i, S) = min\\{ DP( k - 1, j, S \\backslash i ) + dis( i, j ) | j \\in S \\}$  \n&nbsp;&nbsp;&nbsp;&nbsp;$DP(0, sta, (S = \\{sta\\})) = 0;$\n### 答案：\n&nbsp;&nbsp;&nbsp;&nbsp;$cnt$:垃圾总数(记上机器人)   \n&nbsp;&nbsp;&nbsp;&nbsp;$U$:垃圾全集  \n&nbsp;&nbsp;&nbsp;&nbsp;$ans = min\\{ DP( cnt - 1, i, U ) | 1 <= i <= cnt \\}$\n# 代码:\n```cpp\n/*\n\t把原图转化为TSP问题，然后暴力状压DP \n*/\n#include <cstdio>\n#include <cstring>\n#include <queue>\nusing namespace std;\n\nconst int MAXW = 25, MAXH = 25, MAXSIZE = ( 1 << 11 ) + 5, MAXN = 15;\n\ntemplate<typename _T>\nvoid read( _T &x )\n{\n\tx = 0;char s = getchar();int f = 1;\n\twhile( s < '0' || '9' < s ){ if( s == '-' ) f = -1; s = getchar(); }\n\twhile( '0' <= s && s <= '9' ){ x = ( x << 3 ) + ( x << 1 ) + ( s - '0' ), s = getchar(); }\n\tx *= f;\n}\n\ntemplate<typename _T>\nvoid write( _T x )\n{\n\tif( x < 0 ){ putchar( '-' ), x = -x; }\n\tif( 9 < x ){ write( x / 10 ); }\n\tputchar( x % 10 + '0' );\n}\n\ntemplate<typename _T>\n_T MIN( const _T a, const _T b )\n{\n\treturn a < b ? a : b;\n}\n\nstruct coord\n{\n\tint ID, x, y;\n\tcoord(){}\n\tcoord( const int X, const int Y, const int id )\n\t{\n\t\tID = id;\n\t\tx = X, y = Y;\n\t}\n}place[MAXN];\n\nstruct node\n{\n\tint px, py, dis;\n\tnode(){}\n\tnode( const int posX, const int posY, const int steps )\n\t{\n\t\tpx = posX, py = posY, dis = steps;\n\t}\n};\n\nint dir[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };\nint DP[MAXN][MAXN][MAXSIZE];\nint dis[MAXN][MAXN];\nint w, h, len, ind;\nbool mp[MAXW][MAXH];\n\nint find( const int X, const int Y )\n{\n\tfor( int i = 1 ; i <= len ; i ++ )\n\t{\n\t\tif( place[i].x == X && place[i].y == Y ) return i;\n\t}\n\treturn 0;\n}\n\nbool bfs( const int ID, int dist[MAXN] )\n{\n\tbool visited[MAXW][MAXH] = {};\n\tvisited[place[ID].x][place[ID].y] = true;\n\tqueue<node> q;\n\tq.push( node( place[ID].x, place[ID].y, 0 ) );\n\tint indx, tx, ty;\n\tnode head;\n\twhile ( ! q.empty() )\n\t{\n\t\thead = q.front();\n\t\tq.pop();\n\t\tif( ( indx = find( head.px, head.py ) ) )\n\t\t{\n\t\t\tdist[indx] = head.dis;\n\t\t}\n\t\tfor( int i = 0 ; i < 4 ; i ++ )\n\t\t{\n\t\t\ttx = head.px + dir[i][0], ty = head.py+ dir[i][1];\n\t\t\tif( 1 <= tx && tx <= h && 1 <= ty && ty <= w && ! visited[tx][ty] && ! mp[tx][ty] )\n\t\t\t{\n\t\t\t\tvisited[tx][ty] = true;\n\t\t\t\tq.push( node( tx, ty, head.dis + 1 ) );\n\t\t\t}\n\t\t}\n\t}\n\tfor( int i = 1 ; i <= len ; i ++ )\n\t{\n\t\tif( ! visited[place[i].x][place[i].y] )\n\t\t{\n\t\t\treturn false;\n\t\t}\n\t}\n\treturn true;\n}\n\n//BFS搜索路径长度；距离存在dist里面 \n\nint main()\n{\n\tint res;\n\twhile( true )\n\t{\n\t\tread( w ), read( h );\n\t\tif( ! w && ! h ) break;\n\t\tmemset( mp, false, sizeof( mp ) );\n\t\tmemset( dis, 0, sizeof( dis ) );\n\t\tlen = 0;\n\t\tchar op;\n\t\tfor( int i = 1 ; i <= h ; i ++ )\n\t\t{\n\t\t\tfor( int j = 1 ; j <= w ; j ++ )\n\t\t\t{\n\t\t\t\top = getchar();\n\t\t\t\tif( op == 'o' || op == '*' )\n\t\t\t\t{\n\t\t\t\t\tlen ++;\n\t\t\t\t\tplace[len] = coord( i, j, len );\n\t\t\t\t\tif( op == 'o' )\n\t\t\t\t\t{\n\t\t\t\t\t\tind = len;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t//把机器人也认作垃圾 \n\t\t\t\tif( op == 'x' )\n\t\t\t\t{\n\t\t\t\t\tmp[i][j] = true;\n\t\t\t\t}\n\t\t\t}\n\t\t\top = getchar();\n\t\t}\n\t\tbool flag = true;\n\t\tfor( int i = 1 ; i <= len ; i ++ )\n\t\t{\n\t\t\tflag = bfs( i, dis[i] );\n\t\t\tif( ! flag ) break;\n\t\t\t//如果存在搜不到的垃圾直接退出，-1 \n\t\t}\n\t\tif( ! flag )\n\t\t{\n\t\t\twrite( -1 ), putchar( '\\n' );\n\t\t\tcontinue;\n\t\t}\n\t\tmemset( DP, 0x3f, sizeof( DP ) );\n\t\tDP[0][ind][( 1 << ( ind - 1 ) )] = 0;\n\t\t//初始化 \n\t\tint cnt;\n\t\tfor( int i = 1 ; i < len ; i ++ )\n\t\t{\n\t\t\tfor( int j = 1 ; j <= len ; j ++ )\n\t\t\t{\n\t\t\t\tfor( int S = 1 ; S < 1 << len ; S ++ )\n\t\t\t\t{\n\t\t\t\t\tif( ! ( S & ( 1 << ( j - 1 ) ) ) ) continue;\n\t\t\t\t\t//如果没有当前点就不用DP了，肯定错\n\t\t\t\t\tcnt = 0;\n\t\t\t\t\tfor( int k = 1 ; k <= len ; k ++ )\n\t\t\t\t\t{\n\t\t\t\t\t\tif( S & ( 1 << ( k - 1 ) ) ) cnt ++;\n\t\t\t\t\t}\n\t\t\t\t\tif( cnt != ( i + 1 ) ) continue;\n\t\t\t\t\t//保证集合大小 \n\t\t\t\t\tfor( int k = 1 ; k <= len ; k ++ )\n\t\t\t\t\t{\n\t\t\t\t\t\tif( S & ( 1 << ( k - 1 ) ) && k ^ j )\n\t\t\t\t\t\t//不能从当前点走到当前点 \n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tDP[i][j][S] = MIN( DP[i - 1][k][S ^ ( 1 << ( j - 1 ) )] + dis[j][k], DP[i][j][S] );\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tres = 0x3f3f3f3f;\n\t\tfor( int i = 1 ; i <= len ; i ++ )\n\t\t{\n\t\t\tres = MIN( DP[len - 1][i][( 1 << len ) - 1], res );\n\t\t}\n\t\t//该问题并没有要求终点，所以每一个点都要作为终点遍历一次 \n\t\tif( res == 0x3f3f3f3f )\n\t\t{\n\t\t\twrite( -1 ), putchar( '\\n' );\n\t\t}\n\t\telse\n\t\t{\n\t\t\twrite( res ), putchar( '\\n' );\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7bm8mb2y"
+  },
+  {
+   "lid": "cmzh3okb",
+   "title": "题解 SP1702 【CLEANRBT - Cleaning Robot】",
+   "category": 2,
+   "time": 1558329786,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123807,
+    "name": "Rainybunny"
+   },
+   "content": "emmm虽然这道题被放在搜索的位置, 最优解其实是状压DP. 不过呢, 我并不会写那种~~花里胡哨的~~东西, 我们把每个垃圾(包括机器人)做一次BFS, 求得它到其它垃圾(包括机器人)的距离, 在排列访问垃圾的位置的可以了.\n\n```cpp\n#include <queue>\n#include <cstdio>\n#include <vector>\n#include <cstring>\n\n#define Int register int\n\nusing namespace std;\n\nstruct Node { // 结点信息 \n\tint x, y, Step;\n\tNode () {}\n\tNode ( const int _, const int __, const int ___ ) {\n\t\tx = _, y = __, Step = ___;\n\t}\n};\n\nconst int Move[4][2] = { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };\nint n, m, Dist[15][15] = {}, Ans = 0x7fffffff;\nchar Map[25][25] = {};\nbool existp[15] = {};\nvector<pair<int, int> > junk; // 我的英语词汇量里只有junk和\"垃圾\"沾点边%%% \n\ninline bool Inside ( const int x, const int y ) {\n\treturn 1 <= x && x <= n\n\t    && 1 <= y && y <= m;\n}\n\ninline int DistofAtoB ( const int x, const int y ) { // Dist of A to B, BFS求两点最短距 \n\tbool Vis[25][25] = {}; // 若Vis是全局, 记得每次memset \n\tqueue<Node> Q;\n\tQ.push ( Node ( junk[x].first, junk[x].second, 0 ) );\n\twhile ( ! Q.empty () ) {\n\t\tNode p = Q.front ();\n\t\tif ( p.x == junk[y].first && p.y == junk[y].second ) return p.Step;\n\t\tQ.pop ();\n\t\tfor ( Int i = 0; i < 4; ++ i ) {\n\t\t\tint mx = p.x + Move[i][0], my = p.y + Move[i][1];\n\t\t\tif ( Inside ( mx, my ) && ! Vis[mx][my] && Map[mx][my] != 'x' ) {\n\t\t\t\tQ.push ( Node ( mx, my, p.Step + 1 ) );\n\t\t\t\tVis[mx][my] = true;\n\t\t\t}\n\t\t}\n\t}\n\treturn -1;\n}\n\ninline void permutation ( const int Step, const int now, const int Sum ) { // 全排列生成 \n\tif ( Sum >= Ans ) return ;\n\tif ( Step > junk.size () ) {\n\t\tAns = Sum;\n\t\treturn ;\n\t}\n\tfor ( Int i = 1; i <= junk.size (); ++ i ) {\n\t\tif ( existp[i] ) continue;\n\t\texistp[i] = true;\n\t\tpermutation ( Step + 1, i, Sum + Dist[now][i] );\n\t\texistp[i] = false;\n\t}\n}\n\ninline void Work () {\n\twhile ( ~ scanf ( \"%d %d\", &m, &n ) && ( n || m ) ) { // 听同学说, 用cin过不了 \n\t\tint Robot = 0;\n\t\tjunk.clear ();\n\t\tmemset ( Map, 0, sizeof Map );\n\t\tmemset ( Dist, 0, sizeof Dist );\n\t\tmemset ( existp, false, sizeof existp );\n\t\tgetchar ();\n\t\tfor ( Int i = 1; i <= n; ++ i ) {\n\t\t\tfor ( Int j = 1; j <= m; ++ j ) {\n\t\t\t\tscanf ( \"%c\", &Map[i][j] );\n\t\t\t\tif ( Map[i][j] == 'o' || Map[i][j] == '*' ) { // 记录垃圾信息 \n\t\t\t\t\tif ( Map[i][j] == 'o' ) Robot = junk.size () + 1;\n\t\t\t\t\tjunk.push_back ( make_pair ( i, j ) );\n\t\t\t\t\tMap[i][j] = junk.size ();\n\t\t\t\t}\n\t\t\t}\n\t\t\tgetchar ();\n\t\t}\n\t\tbool MaybeCanSolute = true;\n\t\tfor ( unsigned int i = 0; i < junk.size () && MaybeCanSolute; ++ i ) {\n\t\t\tfor ( unsigned int j = 0; j < junk.size () && MaybeCanSolute; ++ j ) {\n\t\t\t\tif ( i != j && ! Dist[i + 1][j + 1] && ( Dist[i + 1][j + 1] = Dist[j + 1][i + 1] = DistofAtoB ( i, j ) ) == -1 ) {\n\t\t\t\t\tMaybeCanSolute = false; // 有两个垃圾之间不连通, 必然无解 \n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif ( ! MaybeCanSolute ) {\n\t\t\tprintf ( \"-1\\n\" );\n\t\t\tcontinue;\n\t\t}\n\t\tAns = 0x7fffffff;\n\t\tpermutation ( 1, Robot, 0 );\n\t\tprintf ( \"%d\\n\", Ans );\n\t}\n}\n\nint main () {\n\tWork ();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cmzh3okb"
+  },
+  {
+   "lid": "z2mqz88q",
+   "title": "SP1702 题解",
+   "category": 2,
+   "time": 1660536610,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 525056,
+    "name": "I_have_been_here"
+   },
+   "content": "# 题目分析\n\n拿到题面，很明显这是一道搜索题，那么对于这种搜索题，思路一般不难想，但是实现起来需要较强的码力，首先我们来分析一下题目：给出一个二维矩阵，要求你从一个指定的点出发，遍历每一个指定的点，问完成任务的最小步数.\n\n# 思路解析\n\n最暴力的做法很容易想到，我们直接从起始点爆搜，把经过所有经过指定点的路径所花的步数记录下来取最小值，但是这样的复杂度直接是矩阵大小的指数级别了，所以我们要考虑优化.\n\n我做这道题最初的想法是使用 A* ，我们用优先队列将每一个想遍历的点按类似曼哈顿的距离从小到大排，那么我们可以尽早找到最优解，但是这样的做法实际上写假了，但是正解的思路也类似于其，这里我们可以先对每一个脏的点跑一遍 bfs ，对于位置 $(i,j)$ ，我们将它作为起点，搜索出塔到所有除它以外脏的点的最短距离储存在 $dis$ 数组中，这里我们假设有 $(x1,y1)$，$(x2,y2)$ 两个脏点，那么它们之间的最短距离可以表示为 \n```cpp\ndis[(x - 1) * n + y][(nx - 1) * n + ny] = t.step + 1;\n```\n\n,这里为啥要这样写，大概的意思就是将一个二维的坐标转换为一个一维的数字，并且这个数字是唯一的.那么在搜完每一个脏点后，我们就拿到了任意两个脏点之间的最短距离.\n\n接下来我们考虑深搜，我们用一个结构体数组 $b$ 存下每一个脏点的坐标，在函数内部遍历每一个脏点并打上标记，继续向下搜素，最后利用步数参数统计答案即可，详细看代码吧.\n\n# AC CODE\n\n```cpp\n#include <cstdio>\n#include <queue>\n#include <iostream>\n#include <cstring>\nusing namespace std;\nconst int maxn = 1005;\nint dx[5] = { 0, 0, 1, -1 };\nint dy[5] = { 1, -1, 0, 0 };\nint n, m, sx, sy, cnt, ans, dis[maxn][maxn], sum, tot;\nbool vis[maxn][maxn], f, flag[maxn];\nchar a[maxn][maxn];\nstruct node {\n    int x, y, step;\n    node(int X, int Y, int Step) { x = X, y = Y, step = Step; }\n};\nstruct dirty {\n    int x, y;\n} b[maxn];\nqueue<node> q;\ninline void bfs(int xx, int yy) { // 宽搜\n    while (!q.empty()) q.pop();\n    q.push(node(xx, yy, 0));\n    vis[xx][yy] = true;\n    while (!q.empty()) {\n        node u = q.front();\n        q.pop();\n        if (sum == cnt)\n            return;\n        for (int i = 0; i < 4; i++) {\n            int tx = u.x + dx[i], ty = u.y + dy[i]; // 向下走一步\n            if (tx < 1 || ty < 1 || tx > n || ty > m || vis[tx][ty] || a[tx][ty] == 'x') // 判断边界\n                continue;\n            vis[tx][ty] = true; //标记\n            if (a[tx][ty] == '*')\n                dis[(xx - 1) * m + yy][(tx - 1) * m + ty] = u.step + 1, sum++; // 预处理数组\n            q.push(node(tx, ty, u.step + 1));\n        }\n    }\n    f = true;\n}\ninline void dfs(int x, int y, int step, int sum) { // 深搜\n    if (sum >= ans) // 这里加上一个可行性剪枝\n        return;\n    if (step == tot)\n        ans = sum; // 记录答案\n    for (int i = 1; i <= tot; i++) {\n        if (flag[i]) // 是否访问过\n            continue;\n        flag[i] = true; // 标记\n        dfs(b[i].x, b[i].y, step + 1, sum + dis[(x - 1) * m + y][(b[i].x - 1) * m + b[i].y]); // 加上当前这一步的代价，继续搜索\n        flag[i] = false; // 回溯\n    }\n}\nint main() {\n    while (scanf(\"%d %d\", &m, &n) && (n || m)) {\n        cnt = tot = 0, ans = 0x3f3f3f3f, f = false;\n        for (int i = 1; i <= n; i++) {\n            scanf(\"\\n\");\n            for (int j = 1; j <= m; j++) {\n                a[i][j] = getchar();\n                if (a[i][j] == 'o')\n                    sx = i, sy = j;\n                cnt += a[i][j] == '*';\n            }\n        } // 处理当前这个点的类型\n        memset(vis, false, sizeof(vis)); // 初始化记住了\n        sum = 0;\n        bfs(sx, sy);\n        if (f) {\n            puts(\"-1\");\n            continue;\n        } // 无解的情况\n        for (int i = 1; i <= n; i++)\n            for (int j = 1; j <= m; j++) {\n                if (a[i][j] == '*') {\n                    memset(vis, false, sizeof(vis));\n                    sum = 1;\n                    bfs(i, j);\n                    b[++tot].x = i, b[tot].y = j;\n                }\n            }\n        memset(flag, false, sizeof(flag));\n        dfs(sx, sy, 0, 0);\n        if (ans == 0x3f3f3f3f)\n            puts(\"-1\");\n        else\n            printf(\"%d\\n\", ans);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z2mqz88q"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP1702",
+ "fetched_at": "2026-12-30T15:42:23+08:00",
+ "source": "luogu.com.cn"
+}

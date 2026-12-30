@@ -1,6 +1,6 @@
 # AT_abc351_f [ABC351F] Double Sum
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：树状数组
 - 提供者：洛谷
 - 时间限制：2000 ms

@@ -1,0 +1,316 @@
+{
+ "pid": "CF1493D",
+ "type": "CF",
+ "name": "GCD of an Array",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 775,
+ "totalAccepted": 320,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2500
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 3\n1 6 8 12\n1 12\n2 3\n3 3",
+   "2\n2\n6"
+  ]
+ ],
+ "content": {
+  "name": "GCD of an Array",
+  "background": null,
+  "description": "给定一个长度为 $n$ 的数组 $a$。你需要处理 $q$ 个查询，每个查询格式如下：给定整数 $i$ 和 $x$，将 $a_i$ 乘以 $x$。\n\n每次处理完查询后，你需要输出数组 $a$ 所有元素的最大公约数（GCD）。\n\n由于答案可能非常大，你需要输出其对 $10^9+7$ 取模的结果。",
+  "formatI": "第一行包含两个整数 $n$ 和 $q$（$1 \\le n, q \\le 2 \\cdot 10^5$）。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\ldots, a_n$（$1 \\le a_i \\le 2 \\cdot 10^5$），表示数组 $a$ 的初始元素。\n\n接下来的 $q$ 行，每行包含两个整数 $i$ 和 $x$（$1 \\le i \\le n$，$1 \\le x \\le 2 \\cdot 10^5$），表示一次查询。",
+  "formatO": "输出 $q$ 行，每行一个整数，表示每次查询后数组所有元素的最大公约数对 $10^9+7$ 取模的结果。",
+  "hint": "第一次查询后，数组变为 $[12, 6, 8, 12]$，$\\operatorname{gcd}(12, 6, 8, 12) = 2$。\n\n第二次查询后，数组变为 $[12, 18, 8, 12]$，$\\operatorname{gcd}(12, 18, 8, 12) = 2$。\n\n第三次查询后，数组变为 $[12, 18, 24, 12]$，$\\operatorname{gcd}(12, 18, 24, 12) = 6$。\n\n这里的 $\\operatorname{gcd}$ 函数表示最大公约数。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 17,
+ "solutions_fetched": 17,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "qywhtrh3",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1621167406,
+   "upvote": 20,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 289944,
+    "name": "Na2PtCl6"
+   },
+   "content": "## 分析题目\n题目让我们动态地求 $\\gcd(a_1,a_2,...,a_n)$ ，而且每次单点乘，容易想到一个结论 $\\gcd(x \\times k,y \\times k)=\\gcd(x,y)\\times k$，所以我们只用关注这个 $k$ 。所以，只要在修改后，整个序列中每个数都整除 $k$ ，整个序列的 $\\gcd$ 就能增加 $k$。\n\n根据以上结论，我们想到把每个数分解质因数。如果发现对于某个质数 $p$ ，序列的每个位置都存在这个质因子，答案就是之前答案的 $p$ 倍。\n\n分解质因数用欧拉筛预处理每个数的最小质因子，可以做到 $O(loga)$ 分解数 $a$，而且远远达不到这个界。\n\n看质数是否在每个位置都能被整除用 `multiset` ，对于每个质数都开一个来记录这个质数在序列中出现的位置（下标）。还要一个辅助数组来记录序列中多少个位置上有这个质因子。每当在一个位置上乘一个数，我们就把它分解成质数，对于每个质数的 `multiset` ,做以下事情：\n\n1.判断它在这个 `multiset` 中是否出现，如果没有，就说明又一个位置被填上了这个质因子 \n\n2.插入当前下标 \n  \n3.如果当前质数在每个位置上都有，就暴力把 $1$~$n$ 每个下标在 `multiset` 中 **删掉一次**。\n\n因为每个数 $a_i$ 最多增加 $loga_i$ 个质因子，所有的 `multiset` 中最多有 $mlogm+nlogn$ 个下标，而删一次删掉 $n$ 个，所以最多删 $\\frac {mlogm+nlogn}{n}$ 次，是 $logn$ 级别的。 所以，最终的时间复杂度大致为 $O(nlog^2n)$，空间 $O(nlogn)$\n\n## 代码实现\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst LL maxn=200004,mod=1e9+7;\nbool vis[maxn];\nint n,m,cnt,x,a[maxn],pr[maxn],filled[maxn],mpd[maxn];\nLL y,g=1;\nmultiset < int > s[maxn];\n\nvoid get_mpd(){\n\tmpd[1]=1;\n\tfor(int i=2;i<maxn;i++){\n\t\tif(!vis[i]){\n\t\t\tmpd[i]=i;\n\t\t\tpr[++cnt]=i;\n\t\t}\n\t\tfor(int j=1;j<=cnt&&i*pr[j]<maxn;j++){\n\t\t\tvis[i*pr[j]]=1;\n\t\t\tmpd[i*pr[j]]=pr[j];\n\t\t\tif(i%pr[j]==0)\n\t\t\t\tbreak;\n\t\t}\n\t} \n}\n\nvoid modify(int p,LL v){\n\twhile(v!=1){\n\t\tif(s[mpd[v]].find(p)==s[mpd[v]].end())\n\t\t\t++filled[mpd[v]];\n\t\ts[mpd[v]].insert(p);\n\t\tif(filled[mpd[v]]==n){\n\t\t\tfilled[mpd[v]]=0;\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\ts[mpd[v]].erase(s[mpd[v]].find(i));\n\t\t\t\tif(s[mpd[v]].find(i)!=s[mpd[v]].end())\n\t\t\t\t\t++filled[mpd[v]];\n\t\t\t}\n\t\t\tg=(g*mpd[v])%mod;\n\t\t}\n\t\tv/=mpd[v];\n\t}\n}\n\nsigned main(){\n\tget_mpd();\n\tscanf(\"%d %d\",&n,&m);\n\tfor(int i=1;i<=n;i++)\n\t\tscanf(\"%d\",&a[i]);\n\tfor(int i=1;i<=n;i++)\n\t\tmodify(i,a[i]);\n\twhile(m--){\n\t\tscanf(\"%d %lld\",&x,&y);\n\t\tmodify(x,y);\n\t\tprintf(\"%d\\n\",g);\n\t}\n\treturn 0;\n}\n```\n仅仅 57 行，相信不是很长。如果觉得很妙就点个赞吧。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qywhtrh3"
+  },
+  {
+   "lid": "8rez0nho",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615097329,
+   "upvote": 8,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 67942,
+    "name": "meyi"
+   },
+   "content": "提供一种时空复杂度和代码难度均较低的做法（这里的较低指的是相对于题目限制和CF上的Status较低）。\n\n考虑在 $x$ 位置乘上 $y$ 对答案的贡献，若数列中其他数中质因子 $pri$ 的出现次数最小为 $k_1$，$x$ 位置的数中 $pri$ 的出现次数为 $k_2$，$y$ 中 $pri$ 的出现次数为 $k_3$。若 $k_1>k_2$，那么这次操作对答案的贡献为 $pri^{\\min(k_1-k_2,k3)}$。\n\n对于一个数 $a$，我们记录它最小的质因子 $lp_a$，显然 $lp_a$ 可以用线性筛预处理。然后我们开两个个累加器数组 $dcnt$ 和 $pcnt$，$dcnt_{i,j}$ 表示 $i^j$ 在当前数列中为多少个数的因子，$pcnt_{i,j}$ 表示位置为 $i$ 的数中因子 $j$ 的出现次数。\n\n当我们需要在 $x$ 位置乘上 $y$ 时，若 $lp_y\\neq0$，则 $dcnt_{x,lp_y}$ 自增，并将自增后的值用变量 $tmp$ 记录，若 $pcnt_{lp_y,tmp}$ 自增后的值为 $n$，则答案应乘上 $lp_y$（为什么不是 $lp_{y}^{tmp}$？因为 $pcnt_{lp_y,tmp-1}$ 必定已经到达过 $n$，所以每次只需乘 $lp_y$），最后 $y$ 自除 $lp_y$，重复上述操作即可。\n\n需要注意的是， $x$ 和 $lp_y$ 都是 $2*10^5$ 级别的，因此 $pcnt$ 需要开成 `map` 类型。\n\n时间复杂度：$O(n\\log n)$。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ri register int\ntypedef long long ll;\nconst int maxn=2e5+10,maxp=2e4+10,mod=1e9+7;\nint lp[maxn],n,rev[maxn],q;\nvector<int>cnt_div[maxp],pri;\nmap<int,int>cnt_pos[maxn];\nll ans=1;\ninline void add(int pos,int val){\n\twhile(lp[val]){\n\t\tri p=lp[val];\n\t\twhile(val%p==0){\n\t\t\tval/=p;\n\t\t\tri id=rev[p],tmp=cnt_pos[pos][id]++;\n\t\t\tif(cnt_div[id].size()<=tmp)cnt_div[id].push_back(0);\n\t\t\tif(++cnt_div[id][tmp]==n)ans=ans*p%mod;\n\t\t}\n\t}\n}\nint main(){\n\tfor(ri i=2;i<200001;++i){\n\t\tif(!lp[i])lp[i]=i,rev[i]=pri.size(),pri.push_back(i);\n\t\tfor(ri j=0;j<pri.size()&&i*pri[j]<200001;++j)lp[i*pri[j]]=pri[j];\n\t}\n\tscanf(\"%d%d\",&n,&q);\n\tfor(ri i=1;i<=n;++i){\n\t\tint a;\n\t\tscanf(\"%d\",&a);\n\t\tadd(i,a);\n\t}\n\twhile(q--){\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tadd(x,y);\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8rez0nho"
+  },
+  {
+   "lid": "e916d5eg",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615080100,
+   "upvote": 9,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 122461,
+    "name": "rui_er"
+   },
+   "content": "昨晚 CF 这题最后没调出来，B FST，然后赛后几分钟把这两题全过了，心态炸了，来发篇题解理一下思路。\n\n题意：已知一个长度为 $n$ 的数列 $a_n$，$q$ 次操作，每次将 $a_i$ 乘以 $x$，在每次操作后输出整个数列的 gcd。\n\n---\n\n思路\n\n首先，根据基础数学知识，我们知道 gcd 的一个质因子个数是每个数该质因子个数中的最小值。同时看数据范围是 $2\\times 10^5$，考虑使用线段树。\n\n我们对每个质数开一个线段树，向上更新的方法是两侧取 min。对于每个数和每次修改操作，先对其分解质因数，把每个因数插进线段树中。先保存最开始时的 gcd，然后对于每次修改，只更新被修改的树的乘方数即可。\n\n---\n\n代码\n\n```cpp\n//By: Luogu@rui_er(122461)\n#include <bits/stdc++.h>\n#define loop while(true)\n#define rep(x,y,z) for(ll x=y;x<=z;x++)\n#define per(x,y,z) for(ll x=y;x>=z;x--)\n#define fil(x,y) memset(x, y, sizeof(x))\n#define mulT0 ll T; for(scanf(\"%lld\", &T);T;T--)\n#define mulT1 ll T, rnds; for(scanf(\"%lld\", &T),rnds=1;rnds<=T;rnds++)\nusing namespace std;\ntypedef long long ll;\nconst ll N = 2e5+5, K = 1e3+5, W = 2e5, P = 1e7+5, mod = 1e9+7, inf = 0x3f3f3f3f3f3f3f3f;\n\nll n, q, a[N], rt[N], tot, ans;\nll tab[N], prime[N], primecnt = 0;\nll qpow(ll x, ll y) {\n\tll res = 1;\n\tfor(;y;y>>=1,x=x*x%mod) if(y & 1) res = res * x % mod;\n\treturn res;\n}\nstruct Node {\n\tll w, lc, rc;\n\tNode(ll a=0, ll b=0, ll c=0) : w(a), lc(b), rc(c) {}\n\t~Node() {}\n}t[P];\nvoid pushup(ll u) {t[u].w = min(t[t[u].lc].w, t[t[u].rc].w);}\nvoid insert(ll &u, ll l, ll r, ll pos, ll delta) {\n\tif(!u) u = ++tot;\n\tif(l == r) {t[u].w += delta; return;}\n\tll mid = (l + r) >> 1;\n\tif(pos <= mid) insert(t[u].lc, l, mid, pos, delta);\n\telse insert(t[u].rc, mid+1, r, pos, delta);\n\tpushup(u);\n}\n\nvoid sieve() {\n\trep(i, 2, W) tab[i] = 1;\n\trep(i, 2, W) {\n\t\tif(tab[i]) prime[++primecnt] = i;\n\t\tfor(ll j=1;j<=primecnt&&prime[j]*i<=n;j++) {\n\t\t\ttab[prime[j]*i] = 0;\n\t\t\tif(!(i % prime[j])) break;\n\t\t}\n\t}\n}\n\nint main() {\n\tsieve();\n\tscanf(\"%lld%lld\", &n, &q);\n\trep(i, 1, n) {\n\t\tscanf(\"%lld\", &a[i]);\n\t\trep(j, 1, primecnt) {\n\t\t\tif(prime[j] * prime[j] > a[i]) break;\n\t\t\tll cnt = 0;\n\t\t\twhile(a[i] % prime[j] == 0) ++cnt, a[i] /= prime[j];\n\t\t\tif(cnt) insert(rt[j], 1, n, i, cnt);\n\t\t\tif(a[i] == 1) break;\n\t\t}\n\t\tif(a[i] != 1) {\n\t\t\tll pr = lower_bound(prime+1, prime+1+primecnt, a[i]) - prime;\n\t\t\tinsert(rt[pr], 1, n, i, 1);\n\t\t}\n\t}\n\tans = 1; \n\trep(i, 1, primecnt) ans *= qpow(prime[i], t[rt[i]].w);\n\twhile(q--) {\n\t\tll pos, w;\n\t\tscanf(\"%lld%lld\", &pos, &w);\n\t\trep(i, 1, primecnt) {\n\t\t\tif(prime[i] * prime[i] > w) break;\n\t\t\tll cnt = 0;\n\t\t\twhile(w % prime[i] == 0) ++cnt, w /= prime[i];\n\t\t\tif(cnt) {\n\t\t\t\tll lst = t[rt[i]].w;\n\t\t\t\tinsert(rt[i], 1, n, pos, cnt);\n\t\t\t\tans = ans * qpow(prime[i], t[rt[i]].w-lst) % mod;\n\t\t\t}\n\t\t\tif(w == 1) break;\n\t\t}\n\t\tif(w != 1) {\n\t\t\tll pr = lower_bound(prime+1, prime+1+primecnt, w) - prime;\n\t\t\tll lst = t[rt[pr]].w;\n\t\t\tinsert(rt[pr], 1, n, pos, 1);\n\t\t\tans = ans * qpow(w, t[rt[pr]].w-lst) % mod;\n\t\t}\n\t\tprintf(\"%lld\\n\", ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e916d5eg"
+  },
+  {
+   "lid": "52u1mcos",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615083029,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 242702,
+    "name": "registerGen"
+   },
+   "content": "[更好的阅读体验](https://registergen.github.io/post/solution-cf1493d/)\n\n# Solution\n\n考虑 $\\gcd(a_1,\\cdots,a_n)$ 的本质。$\\gcd$ 其实是，将 $a_i$ 分解质因数，对于每个质数 $p_k$，看它的次数 $b_{k,i}$，再取 $\\displaystyle\\min_{i=1}^n b_{k,i}$，那么 $\\gcd$ 就是：\n\n$$\\large\\prod_{i=1}^k p_k^{\\min\\limits_{i=1}^n b_{k,i}}$$\n\n那我们怎么维护这个 $\\displaystyle\\min_{i=1}^n b_{k,i}$ 呢？可以考虑 **对每个质数 $p_k$，开一个维护 $\\min b_{k,i}$ 的线段树**。事实证明这个玩意很好写。\n\n我们对于每个 $a_i$ 分解质因数然后暴力插进线段树里，然后算出一开始的 $\\gcd$。显然之后的 $\\gcd$ 都是上一次操作的 $\\gcd$ 乘上一个数。我们考虑暴力统计这个变化量。我们将 $y$（要乘的数） 分解质因数然后暴力插进线段树里，然后再看一下 $\\displaystyle\\min_{i=1}^n b_{k,i}$ 的变化量（当然我们只考虑修改过的）即可。\n\n# Code\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<vector>\n#include<cmath>\n\nconst int N=2e5;\nconst int P=1e9+7;\n\nstruct Node{\n\tint num,ls,rs;\n};\n\nint n,m,a[N+10];\nint prime[N+10],notPrime[N+10],totp,id[N+10];\nNode t[N*70+10];\nint root[N+10],cnt;\n\n// 线性筛\nvoid init(){\n\tnotPrime[1]=1;\n\tfor(int i=2;i<=N;i++){\n\t\tif(!notPrime[i])prime[++totp]=i,id[i]=totp; // id[i] 表示 i 是第几个质数\n\t\tfor(int j=1;j<=totp&&prime[j]*i<=N;j++){\n\t\t\tif(i%prime[j]==0)break;\n\t\t\tnotPrime[i*prime[j]]=1;\n\t\t}\n\t}\n}\n\n// 动态开点线段树\n#define ls(x) (t[x].ls)\n#define rs(x) (t[x].rs)\n\ninline void pushUp(int i){\n\tt[i].num=std::min(t[ls(i)].num,t[rs(i)].num);\n}\n\nvoid insert(int& i,int l,int r,int pos,int v){\n\tif(!i)i=++cnt;\n\tif(l==r)return t[i].num+=v,void();\n\tint mid=(l+r)>>1;\n\tif(pos<=mid)insert(ls(i),l,mid,pos,v);\n\telse insert(rs(i),mid+1,r,pos,v);\n\tpushUp(i);\n}\n\n#undef ls\n#undef rs\n\ninline int qpow(int a,int b){\n\tint res=1;\n\twhile(b){if(b&1)res=1LL*res*a%P;a=1LL*a*a%P;b>>=1;}\n\treturn res;\n}\n\nint main(){\n\tinit();\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d\",a+i);\n\t\tint x=a[i];\n\t\t// 分解质因数\n\t\tfor(int j=2;j<=int(sqrt(a[i]));j++){\n\t\t\tif(notPrime[j])continue;\n\t\t\tint k=0;\n\t\t\twhile(x>0&&x%j==0)k++,x/=j;\n\t\t\tif(k>0)insert(root[id[j]],1,n,i,k);\n\t\t}\n\t\tint tmp=x;\n\t\tif(!notPrime[tmp]){\n\t\t\tint k=0;\n\t\t\twhile(x>0&&x%tmp==0)k++,x/=tmp;\n\t\t\tif(k>0)insert(root[id[tmp]],1,n,i,k);\n\t\t}\n\t}\n\tint ans=1;\n\tfor(int i=1;i<=totp;i++)\n\t\tans=1LL*ans*qpow(prime[i],t[root[i]].num)%P;\n\twhile(m--){\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tstd::vector<int> modified,lst; // modified：修改了的线段树；lst：上一次的答案\n\t\tint yy=y;\n\t\t// 分解质因数\n\t\tfor(int j=2;j<=int(sqrt(yy));j++){\n\t\t\tif(notPrime[j])continue;\n\t\t\tint k=0;\n\t\t\twhile(y>0&&y%j==0)k++,y/=j;\n\t\t\tif(k>0)modified.push_back(id[j]),lst.push_back(t[root[id[j]]].num),insert(root[id[j]],1,n,x,k);\n\t\t}\n\t\tint tmp=y;\n\t\tif(!notPrime[tmp]){\n\t\t\tint k=0;\n\t\t\twhile(y>0&&y%tmp==0)k++,y/=tmp;\n\t\t\tif(k>0)modified.push_back(id[tmp]),lst.push_back(t[root[id[tmp]]].num),insert(root[id[tmp]],1,n,x,k);\n\t\t}\n\t\tfor(std::vector<int>::iterator it=modified.begin(),it2=lst.begin();it!=modified.end();it++,it2++)\n\t\t\tans=1LL*ans*qpow(prime[*it],t[root[*it]].num-(*it2))%P;\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/52u1mcos"
+  },
+  {
+   "lid": "dk831oa8",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615165265,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 61966,
+    "name": "little_sun"
+   },
+   "content": "### 题目描述\n\n有一个 $n$ 长的数组 $a$，有 $m$ 次操作，每次操作把 $a_x$ 乘上 $y$， 并询问数组中所有数的 $\\texttt{gcd}$。\n\n$ n, m, a_i, y \\leq 2 \\times 10 ^ 5$ \n\n### 题目分析\n\n我们发现不管是 $a_i$ 还是 $y$ 值域都很小，这启发我们对于每一个质数分开考虑。\n\n我们考虑对于每个质数维护一个 `multiset`，里面存放的是所有该质数 $>0$ 的指数，那么我们就可以动态的维护每一个质数对于答案的贡献，从而解决这道题\n\n### 代码\n\n``` cpp\n#include <bits/stdc++.h>\n \n#define R register\n#define ll long long\n#define sum(a, b, mod) (((a) + (b)) % mod)\n#define meow(cat...) fprintf(stderr, cat)\n \nconst int mod = 1e9 + 7;\nconst int MaxN = 2e5 + 10;\n \nstd::multiset<int> s[MaxN];\nstd::map<int, int> mp[MaxN], tmp;\nint n, m, tot, ans, a[MaxN], pri[MaxN];\nint prime[MaxN], fac[MaxN], vis[MaxN];\n \nint fast_pow(int a, int b)\n{\n    int ret = 1;\n    while (b)\n    {\n        if (b & 1)\n            ret = (ll)ret * a % mod;\n        a = (ll)a * a % mod, b >>= 1;\n    }\n    return ret;\n}\n \ninline int read()\n{\n    int x = 0;\n    char ch = getchar();\n    while (ch > '9' || ch < '0')\n        ch = getchar();\n    while (ch <= '9' && ch >= '0')\n        x = (x << 1) + (x << 3) + (ch ^ 48), ch = getchar();\n    return x;\n}\n \nvoid init()\n{\n    for (int i = 2; i < MaxN; ++i)\n    {\n        if (!vis[i]) prime[++tot] = i, fac[i] = i;\n        for (int j = 1; j <= tot && (prime[j] * i < MaxN); ++j)\n        {\n            vis[i * prime[j]] = true;\n            fac[i * prime[j]] = prime[j];\n            if (i % prime[j] == 0)\n                break;\n        }\n    }\n}\n \nsigned main()\n{\n    init(), n = read(), m = read(), ans = 1;\n    for (int i = 1, x; i <= n; i++)\n    {\n        x = a[i] = read();\n        while (x > 1)\n            mp[i][fac[x]]++, x /= fac[x];\n        for (auto y : mp[i])\n            s[y.first].insert(y.second);\n    }\n    for (int i = 2; i < MaxN; i++)\n        if (!vis[i] && s[i].size() == n)\n            ans = (ll)ans * fast_pow(i, *s[i].begin()) % mod;\n    for (int i = 1, x, y; i <= m; i++)\n    {\n        x = read(), y = read(), tmp.clear();\n        while (y > 1)\n            tmp[fac[y]]++, y /= fac[y];\n        for (auto z : tmp)\n        {\n            int now = z.first; \n            if (!mp[x][now])\n            {\n                mp[x][now] = z.second, s[now].insert(z.second);\n                if (s[now].size() == n) \n                    ans = (ll)ans * fast_pow(now, *s[now].begin()) % mod;\n            }\n            else\n            {\n                if (s[now].size() == n)\n                    ans = (ll)ans * fast_pow(fast_pow(now, *s[now].begin()), mod - 2) % mod;\n                s[now].erase(s[now].find(mp[x][now])), mp[x][now] += z.second, s[now].insert(mp[x][now]);\n                if (s[now].size() == n)\n                    ans = (ll)ans * fast_pow(now, *s[now].begin()) % mod;\n            }\n        }\n        printf(\"%d\\n\", ans);\n    }\n    return 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dk831oa8"
+  },
+  {
+   "lid": "x4m5u1qe",
+   "title": "CF1493D",
+   "category": 2,
+   "time": 1615077235,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 101975,
+    "name": "OranJun"
+   },
+   "content": "## $Solution$\n\n考虑 $\\gcd$ 其实就是对每个$p[i]$来说， $\\min_{i=1}^na[i]$ ，其中 $a[i]$ 表示 $val[i]$ 质因数分解后 $p[i]$ 的次数。\n\n因为每次操作都是增加 $a[i]$，所以答案单调不减，我们用一个 $map$ 维护每一个数的质因数分解情况，再用一个 $multiset$ 统计维护这个质因数次数的最小值，每次比较与上次答案的差别，乘上答案就可以了。\n\n## $Code$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define fr(i,a,b) for(int i=a;i<=b;++i)\n#define rf(i,a,b) for(int i=a;i>=b;--i)\ntemplate<typename T>\ninline void read(T &x){\n\tchar c=getchar();x=0;bool f=0;\n\twhile(!isdigit(c))f|=(c=='-'),c=getchar();\n\twhile(isdigit(c))x=x*10+(c^48),c=getchar();\n\tx=f?-x:x;\n}\ntypedef long long ll;\nconst int N=2e5+5;\nconst int mod=1e9+7;\nint a[N],n,q;\nint p[N],zb[N],tot;\nbool b[N];\nmultiset<int> s[N];\nmap<int,int> mp[N];\nvoid make_prime(int n){\n\tp[tot=1]=2;\n\tfr(i,3,n){\n\t\tif(b[i])continue;\n\t\tp[++tot]=i;\n\t\tfr(j,i,n/i)b[i*j]=1;\n\t}\n}\nll ans=1;\nvoid add(int pos,int x){\n\tfor(int i=1;i<=tot&&p[i]<=sqrt(x);++i){//枚举质因数\n\t\tif(x%p[i])continue;\n\t\tint cnt=0;\n\t\twhile(x%p[i]==0)x/=p[i],++cnt;\n\t\t//计算出p[i]与次数cnt\n\t\tint ls_mn=0;\n\t\tif((int)s[p[i]].size()==n)ls_mn=*s[p[i]].begin();//如果这个质因数存在最大公约数，即min[a[i]]>0，就记录上次的答案\n\t\tint ls=mp[pos][p[i]];\n\t\tmp[pos][p[i]]+=cnt;//更新mp[pos]\n\t\tif(ls)s[p[i]].erase(s[p[i]].find(ls));s[p[i]].insert(ls+cnt);//删去旧的插入新的\n\t\tif((int)s[p[i]].size()==n){//如果新的有最大公约数\n\t\t\tint up=*s[p[i]].begin();//新的最小值\n\t\t\tfr(j,ls_mn+1,up)ans=ans*1ll*p[i]%mod;//就统计答案\n\t\t}\n\t}\n\tif(x){//可能还有一个>sqrt(x)的质数，再分解一次\n\t\tint ls_mn=0;\n\t\tif((int)s[x].size()==n)ls_mn=*s[x].begin();\n\t\tint ls=mp[pos][x];\n\t\tmp[pos][x]++;\n\t\tif(ls)s[x].erase(s[x].find(ls));s[x].insert(ls+1);\n\t\tif((int)s[x].size()==n){\n\t\t\tint up=*s[x].begin();\n\t\t\tfr(j,ls_mn+1,up)ans=ans*x%mod;\n\t\t}\n\t}\n}\nint main(){\n\tmake_prime(200000);//预处理质因数\n\tread(n),read(q);\n\tfr(i,1,n){\n\t\tint x;//这里把读入也看作是插入操作\n\t\tread(x);\n\t\tadd(i,x);\n\t}\n\twhile(q--){\n\t\tint pos,x;\n\t\tread(pos),read(x);\n\t\tadd(pos,x);\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\t\n}\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x4m5u1qe"
+  },
+  {
+   "lid": "j1sago3n",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1639989398,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 201007,
+    "name": "Leasier"
+   },
+   "content": "~~倒数第三劣解来写题解了~~\n\n前置芝士：[线性筛](https://oi-wiki.org/math/number-theory/sieve/#_7)\n\n考虑每个数的互异质因数个数实际上较少，容易想到对每个位置维护一个 map 以及对每个质数维护一个 multiset，表示当前位置的所有质因数和当前质数存在的所有幂次。\n\n修改时，利用 lpf 将 $x$ 分解质因数，求出每个质因数的幂次，然后在 map 和 multiset 上做相应的修改操作即可。\n\n注意需要特判当前质数是否被 $a_1 \\sim a_n$ 中的每个数包含。\n\n时间复杂度为 $O((n + m) \\log (\\sum \\omega(a_i) + \\sum \\omega(y)))$。\n\n代码：\n```cpp\n#include <iostream>\n#include <map>\n#include <set>\n#include <cstdio>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int N = 2e5 + 7, mod = 1e9 + 7;\nll cur_ans = 1;\nint prime[N], lpf[N], global_cnt[N];\nbool p[N], vis[N];\nmap<int, int> mp[N];\nmultiset<int> s[N];\n\ninline void init(){\n\tint cnt = 0;\n\tp[0] = p[1] = true;\n\tlpf[1] = 0;\n\tfor (register int i = 2; i < N; i++){\n\t\tif (!p[i]){\n\t\t\tprime[++cnt] = i;\n\t\t\tlpf[i] = i;\n\t\t}\n\t\tfor (register int j = 1; j <= cnt && i * prime[j] < N; j++){\n\t\t\tint t = i * prime[j];\n\t\t\tp[t] = true;\n\t\t\tlpf[t] = prime[j];\n\t\t\tif (i % prime[j] == 0) break;\n\t\t}\n\t}\n}\n\ninline ll quick_pow(ll x, ll p, ll mod){\n\tll ans = 1;\n\twhile (p){\n\t\tif (p & 1) ans = ans * x % mod;\n\t\tx = x * x % mod;\n\t\tp >>= 1;\n\t}\n\treturn ans;\n}\n\ninline void mul(int pos, int k, int n){\n\twhile (k > 1){\n\t\tint cur_prime = lpf[k], cur_cnt = 0, pre;\n\t\twhile (k % cur_prime == 0){\n\t\t\tk /= cur_prime;\n\t\t\tcur_cnt++;\n\t\t}\n\t\tif (mp[pos][cur_prime] != 0) s[cur_prime].erase(s[cur_prime].lower_bound(mp[pos][cur_prime]));\n\t\tmp[pos][cur_prime] += cur_cnt;\n\t\ts[cur_prime].insert(mp[pos][cur_prime]);\n\t\tif (s[cur_prime].size() == n){\n\t\t\tpre = global_cnt[cur_prime];\n\t\t\tglobal_cnt[cur_prime] = *s[cur_prime].begin();\n\t\t\tcur_ans = cur_ans * quick_pow(cur_prime, global_cnt[cur_prime] - pre, mod) % mod;\n\t\t}\n\t}\n}\n\nint main(){\n\tint n, m;\n\tscanf(\"%d %d\", &n, &m);\n\tinit();\n\tfor (register int i = 1; i <= n; i++){\n\t\tint a;\n\t\tscanf(\"%d\", &a);\n\t\tmul(i, a, n);\n\t}\n\tfor (register int I = 1; I <= m; I++){\n\t\tint i, x;\n\t\tscanf(\"%d %d\", &i, &x);\n\t\tmul(i, x, n);\n\t\tcout << cur_ans << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j1sago3n"
+  },
+  {
+   "lid": "kdla8d7i",
+   "title": "CF1493D GCD of an Array题解",
+   "category": 2,
+   "time": 1615078252,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 119261,
+    "name": "7KByte"
+   },
+   "content": "观察一下答案只增不减，对于任何一个质因子，答案也只增不减。\n\n那么我们可以对每个质因子求出在哪些询问后需要使答案乘上质因子的次幂。\n\n一个数最多只有 $6$ 种不同的质因子，所以我们可以把每个数拆成不同的质因子次幂的乘积，然后对每个质因子分别维护。\n\n对于每个质因子，我们初始一个长度为 $N$ 的全部为 $0$ 的数列。需要维护的是整个数列的最小值，并支持单点加。这不难用线段树维护。\n\n由于质因子总数可能不少，所以不能每次直接清空线段树。可以按照加的顺序将它减回去，也可以选择对每个质因子建一颗动态开点线段树。不难发现后者还好写一些/cy。\n\n时间复杂度$\\rm O(N\\sqrt N+N\\log N)$，假定 $N,M,a_i$ 同规模。\n\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(int i=a;i<=b;i++)\n#define pre(i,a,b) for(int i=a;i>=b;i--)\n#define N 200005\n#define P 1000000007\n#define int long long \nusing namespace std;\nint n,q;\nstruct pt{\n\tint op,x,y;\n\tpt(int O=0,int X=0,int Y=0){op=O;x=X;y=Y;}\n};\nstruct node{\n\tsigned l,r,sum;\n}a[16000000];\n#define ls a[x].l\n#define rs a[x].r\n#define S a[x].sum\nint idx=0,u[N],ans[N];\nvoid change(int x,int L,int R,int pos,int val){\n\tif(L==R)S+=val;\n\telse{\n\t\tint mid=(L+R)>>1;\n\t\tif(mid>=pos){\n\t\t\tif(!ls)ls=++idx;\n\t\t\tchange(ls,L,mid,pos,val);\n\t\t}\n\t\telse {\n\t\t\tif(!rs)rs=++idx;\n\t\t\tchange(rs,mid+1,R,pos,val);\n\t\t}\n\t\tS=min(a[ls].sum,a[rs].sum);\n\t}\n}\nvector<pt>c[N];\nint Pow(int x,int y){\n\tint now=1;\n\tfor(;y;y>>=1,x=x*x%P)if(y&1)now=now*x%P;\n\treturn now;\n}\nvoid calc(int x){\n\tint rt=++idx;\n\tint i=0;\n\twhile(i<(int)c[x].size()&&c[x][i].op==0){\n\t\tchange(rt,1,n,c[x][i].x,c[x][i].y);\n\t\ti++;\n\t}\n\tint now=a[rt].sum;\n\tans[1]=ans[1]*Pow(x,a[rt].sum)%P;\n\t//cout<<a[rt].sum<<\" \"<<a[a[rt].l].sum<<\" \"<<a[a[rt].r].sum<<  \"u   \"<<endl;\n\twhile(i<(int)c[x].size()){\n\t\tint cur=c[x][i].op;\n\t\twhile(i<(int)c[x].size()&&cur==c[x][i].op){\n\t\t\tchange(rt,1,n,c[x][i].x,c[x][i].y);\n\t\t\ti++;\n\t\t}\n\t\t//cout<<a[rt].sum<<\" \"<<a[a[rt].l].sum<<\" \"<<a[a[rt].r].sum<<  \"u   \"<<endl;\n\t\tans[cur]=ans[cur]*Pow(x,a[rt].sum-now)%P;now=a[rt].sum;\n\t}\n\t//cout<<i<<\" \"<<x<<\" \"<<now<<\"s \"<<endl; \n}\nsigned main(){\n\tscanf(\"%lld%lld\",&n,&q);\n\trep(i,1,n){\n\t\tscanf(\"%lld\",&u[i]);\n\t\tfor(int x=2;x*x<=u[i];x++){\n\t\t\tint sum=0;\n\t\t\twhile(u[i]%x==0)u[i]/=x,sum++;\n\t\t\tif(sum)c[x].push_back(pt(0,i,sum));\n\t\t}\n\t\tif(u[i]>1)c[u[i]].push_back(pt(0,i,1));\n\t}\n\trep(i,1,q){\n\t\tint ps,w;scanf(\"%lld%lld\",&ps,&w);\n\t\tans[i]=1;\n\t\tfor(int x=2;x*x<=w;x++){\n\t\t\tint sum=0;\n\t\t\twhile(w%x==0)w/=x,sum++;\n\t\t\tif(sum)c[x].push_back(pt(i,ps,sum));\n\t\t}\n\t\tif(w>1)c[w].push_back(pt(i,ps,1));\n\t}\n\t/*rep(i,1,200000){\n\t\tif(c[i].size()){\n\t\t\tprintf(\"  %lld\\n\",i);\n\t\t\tfor(int w=0;w<(int)c[i].size();w++)printf(\"%lld %lld %lld\\n\",c[i][w].op,c[i][w].x,c[i][w].y);\n\t\t}\n\t}*/\n\trep(i,1,200000)if(c[i].size())calc(i);ans[0]=1; \n\trep(i,1,q)ans[i]=ans[i]*ans[i-1]%P,printf(\"%lld\\n\",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kdla8d7i"
+  },
+  {
+   "lid": "y08a19cj",
+   "title": "CF1493D 题解",
+   "category": 2,
+   "time": 1659006768,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 195198,
+    "name": "E1_de5truct0r"
+   },
+   "content": "动态开点线段树练手好题。\n\n## 思路\n\n首先我们看到 $\\gcd$ 这个式子，自然而然的想到了质因数分解。这样，一个序列的 $\\gcd$ 就可以求出：\n\n首先算出每个数的质因子的并集，这个分解质因数可以轻易的做到；然后，对于每个质因子，将 $a_1$ 至 $a_n$ 中含有这个质因子的个数最小的那个值相乘。将每一个质因数分别这样处理，最后乘起来即可得到最终结果。\n\n假设共有 $m$ 个不同的质因子 $p_1,p_2,\\cdots,p_m$。另外，对于 $a_i$，假设它包含 $k_{i,j}$ 个 $p_j$ 这个因子。那么可以得到这个式子：\n\n$$\\gcd\\limits_{i=1}^{n}a_i=\\prod\\limits_{i=1}^{m}p_i^{\\min\\limits_{j=1}^{n}k_{i,j}}$$\n\n等式右边这个就是我们要维护的东西。\n\n### Part 1\n\n首先，对于 $\\min k_{i,j}$，这个是容易求得的，只需要对于每个 $p_i$ 进行动态开点的线段树处理即可。\n\n- 空间复杂度的证明：$\\geq \\sqrt[2^k]{n}$ 最多是 $k$ 次方，所以总共的复杂度就是 $\\left(\\sum\\limits_{k=1}^{\\log n}\\sqrt[2^k]{n} \\cdot k\\right) \\cdot \\log n$，可以视为 $O(n \\log n)$ 量级。所以空间复杂度是可以通过的。\n\n### Part 2\n\n我们已经求得了 $\\min\\limits_{j=1}^{n} k_{i,j} = S$，那么怎么求 $\\prod\\limits_{i=1}^{m} p_i^S$ 呢？这个其实很好办，我们只需要一个支持插入和全局查询的东西即可。我当时脑抽了使用了线段树，线段树开了 $m$ 个节点，第 $i$ 个节点表示 $p_i$ 当前有几次方，求的时候就对于 $p_i$ 进行一个快速幂。这样的时间复杂度是：\n\n$$O(\\text{询问} \\times \\text{分解质因数} \\times \\text{线段树} \\times \\text{快速幂}) = O(m \\times \\sqrt{n} \\times \\log{n} \\times \\log{w}) \\approx O(m \\sqrt{n} \\log^2 n)$$\n\n但是我们实际上快速幂总共也就会运行 $O(\\log(\\sum \\sqrt{a_i} + \\sum \\sqrt{y}))$ 次，远远跑不满，实际上严格来讲只有 $O(m \\sqrt{n} \\log{n} + \\log(\\sum\\sqrt{a_i}+\\sum\\sqrt{y}))$ 的复杂度，所以可以通过本题。\n\n后来想了想，好像不用线段树也可以做，这样时间复杂度是 $O(m \\sqrt n)$ 的（？\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define lb lower_bound\nusing namespace std;\nconst int MAXN=200005,Maxp=200000,mod=1000000007;\nstruct Segment_Tree{\n\tint x,ls,rs;\n}tr[10000005];\nint Tt[MAXN<<2],tot,root[MAXN],a[MAXN],prime[MAXN],cntp;\nbool isprime[MAXN];\ninline int qmin(const int &a,const int &b){return a<b?a:b;}\ninline int qmax(const int &a,const int &b){return a>b?a:b;}\ninline int ksm(const int &a,int b){ //快速幂\n\tint base=a,ans=1;\n\twhile(b){\n\t\tif(b&1) (ans*=base)%=mod;\n\t\t(base*=base)%=mod;\n\t\tb>>=1;\n\t}return ans;\n}void upd(int &p,int l,int r,int t,int k){ // 维护 1~n 中每个数包含当前质因数的个数\n\tif(!p) p=++tot; // 动态开点\n\tif(l==r){\n\t\ttr[p].x+=k;\n\t\treturn;\n\t}int mid=(l+r)>>1;\n\tif(t<=mid) upd(tr[p].ls,l,mid,t,k);\n\telse upd(tr[p].rs,mid+1,r,t,k);\n\ttr[p].x=qmin(tr[tr[p].ls].x,tr[tr[p].rs].x);\n}void Upd(int p,int l,int r,int t,int k){ // 维护 prime[i] 在 gcd 里是几次方\n\tif(l==r){\n\t\tTt[p]=ksm(prime[l],k)%mod; // prime[l] 的 k 次方\n\t\treturn;\n\t}int mid=(l+r)>>1;\n\tif(t<=mid) Upd(p<<1,l,mid,t,k);\n\telse Upd(p<<1|1,mid+1,r,t,k);\n\tTt[p]=1ll*qmax(1ll,Tt[p<<1])*qmax(1ll,Tt[p<<1|1])%mod; // 如果 Tt[i] 是 0 要变成 1 乘上。\n}void Esprime(){ //筛质数\n\tfor(int i=2;i<=Maxp;i++)\n\t\tif(!isprime[i]){\n\t\t\tfor(int j=i;j*i<=Maxp;j++)\n\t\t\t\tisprime[i]=1;\n\t\t\tprime[++cntp]=i;\n\t\t}\n}signed main(){\n\tEsprime();\n\tios::sync_with_stdio(false);\n\tint n,m; cin>>n>>m;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tfor(int j=1;prime[j]*prime[j]<=a[i];j++) // 质因数分解\n\t\t\tif(a[i]%prime[j]==0){\n\t\t\t\tint cnt=0;\n\t\t\t\twhile(a[i]%prime[j]==0) a[i]/=prime[j],cnt++;\n\t\t\t\tupd(root[j],1,n,i,cnt); // 从 root[j] 递归，相当于访问 prime[j] 所在的线段树\n//\t\t\t\tcout<<tr[root[j]].x<<endl;\n\t\t\t\tUpd(1,1,cntp,j,tr[root[j]].x); // 要注意两个线段树的范围不同，维护 1~n 每个数当前质因数个数的那个是 1~n，而维护质因数次数的是 1~cntp（质数总个数）。\n\t\t\t}\n\t\tif(a[i]>1){ // 说明这也是一个质因子\n\t\t\tint plc=lb(prime+1,prime+1+cntp,a[i])-prime;\n\t\t\tupd(root[plc],1,n,i,1);\n//\t\t\tcout<<tr[root[plc]].x<<endl;\n\t\t\tUpd(1,1,cntp,plc,tr[root[plc]].x);\n\t\t}\n\t}while(m--){\n\t\tint x,y; cin>>x>>y;\n\t\tfor(int j=1;prime[j]*prime[j]<=y;j++) // 和上面 a[i] 同理\n\t\t\tif(y%prime[j]==0){\n\t\t\t\tint cnt=0;\n\t\t\t\twhile(y%prime[j]==0) y/=prime[j],cnt++;\n\t\t\t\tupd(root[j],1,n,x,cnt);\n//\t\t\t\tcout<<tr[root[j]].x<<endl;\n\t\t\t\tUpd(1,1,cntp,j,tr[root[j]].x);\n\t\t\t}\n\t\tif(y>1){\n\t\t\tint plc=lb(prime+1,prime+1+cntp,y)-prime;\n\t\t\tupd(root[plc],1,n,x,1);\n//\t\t\tcout<<tr[root[plc]].x<<endl;\n\t\t\tUpd(1,1,cntp,plc,tr[root[plc]].x);\n\t\t}cout<<qmax(1ll,Tt[1])<<endl; // 也要特判 Tt[1]=0 的情况。Tt[1] 求得就是全局最小值\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y08a19cj"
+  },
+  {
+   "lid": "33902fht",
+   "title": "CF1493D GCD of an Array",
+   "category": 2,
+   "time": 1625751318,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 341102,
+    "name": "Mobius127"
+   },
+   "content": "[题传](https://www.luogu.com.cn/problem/CF1493D)\n\n直接对于每一个质因子开一个桶，那么就变成了修改操作在几颗线段树上单点加单点取 $\\min$，求 $\\gcd$ 则是把所有的质因子线段树上的 $\\min$ 当指数，线段树动态开点。\n\n复杂度 $O((n+q)\\sqrt{n}\\log n)$ 发现并不能过，考虑再看一下数据范围 $a \\le 2 \\times 10^5$。\n\n既然要求分解质因数，那么由：\n\n$$2 \\times 3 \\times 5 \\times 7 \\times 11 \\times 13 \\times 17=510510 \\ge 2 \\times 10^5$$\n\n可见分解出来的素数个数实际上事非常少的（不过 7 个），我们直接预处理掉。\n\n那么复杂度就优化成了 $O((n+q) \\log n)$，带上一个 $7$ 的小常数，以及预处里的 $O(n \\ln n)$ 。\n\n~~线段树多快，用什么 multiset~~\n\n### Tip\n>这里的指数比较小不需要取模，实际上是需要对 $\\varphi(mod)=10^9+6$ 取模的。\n\n### Code：\n\n```cpp\n#include <stdio.h>\n#include <algorithm>\n#include <string.h>\n#include <vector>\nusing namespace std;\ntypedef long long ll;\nconst int N=2e5+5;\nconst int INF=0x3f3f3f3f;\nconst int mo=1e9+7;\ninline int read(){\n\tchar ch=getchar();int x=0, f=1;\n\twhile(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=(x<<3)+(x<<1)+ch-'0';ch=getchar();}\n\treturn x*f;\n}\ninline int ksm(int a, int b){\n\tint ret=1;\n\tfor(; b; b>>=1, a=1ll*a*a%mo)\n\t\tif(b&1) ret=1ll*ret*a%mo;\n\treturn ret;\n}\nint u[N], p[N], cnt;\nvector <int> f[N];\nvoid pre(int lim){\n\tfor(int i=2; i<=lim; i++){\n\t\tif(!u[i]) p[++cnt]=i;\n\t\tfor(int j=1; j<=cnt&&1ll*i*p[j]<=(ll)lim; j++){\n\t\t\tu[i*p[j]]=1;\n\t\t\tif(i%p[j]==0) break;\n\t\t}\n\t}\n\tfor(int i=1; i<=cnt; i++)\n\t\tfor(int j=1; 1ll*p[i]*j<=(ll)lim; j++)\n\t\t\tf[p[i]*j].push_back(p[i]);\n\treturn ;\n}\nint root[N];\nstruct Segment_Tree{\n\t#define ls lc[k]\n\t#define rs rc[k]\n\t#define mid (l+r>>1)\n\tint tot, minn[N*50], lc[N*50], rc[N*50];\n\tvoid pushup(int k){\n\t\tint ret=1145140;\n\t\tret=min(ret, minn[ls]);\n\t\tret=min(ret, minn[rs]);\n\t\tminn[k]=ret;return ;\n\t}\n\tvoid add(int &k, int l, int r, int x, int v){\n\t\tif(!k) k=++tot;\n\t\tif(l==r){minn[k]+=v;return;}\n\t\tif(x<=mid) add(ls, l, mid, x, v);\n\t\telse add(rs, mid+1, r, x, v);\n\t\treturn pushup(k);\n\t}\n\tint query(int rot){\n\t\treturn minn[root[rot]];\n\t}\n\t#undef ls\n\t#undef rs\n\t#undef mid\n}Chtholly;\nint n, m, ans=1ll;\nvoid doit(int x, int s){\n\tfor(int i=0; i<f[s].size(); i++){\n\t\tint v=f[s][i];\n\t\tint las=Chtholly.query(v);\n\t\tif(las) ans=1ll*ans*ksm(ksm(v, las), mo-2)%mo;\n\t\t//乘逆元消除\n\t\tint t=0, tp=s;\n\t\twhile(tp%v==0) t++, tp/=v;\n\t\tChtholly.add(root[v], 1, n, x, t);\n\t\tans=1ll*ans*ksm(v, Chtholly.query(v))%mo;\n\t}\n}\nsigned main(){\n\tn=read(), m=read();pre(N-5);\n\tfor(int i=1; i<=n; i++)\n\t\tdoit(i, read());\n\tfor(int i=1, x, y; i<=m; i++)\n\t\tx=read(), y=read(), doit(x, y), printf(\"%d\\n\", ans);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/33902fht"
+  },
+  {
+   "lid": "p9kua0xu",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615104759,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 105110,
+    "name": "xuezhe"
+   },
+   "content": "看到 $\\gcd$ 不难想到对每个质因数分别考虑，次数取最小值。\n\n一个数 $x$ 的所有质因子的次数之和为 $O(\\log x)$，直接枚举就好了。\n\n于是对于每个质因数维护一个 set 就好了。\n\n较为精细地实现可以做到 $O((n+q) \\omega(x) \\log n)$，其中 $\\omega(x)$ 表示 $x$ 互不相同的质因数个数。\n\n```cpp\nconst int P(1000000007);\nint mpower(ll a,int b){\n    int ret=1;\n    while(b){\n        if(b&1)\n            ret=ret*a%P;\n        a=a*a%P;\n        b>>=1;\n    }\n    return ret;\n}\n\nint v[200005],c[200005],w[200005],pn,p[200005];\nvoid Init(){\n    for(int i=2;i<=200000;++i){\n        if(!v[i])\n            v[p[pn++]=i]=i,c[i]=1,w[i]=i;\n        for(int j=0;j<pn && i*p[j]<=200000;++j){\n            v[i*p[j]]=p[j];\n            if(!(i%p[j])){\n                c[i*p[j]]=c[i]+1;\n                w[i*p[j]]=w[i]*p[j];\n                break;\n            }\n            c[i*p[j]]=1;\n            w[i*p[j]]=p[j];\n        }\n    }\n}\n\nmap<int,int> mp[200001];\nset<pii> st[200001];\n\nint n,q,res=1;\n\nvoid ins(int i,int x){\n    while(x!=1){\n        int t=v[x],o=0;\n        if(int(st[t].size())==n)\n            o=st[t].begin()->first;\n        if(mp[t].count(i)){\n            st[t].erase(pii(mp[t][i],i));\n            mp[t][i]+=c[x];\n        }else{\n            mp[t][i]=c[x];\n        }\n        st[t].insert(pii(mp[t][i],i));\n        if(int(st[t].size())==n)\n            res=(ll)res*mpower(t,st[t].begin()->first-o)%P;\n        x/=w[x];\n    }\n}\n\nvoid fakemain(){\n    Init();\n    int i,x;\n    Read(n),Read(q);\n    for(i=1;i<=n;++i){\n        Read(x);\n        ins(i,x);\n    }\n    while(q--){\n        Read(i),Read(x);\n        ins(i,x);\n        Print(res);\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p9kua0xu"
+  },
+  {
+   "lid": "tyhkp6uf",
+   "title": "CF1493D",
+   "category": 2,
+   "time": 1615103639,
+   "upvote": 0,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 135839,
+    "name": "Fairicle"
+   },
+   "content": "这题答案很大，**不能直接做**是很显然的。\n\n容易发现如果我们可以维护**每个数的质因子次数**，以及**所有质因子次数的最小值**，那么这题就能做了。\n\n考虑开一个 $\\text{map}$ 统计每个数的质因子次数，再开一个 $\\text{multiset}$ 去维护质因子次数，取它的首元素就是最小值。\n\n最好是写个函数去做这个修改的过程，因为可以看做总共有 $n+q$ 次修改。（但是也挺麻烦的）\n\n代码请配合 C++11 食用。\n\ncode：\n\n```cpp\n#include\"bits/stdc++.h\"\nusing namespace std;\n#define ll long long\n#define ui unsigned int\n#define ri register int\n#define mp make_pair\n#define mod 1000000007\n#define N 200010\nint n,q,p[N],mx=200000,tim[N];\nmap<int,int>vis[N];\nll ans=1;\ninline ll ksm(ll x,int y){\n\tll res=1;\n\twhile(y){\n\t\tif(y&1) res=res*x%mod;\n\t\tx=x*x%mod;\n\t\ty>>=1;\n\t}\n\treturn res;\n}\ninline ll getinv(ll x){\n\treturn ksm(x,mod-2);\t\n}\ninline void sieve(){\n\tfor(ri i=2;i<=mx;++i){\n\t\tif(!p[i]){\n\t\t\tfor(ri j=i;j<=mx;j+=i) p[j]=i;\t\n\t\t}\n\t}\n}\nmultiset<int>mn[N];\ninline void mul(int i,int y){\n\tvector<pair<int,int> >fac;\n\twhile(y>1){\n\t\tint num=0;\n\t\tint d=p[y];\n\t\twhile(y%d==0) num++,y/=d;\n\t\tfac.push_back(mp(d,num));\t\n\t}\n\tfor(auto it:fac){\n\t\tint a=it.first,b=it.second;\n\t\tif(vis[i][a]==0){\n\t\t\ttim[a]++;\n\t\t\tmn[a].insert(b);\n\t\t\tif(tim[a]==n){\n\t\t\t\tll val=ksm(a,*mn[a].begin());\n\t\t\t\tans=ans*val%mod;\n\t\t\t}\t\n\t\t\tvis[i][a]=b;\n\t\t}\n\t\telse{\n\t\t\tif(tim[a]==n){\n\t\t\t\tll val=getinv(ksm(a,*mn[a].begin()));\n\t\t\t\tans=ans*val%mod;\n\t\t\t}\n\t\t\tmn[a].erase(mn[a].find(vis[i][a]));\n\t\t\tvis[i][a]+=b;\n\t\t\tmn[a].insert(vis[i][a]);\n\t\t\tif(tim[a]==n){\n\t\t\t\tll val=ksm(a,*mn[a].begin());\n\t\t\t\tans=ans*val%mod;\t\n\t\t\t}\n\t\t}\n\t}\n}\t\nint x,y;\nint main()\n{\n\tsieve();\n\tn=rd(),q=rd();\n\tfor(ri i=1;i<=n;++i) x=rd(),mul(i,x);\n\twhile(q--) x=rd(),y=rd(),mul(x,y),printf(\"%lld\\n\",ans);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tyhkp6uf"
+  },
+  {
+   "lid": "20pmpgzz",
+   "title": "CF1493D",
+   "category": 2,
+   "time": 1615096529,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 233820,
+    "name": "GsjzTle"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/StarRoadTang/p/14494421.html) \n\n## 题目链接\n\n[点我跳转](https://codeforces.com/contest/1493/problem/D) \n\n## 题目大意\n\n>给定一个长度为 $N$ 的序列 $A$\n>\n>有 $Q$ 次操作，每次操作给定两个数 $i$ , $X$，使得 $A[i] = A[i] \\times X$ \n>\n>问每次操作后整个序列的 $\\gcd$ 为多少 （对 $10^9+7$ 取模）\n\n## 解题思路\n\n>显然 $\\gcd$ 不满足同余定理 ( $\\gcd(4,6) \\bmod 3$ $!=$ $\\gcd(4\\bmod3,6)\\bmod3$ )\n>\n>而 $A[i]$ 和 $X$ 最大值都不超过 $2\\times10^5$ ， 所以可考虑质因子分解\n>\n>首先要知道对于一个数它的质因子个数是 $log$ 级别的\n>\n>有个贪心的证明方法\n>\n>>要让一个数的质因子最多，那这个数的质因子就应该尽可能小\n>\n>>那么就让他的质因子为 $2,3,5,7,11,13,...$\n>\n>>那么它就等于 $2 \\times 3 \\times 5 \\times 7 \\times 11 \\times 13 \\times...$ \n>\n>>当乘到 $29$ 时，它已经大于 $6\\times 10^9 $ 了，所以一个数的质因子个数是 $log$ 级别的\n>\n>于是可以用 $map$ 开个二维动态数组 $f[i][j]$，$f[i][j]$ 表示 $a[i]$ 的质因子 $j$ 的幂次\n>\n>这样使用的空间最多为 $(N + Q) \\times log$\n>\n>对于一个质数 $P$ ，它对答案产生贡献的条件是： $A[1] $ ~ $A[N]$ 的质因子都包含 $P$\n>\n>也就是 $P$ 作为质因子一共出现了 $N$ 次，而它的贡献显然是出现过的最小幂次\n>\n>于是可以对每个质数 $p$ 开个 $set$ \n>\n>当 $A[i]$ 的质因子包含 $p$ 时，往 $set[p]$ 里插入对应的幂次\n>\n>而当 $set[p].size() =n$ 时，$p$ 就会对答案产生 $p^{set[p].begin() - pre[p]}$ 贡献 \n>\n>其中 $pre[p]$ 表示上一次 $p$ 对答案产生的贡献，其初始值为 $0$\n\n## AC_Code\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nll pow_mod(ll x,ll n,ll mod)\n{\n\tll res = 1;\n\twhile(n)\n\t{\n\t\tif(n & 1) res = res * x % mod;\n\t\tx = x * x % mod;\n\t\tn >>= 1;\n\t}\n\treturn res;\n}\n\nint prime[200010] , minprime[200010];\n\nint euler(int n)\n{\n\tint c = 0 , i , j;\n\t\n\tfor(i = 2 ; i <= n ; i ++)\n\t{\n\t\tif(!minprime[i]) prime[++ c] = i , minprime[i] = i;\n\t\t\n\t\tfor(j = 1 ; j <= c && i * prime[j] <= n ; j ++)\n\t\t{\n\t\t\tminprime[i * prime[j]] = prime[j];\n\t\t\t\n\t\t\tif(i % prime[j] == 0) break ;\n\t\t}\n\t}\n\treturn c;\n}\n\nconst ll mod = 1e9 + 7;\n \nconst int N = 3e5 + 10;\n\nint n , q , I , X , a[N] , pre[N];\n\nmap<int , int>f[N];\n\nmultiset<int>se[N];\n\nsigned main()\n{\t\n\tios::sync_with_stdio(false);\n\t\n\tcin.tie(0) , cout.tie(0);\n\n\tint sum = euler(200000);\n\t\n\tll gcdd = 1;\n\n\tcin >> n >> q;\n\n\tfor(int i = 1 ; i <= n ; i ++) cin >> a[i];\n\n\tfor(int i = 1 ; i <= n ; i ++)\n\t{\n\t\tfor(int j = 2 ; j * j <= a[i] ; j ++) if(a[i] % j == 0)\n\t\t{\n\t\t\tint c = 0;\n\n\t\t\twhile(a[i] % j == 0) a[i] /= j , c ++ ;\n\n\t\t\tf[i][j] = c;\n\n\t\t\tse[j].insert(c);\n\t\t}\n\t\t\n\t\tif(a[i] > 1) f[i][a[i]] = 1 , se[a[i]].insert(1);\n\t}\n\n\tfor(int i = 1 ; i <= sum ; i ++)\n\t{\n\t\tint p = prime[i];\n\n\t\tif(se[p].size() == n)\n\t\t{\n\t\t\tauto j = *se[p].begin();\n\n\t\t\tgcdd = gcdd * pow_mod(1LL * p , 1LL * j , mod) % mod;\n\n\t\t\tpre[p] = j;\n\t\t}\n\t}\n\t\n\twhile(q --)\n\t{\n\t\tcin >> I >> X;\n\n\t\tfor(int j = 1 ; prime[j] * prime[j] <= X && j <= sum ; j ++) if(X % prime[j] == 0)\n\t\t{\n\t\t\tint c = 0 , p = prime[j];\n\n\t\t\twhile(X % p == 0) X /= p , c ++ ;\n\n\t\t\tif(f[I].count(p))\n\t\t\t{\n\t\t\t\tauto it = se[p].find(f[I][p]);\n\n\t\t\t\tse[p].erase(it);\n\t\t\t}\n\n\t\t\tf[I][p] += c;\n\t\n\t\t\tse[p].insert(f[I][p]);\n\n\t\t\tif(se[p].size() == n)\n\t\t\t{\n\t\t\t\tauto it = *se[p].begin();\n\n\t\t\t\tgcdd = gcdd * pow_mod(p , it - pre[p] , mod) % mod;\n\n\t\t\t\tpre[p] = it;\n\t\t\t}\n\t\t}\n\t\tif(X > 1)\n\t\t{\n\t\t\tif(f[I].count(X))\n\t\t\t{\n\t\t\t\tauto it = se[X].find(f[I][X]);\n\t\t\t\t\n\t\t\t\tse[X].erase(it);\n\t\t\t}\n\t\t\t\n\t\t\tf[I][X] += 1;\n\t\t\t\n\t\t\tse[X].insert(f[I][X]);\n\t\t\t\n\t\t\tif(se[X].size() == n)\n\t\t\t{\n\t\t\t\tauto it = *se[X].begin();\n\n\t\t\t\tgcdd = gcdd * pow_mod(X , it - pre[X] , mod) % mod;\n\n\t\t\t\tpre[X] = it;\n\n\t\t\t}\n\t\t}\n\t\tcout << gcdd << '\\n';\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/20pmpgzz"
+  },
+  {
+   "lid": "1crkj0sw",
+   "title": "题解 CF1493D GCD of an Array",
+   "category": 2,
+   "time": 1615092259,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 212488,
+    "name": "清烛"
+   },
+   "content": "提供一种在线的做法。\n\n## 题意\n给定 $n$ 个数 $a_{1\\cdots n}$，进行 $q$ 次单点乘法操作，满足 $1\\le n,q,a_i\\le 2\\times 10^5$，求每次操作完后 $\\displaystyle\\gcd_{i = 1}^na_i\\bmod (10^9 + 7)$。\n\n## 题解\n我们知道 gcd 实际上就是所有的质因子取最小次数再乘起来，想到这里就很自然的去维护所有的质因子的次数。\n\n对每种出现的质因子用一个数据结构来维护其次数，支持单点修改和最值查询，我这里使用的是动态开点线段树（避免普通线段树的空间浪费）（当然其他支持删除并求最值的数据结构也是可以的比如可删堆，`std::multiset` 等等），因为 $2\\times 10^5$ 中素数的个数约为 $\\dfrac{n}{\\ln n}\\approx 20113$ 个，而一个 $a_i$ 中最多有 $7$ 个互异质因子，所以大概估计一下发现不会炸。\n\n然后就很简单了。一开始输入数列的时候直接把质因子 $p_j$ 对应的线段树在位置 $i$ 上加上对应的次数 $k$ 即可，注意这个线段树维护的是最小值（因为这样就可以方便的求 gcd），不难发现 gcd 中这个质因子贡献的值为 $p_j^{\\min\\lbrace k\\rbrace}$，即树根的值。\n\n维护 gcd 的时候乘上 $p_j^{k_0}$ 的逆元以先消掉质因子 $p_j$ 产生的贡献，修改完了再把 $p_j^{k_0'}$ 乘回去就可以了。\n\n根据上述过程知复杂度为 $O(n\\log^2n)$，可以通过本题\n\n**需要注意的是线性筛素数时要处理一下每个数的最小质因子以加速质因数分解的过程，否则会 FST（TLE on 18）**\n\n```cpp\n#include <cstdio>\n#include <cctype>\n#include <set>\n#define FOR(i, a, b) for (int i = a; i <= b; ++i)\n#define DEC(i, a, b) for (int i = a; i >= b; --i)\n\nint read()\n{\n    int s = 0, x = 0;\n    char c = getchar();\n    while (!isdigit(c))\n        x |= (c == '-'), c = getchar();\n    while (isdigit(c))\n        s = s * 10 + c - '0', c = getchar();\n    return x ? -s : s;\n}\n\ntypedef long long ll;\ninline int min(int a, int b) {return a < b ? a : b;}\n\nconst int maxn = 2e5 + 5, mod = 1e9 + 7;\nint a[maxn], n, q;\nint p[maxn], isp[maxn], tot, minfact[maxn];\n\nll qpow(ll base, ll p = mod - 2)\n{\n    ll ret = 1;\n    for (; p; p >>= 1)\n    {\n        if (p & 1)\n            ret = ret * base % mod;\n        base = base * base % mod;\n    }\n    return ret;\n}\n\nvoid make_prime()\n{\n    FOR(i, 2, maxn - 2)\n    {\n        if (!isp[i])\n            p[++tot] = i, minfact[i] = tot;\n        for (int j = 1; i * p[j] < maxn; ++j)\n        {\n            isp[i * p[j]] = 1;\n            minfact[i * p[j]] = j;//维护一个数的最小质因子以再在分解时避免遍历无用的质数\n            if (i % p[j] == 0) break;\n        }\n    }\n    return;\n}\n\nconst int maxp = 2e7 + 5;//空间往不会炸的卡是绝对没错的\nint cnt, lson[maxp], rson[maxp], val[maxp];//动态开点线段树\nint root[maxn];\n\nvoid modify(int &now, int l, int r, int x, int add)\n{\n    if (!now)\n        now = ++cnt;\n    if (l == r)\n    {\n        val[now] += add;\n        return;\n    }\n    int mid = (l + r) >> 1;\n    if (x <= mid)\n        modify(lson[now], l, mid, x, add);\n    else modify(rson[now], mid + 1, r, x, add);\n    val[now] = min(val[lson[now]], val[rson[now]]);\n    return;\n}\n\nint main()\n{\n    make_prime();\n    n = read(), q = read();\n    ll gcd = 1;\n    FOR(i, 1, n)\n    {\n        int tmp = read();\n        for (int j = minfact[tmp]; tmp > 1;)//j 的初始值要是最小质因子，避免无谓的循环\n        {\n            int k = 0;\n            while (tmp > 1 && tmp % p[j] == 0)\n                ++k, tmp /= p[j];\n            gcd = gcd * qpow(qpow(p[j], val[root[j]])) % mod;//首先 gcd 删除 p[j] 的贡献\n            modify(root[j], 1, n, i, k);\n            gcd = gcd * qpow(p[j], val[root[j]]) % mod;//然后把贡献乘回去\n            if (tmp > 1) j = minfact[tmp];//如果不这么写是会 FST 的\n        }\n    }\n    while (q--)\n    {\n        int x = read(), v = read();\n        for (int j = minfact[v]; v > 1;)\n        {\n            while (v > 1 && v % p[j]) ++j;\n            int k = 0;\n            while (v > 1 && v % p[j] == 0)\n                ++k, v /= p[j];\n            gcd = gcd * qpow(qpow(p[j], val[root[j]])) % mod;\n            modify(root[j], 1, n, x, k);\n            gcd = gcd * qpow(p[j], val[root[j]]) % mod;\n            if (v > 1) j = minfact[v];\n        }\n        printf(\"%lld\\n\", gcd);\n    }\n    return 0;\n}\n```\n\n当然使用一个 `map` 套一个 `multiset` 貌似更简单一些。其实精髓就是要动态维护每个质因子的出现次数并查询最小值。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1crkj0sw"
+  },
+  {
+   "lid": "82bdj2i0",
+   "title": "题解 CF1493D 【GCD of an Array】",
+   "category": 2,
+   "time": 1615090573,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 150843,
+    "name": "唐一文"
+   },
+   "content": "## Description\n\n给定长度为 $n$ 的序列 $a$。\n\n有 $q$ 次操作，每次给定 $i$ 和 $x$，将 $a_i$ 乘上 $x$。\n\n每次操作后询问整个序列的最大公约数，对 $998244353$ 取模。\n\n## Solution\n\n首先筛出 $1\\sim 2\\cdot10^5$ 中的所有质数。\n\n因为 $\\gcd(a_{1},a_2,\\dots,a_n)=\\prod\\limits_{i=1}^{cnt}\\min_{j=1}^{n}num_{i,j}$\n\n其中 $cnt$ 为质数个数，$num_{i,j}$ 表示 $a_i$ 质因数分解后 $pri_j$ 的个数。\n\n可以开个桶 $t$ 和一个指针 $now$\n\n$t_{i,j}$ 记录 $pri_i^j$ 被算了多少次，$now_i$ 指向当前最小且 $t_{i,now_i}<n$ 的下标。\n\n若 $t_{i,now_i}=n$，则 $ans$ 乘上 $pri_i$，$now_i\\leftarrow now_i+1$\n\n每次操作，先把 $x$ 质因数分解，对于每个质数 $pri_j$\n\n每次 $t_{j,num_{j,i}}\\leftarrow t_{j,num_{j,i}}$，$num_{j,i}\\leftarrow num_{j,i}+1$\n\n因为 $a_i$ 每次的质因数只增不减，所以具有单调性，这样做显然正确。\n\n~~讲得不太清楚，还是结合代码看吧~~\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define il inline\n#define re register\n#define ll long long\nusing namespace std;\n#define MAXP 17984\n#define MAXN 200005\nmap<int,int>ton[MAXN];\nint now[MAXP];\n#define mod 1000000007\nint n,q;\nmap<int,int>to[MAXP];\nll ans=1;\nint pri[MAXP],cnt;\nbool vis[MAXN];\nint main(){\n  //线性筛\n  for(re int i=2;i<200001;++i){\n    if(!vis[i])pri[cnt++]=i;\n    for(re int j=0;j<cnt&&i*pri[j]<200001;++j){\n      vis[i*pri[j]]=true;\n      if(!(i%pri[j]))break;\n    }\n  }\n  scanf(\"%d%d\",&n,&q);\n  for(re int j=1,x;j<=n;++j){\n    scanf(\"%d\",&x);\n    //质因数分解\n    for(re int i=0;i<MAXP&&pri[i]*pri[i]<=x;++i){\n      while(!(x%pri[i])){\n        x/=pri[i];\n        ++ton[to[i][j]++][i];\n        if(ton[now[i]][i]==n){//如果pri[i]的now[i]次方被算了n次，即在序列中的每个数都出现过一次\n          ++now[i];//指向pri[i]的now[i]+1次方\n          ans=ans*1ll*pri[i]%mod;\n        }\n      }\n    }\n    if(x>1){\n      int i=lower_bound(pri,pri+cnt,x)-pri;\n      ++ton[to[i][j]++][i];\n      if(ton[now[i]][i]==n)ans=ans*1ll*pri[i]%mod,++now[i];\n    }\n  }\n  for(re int _=0,j,x;_<q;++_){\n    scanf(\"%d%d\",&j,&x);\n    for(re int i=0;i<MAXP&&pri[i]*pri[i]<=x;++i){\n      while(!(x%pri[i])){\n        ++ton[to[i][j]++][i],x/=pri[i];\n        if(ton[now[i]][i]==n)ans=ans*1ll*pri[i]%mod,++now[i];\n      }\n    }\n    if(x>1){\n      int i=lower_bound(pri,pri+cnt,x)-pri;\n      ++ton[to[i][j]++][i];\n      if(ton[now[i]][i]==n)ans=ans*1ll*pri[i]%mod,++now[i];\n    }\n    printf(\"%lld\\n\",ans);\n  }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/82bdj2i0"
+  },
+  {
+   "lid": "k5ow7tkr",
+   "title": "CF1493D GCD of an Array 题解",
+   "category": 2,
+   "time": 1615086849,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 51376,
+    "name": "MyukiyoMekya"
+   },
+   "content": "有一个结论，一堆数的 $\\gcd$ 等于这些数每个质因子的指数取 $\\min$ 然后乘起来。\n\n假设这些数为 $a_i$ ，然后第 $i$ 个质数为 $p_i$ ，$a_j$ 有 $t_{i,j}$ 个 $p_i$ 因子，那么：\n$$\n\\gcd a= \\prod_i {p_i^{\\min_jt_{i,j}}}\n$$\n于是，我们对每个质因数开一棵线段树维护单点加全局 $\\min$ 就好了。（当然是动态开点）\n\n至于怎么更新答案，我们每次给某个质因数的线段树里单点加后看一下这棵线段树的全局 $\\min$ 有没有变，变了就直接快速幂计算答案要乘上多少就行了。\n\n接下来来分析复杂度。$2\\times 3\\times 5\\times 7\\times 11\\times 13>2\\times 10^5$，所以对于一个数我们最多对 6 棵线段树进行单点加，所以时空复杂度都是 $\\mathcal O(6\\times (n+q)\\log a_i)$。\n\n```cpp\n// This code wrote by chtholly_micromaker(MicroMaker)\n#pragma GCC optimize(\"Ofast\")\n#include <bits/stdc++.h>\n#define reg register\n#define int long long\n#define ALL(x) (x).begin(),(x).end()\n#define ln std::puts(\"\")\n#define lsp std::putchar(32)\n#define pb push_back\n#define MP std::make_pair\n#define dprintf(x...) std::fprintf(stderr,x)\nconst int MaxN=2e5+50;\nconst int MaxAi=2.1e7;\nconst int p=1e9+7;\ntemplate <class t> inline void read(t &s){s=0;\nreg int f=1;reg char c=getchar();while(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\nwhile(isdigit(c))s=(s<<3)+(s<<1)+(c^48),c=getchar();s*=f;return;}\ntemplate<class t,class ...A> inline void read(t &x,A &...a){read(x);read(a...);}\ntemplate <class t> inline void write(t x){if(x<0)putchar('-'),x=-x;\nint buf[21],top=0;while(x)buf[++top]=x%10,x/=10;if(!top)buf[++top]=0;\nwhile(top)putchar(buf[top--]^'0');return;}\ninline int fpow(int a,int b)\n{\n\treg int res=1;\n\tfor(;b;b>>=1,a=a*a%p)\n\t\tif(b&1)\n\t\t\tres=res*a%p;\n\treturn res;\n}\n#define lson ls[u]\n#define rson rs[u]\nsigned ls[MaxAi],rs[MaxAi],a[MaxAi],rt[MaxN],ndn;\nsigned lst[MaxN];\ninline void pushup(int u)\n{\n\ta[u]=std::min(a[lson],a[rson]);\n}\ninline void modify(signed &u,int l,int r,int p,int k)\n{\n\tif(!u)\n\t\tu=++ndn;\n\tif(l==r)\n\t\treturn a[u]+=k,void();\n\treg int mid=(l+r)>>1;\n\tp<=mid?modify(lson,l,mid,p,k):modify(rson,mid+1,r,p,k);\n\tpushup(u);\n}\n#define fi first\n#define se second\ninline void dived(std::vector<std::pair<int,int> > &a,int x)\n{\n\treg int maxi=std::sqrt(x);\n\tfor(reg int i=2;i<=maxi;++i)\n\t\tif(!(x%i))\n\t\t{\n\t\t\ta.pb(MP(i,0));\n\t\t\twhile(!(x%i))\n\t\t\t\t++a.back().se,x/=i;\n\t\t}\n\tif(x>1)\n\t\ta.pb(MP(x,1));\n}\nsigned main(void)\n{\n\tint n,q;read(n,q);\n\treg int ans=1;\n\treg int pos,x;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tread(x);\n\t\tstd::vector<std::pair<int,int> > b;\n\t\tdived(b,x);\n\t\tfor(auto j:b)\n\t\t\tmodify(rt[j.fi],1,n,i,+j.se);\n\t}\n\tfor(int i=1;i<=2e5;++i)\n\t\tlst[i]=a[rt[i]],(ans*=fpow(i,a[rt[i]]))%=p;\n\tdprintf(\"ans %lld\\n\",ans);\n\twhile(q--)\n\t{\n\t\tread(pos,x);\n\t\tstd::vector<std::pair<int,int> > b;\n\t\tdived(b,x);\n\t\tfor(auto j:b)\n\t\t{\n\t\t\tmodify(rt[j.fi],1,n,pos,+j.se);\n\t\t\tif(lst[j.fi]!=a[rt[j.fi]])\n\t\t\t\t(ans*=fpow(j.fi,a[rt[j.fi]]-lst[j.fi]))%=p,\n\t\t\t\tlst[j.fi]=a[rt[j.fi]];\n\t\t}\n\t\twrite(ans),ln;\n\t}\n\treturn 0;\n}\n```\n\n~~但是我的分解质因数写的垃圾是n根号n的所以懂得都懂~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k5ow7tkr"
+  },
+  {
+   "lid": "12lb64h6",
+   "title": "题解 CF1493D【GCD of an Array】",
+   "category": 2,
+   "time": 1617783606,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 147999,
+    "name": "Warriors_Cat"
+   },
+   "content": "[洛谷题面传送门](https://www.luogu.com.cn/problem/CF1493D) & [CF 题面传送门](http://codeforces.com/problemset/problem/1493/D)。\n\n题意：\n\n* 给一个长度为 $n$ 的数列 $a$，有 $m$ 次操作。\n* 每次操作 $a_x\\leftarrow a_x \\times y$，并求 $\\gcd\\limits_{i=1}^n\\{a_i\\}$。\n* $n, m, a_i, x, y\\le 2\\times 10^5$。\n\n算是一道比较套路的 STL 数据结构题？\n\n---\n\n### Solution：\n\n发现最终的 $a_i$ 都会很大，用高精来维护显然是不现实的。\n\n又注意到每次乘的数都很小，因此考虑维护质因数。\n\n我们先线性筛出 $1$ 到 $2\\times 10^5$ 内的所有素数，然后维护 $n$ 个 `multiset`，表示对于每个质因数，$a_i$ 分别都有它的多少幂次。\n\n我们再维护 $n$ 个 `map`，`mp[i][j]` 表示 $a_i$ 这个数含有质因数 $j$ 的幂次。\n\n我们先预处理出原序列 $a$，把它们该放的东西放进 `multiset` 里，并维护这 $n$ 个 `map`。每次操作，我们将所需要操作的数质因数分解，然后分别更新对应的 `multiset` 和 `map`，最后取所有 `multiset` 里的最小值，用它对应的质数来乘方就是答案了。\n\nover，时间复杂度为 $O(n\\sqrt n + n\\log n)$。\n\n---\n\n### Code：\n\n代码实现时要注意一下细节。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cstring>\n#include <cmath>\n#include <vector>\n#include <queue>\n#include <map>\n#include <set>\nusing namespace std;\n#define ll long long\n#define ull unsigned long long\n#define fi first\n#define se second\n#define dingyi int mid = l + r >> 1, ls = p << 1, rs = p << 1 | 1\n#define y0 y_csyakioi_0\n#define y1 y_csyakioi_1\n#define rep(i, x, y) for(int i = x; i <= y; ++i)\n#define per(i, x, y) for(int i = x; i >= y; --i)\n#define repg(i, u) for(int i = head[u]; i; i = e[i].nxt)\ninline int read(){\n\tint x = 0, f = 1; char ch = getchar();\n\twhile(ch < '0' || ch > '9'){ if(ch == '-') f = -1; ch = getchar(); }\n\twhile(ch >= '0' && ch <= '9'){ x = x * 10 + (ch ^ 48); ch = getchar(); }\n\treturn x * f;\n}\nconst int N = 200010, mod = 1000000007;\nint n, q, a[N], pri[N], len, vis[N], rev[N], c[N], lst[N];\nmap <int, int> mp[N]; multiset <int> st[N];\ninline int fpow(int x, int p){ int ans = 1; for(; p; p >>= 1, x = 1ll * x * x % mod) if(p & 1) ans = 1ll * ans * x % mod; return ans; }\ninline void sieve(int n){\n\trep(i, 2, n){\n\t\tif(!vis[i]) pri[++len] = i;\n\t\tfor(int j = 1; j <= len && i * pri[j] <= n; ++j){\n\t\t\tvis[i * pri[j]] = 1;\n\t\t}\n\t} \n}\ninline void work(int x, int y){\n\tfor(int i = 1; i <= len; ++i){\n\t\tint k = pri[i];\n\t\tif(k * k > x) break;\n\t\tif(x % k) continue;\n\t\tint cnt = 0; mp[y][k] = 0;\n\t\twhile(x % k == 0){\n\t\t\tx /= k;\n\t\t\t++cnt;\n\t\t}\n\t\tst[k].insert(mp[y][k] = cnt);\n\t}\n\tif(x > 1) ++mp[y][x], st[x].insert(1);\n}\ninline void mian(){\n\tn = read(); q = read(); sieve(200000);\n\trep(i, 1, n) a[i] = read();\n\trep(i, 1, n) work(a[i], i);\n\tint ans = 1;\n\trep(i, 1, len) if(st[pri[i]].size() == n){\n\t\tint k = pri[i], x = *st[k].begin();\n\t\tans = 1ll * ans * fpow(k, x) % mod;\n\t}\n\twhile(q--){\n\t\tint x = read(), y = read();\n\t\trep(i, 1, len){\n\t\t\tint k = pri[i];\n\t\t\tif(k * k > y) break;\n\t\t\tif(y % k) continue;\n\t\t\tint num = 0, cnt = 0;\n\t\t\tif(st[k].size() == n) ans = 1ll * ans * fpow(fpow(k, *st[k].begin()), mod - 2) % mod;\n\t\t\tif(mp[x].find(k) != mp[x].end()) st[k].erase(st[k].find(mp[x][k]));\n\t\t\twhile(y % k == 0) y /= k, ++cnt;\n\t\t\tmp[x][k] += cnt; st[k].insert(mp[x][k]);\n\t\t\tif(st[k].size() == n) ans = 1ll * ans * fpow(k, *st[k].begin()) % mod;\n\t\t}\n\t\tif(y > 1){\n\t\t\tif(st[y].size() == n) ans = 1ll * ans * fpow(fpow(y, *st[y].begin()), mod - 2) % mod;\n\t\t\tif(mp[x].find(y) != mp[x].end()) st[y].erase(st[y].find(mp[x][y]));\n\t\t\tmp[x][y] += 1; st[y].insert(mp[x][y]);\n\t\t\tif(st[y].size() == n) ans = 1ll * ans * fpow(y, *st[y].begin()) % mod;\n\t\t}\n\t\tprintf(\"%d\\n\", ans);\n\t}\n}\nint main(){ int qwq = 1; while(qwq--) mian(); return 0; }\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/12lb64h6"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1493D",
+ "fetched_at": "2026-12-30T15:28:15+08:00",
+ "source": "luogu.com.cn"
+}

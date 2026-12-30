@@ -1,0 +1,294 @@
+{
+ "pid": "CF301D",
+ "type": "CF",
+ "name": "Yaroslav and Divisors",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  53,
+  298
+ ],
+ "tagNames": [
+  "树状数组",
+  "扫描线"
+ ],
+ "totalSubmit": 493,
+ "totalAccepted": 263,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "1 1\n1\n1 1\n",
+   "1\n"
+  ],
+  [
+   "10 9\n1 2 3 4 5 6 7 8 9 10\n1 10\n2 9\n3 8\n4 7\n5 6\n2 2\n9 10\n5 10\n4 10\n",
+   "27\n14\n8\n4\n2\n1\n2\n7\n9\n"
+  ]
+ ],
+ "content": {
+  "name": "Yaroslav and Divisors",
+  "background": null,
+  "description": "给定一个 $1\\sim n$ 的排列 $p$。有 $m$ 个询问，每个询问给定 $l,r$，询问有多少对 $i,j(l\\leq i,j\\leq r)$ 使得 $p_i$ 是 $p_j$ 的倍数。",
+  "formatI": "第一行输入两个整数 $n,m(1\\leq n,m\\leq 2\\times 10^5)$，表示序列长度和询问个数。\n\n第二行输入 $n$ 个整数表示排列 $p$。\n\n接下来 $m$ 行，每行两个整数 $l,r(1\\leq l\\leq r\\leq n)$，表示一组询问。",
+  "formatO": "对于每组询问，输出一行一个整数代表这次询问的答案。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "tayar5x5",
+   "title": "CF301D题解——树状数组的离线操作",
+   "category": 2,
+   "time": 1647590945,
+   "upvote": 29,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 231704,
+    "name": "龙水流深"
+   },
+   "content": "## 前言\n\n这道题大体的思路是离线树状数组+单指针，但本体重点是思维。最重要的是知道**我们要求什么，怎么求**。知道这两个东西，这道题就解出了一半。\n\n## 思路\n\n我们可以把 $p_i$ 与其倍数看作点对，要求的值看作满足 $p_j=p_i\\times k(l\\le i,j\\le r,k\\in N^*)$ 的数量\n\n**这题的本质是求 $p_i,p_j(i,j\\in[l,r])$ 之间的点对数**。\n\n但这个东西不好求，考虑转化一下。\n\n边有如下几种种情况：\n\n1. $i\\in [1,l)$ 对答案无影响。\n\n2. $i\\in [l,r]$ 在 $j\\in [l,r]$ 时对答案有影响，在 $j\\in [1,l)$ 时对答案无影响。\n\n3. $i\\in (r,n]$ 对答案无影响。\n\n\n\n其中，第三种情况对答案的影响可以这样去除：\n\n1. 预处理每个数的倍数，并记录较前的点出现的位置。\n\n2. 考虑把询问按右端点从小到大排序，把询问离线下来，并用单指针 $i$ 枚举 $1$~$n$，每次统计加入 $p_i$ 产生的贡献，在区间右端点等于 $i$ 时记录答案。\n\n这样，我们就得到了第一、二两种情况的答案。由连边方式得，第一种要消去的点对满足 $j\\in [1,l)$。而第二种要消去的点对也满足 $j\\in [1,l)$。\n\n**综上，考虑消去 $j\\in [1,l)$ 的点对对答案影响。**\n\n由于存图时保存了 $j$，所以就把 $j$ 扔进树状数组，维护区间和（前缀和），然后把一、二两种情况的答案减去 $j\\in [1,l)$ 的答案，就是最终答案。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/3na0eu4c.png)\n\n**注：本图中的“有向边”的“起点”为枚举的指针 $i$，“终点”为点对的另一端 $j$，画成边仅是代表这是有序点对，不是图论中的边，这题与边没有关系！**\n\n如果不理解试着看图，并手玩代码，加深理解。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define rep(i,a,b) for(int i=a;i<=b;i++)\n\nchar buf[4300005],*p1=buf;\n#define gc() *p1++\ninline void read(int &x)\n{\n\tchar ch=gc();\n\twhile(!isdigit(ch)) ch=gc();\n\twhile(isdigit(ch)) x=(x<<1)+(x<<3)+(ch^48),ch=gc();\n}\nconst int N=200005;\n\nstruct Query{\n\tint l,r;\n\tint* ans;\n\tbool operator < (Query p) const {return r<p.r;}\n}q[N];\nvector<int>ver[N];\nint n,m,tre[N],id[N],a[N],ans[N],sum;\n//sum：第一、二种边的总和\n//tre：树状数组，记录不合法的情况\nvoid add(int x) {for(;x<=n;x+= x&-x) tre[x]++;}\nint query(int x)\n{\n\tint res=0;\n\tfor(;x;x-= x&-x) res+=tre[x];\n\treturn res;\n}\nint main()\n{\n\tfread(buf,1,4300000,stdin);\n\tios::sync_with_stdio(0);\n\tcout.tie(nullptr);\n\t\n\tread(n); read(m);\n\trep(i,1,n)\n\t{\n\t\tread(a[i]);\n\t\tid[a[i]]=i;\n\t}\n\trep(i,1,n)\n\t\tfor(int j=a[i];j<=n;j+=a[i])\n\t\t\tif(i>id[j]) ver[i].push_back(id[j]);\n\t\t\telse ver[id[j]].push_back(i);//从后往前连边\n\n\trep(i,1,m)\n\t{\n\t\tread(q[i].l),read(q[i].r);\n\t\tq[i].ans=&ans[i];\n\t}\n\tsort(q+1,q+m+1);\n\tint p=1;\n\trep(i,1,m)\n\t{\n\t\tfor(;p<=q[i].r;p++)\n\t\t\tfor(int j:ver[p])\n\t\t\t\tadd(j),sum++;\n\t\t*q[i].ans=sum-query(q[i].l-1);\n\t}\n\trep(i,1,m) cout<<ans[i]<<'\\n';\n\treturn 0;\n}\n```\n## 后记\n\n一个下午就写了这么一篇题解。这也是我写的最认真的。看在我这么努力的份上，能不能给我一个赞qwq？",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tayar5x5"
+  },
+  {
+   "lid": "5zq53v47",
+   "title": "题解 CF301D 【Yaroslav and Divisors】",
+   "category": 2,
+   "time": 1606826945,
+   "upvote": 7,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 86625,
+    "name": "Limit"
+   },
+   "content": "# 题目大意\n\n给出一个**排列**,每次询问一个区间中满足一个数为另一个数倍数的数对个数.\n\n# 分析\n\n首先可以发现整个排列的合法数对数为 $\\mathcal{O}(n\\log n)$ 级别,所以可以想到直接去维护这些数对.一个数对由两个数组成,这就不容易处理,可以想到离线去处理.对查询的右端点排序.显然可以在右端点移动时将新加入的数的贡献加入.那么现在就变成了一个后缀查询的形式,既然是后缀,不妨将一个数对的贡献放在靠前的数中,这样在查询中只有当两个数都在这个后缀中的时候才会产生贡献.于是问题变成了单点加,区间查询,可以用树状数组轻松维护.\n\n时间复杂度 $\\mathcal{O}(n\\log^2n)$.如果您有低于这个复杂度的做法可以私信我/kel.\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define REP(i,first,last) for(register int i=(first);i<=(last);++i)\n#define DOW(i,first,last) for(register int i=(first);(last)<=i;--i)\n#define LL long long\n#define UI unsigned int\n#define ULL unsigned long long\n#define PII pair<int,int>\n#define PIL pair<int,long long>\n#define PLI pair<long long,int>\n#define PLL pair<long long,long long>\n#define MPR(a,b) make_pair(a,b)\nnamespace IO\n//快读模板\nusing namespace IO;\nusing namespace std;\nconst int MAXN=2e5+5;\nint n,m;\nint arr[MAXN];\nint id[MAXN];\nvector<int>link[MAXN];\nclass Query\n{\npublic:\n\tint left,right,id;\n\tinline bool operator <(const Query &a)const\n\t{\n\t\treturn right<a.right;\n\t}\n}q[MAXN];\nint answer[MAXN];\nnamespace BIT//单点修改+区间查询的树状数组\n{\n\tint tree[MAXN];\n\tinline int Lowbit(const int now)\n\t{\n\t\treturn now&-now;\n\t}\n\tinline void Updata(const int place)\n\t{\n\t\tfor(register int now=place;now<=n;now+=Lowbit(now))\n\t\t{\n\t\t\t++tree[now];\n\t\t}\n\t}\n\tinline int Query(const int left,const int right)\n\t{\n\t\tregister int result=0;\n\t\tfor(register int now=right;now;now-=Lowbit(now))\n\t\t{\n\t\t\tresult+=tree[now];\n\t\t}\n\t\tfor(register int now=left-1;now;now-=Lowbit(now))\n\t\t{\n\t\t\tresult-=tree[now];\n\t\t}\n\t\treturn result+right-left+1;\n\t}\n}\nint main()\n{\n\tRead(n,m);\n\tREP(i,1,n)\n\t{\n\t\tRead(arr[i]);\n\t\tid[arr[i]]=i;\n\t}\n\tREP(i,1,n)//将数对的贡献放在靠前的数中\n\t{\n\t\tint top=n/arr[i];\n\t\tREP(j,2,top)\n\t\t{\n\t\t\tif(id[arr[i]*j]<i)\n\t\t\t{\n\t\t\t\tlink[i].push_back(id[arr[i]*j]);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tlink[id[arr[i]*j]].push_back(i);\n\t\t\t}\n\t\t}\n\t}\n\tREP(i,1,m)\n\t{\n\t\tRead(q[i].left,q[i].right);\n\t\tq[i].id=i;\n\t}\n\tsort(q+1,q+1+m);\n\tint now=1;\n\tREP(i,1,n)\n\t{\n\t\tif(link[i].size())\n\t\t{\n\t\t\tREP(j,0,link[i].size()-1)//将新加入的数的贡献放入\n\t\t\t{\n\t\t\t\tBIT::Updata(link[i][j]);\n\t\t\t}\n\t\t}\n\t\twhile(q[now].right==i)\n\t\t{\n\t\t\tanswer[q[now].id]=BIT::Query(q[now].left,q[now].right);\n\t\t\t++now;\n\t\t}\n\t}\n\tREP(i,1,m)\n\t{\n\t\tWriteln(answer[i]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5zq53v47"
+  },
+  {
+   "lid": "iu4cf55m",
+   "title": "CF301d",
+   "category": 2,
+   "time": 1684849968,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 565684,
+    "name": "SamHJD"
+   },
+   "content": "[CF301D Yaroslav and Divisors](https://www.luogu.com.cn/problem/CF301D)\n\n本题解参考于[这位大佬](https://www.luogu.com.cn/blog/hugocaicai/solution-cf301d)的题解，由于觉得有些地方没有说的太明白，将这些地方详细说了一下。\n\n**题意：**\n\n找出 $[l,r]$ 中满足 $a_i$ 与 $a_j$ 是倍数关系的 $(i,j)$ 对数。\n\n小细节：由于每个数互不相同并都不超过 $n$，因此一定是 $1\\dots n$ 的一种排列，无需考虑重复。\n\n**思路：**\n\n一、记录每个数**后面**和他能组成倍数关系的数。\n\n枚举 $1\\dots n$，暴力算出 $a_i$ 的所有倍数，并开桶判断是否有这个数。\n\n```cpp\nif(id[j]!=0) g[min(i,id[j])].push_back(max(i,id[j]));\n```\n\n这句很绕，需要仔细想想。每次都是给编号小的数添加编号比他大的数，所以 $g$ 实际上记录的是对于数 $x$，它的**后面**和他能组成倍数关系的数的编号。这样做来防止重复计算。\n\n二、计算答案。\n\n因为我们是记录了每一个数后面和他能组成倍数关系的数的编号，所以我们需要将询问以 $l$ 从大到小逆序处理，才能让 $\\operatorname{add}$ 时不重复计算，并且最后的循环也要逆序。\n\n```cpp\nfor(int j=0;j<g[i].size();++j) add(g[i][j],1);\n```\n\n首先将第 $i$ 个数后的所有和他能组成倍数关系的数计入树状数组。这样树状数组就可以记录 $[i,n]$ 的满足关系的 $(i,j)$ 对数。\n\n```cpp\nwhile(q[p].l==i) ans[q[p].id]=sum(q[p].r),p++;\n```\n\n对于每一个 $l=i$ 的询问，我们可以直接调用 $\\operatorname{sum}(r)$ 回答，去掉 $[r+1,n]$ 的部分，因为在上一步的操作中，我们计入树状数组的是 $i\\dots n$ **后面**和他能组成倍数关系的数，因此 $i$ 前的树状数组查询时是没有任何值的，可以放心用。\n\n**代码：**\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=2e5+10;\nint n,m,id[N],a[N];\nll ans[N],t[N];\nint lowbit(int x){return x&-x;}\nvoid add(int x,int k){for(int i=x;i<=n;i+=lowbit(i)) t[i]+=k;}\nll sum(int x){ll res=0;for(int i=x;i;i-=lowbit(i)) res+=t[i];return res;}\nstruct node{\n\tint l,r,id;\n}q[N];\nbool cmp(node a,node b){\n\treturn a.l>b.l;\n}\nvector<int> g[N]; \nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;++i) scanf(\"%d\",&a[i]),id[a[i]]=i;\n\tfor(int i=1;i<=m;++i){\n\t\tscanf(\"%d%d\",&q[i].l,&q[i].r);\n\t\tq[i].id=i;\n\t}\n\tfor(int i=1;i<=n;++i){\n\t\tfor(int j=a[i];j<=n;j+=a[i]){\n\t\t\tif(id[j]!=0) g[min(i,id[j])].push_back(max(i,id[j]));\n\t\t}\n\t}\n\tsort(q+1,q+m+1,cmp);\n\tint p=1;\n\tfor(int i=n;i>=1;--i){\n\t\tfor(int j=0;j<g[i].size();++j) add(g[i][j],1);\n\t\twhile(q[p].l==i) ans[q[p].id]=sum(q[p].r),p++;\n\t}\n\tfor(int i=1;i<=m;++i) printf(\"%lld\\n\",ans[i]);\n\treturn 0;\n} \n```\n\n有任何问题欢迎提出。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iu4cf55m"
+  },
+  {
+   "lid": "twwpwrtx",
+   "title": "CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1662379926,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 363036,
+    "name": "chlchl"
+   },
+   "content": "## 题意简化\n给定一个 $1\\sim n$ 的排列 $a$，每次给定 $\\lbrack l,r\\rbrack$，问该区间内有多少个数对 $(x,y)$，使得 $a_x$ 是 $a_y$ 的正整数倍（下文简称倍数数对）。\n\n## 做法\n~~通过看标签~~容易知道，这是一道树状数组的题。这确实是一道好题，思维难度不小，大家可以看完前半部分的思路后试着自己打打代码。\n\n首先，这个东西我们肯定是无法直接用树状数组维护的。但是，一个数的因数个数是 $\\log n$ 级别的，所以整个序列的答案不会超过 $n\\log n$。也就是说，我们可以考虑把**所有倍数数对**存下来。\n\n\n存下来之后如何求答案呢？这里给出一种与其他题解有点类似但不完全相同的思路。\n\n以某个询问 $\\lbrack l,r\\rbrack$ 为例。我们的答案其实是 $\\lbrack 1,r\\rbrack$ 这个区间的答案，减去 $\\lbrack 1,l-1\\rbrack$ 的答案，再减去所有左端点在 $\\lbrack 1,l-1\\rbrack$，右端点在 $\\lbrack l,r\\rbrack$ 的倍数数对。\n\n注意到上面出现了一些前缀答案，使用树状数组维护前缀答案。现在最关键的问题是，左端点在 $\\lbrack 1,l-1\\rbrack$ 时答案是多余的，不可以计算。\n\n所以，我们需要倒序枚举 $n$ 个数，从大到小地插入每个数的倍数，再把询问离线，按左端点从大到小在插入数的过程中求答案。\n\n这样有什么好处呢？当前插入的数 $i$ 不会小于待求答案的左端点（这个是可以控制的）。这样，我们直接查询 $\\lbrack 1,r\\rbrack$，因为 $a_1\\sim a_{i-1}$ 及其倍数都还没被插入，自然答案也不含它们，查出来的直接就是最终答案。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int N = 2e5 + 10;\nint n, m, a[N], id[N];\nll ans[N], sum[N];\nstruct query{\n\tint l, r, id;\n\tbool operator < (const query &p) const {return l > p.l;}//左端点从大到小 \n} q[N];\nvector<int> g[N];\n\nvoid update(int i, int x){for(;i<=n;i+=i&-i)\tsum[i] += x;}\n\nll query(int i){\n\tll res = 0;\n\tfor(;i;i-=i&-i)\tres += sum[i];\n\treturn res;\n}\n\nint main(){\n\tscanf(\"%d%d\", &n, &m);\n\tfor(int i=1;i<=n;i++)\tscanf(\"%d\", &a[i]), id[a[i]] = i;\n\tfor(int i=1;i<=m;i++)\tscanf(\"%d%d\", &q[i].l, &q[i].r), q[i].id = i;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=a[i];j<=n;j+=a[i]){\n\t\t\tg[min(i, id[j])].push_back(max(i, id[j]));\n\t\t\t//在编号小的插入编号大的，这样可以保证后面插入的数编号不会小于 i \n\t\t}\n\t}\n\tsort(q + 1, q + 1 + m);\n\tint p = 1;\n\tfor(int i=n;i;i--){\n\t\tfor(int v: g[i])\tupdate(v, 1);//将这个数及其倍数插入 \n\t\twhile(q[p].l == i)\tans[q[p].id] = query(q[p].r), p++;//查询答案 \n\t}\n\tfor(int i=1;i<=m;i++)\tprintf(\"%lld\\n\", ans[i]);\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/twwpwrtx"
+  },
+  {
+   "lid": "jkd6gnq5",
+   "title": "CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1663566683,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 253608,
+    "name": "Tx_Lcy"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF301D)\n## 思路\n套路题，可以想到除了 $1$ 以外，其它数在 $n$ 以内倍数最多只有 $\\log n$ 个，而 $1$ 在区间 $l$ 至 $r$ 中有 $r-l+1$ 个倍数，所以对于 $1$ 的情况直接一个前缀和搞掉即可。\n\n对于另外的数，记录下是这些数倍数的数，然后记录下点对 ${i,j}$ 表示标号为 $i$ 的数是标号为 $j$ 的数的倍数，然后把询问离线，按照右端点大小排序，每次在左端点处 $\\verb!update!$ 一个 $1$ 即可。\n\n时间复杂度大约 $O(n \\log^2 n)$，实际远远跑不满。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint const N=2e5+10;\nint p[N],sum[N],n,ans[N];\nvector<int>vis[N];\nvector< pair<int,int> >d;\nstruct Tree_Array{\n\tint c[N];\n\tinline int lowbit(int x){return x&-x;}\n\tinline void update(int x,int v){while (x<=n) c[x]+=v,x+=lowbit(x);}\n\tinline int query(int x){int res=0;while (x) res+=c[x],x-=lowbit(x);return res;}\n}T;//树状数组板子\nstruct node{int l,r,id;}a[N];\ninline bool cmp(node x,node y){return x.r<y.r;}\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    int m;cin>>n>>m;\n    for (int i=1;i<=n;++i) cin>>p[i],sum[i]=sum[i-1]+(p[i]==1),vis[p[i]].push_back(i);\n\tfor (int i=1;i<=n;++i){\n\t\tif (p[i]==1) continue;//是 1 就跳过，不然会被全是 1 的数据卡成 n 方\n\t\tfor (int j=1;j*p[i]<=n;++j)\n\t\t    for (auto v:vis[j*p[i]])\n\t\t        d.push_back({max(i,v),min(i,v)});\n\t}\n\tsort(d.begin(),d.end());\n\tfor (int i=1;i<=m;++i) cin>>a[i].l>>a[i].r,a[i].id=i;\n    sort(a+1,a+m+1,cmp);\n    int tail=-1;\n    for (int i=1;i<=m;++i){\n    \twhile (tail+1<d.size() && d[tail+1].first<=a[i].r) ++tail,T.update(d[tail].second,1);\n\t\tans[a[i].id]=(tail+1-T.query(a[i].l-1))+(sum[a[i].r]-sum[a[i].l-1])*(a[i].r-a[i].l+1);//区间内不为 1 的数与 1 对答案的贡献之和\n\t}\n\tfor (int i=1;i<=m;++i) cout<<ans[i]<<'\\n';\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jkd6gnq5"
+  },
+  {
+   "lid": "wbw88701",
+   "title": "题解：CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1758271725,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 807774,
+    "name": "if_miao"
+   },
+   "content": "首先倍数对是调和级数也就是 $O(n\\ln n)$ 对的。\n\n把倍数对 $(i,j)$ 看作点，查询即 $(l,l),(r,r)$ 的矩形内点数，也就是经典的二维数点问题，$(i,j)$ 和 $(j,i)$ 不需要重复计算。\n\n$O(n\\log^2 n)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define lint __int128\n#define int long long\n#define fi first\n#define se second\n#define Il inline\n#define vec vector\n#define pb push_back\n#define IT ::iterator\n#define p_q priority_queue\n\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pii;\ntypedef double db;\nconst int N=2e5,Inf=1e18;\nconst db eps=1e-9,pi=acos(-1.0);\n\nmt19937 rnd(time(0));\nIl int rint(int l,int r){return rnd()%(r-l+1)+l;}\n\nint n,Q,a[N+5],ps[N+5],gs[N+5],ans[N+5];\nvec<int>v[N+5];\nvec<pair<pii,pii>>qu[N+5];\n\nIl int lowbit(int x){return x&(-x);}\n\nIl void add(int p){for(;p<=n;p+=lowbit(p))gs[p]++;return;}\n\nIl int qur(int p){int t=0;for(;p;p-=lowbit(p))t+=gs[p];return t;}\n\nIl int qsm(int l,int r){return qur(r)-qur(l-1);}\n\nsigned main(){\n    ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n    cin>>n>>Q;for(int i=1;i<=n;i++)cin>>a[i],ps[a[i]]=i;\n    for(int i=1;i<=n;i++)for(int j=2;a[i]*j<=n;j++)v[i].pb(ps[a[i]*j]);\n    for(int i=1,l,r;i<=Q;i++)cin>>l>>r,qu[l-1].pb({{l,r},{i,-1}}),qu[r].pb({{l,r},{i,1}}),ans[i]=r-l+1;\n    for(int i=1;i<=n;i++){\n        for(int j:v[i])add(j);\n        for(pair<pii,pii> j:qu[i])ans[j.se.fi]+=j.se.se*qsm(j.fi.fi,j.fi.se);\n    }\n    for(int i=1;i<=Q;i++)cout<<ans[i]<<'\\n';\n    return 0;\n}\n/*\n　　　　　 ／＞　 フ\n　　　　　| 　_　 _|\n　 　　　／`ミ _x 彡\n　　 　 /　　　 　 |\n　　　 /　  ヽ　　 ?\n　／￣|　　 |　|　|\n　| (￣ヽ＿_ヽ_)_)\n　＼二つ\n*/\n```\n\n代码里把行如 $(i,i)$ 的点特殊处理了，实际上并没有必要。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wbw88701"
+  },
+  {
+   "lid": "6425l9qc",
+   "title": "随机刷 CF/AT 第 105 题 || CF301D Yaroslav and Divisors（*2200）",
+   "category": 2,
+   "time": 1723010073,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1013955,
+    "name": "LastDate"
+   },
+   "content": "看不到是排列。鉴定为【】。\n\n~~首先这个东西一眼莫队。~~ 因为 $a$ 是一个排列，所以若询问整个数组则答案级别是调和级数的，因此考虑离线然后直接暴力枚举每一对 $(i,j)$ 对答案的贡献（$i\\mid j$ 且 $i\\neq j$）。考虑找出 $i$ 所在位置 $p_i$，$j$ 所在位置 $p_j$。则令最小的同时覆盖这两个点的区间为 $[L,R]$，则对于一组询问 $l,r$ 若满足 $l\\le L\\le R\\le r$ 则 $(i,j)$ 对询问 $l,r$ 做了 $1$ 的贡献。\n\n然后考虑离线应付询问。套路的按照右端点从小到大排序。然后使用一个可以兹磁单点修改和区间询问的 ds 搞一下就可以了。时间复杂度是 $O(n\\log^2n)$ 的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6425l9qc"
+  },
+  {
+   "lid": "imayrkhn",
+   "title": "CF301D",
+   "category": 2,
+   "time": 1694316545,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 562423,
+    "name": "Eirikr_"
+   },
+   "content": "## 思路\n\n本题中对于数字 $i,j$ 有两个约束关系，即 $l≤i,j≤r$ 和 $\\gcd(p_i,p_j)=p_i$。那么我们可以考虑使用二维偏序的做法。\n\n但我们想想二维偏序是怎么做的——我们要求 $i≤j$，然后我们在按顺序不断加入 $j$ 的过程中计算前面的 $i$ 对当前加入的 $j$ 的影响。那么本题我们也应该有一个类似的顺序。\n\n可是我们都询问是每次给出的 $l,r$，那 $l,r$ 也没有说说明单调性……那我们就把询问排序，采用离线的做法。\n\n我们把询问按 $r$ 从小到大排序。每次遍历到一个询问 $l,r$，就把 $r$ 前面的加入到树状数组中（或者是加入到一个我们用来维护数据的东西中），然后更新答案。\n\n现在我们来考虑一下 $i,j$ 的性质。我们按 $i$ 来考虑。实际上，$i,j$ 是等效的，即可以互相替换的。\n\n- $i<l$ 没有贡献\n\n- $l≤i≤r$ 假设满足 $\\gcd(p_i,p_j)=p_i$ 的 $j$ 也是 $l≤j≤r$，那么有贡献。否则没有贡献。\n\n- $r<i$ 没有贡献\n\n我们先来考虑怎么样去掉情况 $3$。\n\n我们使用一个动态数组 $e_i$ 来维护数字 $i$ 的与之有倍数关系的 $j$ 有哪些（记录 $j$ 的下标），注意我们这里不是 $i$ 一定小于 $j$，后面我们会进行说明。\n\n然后我们对于每一个 $i$，我们都去暴力枚举其倍数。因为本题中是一个 $1\\sim n$ 的全排列，所以经过计算，当 $n=200000$ 时，我们会枚举到 $2472113$ 个数。\n\n当我们枚举到一个 $p_i$ 和 $k\\times p_i(k\\in \\N^+,k>1)$ 时，我们就要考虑连边了（这里的连边即用动态数组标记倍数关系）。但是为了去掉情况 $3$，我们要做一点修改。 设数字 $x$ 在序列中的位置为 $loc_x$。那么如果 $loc_{p_i}>loc_{k\\times p_i}$，那么我们就让 $p_i$ 连向 $k\\times p_i$。我们要保证我们在枚举 $e_{p_i}$ 的元素 $x$ 时都满足 $loc_{p_i}>loc_x$，这样因为我们枚举的 $i$ 满足 $i≤r$，所以才能保证 $loc_x$ 也 $≤r$。同时，这样我们也可以确保不会重复计算。\n\n于是我们在从小到大枚举 $i$ 时，就把 $p_i$ 的倍数丢进树状数组里，这样我们就能记录 $[1,i]$ 中满足关系的 $i,j$ 的对数。\n\n然后对于每个 $r=i$ 的询问，我们用当前所有对数减去 $[1,l-1]$ 中满足关系的对数（我们用树状数组记录了）即可。\n\n还有一种情况就是 $l≤i≤r $ 但是 $j≤l$，这种情况我们不会被计算到，因为还记得吗，我们在连边的时候是高位连向低位的。距离来说，我们先后查询了两个区间 $[1,p][1,q](p<q)$，那么在我们查询 $[1,p]$ 时，对于满足要求的 $i,j(i≤p,j>p)$ 是没有记录在 $[1,p]$ 中的。当我们查询 $[1,q]$ 时，假设我们实际上要询问的是区间 $[p+1,q]$，那么我们就拿 $[1,q]$ 的答案减去 $[1,p]$ 的答案，此时 $[1,p]$ 中是记录了满足要求的 $i,j(i≤p,j>p)$ 的。但是对于 $i≤p,j>q$ 的情况，因为我们的 $i$ 都没有遍历到，所以就没有被记录了。\n\n这一段要仔细思考哦。\n\n## 代码\n\n注意本题卡 `cin`。\n\n```C++\n/*////////ACACACACACACAC///////////\n       . Coding by Ntsc .\n       . FancyKnowledge .\n       . Prove Yourself .\n/*////////ACACACACACACAC///////////\n\n//\n#include<bits/stdc++.h>\n\n//\n#define int long long\n#define uint unsigned long long\n#define db double\n#define endl '\\n'\n#define err(fmt, ...) fprintf(stderr, \"[%d] : \" fmt \"\\n\", __LINE__, ##__VA_ARGS__)\n///*\n#define pr pair<double,int>\n#define pf first\n#define ps second\n#define pb push_back\n//*/\n\n//\nusing namespace std;\n//\nconst int N=2e5+5;\nconst int M=1e3;\nconst int MOD=1e9+7;\nconst int MMOD=903250223;\nconst int INF=1e9;\nconst int IINF=1e18;\nconst db eps=1e-9;\n//\nint n,m,p[N],b,s[N],op,idx=1,len[N],ans[N],res,tmp,loc[N],id[N];\n\nvector<int> e[N];\n\nstruct node{\n\tint l,r,id;\n}q[N];\n\nbool cmp(node a,node b){\n\treturn a.l>b.l;\n}\n\nvoid init(){\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=p[i];j<=n;j+=p[i]){\n\t\t\tif(loc[p[j]])e[min(i,loc[j])].pb(max(i,loc[j]));\n\t\t}\n\t}\n}\n\nint c[N];\n\nint lowbit(int x) {\n\treturn x&-x;\n}\n\n\nvoid add(int i,int x) {//在位置i加上x\n\twhile(i<=n) {\n\t\tc[i]+=x;\n\t\ti+=lowbit(i);\n\t}\n}\n\n\nint query(int x) {\n\tint res=0;\n\twhile(x) {\n\t\tres+=c[x];\n\t\tx-=lowbit(x);\n\t}\n\treturn res;\n}\n\nsigned main(){\n\n//\tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n//\tfreopen(\".txt\",\"w\",stderr);\n\t\n\tscanf(\"%lld%lld\",&n,&m);\n\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&p[i]),loc[p[i]]=i;\n\tfor(int i=1;i<=m;i++)scanf(\"%lld%lld\",&q[i].l,&q[i].r),q[i].id=i;\n\tsort(q+1,q+m+1,cmp);\n\t\n\tinit();\n\t\n\tfor(int i=n;i;i--){\n\t\tfor(auto v:e[i])add(v,1);\n\t\twhile(q[idx].l==i)ans[q[idx].id]=query(q[idx].r),idx++;\n\t}\n\t\n\tfor(int i=1;i<=m;i++)printf(\"%lld\\n\",ans[i]);\n\treturn 0;\n}\n\n//check your long long and the size of memery!!!\n\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/imayrkhn"
+  },
+  {
+   "lid": "prz7xpyx",
+   "title": "题解：CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1763037775,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1334925,
+    "name": "a_foolish_OIer"
+   },
+   "content": "离线二维数点练习题。\n\n由于 $p$ 是一个排列，所以满足条件的对数 $(i,j)$ 是 $O(n \\log n)$ 级别的。\n\n将每一对 $(i,j)$ 拍到平面上，然后做一遍离线二维数点，树状数组即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define endl '\\n'\n#define lowbit(x) (x&(-x))\n\nconst int N = 4e5 + 10;\nconst int mod = 1e9 + 7;\n\nint n,Q,cnt;\nint a[N],w[N],s[N],ans[N]; \nstruct qry{ int w,l,r,id,val; };\nqry q[N];\nvector <int> v[N];\n\nbool cmp (qry x,qry y){ return x.w < y.w; }\nvoid modify (int x,int y){ for (int i = x ; i <= n ; i += lowbit(i)) s[i] += y; }\nint ask (int x){\n\tint res = 0;\n\tfor (int i = x ; i ; i -= lowbit(i)) res += s[i];\n\treturn res;\n}\nint query (int l,int r){ return ask(r) - ask(l - 1); }\nvoid solve(){\n\tcin >> n >> Q;\n\tfor (int i = 1 ; i <= n ; i++) cin >> a[i],w[a[i]] = i;\n\tfor (int i = 1 ; i <= n ; i++)\n\t\tfor (int j = i ; j <= n ; j += i)\n\t\t\tv[w[i]].push_back(w[j]);\n\tint cnt = 0;\n\tfor (int i = 1 ; i <= Q ; i++){\n\t\tint l,r; cin >> l >> r;\n\t\tq[++cnt] = (qry){l - 1,l,r,i,-1};\n\t\tq[++cnt] = (qry){r,l,r,i,1};\n\t}\n\tsort(q + 1,q + cnt + 1,cmp);\n\tfor (int i = 1,j = 1 ; i <= cnt ; i++){\n\t\twhile (j <= q[i].w){\n\t\t\tfor (auto k : v[j]) modify(k,1);\n\t\t\tj++;\n\t\t}\n\t\tans[q[i].id] += q[i].val * query(q[i].l,q[i].r);\n\t}\n\tfor (int i = 1 ; i <= Q ; i++) cout << ans[i] << endl;\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\tint T = 1; //cin >> T;\n\twhile (T--) solve();\n\treturn 0; \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/prz7xpyx"
+  },
+  {
+   "lid": "o6nz3rro",
+   "title": "题解：CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1745739763,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 766339,
+    "name": "Crazyouth"
+   },
+   "content": "## 分析\n\n这种倍数关系一看就不能太多啊，仔细一看就是调和级数对，约为 $O(n\\log n)$。我们处理出 $pos_i$ 表示 $i$ 在排列中的位置。然后枚举 $j,k$ 满足 $j |k$，这样 $pos_j,pos_k$ 就是一对倍数关系（如果 $pos_j>pos_k$ 就交换一下）。在求出某一对 $(s,t)$ 是倍数关系后它能对所有满足 $l\\le s$，$t\\le r$ 的询问做贡献，所以这是一个二维数点问题：我们把每个倍数关系 $(s,t)$ 看成一个点 $s,t$，因为有 $s\\le t$，所以询问 $(l,r)$ 中有多少对倍数关系相当于问矩形 $x\\in[l,n],y\\in[1,r]$ 内有多少点，离线下来就可以了。\n\n总复杂度 $O(n\\log^2n)$。\n\n## AC Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint p[200010],pos[200010],ans[200010];\nstruct node\n{\n\tint x,y,ans=0,id;\n\tbool operator<(const node &b)const\n\t{\n\t\treturn x>b.x;\n\t}\n}qry[200010],nd[3000010];\nint t[200010],n;\nvoid upd(int k)\n{\n\twhile(k<=n)\n\t{\n\t\tt[k]++;\n\t\tk+=k&-k;\n\t}\n}\nint sum(int k)\n{\n\tint ret=0;\n\twhile(k)\n\t{\n\t\tret+=t[k];\n\t\tk-=k&-k;\n\t}\n\treturn ret;\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tint q;\n\tcin>>n>>q;\n\tfor(int i=1;i<=n;i++) cin>>p[i],pos[p[i]]=i;\n\tint cnt=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=i;j<=n;j+=i)\n\t\t{\n\t\t\tnd[++cnt]={min(pos[i],pos[j]),max(pos[i],pos[j])};\n\t\t}\n\t}\n\tsort(nd+1,nd+cnt+1);\n\tfor(int i=1;i<=q;i++) cin>>qry[i].x>>qry[i].y,qry[i].id=i;\n\tsort(qry+1,qry+q+1);\n\tint pt=1;\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\twhile(pt<=cnt&&nd[pt].x>=qry[i].x)\n\t\t{\n\t\t\tupd(nd[pt].y);\n\t\t\tpt++;\n\t\t}\n\t\tqry[i].ans=sum(qry[i].y);\n\t}\n\tfor(int i=1;i<=q;i++) ans[qry[i].id]=qry[i].ans;\n\tfor(int i=1;i<=q;i++) cout<<ans[i]<<'\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o6nz3rro"
+  },
+  {
+   "lid": "kw2769rl",
+   "title": "题解：CF301D Yaroslav and Divisors",
+   "category": 2,
+   "time": 1723977813,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1038826,
+    "name": "wusixuan"
+   },
+   "content": "一看到“倍数关系”的字样，根据平日写题的直觉，以及 $n,m \\le 10^5$ 的数据范围，这道题很有可能就是用调和级数进行优化的。\n\n所以我们考虑用调和级数进行优化。由于给出的数列是一个排列，所以里面每一项都是不同而且 $\\le n$ 的；就可以用调和级数预处理出来所有的倍数关系，这样会形成一个个的区间。\n\n对于每次询问，答案显然就是包含的区间个数。所以我们可以采用离线做法，先把询问的区间加入然后排一个序，最后就是用树状数组维护区间包含的老套路。\n\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n, m;\nconst int N = 200010;\nint a[N];\nint pos[N];\n\nstruct range {\n\tint l, r;\n\tint f;\n} q[6000010];\nint cnt = 0;\nint ans[N];\n\nbool cmp(range a, range b) {\n\tif (a.r != b.r)\n\t\treturn a.r < b.r;\n\tif (a.l != b.l)\n\t\treturn a.l < b.l;\n\treturn a.f < b.f;\n}//实际上我们最主要的是维护r的次序，l和f的次序可以不管。\nint tree[N];\n\nvoid add(int x, int v) {\n\tfor (; x <= n; x += x & -x)\n\t\ttree[x] += v;\n}\n\nint query(int x) {\n\tint ans = 0;\n\tfor (; x; x -= x & -x)\n\t\tans += tree[x];\n\treturn ans;\n}//树状数组\n\nint read() {\n\tint s = 0, w = 1;\n\tchar ch = getchar();\n\twhile (ch < '0' || ch > '9') {\n\t\tif (ch == '-')\n\t\t\tw = -1;\n\t\tch = getchar();\n\t}\n\twhile (ch >= '0' && ch <= '9') {\n\t\ts = (s * 10 + ch - '0');\n\t\tch = getchar();\n\t}\n\treturn s * w;\n}//快读\n\nint main() {\n\tn = read(), m = read();\n\tfor (int i = 1; i <= n; i++)\n\t\ta[i] = read(), pos[a[i]] = i;\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = i; j <= n; j += i)\n\t\t\tq[++cnt] = {min(pos[i], pos[j]), max(pos[j], pos[i]), 0};//预处理出来所有具有倍数关系的区间，注意左端点一定要比右端点小。\n\tfor (int _ = 1; _ <= m; _++) {\n\t\tint l = read(), r = read();\n\t\tq[++cnt] = {l, r, _};//离线。\n\t}\n\tsort(q + 1, q + cnt + 1, cmp);\n\tint mq = 1;\n\tfor (int i = 1; i <= n; i++) {\n\t\tint lmq = mq;\n\t\twhile (mq <= cnt && q[mq].r == i) {\n\t\t\tif (q[mq].f == 0)\n\t\t\t\tadd(q[mq].l, 1);//老套路。\n\t\t\tmq++;\n\t\t}//一定是先加入然后才处理查询的情况。\n\t\tfor (int j = lmq; j <= mq; j++)\n\t\t\tif (q[j].f)\n\t\t\t\tans[q[j].f] = query(q[j].r) - query(q[j].l - 1);//获得答案。\n\t}\n\tfor (int i = 1; i <= m; i++)\n\t\tprintf(\"%d\\n\", ans[i]);//这里要用printf，笔者因为写了cinTLE了。\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kw2769rl"
+  },
+  {
+   "lid": "ig0s3kgw",
+   "title": "CF301D 解题报告（杂题选做）",
+   "category": 2,
+   "time": 1715134107,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551100,
+    "name": "Hoks"
+   },
+   "content": "## 前言\n比较套路的题。\n\n摘自 [杂题选做](https://www.luogu.com.cn/training/499842#information)。\n## 思路分析\n首先看到了倍数关系和排列，这种东西因为每次至少要乘 $2$，所以直接暴力做每次乘 $2$ 复杂度都只是一只 $\\log$。\n\n接着发现多次询问每次询问一个区间，好像不是很好做？\n\n经典 trick，给询问先剥下来右端点排序（其实正常来说要左右端点拆开差分，但这题并不用）。\n\n考虑一个单指针 $i$ 一路扫过去，碰到一个新的数就加入他的倍数的贡献。\n\n好像不太好处理？\n\n把一个数对的贡献都放在前面那个数里，也就是后面那个数向前面那个数连边，每次碰到一个点给他前面的数字单点加即可。\n\n区间查询直接用树状数组维护即可。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e5+10,V=2e5,INF=0x3f3f3f3f3f3f3f3f,mod=1e9+7;\nstruct BIT//binary_indexed_tree\n{\n    int c[N],n;BIT(){memset(c,0,sizeof c);}\n    inline void modify(int x,int v){for(;x<=n;x+=x&-x) c[x]+=v;}\n    inline int query(int x){int res=x;for(;x;x-=x&-x) res+=c[x];return res;}\n}tt;\nstruct query{int l,r,id;}q[N<<1];\nint n,m,a[N],ans[N],id[N];vector<int>e[N];\nnamespace Fast_IO\n{\n    static char buf[1000000],*paa=buf,*pd=buf,out[10000000];int length=0;\n    #define getchar() paa==pd&&(pd=(paa=buf)+fread(buf,1,1000000,stdin),paa==pd)?EOF:*paa++\n    inline int read()\n    {\n        int x(0),t(1);char fc(getchar());\n        while(!isdigit(fc)){if(fc=='-') t=-1;fc=getchar();}\n        while(isdigit(fc)) x=(x<<1)+(x<<3)+(fc^48),fc=getchar();\n        return x*t;\n    }\n    inline void flush(){fwrite(out,1,length,stdout);length=0;}\n    inline void put(char c){if(length==9999999) flush();out[length++]=c;}\n    inline void put(string s){for(char c:s) put(c);}\n    inline void print(int x)\n    {\n        if(x<0) put('-'),x=-x;\n        if(x>9) print(x/10);\n        put(x%10+'0');\n    }\n    inline bool chk(char c) { return !(c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='#'||c=='.'); }\n    inline bool ck(char c) { return c!='\\n'&&c!='\\r'&&c!=-1&&c!=' '; }\n    inline void rd(char s[],int&n)\n    {\n        s[++n]=getchar();\n        while(chk(s[n])) s[n]=getchar();\n        while(ck(s[n])) s[++n]=getchar();\n        n--;\n    }\n}\nusing namespace Fast_IO;\ninline bool cmp(query x,query y){return x.r<y.r;}\nsigned main()\n{\n    tt.n=n=read(),m=read();for(int i=1;i<=n;i++) id[a[i]=read()]=i;\n    for(int i=1;i<=m;i++) q[i].id=i,q[i].l=read(),q[i].r=read();\n    for(int i=1;i<=n;i++)\n        for(int j=2;j*a[i]<=n;j++)\n            if(id[a[i]*j]<i) e[i].emplace_back(id[a[i]*j]);\n            else e[id[a[i]*j]].emplace_back(i);\n    sort(q+1,q+1+m,cmp);int cur=1;\n    for(int i=1;i<=n;i++)\n    {\n        for(auto v:e[i]) tt.modify(v,1);\n        while(q[cur].r==i) ans[q[cur].id]=tt.query(q[cur].r)-tt.query(q[cur].l-1),cur++;\n    }\n    for(int i=1;i<=m;i++) print(ans[i]),put('\\n');\n    genshin:;flush();return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ig0s3kgw"
+  },
+  {
+   "lid": "rqvhl03y",
+   "title": "CF301D Yaroslav and Divisors 题解",
+   "category": 2,
+   "time": 1672972763,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 271736,
+    "name": "Daidly"
+   },
+   "content": "可以先 $O(n\\log n)$ 预处理出所有满足整除关系的有序数对。\n\n可以莫队 $O(n\\sqrt{n}\\log n)$ 做，太大考虑 polylog 做法。\n\n考虑询问的本质就是查询有多少个预处理的区间被 $[l_i,r_i]$ 完全包含，类似二位偏序，用排序处理一维，用树状数组处理一维。\n\n把询问离线，和原来预处理的区间合在一起，标好记号，按照：区间左端点，是否为询问，区间右端点，为第一二三关键字排序。\n\n使用树状数组维护，把贡献放在右端点，我们遍历到询问区间 $[l_i,r_i]$ 时需要满足左端点小于 $l_i$ 的区间贡献消失，用树状数组查询 $r_i$ 前缀和即可。\n\n时间复杂度 $O(n\\log^2n)$。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\ninline int read(){\n\tint x=0,f=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')f=-1;\n\t\tc=getchar();\n\t}\n\twhile(c<='9'&&c>='0'){\n\t\tx=(x<<1)+(x<<3)+(c^48);\n\t\tc=getchar();\n\t}\n\treturn x*f;\n}\n\nvoid print(int x){\n\tif(x<0)putchar('-'),x=-x;\n\tif(x>9)print(x/10);\n\tputchar(x%10^48);\n}\n\nconst int N=2e5+5;\nint n,m,p[N],pos[N],num,ans[N];\nstruct node{\n\tint l,r,id;\n\tbool operator<(const node &p)const{\n\t\tif(l!=p.l)return l<p.l;\n\t\tif(id!=p.id)return id>p.id;\n\t\treturn r<p.r;\n\t}\n}a[N*22];\n\nstruct BIT{\n\tint c[N];\n\t\n\tvoid add(int x,int k){\n\t\tfor(int i=x;i<=n;i+=i&-i)c[i]+=k;\n\t}\n\t\n\tint qry(int x){\n\t\tint sum=0;\n\t\tfor(int i=x;i>=1;i-=i&-i)sum+=c[i];\n\t\treturn sum;\n\t}\n}T;\n\nint main(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;++i)p[i]=read(),pos[p[i]]=i;\n\tfor(int i=1;i<=n;++i){\n\t\tfor(int j=p[i];j<=n;j+=p[i]){\n\t\t\tif(pos[j]<i)a[++num]=(node){pos[j],i,0};\n\t\t\telse a[++num]=(node){i,pos[j],0};\n\t\t\tT.add(a[num].r,1);\n\t\t}\n\t}\n\tfor(int i=1;i<=m;++i){\n\t\tint l=read(),r=read();\n\t\ta[++num]=(node){l,r,i};\n\t}\n\tsort(a+1,a+num+1);\n\tfor(int i=1;i<=num;++i){\n\t\tif(a[i].id)ans[a[i].id]=T.qry(a[i].r);\n\t\telse T.add(a[i].r,-1);\n\t}\n\tfor(int i=1;i<=m;++i)print(ans[i]),putchar('\\n');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rqvhl03y"
+  },
+  {
+   "lid": "ctr67rym",
+   "title": "题解 CF301D 【Yaroslav and Divisors】",
+   "category": 2,
+   "time": 1619577130,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 68273,
+    "name": "xyf007"
+   },
+   "content": "~~一开始题意看错，问了一下 DPair 发现是[第十四分块](https://www.luogu.com.cn/problem/P5398)。实际上他是第十四分块的严格弱化版，你可以直接用第十四分块过去。~~  \n因为保证了 $\\{p_i\\}$ 是一个排列，所以总共的答案只有 $O(n \\ln n)$ 种。考虑每一对 $(i,k \\times i)$ 的贡献。不放设它们在 $l_i,r_i(l_i \\leq r_i)$ 两个位置上，则会对所有满足 $L_i \\leq l_i,r_i \\leq R_i$ 的查询 $L_i,R_i$ 产生贡献。因此将查询按照右端点排序，用树状数组维护答案即可。\n```cpp\n#include <algorithm>\n#include <cstdio>\n#include <cstring>\n#include <iostream>\n#include <numeric>\n#include <vector>\nchar Gc() {\n  static char now[1 << 20], *S, *T;\n  if (T == S) {\n    T = (S = now) + std::fread(now, 1, 1 << 20, stdin);\n    if (T == S) return EOF;\n  }\n  return *S++;\n}\ntemplate <typename T>\nvoid Read(T &x) {\n  x = 0;\n  int f = 1;\n  char c;\n  while ((c = Gc()) < '0' || c > '9')\n    if (c == '-') f = -1;\n  x = c - '0';\n  while ((c = Gc()) >= '0' && c <= '9') x = x * 10 + c - '0';\n  x *= f;\n}\ntemplate <typename T, typename... Args>\nvoid Read(T &x, Args &...args) {\n  Read(x);\n  Read(args...);\n}\ntemplate <typename T>\nvoid checkmax(T &x, T y) {\n  if (x < y) x = y;\n}\ntemplate <typename T>\nvoid checkmin(T &x, T y) {\n  if (x > y) x = y;\n}\nstruct Query {\n  int l, r, id;\n} b[200001];\nint n, m, a[200001], pos[200001], ans[200001];\nstd::vector<int> v[200001];\nclass FenwickTree {\n public:\n  FenwickTree() {}\n  void Add(int x) {\n    while (x <= n) {\n      t_[x]++;\n      x += x & -x;\n    }\n  }\n  int Query(int x) {\n    int s = 0;\n    while (x) {\n      s += t_[x];\n      x -= x & -x;\n    }\n    return s;\n  }\n  ~FenwickTree() {}\n\n private:\n  int t_[200001];\n} T;\nint main(int argc, char const *argv[]) {\n  Read(n, m);\n  for (int i = 1; i <= n; i++) {\n    Read(a[i]);\n    pos[a[i]] = i;\n  }\n  for (int i = 1; i <= n; i++)\n    for (int j = i; j <= n; j += i) {\n      int l = pos[i], r = pos[j];\n      if (l > r) std::swap(l, r);\n      v[r].emplace_back(l);\n    }\n  for (int i = 1; i <= m; i++) {\n    Read(b[i].l, b[i].r);\n    b[i].id = i;\n  }\n  std::sort(b + 1, b + m + 1, [](const Query &lhs, const Query &rhs) -> bool {\n    return lhs.r < rhs.r;\n  });\n  int p = 1;\n  for (int i = 1; i <= m; i++) {\n    while (p <= b[i].r) {\n      for (auto &&j : v[p]) T.Add(j);\n      p++;\n    }\n    ans[b[i].id] = T.Query(b[i].r) - T.Query(b[i].l - 1);\n  }\n  for (int i = 1; i <= m; i++) std::printf(\"%d\\n\", ans[i]);\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ctr67rym"
+  },
+  {
+   "lid": "yj5vgwuu",
+   "title": "题解 CF301D 【Yaroslav and Divisors】",
+   "category": 2,
+   "time": 1584105784,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 157411,
+    "name": "Nylch"
+   },
+   "content": "首先记 $sum_i$ 表示 $[1,i]$ 中整除对的数量，那么每次询问的答案就是 $sum_r-sum_l-$ 左端点在 $[1,l]$，右端点在 $[l,r]$ 的整除对。那么考虑离线处理，对于每个询问 $[l,r]$，当 $l=i$，$sum_r-sum_{l-1}=$ 左端点在 $[1,l]$，右端点在 $[l,r]$ 的整除对，然后更新一下 $sum_i$。$sum_i$ 可以用树状数组或者线段树维护一下就好了。\n\n```cpp\n#include <bits/stdc++.h>\n#define reg register\n#define ll long long\n#define ull unsigned long long\n#define db double\n#define pi pair<int, int>\n#define pl pair<ll, ll>\n#define vi vector<int>\n#define vl vector<ll>\n#define vpi vector<pi>\n#define vpl vector<pl>\n#define pb push_back\n#define er erase\n#define SZ(x) (int) x.size()\n#define lb lower_bound\n#define ub upper_bound\n#define all(x) x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n#define mkp make_pair\nusing namespace std;\nchar ch, B[1 << 20], *S = B, *T = B;\n#define getc() (S == T && (T = (S = B) + fread(B, 1, 1 << 20, stdin), S == T) ? 0 : *S++)\n#define isd(c) (c >= '0' && c <= '9')\nint aa, bb;\nint rd() {\n  while(ch = getc(), !isd(ch) && ch != '-');\n  ch == '-' ? aa = bb = 0 : (aa = ch - '0', bb = 1);\n  while(ch = getc(), isd(ch))\n    aa = aa * 10 + ch - '0';\n  return bb ? aa : -aa;\n}\nconst int MAXN = 2e5 + 10;\nint n, m, p[MAXN], tr[MAXN], ans[MAXN], pos[MAXN];\nstruct Node {\n  int l, r, id;\n} a[MAXN], b[MAXN];\nbool cmp1(Node a, Node b) {\n  return a.l == b.l ? a.r < b.r : a.l < b.l;\n}\nbool cmp2(Node a, Node b) {\n  return a.r == b.r ? a.l < b.l : a.r < b.r;\n}\ninline void add(int x, int c) {\n  while(x <= n) {\n    tr[x] += c;\n    x += (x & (-x));\n  }\n}\nint sum(int x) {\n  int ret = 0;\n  while(x) {\n    ret += tr[x];\n    x -= (x & (-x));\n  }\n  return ret;\n}\ninline void work() {\n  n = rd();\n  m = rd();\n  for(reg int i = 1; i <= n; ++i) {\n    p[i] = rd();\n    pos[p[i]] = i;\n  }\n  for(reg int i = 1; i <= m; ++i) {\n    int l = rd(), r = rd();\n    a[i].l = l;\n    a[i].r = r;\n    a[i].id = i;\n    b[i] = a[i];\n  }\n  sort(a + 1, a + m + 1, cmp1);\n  sort(b + 1, b + m + 1, cmp2);\n  int j = 1, k = 1;\n  for(reg int i = 1; i <= n; ++i) {\n    while(a[j].l == i && j <= m) {\n      ans[a[j].id] -= sum(a[j].r) - sum(a[j].l - 1);\n      ++j;\n    }\n    for(reg int l = 1; l * p[i] <= n; ++l)\n      add(pos[l * p[i]], 1);\n    while(b[k].r == i && k <= m) {\n      ans[b[k].id] += sum(b[k].r) - sum(b[k].l - 1);\n      ++k;\n    }\n  }\n  for(reg int i = 1; i <= m; ++i)\n    // printf(\"%d %d\\n\", ans[i], tr[i]);\n    printf(\"%d\\n\", ans[i]);\n}\nint main() {\n  // freopen(\"input.txt\", \"r\", stdin);\n  work();\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yj5vgwuu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF301D",
+ "fetched_at": "2026-12-30T15:36:12+08:00",
+ "source": "luogu.com.cn"
+}

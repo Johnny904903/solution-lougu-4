@@ -1,0 +1,208 @@
+{
+ "pid": "CF377D",
+ "type": "CF",
+ "name": "Developing Game",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 374,
+ "totalAccepted": 186,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n2 8 9\n1 4 7\n3 6 8\n5 8 10\n",
+   "3\n1 3 4\n"
+  ],
+  [
+   "6\n3 5 16\n1 6 11\n4 8 12\n7 9 16\n2 10 14\n8 13 15\n",
+   "4\n1 2 3 5\n"
+  ]
+ ],
+ "content": {
+  "name": "Developing Game",
+  "background": null,
+  "description": "Pavel 想要制作他梦想中的游戏。然而，他知道凭一己之力无法完成，因此他创办了一家开发公司，并招聘了 $n$ 名员工。现在，他希望从这些员工中挑选 $n$ 个人，直接负责游戏的开发。\n\n每个员工都有一定的技能水平 $v_{i}$。此外，每个员工都不愿与技能水平差距太大的同事一起工作。也就是说，第 $i$ 个员工不愿意与那些技能值小于 $l_{i}$ 或大于 $r_{i}$ 的人共事。\n\nPavel 认为他梦想的游戏并不难开发，因此任何技能水平的员工都同样有用。因此，他希望挑选一个人数尽可能多的团队。请你帮助他完成挑选。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 10^{5}$），表示 Pavel 招聘的员工人数。\n\n接下来的 $n$ 行，每行包含三个用空格分隔的整数 $l_{i}$、$v_{i}$、$r_{i}$（$1 \\le l_{i} \\le v_{i} \\le r_{i} \\le 3 \\cdot 10^{5}$），分别表示第 $i$ 个员工可以合作的同事的最低技能值、第 $i$ 个员工的技能值和可以合作的同事的最高技能值。",
+  "formatO": "第一行输出一个整数 $m$，表示 Pavel 需要挑选用于游戏开发的员工数。\n\n第二行输出 $m$ 个用空格分隔的整数，表示被选中员工的编号，顺序不限。\n\n如果有多种最优方案，可以输出任意一种。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "rr48qrz0",
+   "title": "[题解]CF377D Developing Game",
+   "category": 2,
+   "time": 1736612059,
+   "upvote": 20,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 383395,
+    "name": "WaterSun"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/WaterSun/p/18666404)\n\n# 思路\n\n注意到选择出来的人的 $[l_i,r_i]$ 必须有交，并且每个人的 $v_i$ 都得在交里面。\n\n考虑枚举交的左端点 $L$，维护每一个右端点 $R$ 的答案。容易发现当一个人 $i$ 满足 $l_i \\leq L \\leq v_i \\leq R \\leq r_i$ 时会对一个右端点 $R$ 产生贡献。\n\n于是当 $l_i \\leq L \\leq v_i$ 时，对于所有在 $[v_i,r_i]$ 区间的 $R$ 都可以被第 $i$ 个人贡献。\n\n一个经典的处理这个问题的方法是，在 $L$ 移动到 $l_i$ 时将第 $i$ 个人的贡献加入，在 $v_i + 1$ 时将第 $i$ 个人的贡献减去。容易使用线段树维护，区间加法，全局最值。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define re register\n#define fst first\n#define snd second\n\nusing namespace std;\n\ntypedef pair<int,int> pii;\nconst int N = 3e5 + 10;\nint n,ans,ansl,ansr;\nvector<pii> Q[N];\n\nstruct sec{\n    int l,r,v;\n}arr[N];\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\nstruct{\n    #define ls(u) (u << 1)\n    #define rs(u) (u << 1 | 1)\n    #define mid (tr[u].l + tr[u].r >> 1)\n\n    struct node{\n        int l,r,tag;\n        pii Max;\n    }tr[N << 2];\n\n    inline void calc(int u,int k){\n        tr[u].Max.fst += k; tr[u].tag += k;\n    }\n\n    inline void pushup(int u){\n        tr[u].Max = max(tr[ls(u)].Max,tr[rs(u)].Max);\n    }\n\n    inline void pushdown(int u){\n        if (tr[u].tag){\n            calc(ls(u),tr[u].tag); calc(rs(u),tr[u].tag);\n            tr[u].tag = 0;\n        }\n    }\n\n    inline void build(int u,int l,int r){\n        tr[u] = {l,r};\n        if (l == r) return (tr[u].Max.snd = l),void();\n        build(ls(u),l,mid); build(rs(u),mid + 1,r);\n        pushup(u);\n    }\n\n    inline void modify(int u,int l,int r,int k){\n        if (l <= tr[u].l && tr[u].r <= r) return calc(u,k);\n        pushdown(u);\n        if (l <= mid) modify(ls(u),l,r,k);\n        if (r > mid) modify(rs(u),l,r,k);\n        pushup(u);\n    }\n\n    #undef ls\n    #undef rs\n    #undef mid\n}T;\n\nint main(){\n    n = read();\n    for (re int i = 1,l,r,v;i <= n;i++){\n        l = read(),v = read(),r = read();\n        arr[i] = {l,r,v};\n        Q[l].push_back({1,i});\n        Q[v + 1].push_back({-1,i});\n    }\n    T.build(1,1,3e5);\n    for (re int i = 1;i <= 3e5;i++){\n        for (pii p:Q[i]){\n            sec tmp = arr[p.snd];\n            T.modify(1,tmp.v,tmp.r,p.fst);\n        }\n        pii res = T.tr[1].Max;\n        if (res.fst > ans){\n            ans = res.fst;\n            ansl = i,ansr = res.snd;\n        }\n    }\n    printf(\"%d\\n\",ans);\n    for (re int i = 1;i <= n;i++){\n        if (arr[i].l <= ansl && ansr <= arr[i].r && ansl <= arr[i].v && arr[i].v <= ansr) printf(\"%d \",i);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rr48qrz0"
+  },
+  {
+   "lid": "xyta9a7z",
+   "title": "题解 CF377D 【Developing Game】",
+   "category": 2,
+   "time": 1601786765,
+   "upvote": 10,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 174304,
+    "name": "jun头吉吉"
+   },
+   "content": "# CF377D 【Developing Game】\n- [$\\color{skyblue}{\\texttt{My\\ Blog}}$](https://chen-jia-liang.gitee.io/blog/2020/10/04/%E9%A2%98%E8%A7%A3-CF377D-%E3%80%90Developing-Game%E3%80%91/)\n## 题意\n有$n$个工人，第$i$个工人的能力是$v_i$,他只与能力在$[l_i,r_i]$之间的人在一起工作，问最多能选出多少人一起工作并输出方案。\n## 题解\n第一眼看到这题应该是想到最大团吧。但$ 1\\le n\\le10^{5} $连连边都要$\\small{\\color{blue}{\\texttt{Time\\ limit\\ exceeded}}}$，用[随机化](https://www.luogu.com.cn/paste/760hs0nj)~~CF还敢用随机算法~~会$\\small{\\color{blue}{\\texttt{Wrong answer on test 11}}}$。但随机化能给我们的正解一些启发。\n\n我们随机化算法跑的时候记录了四个变量，及$maxl,minv,maxv,minr$，分别表示最大的$l$，最小的$v$，最大的$v$，最小的$r$。在新加入一个点时，只有满足新的$maxl\\le minv,maxv\\le minr$才可以加入。格式化地，如果我们选了一个集合$\\mathcal{S}$合法，则必有：\n$$\\max_{i\\in \\mathcal{S}}l_i\\le \\min_{i\\in \\mathcal{S}}v_i\\le\\max_{i\\in \\mathcal{S}}v_i\\le\\min_{i\\in \\mathcal{S}}r_i$$\n\n把两部分拆开来看。\n\n$\\max\\limits_{i\\in \\mathcal{S}} l_i\\leq \\min\\limits_{i\\in \\mathcal{S}} v_i$，可以看做是所有$[l_i,v_i]$的线段有共同覆盖的地方。对$\\max\\limits_{i\\in \\mathcal{S}} v_i\\leq \\min\\limits_{i\\in \\mathcal{S}} r_i$也是同理。因此，我们把一个工人$l_i,v_i,r_i$，看作是一个矩形，左下角为$(l_i,v_i)$右上角为$(v_i,r_i)$，那么上式就可以看做是这$|\\mathcal{S}|$个矩形有公共部分。\n\n于是剩下的操作就很简单了。类似于[P1502窗口的星星](https://www.luogu.com.cn/problem/P1502)。对于一个矩形，我们可以通过差分在$x=l_i$时将$[v_i,r_i]$的次数加一，在$x=v_i+1$时将$[v_i,r_i]$覆盖次数减一，开一个线段树维护最大值即可。\n\n至于输出方案，我们线段树能找到一个点$(x,y)$使其覆盖次数最大，那么把所有$l_i\\le x \\le v_i \\le y\\le r_i$的工人输出就行了\n\n### 总结\n[$\\color{#8e44ad}{\\texttt{Rainbow\\_sjy}\\heartsuit\\texttt{OI}}$](https://www.luogu.com.cn/user/151935)说这是一个![扫描线神仙题](https://cdn.luogu.com.cn/upload/image_hosting/5pc6b6ey.png)，但事实上本题的难点并不在扫描线，而在于毒瘤转化。\n## 代码\n~~想到了这一步代码还是很好写的吧~~\n```cpp\n#include<bits/stdc++.h>\nnamespace in{\n\tchar buf[1<<21],*p1=buf,*p2=buf;\n\tinline int getc(){return p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++;}\n\ttemplate <typename T>inline void read(T& t){\n\t\tt=0;int f=0;char ch=getc();while (!isdigit(ch)){if(ch=='-')f = 1;ch=getc();}\n\t    while(isdigit(ch)){t=t*10+ch-48;ch = getc();}if(f)t=-t;\n\t}\n\ttemplate <typename T,typename... Args> inline void read(T& t, Args&... args){read(t);read(args...);}\n}\nnamespace out{\n\tchar buffer[1<<21];int p1=-1;const int p2 = (1<<21)-1;\n\tinline void flush(){fwrite(buffer,1,p1+1,stdout),p1=-1;}\n\tinline void putc(const char &x) {if(p1==p2)flush();buffer[++p1]=x;}\n\ttemplate <typename T>void write(T x) {\n\t\tstatic char buf[15];static int len=-1;if(x>=0){do{buf[++len]=x%10+48,x/=10;}while (x);}else{putc('-');do {buf[++len]=-(x%10)+48,x/=10;}while(x);}\n\t\twhile (len>=0)putc(buf[len]),--len;\n\t}\n}\nusing namespace std;\nconst int N=5e5+10;\nstruct node{\n    pair<long long,int>ans;\n    long long tag;\n    int l,r;\n}T[N*8];\n#define lson (x<<1)\n#define rson (x<<1|1)\nvoid pushup(int x){T[x].ans=max(T[lson].ans,T[rson].ans);}\nvoid pushdown(int x){\n    if(T[x].tag){\n        T[lson].tag+=T[x].tag;T[lson].ans.first+=T[x].tag;\n        T[rson].tag+=T[x].tag;T[rson].ans.first+=T[x].tag;\n        T[x].tag=0;\n    }\n}\nvoid build(int x,int l,int r){\n    T[x].l=l,T[x].r=r;\n    if(l==r){T[x].ans={0,l};return;}\n    int mid=l+r>>1;\n    build(lson,l,mid);build(rson,mid+1,r);\n    pushup(x);\n}\npair<long long,int>query(int x,int l,int r){\n    if(l<=T[x].l&&T[x].r<=r)return T[x].ans;\n    pushdown(x);\n\tint mid=T[x].l+T[x].r>>1;\n    if(r<=mid)return query(lson,l,r);\n    if(mid<l)return query(rson,l,r);\n    return max(query(lson,l,r),query(rson,l,r));\n}\nvoid upd(int x,int l,int r,int val){\n    if(l<=T[x].l&&T[x].r<=r){T[x].ans.first+=val;T[x].tag+=val;return;}\n    pushdown(x);\n    int mid=T[x].l+T[x].r>>1;\n    if(l<=mid)upd(lson,l,r,val);\n    if(mid<r)upd(rson,l,r,val);\n    pushup(x);\n}\nint n;\nstruct Worker{int l,r,v;Worker(int l,int v,int r):l(l),v(v),r(r){}};\nvector<Worker>a;\nvector<vector<pair<pair<int,int>,int>>>opt;\n#define pb push_back\nsigned main(){\n\tin::read(n);opt=vector<vector<pair<pair<int,int>,int>>>(3e5+4);\n\tfor(int i=1,l,v,r;i<=n;i++)\n\t\tin::read(l,v,r),\n\t\ta.pb(Worker(l,v,r)),\n\t\topt[l].pb({{v,r},1}),opt[v+1].pb({{v,r},-1});\n\tbuild(1,0,3e5);\n\tint ans=0,x,y;\n\tfor(int i=0;i<=3e5+3;i++){\n\t\tfor(auto OPT:opt[i])upd(1,OPT.first.first,OPT.first.second,OPT.second);\n\t\tif(T[1].ans.first>ans)\n\t\t\tans=T[1].ans.first,\n\t\t\tx=i,y=T[1].ans.second;\n\t}\n\tprintf(\"%d\\n\",ans);\n\tint tmp=0;\n\tfor(auto worker:a)\n\t\tif(++tmp&&worker.l<=x&&x<=worker.v&&worker.v<=y&&y<=worker.r)\n\t\t\tprintf(\"%d \",tmp);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xyta9a7z"
+  },
+  {
+   "lid": "kgug61eb",
+   "title": "题解：CF377D Developing Game",
+   "category": 2,
+   "time": 1722585243,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 1049265,
+    "name": "EityDawn"
+   },
+   "content": "## 思路\n设我们选出来的人构成了集合 $S$，那么对任意的 $i\\in S$，满足 $\\max\\{l_i\\}\\le v_i \\le \\min\\{r_i\\}$。\n\n不妨抽象出线段 $[l_i,v_i]$，则集合 $S$ 中的线段有交集，而对于线段 $[v_i,r_i]$ 也必须有交集，相当于在二维平面内左下角为 $(l_i,v_i)$，右上角为 $(v_i,r_i)$ 的矩形中，选出尽可能多的矩形，使它们两两都相交。之后在选出的这些矩形相交的区域内，随便选择一个点 $(x,y)$，对于合法的 $i$ 满足 $l_i\\le x \\le v_i $ 且 $v_i\\le y \\le r_i$。\n\n实现上可以扫描线 + 线段树来完成。\n\n枚举纵坐标 $y$，当 $y=v_i$ 时，我们给线段 $[l_i,v_i]$ 加上 $1$ 的贡献，而在 $y\\in[v_i,r_i]$ 时，线段 $[l_i,v_i]$ 一直都有贡献，所以在 $y=r_i+1$ 时，记得消去线段 $[l_i,v_i]$ 的贡献。每次修改完之后，询问最大值，更新我们要求的 $(x,y)$。\n\n### code：\n```cpp\n#include<iostream>\n#include<iomanip>\n#include<cstring>\n#include<algorithm>\n#include<cmath>\n#include<climits>\n#include<queue>\n#include<vector>\n#include<map>\n#include<set>\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\nconst int N=1e5+10,M=3e5+10,V=3e5;\nstruct SGT{\n    pair<ll,int>ma;\n    int tag;\n}t[M<<2];\n#define ma(x) t[x].ma\n#define tag(x) t[x].tag\n#define lc(x) (x<<1)\n#define rc(x) (x<<1|1)\nvoid push_up(int x){ma(x)=max(ma(lc(x)),ma(rc(x)));}\nvoid add(int v,int x){ma(x).first+=v,tag(x)+=v;}\nvoid push_down(int x)\n{\n    if(!tag(x)) return;\n    add(tag(x),lc(x)),add(tag(x),rc(x)),tag(x)=0;\n}\nvoid build(int l,int r,int x)\n{\n    if(l==r) return void(ma(x)={0,l});\n    int mid=(l+r)>>1;\n    build(l,mid,lc(x)),build(mid+1,r,rc(x));\n    return push_up(x);\n}\nvoid add(int p,int q,int v,int l,int r,int x)\n{\n    if(p<=l&&q>=r) return add(v,x);\n    push_down(x);\n    int mid=(l+r)>>1;\n    if(p<=mid) add(p,q,v,l,mid,lc(x));\n    if(q>mid) add(p,q,v,mid+1,r,rc(x));\n    return push_up(x);\n}\nstruct SEG{\n    int l,r,v;\n}S[N<<1];\nint l[N],r[N],v[N],rt=1,n;\nvector<int>Seg[M];\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin>>n;\n    for(int i=1;i<=n;i++)\n    {\n        cin>>l[i]>>v[i]>>r[i];\n        S[i]={l[i],v[i],1},S[i+n]={l[i],v[i],-1};\n        Seg[v[i]].push_back(i),Seg[r[i]+1].push_back(i+n);\n    }\n    build(1,V,rt);\n    int Ans=0,L,R;\n    for(int i=1;i<=V;i++)\n    {\n        for(auto id:Seg[i]) add(S[id].l,S[id].r,S[id].v,1,V,rt);\n        if(ma(rt).first>Ans){\n            Ans=ma(rt).first;\n            L=ma(rt).second,R=i;\n        }\n    }\n    cout<<Ans<<'\\n';\n    for(int i=1;i<=n;i++)\n        if(l[i]<=L&&L<=v[i]&&v[i]<=R&&R<=r[i]) cout<<i<<\" \";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kgug61eb"
+  },
+  {
+   "lid": "8un24jci",
+   "title": "题解 CF377D 【Developing Game】",
+   "category": 2,
+   "time": 1565702714,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 37676,
+    "name": "破壁人五号"
+   },
+   "content": "[题目链接](http://codeforces.com/problemset/problem/377/D)\n\n# 题目大意：\n\n有 $n$ 个人，每人有属性 $l_i,v_i,r_i(l_i\\leq v_i\\leq r_i)$，要求选出最大的人的集合 $S$ 使得 $\\forall x,y\\in S$ 有 $l_y\\leq v_x\\leq r_y$\n\n# 题解：\n\n简单分析一下这些不等式可以发现题目的要求可以转化为：$\\max\\limits_{i\\in S} l_i\\leq \\min\\limits_{i\\in S} v_i\\leq \\max\\limits_{i\\in S} v_i\\leq\\min\\limits_{i\\in S} r_i$\n\n进一步地，我们将要求转化为找到 $L,R$，使得 $\\max\\limits_{i\\in S} l_i\\leq L\\leq \\min\\limits_{i\\in S} v_i,\\max\\limits_{i\\in S} v_i\\leq R\\leq\\min\\limits_{i\\in S} r_i$\n\n我们将 $(L,R)$ 看作二维平面上的一个点，一个人就对应着一个矩形。集合中选出多个人，对 $(L,R)$ 的限制就是这些矩形的交。选出最多的人，就是要找到一个点被尽可能多的矩形覆盖。\n\n以样例为例\n\n```plain\n4\n2 8 9\n1 4 7\n3 6 8\n5 8 10\n```\n\n![一个 sample](https://i.loli.net/2019/08/13/DsXtg5IWhoj8aBw.png)\n\n找到这个点可以用扫描线+线段树。记录最优的点的位置，输出方案时挨个判断矩形是否包含该点。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int getint(){\n    int ans=0,f=1;\n    char c=getchar();\n    while(c>'9'||c<'0'){\n        if(c=='-')f=-1;\n        c=getchar();\n\t}\n    while(c>='0'&&c<='9'){\n        ans=ans*10+c-'0';\n        c=getchar();\n    }\n    return ans*f;\n}\n\nconst int N=200100,M=600300;\nint a[M<<2],tag[M<<2],pos[M<<2];\ninline void pushup(int x){\n\tif(a[x<<1]>a[x<<1|1]){\n\t\tpos[x]=pos[x<<1];\n\t\ta[x]=a[x<<1];\n\t}else{\n\t\tpos[x]=pos[x<<1|1];\n\t\ta[x]=a[x<<1|1];\n\t}\n}\ninline void pushdown(int x){\n\ttag[x<<1]+=tag[x];\n\ta[x<<1]+=tag[x];\n\ttag[x<<1|1]+=tag[x];\n\ta[x<<1|1]+=tag[x];\n\ttag[x]=0;\n}\nvoid modify(int l,int r,int val,int x,int nl,int nr){\n\tpushdown(x);\n\tif(l<=nl&&nr<=r){\n\t\ta[x]+=val;\n\t\ttag[x]+=val;\n\t\treturn;\n\t}\n\tint mid=nl+nr>>1;\n\tif(nl<=r&&mid>=l)modify(l,r,val,x<<1,nl,mid);\n\tif(mid+1<=r&&nr>=l)modify(l,r,val,x<<1|1,mid+1,nr);\n\tpushup(x);\n}\ninline int query(){\n\treturn a[1];\n}\nvoid build(int x,int l,int r){\n\tif(l==r){\n\t\tpos[x]=l;\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tbuild(x<<1,l,mid);\n\tbuild(x<<1|1,mid+1,r);\n\tpos[x]=pos[x<<1];\n}\nint l[N],r[N],v[N];\nstruct seg{\n\tint x,u,d;\n\tbool b;\n};\nseg s[N];\nbool cmp(seg a,seg b){\n\tif(a.x!=b.x)return a.x<b.x;\n\telse return a.b<b.b;\n}\nint main(){\n\tint n=getint();\n\tfor(int i=0;i<n;i++){\n\t\tl[i]=getint();\n\t\tv[i]=getint();\n\t\tr[i]=getint();\n\t\ts[i*2].x=l[i];   s[i*2].u=r[i];   s[i*2].d=v[i];   s[i*2].b=0;\n\t\ts[i*2+1].x=v[i]; s[i*2+1].u=r[i]; s[i*2+1].d=v[i]; s[i*2+1].b=1;\n\t}\n\tbuild(1,1,3e5+1);\n\tsort(s,s+n*2,cmp);\n\tint ans=0,ansp=0,ansx=0;\n\tfor(int i=0;i<n*2;i++){\n\t\tmodify(s[i].d,s[i].u,s[i].b?-1:1,1,1,3e5+1);\n\t\tif(query()>ans){\n\t\t\tans=query();\n\t\t\tansp=pos[1];\n\t\t\tansx=s[i].x;\n\t\t}\n\t}\n\tcout<<ans<<endl;\n\tfor(int i=0;i<n;i++){\n\t\tif(l[i]<=ansx&&ansx<=v[i]&&v[i]<=ansp&&ansp<=r[i])cout<<i+1<<\" \";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8un24jci"
+  },
+  {
+   "lid": "ua5xl0u0",
+   "title": "CF377D",
+   "category": 2,
+   "time": 1691147120,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 552975,
+    "name": "Miracle_1024"
+   },
+   "content": "### 思路：\n\n把每个人当成一个三元组 $[l_i,r_i,v_i]$。\n\n然后去考虑每个人对哪个能力区间 $[L,R]$ 有贡献。应该是左端点在 $[l_i,v_i]$，右端点在 $[v_i,r_i]$ 的区间拍到一个二维平面上，求最多有多少个矩形交一起线段树维护扫描线就可以了。\n\n### 代码：\n```\n#include<bits/stdc++.h>\n#define N (600000 + 10)\nusing namespace std;\ninline int read() {\n\tint cnt = 0, f = 1; char c = getchar();\n\twhile (!isdigit(c)) {if (c == '-') f = -f; c = getchar();}\n\twhile (isdigit(c)) {cnt = (cnt << 3) + (cnt << 1) + (c ^ 48); c = getchar();}\n\treturn cnt * f;\n}\n\nint n, Y[N], cnt, ans = 0, ansx, ansy, tot;\nint l[N], r[N], v[N];\nstruct node2 {\n\tint x, Y1, Y2, tag;\n}seg[N << 1];\n\nstruct node {\n\tint l, r;\n\tint tag, gmax, pos;\n\t#define l(p) tree[p].l\n\t#define r(p) tree[p].r\n\t#define tag(p) tree[p].tag\n\t#define gmax(p) tree[p].gmax\n\t#define pos(p) tree[p].pos\n} tree[N << 2];\n\nvoid pushdown(int p) {\n\ttag(p << 1) += tag(p);\n\ttag(p << 1 | 1) += tag(p);\n\tgmax(p << 1) += tag(p);\n\tgmax(p << 1 | 1) += tag(p);\n\ttag(p) = 0;\n}\n\nvoid pushup(int p) {\n\tif (gmax(p << 1) > gmax(p << 1 | 1)) {\n\t\tpos(p) = pos(p << 1);\n\t\tgmax(p) = gmax(p << 1);\n\t} else {\n\t\tpos(p) = pos(p << 1 | 1);\n\t\tgmax(p) = gmax(p << 1 | 1);\n\t}\n}\n\nvoid build (int p, int l, int r) {\n\tl(p) = l, r(p) = r;\n\tif (l == r) {pos(p) = Y[l]; return;}\n\tint mid = (l + r) >> 1;\n\tbuild (p << 1, l, mid);\n\tbuild (p << 1 | 1, mid + 1, r);\n\tpos(p) = pos(p << 1);\n}\n\nvoid modify(int p, int l, int r, int k) {\n\tpushdown(p);\n\tif (l <= Y[l(p)] && r >= Y[r(p)]) {tag(p) += k, gmax(p) += k; return;}\n\tint mid = (l(p) + r(p)) >> 1;\n\tif (l <= Y[mid]) modify(p << 1, l, r, k);\n\tif (r > Y[mid]) modify(p << 1 | 1, l, r, k);\n\tpushup(p);\n}\nbool cmp(node2 a, node2 b) {\n\treturn a.x == b.x ? a.tag > b.tag : a.x < b.x;\n}\n\nint main() {\n\tn = read();\n\tfor (register int i = 1; i <= n; ++i) {\n\t\tl[i] = read(), v[i] = read(), r[i] = read();\n\t\tseg[++tot].x = l[i], seg[tot].Y1 = v[i], seg[tot].Y2 = r[i], seg[tot].tag = 1, Y[tot] = v[i];\n\t\tseg[++tot].x = v[i], seg[tot].Y1 = v[i], seg[tot].Y2 = r[i], seg[tot].tag = -1, Y[tot] = r[i];\n\t}\n\tsort (Y + 1, Y + tot + 1);\n\tfor (register int i = 1; i <= tot; ++i) if (Y[i] != Y[i + 1]) Y[++cnt] = Y[i];\n\tbuild (1, 1, cnt);\n\tsort (seg + 1, seg + tot + 1, cmp);\n\tfor (register int i = 1; i <= tot; ++i) {\n\t\tmodify(1, seg[i].Y1, seg[i].Y2, seg[i].tag);\n\t\tif (gmax(1) > ans) {\n\t\t\tans = gmax(1);\n\t\t\tansx = seg[i].x;\n\t\t\tansy = pos(1);\n\t\t}\n\t}\n\tprintf(\"%d\\n\", ans);\n\tfor (register int i = 1; i <= n; ++i) \n\t\tif (v[i] <= ansy && r[i] >= ansy && l[i] <= ansx && v[i] >= ansx) printf(\"%d \", i);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ua5xl0u0"
+  },
+  {
+   "lid": "5qa2e4su",
+   "title": "题解：CF377D Developing Game",
+   "category": 2,
+   "time": 1752316476,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 629377,
+    "name": "iamajcer"
+   },
+   "content": "# 思路\n\n最终选了一些人，所组成的区间一定是一个交集 $[L,R]$。\n\n$L$，$R$ 看成 $x$，$y$ 轴上的一个数。这样 $[L,R]$ 变成一个坐标轴上的点 $(L,R)$。\n\n再对原问题转化：与其考虑区间有哪些人，不妨考虑人对区间的贡献。我们就看什么时候人会对区间造成贡献，或者说人对哪些区间有贡献。\n\n假设人代表 $[L,v,R]$（是已知的）。某个区间：$[L2,R2]$（是未知的）。\n\n只要 $L \\le L2 \\le v \\le R2 \\le R$，即人完全包含区间，就是人对区间有贡献。可以根据题意理解：因为你只和能力值在你这个区间范围内的人工作，所以你一定要包含 $[L,R]$ 这个区间。\n其次，$[L,R]$ 是选了某些人后组成区间，这些人只和他们的能力范围并集内的人合作，所以 $v$ 一定在 $[L,R]$ 内。\n\n$L$，$R$，$L2$，$R2$，$v$，再次转回坐标轴就是一个矩形。矩形内每个点都是原来的区间 $[L,R]$。\n\n即：$x$ 轴上有 $L$，$v$；$y$ 轴上有 $v$, $R$。\n\n想要找一个区间 $[L,R]$ 内，工作的人最多，就转化成：找一个点，使得这个点被矩形覆盖的次数最多，也就是用扫描线（其实就是扫描线里，线段树存一个最大值）。\n\n输出方案也很简单。找到线段树上被覆盖次数最多的点，可以把点转化回去，转化成区间 $[L,R]$，然后再看这个区间包含哪些人即可。\n\n可以结合样例一建出的扫描线图片理解。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/15p542wc.png)\n\n显然被覆盖次数最多的点为 $(5,8)$。\n\n# 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+5;\n\nstruct node\n{\n\tint x, ay, by, add;\n};\nstruct node2\n{\n\tint mx, mxi, lzy;\n}tr[N<<2];\nint n, x[N], y[N], v[N], ans=0, aL, aR;\nvector<node> a;\nvector<int> p;\nbool cmp(node a, node b)\n{\n\tif (a.x!=b.x) return a.x<b.x;\n\treturn a.add>b.add;\n}\nvoid push_up(int id)\n{\n\ttr[id].mx=max(tr[id*2].mx, tr[id*2+1].mx);\n\tif (tr[id*2].mx==tr[id].mx) tr[id].mxi=tr[id*2].mxi;\n\tif (tr[id*2+1].mx==tr[id].mx) tr[id].mxi=tr[id*2+1].mxi;\n}\nvoid push_down(int id)\n{\n\tif (tr[id].lzy)\n\t{\n\t\ttr[id*2].mx+=tr[id].lzy, tr[id*2+1].mx+=tr[id].lzy;\n\t\ttr[id*2].lzy+=tr[id].lzy, tr[id*2+1].lzy+=tr[id].lzy;\n\t\ttr[id].lzy=0;\n\t}\n}\nvoid build(int id, int L, int R)\n{\n\tif (L==R)\n\t{\n\t\ttr[id].mxi=L;\n\t\treturn ;\n\t}\n\tint mid=L+R>>1;\n\t\n\tbuild(id*2, L, mid);\n\tbuild(id*2+1, mid+1, R);\n\t\n\tpush_up(id);\n}\nvoid add(int id, int L, int R, int qL, int qR, int k)\n{\n\tif (qL<=p[L] && p[R]<=qR)\n\t{\n\t\ttr[id].mx+=k, tr[id].lzy+=k;\n\t\treturn ;\n\t}\n\tpush_down(id);\n\tint mid=L+R>>1;\n\t\n\tif (qL<=p[mid]) add(id*2, L, mid, qL, qR, k);\n\tif (qR>=p[mid+1]) add(id*2+1, mid+1, R, qL, qR, k);\n\t\n\tpush_up(id);\n}\nint main()\n{\n\tscanf(\"%d\", &n);\n\tfor (int i=1; i<=n; i++) scanf(\"%d%d%d\", &x[i], &v[i], &y[i]);\n\tfor (int i=1; i<=n; i++)\n\t{\n\t\tint ax=x[i], ay=v[i], bx=v[i], by=y[i];\n\t\ta.push_back({ax, ay, by, 1});\n\t\ta.push_back({bx, ay, by, -1});\n\t\tp.push_back(ay), p.push_back(by);\n\t}\n\tsort(a.begin(), a.end(), cmp);\n\tsort(p.begin(), p.end());\n\tp.erase(unique(p.begin(), p.end()), p.end());\n\t\n\tbuild(1, 0, p.size()-1);\n\tfor (int i=0; i<a.size(); i++)\n\t{\n\t\tadd(1, 0, p.size()-1, a[i].ay, a[i].by, a[i].add);\n\t\tif (tr[1].mx>ans) ans=tr[1].mx, aL=a[i].x, aR=p[tr[1].mxi];\n\t}\n\t\n\tprintf(\"%d\\n\", ans);\n\tfor (int i=1; i<=n; i++) if (x[i]<=aL && aL<=v[i] && v[i]<=aR && aR<=y[i]) printf(\"%d \", i);\n\treturn 0;\n}\n/*\n4\n2 8 9\n1 4 7\n3 6 8\n5 8 10\n\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5qa2e4su"
+  },
+  {
+   "lid": "kookvddf",
+   "title": "题解：CF377D Developing Game",
+   "category": 2,
+   "time": 1743131449,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 870011,
+    "name": "Soh_paramEEMS"
+   },
+   "content": "这个题一眼就看出端点排序、分段贡献，但是考场就是调不出来，又是 WA 又是 RE 的。非常粗心，还需沉淀。\n## 题意\n有 $n$ 个工人，第 $i$ 个工人的能力是$v_i$，他只与能力在 $l_i$ 到 $r_i$ 之间的人在一起工作，问最多能选出多少人在一起工作。\n\n$1\\le n\\le 10^5$，$1\\le l_i\\le v_i\\le r_i\\le 3\\times 10^5$。\n\nCF377D 题面：在 SMOJ 团队基础上要求输出选人方案。下文将按照 CodeForces 题面要求。\n## 思路\n~~那当然是无脑按端点排序。~~ \n\n一个显然的结论：若 $a,b,c$ 三个可以一起工作，那么 $v_a,v_b,v_c\\in \\mathbb{S}=[l_a,r_a]\\cup[l_b,r_b]\\cup[l_c,r_c]$，即**三者区间交内**。\n\n如果我们枚举这个交集 $\\mathbb{S}$ 的左端点 $l_0$，如果存在工人 $i$，使得 $l_i\\le l_0\\le v_i$，那么所有的右端点 $r_0\\in [v_i,r_i]$，都可以被工人 $i$ 贡献到。至于 $l_0\\sim v_i$ 这一段大可以不加了，在后面计算实则等价，就费事倒回来找对应的 $l_0$ 删贡献了，并且方便后面找最优的右端点。\n\n那么就可以枚举左端点 $l_0$，可以用 vector 存端点的贡献变化，用线段树区间加：\n\n```cpp\nfor(int i=1;i<=n;i++)\n{\n\tint v,l,r;\n\tscanf(\"%d%d%d\",&l,&v,&r);\n\tp[l].push_back((term){i,1});\n\tp[v+1].push_back((term){i,-1});\n\tR=max(R,r);\n}\nfor(int i=1;i<=R;i++)//枚举区间交左端点 \n{\n\tfor(auto x:p[i])\n\tA.add(1,1,R,a[x.id].v,a[x.id].r,x.val);//v~r 都可以被贡献\n}\n```\n答案就是全局单点最大值了。那方案要怎么办呢？\n\n其实很简单。我们在线段树上，维护单点最大值的同时，维护单点下标；此时在维护 $l_0$，那么这个下标就是相应的最优 $r_0$。记录工人数最多的区间并。然后 $\\Theta(n)$ 扫一遍看看每个工人是否满足区间并即可。具体细节见代码：\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ls u<<1\n#define rs u<<1|1\n#define pii pair<int,int> \n#define fi first\n#define se second\nconst int N=1e5+2,M=3e5+2,inf=0x7f7f7f7f;\nint n,R;\nint ans,anl,anr;\nstruct term\n{\n\tint id,val;\n};\nstruct vlr\n{\n\tint v,l,r;\n}a[N];\nvector<term>p[M];\nstruct SegT\n{\n\tstruct node\n\t{\n\t\tpii ma;\n\t\tint tag;\n\t}T[M<<2];\n\tvoid pushup(int u)\n\t{\n\t\tT[u].ma=max(T[ls].ma,T[rs].ma);\n\t}\n\tvoid pushdown(int u)\n\t{\n\t\tif(T[u].tag)\n\t\t{\n\t\t\tT[ls].ma.fi+=T[u].tag;\n\t\t\tT[ls].tag+=T[u].tag;\n\t\t\tT[rs].ma.fi+=T[u].tag;\n\t\t\tT[rs].tag+=T[u].tag;\n\t\t\tT[u].tag=0;\n\t\t}\n\t}\n\tvoid build(int u,int l,int r)\n\t{\n\t\tif(l==r)\n\t\t{\n\t\t\tT[u].ma.se=l;\n\t\t\treturn;\n\t\t}\n\t\tint mid=(l+r)>>1;\n\t\tbuild(ls,l,mid);\n\t\tbuild(rs,mid+1,r);\n\t\tpushup(u);\n\t}\n\tvoid add(int u,int l,int r,int ql,int qr,int k)\n\t{\n\t\tif(qr<l||r<ql)return;\n\t\tif(ql<=l&&r<=qr)\n\t\t{\n\t\t\tT[u].ma.fi+=k;\n\t\t\tT[u].tag+=k;\n\t\t\treturn;\n\t\t}\n\t\tpushdown(u);\n\t\tint mid=(l+r)>>1;\n\t\tif(ql<=mid)add(ls,l,mid,ql,qr,k);\n\t\tif(qr>mid)add(rs,mid+1,r,ql,qr,k);\n\t\tpushup(u);\n\t}\n}A;\nbool check(vlr x)\n{\n\treturn x.l<=anl&&anr<=x.r&&anl<=x.v&&x.v<=anr;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint v,l,r;\n\t\tscanf(\"%d%d%d\",&l,&v,&r);\n\t\ta[i]=(vlr){v,l,r}; \n\t\tp[l].push_back((term){i,1});\n\t\tp[v+1].push_back((term){i,-1});\n\t\tR=max(R,r);\n\t}\n\tA.build(1,1,R);\n\tfor(int i=1;i<=R;i++)//枚举区间交左端点 \n\t{\n\t\tfor(auto x:p[i])\n\t\tA.add(1,1,R,a[x.id].v,a[x.id].r,x.val);\n\t\tif(A.T[1].ma.fi>ans)\n\t\t{\n\t\t\tans=A.T[1].ma.fi;\n\t\t\tanl=i,anr=A.T[1].ma.se;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n\tfor(int i=1;i<=n;i++)\n\tif(check(a[i]))printf(\"%d \",i);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kookvddf"
+  },
+  {
+   "lid": "7ffi74kb",
+   "title": "题解：CF377D Developing Game",
+   "category": 2,
+   "time": 1738906083,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 692274,
+    "name": "hgckythgcfhk"
+   },
+   "content": "感觉题解区转化 $\\max$ 和 $\\min$ 虽然确实是一个很有用的 trick，但在不知道这个 trick 的前提下不太容易想到，换一种方式，考虑两个人能同时选的条件，可以证明，如果集合内任意两个人都能同时选则这个集合内的所有元素可以同时选，我在写这句话的时候突然想到这其实可以看成求一个无向图的最大团，现在在找连边条件，这么说的话感觉这个理解方式就比转化 $\\max$ 和 $\\min$ 容易多了，毕竟这样只需要考虑两个元素。\n\n暴力枚举讨论两个区间 $3$ 个端点（认为每个人的能力值是中端点）的 $6!$ 种位置关系，先排除一些显然不合法的，每个区间的内部顺序是固定的，那么这相当于在一个长度为 $6$ 的序列上放 $3$ 个第 $1$ 个人的端点，情况只有 $(^6 _3)=20$ 种情况，钦定第一个位置必须放第一个人左端点，因为反之是本质相同的，所以我们只需要讨论 $10$ 种情况，为方便表示，我们把第一个人的端点记为 $1$，第二个人的记为 $0$，每种情况记为一个 $6$ 位的二进制数：\n\n|**情况**|**结果**|\n|-|-|\n|$111000$|$0$|\n|$110100$|$0$|\n|$110010$|$0$|\n|$110001$|$0$|\n|$101100$|$0$|\n|$101010$|$1$|\n|$101001$|$1$|\n|$100110$|$1$|\n|$100101$|$1$|\n|$100011$|$0$|\n\n这个题本身的性质比如两个人能同时选的必要条件之一是两个人的区间有交（并不充分，看上面的表很容易看出来反例）就提示我们要研究区间的交，实际上就那几个 idea，直接枚举 idea 查表发现两个人能同时选的充分条件是按中端点分成两个区间后，两个人的左区间有交且右区间有交。\n\n上面没考虑端点有重合的情况，但画画图发现重合并不影响，因为我们总可以把重合的点加上或减去 $0.1$，来归纳到表上。\n\n现在的问题就是给定 $n$ 个 $2$ 维的东西，每维是个区间，求最大的两维都有交的集合，这看起来是 $4$ 维的问题，但实际上是 $2$ 维每维两个自由度的，直接这样描述并不一定能直接想到是什么东西，但想想什么东西是 $2$ 维 $4$ 自由度的？居然是矩形（实际上可以枚举所有常见的结构），这也是这个题很妙的地方之一，直接想矩形肯定知道是 $2$ 维 $4$ 自由度的，但 $2$ 维 $4$ 自由度的组合结构我没毫不犹豫的想到矩形，这算是一个看完之后会惊呼居然还可以这样的 trick。\n\n于是答案就是矩形加全局 $\\max$，先修改再只做一次询问，方法太多了，其中最好做的就是扫描线。\n\n然后说一下输出方案，我认为这也是本题的难点之一，但现有的题解并没有比较详细的解释，而且我确实在这个地方调了很久，我用了一种比较好想的方法，和题解好像不太一样。\n\n从矩形回到区间，一个矩形可以用两维的区间表示，而且这个操作和上面的判定条件是相当契合的，很容易想到，考虑扫描线的过程，把其中一维理解成时间，原题转化为每个若干个区间有一段存在的时间区间，一次扫描线可以求出可能成为答案的区间，但这是难写的，起码我不想写，换个思路，求出存在答案的时间区间是好写的，跑两遍扫描线，每次换一个维度作为时间维，如果有多个分别在两维随便拿一个就行，多个说明最优解不唯一，然后直接拿着这两个区间去判就行，事实上这可以看成现在造了一个人，钦定这个人必选，然后把所有能选的选上，同时能和这个人同时选的一定互相能同时选，不过我们要把人的定义从 $3$ 个端点改成两个任意的区间，根据我们扫描线的过程，仔细想想这样做绝对是不多不漏的。\n\n最后，上面求时间区间的时候有点问题，在第 $5$ 组数据中，出现了两个答案矩形有顶点重合的情况，需要我们提前对每个人的所有端点翻倍，然后记录时间区间两个端点的时候也有点边界不好处理，具体的看程序吧，这里直接放 CF 上的[提交记录](https://codeforces.com/problemset/status?my=on)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7ffi74kb"
+  },
+  {
+   "lid": "en8pgaxx",
+   "title": "CF377D 题解",
+   "category": 2,
+   "time": 1738898707,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 775179,
+    "name": "rhineofts"
+   },
+   "content": "考察选择的人的集合的限制：$\\max l_i \\le \\min v_i $ 且 $\\max {v_i} \\le \\min r_i$。\n\n这个 `max <= min` 的形式容易想到线段求交：$\\cap(l_i, r_i) = (\\max l_i,\\min r_i)$，而两个这样的约束可以用矩形求交刻画。第 $i$ 个人对应的矩形在横坐标上的投影为 $[l_i, v_i]$，在纵坐标上的为 $[v_i, r_i]$。问题转化为：找到一个最大的矩形集合，使得矩形交非空。把贡献摊到点上，就是找一个点，使得覆盖它的矩形尽可能多，这就是第一问的答案，第二问就是输出所有覆盖这个点的矩形。\n\n这个东西可以扫描线+线段树维护：线段树要支持区间加，查询全局最大值以及最大值的位置，这都是简单的。复杂度 $O(n\\log n)$。\n\n```c++\nconst int N = 1e5 + 10;\nconst int V = N * 3, maxv = 3e5;\nint n;\n\nnamespace seg {\n    int w[V << 2], tag[V << 2], mxpos[V << 2];\n\n    #define ls (u << 1)\n    #define rs (u << 1 | 1)\n    #define mid (l + r >> 1)\n    #define inrange() (ql <= l and r <= qr)\n    #define outrange() (qr < l or r < ql)\n\n    void pushup(int u) {\n        w[u] = max(w[ls], w[rs]);\n        if (w[ls] > w[rs]) mxpos[u] = mxpos[ls];\n        else mxpos[u] = mxpos[rs];\n    }\n\n    void init(int u, int l, int r) {\n        if (l == r) mxpos[u] = l;\n        else init(ls, l, mid), init(rs, mid + 1, r), pushup(u);\n    }\n\n    void apply(int u, int x) {\n        w[u] += x, tag[u] += x;\n    }\n\n    void pushdown(int u) {\n        if (tag[u]) {\n            apply(ls, tag[u]); apply(rs, tag[u]);\n            tag[u] = 0;\n        }\n    }\n\n    void modify(int u, int l, int r, int ql, int qr, int x) {\n        if (inrange()) {\n            apply(u, x); return;\n        }\n        if (outrange()) return;\n        pushdown(u);\n        modify(ls, l, mid, ql, qr, x), modify(rs, mid + 1, r, ql, qr, x);\n        pushup(u);\n    }\n};\n\nstruct Line {\n    int l, r, y, t;\n    Line() {}\n    Line(int _l, int _r, int _y, int _t) : l(_l), r(_r), y(_y), t(_t) {}\n} b[2 * N];\n\nstruct Person {\n    int l, r, v;\n} a[N];\n\n// max(v) <= min(r)\n// max(l) <= min(v)\n\n// (l, v), (v, r)\n\nint main() {\n    cin.tie(nullptr)->sync_with_stdio(false);\n    cin >> n;\n\n    F (i, 1, n) {\n        int l, v, r; cin >> l >> v >> r;\n        a[i].l = l, a[i].r = r, a[i].v = v;\n        b[i * 2 - 1] = {l, v, v, 1};\n        b[i * 2] = {l, v, r + 1, -1};     \n    }\n\n    sort(b + 1, b + 1 + 2 * n, [&](auto& LHS, auto& RHS) {\n        if (LHS.y != RHS.y) return LHS.y < RHS.y;\n        return LHS.t < RHS.t; // 先删后加\n    });\n\n    pii ans = {0, 0}; int mx = 0;\n\n    seg::init(1, 1, maxv);\n\n    F (i, 1, 2 * n) {\n        seg::modify(1, 1, maxv, b[i].l, b[i].r, b[i].t);\n        if (b[i].y != b[i + 1].y) {\n            if (ckmax(mx, seg::w[1])) {\n                ans = {seg::mxpos[1], b[i].y};\n            }\n        }\n    }\n\n    cout << mx << '\\n';\n\n    F (i, 1, n) {\n        if (a[i].l <= ans.x and ans.x <= a[i].v and a[i].v <= ans.y and ans.y <= a[i].r) {\n            cout << i << \" \";\n        }\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/en8pgaxx"
+  },
+  {
+   "lid": "frctpq8c",
+   "title": "CF377D Developing Game 题解",
+   "category": 2,
+   "time": 1691557080,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 553659,
+    "name": "Roy_Kafe"
+   },
+   "content": "一个思维加数据结构的题。\n\n## 题意简述\n\n有若干人，每人有一个能力值，以及最大和最小匹配值。选出最多人使他们能两两匹配。\n\n## 思路\n\n我们注意到如果能定一个上下界，使得选出的每个人能力值都在上下界之间，并使得他们的最小匹配值不大于下界，最大匹配值不小于上界，就能使他们两两匹配。这也是方案合法的本质和充要条件。\n\n那么考虑到能力范围很小，可以建线段树，我们可以先枚举下界。那么怎样计算贡献？假设上界已经确定了，那么如果一个人没有入选，那么他的最大匹配值肯定小于上界。换句话说，如果一个人能力在上下界之间，但最大匹配值大于等于上界，这就为方案贡献了一个人。\n\n到这里思路就清晰了。对于能力值合适的人，我们在线段树上将他的能力值和他的最大匹配值这个值域之间加上一，并维护最大值即可。为了输出方案，我们需要顺便维护下标。如果一个人的能力值小于下界了，撤回他的贡献即可。\n\n## 代码\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 300010;\ntypedef pair < int, int > PII;\nint n, idx, rt;\nint from, to, ans;\nstruct node {int id, l, v, r;} a[N], b[N];\ninline bool cmp(node x, node y) {return x.l < y.l;}\ninline bool cmp2(node x, node y) {return x.v < y.v;}\nstruct Tree\n{\n\tint ls, rs, data, tag, id;\n\t#define ls(x) tree[x].ls\n\t#define rs(x) tree[x].rs\n\t#define data(x) tree[x].data\n\t#define tag(x) tree[x].tag\n\t#define id(x) tree[x].id\n}tree[N * 16];\ninline void pushup(int now)\n{\n\tdata(now) = 0;\n\tif(ls(now))\n\t{\n\t\tif(data(ls(now)) >= data(now)) data(now) = data(ls(now)), id(now) = id(ls(now));\n\t}\n\tif(rs(now))\n\t{\n\t\tif(data(rs(now)) >= data(now)) data(now) = data(rs(now)), id(now) = id(rs(now));\n\t}\n}\ninline void pushdown(int now)\n{\n\tif(tag(now))\n\t{\n\t\tif(ls(now))\n\t\t{\n\t\t\tdata(ls(now)) += tag(now);\n\t\t\ttag(ls(now)) += tag(now);\n\t\t}\n\t\tif(rs(now))\n\t\t{\n\t\t\tdata(rs(now)) += tag(now);\n\t\t\ttag(rs(now)) += tag(now);\n\t\t}\n\t\ttag(now) = 0;\n\t}\n}\ninline void build(int &now, int l, int r)\n{\n\tif(!now) now = ++idx; id(now) = l;\n\tif(l == r) return ;\n\tint mid = l + r >> 1;\n\tif(l <= mid) build(ls(now), l, mid);\n\tif(mid < r) build(rs(now), mid + 1, r);\n}\ninline void insert(int now, int l, int r, int L, int R, int num)\n{\n\tif(L <= l && r <= R) {tag(now) += num; data(now) += num; return ;}\n\tpushdown(now);\n\tint mid = l + r >> 1;\n\tif(L <= mid) insert(ls(now), l, mid, L, R, num);\n\tif(mid < R) insert(rs(now), mid + 1, r, L, R, num);\n\tpushup(now);\n}\ninline PII ask(int now, int l, int r, int L, int R)\n{\n\tif(!now) return {0, 0};\n\tif(L <= l && r <= R) return {id(now), data(now)};\n\tint mid = l + r >> 1; PII ans = {0, 0};\n\tif(L <= mid)\n\t{\n\t\tPII cur = ask(ls(now), l, mid, L, R);\n\t\tif(cur.second > ans.second) ans = cur;\n\t}\n\tif(mid < R)\n\t{\n\t\tPII cur = ask(rs(now), mid + 1, r, L, R);\n\t\tif(cur.second > ans.second) ans = cur;\n\t}\n\treturn ans;\n}\nint main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n;\n\tbuild(rt, 1, 300000);\n\tfor(int i = 1; i <= n; ++i) cin >> a[i].l >> a[i].v >> a[i].r, a[i].id = i, b[i] = a[i];\n\tsort(a + 1, a + n + 1, cmp);\n\tsort(b + 1, b + n + 1, cmp2);\n\tint bj = 1;\n\tfor(int i = 1; i <= n; ++i) //枚举，a[i].l是下界 \n\t{\n\t\twhile(bj <= n && b[bj].v < a[i].l) insert(rt, 1, 300000, b[bj].v, b[bj].r, -1), ++bj;\n\t\t//撤销不合法贡献 \n\t\tinsert(rt, 1, 300000, a[i].v, a[i].r, 1);\n\t\t//加上贡献 \n\t\tPII cur = ask(rt, 1, 300000, a[i].l, 300000);\n\t\tif(ans < cur.second)\n\t\t{\n\t\t\tans = cur.second;\n\t\t\tfrom = a[i].l;\n\t\t\tto = cur.first;\n\t\t}\n\t\t//查询并更新最大值，记录上下界 \n\t}\n\tcout << ans << '\\n';\n\tfor(int i = 1; i <= n; ++i)\n\t\tif(a[i].l <= from && from <= a[i].v && a[i].v <= to && to <= a[i].r)\n\t\t\tcout << a[i].id << \" \";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/frctpq8c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF377D",
+ "fetched_at": "2026-12-30T15:58:18+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,232 @@
+{
+ "pid": "CF2045I",
+ "type": "CF",
+ "name": "Microwavable Subsequence",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  41,
+  53,
+  298
+ ],
+ "tagNames": [
+  "莫队",
+  "树状数组",
+  "扫描线"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "5 4\n3 2 1 3 2",
+   "13"
+  ],
+  [
+   "3 3\n1 1 1",
+   "2"
+  ]
+ ],
+ "content": {
+  "name": "Microwavable Subsequence",
+  "background": "",
+  "description": "给定一个整数数组 $[A_1, A_2, \\dots, A_N]$，数组长度为 $N$。\n\n从数组中移除零个或多个元素，并保持剩余元素的顺序不变，就可以得到一个子序列。例如，$[2, 1, 2]$、$[3, 3]$、$[1]$ 和 $[3, 2, 1, 3, 2]$ 都是数组 $[3, 2, 1, 3, 2]$ 的子序列，而 $[1, 2, 3]$ 不是。\n\n如果某个子序列最多只包含两种不同的数，并且相邻元素不相同，则称为“微波炉”子序列。例如，$[2, 1, 2]$、$[3, 2, 3, 2]$ 以及 $[1]$ 是微波炉子序列，而 $[3, 3]$ 和 $[3, 2, 1, 3, 2]$ 则不是。\n\n函数 $f(x, y)$ 表示数组 $A$ 中元素仅为 $x$ 或 $y$ 的最长微波炉子序列的长度。请计算所有满足 $1 \\leq x < y \\leq M$ 的 $f(x, y)$ 之和。",
+  "formatI": "第一行输入两个整数 $N$ 和 $M$，满足 $1 \\leq N, M \\leq 300,000$。\n\n第二行包含 $N$ 个整数 $A_i$，其中 $1 \\leq A_i \\leq M$。",
+  "formatO": "输出一个整数，即所有满足 $1 \\leq x < y \\leq M$ 的 $f(x, y)$ 的总和。",
+  "hint": "### 样例解释 1\n\n$f(1, 2)$ 的值为 $3$，可以从序列中去掉 $A_1$ 和 $A_4$，得到子序列 $[2, 1, 2]$。$f(1, 3)$ 的值为 $3$，通过去除 $A_2$ 和 $A_5$，得到子序列 $[3, 1, 3]$。$f(2, 3)$ 的值为 $4$，从序列中去除 $A_3$，得到子序列 $[3, 2, 3, 2]$。而 $f(1, 4)$、$f(2, 4)$ 和 $f(3, 4)$ 的值均为 $1$。\n\n### 样例解释 2\n\n$f(1, 2)$ 和 $f(1, 3)$ 的值均为 $1$，而 $f(2, 3)$ 的值是 $0$。\n\n **本翻译由 AI 自动生成**",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "zghj5f5w",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1734748528,
+   "upvote": 16,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 266651,
+    "name": "灵茶山艾府"
+   },
+   "content": "这种整体求和题目，可以先从贡献法开始思考。\n\n从左到右遍历 $a$，考虑 $a_i$ 的贡献：\n\n- 如果 $a_i$ 是首次出现，那么：\n  - $a_i$ 和一个不在 $a$ 中的数计算 $f(x,y)$，贡献是 $c$，其中 $c$ 是 $[1,m]$ 中的不在 $a$ 中的整数个数。\n  - $a_i$ 和另一个在 $a$ 中且不等于 $a_i$ 的数计算 $f(x,y)$，这样的数有 $m-1-c$ 个。\n      - 如果另一个数的首次出现在 $a_i$ 左边，那么把 $a_i$ 加到这个序列的末尾；\n      - 如果另一个数的首次出现在 $a_i$ 右边，那么 $a_i$ 作为这个序列的第一个数。\n      - 所以 $a_i$ 的贡献是 $m-1-c$。\n  - 总的贡献是 $c + (m-1-c) = m-1$。\n- 如果 $a_i$ 不是首次出现，设上一次出现的下标为 $\\textit{pre}$：\n  - 设下标在 $[\\textit{pre}+1,i-1]$ 中的**不同的数**的个数有 $k$ 个，我们可以在这 $k$ 个序列的末尾都添加一个 $a_i$，所以 $a_i$ 的贡献是 $k$。\n\n计算区间内不同的数的个数，方法同 [P1972. HH 的项链](https://www.luogu.com.cn/problem/P1972)，用树状数组维护每个数的最新下标，查询区间内下标的个数，即为区间内不同的数的个数。\n\n```go\npackage main\nimport(\"bufio\";.\"fmt\";\"os\")\n\ntype fenwick []int\n\nfunc (f fenwick) update(i, val int) {\n\tfor ; i < len(f); i += i & -i {\n\t\tf[i] += val\n\t}\n}\n\n// [1,i] 的元素和\nfunc (f fenwick) pre(i int) (res int) {\n\tfor ; i > 0; i &= i - 1 {\n\t\tres += f[i]\n\t}\n\treturn\n}\n\n// [l,r] 的元素和\nfunc (f fenwick) query(l, r int) int {\n\treturn f.pre(r) - f.pre(l-1)\n}\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\tvar n, m, x, ans int\n\tFscan(in, &n, &m)\n\tpre := make([]int, m)\n\ttree := make(fenwick, n+1)\n\tfor i := 1; i <= n; i++ {\n\t\tFscan(in, &x) // a[i]\n\t\tx--\n\t\tif pre[x] == 0 {\n\t\t\tans += m - 1 // a[i] 的贡献\n\t\t} else {\n\t\t\tans += tree.query(pre[x]+1, i) // a[i] 的贡献\n\t\t\ttree.update(pre[x], -1) // 维护 a[i] 的最新下标\n\t\t}\n\t\ttree.update(i, 1) // 维护 a[i] 的最新下标\n\t\tpre[x] = i\n\t}\n\tPrint(ans)\n}\n```\n\n**时间复杂度**：$\\mathcal{O}(m + n\\log n)$。如果把 $\\textit{pre}$ 改成哈希表，则时间复杂度为 $\\mathcal{O}(n\\log n)$。\n\n欢迎关注 [B站@灵茶山艾府](https://space.bilibili.com/206214)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zghj5f5w"
+  },
+  {
+   "lid": "ubcea53x",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1795438955,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 935896,
+    "name": "Shellchen"
+   },
+   "content": "duel 到的题目，[双倍经验](https://www.luogu.com.cn/problem/P15676)。\n\n从左到右扫一遍，考虑每个数作为最长序列结尾时的贡献。找到当前数上一次出现的位置，很明显另一种数在它们之间出现时才可以将当前数拼到最长序列后面（否则直接拼上一次出现或者更前的明显更优）。因此这中间数的种类数就是当前位置的贡献。\n\n特别地，每个数第一次出现时还有 $m-1$ 的贡献，因为可以拼在任何一个含有当前数的序列最后。\n\n实现可以使用 BIT，维护每个数上一次出现，扫到一个位置时，如果是第一次出现就令答案加 $m-1$，否则令答案加上上个位置到当前位置的区间和，并令 BIT 的上个位置减去 $1$。之后无论是哪种情况，直接令当前位置在 BIT 上加 $1$ 即可。\n:::success[code]\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define ui unsigned int\n#define i128 __int128_t\n#define u128 __uint128_t\n#define i16 short\n#define u16 unsigned i16\n#define fi first\n#define se second\n#define pii pair<int,int>\n#define lowbit(x) ((x)&(-(x)))\n#ifdef int\n#define i32 signed\n#define u32 unsigned\n#define inf (int)(1e18)\n#define popc(x) __builtin_popcountll(x)\n#define ctz(x) __builtin_ctzll(x)\n#define clz(x) __builtin_clzll(x)\n#else\n#define ll long long\n#define ull unsigned ll\n#define inf (int)(1e9)\n#define infl (int)(1e18)\n#define popc(x) __builtin_popcount(x)\n#define ctz(x) __builtin_ctz(x)\n#define clz(x) __builtin_clz(x)\n#define popcl(x) __builtin_popcountll(x)\n#define ctzl(x) __builtin_ctzll(x)\n#define clzl(x) __builtin_clzll(x)\n#define pll pair<ll,ll>\n#endif\n#define push emplace\n#define pb emplace_back\n#define pf emplace_front\n#define ppb pop_back\n#define ppf pop_front\nconst int N=1e6+10,mod=998244353;\nint n,m;\nstruct bit\n{\n\tint c[N];\n\tvoid add(int x,int v){for(;x<=n;x+=lowbit(x)) c[x]+=v;}\n\tint sum(int x){int s=0;for(;x;x-=lowbit(x)) s+=c[x];return s;}\n}bit;\nint a[N],lp[N];\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++) cin>>a[i];\n\tint ans=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(!lp[a[i]]) ans+=m-1;\n\t\telse bit.add(lp[a[i]],-1),ans+=bit.sum(n)-bit.sum(lp[a[i]]);\n\t\tbit.add(i,1);\n\t\tlp[a[i]]=i;\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ubcea53x"
+  },
+  {
+   "lid": "1klntuuf",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1733502258,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "考虑设计一种贡献方式和判定一个数是否会被算入贡献的方式。\n\n假若当前枚举了颜色 $x,y$，我们认为，对于一个 $a_i = x$ 的 $i$，假若对于最大的满足 $a_j = x$ 且 $j<i$ 的 $j$ 而言 $[j,i]$ 内存在一个颜色为 $y$ 的位置，那么位置 $i$ 就会被算入贡献。\n\n这个算法是对的是因为注意到这个算法相当于模拟了从前往后扫，扫到一个数能加入子序列就加入子序列的贪心算法，这个贪心算法是对的是因为一个能加入数的地方选择不加一定会损失一个贡献，而后面至多多出一个贡献，所以能加不加是不优的。\n\n快速计算贡献考虑对于一个位置 $i$ 令上一个于其颜色相同的位置为 $lst_i$，一个位置 $i$ 的贡献次数就是 $(lst_i,i)$ 内的颜色数，利用 $lst$ 做二维数点，bit 维护即可做到 $O(n \\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 3e5+114;\nint cnt[maxn],a[maxn],n,m;\nint ans;\nint col;\nint tr[maxn];\nvoid add(int u){\n    u++;\n    while(u<maxn) tr[u]++,u+=(u&(-u));\n}\nint pre(int u){\n    u++;\n    int res=0;\n    while(u>0) res+=tr[u],u-=(u&(-u));\n    return res;\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0),cout.tie(0);\n    cin>>n>>m;\n    for(int i=1;i<=n;i++){\n        cin>>a[i];\n        int lst=cnt[a[i]];\n        if(lst==0) col++;\n        cnt[a[i]]=i;\n        ans+=pre(max(0*1ll,lst-1))-(lst);\n        add(lst);\n    }\n    cout<<ans+col*(col-1)/2+col*(m-col)<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1klntuuf"
+  },
+  {
+   "lid": "v689p54q",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1795439826,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1763359,
+    "name": "Kaede219"
+   },
+   "content": "## 思路\n\n记有 $k$ 个数字在给出的数组 $a$ 中出现过。\n\n第一种情况：由一个出现过的数和另一个没出现过的数构成，那么有 $k \\times (m - k)$ 对数字对，其中 $m$ 是值域。\n\n第二种情况：选出的两个数都在原数列中出现过，我们考虑固定右端点 $i$，记 $lst_i$ 为数字 $a_i$ 上一次出现的位置，那么这里的贡献就是 $[lst_i+1,i-1]$ 中的颜色数。因为这些数字和当前的 $a_i$ 都能构成交替延长。\n\n由于有 $\\frac{k \\times (k - 1)}{2}$ 种 $f(x,y)$ 在序列中出现过，我们可以将这些数两两配对，所以答案还要加上 $\\frac{k \\times (k - 1)}{2}$。\n\n区间颜色数可以用莫队解决。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int maxn=3e5+10;\nint B;\nstruct node\n{\n    int l,r;\n}q[maxn];\nbool cmp(node i,node j)\n{\n    if(i.l/B!=j.l/B)\n        return i.l<j.l;\n    return i.r<j.r;\n}\nint b[maxn];\nint num;\nvoid add(int x)\n{\n\tb[x]++;\n    num+=(b[x]==1);\n}\nvoid del(int x)\n{\n\tb[x]--;\n    num-=(b[x]==0);\n}\nint cnt;\nint a[maxn];\nint n,m;\nint lst[maxn];\nint sum;\nint ans;\nint L,R;\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    cin>>n>>m;\n    B=sqrt(n);//莫队块长\n    for (int i=1;i<=n;i++)\n    {\n        cin>>a[i];\n        q[i]={lst[a[i]]+1,i-1};//记录区间，要求颜色数\n        sum+=(!lst[a[i]]);//如果还未出现过\n        lst[a[i]]=i;\n    }\n    ans=sum*(sum-1)/2+sum*(m-sum);//累加基础贡献\n    sort(q+1,q+n+1,cmp);\n    for (int i=1;i<=n;i++)//莫队求区间颜色数\n    {\n        while(L>q[i].l)\n        {\n            L--;\n            add(a[L]);\n        }\n        while(R<q[i].r)\n        {\n            R++;\n            add(a[R]);\n        }\n        while(L<q[i].l)\n        {\n            del(a[L]);\n            L++;\n        }\n        while(R>q[i].r)\n        {\n            del(a[R]);\n            R--;\n        }\n        ans+=num;//累加答案\n    }\n    cout<<ans;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v689p54q"
+  },
+  {
+   "lid": "2jkt3o2l",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1791359894,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1369879,
+    "name": "DF_G"
+   },
+   "content": "在赛时打过暴力就会发现：对于固定的一组 $(x,y)$（我们定义为“频率”），我们其实仅关心数组中 $x,y$ 的位置。那么我们答案就是一个二元序列。\\\n*下面说的都是 $(x,y)$ 对应的答案二元序列*。由于不能有连续的两个字母相同，那么一段值其实只能贡献一个字母。所以把连续相同的值压成一段，得到的段数就是该频率对的最长交替子序列长度。\\\n由于直接枚举再扫描数组是 $O(NM^2)$ 的，那么我们考虑把所有频率对的相邻变化一次性统计出来。对于位置 $i$ 上的值 $x$，记 $p$ 为 $x$ 上一次出现的位置。对于另一个已经出现过的频率 $y$ 记最后出现位置为 $\\text{last}_y$。在只保留 $x,y$ 的序列中\n- 如果 $\\text{last}_y>p$，那么上一次 $x$ 之后与这一次 $x$ 之前这段时间里面 $y$ 出现过（当前 $x$ 新增的相邻变化数，就是满足 $p<\\text{last}_y<i$ 的已出现的 $y$ 的个数）。\n- 如果 $\\text{last}_y<p$ 那么上一次 $x$ 之后与这一次 $x$ 之前这段时间里面 $y$ 没有出现过。（这样就没有办法对同一个 $y$ 重复计数，两个只能算一个；而上面就可以算两个。）\n\n那么我们的问题就是怎么计算 $\\text{last}$。额这无疑是简单的，$1\\sim n$ 每一个字符随见随更新即可。真正的问题是计算恰好两个字符出现的频率。问题就是计算相邻位置的变化值。设目前一共出现了 $c$ 个频率。我们使用一个树状数组，由于树状数组中此时 $1$ 的总数是 $c$，我们定义一个函数 $\\text{query}$，写法和普通树状数组一样，它表示位置 $\\le p$ 的 $1$ 的个数，那么满足 $\\text{last}_y>p$ 就是位置 $>p$ 的一的个数（为了防止超过，我目前只处理到 $i-1$）这类数的个数是 $c-\\text{query}(p)$。最后的答案就是这些求和 $\\text{sum}$。*由于插入过于显然就不想写了。它就是我们删除旧位置，即在 $p$ 处减一，然后在当前位置 $i$ 加一插入新位置*\\\n设整个数组最终出现了 $c$ 种频率，总频率数为 $m$，答案显而易见是\n$$\n\\text{sum}+\\binom{c}{2}+c(m-c)\n$$\n## Code\n```c++\n#include<bits/stdc++.h>\n#define int long long \nusing namespace std;\n\nconst int N = 300005;\nint n,m;\nint a[N];\nint last[N];\nint bit[N];\n\nvoid add(int i,int v) {\n\tfor(;i <= n;i += i & -i) bit[i] += v;\n}\n\nint query(int i) {\n\tint r = 0;\n\tfor(;i > 0;i -= i & -i) r += bit[i];\n\treturn r;\n}\n\nsigned main() {\n\tscanf(\"%lld%lld\",&n,&m);\n\tfor(int i = 1;i <= n;i ++) scanf(\"%lld\",&a[i]);\n\tint sum = 0;\n\tint c = 0;\n\tfor(int i = 1;i <= n;i ++) {\n\t\tint x = a[i];\n\t\tint p = last[x];\n\t\tsum += c - query(p);\n\t\tif(p) add(p,-1);\n\t\telse c ++;\n\t\tadd(i,1);\n\t\tlast[x] = i;\n\t}\n\tprintf(\"%lld\\n\",sum + 1LL * c * (c - 1) / 2 + 1LL * c * (m - c));\n\treturn 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2jkt3o2l"
+  },
+  {
+   "lid": "ol17t1ly",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1785908371,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 953149,
+    "name": "DoubleQLzn"
+   },
+   "content": "令 $a_0=a_{n+1}=x$。我们注意到若两个相邻的 $x$ 之间存在一个 $y$，则 $f(x,y)\\leftarrow f(x,y)+1$。\n\n注意到：令 $b_{a_i}$ 为出现 $a_i$ 的下标序列，则答案即为：\n$$\n\\sum_{i=1}^m \\text{color}([b_{i,j-1}+1,b_{i,j}-1])\n$$\n其中 $\\text{color}[l,r]$ 为 $[l,r]$ 中出现的颜色种类数操作不带修改且离线，扫描线扫右端点 $r$ 使用树状数组可以在 $O(n\\log n)$ 的复杂度内解决问题。\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nint dc = 0,n,m,a[300005],t[300005],lst[300005];\nlong long ans;\nvector<int> q[300005],g[300005];\nnamespace DoubleQLzn\n{\n\tvoid init()\n\t{\n\t\treturn ;\t\n\t}\n\tint lowbit(int x)\n\t{\n\t\treturn x & (-x);\n\t}\n\tvoid add(int pos,int val)\n\t{\n\t\tfor (int i = pos;i <= n;i = i + lowbit(i)) t[i] = t[i] + val;\n\t}\n\tint query(int pos)\n\t{\n\t\tint s = 0;\n\t\tfor (int i = pos;i >= 1;i = i - lowbit(i)) s = s + t[i];\n\t\treturn s;\n\t}\n\tvoid solve()\n\t{\n\t\tcin >> n >> m;\n\t\tfor (int i = 1;i <= m;i++) g[i].push_back(0);\n\t\tfor (int i = 1;i <= n;i++)\n\t\t{\n\t\t\tcin >> a[i];\n\t\t\tg[a[i]].push_back(i);\n\t\t\tlst[a[i]] = i;\n\t\t}\n\t\tfor (int i = 1;i <= m;i++) g[i].push_back(n + 1);\n\t\tfor (int i = 1;i <= m;i++)\n\t\t{\n\t\t\tfor (int j = 1;j < g[i].size();j++)\n\t\t\t{\n\t\t\t\tif (g[i][j] - 1 >= g[i][j - 1] + 1) q[g[i][j] - 1].push_back(g[i][j - 1] + 1);\n\t\t\t}\n\t\t}\n\t\tfor (int i = 1;i <= m;i++) lst[i] = 0;\n\t\tfor (int i = 1;i <= n;i++)\n\t\t{\n\t\t\tif (lst[a[i]] != 0) add(lst[a[i]],-1);\n\t\t\tadd(i,1);\n\t\t\tlst[a[i]] = i;\n\t\t\tfor (int l : q[i]) ans = ans + query(i) - query(l - 1);\n\t\t}\t\n\t\tcout << ans << '\\n';\n\t}\n}\nint main()\n{\n\tint T;\n\tif (dc == 0) T = 1;\n\telse cin >> T;\n\twhile (T--)\n\t{\n\t\tDoubleQLzn::init();\n\t\tDoubleQLzn::solve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ol17t1ly"
+  },
+  {
+   "lid": "nxy0cnwa",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1761364494,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 373530,
+    "name": "Reply_"
+   },
+   "content": "唐氏错误导致 duel 输了。\n\n直接算 $f(i,j)$ 显然不现实，固定 $i$ 将多个 $j$ 一起算似乎也做不到。\n\n考虑将 $f(i,j)$ 答案拆开，分摊到每个点上，那么进行分类讨论：对于 $a_i$\n\n如果 $a_i$ 没出现过，那么可以直接对所有的 $f(a_i,j)$ 产生贡献（如果数 $j$ 出现过，那么直接接上，如果没有出现过，那么就将 $a_i$ 作为这个子序列的开头，如果后面 $j$ 出现了就接到后面即可），答案加上 $m-1$。\n\n如果 $a_i$ 已经出现过了，那么就不是所有都能产生贡献了，记 $a_i$ 上一次出现的地方为 $last_{a_i}$，那么有且仅有 $last_{a_i}+1$ 到 $i-1$ 的数能产生贡献，贡献为这段区间内的不同的数的个数。\n\n思考为什么，如果有 $x$ 不在上述区间内，那么有两种情况：\n\n- 在 $last_{a_i}$ 之前出现，贡献已被 $last_{a_i}$ 或更前面出现的所计算。\n- 未出现过，那么是由第一个出现的 $a_i$ 计算答案。\n\n故这样统计贡献是正确的。\n\n区间不同的数使用树状数组维护。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define R1 register\n#define F(i,a,b) for(int i = (a);i<=(b);i++)\nusing namespace std;\ninline int read(){R1 int x=0,t=1;R1 char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-') t=-1;ch=getchar();}while(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}return x*t;}\nconst int N=3e5+10;\nint n,m,last[N],ans=0;\nint a[N],c[N];\ninline int lowbit(int x)\n{\n\treturn (x&(-x));\n}\nint query(int x)\n{\n\tint ans=0;\n\tfor(;x;x-=lowbit(x)){\n\t\tans+=c[x];\n\t}\n\treturn ans;\n}\nvoid add(int x,int k)\n{\n\tfor(;x<=n;x+=lowbit(x)){\n\t\tc[x]+=k;\n\t}\n\treturn;\n}\nsigned main()\n{\n\tn=read(),m=read();\n\tF(i,1,n) a[i]=read();\n\tF(i,1,n){\n\t\tif(!last[a[i]]){\n\t\t\tlast[a[i]]=i;\n\t\t\tans+=(m-1);\n\t\t\tadd(i,1);\n\t\t}\n\t\telse{\n\t\t\tans+=query(i)-query(last[a[i]]);\n\t\t\tadd(last[a[i]],-1);\n\t\t\tadd(i,1);\n\t\t\tlast[a[i]]=i;\n\t\t}\n\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n/*\n直接考虑f(i,j)显然不行\n\n将f(i,j)的贡献分摊到每个点上\n*/\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nxy0cnwa"
+  },
+  {
+   "lid": "wpk5m3z5",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1759901991,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1414950,
+    "name": "a_void"
+   },
+   "content": "# [CF2045I Microwavable Subsequence 题解](https://www.luogu.com.cn/problem/CF2045I)\n\n## 简要题意\n给定一个整数数组 $[A_1, A_2, \\dots, A_N]$，数组长度为 $N$。\n\n如果某个子序列最多只包含两种不同的数，并且相邻元素不相同，则是**好的**。\n\n函数 $f(x,y)$ 表示数组 $A$ 中元素仅为 $x$ 或 $y$ 的最长好的子序列的长度。请计算所有满足 $1\\le x<y\\le M$ 的 $f(x,y)$ 之和。\n\n其中 $N \\le 3 \\times 10^5$。\n\n\n## 题解\n从左到右遍历 $a$，考虑 $a_i$ 的贡献：\n- **如果 $a_i$ 是首次出现**：\n  - $a_i$ 和一个不在 $a$ 中的数计算 $f(x, y)$，贡献是 $c$，其中 $c$ 是 $[1, m]$ 中的不在 $a$ 中的整数个数。\n  - $a_i$ 和另一个在 $a$ 中且不等于 $a_i$ 的数计算 $f(x, y)$，这样的数有 $m - 1 - c$ 个。\n    - 如果另一个数的首次出现在 $a_i$ 左边，那么把 $a_i$ 加到这个序列的末尾；\n    - 如果另一个数的首次出现在 $a_i$ 右边，那么 $a_i$ 作为这个序列的第一个数。\n  所以 $a_i$ 的贡献是 $m - 1 - c$。\n\n  总的贡献是 $c + (m - 1 - c) = m - 1$。\n\n- **如果 $a_i$ 不是首次出现**，设上一次出现的下标为 $\\text{pre}$：\n  - 设下标在 $[\\text{pre} + 1, i - 1]$ 中的不同的数的个数有 $k$ 个，我们可以在这 $k$ 个序列的末尾都添加一个 $a_i$，所以 $a_i$ 的贡献是 $k$。\n\n计算区间内不同的数的个数，用**树状数组**维护每个数的最新下标，直接查询 $(\\text{pre},i)$ 区间内有多少个数，就是不同数的个数。\n## code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;const int N=3e5+5;int tr[N],f[N],n,m;\nint lowbit(int x){return x&(-x);}\nvoid add(int x,int k){for(int i=x;i<=n;i+=lowbit(i))tr[i]+=k;}\nint query(int p){int ans=0;for(int i=p;i;i-=lowbit(i))ans+=tr[i];return ans;}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>n>>m;int ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tint x;cin>>x;\n\t\tif(!f[x])ans+=--m;\n\t\tif(f[x])add(f[x],-1);\n\t\tadd(i,1);int sum=query(i-1)-query(f[x]);\n\t\tans+=sum;f[x]=i;\n\t}cout<<ans;return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wpk5m3z5"
+  },
+  {
+   "lid": "76lpo51i",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1739414825,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754302,
+    "name": "GG_bom"
+   },
+   "content": "## 本题思路：\n这道题我们直接算出每一对不同的数字的贡献肯定难如登天 ~~（不排除本人太菜了不会做）~~，我们考虑对于单个点的贡献是什么。\n\n单个点的贡献首先我们知道我们要保证对于每一对不同的颜色最终的序列是最长的，而最长显然有一个贪心就是扫一遍，出现一个与上一次不同的字符就使答案加一，并把这个字符作为下一个的上一个字符。这个贪心显然是正确的，那么我们考虑对于一个点来说，如果这个点要对答案做的贡献那么显然就是和上一个颜色相同的点之间的不同颜色数，这些颜色与当前颜色组合的长度就会因为这个点增加一。\n\n知道了上面这一个点那么就简单多了，我们可以开一个树状数组，把每一个颜色最后出现的位置加一，这样就能直接算出与上一个相同颜色之间有多少不同的颜色了。\n\n但是这样过不去样例，看看样例解释或通读体面就会发现可以选择的两个数中一个数没有出现过贡献也是要被统计的，就是一，那么我们在每个点出现的时候就把他作为一些序列的开头的贡献算上即可（就是总数减去前面出现过的颜色数，这比较好理解，手推一下即可）。\n## 本题代码：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint tr[300005],pd[300005],n,m;\nint suan(int p){return p&(-p);}\nvoid add(int p,int k){for(int i=p;i<=n;i+=suan(i))tr[i]+=k;}\nint cha(int p){int ans=0;for(int i=p;i;i-=suan(i)) ans+=tr[i];return ans;}\nsigned main(){\n\tcin>>n>>m;int ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tint x;cin>>x;\n\t\tif(!pd[x]){ans+=m-1;m--;}\n\t\tif(pd[x]) add(pd[x],-1);\n\t\tadd(i,1);\n\t\tint sum=cha(i-1)-cha(pd[x]);\n\t\tans+=sum;\n\t\tpd[x]=i;\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/76lpo51i"
+  },
+  {
+   "lid": "01s1ku1f",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1785119626,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1585174,
+    "name": "_cout_"
+   },
+   "content": "审核题解，管理员辛苦了。\n\n考虑假设我们知道 $x$与 $y$，那么我们不难求出答案，贪心的想我们能选一定选，直接扫一遍即可。\n\n我们会 $O(n^3)$ 了，我们想想怎么优化，于是我们考虑单点贡献（其实就是这个数是 $x$ 或 $y$ 的贡献，所以在之后不在考虑 $x<y$ 的要求，我们下文认为当前数为 $x$）。\n\n定义 $pre_i$ 表示上一个与 $i$ 值相同的数的位置，如果是首个则为 $0$，$cnt_i$ 表示 $pre_i\\sim i$ 区间的数字$pre_i\\sim i$ 区间的数字种类（包含 $a_i$）。\n\n我们发现，对于序列中值为 $x$ 的数来说，他能选仅当是 $y$ 等于 $pre_i\\sim i$ 区间的数字，也就是说能贡献 $cnt_i-1$ 的答案。\n\n但是我们思考发现当 $a_i$ 为首位时，其实无论 $y$ 选什么都行，贡献为 $m-1$（满足 $x!=y$）。\n\n那 $cnt$ 怎么求呢，考虑 [HH 的项链](https://www.luogu.com.cn/problem/P1972)，直接可持久化或者离线都行。\n\n```cpp\n#include <bits/stdc++.h>\n#define N 300005\n#define int long long\nusing namespace std;\nstruct node\n{\n\tint ls,rs,dis;\n};\nnode tree[N*20];\nint tot,rt[N],a[N];\nvoid update(int l,int r,int x,int y,int&p,int q)\n{\n\tp=++tot,tree[p]=tree[q];\n\tif(l==r)\n\t{\n\t\ttree[p].dis+=y;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tif(x<=mid)\n\t\tupdate(l,mid,x,y,tree[p].ls,tree[q].ls);\n\telse\n\t\tupdate(mid+1,r,x,y,tree[p].rs,tree[q].rs);\n\ttree[p].dis=tree[tree[p].ls].dis+tree[tree[p].rs].dis;\n}\nint query(int l,int r,int x,int p,int q)\n{\n\tif(l>=x)\n\t\treturn tree[p].dis-tree[q].dis;\n\tint mid=(l+r)>>1,t=0;\n\tif(mid>=x)\n\t\tt+=query(l,mid,x,tree[p].ls,tree[q].ls);\n\tif(r>=mid)\n\t\tt+=query(mid+1,r,x,tree[p].rs,tree[q].rs);\n\treturn t;\n} \nint nxt[N],last[N],ft[N];\nsigned main()\n{\n\tint n,m,o=0,ans=0;\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>a[i];\n\t\tnxt[i]=n+1;\n\t\tif(last[a[i]])\n\t\t\tnxt[last[a[i]]]=i;\n\t\tlast[a[i]]=i;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tupdate(1,n+1,nxt[i],1,rt[i],rt[i-1]);\n\tfor(int i=n;i>=1;i--)\n\t\tft[a[i]]=i;\n\tfor(int d=1;d<=m;d++)\n\t{\n\t\tint i=ft[d];\n\t\tif(!i)\n\t\t\tcontinue;\n\t\tans+=m-1;\n\t\twhile(i!=n+1)\n\t\t{\n\t\t\t//cout<<i<<endl;\n\t\t\tif(nxt[i]!=n+1)\n\t\t\t\tans+=(query(1,n+1,nxt[i]+1,rt[nxt[i]],rt[i-1])-1);\n\t\t\ti=nxt[i];\n\t\t}\n\t}\n\tcout<<ans;\n} \n```\n\n看到这里，就点个赞吧！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/01s1ku1f"
+  },
+  {
+   "lid": "sh9ytit5",
+   "title": "题解：CF2045I Microwavable Subsequence",
+   "category": 2,
+   "time": 1735123764,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1117784,
+    "name": "Yorrix"
+   },
+   "content": "# CF2045I\n- 官方题解思路。  \n- 考虑 $(x,y)$ 中 $x,y$ 是否出现：  \n\t- $x,y$ 都没有出现：答案为 $0$；  \n\t- $x,y$ 中只有一个出现过：答案为 $1$，  \n\t\t- 显然每一种出现过的数都与每一种没有出现过的数产生 $1$ 的贡献；  \n\t\t- 设有 $a$ 个数出现过，$b$ 个数没有出现过，总贡献为 $a\\times b$。  \n- 接下来讨论 $x,y$ 都出现过如何计算：  \n\t- 转化：忽略序列中除了 $x,y$ 之外的所有值，$f(x,y)=\\texttt{相邻的不同值的对数}+1$；  \n\t- 例：在 $121$ 这个序列中，相邻的不同值得对数共有两个 $12$ 和 $21$，所以产生 $3$ 的贡献。  \n\t- 现在只需要求：对于每个下标 $i$，$a_{i}$ 有多少个下标 $j$ 满足：  \n\t\t- $j<i$；  \n\t\t- $a~[j+1,i-1]$ 之间没有 $a_{i}$ 或 $a_{j}$；  \n\t- 设 $a_{i}$ 上一次出现的位置为 $l$，我们要求的就是 $a~[l+1,i-1]$ 去重后的数的个数。  \n\t- 考虑二维数点：  \n\t\t- 第一维：下标，需要满足在区间 $[l+1,i-1]$ 内；  \n\t\t- 第二维：$lst_{i}$ 表示 $a_{i}$ 上次出现的位置，需要满足在区间 $[-inf,l]$ 内；  \n\t\t- 看心情选择维护方式即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sh9ytit5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2045I",
+ "fetched_at": "2026-12-30T15:33:31+08:00",
+ "source": "luogu.com.cn"
+}

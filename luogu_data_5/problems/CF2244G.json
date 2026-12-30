@@ -1,0 +1,212 @@
+{
+ "pid": "CF2244G",
+ "type": "CF",
+ "name": "Yura and Deadlines",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  53,
+  233
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "树状数组",
+  "可持久化线段树"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3\n5\n3 1 1 1 3\n3\n2 1 2\n7\n4 1 5 1 1 4 1",
+   "6\n2\n8"
+  ]
+ ],
+ "content": {
+  "name": "Yura and Deadlines",
+  "background": null,
+  "description": "Yura 有 $n$ 个作业。每个作业的权重 $a_i$ 已知——如果 Yura 完成该作业，将获得的课程分数。\n\nYura 希望选择一个作业的子集，使他获得的总分最大。但是，他遇到了一个问题：有些作业太耗时间了。如果 Yura 同时完成第 $i$ 个和第 $j$ 个作业（$i \\neq j$），那么它们之间必须有足够多的其他作业，否则他会分心，无法完成它们。\n\n具体地，对于任意两个被选中的作业，其下标为 $i$ 和 $j$，必须满足条件：$|i-j| > \\max(a_i, a_j)$。\n\n请你求出 Yura 在满足上述条件的前提下，最多能获得多少分。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试用例的个数。\n\n每个测试用例的第一行包含一个整数 $n$（$1 \\le n \\le 2 \\times 10^5$），表示数组 $a$ 的长度。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\dots, a_n$（$0 \\le a_i \\le 10^9$），表示数组的各个元素。\n\n保证所有测试用例的 $n$ 之和不超过 $2 \\times 10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数，表示所选作业的最大总分。",
+  "hint": "在第一个样例中，最优方案是选择下标为 $1$ 和 $5$ 的作业。\n\n在第三个样例中，最优方案是选择下标为 $1$ 和 $6$ 的作业。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "mp2ndpb8",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784164323,
+   "upvote": 8,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1137373,
+    "name": "zhangzirui66"
+   },
+   "content": "一眼 dp，那先看这个复杂的转移条件，设我们试图从 $j$ 转移到 $i$。\n\n如果 $a_i \\ge a_j$，转移条件可以化简成 $j < i - a_i$。\n\n如果 $a_i < a_j$，转移条件可以化简成 $j + a_j < i$。\n\n但要是我们把如果删掉呢？会发现在 $a_i < a_j$ 时，第一个转移条件会变宽松，$a_i \\ge a_j$ 时，第二个转移条件会变宽松，但依旧需要满足。\n\n因此转移条件就变成了 $j < i - a_i$ 且 $j + a_j < i$。\n\n先看条件 $j + a_j < i$，我们在 $i=j+a_j+1$ 时再把 $j$ 加入“可转移集合”即可。\n\n再看条件 $j < i - a_i$，这要求我们只用 $j\\le i-a_i-1$ 的数据转移，那么容易想到把前面的“可转移集合”改成树状数组即可。\n\n按照上面 dp 即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nbool Begin;\nconst int inf = 0x3f3f3f3f3f3f3f3f, MAX_Memory = 256;\nint n, a[1000005], b[1000005];\nvector<pair<int, int> > lst[1000005];\nint lowbit(int x){\n    return (x & -x);\n}\nvoid update(int x, int val){\n    for(int i = x; i <= n; i += lowbit(i)){\n        b[i] = max(b[i], val);\n    }\n}\nint query(int x){\n    if(x < 0) return 0;\n    int res = 0;\n    for(int i = x; i; i -= lowbit(i)){\n        res = max(res, b[i]);\n    }\n    return res;\n}\nvoid Solve(int Case){\n    cin >> n;\n    for(int i = 1; i <= n; i ++){\n        cin >> a[i];\n        b[i] = 0; lst[i].clear(); // lst[i] 记录在 i 时刻才能满足第二个转移条件\n    }\n    int ans = 0;\n    for(int i = 1; i <= n; i ++){\n        for(int j = 0; j < lst[i].size(); j ++){\n            update(lst[i][j].first, lst[i][j].second);\n        }\n        ans = max(ans, a[i] + query(i - a[i] - 1));\n        if(i + a[i] + 1 <= n){\n            lst[i + a[i] + 1].push_back({i, a[i] + query(i - a[i] - 1)});\n        }\n    }\n    cout << ans << \"\\n\";\n}\nbool End;\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0); cout.tie(0);\n    int t = 1;\n    cin >> t;\n    for(int i = 1; i <= t; i ++){\n        Solve(i);\n    }\n    cerr << \"\\nMemory Limit: \" << abs(&End - &Begin) / 1048576 << \"MB / \" << MAX_Memory << \"MB\";\n    if(abs(&End - &Begin) > MAX_Memory * 1048576) cerr << \"\\nMemory is Not Enough!\"; return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mp2ndpb8"
+  },
+  {
+   "lid": "rigkpy08",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1789011030,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1034238,
+    "name": "CR3mPAG"
+   },
+   "content": "首先容易得到一个 $O(n^2)$ 的 dp，即设 $dp_i$ 表示以第 $i$ 个作业结尾时能获得的最大分数。那么显然有转移：\n$$\ndp_i=a_i+\\max_{j<i,i-j>\\max(a_i,a_j)}{dp_j}.\n$$\n答案即为 $\\max dp_i$。状态这一维省不掉那么考虑优化转移。\n\n容易发现转移时的限制 $i-j>\\max(a_i,a_j)$ 可以拆为 $i-j>a_i$ 且 $i-j>a_j$，$j\\le i-a_i-1$ 且 $i\\ge j+a_j+1$。\n- 第一个条件可以帮助我们限制转移时 $j$ 区间的右端点\n- 第二个条件表示如果之前选了 $j$，那么只能在 $i\\ge j+a_j+1$ 时才能被再次选用。\n\n那么我们可以从左到右处理每个位置 $i$，用一个线段树维护所有“已经可以被使用”的 $dp_j$ 的值，线段树下标是位置 $j$，值为 $dp_j$。\n\n具体实现时用一个 vector 存一下当前 dp 要什么时候才能被选延后修改即可。\n::::success[code]\n```cpp line-numbers\n#include<bits/stdc++.h>\n#define int long long\n#define ls(x) (x<<1)\n#define rs(x) (x<<1|1)\nusing namespace std;\nconst int N=2e5+5;\nint t,n,a[N],val[N<<2],mx[N];\nvector<pair<int,int> > b[N];\nvoid pushup(int x)\n{\n    val[x]=max(val[ls(x)],val[rs(x)]);\n}\nvoid build(int x,int tl,int tr)\n{\n    if(tl==tr)\n    {\n        val[x]=0;\n        return;\n    }\n    int tmid=(tl+tr)>>1;\n    build(ls(x),tl,tmid);\n    build(rs(x),tmid+1,tr);\n    pushup(x);\n}\nint query(int x,int tl,int tr,int l,int r)\n{\n    if(l<=tl&&tr<=r)\n        return val[x];\n    int tmid=(tl+tr)>>1,ans=0;\n    if(l<=tmid)\n        ans=max(ans,query(ls(x),tl,tmid,l,r));\n    if(r>tmid)\n        ans=max(ans,query(rs(x),tmid+1,tr,l,r));\n    return ans;\n}\nvoid update(int x,int tl,int tr,int pos,int k)\n{\n    if(pos<tl||pos>tr)\n        return;\n    if(tl==tr)\n    {\n        val[x]+=k;\n        return;\n    }\n    int tmid=(tl+tr)>>1;\n    if(pos<=tmid)\n        update(ls(x),tl,tmid,pos,k);\n    else\n        update(rs(x),tmid+1,tr,pos,k);\n    pushup(x);\n}\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n    cin>>t;\n    while(t--)\n    {\n        cin>>n;\n        build(1,1,n);\n        for(int i=1;i<=n;i++)\n            cin>>a[i],b[i].clear(),mx[i]=0;\n        int ans=0;\n        for(int i=1;i<=n;i++)\n        {\n            for(auto[pos,k]:b[i])\n                update(1,1,n,pos,k);\n            if(i-a[i]-1>=1)\n                mx[i]=query(1,1,n,1,i-a[i]-1);\n            if(i+a[i]+1<=n)\n                b[i+a[i]+1].push_back({i,mx[i]+a[i]});\n            ans=max(ans,mx[i]+a[i]);\n        }\n        cout<<ans<<\"\\n\";\n    }\n    return 0;\n}   \n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rigkpy08"
+  },
+  {
+   "lid": "wz74nqlr",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1788751571,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 1188369,
+    "name": "pyz51"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF2244G)\n\n[CF 传送门](https://codeforces.com/problemset/problem/2244/G)\n\n[AC 记录](https://codeforces.com/contest/2244/submission/389702969)\n\n# 题意简述\n\n给定序列 $a$，要求选出一个下标集合 $S$，要求对于 $\\forall i,j \\in S$，满足 $|i-j| > \\max(a_i, a_j)$，使得 $\\sum\\limits_{i\\in S} a_i$ 最大。\n\n# 题解\n\n首先可以得到一个朴素的 dp 做法，令 $dp_i$ 表示在前 $i$ 个里面选，必须选择第 $i$ 个的最大分数。转移的时候枚举 $j$ 从 $1\\sim i-1$，满足条件就让 $dp_i=max(dp_i,dp_j+a_i)$。\n\n接下来考虑优化，可以注意到，$|i-j| > \\max(a_i, a_j)$ 可以拆成 $|i-j| > a_i$ 和 $|i-j| > a_j$。\n\n根据刚才的朴素 dp，令 $j<i$，条件转化为 $i-a_i > j$ 和 $j+a_j<i$。对于第二个条件，考虑值域线段树，将 $dp_j$ 存在 $j+a_j$ 的位置，查询的时候找位置小于 $i$ 中的最大值就行。\n\n对于第一个条件，需要保证 $j<i-a_i$，所以要选择存储了 $1\\sim i-a_i-1$ 的版本，无脑上主席树，这个题就做完了。\n\n# AC Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e6+5;\nconst int M=2e5+5;\nconst int inf=2147483647;\nconst long long lof=9223372036854775807;\n#define ll long long\n#define bug cout<<\"...here...\"<<endl;\n#define mem(a,b) memset(a,b,sizeof a)\n#define CLOSE ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n#define F first\n#define S second\n#define lowbit(x) (x&-x)\ninline ll read(){\n    ll x=0,f=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9'){\n        if(ch=='-') f=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9'){\n        x=(x<<1)+(x<<3)+(ch^48);\n        ch=getchar();\n    }\n    return x*f;\n}\nint Stack[105];\ninline void print(ll x){\n    int cnt=0;\n    if(x<0) putchar('-'),x=-x;\n    while(x){\n        Stack[++cnt]=x%10;\n        x/=10;\n    }\n    while(cnt--) putchar((char)Stack[cnt+1]+'0');\n    return;\n}\n#define int ll\nint t,n,a[N];\nstruct PresistantTree{\n    struct Tree{\n        int maxx;\n        int ls,rs;\n    }tree[N<<2];\n    int tot;\n    int rt[N];\n    int update(int p,int l,int r,int pos,int val){\n        int np=++tot;\n        tree[np]=tree[p];\n        if(l==r){\n            tree[np].maxx=max(tree[np].maxx,val);\n            return np;\n        }\n        int mid=(l+r)>>1;\n        if(pos<=mid) tree[np].ls=update(tree[p].ls,l,mid,pos,val);\n        else tree[np].rs=update(tree[p].rs,mid+1,r,pos,val);\n        tree[np].maxx=max(tree[np].maxx,val);\n        return np;\n    }\n    int query(int p,int l,int r,int ql,int qr){\n        if(ql>qr) return 0;\n        if(l>=ql&&r<=qr) return tree[p].maxx;\n        int mid=(l+r)>>1;\n        int res=0;\n        if(ql<=mid) res=max(res,query(tree[p].ls,l,mid,ql,qr));\n        if(qr>mid) res=max(res,query(tree[p].rs,mid+1,r,ql,qr));\n        return res;\n    }\n}zxs;\nint dp[N];\nsigned main(){\n    CLOSE\n    cin>>t;\n    while(t--){\n        cin>>n;\n        zxs.tot=0;\n        for(int i=1;i<=n;i++) cin>>a[i];\n        int ans=0;\n        for(int i=1;i<=n;i++){\n            int res=zxs.query(zxs.rt[(i-a[i]-1>0?i-a[i]-1:0)],1,n,1,i-1);//选择i-a[i]-1的版本，查询i-1前的位置\n            dp[i]=res+a[i];\n            zxs.rt[i]=zxs.update(zxs.rt[i-1],1,n,i+a[i],dp[i]);//将dp[i]存在i+a[i]上\n            ans=max(ans,dp[i]);\n        }\n        cout<<ans<<'\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wz74nqlr"
+  },
+  {
+   "lid": "m54dch8e",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784169524,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 732034,
+    "name": "Exscallop64_"
+   },
+   "content": "我们有如下结论：\n\n+ 对于 $1 \\le i < j < k \\le n$，若 $(i,j),(j,k)$ 均满足条件，则 $(i,k)$ 也满足。\n\n考虑证明，由 $(i,j),(j,k)$ 均满足条件以及 $i,j,k$ 关系拆掉绝对值，列出如下不等式：\n\n$$\nj-i > \\max(a_i,a_j)\\\\\nk-j > \\max(a_j,a_k)\\\\\n$$\n\n两式相加，得 $k-i > \\max(a_i,a_j) + \\max(a_j,a_k)$，又因为 $\\max(a_i,a_j) \\ge a_i,\\max(a_j,a_k) \\ge a_k$，所以 $\\max(a_i,a_j) + \\max(a_j,a_k) \\ge \\max(a_i,a_k)$，即可得出 $k-i>\\max(a_i,a_k)$ 即 $(i,k)$ 合法。\n\n挑子集不妨看作挑子序列，那么这个限制就只跟子序列中相邻项有关。于是考虑子序列 DP，设 $f_i$ 表示以 $i$ 结尾的合法子序列中，总价值的最大值。则上一个结尾 $j$ 应满足 $(j,i)$ 合法。\n\n$(j,i)$ 合法，意味着 $i-j > \\max(a_i,a_j)$，拆开，则应满足：\n\n$$\ni-j > a_i\\\\\ni-j>a_j\n$$\n\n移一下项：\n\n$$\ni-a_i > j\\\\\ni > j + a_j\n$$\n\n这是个二维偏序的形式，用树套树可以两只 $\\log$。又注意到第一条限制的特殊性，可以用主席树一只 $\\log$。\n\n:::info[code]\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\n\nconst int MAXN = 2e5 + 5, INF = 1000200005;\n\nint n, a[MAXN], rt[MAXN], tot, ls[MAXN << 6], rs[MAXN << 6];\nll mx[MAXN << 6], f[MAXN];\n\nvoid Insert(int &i, int last, int l, int r, int x, ll k){\n  i = ++tot, ls[i] = ls[last], rs[i] = rs[last], mx[i] = max(k, mx[last]);\n  if(l == r) return;\n  int mid = (l + r) >> 1;\n  x <= mid ? Insert(ls[i], ls[last], l, mid, x, k) : Insert(rs[i], rs[last], mid + 1, r, x, k);\n}\n\nll Query(int i, int l, int r, int ql, int qr){\n  if(qr < ql || r < ql || qr < l) return 0;\n  if(ql <= l && r <= qr) return mx[i];\n  int mid = (l + r) >> 1;\n  return max(Query(ls[i], l, mid, ql, qr), Query(rs[i], mid + 1, r, ql, qr));\n}\n\nvoid Solve(){\n  cin >> n;\n  for(int i = 1; i <= n; i++) cin >> a[i];\n  tot = 0;\n  for(int i = 1; i <= n; i++){\n    f[i] = a[i];\n    if(i - a[i] - 1 >= 1) f[i] = max(f[i], Query(rt[i - a[i] - 1], 1, INF, 1, i - 1) + a[i]);\n    Insert(rt[i], rt[i - 1], 1, INF, i + a[i], f[i]);  \n  }\n  cout << *max_element(f + 1, f + 1 + n) << '\\n';\n}\n\nint main(){\n  int T; for(cin >> T; T; Solve(), T--);  \n  return 0;\n}\n``````\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m54dch8e"
+  },
+  {
+   "lid": "pyhczyr7",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784160203,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 350880,
+    "name": "MaxBlazeResFire"
+   },
+   "content": "第一反应是，假设最终选出的集合 $S$ 确定，可以将性质弱化成只考虑 $S$ 中任意相邻两个元素满足条件。\n\n$f_i$ 表示 $[1,i]$，钦定 $i$ 必选的答案，则\n\n$\\displaystyle f_i\\leftarrow a_i+\\max_{j<i-a_i,j+a_j<i}f_j$。\n\n把 $f_j$ 存在 $j+a_j$ 处，转移考虑 $f_i$ 在 $i-a_i-1$ 处查询 $i-1$ 处的前缀 $\\max$ 贡献即可，树状数组维护。复杂度 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define MAXN 200005\n\nint n,a[MAXN],f[MAXN],tr[MAXN];\n\ninline void chkmax( int x , int k ){ for( ; x <= n ; x += x & -x ) tr[x] = max( tr[x] , k ); }\ninline int maxx( int x ){ int ret = 0; for( ; x ; x -= x & -x ) ret = max( ret , tr[x] ); return ret; }\n\nvector<int> T[MAXN];\n\ninline void solve(){\n\tscanf(\"%lld\",&n);\n\tfor( int i = 1 ; i <= n ; i ++ ) scanf(\"%lld\",&a[i]);\n\tfor( int i = 1 ; i <= n ; i ++ )\n\t\tif( i - a[i] > 1 ) T[i - a[i] - 1].emplace_back( i );\n\tfor( int i = 1 ; i <= n ; i ++ ){\n\t\tf[i] += a[i];\n\t\tif( i + a[i] <= n )\n\t\t\tchkmax( i + a[i] , f[i] );\n\t\tfor( int ele : T[i] )\n\t\t\tf[ele] = max( f[ele] , maxx( ele - 1 ) );\n\t}\n\tint ans = 0;\n\tfor( int i = 1 ; i <= n ; i ++ ) ans = max( ans , f[i] );\n\tprintf(\"%lld\\n\",ans);\n\tfor( int i = 1 ; i <= n ; i ++ ) tr[i] = a[i] = f[i] = 0,T[i].clear();\n}\n\nsigned main(){\n\tint t; scanf(\"%lld\",&t);\n\twhile( t -- ) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pyhczyr7"
+  },
+  {
+   "lid": "5fgvbamn",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1788858645,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 937774,
+    "name": "AC_Seed"
+   },
+   "content": "机房 CF 思维训练碰到的。思路好像还挺好想。但是代码需要注意一些细节。\n\n本人学习了第一篇[题解](https://www.luogu.com.cn/article/mp2ndpb8)。\n\n首先绝对值和这个 $\\max$ 就非常难直接维护。所以我们可以做的第一件事情就是拆开绝对值和 $\\max$。原来的式子是：$|i-j|>\\max(a_i,a_j)$。\n\n我们不放设 $i>j$，原因在于 $i>j,j>i$ 的情况是一样的，由于我们需要选取的是子集，是集合，集合的互异性就说明了 $i$ 不能重复选择。\n\n既然设 $i>j$，那么定义 $dp_i$ 表示以 $i$ 结尾的答案。\n\n答案：所有 $dp_i$ 的最大值。\n\n状态转移方程：\n\n分两种情况：\n\n- $a_i≥a_j$。那么原来的式子可以变为：$i-j>a_i$，再变成 $j<i-a_i$。为了好看，我们变成 $j \\le i-a_i-1$。\n- $a_j>a_i$。那么原来的式子可以变成：$i-j>a_j$，再成 $i>a_j+j$，也就是 $j<i-a_j$。\n\n对于我们要找的 $j \\le i-a_i-1$，我们可以用一个 `vector` 存起 $j$。\n\n如果是 $j<i-a_j$，考虑到这个时候我们是 $a_j>a_i$，所以我们可以变成 $j<i-a_i,j+a_j<i$。然后第一个 $j<i-a_i$ 同上。\n\n这个 $j+a_j<i$ 可以变成 $j+a_j+1 \\le i$。让 $i=j+a_j+1$ 在看这个 $dp_j$ 即可。\n\n然后这些可以转移的 $dp$。我们需要取最大值，然后又因为是 $[1,r]$ 的最大值，所以才能使用树状数组来进行维护。如果不是就是需要用到线段树。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn=2e5+5;\nint t[maxn];\nint n;\nint lowbit(int x){return x&(-x);}\nvoid modify(int x,int y){for(int i=x;i<=n;i+=lowbit(i)) t[i]=max(t[i],y);}\nint query(int x){if(x<0) return 0;int sum=0;for(int i=x;i;i-=lowbit(i)){sum=max(sum,t[i]);}return sum;}\nint a[maxn];\nvector<pair<int,int> >G[maxn];\nvoid work(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) G[i].clear();\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tt[i]=0;\n\t}\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=0;j<G[i].size();j++) modify(G[i][j].first,G[i][j].second);\n\t\tans=max(ans,a[i]+query(i-a[i]-1));\n\t\tif(i+a[i]+1<=n) G[i+a[i]+1].push_back({i,a[i]+query(i-a[i]-1)});\n\t}\n\tcout<<ans<<\"\\n\";\n\treturn ;\n}\nsigned main(){\n\tint T;\n\tcin>>T;\n\twhile(T--) work();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5fgvbamn"
+  },
+  {
+   "lid": "qqcyxnrn",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784666160,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225671,
+    "name": "AsatsukiSakura"
+   },
+   "content": "# [CF2244G Yura and Deadlines](https://codeforces.com/contest/2244/problem/G)\n\n考虑 $dp_i$ 表示考虑前 $i$ 个，且最后一个选择的是第 $i$ 个的最大总分。然后就有转移方程：\n$$dp_i = a_i + \\max\\{dp_j \\mid j < i - a_i - 1 \\land j + a_j < i\\}$$\n\n直接dp是 $O(n^2)$ 的。\n\n观察一下条件：\n- $j < i - a_i - 1$\n- $j + a_j < i$\n\n搞个数组存一下更新的位置，遍历到 $j+a_j+1$ 处时再延迟更新 $dp_j$，然后查询位置 $i-a_i-1$ 处的前缀最大值获取答案。\n\n前缀最大值使用树状数组维护。\n\n时间复杂度 $O(n \\log n)$。\n\n本人代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n//QQ:3208554058\n//bilibili:111268933\n//luogu:225671\n//codeforces:AsatsukiSakura\n#define debug(x) cerr<<#x<<'='<<x<<' '\nusing ll=long long;\nusing pii=pair<int,int>;\nconst ll mod=998244353;\nconst ll inf=0x3f3f3f3f;\nconst double eps=1e-8;\nstruct Fenwick{\n\tint n;\n\tvector<ll>tree;\n\tFenwick(int sz){\n\t\tn=sz;\n\t\ttree.assign(n+1,0);\n\t}\n\tvoid update(int x,ll k){\n\t\tfor(;x<=n;x+=x&-x)\n\t\t\ttree[x]=max(k,tree[x]);\n\t}\n\tll query(int x){\n\t\tll r=0;\n\t\tfor(;x>=1;x-=x&-x)\n\t\t\tr=max(r,tree[x]);\n\t\treturn r;\n\t}\n};\nvoid solve(){\n\tint n;\n\tcin>>n;\n\tvector<ll>a(n+1);\n\tfor(int i=1;i<=n;i++)cin>>a[i];\n\tvector<ll>dp=a;\n\tvector<vector<int>>p(n+1);\n\tFenwick f(n);\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int e:p[i])\n\t\t\tf.update(e,dp[e]);\n\t\tdp[i]+=f.query(i-a[i]-1);\n\t\tif(i+a[i]+1<=n)p[i+a[i]+1].push_back(i);\n\t}\n\tcout<<*max_element(dp.begin()+1,dp.end())<<'\\n';\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tint t;cin>>t;\n\twhile(t--)solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qqcyxnrn"
+  },
+  {
+   "lid": "xtyfpwdc",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784359557,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1412732,
+    "name": "litangzheng"
+   },
+   "content": "### 前言：  \n\n基本推式子就行了，很暴力的一道题。\n\n### 思路：  \n\n考虑对于一对作业，分析怎样才合法。首先，题目中给出的条件为：  \n$$\\lvert i - j \\rvert > \\max(a_i,a_j)$$  \n钦定 $i>j$，除去绝对值：  \n$$ i - j > \\max(a_i , a_j)$$  \n将 $\\max(a_i,a_j)$ 拆开为：  \n$$ i - j> a_i \\land i - j > a_j$$  \n移项，得：  \n$$ i - a_i> j \\land i > j + a_j$$  \n由此，我们可以定义 DP 状态 $dp_{i,j,k}$ 为考虑到第 $i$ 个数且 $i$ 必选，设前面选择的下标集合为 $S$，满足 $\\max_{x \\in S} x = j$，$\\max_{x \\in S} x + a_x = k$，最大能拿到多少学分。转移就是$ dp_{i,i,i+a_i}= \\max_{j=0}^{i-a_i-1} \\max_{k=0}^{i-1} dp_{i-1,j,k}+a_i$。为什么只要转移一个状态？因为已知 $i-a_i > j$，且 $a_i \\ge 0$，所以 $i>i-a_i$。明显 $i$ 会代替 $j$ 成为新的最大值，第三维同理。  \n\n第一维可以用滚动数组压掉。 ~~（由此，我们可以写一个树套树，就过了。）~~ 其实还可以更简单。注意到第三维是单调的，且最多更新 $n$ 个位置的值。因此，可以把每个修改记录下来， $i$ 增加时，将第三维等于 $i-1$ 的 $dp$ 值加入候选点，来更新后面的 $dp$ 值。对于第二维，树状数组维护即可。时间复杂度 $O(n \\log n)$。  \n\n### Code： \n代码特别短。  \n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint T,n,a[200005],tr[200005],ans;\nstruct Node{int dex,d;};\nvector<Node> node[200005];\ninline int lowbit(int x){return x&-x;}\ninline void modify(int w,int d){for(;w<=n;w+=lowbit(w)) tr[w]=max(tr[w],d);}\ninline int query(int w){int res=0;for(;w>=1;w-=lowbit(w)) res=max(res,tr[w]);return res;}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>T;while(T--){\n\t\tcin>>n;ans=0;\n\t\tfor(int i=1;i<=n;i++) tr[i]=0,node[i].clear();\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=0;j<node[i-1].size();j++){\n\t\t\t\tNode no=node[i-1][j];\n\t\t\t\tmodify(no.dex+1,no.d);//将 no.dex+1 压入树状数组是为了满足严格单调的限制\n\t\t\t}\n\t\t\tint A=i-a[i];\n\t\t\tint res;\n\t\t\tif(A<=0) res=0;\n\t\t\telse res=query(A);\n\t\t\tans=max(ans,res+a[i]);\n\t\t\tif(i+a[i]>n) continue;//防止数组越界\n\t\t\tnode[i+a[i]].push_back(Node{i,res+a[i]});\n\t\t}\n\t\tcout<<ans<<\"\\n\";\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xtyfpwdc"
+  },
+  {
+   "lid": "o6tz3we9",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784193373,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1076971,
+    "name": "anke2017"
+   },
+   "content": "个人感觉绿和青都可以，但是更倾向于青。\n\n首先看到这个东西，发现可以令 $dp_n$ 表示前 $n$ 个中已经选择了第 $n$ 个的答案。暴力的转移是显然的。于是我们的复杂度是 $O(n^2)$。过不去，而且由于这是 CF，所以这份代码只能吃 $-50$。\n\n然后考虑优化。容易发现 $j$ 从 $i$ 转移的一个必要条件是 $j-i> a_i$，这等价于 $i+a_i\\le j$。而另一个条件是 $j-i>a_j$，这就是 $i\\le j-a_j-1$。于是我们**在 $x=a_i+i+1$ 的时候**，我们可以把一棵线段树（树状数组也可以）上下标为 $i$ 的数对 $dp_i$ 取 $\\max$，然后查询直接查询所有下标 $\\le j-a_j-1$ 的数的 $\\max$，然后加上 $a_i$ 即可。复杂度 $O(n\\log n)$。可以通过。\n\n注意：线段树如果没有数满足条件（如 $j-a_j-1\\le0$）也要返回 $0$ 的值。\n\n:::success[[代码](https://codeforces.com/contest/2244/submission/383046719)]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint n;\nstruct sgt{\n\tint v[801010];\n\t#define mid ((l+r)>>1)\n\t#define ls (now<<1)\n\t#define rs ((now<<1)|1)\n\t#define push_up v[now]=max(v[ls],v[rs])\n\tvoid change(int now,int l,int r,int pos,int x){\n\t\tif(l==r)v[now]=max(v[now],x);\n\t\telse if(pos<=mid)change(ls,l,mid,pos,x),push_up;\n\t\telse change(rs,mid+1,r,pos,x),push_up;\n\t}\n\tvoid change(int pos,int x){\n  //把参补全\n\t\tchange(1,1,n,pos,x);\n\t}\n\tint query(int now,int l,int r,int ql,int qr){\n\t\tif(ql<=l&&r<=qr)return v[now];\n\t\tint ans=0;\n\t\tif(ql<=mid)ans=query(ls,l,mid,ql,qr);\n\t\tif(mid<qr)ans=max(ans,query(rs,mid+1,r,ql,qr));\n\t\treturn ans;\n\t}\n\tint query(int pos){\n  //特判一下，同时把参补全\n\t\tif(pos<=0)return 0;\n\t\treturn query(1,1,n,1,pos);\n\t}\n\tvoid build(int now,int l,int r){\n\t\tv[now]=0;\n\t\tif(l==r)return;\n\t\tbuild(ls,l,mid);\n\t\tbuild(rs,mid+1,r);\n\t}\n}tr;\nvector<pair<int,int> >e[201010];\nsigned main(){\n\tios::sync_with_stdio(false);cin.tie(0);\n\tint t;cin>>t;\n\twhile(t--){\n\t\tcin>>n;\n\t\ttr.build(1,1,n);\n\t\tfor(int i=1;i<=n;i++)e[i].clear();\n\t\tint tot=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(auto x:e[i]){\n\t\t\t\ttr.change(x.first,x.second);\n\t\t\t}\n\t\t\tint x;\n\t\t\tcin>>x;\n\t\t\tint ans=x+tr.query(i-x-1);\n\t\t\ttot=max(tot,ans);\n      //延时加入！我被这个地方坑了一发\n\t\t\tif(i+x+1<=n)e[i+x+1].push_back(make_pair(i,ans));\n\t\t}\n\t\tcout<<tot<<'\\n';\n\t}\n\treturn 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o6tz3we9"
+  },
+  {
+   "lid": "gn9epdeb",
+   "title": "题解：CF2244G Yura and Deadlines",
+   "category": 2,
+   "time": 1784211663,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 708516,
+    "name": "AeeE5x"
+   },
+   "content": "## 前言\n\n有生之年第一次 AK Div3。\n\n## Solution\n\n首先注意到一个事实，我们只需要检查子集中的相邻两个数之间是否符合要求。\n\n:::info[证明]\n考虑三个位置 $i<j<k$ 可以同时选，则一定满足：\n\n- $j-i > \\max(a_i,a_j)$。\n- $k-j > \\max(a_j,a_k)$。\n\n因此有 $k-i > \\max(a_i,a_j) + \\max(a_j,a_k)\\ge \\max(a_i,a_j,a_k)\\ge \\max(a_i,a_k)$。\n:::\n\n考虑 DP。\n\n设 $f_i$ 表示考虑 $a_1\\sim a_i$，且选上 $a_i$ 时的最大和。\n\n直接检查合法性并且转移是不可行的，刻画转移的条件。\n\n假如 $i$ 从 $p$ 转移，即 $f_i\\gets f_p+a_i$，拆开 $\\max(a_i,a_p)$，需要满足以下条件：\n\n- $p < i$。\n- $i-p > a_i$。\n- $i-p > a_p$。\n\n整理一下：\n\n- $p < i$。\n- $p < i - a_i$。\n- $i > p + a_p$。\n\n第一个限制 DP 过程天然满足。\n\n把第三个限制挂在每个 $i$ 对应的 $i+a_i+1$ 位置上，第二个限制使用树状数组维护。\n\n做完了，复杂度 $O(n\\log n)$。\n\n## Code\n\n不需要开 `long long`。因为答案的上界应该就是 $O(n)$ 的。\n\n:::success[代码]\n```cpp\n#include<bits/stdc++.h>\n#define inf 0x3f3f3f3f\n#define infll 0x3f3f3f3f3f3f3f3fll\nusing namespace std;\n\nclass BinaryIndexTree{\n    private:\n        int n;\n        vector<int> v;\n\n    public:\n        BinaryIndexTree(int _n=0):n(_n),v(_n+1,0){}\n        void reset(int _n=0){*this=BinaryIndexTree(_n);}\n\n        void modify(int x,int w){while(x<=n) v[x]=max(v[x],w),x+=(x&-x);}\n        int query(int x){\n            int res=0;\n            while(x) res=max(res,v[x]),x-=(x&-x);\n            return res;\n        }\n}bit;\n\nint n;\nint a[200010],f[200010];\nvector<pair<int,int> > vec[200010];\n\nint main(){\n    cin.tie(0)->sync_with_stdio(false);\n    \n    int T;cin>>T;\n    while(T--){\n        cin>>n;\n        for(int i=1;i<=n;i++) cin>>a[i];\n\n        bit.reset(n);\n        for(int i=1;i<=n;i++){\n            for(auto [pos,v]:vec[i]) bit.modify(pos,v);\n            f[i]=bit.query(max(i-a[i]-1,0))+a[i];\n            int tg=a[i]+i+1;\n            if(tg<=n){\n                if(tg<=i) bit.modify(i,f[i]);\n                else vec[tg].push_back({i,f[i]});\n            }\n        }\n\n        int ans=0;\n        for(int i=1;i<=n;i++) ans=max(ans,f[i]);\n        cout<<ans<<\"\\n\";\n\n        for(int i=1;i<=n;i++) vec[i].clear();\n    }\n    \n    # ifdef KarmaticEnding\n    cerr<<\"\\n\\033[1;38;2;234;200;225mUsed time: \"<<clock()*1.0/CLOCKS_PER_SEC<<\"s.\\033[0m\\n\";\n    # endif\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gn9epdeb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2244G",
+ "fetched_at": "2026-12-30T15:35:09+08:00",
+ "source": "luogu.com.cn"
+}

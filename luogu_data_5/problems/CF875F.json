@@ -1,0 +1,328 @@
+{
+ "pid": "CF875F",
+ "type": "CF",
+ "name": "Royal Questions",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  47,
+  187
+ ],
+ "tagNames": [
+  "贪心",
+  "并查集",
+  "二分图"
+ ],
+ "totalSubmit": 1118,
+ "totalAccepted": 526,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1500
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "2 3\n1 2 5\n1 2 1\n2 1 10\n",
+   "15"
+  ],
+  [
+   "3 2\n1 2 10\n3 2 20\n",
+   "30"
+  ]
+ ],
+ "content": {
+  "name": "Royal Questions",
+  "background": null,
+  "description": "在一个中世纪王国里，经济危机愈演愈烈。牛奶跌价，经济指标每天都在恶化，国库的金钱在不断消失。为了扭转局势，国王查尔斯·桑尼菲斯决定让他 $n$ 个王子儿子娶能带来最大嫁妆的公主。\n\n为寻找候选人，国王向邻国征询，不久后几支代表团带着 $m$ 位未婚公主来到王国。在接待宾客时，查尔斯得知第 $i$ 位公主的嫁妆为 $w_{i}$ 个金币。\n\n尽管故事发生在中世纪，但进步思想已经深入人心，因此任何人都不能强迫公主嫁给她不喜欢的王子。因此，每位公主有机会选择两位自己愿意嫁给的王子。王子们就没那么幸运，在选择新娘的问题上必须服从父亲的意志。\n\n查尔斯已经知道每位公主的嫁妆和她们的偏好，他希望通过安排婚事，使得所有儿子新娘的总嫁妆尽可能多。同时，并非必须让所有王子或所有公主都结婚。每位王子至多只能娶一位公主，同样每位公主最多只能嫁给一位王子。\n\n请帮助国王组织婚姻，使国库获得的金币最多。",
+  "formatI": "第一行包含两个整数 $n$、$m$（$2 \\leq n \\leq 200000$，$1 \\leq m \\leq 200000$）——王子的数量和公主的数量。\n\n接下来的 $m$ 行每行包含三个整数 $a_i$、$b_i$、$w_i$（$1\\leq a_i, b_i \\leq n$，$a_i \\neq b_i$，$1\\leq w_i \\leq 10000$），表示第 $i$ 位公主愿意嫁给的两位王子，以及她的嫁妆数量。",
+  "formatO": "输出一个整数，表示通过合理安排婚事国王最多能获得多少金币。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 17,
+ "solutions_fetched": 17,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "uasopx10",
+   "title": "CF875F Royal Questions 题解",
+   "category": 2,
+   "time": 1699359462,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 331947,
+    "name": "hegm"
+   },
+   "content": "### [Royal Questions](https://www.luogu.com.cn/problem/CF875F)\n\n逆天题，遇见一道比赛题目过来的，本质上是最大权值基环森林。\n\n但是看到这道题目的时候懵逼了，这道题目和最大权值生成基环森林有什么关系。\n\n还是在看到输入的格式后才反应过来。\n\n首先转化题意，即“最大权值生成基环森林”。\n\n容易发现对于每一个公主，连接两个王子 $u,v$，边权为 $w$。\n\n那么会形成一张无向图，由于目的是选择一个王子和一个公主匹配，权值为 $w$，所以容易发现可以转化为：对每个点选择至多一条出边，问边权和最大是多少。\n\n由于每个节点最多一条出边，所以形成的图一定是基环树。又因为没有要求连通性，所以是基环森林。\n\n因此转化为最大权值基环森林，考虑如何求最大权值基环森林。\n\n考虑 $\\text{Kruskal}$ 的过程，我们知道 $\\text{Kruskal}$ 的本质是按照权值顺序枚举每一条边，看能否加入到生成树内。\n\n所以考虑修改一下，对于每一个并查集，同时维护此并查集的点集组成的是树还是基环树。\n\n对于一条边，如果他连接的两个联通快内至少有一个是树，那么可以连接。如果他连接的两点属于同一个联通快，那么只有当前联通快是树才可以，此时会从树变为基环树。\n\n```cpp\n#include<bits/stdc++.h>\n#define N 200005\n#define int long long\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n\treturn x*f;\n}\nint n,m,vis[N],s[N],a[N],fa[N],ans;\nmap<int,bool> mp[N];\nstruct edge\n{\n\tint u,v,w;\n}k[N*2];int tot;\nbool cmp2(edge x,edge y)\n{\n\treturn x.w>y.w;\n}\nint find(int x)\n{\n\tif(fa[x]==x)return x;\n\treturn fa[x]=find(fa[x]);\n}\nsigned main()\n{\n//\tfreopen(\"contact.in\",\"r\",stdin);\n//\tfreopen(\"contact.out\",\"w\",stdout);\n\tn=read();m=read();\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tk[i].u=read();\n\t\tk[i].v=read();\n\t\tk[i].w=read();\n\t}\n\tsort(k+1,k+1+m,cmp2);\n\tfor(int i=1;i<=n;i++)fa[i]=i,vis[i]=1;\n\tfor(int i=1,u,v;i<=m;i++)\n\t{\n\t\tu=k[i].u,v=k[i].v;\n\t\tif(find(u)!=find(v)&&(vis[fa[u]]|vis[fa[v]]))\n\t\t{\n\t\t\tans+=k[i].w;\n\t\t\tvis[fa[u]]&=vis[fa[v]];\n\t\t\tfa[fa[v]]=fa[u];\n\t\t}\n\t\telse if(fa[u]==fa[v]&&vis[fa[u]])\n\t\t{\n\t\t\tvis[fa[u]]=0;\n\t\t\tans+=k[i].w;\n\t\t}\n\t}\n\tcout<<ans<<\"\\n\";\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uasopx10"
+  },
+  {
+   "lid": "iwfj2xp7",
+   "title": "CF875F题解",
+   "category": 2,
+   "time": 1599478433,
+   "upvote": 9,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 160484,
+    "name": "cunzai_zsy0531"
+   },
+   "content": "## CF875F 题解 --by cunzai_zsy0531\n\n题目链接 [Link](https://www.luogu.com.cn/problem/CF875F)\n\n首先我们考虑建边，如果我们把某一个公主的两个潜在丈夫连一条边，边权为 $w_i$，如果选了某一条边，就相当于是选了一个公主。\n\n接下来我们考虑什么情况下我们的选边是合法的。首先考虑树的情况，如果我们选择了 $k$ 条边连接了 $k+1$ 个顶点，那么我们可以舍弃一个点（一个王子），那么剩下 $k$ 个王子可以完全匹配这 $k$ 个公主。\n\n那么我们继续思考，如果在这棵树中增加一条边呢？这样是 $k+1$ 个王子和 $k+1$ 个公主，那么他们能够完全匹配吗？答案是肯定的。对于这样一棵基环树（就是上面讲的点数$=$边数的东西），我们把其中唯一的那个环作为根节点，因为这个环中，王子和公主可以匹配，所以我们把它看成根节点，剩下的边（公主）都和儿子点（王子）匹配，这样就可以完成了。\n\n我们可以使用 $Kruskal$ 算法解决这个问题（可以理解为边权和最大的基环树或树组成的森林）。我们在普通的 $Kruskal$ 的基础上再定义一个数组 $d_i$ 表示以 $i$ 为代表元的集合是否是一个基环树，$1$ 表示无环， $0$ 表示是一个基环树。显然，两个树可以合成一个树，一个树和一个基环树可以合成一个基环树。\n\n我们设$x=find(e[i].u)$，$y=find(e[i].v)$，其中 $find()$ 表示并查集的代表元。分两种情况讨论：\n\n1. 若 $x \\neq y$，那么如果 $d[x]\\ or\\ d[y] =1$，说明 $x$ 和 $y$，至少有一个不是基环树，可以合成一棵树或基环树。那么我们加上这条边的边权（公主的嫁妆）。这时我们还要更新新树的$d=d[x]\\ and\\ d[y]$，大家稍微思考一下即可。\n\n2. 若 $x=y$，那么 $d[x]$ 只能等于$0$，即树，加一条边成为了基环树，$d[x]$ 变为 $1$ 。\n\n这样我们就可以使用修改版的 $Kruskal$ 通过此题。\n\n# Code\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\ninline void read(int &t){\n\tint res=0,flag=1;\n\tchar c=getchar();\n\twhile(!isdigit(c)){if(c=='-') flag=-1;c=getchar();}\n\twhile(isdigit(c)) res=res*10+c-'0',c=getchar();\n\tt=res*flag;\n}\nconst int N=2e5+13;\nstruct Edge{\n\tint u,v,w;\n\tbool operator <(const Edge &a)const{return w>a.w;}\n}e[N];\nint fa[N],d[N],n,m,sum;\nint find(int x){return fa[x]==x?x:fa[x]=find(fa[x]);}\nint main(){\n\tread(n),read(m);\n\tfor(int i=1;i<=n;++i) fa[i]=i,d[i]=1;\n\tfor(int i=1;i<=m;++i) scanf(\"%d%d%d\",&e[i].u,&e[i].v,&e[i].w);\n\tsort(e+1,e+m+1);//别忘了Kruskal是基于贪心思想，要排序。\n    //下面就是修改后的Kruskal\n\tfor(int i=1;i<=m;++i){\n\t\tint x=find(e[i].u),y=find(e[i].v);\n\t\tif(x!=y&&(d[x]||d[y])) fa[x]=y,sum+=e[i].w,d[y]=d[x]&d[y];//第一种情况\n\t\telse if(x==y&&d[x]) d[x]=0,sum+=e[i].w;//第二种情况\n\t}\n\tprintf(\"%d\\n\",sum);//最终的答案就是累加的那些边权\n\treturn 0;\n}\n```\n\n## 谢谢各位！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iwfj2xp7"
+  },
+  {
+   "lid": "10rawxwe",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1606454091,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 286239,
+    "name": "ql12345"
+   },
+   "content": "[洛谷传送门](https://www.luogu.com.cn/problem/CF875F) [CF传送门](https://codeforces.com/problemset/problem/875/F)\n\n### 前言\n\n模拟赛考了这题，都想的最大生成基环树森林，所以都假了，网络流可做\n\n### Solution：\n\n#### Part 1 ： 为什么错\n\n先提供一组hack数据\n```cpp\n6 7\n1 2 10000\n2 3 10000\n1 3 10000\n4 5 10000\n5 6 10000\n4 6 10000\n1 4 1\n```\n解释：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/4z1ouwlo.png)\n\n应该是选两个环，但最大生成基环树森林为少选一条环上的边，答案变小 ~~（我自己写法丑，全选）~~\n\n#### Part 2 ： 怎么改\n\n说一下我是怎么改的，我原来的代码：\n\n```cpp\nn = read(), m = read();\nfor (int i = 1; i <= m; ++i) {\n    int a = read(), b = read(), c = read();\n    e[i] = {a, b, c};\n}\nsort(e + 1, e + m + 1);\nfor (int i = 1; i <= n + m; ++i) fa[i] = i;\nfor (int i = 1; i <= m; ++i) {\n    int a = find(e[i].a), b = find(e[i].b), c = e[i].c;\n    if (a != b) ans += c, fa[min(a, b)] = max(a, b);\n    else if (a <= n) ans += c, fa[a] = n + i;\n}\n```\n\n含义：一个连通块如果已经多加了一条边，用多加的一条边作为并查集的代表元素（但这不重要，重要的是我下面怎么改）\n\n观察到有可能a>n && b>n && a!=b，这时就会在两个环中加一条边，答案肯定变大，也不合法，因此可以判一下a和b是否全大于n（但这样还是错的）\n\n考虑上面说到的为什么是错的，不难发现，跑最大生成树的时候最优策略为：碰到一条边，能加就加，不用同一个树内就不加了\n\n于是判断能不能加一条边就好了，不能加当且仅当：\n\n- 两端为两个基环树\n\n- 两端为同一个基环树\n\n用vis标记一个并查集是不是基环树即可\n\n#### Code：\n\n```cpp\nn = read(), m = read();\nfor (int i = 1; i <= m; ++i) {\n    int a = read(), b = read(), c = read();\n    e[i] = {a, b, c};\n}\nsort(e + 1, e + m + 1);\nfor (int i = 0; i <= n + m + 1; ++i) fa[i] = i;\nfor (int i = 1; i <= m; ++i) {\n    int a = find(e[i].a), b = find(e[i].b), c = e[i].c;\n    if (a == b) {\n    \tif (! vis[a])\n    \t\tvis[a] = 1, ans += c;\n\t}\n\telse {\n\t\tif (! vis[a] && ! vis[b])\n\t\t\tfa[a] = b, ans += c;\n\t\telse if (vis[a]) {\n\t\t\tif (! vis[b])\n\t\t\t\tfa[b] = a, ans += c;\n\t\t}\n\t\telse {\n\t\t\tfa[a] = b, ans += c;\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/10rawxwe"
+  },
+  {
+   "lid": "3y06lt4b",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1535084259,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 32944,
+    "name": "lotus_grow"
+   },
+   "content": "题意\n\n有 $n$ 个王子和 $m$ 个公主。每个公主有两个喜欢的王子，编号分别为 $a_{i}$ , $b_{i}$，但一个王子只能娶一个公主（一个公主也只能嫁给一个王子）。每个公主有嫁妆价值为 $w_{i}$ ,求国王能够得到的嫁妆的最大值。（可以有王子或公主无伴侣）\n\n分析\n\n看到一个王子只能娶一个公主（一个公主也只能嫁给一个王子），马上想到带权二分图匹配，但数据明显不允许这样。\n\n（ $1<=n,m<=200000$ ）\n\n考虑到一个王子只能娶一个公主，那么若构图，则每个点的入度最多为 $1$ 。那我们将每对$a_{i}$ , $b_{i}$ 连一条边，方向暂时不定。那这样就是一个并查集了，且这张图至多有一个环。\n\n再考虑贪心，我们先以嫁妆 $w_{i}$ 为关键字从大到小排序。每次操作分两种情况:\n\n1. $a_{i}$ , $b_{i}$ 不在一个并查集中。若它们各自属于的并查集中一共有少于2个环，则合并两个并查集，$ans+=w_{i}$。否则不合并。\n\n1. $a_{i}$ , $b_{i}$ 在一个并查集中。若这个并查集中没有环，则修改这个并查集为有环，$ans+=w_{i}$。否则不操作。\n\n输出 $ans$ 即可。\n\n代码\n```cpp\n#include<algorithm>\n#include<cstdio>\n\nusing namespace std;\n\nstruct node\n{\n\tint a,b,w;\n\tnode(int x,int y,int z)\n\t{\n\t\ta=x,b=y,w=z;\n\t}node(){}\n}p[200001];\nint n,m,ans;\nint fa[200001],d[200001];\n\nbool cmp(node x,node y)\n{\n\treturn x.w>y.w;\n}\nint find(int k)\n{\n\tif(k!=fa[k]) fa[k]=find(fa[k]);\n\treturn fa[k];\n}\n\t\t\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint x,y,z;\n\t\tscanf(\"%d%d%d\",&x,&y,&z);\n\t\tp[i]=node(x,y,z);\n\t}\n\tsort(p+1,p+m+1,cmp);\n\tfor(int i=1;i<=n;i++) fa[i]=i,d[i]=1;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint x=find(p[i].a),y=find(p[i].b);\n\t\tif(x!=y && (d[x]!=0 || d[y]!=0)) fa[y]=x,ans+=p[i].w,d[x]=d[x]&d[y];\n\t\telse if(x==y && d[x]) d[x]=0,ans+=p[i].w;\n\t}\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n```\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3y06lt4b"
+  },
+  {
+   "lid": "rbkftwfg",
+   "title": "题解：CF875F Royal Questions",
+   "category": 2,
+   "time": 1731639829,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "并查集模拟费用流。\n\n考虑费用流建模，一个公主连边 $(S,i,1,w_i)$，再连边 $(i,a_i,1,0),(i,b_i,1,0)$，每个王子连边 $(i,T,1,0)$。\n\n将公主按照 $w_i$ 从大到小加入后，图上没有正环，只用考虑增广路即可。\n\n不难发现增广路一定形如 $S \\to i \\to x \\to j \\to y \\to T$，其中 $x \\to j$ 是因为之前走了一条 $S \\to j \\to x$ 形成的反悔边，注意力集中一下，你发现一个点要么可以直接走向汇点，要么可以通过不断走反悔边和普通边走到**唯一**一个可以走到汇点的点，要么不断走反悔边和普通边会陷入循环，没有增广路。\n\n这个性质之所以是对的是因为一组匹配 $S \\to i \\to a_i \\to x \\to T$ 产生的影响是之前不断走反悔边和普通边走到 $x$ 的点现在会通过 $x \\to a_i \\to i \\to b_i$ 走到 $b_i$ 上，而假若 $b_i$ 之前就会走到 $a_i$ 上就会形成一个环，一旦走入这个环就不会有任何增广路，因此这个环可以直接视作删去。\n\n考虑使用并查集维护一个点可以走到的唯一一个能走向汇点的点即可做到 $O((n+m) \\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n//#define int long long\n//#define lowbit(x) (x&(-x))\n//#define bp push_back\n//#define sz size\n//#define cl clear\nconst int maxn = 2e5+114;\npair<int,pair<int,int> > a[maxn];\nint n,m;\nint ans; \nint ch[maxn];//使用的点走退流边到的点 走不到有流量的点就是 0 自己有流量就是自己 \nint found(int u){\n\treturn ch[u]=(ch[u]==u?u:found(ch[u]));\n} \nbool cmp(pair<int,pair<int,int> > x,pair<int,pair<int,int> > y){\n\treturn x>y;\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++) ch[i]=i;\n\tfor(int i=1;i<=m;i++) cin>>a[i].second.first>>a[i].second.second>>a[i].first;\n\tsort(a+1,a+m+1,cmp);\n\tfor(int i=1;i<=m;i++){\n\t\tint u=a[i].second.first,v=a[i].second.second,w=a[i].first;\n\t\tif(found(u)!=0){\n\t\t\tans+=w;\n\t\t\tif(found(v)==found(u)) ch[found(u)]=0;\n\t\t\telse ch[found(u)]=found(v);\n\t\t}else if(found(v)!=0){\n\t\t\tans+=w;\n\t\t\tif(found(v)==found(u)) ch[found(v)]=0;\n\t\t\telse ch[found(v)]=found(u);\n\t\t}\n\t} \n\tcout<<ans<<'\\n';\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rbkftwfg"
+  },
+  {
+   "lid": "c0mnflhw",
+   "title": "Royal Questions",
+   "category": 2,
+   "time": 1692507515,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 341036,
+    "name": "#SUSPENDED#"
+   },
+   "content": "## 题意\n\n有 $n$ 个王子和 $m$ 个公主。每个公主喜欢两个王子，编号为 $a_{i}$，$b_{i}$。每一个王子只能娶一个公主，每一个公主也只能娶一个王子（可以无伴侣），每个公主有嫁妆价值为 $w_{i}$，现在问你一共能得到最大的嫁妆是多少。\n\n## 解法\n\n这题一眼看过去是二分图带权匹配可以秒掉，但是一看数据，发现 $n, m \\le 2 \\times 10^5$，肯定会超时。\n\n考虑 $a_i\\rightarrow b_i$ 连一条边，权值 $w_i$。（反方向同理）\n\n接下来我们考虑什么情况下我们的选边是合法的。\n\n1. 这是一个树\n\n如果我们现在选择了 $l$ 条边，这 $l$ 条边连接了 $l + 1$ 个点，我们可以丢掉一个点（舍弃一个王子），则剩下 $l$ 个王子就可以完全匹配这 $l$ 个公主。\n\n2. 这是一个基环树\n\n在 $l$ 条边和 $l + 1$ 个点的树中新增一条边，就是 $l + 1$  条边和 $l + 1$ 个点。这不就是一个基环树吗？对于这一个基环树，我们把其中唯一的环作为根节点，在这个环中，王子和公主可以完全匹配，所以我们把它看成根节点，剩下的边都和点也就可以匹配。\n\n那么如何解决呢？我们可以用 $\\operatorname{Kruskal}$ 来解决。\n\n令 $du_i$ 表示 $i$ 为代表元（一个集合中具有代表性的元素）的集合是不是一个基环树，$0$ 表示这是一个基环树，$1$ 表示不是一个基环树。我们可以发现两个树可以合并成一个树，一个树和一个基环树可以合并成一个基环树。\n\n\n我们设 $x, y$ 是当前枚举到的两个点，我们可以再分两种情况讨论:\n\n1. 若 $x \\neq y$\n\n那么如果 $du[x]\\operatorname{or}du[y] =1$，那么 $x, y$ 所在的集合至少有一个不是基环树，可以合成一棵树或基环树。答案加上这条边的边权。并且将这两个树合并： $du[x] = du[x]\\operatorname{and} du[y]$。\n\n2. 若 $x=y$\n\n$du[x]$ 只能等于 $1$，代表这个集合是一个树，加一条边成为了基环树，$du[x]$ 变为 $0$。答案加上当前这条边的边权。\n\n这题就做完了。\n\n## AC 代码\n\n```cpp\n/*****************************************\n备注：\n******************************************/\n#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\n#include <stack>\n#include <queue>\n#include <set>\n#include <map>\n#include <algorithm>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <cctype>\n#include <cmath>\n#include <cassert>\n#include <climits>\nusing namespace std;\ntypedef long long ll;\n#define int ll\nconst int MAXN = 2e6 + 10;\nconst int MR = 10 + 5;\nconst int INF = 0x3f3f3f3f;\nconst int MOD = 1e9 + 7;\nconst bool debug = false;\nstruct node\n{\n\tint a, b, w;\n}a[MAXN];\nbool cmp(node x,node y)\n{\n\treturn x.w > y.w;\n}\nint n, m;\nint fa[MAXN];\nint du[MAXN];\nvoid init()\n{\n\tfor(int i = 1;i <= n; i++)\n\t{\n\t\tfa[i] = i;\n\t\tdu[i] = 1;//一个树\n\t}\n}\nint getfa(int f)\n{\n\treturn (f != fa[f] ? fa[f] = getfa(fa[f]) : fa[f]);\n}\nsigned main()\n{\n\t// int start = clock();\n\tcin >> n >> m;\n\tinit();\n\tfor(int i = 1; i <= m; i++)\n\t{\n\t\tcin >> a[i].a >> a[i].b >> a[i].w;\n\t}\n\tsort(a + 1,a + 1 + m, cmp);\n\tint ans = 0;\t\n\tfor(int i = 1; i <= m; i++)\n\t{\n\t\tint x = getfa(a[i].a);\n\t\tint y = getfa(a[i].b);\n\t\tif(x != y)\n\t\t{\n\t\t\tif(du[x] || du[y])\n\t\t\t{\n\t\t\t\tfa[y] = x;\n\t\t\t\tans += a[i].w;\n\t\t\t\tdu[x] = (du[x] & du[y]);\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(du[x])\n\t\t\t{\n\t\t\t\tans += a[i].w;\n\t\t\t\tdu[x] = 0;\n\t\t\t}\n\t\t}\n\t}\n\tcout << ans << endl;\n\t// printf(\"%.3lf\", clock() - start);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c0mnflhw"
+  },
+  {
+   "lid": "fe1kfn0x",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1603942286,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 90176,
+    "name": "xixiup"
+   },
+   "content": "## 思路分享\n\n考虑将问题转化到图上，我们可以设有向边 $u \\rightarrow v$ 表示一个王子 $u$ 将公主让给了王子 $v$，由于一个王子只能娶一个公主，所以每个节点的入度至多为 $1$ (也能为 $0$，表示这个王子还要单身)，这时候整个图就是一个**外向基环树森林**。\n\n那么考虑如何建图，我们可以贪心地将公主以嫁妆的从多到少排序，嫁妆多的公主优先选择。我们可以把每一个公主看作一条无向边 $a_i - b_i$。\n\n为什么要这么做呢？我们考虑将给这条边一个方向，如果是 $a_i \\rightarrow b_i$，那么表示将公主 $i$ 嫁给了王子 $b_i$，而如果是 $a_i \\leftarrow b_i$，则表示将公主 $i$ 嫁给了王子 $a_i$。\n\n那么我们要考虑怎样才是合法的。如果我们选取的公主连成的图是一个**基环树森林**时，我们就可以将这些公主去一个方向，使这个图变为**外向基环树森林**。\n\n那么我们需要怎样建成**基环树森林**呢？\n\n考虑使用并查集，但是除了 $fa_i$ 之外我们还需要一个 $pd_i$，$pd_i$ 为 $0$ 表示这个并查集是一棵树，$pd_i$ 为 $1$ 表示这个并查集是一个基环树。\n\n那么考虑加入边 $a - b$，合并并查集 $x$ 与 $y$：\n\n$1.$ $x=y$\n\n$\\quad 1.1.$ $pd_x=1$ 则不能加入\n\n$\\quad 1.2.$ $pd_x=0$ 可以加入，并将 $pd_x$ 改为 $1$。\n\n$2.$ $x \\not=y$\n\n$\\quad 2.1.$ $pd_x+pd_y=2$ 则不能加入\n\n$\\quad 2.1.$ $pd_x+pd_y=1$ 可以加入，若 $x$ 是新的根结点，则 $pd_x=1$\n\n$\\quad 2.1.$ $pd_x+pd_y=0$ 可以加入，若 $x$ 是新的根结点，则 $pd_x=0$\n\n然后我们就可以欢乐(bushi)地过掉这道题了！\n\n## 代码展示\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=200100,maxm=maxn;\nint n,m,fa[maxn],pd[maxn],ans;\nstruct node{\n\tint a,b,w;\n\tbool operator <(node u)const{\n\t\treturn w>u.w;\n\t}\n}p[maxm];\nint judge(int x,int y){//判断，为1则可以加入，为0则不可以加入\n\tif(x==y){\n\t\tif(pd[x]==0){\n\t\t\tpd[x]=1;\n\t\t\treturn 1;\n\t\t}\n\t\telse{\n\t\t\treturn 0;\n\t\t}\n\t}\n\telse{\n\t\tif(pd[x]+pd[y]==2){\n\t\t\treturn 0;\n\t\t}\t\n\t\telse{\n\t\t\tfa[y]=x;\n\t\t\tpd[x]+=pd[y];\n\t\t\treturn 1;\n\t\t}\n\t}\n}\nint find(int x){\n\treturn fa[x]==x?x:fa[x]=find(fa[x]);\n}\nint main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%d%d%d\",&p[i].a,&p[i].b,&p[i].w);\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tfa[i]=i;\n\t}\n\tsort(p+1,p+1+m);\n\tfor(int i=1;i<=m;i++){\n\t\tint x=find(p[i].a),y=find(p[i].b);\n\t\tans+=judge(x,y)*p[i].w;//加入新的边\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fe1kfn0x"
+  },
+  {
+   "lid": "df0lb42p",
+   "title": "题解：CF875F Royal Questions",
+   "category": 2,
+   "time": 1745299711,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1147171,
+    "name": "Kqixyurol"
+   },
+   "content": "~~似乎可以用网络流搞一些分，似乎可以用反悔贪心水过去。~~\n# Solution\n当你第一眼看的是样例时，这道题你已经对了一半了。\n\n输入很像一个图的输入，那么考虑建图。\n\n- 将公主当作边来建图，那么最优的答案一定是 $n$ 个点配 $n$ 条边。\n\n$n$ 个点 $n$ 条边，很容易就能想到基环树，那么这道题就转换成了求图中最大权值的基环树（不一定所有的点都取完）。\n\n基环树和树的区别在于多了一条边，那么考虑使用 kruskal 进行加边。\n\n怎么在 kruskal 上进行判断？开一个标记数组即可，考虑对于 $2$ 个点，判断所属集合是否是基环树，然后分类讨论即可。\n# Code\n```\n#include <bits/stdc++.h>\n//#define int long long\nusing namespace std;\nusing LL = long long;\nusing ULL = unsigned long long;\nusing pii = pair<int, int>;\nusing AR3 = array<int, 3>;\nconstexpr int N = 2e5 + 5;\nint n, m, fa[N], ans;\nbool vis[N];\nint fd (int x) {return x == fa[x] ? x : fa[x] = fd (fa[x]);}\nstruct Node {\n    int u, v, w;\n} ev[N];\n\nint main () {\n    ios_base :: sync_with_stdio (false);\n    *cin.tie (nullptr) << fixed << setprecision (20);\n    \n    cin >> n >> m;\n    for (int i = 1; i <= m; i ++) cin >> ev[i].u >> ev[i].v >> ev[i].w;\n    sort (ev + 1, ev + m + 1, [] (auto x, auto y) {\n        return x.w > y.w;\n    });\n    iota (fa + 1, fa + n + 1, 1);\n    fill (vis + 1, vis + n + 1, 1);\n    for (int i = 1; i <= m; i ++) {\n        int x = ev[i].u, y = ev[i].v, z = ev[i].w;\n        x = fd (x), y = fd (y);\n        if (x != y && (vis[x] | vis[y])) fa[x] = y, ans += z, vis[y] = vis[x] & vis[y];\n        else  if (x == y && vis[x]) vis[x] = 0, ans += z;\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/df0lb42p"
+  },
+  {
+   "lid": "y4uwz6dl",
+   "title": "题解：CF875F Royal Questions",
+   "category": 2,
+   "time": 1745235561,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 724951,
+    "name": "lovely_qiqi"
+   },
+   "content": "## 思路\n\n首先建模，考虑将公主作为边，两边作为潜在的王子。于是问题转换成了 $n$ 个点 $n$ 条边，那就是基环树了。不要求联通，就是**最大基环树森林**。\n\n接下来求最大，然后基环树又是从树加一条边变过来的，考虑 kruscal。那么我们直接开始改。\n\n+ 在对于一条边的两个点在一个连通块里的话，那这个连通块必须是树，如果是基环树就不能再加了，因为会破坏定义。\n\n+ 否则对于两个连通块，必须要有一个是树（如果两个都是基环树连起来同样破坏定义）。\n\n实现的话，用一个标记数组配合并查集就可以了。 \n\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long \nusing namespace std;\nint n,m,rx,ry,ans,fa[500010];\nbool is[500010];\nstruct node{\n\tint u,v,w;\n}a[500010];\nint find(int x){\n\tif(fa[x]==x) return x;\n\treturn fa[x]=find(fa[x]);\n}\nbool cmp(node t1,node t2){\n\treturn t1.w>t2.w;\n}\nsigned main(){\n\tcin.tie(0);\n\tcout.tie(0);\n\tios::sync_with_stdio(false);\n\tcin>>n>>m;\n\tfor(int i=1;i<=m;i++) cin>>a[i].u>>a[i].v>>a[i].w;\n\tsort(a+1,a+1+m,cmp);\n\tfor(int i=1;i<=n;i++) fa[i]=i,is[i]=true;\n\tfor(int i=1;i<=m;i++){\n\t\trx=find(a[i].u);\n\t\try=find(a[i].v);\n\t\tif(rx==ry){\n\t\t\tif(is[rx]){\n\t\t\t\tis[rx]=false;\n\t\t\t\tans+=a[i].w;\n\t\t\t}\n\t\t}\n\t\telse if(is[rx]||is[ry]){\n\t\t\tfa[rx]=ry;\n\t\t\tis[ry]=is[rx]&is[ry];\n\t\t\tans+=a[i].w;\n\t\t}\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y4uwz6dl"
+  },
+  {
+   "lid": "vrmuz1nl",
+   "title": "CF875F Royal Questions题解",
+   "category": 2,
+   "time": 1690048346,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553296,
+    "name": "cpchenpi"
+   },
+   "content": "首先题目显然可以建模为一个二分图的最大权匹配问题。根据贪心的思想，将公主按价值从大到小排序，每次搜索交错树；若找到未匹配节点，直接增广，否则丢弃该节点。这样我们就得到了一个 $O(m(m+n))$ 的算法。但这个复杂度显然不够优秀，我们要寻找加速它的方法。\n\n首先直接给出算法如下：初始化所有 $n+m$ 个节点的并查集。同样将公主按价值从大到小排序。对她的两个相邻王子节点，若其并查集中所在连通块的大小为奇数，则可以取该公主节点，并同时将公主节点与相邻两节点在并查集中连通。否则丢弃该公主节点。\n\n该算法的正确性依赖于以下结论：在我们的连接规则下，若一个邻王子节点所在连通块的大小为奇数，意味着交错树中存在未匹配节点。下面简单证明这个结论。\n\n首先，根据我们的连接方式，显然交错树的对应部分包含于对应连通块中。注意到由于公主节点的度为 $2$，交错树这样的一个部分一定为链或者环；且为链时，存在未匹配节点；为环时不存在。若连通块中不存在除交错树外的节点，显然连通块的奇偶性决定了为链或者环的性质。而连通块中除交错树外的节点一定是两两匹配的节点，所以个数为偶，不影响上面的性质。\n\n复杂度为 $O(m\\log{m}+(n+m)\\alpha(n+m))$，其中 $\\alpha$ 表示反阿克曼函数。\n\n通过代码（C++）：\n``` cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n// 并查集代码\nclass UnionFindSet {\n    vector<int> F;\n    vector<int> rank;\n    int n;\n\n  public:\n    UnionFindSet(int _n) {\n        n = _n;\n        F.resize(n);\n        rank.resize(n, 1);\n        for (int i = 0; i < n; i++) {\n            F[i] = i;\n        }\n    }\n\n    int size(int x) { return rank[find(x)]; }\n\n    int find(int x) {\n        return x == F[x] ? x : F[x] = find(F[x]);\n    }\n\n    void merge(int x, int y) {\n        int fx = find(x), fy = find(y);\n        if (fx == fy)\n            return;\n\n        if (rank[fx] < rank[fy])\n            swap(fx, fy);\n\n        F[fy] = fx;\n        rank[fx] += rank[fy];\n    }\n};\n\nusing i64 = int64_t;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    vector<vector<int>> v;\n    for (int i = 0; i < m; i++) {\n        int a, b, w;\n        cin >> a >> b >> w;\n        a--, b--;\n        v.push_back({w, i, a, b});\n    }\n    sort(v.begin(), v.end());\n    reverse(v.begin(), v.end());\n    auto ufs = UnionFindSet(n + m);\n    i64 ans = 0;\n    for (auto v : v) {\n        int w = v[0], i = v[1], a = v[2], b = v[3];\n        if (ufs.size(a) % 2 == 1 || ufs.size(b) % 2 == 1) {\n            ans += w;\n            ufs.merge(i + n, a);\n            ufs.merge(i + n, b);\n        }\n    }\n    cout << ans << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vrmuz1nl"
+  },
+  {
+   "lid": "450wiv9i",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1603102612,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 35754,
+    "name": "whiteqwq"
+   },
+   "content": "[CF875F Royal Questions](https://www.luogu.com.cn/problem/CF875F)解题报告：\n\n[更好的阅读体验](https://zybuluo.com/xiaoziyao/note/1750100)\n\n## 题意\n\n- $n$个王子，$m$个公主，每个公主有嫁妆$w_i$；\n- 王子和公主都只能有一个伴侣，每个公主有两个喜欢的王子（只能挑选喜欢的王子作为伴侣）；\n- 作为国王，你要选择王子的伴侣，达到收获的嫁妆最多。\n- 数据范围：$2\\leqslant n\\leqslant 2\\cdot 10^5,1\\leqslant m\\leqslant 2\\cdot 10^5$。\n\n## 分析\n\n贪心+并查集妙题\n\n考虑定义一条有向边$u\\rightarrow v$的意义为$u$把公主让给了$v$，那么每个点一定入度为$1$，所有的边会形成一个外向基环树森林。\n\n贪心地把公主按照嫁妆从大到小排序，每个公主看成一条无向边，那么可行的方案一定会形成一个基环树森林。\n\n用并查集维护所有王子组成的基环树，用标记$flg$来记录一个并查集代表的集合为基环树还是树，然后考虑选择一条边的方法：\n\n- 如果合并的两个点属于同一个并查集：\n- - 如果这个并查集是一棵树，那么可以选，并标记为基环树；\n- - 否则不选。\n- 如果合并的两个点不属于一个并查集：\n- - 如果合并两棵树，那么可以选，标记为树；\n- - 如果合并一棵树，一棵基环树，那么可以选，标记为基环树；\n- - 否则不选。\n\n## 代码\n```\n#include<stdio.h>\n#include<algorithm>\nusing namespace std;\nconst int maxn=200005,maxm=200005; \nint n,m,e,ans;\nint f[maxn],flg[maxn];\nstruct edge{\n\tint x,y,z;\n}g[maxm];\ninline int cmp(edge a,edge b){\n\treturn a.z>b.z;\n}\nint find(int x){\n\treturn f[x]==x? x:f[x]=find(f[x]);\n}\nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;i++)\n\t\tscanf(\"%d%d%d\",&g[i].x,&g[i].y,&g[i].z);\n\tsort(g+1,g+1+m,cmp);\n\tfor(int i=1;i<=n;i++)\n\t\tf[i]=i;\n\tfor(int i=1;i<=m;i++){\n\t\tint x=find(g[i].x),y=find(g[i].y);\n\t\tif(x==y){\n\t\t\tif(flg[x]==0)\n\t\t\t\tflg[x]=1,ans+=g[i].z;\n\t\t\tcontinue;\n\t\t}\n\t\tif(flg[x]+flg[y]<=1){\n\t\t\tf[y]=x,flg[x]=flg[x]+flg[y];\n\t\t\tans+=g[i].z;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n \treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/450wiv9i"
+  },
+  {
+   "lid": "s0pnjg14",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1596682433,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 92602,
+    "name": "SIGSEGV"
+   },
+   "content": "第一眼:网络流板子题！交了两发: `TLE on test 15......`\n\n然后~~因为输入格式像一张在输入一张图，~~考虑根据输入建图。此时图中的每一条边只能匹配一个与它相邻的点。\n\n因此，一个连通块$C$内的答案相当于在这个连通块内选出一个边集$E$,使得$E$中的每一条边都有至少一个唯一与其匹配的点且$C$能通过$E$连通。显然有$|C|-1\\le |E|\\le|C|$。\n\n接下来分类讨论\n\n1. 当$|E|=|C|-1$时，相当于选出一棵最大生成树，此时每条边匹配它的父亲。\n\n2. 当$|E|=|C|$时，相当于选出一棵基环树。此时环上的边均匹配其“同一侧”的点，而不在环上的边均匹配朝向环一侧的点。\n\n故上述两种方案均可行。然后按照 Kruskal 的思想贪心做就可以了。\n\n每次用并查集维护当前连通块的形态，连通块不能合并，当且仅当两个连通块均为基环树。若发现当前边的两个点在同一连通块内时，判断是否能将该连通块从树变为基环树即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 200005;\nusing ll = long long;\nint n,m,f[N],cyc[N];\nstruct Edge {int u,v,w;} e[N];\nint getf(int v) {return f[v] == v ? v : f[v] = getf(f[v]);}\nint main ()\n{\n    ios::sync_with_stdio(false);\n    cin >> n >> m;\n    for (int i = 1;i <= m;i++) cin >> e[i].u >> e[i].v >> e[i].w;\n    sort(e + 1,e + m + 1,[](Edge a,Edge b) {return a.w > b.w;});\n    ll ans = 0;\n    for (int i = 1;i <= n;i++) f[i] = i;\n    for (int i = 1;i <= m;i++)\n    {\n        int u = getf(e[i].u),v = getf(e[i].v);\n        if (u == v)\n        {\n            if (!cyc[u]) ans += e[i].w,cyc[u] = 1;\n            continue;\n        }\n        if (cyc[u] && cyc[v]) continue;\n        f[u] = v;cyc[v] |= cyc[u];ans += e[i].w;\n    }\n    cout << ans << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s0pnjg14"
+  },
+  {
+   "lid": "ulifeasj",
+   "title": "题解：CF875F Royal Questions",
+   "category": 2,
+   "time": 1731653635,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 363006,
+    "name": "wangyibo201026"
+   },
+   "content": "## solution\n\n对于一个公主 $i$，其实她是没有任何意义的，关键点始终在于 $a_i, b_i$ 两个王子中只有一个能选取公主 $i$ 的价值 $w_i$。\n\n那么我们 $a_i$ 向 $b_i$ 连一条边权为 $w$ 的边，给每条边定一个向，相当于我要满足每个点的出边不超过一条。\n\n那么发现这个东西是一个内向基环树森林，我们仍然可以使用最小生成树的做法，给每个连通块打上标记，是否有环，我们仅可以将两个不都是环的连通块进行合并，当然，如果两个点在同一个连通块内，如果之前是一棵树，那么判为环。\n\n## code\n\ncode：\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n#define int long long\n#define fir first\n#define sec second\n#define mkp make_pair \n#define pb push_back\n#define lep( i, l, r ) for ( int i = ( l ); i <= ( r ); ++ i )\n#define rep( i, r, l ) for ( int i = ( r ); i >= ( l ); -- i )\n\ntypedef unsigned long long ull;\ntypedef long long ll;\ntypedef long double ld;\ntypedef pair < int, int > pii;\n\nchar _c; bool _f; template < class type > inline void read ( type &x ) {\n\t_f = 0, x = 0;\n\twhile ( _c = getchar (), !isdigit ( _c ) ) if ( _c == '-' ) _f = 1;\n\twhile ( isdigit ( _c ) ) x = x * 10 + _c - '0', _c = getchar (); if ( _f ) { x = -x; }\n}\n\ntemplate < class type > inline void chkmin ( type &x, type y ) { x = ( x <= y ? x : y ); }\ntemplate < class type > inline void chkmax ( type &x, type y ) { x = ( x >= y ? x : y ); }\n\nconst int N = 4e5 + 5;\n\nint n, m, cnt, ans;\nint fa[N], p[N];\n\nint find ( int x ) {\n  if ( fa[x] == x ) {\n    return x;\n  }\n  return fa[x] = find ( fa[x] );\n}\n\nvoid unionn ( int x, int y ) {\n  x = find ( x ), y = find ( y );\n  if ( x != y ) {\n    fa[x] = y;\n    p[y] |= p[x];\n  }\n}\n\nstruct Node {\n  int u, v, w;\n} a[N];\n\nvoid Solve () {\n  cin >> n >> m;\n  for ( int i = 1; i <= m; i ++ ) {\n    int u, v, w;\n    cin >> u >> v >> w;\n    a[++ cnt] = { u, v, w };\n  }\n  sort ( a + 1, a + 1 + cnt, [] ( Node x, Node y ) { return x.w > y.w; } );\n  int res = 0;\n  for ( int i = 1; i <= n; i ++ ) {\n    fa[i] = i;\n  }\n  for ( int i = 1; i <= cnt; i ++ ) {\n    int u = find ( a[i].u ), v = find ( a[i].v );\n    if ( u != v && !( p[u] && p[v] ) ) {\n      unionn ( a[i].u, a[i].v );\n      ans += a[i].w;\n      res ++;\n    }\n    if ( u == v && !p[u] ) {\n      p[u] = 1;\n      ans += a[i].w;\n      res ++;\n    }\n    if ( res == n ) {\n      break;\n    }\n  }\n  cout << ans;\n}\n\nsigned main () {\n#ifdef judge\n  freopen ( \"Code.in\", \"r\", stdin );\n  freopen ( \"Code.out\", \"w\", stdout );\n  freopen ( \"Code.err\", \"w\", stderr );\n#endif\n  Solve ();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ulifeasj"
+  },
+  {
+   "lid": "lu16u5nv",
+   "title": "CF875F",
+   "category": 2,
+   "time": 1715595276,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 467268,
+    "name": "wyyqwq"
+   },
+   "content": "[更好的阅读体验（或许](https://www.cnblogs.com/wwyyyy/p/18189751)\n\n[洛谷传送门](https://www.luogu.com.cn/problem/CF875F)\n\n\n$a_i$ 和 $b_i$ 之间连一条 $w_i$ 的边，相当于把公主当作限制条件。\n\n考虑选当前这条边是否合法：\n\n1.若选了当前这条边后变成了一棵树，那即为 $x$ 个点和 $x-1$ 个边，可以任意舍去一个点（因为可以有王子不结婚），所以一定合法。 \n\n2.若选了当前这条边后，变成了一棵基环树，即为 $x$ 个点和 $x$ 条边，那显然一定合法。\n\n重点在于判选了这条边后是否是一个基环树。考虑仍使用 kruskal 的方法，排序后依次考虑。若当前的边的两端 $a,b$ 在同一个树内，那连上这条边会让他变成一个基环树，否则的话会变成一棵树。设 $vis_i$ 表示以 $i$ 为根的集合是树/基环树。$vis_i = 0$ 表示树，反之基环树。\n\n不难得知一棵树和一棵树合并一定会变成一棵树，一棵树和一棵基环树合并会变成一棵基环树。然后在加边的时候按照这个进行判断即可，细节看代码。\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N = 1e6 + 7;\nstruct node {\n    int a, b, k;\n}g[N];\nbool cmp(node x, node y) {\n    return x.k > y.k;\n}\nint fa[N], vis[N];\nint findfa(int x) {\n    if(fa[x] == x) return x;\n    return fa[x] = findfa(fa[x]);\n}\nint main () {\n    int n, m;\n    cin >> n >> m;\n    for(int i = 1; i <= n; i ++) fa[i] = i, vis[i] = 1;\n    for(int i = 1; i <= m; i ++) {\n        cin >> g[i].a >> g[i].b >> g[i].k;\n    }\n    sort(g + 1, g + m + 1, cmp);\n    int cnt = 0, ans = 0;\n    for(int i = 1; i <= m; i ++) {\n        int fx = findfa(g[i].a), fy = findfa(g[i].b);\n        if(fx != fy) {\n            if(vis[fx] == 1 || vis[fy] == 1) {\n                fa[fy] = fx;\n                if(vis[fx] == 0 || vis[fy] == 0) vis[fx] = 0;\n                else vis[fx] = 1;\n                ans += g[i].k;\n                cnt ++;\n            }\n        }\n        else {\n            if(vis[fx]) {\n                ans += g[i].k;\n                vis[fx] = 0;\n                cnt ++;\n            }\n        }\n        if(cnt == n) break;\n    }\n    cout << ans << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lu16u5nv"
+  },
+  {
+   "lid": "58rtjnfs",
+   "title": "Royal Questions 题解",
+   "category": 2,
+   "time": 1691653461,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 415773,
+    "name": "OIer_ACMer"
+   },
+   "content": "~~奇妙的结婚机制~~\n\n------------\n这道题难度适中，作为紫题估计是高估了它的难度，但是，它所涉及到的知识点还是非常值得我们深究的。\n\n\n## 大致思路：\n一开始觉得是**二分图**，但是想一想却是**贪心**，策略是：每次取只取**最大嫁妆**的那一对未婚夫妻，再判断是否会出现环。因为建边只能通过将两个王子连在一起（这是我的思路），如果出现了环，就会有人无法配对，所以就要用**并查集**进行判断，判断是否能够加入集合。\n\n\n## 具体步骤：\n1. 输入数据，以嫁妆大小为标准，进行降序排序，便于后面合并时得到的局部解**是最优解**。\n\n2. 进行并查集合并，定义 $ans$ 数组为最终最优解，每次判断两王子是否已经处于一个集合，是的就不加，否则就判断各自处于的集合**是否已经无法再进行配对**，如果有一个可以，那么就~~另寻出路~~合并在一起，成为一个新的集合，给更多的~~单身狗~~王子一个机会。\n\n3. 如果当前王子**自己所处的集合还能够进行配对**（大部分情况是**第一次匹配**），那么就直接更新 $ans$ 的值，不用再做别的操作。\n\n\n## 代码如下:\n\n```c++\n\n#include <bits/stdc++.h>\nusing namespace std;\nconst int maxn = 2e5 + 5;\ninline int read()\n{\n    register int x = 0, f = 1;\n    char ch = getchar();\n    while (ch < '0' || ch > '9')\n    {\n        if (ch == '-')\n        {\n            f = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9')\n    {\n        x = x * 10 + ch - '0';\n        ch = getchar();\n    }\n    return x * f;\n}\nstruct node\n{\n    int a, b, val;\n    bool operator<(const node &i) const\n    {\n        return val > i.val;\n    }\n} edge[maxn];\nint n, m;\nint fa[maxn], appeared[maxn];\nint find(int x)\n{\n    if (x != fa[x])\n    {\n        fa[x] = find(fa[x]);\n    }\n    return fa[x];\n}\nvoid init()\n{\n    for (int i = 1; i <= n; i++)\n    {\n        fa[i] = i;\n        appeared[i] = 1;\n    }\n}\nvoid solve()\n{\n    int ans = 0;\n    for (int i = 1; i <= m; i++)\n    {\n        int fx = find(edge[i].a), fy = find(edge[i].b);\n        if (fx != fy)\n        {\n            if (appeared[fx] || appeared[fy])\n            {\n                fa[fx] = fy;\n                ans += edge[i].val;\n                appeared[fy] = (appeared[fx] & appeared[fy]);\n            }\n        }\n        else\n        {\n            if (appeared[fx])\n            {\n                ans += edge[i].val;\n                appeared[fx] = 0;\n            }\n        }\n    }\n    cout << ans;\n}\nint main()\n{\n    n = read();\n    m = read();\n    init();\n    for (int i = 1; i <= m; i++)\n    {\n        edge[i].a = read();\n        edge[i].b = read();\n        edge[i].val = read();\n    }\n    sort(edge + 1, edge + m + 1);\n    solve();\n    return 0;\n}\n\n```\n[AC记录](https://www.luogu.com.cn/record/120071238)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/58rtjnfs"
+  },
+  {
+   "lid": "274t7zqc",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1677638620,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 201007,
+    "name": "Leasier"
+   },
+   "content": "考虑将原问题转化为一个图论问题：\n\n- 连边 $a_i \\to^{w_i} b_i$ 表示 $a_i$ 可以把公主让给 $b_i$。\n- 把边反向后亦然。\n\n然后可以发现只要我们抓出一个连通块，使得每个点的出度 $\\leq 1$ 即可满足条件。\n\n于是这个连通块要么是树，要么是基环树。\n\n考虑贪心。把边按照 $w_i$ 降序排序，讨论当前的两个连通块：\n\n- 若两个连通块不同且其中至少一个是树，则可以直接合并。\n- 若两个连通块相同且该连通块是树，则也可以连边。\n\n最终输出连上的边权和即可。时间复杂度为 $O(n + m(\\log n + \\log m))$。\n\n代码：\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <cstdio>\n\nusing namespace std;\n\ntypedef long long ll;\n\ntypedef struct {\n\tint start;\n\tint end;\n\tint dis;\n} Edge;\n\nint root[200007];\nbool vis[200007];\nEdge edge[200007];\n\nbool operator <(const Edge a, const Edge b){\n\treturn a.dis > b.dis;\n}\n\ninline void init(int n){\n\tfor (register int i = 1; i <= n; i++){\n\t\troot[i] = i;\n\t\tvis[i] = true;\n\t}\n}\n\nint get_root(int x){\n\tif (root[x] == x) return x;\n\treturn root[x] = get_root(root[x]);\n}\n\ninline ll kruskal(int n, int m){\n\tll ans = 0;\n\tfor (register int i = 1; i <= m; i++){\n\t\tint x_root = get_root(edge[i].start), y_root = get_root(edge[i].end);\n\t\tif (x_root != y_root){\n\t\t\tif (vis[x_root] || vis[y_root]){\n\t\t\t\troot[x_root] = y_root;\n\t\t\t\tvis[y_root] &= vis[x_root];\n\t\t\t\tans += edge[i].dis;\n\t\t\t}\n\t\t} else if (vis[x_root]){\n\t\t\tvis[x_root] = false;\n\t\t\tans += edge[i].dis;\n\t\t}\n\t}\n\treturn ans;\n}\n\nint main(){\n\tint n, m;\n\tscanf(\"%d %d\", &n, &m);\n\tinit(n);\n\tfor (register int i = 1; i <= m; i++){\n\t\tscanf(\"%d %d %d\", &edge[i].start, &edge[i].end, &edge[i].dis);\n\t}\n\tsort(edge + 1, edge + m + 1);\n\tcout << kruskal(n, m);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/274t7zqc"
+  },
+  {
+   "lid": "yswedri8",
+   "title": "题解 CF875F 【Royal Questions】",
+   "category": 2,
+   "time": 1604239833,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 140876,
+    "name": "syzf2222"
+   },
+   "content": "考虑贪心地按$w_i$从大到小选择。\n\n首先想到匈牙利算法，然而复杂度$O(nm)$，$TLE$到飞起(然而我跑了63个点，奇迹)。\n\n这里给出一个奇妙的并查集做法，先上代码。\n```\nfor(int i=1;i<=n;i++)\n\tfa[i]=i;\nfor(int i=1;i<=m;i++){\n\tint x=find(p[i].a),y=find(p[i].b);\n\tif(x==y&&f[x]==0){\n\t\tf[x]=1;\n\t\tans+=p[i].w;\n\t}\n\tif(f[x]+f[y]<=1){\n\t\tfa[y]=x;f[x]+=f[y];\n\t\tans+=p[i].w;\n\t}\n}\n```\n$f[x]=0$代表这个集合还差一个塞满，$f[x]=1$代表这个集合全部塞满。\n\n如果两个王子在同一个集合中，然而这个集合还未塞满，则可以再塞一个进去。\n\n如果不在同一集合，只要有其中一个没有塞满，就可以塞进去，同时合并集合。\n\n那么这样复杂度就降低为$O(mlogm)$了（瓶颈为排序）。\n\n代码如下，仅供参考：\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=2e5+10;\nint n,m,fa[maxn],f[maxn],ans;\ninline int read(){\n\tint x=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9'){x=(x<<1)+(x<<3)+c-'0';c=getchar();}\n\treturn x*f;\n}\nstruct node{\n\tint a,b,w;\n}p[maxn];\ninline int cmp(node x,node y){\n\treturn x.w>y.w;\n}\ninline int find(int x){\n\tif(fa[x]==x)return x;\n\treturn fa[x]=find(fa[x]);\n}\nint main(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=m;i++){\n\t\tp[i].a=read();\n\t\tp[i].b=read();\n\t\tp[i].w=read();\n\t}\n\tsort(p+1,p+1+m,cmp);\n\tfor(int i=1;i<=n;i++)\n\t\tfa[i]=i;\n\tfor(int i=1;i<=m;i++){\n\t\tint x=find(p[i].a),y=find(p[i].b);\n\t\tif(x==y&&f[x]==0){\n\t\t\tf[x]=1;\n\t\t\tans+=p[i].w;\n\t\t}\n\t\tif(f[x]+f[y]<=1){\n\t\t\tfa[y]=x;f[x]+=f[y];\n\t\t\tans+=p[i].w;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n```\n同时分享一个卡常小技巧，之前写匈牙利时无意发现的。\n\n朴素代码：\n```\ninline int dfs(int x){\n\tif(!vis[p[x].a]){\n\t\tvis[p[x].a]=1;st[++top]=p[x].a;\n\t\tif(!mat[p[x].a]||dfs(mat[p[x].a])){\n\t\t\tmat[p[x].a]=x;\n\t\t\treturn 1;\n\t\t}\n\t}\n\tif(!vis[p[x].b]){\n\t\tvis[p[x].b]=1;st[++top]=p[x].b;\n\t\tif(!mat[p[x].b]||dfs(mat[p[x].b])){\n\t\t\tmat[p[x].b]=x;\n\t\t\treturn 1;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n我们记数组$col[i]$，若有一次$x$未匹配成功，则设$col[x]=1$，此后忽略此点。\n\n优化代码如下：\n```\ninline int dfs(int x){\n\tif(col[x])return 0;\n\tif(!vis[p[x].a]){\n\t\tvis[p[x].a]=1;st[++top]=p[x].a;\n\t\tif(!mat[p[x].a]||dfs(mat[p[x].a])){\n\t\t\tmat[p[x].a]=x;\n\t\t\treturn 1;\n\t\t}\n\t}\n\tif(!vis[p[x].b]){\n\t\tvis[p[x].b]=1;st[++top]=p[x].b;\n\t\tif(!mat[p[x].b]||dfs(mat[p[x].b])){\n\t\t\tmat[p[x].b]=x;\n\t\t\treturn 1;\n\t\t}\n\t}\n\tcol[x]=1;\n\treturn 0;\n}\n```\n这样就从14个点跑到了63个点。\n\n但个人认为一定程度上降低了复杂度？？\n\n欢迎大家批评指正。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yswedri8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF875F",
+ "fetched_at": "2026-12-30T15:40:54+08:00",
+ "source": "luogu.com.cn"
+}

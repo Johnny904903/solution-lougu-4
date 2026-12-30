@@ -1,0 +1,228 @@
+{
+ "pid": "CF446C",
+ "type": "CF",
+ "name": "DZY Loves Fibonacci Numbers",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  5,
+  42,
+  260
+ ],
+ "tagNames": [
+  "数学",
+  "线段树",
+  "Fibonacci 数列"
+ ],
+ "totalSubmit": 4046,
+ "totalAccepted": 1165,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 4\n1 2 3 4\n1 1 4\n2 1 4\n1 2 4\n2 1 3\n",
+   "17\n12\n"
+  ]
+ ],
+ "content": {
+  "name": "DZY Loves Fibonacci Numbers",
+  "background": null,
+  "description": "斐波那契数列 $f_n$ 由以下递推式定义：\n\n- $f_1=f_2=1$\n- $f_n=f_{n-1}+f_{n-2}\\;(n>2)$\n\nDZY 很喜欢斐波那契数列，它给了你 $n$ 个整数 $a_1,a_2,\\cdots,a_n$.\n\n你需要执行 $m$ 个操作，操作分两种：\n\n- `1 l r`：对所有 $l\\le i\\le r$，将 $a_i$ 加上 $f_{i-l+1}$.\n- `2 l r`：求 $a_l\\sim a_r$ 的和，对 $10^9+9$ 取模.",
+  "formatI": "第一行两个整数 $n,m$.\n\n第二行 $n$ 个整数 $a_1,a_2,\\cdots,a_n$.\n\n接下来 $m$ 行，每行三个整数表示一个操作.",
+  "formatO": "对每个 $2$ 操作，一行一个整数表示答案.",
+  "hint": "$1\\le n,m\\le 3\\times 10^5$\n\n$1\\le a_i\\le 10^9$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6pqo3n8g",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1548645651,
+   "upvote": 57,
+   "replyCount": 22,
+   "favorCount": 0,
+   "author": {
+    "uid": 72118,
+    "name": "AThousandSuns"
+   },
+   "content": "学校模拟赛出了这道题……然后我想了个奇怪的做法居然过了……\n\n别人的做法似乎都是把前缀和用斐波那契表示……我的做法是这样的：\n\n斐波那契数有这样一个性质：$f_{n+m}=f_{n+1}f_m+f_{n}f_{m-1}$。\n\n负的下标也没事。至于负的怎么求，可以通过后面的倒推，比如 $f_{-1}=f_1-f_0$。\n\n那么考虑对 $[l,r]$ 修改是怎样的，发现对于一个位置 $x$，它加了 $f_{x-l+1}$。\n\n拆开：$f_{x+1}f_{-l+1}+f_{x}f_{-l}$。\n\n那么对于一个线段树节点，我们只需要维护区间和，和两个标记 $add1,add2$。$add1$ 表示这个点要加 $add1(f_{l+1}+f_{l+2}\\dots f_{r+1})$，$add2$ 表示这个点要加 $add2(f_l+f_{l+1}+\\dots+f_r)$。\n\n那么修改和下推时就会简单很多。修改时，给 $add1$ 加上 $f_{1-l}$，给 $add2$ 加上 $f_{-l}$。下推时，直接让儿子的标记加上自己的标记即可。\n\n如果还不懂可以看代码。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=333333,mod=1000000009;\n#define lson o<<1,l,mid\n#define rson o<<1|1,mid+1,r\n#define FOR(i,a,b) for(int i=(a);i<=(b);i++)\n#define ROF(i,a,b) for(int i=(a);i>=(b);i--)\n#define MEM(x,v) memset(x,v,sizeof(x))\ninline int read(){\n    char ch=getchar();int x=0,f=0;\n    while(ch<'0' || ch>'9') f|=ch=='-',ch=getchar();\n    while(ch>='0' && ch<='9') x=x*10+ch-'0',ch=getchar();\n    return f?-x:x;\n}\nint n,m,a[maxn],fib[maxn],pre[maxn],sum[maxn*4],add1[maxn*4],add2[maxn*4],rfib[maxn];\ninline void pushup(int o){\n    sum[o]=(sum[o<<1]+sum[o<<1|1])%mod;\n}\ninline void pushdown(int o,int l,int r){\n    if(!add1[o] && !add2[o]) return;\n    int mid=(l+r)>>1;\n    add1[o<<1]=(add1[o<<1]+add1[o])%mod;\n    add1[o<<1|1]=(add1[o<<1|1]+add1[o])%mod;\n    add2[o<<1]=(add2[o<<1]+add2[o])%mod;\n    add2[o<<1|1]=(add2[o<<1|1]+add2[o])%mod;\t//给儿子下推标记\n    sum[o<<1]=(sum[o<<1]+1ll*(pre[mid+1]-pre[l]+mod)%mod*add1[o]%mod)%mod;\n    //加上add1(f_{l+1}+f_{l+2}+...+f_{r+1})\n    sum[o<<1]=(sum[o<<1]+1ll*(pre[mid]-pre[l-1]+mod)%mod*add2[o]%mod)%mod;\n    //加上add2(f_l+f_{l+1}+...+f_r)\n    sum[o<<1|1]=(sum[o<<1|1]+1ll*(pre[r+1]-pre[mid+1]+mod)%mod*add1[o]%mod)%mod;\n    sum[o<<1|1]=(sum[o<<1|1]+1ll*(pre[r]-pre[mid]+mod)%mod*add2[o]%mod)%mod;\n    add1[o]=add2[o]=0;\n}\nvoid build(int o,int l,int r){\n    if(l==r) return void(sum[o]=a[l]%mod);\n    int mid=(l+r)>>1;\n    build(lson);build(rson);\n    pushup(o);\n}\nvoid update(int o,int l,int r,int ql,int qr,int a1,int a2){\n    if(l>=ql && r<=qr){\n        add1[o]=(add1[o]+a1)%mod;\n        add2[o]=(add2[o]+a2)%mod;\n        sum[o]=(sum[o]+1ll*(pre[r+1]-pre[l]+mod)%mod*a1%mod)%mod;\n        sum[o]=(sum[o]+1ll*(pre[r]-pre[l-1]+mod)%mod*a2%mod)%mod;\n        //直接加上\n        return;\n    }\n    pushdown(o,l,r);\n    int mid=(l+r)>>1;\n    if(mid>=ql) update(lson,ql,qr,a1,a2);\n    if(mid<qr) update(rson,ql,qr,a1,a2);\n    pushup(o);\n}\nint query(int o,int l,int r,int ql,int qr){\n    if(l>=ql && r<=qr) return sum[o];\n    pushdown(o,l,r);\n    int mid=(l+r)>>1,ans=0;\n    if(mid>=ql) ans=(ans+query(lson,ql,qr))%mod;\n    if(mid<qr) ans=(ans+query(rson,ql,qr))%mod;\n    return ans;\n}\nint main(){\n    n=read();m=read();\n    FOR(i,1,n) a[i]=read();\n    fib[1]=fib[2]=pre[1]=rfib[1]=1;\n    rfib[0]=0;\n    pre[2]=2;\n    rfib[2]=mod-1;\n    FOR(i,3,n+1){\n        fib[i]=(fib[i-1]+fib[i-2])%mod;\t//斐波那契数\n        pre[i]=(pre[i-1]+fib[i])%mod;\t//斐波那契前缀和\n        rfib[i]=(i&1)?fib[i]:mod-fib[i];\t//rfib[i]表示第-i个斐波那契数\n    }\n    build(1,1,n);\n    FOR(i,1,m){\n        int op=read(),l=read(),r=read();\n        if(op==2) printf(\"%d\\n\",query(1,1,n,l,r));\n        else update(1,1,n,l,r,rfib[l-1],rfib[l]);\n        //add1加上f_{1-l}，add2加上f_{-l}\n    }\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6pqo3n8g"
+  },
+  {
+   "lid": "xiy00r2x",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1583202507,
+   "upvote": 47,
+   "replyCount": 12,
+   "favorCount": 0,
+   "author": {
+    "uid": 53994,
+    "name": "81179332_"
+   },
+   "content": "这道题可以不用斐波那契的前缀和公式。\n\n直接写出斐波那契的通项式为\n$$F_n=\\dfrac{1}{\\sqrt5}[(\\dfrac{1+\\sqrt5}{2})^n-(\\dfrac{1-\\sqrt5}{2})^n]$$\n\n然后可以直接转化为线段树维护区间加等比数列，直接套等比数列求和公式即可。\n\n$\\sqrt5$ 在 $\\bmod 10^9+9$ 意义下有二次剩余为 $383008016$，所以就不用扩域啦。\n\n然后就做完了，代码看上去很长，但是很好写，没debug就过了。\n\n```cpp\n#include<cstdio>\n#include<cctype>\n#define pprint(x) ::print(x),putchar(' ')\n#define fprint(x) ::print(x),putchar('\\n')\nusing namespace std;\ninline long long read()\n{\n\tlong long x = 0;int f = 1;\n\tchar ch = getchar();\n\tfor(;!isdigit(ch);ch = getchar())\n\t\tif(ch == '-')\n\t\t\tf = -1;\n\tfor(;isdigit(ch);ch = getchar())\n\t\tx = x * 10 + (ch ^ 48);\n\treturn x * f;\n}\nvoid print(long long x)\n{\n\tif(x < 0)\n\t\tx = -x,putchar('-');\n\tif(x > 9)\n\t\tprint(x / 10);\n\tputchar(x % 10 + '0');\n}\n\nconst int N = 300010,mod = 1000000009,q1 = 691504013,q2 = 308495997,Inv = 276601605;\n\nlong long qpow(long long a,int b)\n{\n\tlong long ans = 1;\n\twhile(b)\n\t{\n\t\tif(b & 1) ans = ans * a % mod;\n\t\tb >>= 1,a = a * a % mod;\n\t}\n\treturn ans;\n}\nlong long Mod(long long a)\n{\n\tif(a > mod)\n\t\ta -= mod;\n\telse if(a < 0)\n\t\ta += mod;\n\treturn a;\n}\n\nint n,m;\n\nstruct Seg_Tree\n{\n\tlong long q,inv,m[N];\n\tstruct tree\n\t{\n\t\tint l,r;\n\t\tlong long sum,lz;\n\t}t[N << 2];\n\n\t#define ls now << 1\n\t#define rs now << 1 | 1\n\n\tvoid build(int now,int l,int r)\n\t{\n\t\tt[now].l = l,t[now].r = r;\n\t\tt[now].sum = t[now].lz = 0;\n\t\tif(l == r)\n\t\t\treturn;\n\t\tint mid = l + r >> 1;\n\t\tbuild(ls,l,mid),build(rs,mid + 1,r);\n\t}\n\tvoid init(int Q)\n\t{\n\t\tq = Q,inv = qpow(q - 1,mod - 2);\n\t\tm[1] = q;\n\t\tfor(int i = 2;i <= n;i++)\n\t\t\tm[i] = m[i - 1] * q % mod;\n\t\tbuild(1,1,n);\n\t}\n\n\tvoid pusha(int now,long long a)\n\t{\n\t\tint l = t[now].l,r = t[now].r;\n\t\tt[now].lz = Mod(t[now].lz + a);\n\t\tt[now].sum = (t[now].sum + Mod(a * m[r - l + 1] % mod - a) * inv) % mod;\n\t}\n\tvoid pushdown(int now)\n\t{\n\t\tif(t[now].lz)\n\t\t{\n\t\t\tint l = t[now].l,r = t[now].r,mid = l + r >> 1;\n\t\t\tpusha(ls,t[now].lz);\n\t\t\tpusha(rs,t[now].lz * m[mid - l + 1] % mod);\n\t\t\tt[now].lz = 0;\n\t\t}\n\t}\n\tvoid pushup(int now)\n\t{\n\t\tt[now].sum = Mod(t[ls].sum + t[rs].sum);\n\t}\n\tvoid update(int now,int l,int r,int a)\n\t{\n\t\tif(t[now].l == l && t[now].r == r)\n\t\t{\n\t\t\tpusha(now,a);\n\t\t\treturn;\n\t\t}\n\t\tpushdown(now);\n\t\tint mid = t[now].l + t[now].r >> 1;\n\t\tif(r <= mid)\n\t\t\tupdate(ls,l,r,a);\n\t\telse if(l > mid)\n\t\t\tupdate(rs,l,r,a);\n\t\telse\n\t\t\tupdate(ls,l,mid,a),update(rs,mid + 1,r,a * m[mid - l + 1] % mod);\n\t\tpushup(now);\n\t}\n\tlong long query(int now,int l,int r)\n\t{\n\t\tif(t[now].l == l && t[now].r == r)\n\t\t\treturn t[now].sum;\n\t\tpushdown(now);\n\t\tint mid = t[now].l + t[now].r >> 1;\n\t\tif(r <= mid)\n\t\t\treturn query(ls,l,r);\n\t\telse if(l > mid)\n\t\t\treturn query(rs,l,r);\n\t\telse\n\t\t\treturn Mod(query(ls,l,mid) + query(rs,mid + 1,r));\n\t\tpushup(now);\n\t}\n\n\t#undef ls\n\t#undef rs\n};\n\nSeg_Tree t1,t2;\nlong long sum[N];\n\nint main()\n{\n\tn = read(),m = read();\n\tfor(int i = 1;i <= n;i++)\n\t\tsum[i] = Mod(sum[i - 1] + read());\n\tt1.init(q1),t2.init(q2);\n\twhile(m--)\n\t{\n\t\tint op = read(),l = read(),r = read();\n\t\tif(op == 1)\n\t\t\tt1.update(1,l,r,q1),t2.update(1,l,r,q2);\n\t\telse\n\t\t{\n\t\t\tlong long a = t1.query(1,l,r);\n\t\t\tlong long b = t2.query(1,l,r);\n\t\t\ta = Mod(a - b) * Inv % mod;\n\t\t\tfprint(Mod(Mod(a - sum[l - 1]) + sum[r]) % mod);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xiy00r2x"
+  },
+  {
+   "lid": "b1v440rx",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1579179628,
+   "upvote": 29,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 108610,
+    "name": "Dzhao"
+   },
+   "content": "# 题解 CF446C\n这是一道数据结构题。\n\n我们先翻译下题目：\n\n给你一个n，给你一个长度为n的序列，给你一个m，给你m此操作，包括区间修改和查询，修改为在一个区间内每个数加上他所对应的斐波那契数，查询为查询区间和。\n\n一看到区间修改和区间查询，我们就可以知道这是一道线段树的题目（不要问我怎么知道的，~~我也想知道~~）\n\n进入正题：\n\n我们一定要找到一种方法，维护区间和。\n\n我们可以先把斐波那契数列的每一项拆开，找规律，我们会发现：\n\n$$f_1=f_1,f_2=f_2$$\n$$f_3=f_1+f_2,f_4=f_1+2*f_2$$\n$$f_5=2*f_1+3*f_2,f_6=3*f_1+5*f_2$$\n\n我们可以找到规律\n\n$$f_i=f_{i-1}*f_2+f_{i-2}*f_1$$\n\n因为在区间内加入一个斐波那契数列，这个区间任然满足斐波那契数列的关系，只是$f_1$和$f_2$变了而已，所以，我们可以用{a}来维护这个斐波那契数列，即可表示为：\n\n$$a_i=f_{i-1}*a_2+f_{i-2}*a_1$$\n\n因为是维护区间和，所以我们需要累加和，故，我们再将式子拆开，可以得到：\n\n$$s_3=2*a_1+2*a_2$$\n$$s_4=3*a_1+4*a_2$$\n$$s_5=5*a_1+7*a_2$$\n\n经过观察和归纳，我们可以发现：\n\n$$\\sum_ {i=1}^n a_i = f_n*a_1+(f_{n+1}-1)*a_2$$\n\n于是我们就可一开始做这道题了。\n\n我们用两个懒惰标记，分别为$f1$和$f2$，来维护某一段区间的和，当我们要求这段区间的和时，我们只要用上面那个公式求出区间和，然后加入值中就行了。\n\n---------------------------------------------------我是~~超级可爱~~的分割线-------------------------------------------------\n\n代码如下：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst int N=300009;\nconst ll P=1e9+9;\nint n,m;\nll f[N];\nstruct Segtree\n{\n\tll v,f1,f2;\n}tree[N<<2];\ninline ll read()\n{\n\tll x=0,flag=1;\n\tchar ch=getchar();\n\twhile(ch>'9'||ch<'0') {if(ch=='-') ch=getchar();flag=-1;}\n\twhile(ch>='0'&&ch<='9') x=x*10+ch-'0',ch=getchar();\n\treturn x*flag;\n}\nvoid build(int k,int l,int r)\n{\n\tif(l==r)\n\t{\n\t\ttree[k].v=read();\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild(k<<1,l,mid);\n\tbuild(k<<1|1,mid+1,r);\n\ttree[k].v=tree[k<<1].v+tree[k<<1|1].v;\n\ttree[k].v%=P;\n}\nvoid push_down(int k,int l,int r) //标记下传 \n{\n\tif(!(tree[k].f1==0 && tree[k].f2==0))\n\t{\n\t\tint mid=(l+r)>>1;\n\t\ttree[k<<1].f1+=tree[k].f1;\n\t\ttree[k<<1].f1%=P;\n\t\ttree[k<<1].f2+=tree[k].f2;\n\t\ttree[k<<1].f2%=P;\n\t\ttree[k<<1].v+=tree[k].f2*(f[mid-l+2]-1)+tree[k].f1*f[mid-l+1];\n\t\ttree[k<<1].v%=P; \n\t\tint pos=mid-l+2;\n\t\ttree[k<<1|1].f1+=f[pos-1]*tree[k].f2+f[pos-2]*tree[k].f1;\n\t\ttree[k<<1|1].f1%=P;\n\t\ttree[k<<1|1].f2+=f[pos]*tree[k].f2+f[pos-1]*tree[k].f1;\n\t\ttree[k<<1|1].f2%=P;\n\t\ttree[k<<1|1].v+=tree[k].f2*(f[r-l+2]-1)+tree[k].f1*f[r-l+1]-tree[k].f2*(f[mid-l+2]-1)-tree[k].f1*f[mid-l+1];\n\t\ttree[k<<1|1].v%=P;\n\t\ttree[k].f1=0,tree[k].f2=0;\n\t}\n}\nvoid modify(int k,int l,int r,int x,int y)\n{\n\tif(l>y || r<x) return;\n\tif(l>=x && r<=y) \n\t{\n\t\ttree[k].f1+=f[l-x+1];\n\t\ttree[k].f1%=P;\n\t\ttree[k].f2+=f[l-x+2];\n\t\ttree[k].f2%=P;\n\t\ttree[k].v+=f[r-l+1]*f[l-x+1]%P+(f[r-l+2]-1)*f[l-x+2]%P; \n\t\ttree[k].v%=P;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tpush_down(k,l,r);\n\tmodify(k<<1,l,mid,x,y);\n\tmodify(k<<1|1,mid+1,r,x,y);\n\ttree[k].v=tree[k<<1].v+tree[k<<1|1].v;\n\ttree[k].v%=P;\n}\nvoid init()\n{\n\tf[1]=1,f[2]=1;\n\tfor(int i=3;i<=n+1;i++) f[i]=f[i-1]+f[i-2],f[i]%=P;\n}\nll query(int k,int l,int r,int x,int y)\n{\n\tif(l>y || r<x) return 0;\n\tif(l>=x && r<=y) return tree[k].v;\n\tpush_down(k,l,r);\n\tint mid=(l+r)>>1;\n\treturn (query(k<<1,l,mid,x,y)+query(k<<1|1,mid+1,r,x,y))%P;\n}\n\nint main()\n{\n\tn=read();m=read();\n\tbuild(1,1,n);\n\tinit();\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint t=read(),x=read(),y=read();\n\t\tif(t==1) modify(1,1,n,x,y);\n\t\telse printf(\"%lld\\n\",(query(1,1,n,x,y)%P+P)%P);\n\t}\n\treturn 0;\n}\n```\n\n~~垃圾数据结构~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b1v440rx"
+  },
+  {
+   "lid": "6swcbowz",
+   "title": "「CF446C」 DZY Loves Fibonacci Numbers",
+   "category": 2,
+   "time": 1604298629,
+   "upvote": 22,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 43957,
+    "name": "HenryHuang"
+   },
+   "content": "### 「CF446C」 DZY Loves Fibonacci Numbers\r\n\r\n这里提供一种优美的根号分治做法。\r\n\r\n首先，我们考虑一种不太一样的暴力。对于一个区间加斐波那契数的操作 $[a,b]$，以及一个区间求和的操作 $[p,q]$，仅需预处理斐波那契数列前缀和，我们就可以在 $O(1)$ 的时间内算出 $[a,b]$ 对 $[p,q]$ 的贡献。\r\n\r\n这样的复杂度为 $O(n^2)$。\r\n\r\n再考虑传统暴力：对于一个区间加斐波那契数的操作 $[a,b]$，直接将其作用到原数列 $a$ 上。\r\n\r\n那么我们可不可以将多个区间加斐波那契数的操作一起作用到原数列上呢？\r\n\r\n答案是肯定的。\r\n\r\n首先有一个显然的结论：若 $a_i=a_{i-1}+a_{i-2},b_j=b_{j-1}+b_{j-2}$，则有 $a_i+b_j=a_{i-1}+a_{i-2}+b_{j-1}+b_{j-2}$。\r\n\r\n这启发我们可以对于多次区间加操作同时进行递推。\r\n\r\n我们维护每个区间加操作的起止点，在操作开始时加入数 $1$ 进行递推，操作结束时删除该操作所用到的两个数，就可以在 $O(n)$ 的时间内将多次操作同时进行。\r\n\r\n具体可见代码，非常清晰。\r\n\r\n若我们每 $T$ 次操作后将当前的多个区间加斐波那契数的操作一起作用到原数列上，其余时候暴力，这样的最坏复杂度为 $O(\\frac{n^2}{T}+Tn)$。取 $T=\\sqrt n $ 时复杂度最优，为 $O(n\\sqrt n)$。虽在理论复杂度上逊于线段树解法，但其常数小，代码复杂度低，实际表现与实现一般的线段树相差无几甚至略优，不失为一种良好的解题方式。\r\n\r\n同时注意，块长的调整可能会使该算法的效率进一步提升，因为显然 $O(Tn)$ 部分是达不到上界的，故代码对于重构的实现方式与题解略有不同。\r\n\r\n贴代码：\r\n\r\n```cpp\r\n#include<bits/stdc++.h>\r\nusing namespace std;\r\nconst int p=1e9+9;\r\nconst int maxn=3e5+5;\r\nint fib[maxn],sum[maxn];\r\nint b[maxn],v[maxn],val[maxn];\r\nint l[maxn],r[maxn],tot;\r\nint n,m;\r\nint md(int x){\r\n\tif(x>p) return x-p;\r\n\tif(x<0) return x+p;\r\n\treturn x;\r\n}\r\nvector<int> p1[maxn],p2[maxn];\r\nvoid rebuild(){\r\n\tfor(int i=1;i<=tot;++i){\r\n\t\tp1[l[i]].emplace_back(i);\r\n\t\tp2[r[i]].emplace_back(i);\r\n\t}\r\n\tint a=0,b=0;\r\n\tfor(int i=1;i<=n;++i){\r\n\t\tint c=md(a+b);\r\n\t\tval[i]=md(val[i]+c);\r\n\t\ta=b,b=c;\r\n\t\tfor(auto x:p1[i]) b=md(b+1),val[i]=md(val[i]+1);\r\n\t\tfor(auto x:p2[i]){\r\n\t\t\tint L=l[x],R=r[x];\r\n\t\t\tb=md(b-fib[R-L+1]);\r\n\t\t\ta=md(a-fib[R-L]);\r\n\t\t}\r\n\t\tv[i]=md(v[i-1]+val[i]);\r\n\t}\r\n\tfor(int i=1;i<=tot;++i){\r\n\t\tp1[l[i]].clear();\r\n\t\tp2[r[i]].clear();\r\n\t}\r\n\ttot=0;\r\n}\r\nint main(){\r\n\tios::sync_with_stdio(0);\r\n\tcin.tie(0),cout.tie(0);\r\n\tcin>>n>>m;\r\n\tfib[1]=1,fib[2]=1;\r\n\tfor(int i=3;i<=n;++i) fib[i]=md(fib[i-1]+fib[i-2]);\r\n\tfor(int i=1;i<=n;++i) sum[i]=md(sum[i-1]+fib[i]);\r\n\tfor(int i=1;i<=n;++i) cin>>val[i],v[i]=md(v[i-1]+val[i]);\r\n\tint lim=sqrt(m);\r\n\tfor(int _=1;_<=m;++_){\r\n\t\tint opt,a,b;cin>>opt>>a>>b;\r\n\t\tif(opt==1) l[++tot]=a,r[tot]=b;\r\n\t\telse{\r\n\t\t\tint ans=0;\r\n\t\t\tfor(int i=1;i<=tot;++i){\r\n\t\t\t\tint L=max(a,l[i]),R=min(b,r[i]);\r\n\t\t\t\tif(L<=R){\r\n\t\t\t\t\tans=md(ans+md(sum[R-l[i]+1]-sum[L-l[i]]));\r\n\t\t\t\t\tif(ans>p) ans-=p;\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t\tcout<<md(ans+md(v[b]-v[a-1]))<<'\\n';\r\n\t\t}\r\n\t\tif(tot==lim) rebuild();\r\n\t}\r\n\treturn 0;\r\n}\r\n```\r\n\r\n\r\n\r\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6swcbowz"
+  },
+  {
+   "lid": "dzoz378m",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1571235232,
+   "upvote": 19,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 153898,
+    "name": "Treaker"
+   },
+   "content": "$$\\color{cornflowerblue}{\\mathcal{Treaker}}$$\n# 线段树 + 斐波那契数列\n盯了3个小时，终于研究透彻了。。。\n\n这道题，需要区间修改，区间查询，自然会想到线段树。。\n\n其实区间加是很好维护的，但是下放标记是什么鬼。。\n\n斐波那契数列的系数直接加？？？~~显然不对嘛~~\n\n怎么办啊。。\n\n我们考虑广义斐波那契数列$s_i$。\n\n$$s_i  = a * f_{i-2} + b * f_{i-1}$$\n\n并且有一个神奇的性质。\n$$\\sum_{i=1} ^ n s_i= s_{n+2} - s_2$$\n这个是通过数学归纳法来证明的。具体的话就是这样。\n\n我们设 \n$$S_n = \\sum_{i=1}^n s_i$$\n则\n$$S_n=S_{n-1} + s_i = s_{n+1} - s_2 + s_i = s_{n+2}-s_2$$\n\n\n结合最上面的式子\n$$S_n=\\sum_{i=1} ^ n s_i= s_{n+2} - s_2 = a * s_n + b * s_{n+1} - b$$\n\n那我们区间加也就是加上 $S_n$\n\n那么怎么求$S_n$呢？ $f~$可以预处理 ， 关键就是求$a,b$。\n\n$a,b$也就是$s_1,s_2$。 对于每个区间维护$s_1,s_2$。 \n\n也就是区间的前两个位置。\n\n区间修改时让$s_1,s_2$加上它所对应的位置的值，并更新区间和。\n```cpp\ninline void add(ll a,ll b)\n{\n     tag = (tag + a) % mod; laz = (laz + b) % mod;\n     sum = (sum + a * f[len()] % mod + b * f[len() + 1] % mod - b) % mod;\n}\n```\n考虑标记如何下放。\n\n我的一个区间要往两个小区间里下放标记。\n\n左区间的$s_1,s_2$位置和大区间对应，直接下放即可。\n\n右区间我们需要求出来。也就是用通项公式来求。\n```cpp\ninline void down()\n{\n  if(!tag) return;\n  ll tmpa = (tag * f[ls -> len() - 1] % mod + laz * f[ls -> len()] % mod) % mod;\n  ll tmpb = (tag * f[ls -> len()] % mod + laz * f[ls -> len() + 1] % mod) % mod;\n  ls -> add(tag,laz); rs -> add(tmpa,tmpb);\n  tag = laz = 0;\n}\n```\n然后其他操作就很常规。\n\n完整代码如下：\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <cstring>\n#define ll long long\nusing namespace std;\nconst int N = 3e5+10 , inf = 1e9 , M = 3e5 + 5;\nconst ll mod = 1e9+9;\ninline int read()\n{\n\tint x = 0 , f = 1;\tchar ch = getchar();\n\twhile(ch < '0' || ch > '9')\t{if(ch == '-')\tf = -1; ch = getchar();}\n\twhile(ch >= '0' && ch <= '9') {x = (x << 3) + (x << 1) + (ch ^ 48); ch = getchar();}\n\treturn x * f;\n}\nint n , m;\nll f[N];\nstruct Segment_Tree\n{\n\tinline void init()\n\t{\n\t\tf[0] = 0; f[1] = 1;\n\t\tfor(int i = 2;i <= M;i ++) f[i] = (f[i-2] + f[i-1]) % mod;\n\t}\n\tstruct node\n\t{\n\t\tnode *ls , *rs;\n\t\tint l , r; ll sum , tag , laz;\n\t\tnode(int l,int r) : l(l) , r(r) {ls = rs = NULL; tag = laz = sum = 0;}\n        inline int len() {return r - l + 1;}\n\t\tinline void up() {sum = (ls -> sum + rs -> sum) % mod;}\n        inline void add(ll a,ll b)\n        {\n            tag = (tag + a) % mod; laz = (laz + b) % mod;\n            sum = (sum + a * f[len()] % mod + b * f[len() + 1] % mod - b) % mod;\n        }\n\t\tinline void down()\n\t\t{\n\t\t\tif(!tag) return;\n            ll tmpa = (tag * f[ls -> len() - 1] % mod + laz * f[ls -> len()] % mod) % mod;\n            ll tmpb = (tag * f[ls -> len()] % mod + laz * f[ls -> len() + 1] % mod) % mod;\n            ls -> add(tag,laz); rs -> add(tmpa,tmpb);\n\t\t\ttag = laz = 0;\n\t\t}\n \t}*root;\n\tSegment_Tree() {root = NULL;}\n    #define mid ((p -> l + p -> r) >> 1)\n\tvoid build(node *&p,int l,int r)\n\t{\n\t\tp = new node(l,r);\n\t\tif(p -> l == p -> r) return (void)(p -> sum = 1ll * read() % mod);\n\t\tbuild(p -> ls,l,mid); build(p -> rs,mid+1,r); p -> up();\n\t}\n\tll query(node *p,int x,int y)\n\t{\n\t\tif(x <= p -> l && p -> r <= y) return p -> sum; p -> down();\n\t\treturn ((x <= mid ? query(p -> ls,x,y) : 0) + (y > mid ? query(p -> rs,x,y) : 0)) % mod;\n\t}\n\tvoid chenge(node *p,int x,int y)\n\t{\n\t\tif(x <= p -> l && p -> r <= y) return (void)(p -> add(f[p -> l - x + 1],f[p -> l - x + 2]));\n        p -> down();\n\t\tif(x <= mid) chenge(p -> ls,x,y);\n\t\tif(y > mid) chenge(p -> rs,x,y);\n\t\tp -> up();\n\t}\n\tinline void LOL()\n\t{\n\t\tinit();\n\t\tn = read(); m = read();\n\t\tbuild(root,1,n);\n\t\tfor(int i = 1 , opt , l , r , x;i <= m;i ++)\n\t\t{\n\t\t\topt = read(); l = read(); r = read();\n\t\t\tif(opt ^ 1) printf(\"%lld\\n\",(query(root,l,r) + mod) % mod);\t\n\t\t\telse chenge(root,l,r);\n\t\t}\n\t}\n}DNF;\nint main()\n{\n\tDNF.LOL();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dzoz378m"
+  },
+  {
+   "lid": "0it0i1o5",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1564739265,
+   "upvote": 15,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 19729,
+    "name": "xiaohuang"
+   },
+   "content": "[更好的阅读体验](https://xiaohuang888.github.io/2019/08/02/%E3%80%8E%E9%A2%98%E8%A7%A3%E3%80%8FCodeforces446C%20DZY%20Loves%20Fibonacci%20Numbers)\n\n### Solution\n\n一些约定：把斐波那契数列的前两个数$F_1 = 1, F_2 = 1$换成另两个数，仍满足$F_n = F_{n - 1} + F_{n - 2}(n > 2)$的数列称为广义斐波那契数列。\n\n`Fibonacci`数列有一些性质：\n\n性质$1$. $F_n = (\\sum^{n - 2}_{i = 1}{F_i}) + F_2(n > 2)$；\n\n证明如下：\n\n首先将前几项`Fibonacci`数列展开。\n\n```\nF(1) = 1\nF(2) = 1\nF(3) = F(1) + F(2)\nF(4) = F(2) + F(3) = F(2) + F(1) + F(2)\nF(5) = F(3) + F(4) = F(3) + F(2) + F(1) + F(2)\nF(6) = F(4) + F(5) = F(4) + F(3) + F(2) + F(1) + F(2)\n......\n```\n\n在$F_n = F_{n - 1} + F_{n - 2}$中，我们可以把$F_{n - 1}$按式子展开，可得$F_n = \\sum^{n - 3}_{i = 1}{F_i} + F_2 + F_{n - 2}$，即$F_n = (\\sum^{n - 2}_{i = 1}{F_i}) + F_2(n > 2)$，跟原式一模一样，故原式正确性得证。\n\n性质$2$. 一个广义斐波那契数列数列$f_i$， 当$f_1 = x, f_2 = y$时，则有$f_n = x \\times f_{n - 1} + y \\times f_{n - 2}$\n\n证明如下：\n\n这个性质与性质`1`类似，证明方法也与性质`1`类似，列举几个：\n\n```\nf(1) = x\nf(2) = y\nf(3) = f(1) + f(2) = x × F(1)\nf(4) = f(2) + f(3) = x × F(1) + y × F(2)\nf(5) = f(3) + f(4) = x × F(2) + y × F(3)\nf(6) = f(4) + f(5) = x × F(3) + y × F(4)\n......\n```\n\n把上述规律推广到代数式：\n\n$$\\begin{aligned} f_n &= f_{n - 1} + f_{n - 2} \\\\ & = x \\times f_{n - 2} + y \\times f_{n - 3} + x \\times f_{n - 3} + y \\times f_{n - 4} \\\\ & = x \\times (f_{n - 2} + f_{n - 3}) + y \\times (f_{n - 3} + f_{n - 4}) \\\\ & = x \\times f_{n - 1} + y \\times f_{n - 2} \\end{aligned}$$\n\n证毕。\n\n性质$3$. 任意两段不同的广义斐波那契数列段相加（逐项相加），所得的数列任然是广义斐波那契数列。\n\n这个性质易证。\n\n---\n\n这题我们维护一棵线段树，线段树需要维护$L$至$R$区间的广义斐波那契数列的第一项，第二项与区间的和。\n\n下传标记时，我们可以在左区间加广义斐波那契数列的前两项，在右区间可以求出总和再加上总和就行了，时间复杂$\\text{O(n log n)}$。\n\n### Code\n\n```\n#include<iostream>\n#include<algorithm>\n#include<cstdio>\n#include<cstring>\n#include<cmath>\n\nusing namespace std;\n\ntypedef long long LL;\nconst int MAXN = 300005, MAXM = 1200005, mod = 1e9 + 9;\nstruct node {\n    int c1, c2, sum;\n} tree[MAXM];\nint n, m, opt, x, y, a[MAXN], f[MAXN];\ninline int add(int x, int y) {//两项相加并取模\n    int ret = x + y;\n    if (ret < 0) return ret += mod; else return ret % mod;\n}\ninline int calc1(int x, int y, int len) {//计算斐波那契\n    if (len == 1) return x; else\n    if (len == 2) return y; else return ((LL)x * f[len - 2] + (LL)y * f[len - 1]) % mod;\n}\ninline int calc2(int x, int y, int len) {//计算总和\n    if (len == 1) return x; else\n    if (len == 2) return add(x, y); else return add(calc1(x, y, len + 2), -y);\n}\ninline void pushup(int rt) {\n    tree[rt].sum = add(tree[rt << 1].sum, tree[rt << 1 | 1].sum);\n}\ninline void pushdown(int rt, int l, int r) {//下传标记\n    if (tree[rt].c1) {\n        int mid = l + r >> 1;\n        tree[rt << 1].c1 = add(tree[rt << 1].c1, tree[rt].c1);\n        tree[rt << 1].c2 = add(tree[rt << 1].c2, tree[rt].c2);\n        tree[rt << 1].sum = add(tree[rt << 1].sum, calc2(tree[rt].c1, tree[rt].c2, mid - l + 1));\n        int x = calc1(tree[rt].c1, tree[rt].c2, mid - l + 2), y = calc1(tree[rt].c1, tree[rt].c2, mid - l + 3);\n        tree[rt << 1 | 1].c1 = add(tree[rt << 1 | 1].c1, x);\n        tree[rt << 1 | 1].c2 = add(tree[rt << 1 | 1].c2, y);\n        tree[rt << 1 | 1].sum = add(tree[rt << 1 | 1].sum, calc2(x, y, r - mid));\n        tree[rt].c1 = 0; tree[rt].c2 = 0;\n    }\n}\ninline void update(int rt, int l, int r, int ansl, int ansr) {//线段树区间更新\n    if (ansl <= l && r <= ansr) {\n        tree[rt].c1 = add(tree[rt].c1, f[l - ansl + 1]);\n        tree[rt].c2 = add(tree[rt].c2, f[l - ansl + 2]);\n        tree[rt].sum = add(tree[rt].sum, calc2(f[l - ansl + 1], f[l - ansl + 2], r - l + 1));\n        return ;\n    }\n    pushdown(rt, l, r);\n    int mid = l + r >> 1;\n    if (ansl <= mid) update(rt << 1, l, mid, ansl, ansr);\n    if (ansr > mid) update(rt << 1 | 1, mid + 1, r, ansl, ansr);\n    pushup(rt);\n}\ninline int query(int rt, int l, int r, int ansl, int ansr) {//线段树区间查询\n    int ret = 0;\n    if (ansl <= l && r <= ansr) {\n        ret = tree[rt].sum;\n        return ret;\n    }\n    pushdown(rt, l, r);\n    int mid = l + r >> 1;\n    if (ansl <= mid) ret = add(ret, query(rt << 1, l, mid, ansl, ansr));\n    if (ansr > mid) ret = add(ret, query(rt << 1 | 1, mid + 1, r, ansl, ansr));\n    return ret;\n}\nint main() {\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &x);\n        a[i] = add(a[i - 1], x);\n    }\n    f[1] = 1; f[2] = 1;\n    for (int i = 3; i <= n + 2; i++)\n        f[i] = add(f[i - 1], f[i - 2]);\n    for (int i = 1; i <= m; i++) {\n        scanf(\"%d%d%d\", &opt, &x, &y);\n        if (opt == 1) update(1, 1, n, x, y); else printf(\"%d\\n\", add(query(1, 1, n, x, y), a[y] - a[x - 1]));\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0it0i1o5"
+  },
+  {
+   "lid": "yixooch5",
+   "title": "CF446C DZY Loves Fibonacci Numbers",
+   "category": 2,
+   "time": 1632823502,
+   "upvote": 11,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 53118,
+    "name": "gzw2005"
+   },
+   "content": "### 第一步：找递推式！\r\n\r\n发现一开始的 $a_i$ 是假的，最后加上前缀和就行。我们设一开始的数列 $f_i=0$，并满足以下条件：\r\n\r\n设 $f_i=f_{i-1}+f_{i-2}+v_i$，一开始所有的 $v_i=0$。然后每一次对 $[l,r]$ 做区间 $fib$ 加时:\r\n\r\n- 令 $v_l$ 加上 $1$；\r\n- 令 $v_{r+1}$ 减去 $fib_{r-l}+fib_{r-l+1}$；\r\n- 令 $v_{r+2}$ 减去 $fib_{r-l+1}$；\r\n\r\n有点像差分的思想。可以这样做的原因是两个不同位置的斐波那契数列相加仍然满足递推式。\r\n\r\n### 第二步：求前缀和！\r\n\r\n现在递推的问题已经解决了，问题是求出区间总和，可以拆成两个前缀相减。推推柿子：\r\n\r\n$$\\begin{aligned}\r\ns_i&=s_{i-1}+f_i\\\\\r\n&=s_{i-1}+f_{i-1}+f_{i-2}+v_i\\\\\r\n&=s_{i-1}+(s_{i-1}-s_{i-2})+(s_{i-2}-s_{i-3})+v_i\\\\\r\n&=2s_{i-1}-s_{i-3}+v_i\r\n\\end{aligned}$$\r\n\r\n### 第三步：填写矩阵！\r\n\r\n看到递推，要快速求出某一项的值，自然可以想到用矩阵乘法来搞。\r\n\r\n因为 $s_i$ 和 $s_{i-1},s_{i-3}$ 有关，而且有一个常数 $v_i$，所以矩阵要填四个数：\r\n\r\n$$\\begin{bmatrix} s_{i-1} & s_{i-2} & s_{i-3} & 1\\end{bmatrix}\r\n\\times\r\n\\begin{bmatrix}\r\n2&1&0&0\\\\\r\n0&0&1&0\\\\\r\n-1&0&0&0\\\\\r\nv_i&0&0&1\r\n\\end{bmatrix}\r\n=\r\n\\begin{bmatrix} s_{i} & s_{i-1} & s_{i-2} & 1\\end{bmatrix}\r\n$$\r\n\r\n可见初始矩阵是 $\\begin{bmatrix} 0 & 0 & 0 & 1\\end{bmatrix}$，只要用初始矩阵乘上前 $i$ 个转移矩阵，第一行第一个数就是 $s_i$。\r\n\r\n因为要支持单点修改，使用线段树维护矩阵乘法即可。\r\n\r\n时间复杂度 $O(64·(n+m)\\log m)$。\r\n\r\n```cpp\r\n#include <bits/stdc++.h>\r\nusing namespace std;\r\nstruct Matrix {\r\n\tint f[4][4];\r\n\tMatrix() {\r\n\t\tmemset(f,0,sizeof(f));\r\n\t}\r\n};\r\nconst int mod=1e9+9;\r\nvoid add(int &a,int b) {\r\n\t(a+=b)>=mod && (a-=mod);\r\n}\r\nMatrix operator *(Matrix a,Matrix b) {\r\n\tMatrix c;\r\n\tfor(int i=0; i<4; i++)\r\n\t\tfor(int k=0; k<4; k++)\r\n\t\t\tif(a.f[i][k])\r\n\t\t\t\tfor(int j=0; j<4; j++)\r\n\t\t\t\t\tadd(c.f[i][j],1ll*a.f[i][k]*b.f[k][j]%mod);\r\n\treturn c;\r\n}\r\nint N,M;\r\nconst int MAXN=3e5+10;\r\nint a[MAXN];\r\nstruct SegmentTree {\r\n\tMatrix c[MAXN<<2];\r\n\tvoid buildTree(int L,int R,int x) {\r\n\t\tif(L==R) {\r\n\t\t\tc[x].f[0][0]=2;\r\n\t\t\tc[x].f[2][0]=-1;\r\n\t\t\tc[x].f[0][1]=1;\r\n\t\t\tc[x].f[1][2]=1;\r\n\t\t\tc[x].f[3][3]=1;\r\n\t\t\treturn ;\r\n\t\t}\r\n\t\tint mid=(L+R)>>1;\r\n\t\tbuildTree(L,mid,x<<1);\r\n\t\tbuildTree(mid+1,R,(x<<1)|1);\r\n\t\tc[x]=c[x<<1]*c[(x<<1)|1]; \r\n\t}\r\n\tvoid update(int L,int R,int x,int pos,int val) {\r\n\t\tif(L==R) {\r\n\t\t\tadd(c[x].f[3][0],val);\r\n\t\t\treturn ;\r\n\t\t}\r\n\t\tint mid=(L+R)>>1;\r\n\t\tif(pos<=mid) update(L,mid,x<<1,pos,val);\r\n\t\telse update(mid+1,R,(x<<1)|1,pos,val);\r\n\t\tc[x]=c[x<<1]*c[(x<<1)|1];\r\n\t}\r\n\tMatrix query(int L,int R,int x,int r) {\r\n\t\tif(R<=r) return c[x];\r\n\t\tint mid=(L+R)>>1;\r\n\t\tif(r<=mid) return query(L,mid,x<<1,r);\r\n\t\telse return c[x<<1]*query(mid+1,R,(x<<1)|1,r);\r\n\t}\r\n} st;\r\nint fib[MAXN]={0,1,1};\r\nint main() {\r\n\tscanf(\"%d%d\",&N,&M);\r\n\tfor(int i=3; i<=N; i++)\r\n\t\t(fib[i]=fib[i-1]+fib[i-2])>=mod && (fib[i]-=mod);\r\n\tfor(int i=1; i<=N; i++) {\r\n\t\tscanf(\"%d\",&a[i]);\r\n\t\t(a[i]+=a[i-1])>=mod && (a[i]-=mod);\r\n\t}\r\n\tst.buildTree(1,N,1);\r\n\tint opt,l,r,Ans;\r\n\tMatrix ori;\r\n\tori.f[0][3]=1;\r\n\tfor(int i=1; i<=M; i++) {\r\n\t\tscanf(\"%d%d%d\",&opt,&l,&r);\r\n\t\tif(opt==1) {\r\n\t\t\tst.update(1,N,1,l,1);\r\n\t\t\tif(r<N) st.update(1,N,1,r+1,(mod-fib[r-l+1]+(r-l>=1 ? mod-fib[r-l] : 0))%mod);\r\n\t\t\tif(r+1<N) st.update(1,N,1,r+2,mod-fib[r-l+1]);\r\n\t\t} else {\r\n\t\t\tAns=(ori*st.query(1,N,1,r)).f[0][0];\r\n\t\t\tif(l>1) {\r\n\t\t\t\tAns-=(ori*st.query(1,N,1,l-1)).f[0][0];\r\n\t\t\t\tif(Ans<0) Ans+=mod;\r\n\t\t\t}\r\n\t\t\tadd(Ans,(a[r]-a[l-1]+mod)%mod);\r\n\t\t\tprintf(\"%d\\n\",Ans);\r\n\t\t}\r\n\t}\r\n\treturn 0;\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yixooch5"
+  },
+  {
+   "lid": "ah3lzsqr",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1548339458,
+   "upvote": 9,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 91252,
+    "name": "EndSaH"
+   },
+   "content": "[日常推广博客](https://endsah.cf)\n\n# $\\text{Description}$\n\n给定数列 $a_1,a_2,\\cdots,a_n$.\n\n需要支持两种操作:\n\n+ `1 l r`: 对 $l$ 到 $r$ 的每个数 $a_i$ 加上 $Fib_{i - l + 1}$.\n+ `2 l r`: 询问区间 $l$ 到 $r$ 的和.\n\n$Fib$ 即斐波那契数列,  此处 $Fib_1 = Fib_2 = 1$.\n\n$n \\le 3 \\ast 10^5$, 答案对 $10^9 + 9$ 取模.\n\n# $\\text{Solution}$\n\n对于这种区间修改和区间求和, 首先想到线段树.\n\n但是该如何打标记, 这才是最关键的问题.\n\n单单是维护区间和挺简单的:\n\n对于一个修改操作, 记录 $Fib$ 数列的前缀和, 每次对应的加上就可以了.\n\n具体来说, 设当前需要修改的线段树节点对应区间为 $[l, r]$, 修改区间为 $[L, R]$ (~~显然~~, $[l, r] \\subseteqq [L, R]$)\n\n那么当前区间应该加上的值是: $sum_{r - L + 1} - sum_{l - L}$\n\n$sum$ 表示 $Fib$ 数列的前缀和.\n\n`Pushdown`操作同理, 只不过是 $L=l, R=r$.\n\n但这么做有个问题: **如何快速合并标记呢**?\n\n我可能是那个头最铁的人, 想到这个思路直接开打, 直接**不合并标记**, 而是用一个`std::stack`存放所有标记, `Pushdown`再一个个下放... 可想而知这样的程序效率是多低, $5 \\ast 10^4$ 的数据都跑了 $\\text{3s}$ ...\n\n那么, 我们是时候稍微转变一下标记的维护思路了.\n\n在此之前, 你需要先了解[**广义斐波那契数列**](https://baike.baidu.com/item/%E5%B9%BF%E4%B9%89Fibonacci%E6%95%B0%E5%88%97).\n\n通俗的来讲, 就是把 $Fib$ 数列的第一项和第二项变为 $a$ 和 $b$, 而不再是固定的 $1,1$.\n\n它有一些非常优美的性质:\n\n$$\\sum_{i = 1}^nS_i=S_{n+2}-S_2$$\n$$S_i=bFib_{i - 1}+aFib_{i - 2}$$\n\n$S$ 即为广义 $Fib$ 数列, $S_1 = a, S_2 = b$.\n\n~~证明? 自己想去~~\n\n于是考虑记录广义 $Fib$ 数列的前两项作为懒标记.\n\n为什么? 因为这样就可以**快速合并**了!\n\n> **要合并(对应数各自相加)两个广义 $Fib$ 数列, 只需要将 $a$ 和 $b$ 各自相加即可.**\n\n上面这句话请着重注意!  ~~证明是不存在的~~\n\n因为它的这些性质, 那么合并标记, 快速求和等等一系列问题, 我们已经全部解决了.\n\n接下来, 就是恶心的各类细节操作了- -\n\n详见[代码](https://www.luogu.org/paste/4kxm4tgf).\n\n重点看几个函数: `Add`, `Pushdown`, `Change中return部分`.\n\n# $\\text{Thank you for your consideration!}$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ah3lzsqr"
+  },
+  {
+   "lid": "udfp9o05",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1557311498,
+   "upvote": 7,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 53807,
+    "name": "Erusel"
+   },
+   "content": "CF446C\n\n题意翻译:\n\n题面大意：给出一个数列，每次可以选取一个区间，按顺序加上第$i$个$Fibonacci Numbers$(斐波那契数)进行更新，也可以查询某一个区间的总和。\n\n这题虽然是黑题，其实并不难\n\n我们只要思考几件事：\n\n1.线段树的标记下传（$pushdown$）能不能在$O(1)$内完成\n\n2.线段树更新$sum$能不能在$O(1)$内完成\n\n对于1，前文提到$f[n]=g[n-1]*a+g[n-2]*b$\n\n对于2，这里再提一个性质：\n\n令$s[i]=\\sum_{i=1}^{n}f[i]$\n\n$s[i]=f[n+2]-f[2]$\n\n这个定理的证明\n\n还是用数学归纳法。。。\n\n显然当$i=1$时，原命题成立\n\n设$i=k$时，原命题成立。\n\n$s[k+1]=s[k]+f[k+1]=f[k+2]-f[2]+f[k+1]=f[k+3]-f[2]$\n\n$\\therefore$ 原命题成立\n\n便能实现再$O(1)$内完成更新$sum$了\n\n代码：\n\n```\n#include<bits/stdc++.h>\n\n#define rd(x) x=read()\n#define N 300005\n#define ls rt<<1\n#define rs rt<<1|1\n\nusing namespace std;\n\ntypedef long long ll;\n\nll n,m;\nstruct T{\n\tll f1,f2,v;\n}t[N*20];\nll a[N],f[N],sum[N];\nconst ll mod=1e9+9;\n\ninline ll read()\n{\n    ll f=1,x=0;char s=getchar();\n    while(s<'0'||s>'9'){if(s=='-')f=-1;s=getchar();}\n    while(s>='0'&&s<='9'){x=x*10+s-'0';s=getchar();}\n    return x*f;\n}\n\nvoid init()\n{\n\tf[1]=1,f[2]=1;\n\tfor(ll i=3;i<=n+1;i++)f[i]=(f[i-2]+f[i-1])%mod;\n}//预处理斐波那契\n\nvoid pushup(ll rt,ll pos)\n{\n\tt[rt].f1%=mod,t[rt].f2%=mod;\n\tt[rt].v=t[ls].v+t[rs].v+(t[rt].f1*f[pos]+t[rt].f2*f[pos+1]-t[rt].f2),t[rt].v%=mod;\n}//更新rt\n\nvoid pushdown(ll rt,ll l,ll r)\n{\n\tif(t[rt].f1==0&&t[rt].f2==0)return ;\n\tll mid=(l+r)>>1;\n\tt[ls].f1+=t[rt].f1,t[rs].f1+=t[rt].f1*f[mid-l]+t[rt].f2*f[mid-l+1];\n\tt[ls].f2+=t[rt].f2,t[rs].f2+=t[rt].f1*f[mid-l+1]+t[rt].f2*f[mid-l+2];\n\tt[rt].f1=t[rt].f2=0;\n\tpushup(ls,mid-l+1),pushup(rs,r-mid); \n} //标记下传\n\nvoid update(ll rt,ll l,ll r,ll L,ll R)\n{\n\tif(L<=l&&r<=R)//边界条件\n\t{\n\t\tt[rt].f1+=f[l-L+1];\n\t\tt[rt].f2+=f[l-L+2];\n\t\tt[rt].f1%=mod,t[rt].f2%=mod;\n\t\tpushup(rt,r-l+1);\n\t\treturn ;\n\t}\n\tpushdown(rt,l,r);\n\tll mid=(l+r)>>1;\n\tif(L<=mid)update(ls,l,mid,L,R);\n\tif(mid<R)update(rs,mid+1,r,L,R);\n\tpushup(rt,r-l+1);\n}//区间加斐波那契数列\n\nll query(ll rt,ll l,ll r,ll L,ll R)\n{\n\tif(L<=l&&r<=R)return t[rt].v;\n\tpushdown(rt,l,r);\n\tll res=0;\n\tll mid=(l+r)>>1;\n\tif(L<=mid)res+=query(ls,l,mid,L,R);\n\tif(mid<R)res+=query(rs,mid+1,r,L,R);\n\treturn res%mod;\n}//查询和\n\nint main()\n{\n\trd(n),rd(m);\n\tinit();\n\tfor(ll i=1;i<=n;i++)rd(a[i]),sum[i]=sum[i-1]+a[i];//预处理前缀和\n\twhile(m--)\n\t{\n\t\tll opt,l,r;\n\t\trd(opt),rd(l),rd(r);\n\t\tif(opt==1)update(1,1,n,l,r);\n\t\telse printf(\"%lld\\n\",(query(1,1,n,l,r)+sum[r]-sum[l-1]+mod)%mod);\n\t}\n\t\n\t\t\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/udfp9o05"
+  },
+  {
+   "lid": "atha21hd",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1571369724,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 160654,
+    "name": "灼眼的夏娜"
+   },
+   "content": "更好的阅读体验——> [$blogs$](https://violetnymph.blog.luogu.org/solution-cf446c)\n\n这题一开始有没有人想用矩乘？我一开始是想这么写的但说到底它只能优化暴力，然而考场上我居然写锅了。。。\n## **正解：线段树+普通的斐波那契数列**\n我们都知道$f[i] = f[i-1]+f[i-2]$，经典的斐波那契中是以1， 1为第一和第二项现在把它推广\n\n于是有了广义的斐波那契：$F[i]=F[i-1]+F[i-2]$，其首项和次项为$a,b$，正确性是显然的\n\n那就相当于$F[i]=a*f[i-2]+b*f[i-1]$\n\n再有一个结论：$\\sum_{i=1}^nF_i=F_{n+2}-F_2$\n\n那我们可以拿着个搞点事情，预处理出一个前缀和，记为$S[i]$,那么有：\n\n$S_n=S_{n-1}+F_{n}=F_{n+1}-F_2+F_n=F_{n+2}-F_2$,也就是\n\n$S_n=a*F_n+b*F_{n+1}-b$\n\n那我们就能用线段树来维护这个东西了！结合上述，只要维护$a,b$就好了\n\n区间修改和区间查询大家肯定都会写，如何下穿标记？这是线段树的核心部分，如果是左区间，其$a,b$与大区间的相同，直接丢下去\n\n而右区间不能直接丢，但我们可以根据性质把它算出来，这样就搞定了，至于怎么算，给出代码看吧，懒得说了\n```cpp\ninline void pushdown(int k) {\n\t//tag就是左边的首项，lay是次项，a，b就是右区间的两个端点\n\tLL a = (T[k].tag * f[T[ls].len - 1] % p + T[k].lay * f[T[ls].len] % p) % p;\n\tLL b = (T[k].tag * f[T[ls].len] % p + T[k].lay * f[T[ls].len + 1] % p) % p;\n\tadd(ls, T[k].tag, T[k].lay);\n\tadd(rs, a, b);\n\tT[k].tag = T[k].lay = 0;\n}\n```\n这是$add$\n```cpp\ninline void add(int k, LL a, LL b) {\n\tT[k].tag = (T[k].tag + a) % p;\n\tT[k].lay = (T[k].lay + b) % p;\n    //正如上述公式所说\n\tT[k].sum = (T[k].sum + a * f[Len] % p + b * f[Len + 1] % p - b) % p;\n}\n```\n然后献上完整的代码\n\n## code\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <iostream>\n#include <algorithm>\n#define ls (k << 1)\n#define rs (k << 1 | 1)\n#define L (T[k].l)\n#define R (T[k].r)\n#define Len (T[k].len)\n\nusing namespace std;\ntypedef long long LL;\nconst int p = 1e9+9;\nconst int N = 3e5+5;\nint n, m;\nstruct Tree {\n\tLL sum, lay, tag;\n\tint l, r, len;\n}T[N<<2];\nLL f[N], a[N];\n\ninline void update(int k) {\tT[k].sum = (T[ls].sum + T[rs].sum) % p; }\n\ninline void add(int k, LL a, LL b) {\n\tT[k].tag = (T[k].tag + a) % p;\n\tT[k].lay = (T[k].lay + b) % p;\n\tT[k].sum = (T[k].sum + a * f[Len] % p + b * f[Len + 1] % p - b) % p;\n}\n\ninline void pushdown(int k) {\n\tLL a = (T[k].tag * f[T[ls].len - 1] % p + T[k].lay * f[T[ls].len] % p) % p;\n\tLL b = (T[k].tag * f[T[ls].len] % p + T[k].lay * f[T[ls].len + 1] % p) % p;\n\tadd(ls, T[k].tag, T[k].lay);\n\tadd(rs, a, b);\n\tT[k].tag = T[k].lay = 0;\n}\n\nvoid build(int k, int l, int r) {\n\tT[k].l = l, T[k].r = r, T[k].len = r - l + 1;\n\tif(l == r) { T[k].sum = a[l] % p; return; }\n\tint mid = (l + r) >> 1;\n\tbuild(ls, l, mid), build(rs, mid + 1, r);\n\tupdate(k);\n}\n\nvoid Change(int k, int l, int r) {\n\tif(L >= l && R <= r) {\n\t\tadd(k, f[L - l + 1], f[L - l + 2]);\n\t\treturn;\n\t}\n\tif(T[k].tag) pushdown(k);\n\tint mid = (L + R) >> 1;\n\tif(l <= mid) Change(ls, l, r);\n\tif(r > mid) Change(rs, l, r);\n\tupdate(k);\n}\n\nLL query(int k ,int l, int r) {\n\tif(L >= l && R <= r) return T[k].sum;\n\tif(T[k].tag) pushdown(k);\n\tint mid = (L + R) >> 1;\n\tLL res = 0;\n\tif(l <= mid) res = (res + query(ls, l, r) % p) % p;\n\tif(r > mid) res = (res + query(rs, l, r) % p) % p;\n\treturn res;\n}\n\ninline void init() {\n\tf[1] = f[2] = 1;\n\tfor(int i = 3;i < N;++ i)\n\t\tf[i] = (f[i - 1] + f[i - 2]) % p;\n}\n\nint main() {\n\t// freopen(\"d.in\", \"r\", stdin);\n\t// freopen(\"d.out\", \"w\", stdout);\n\tinit();\n\tscanf(\"%d%d\", &n, &m);\n\tfor(int i = 1;i <= n;++ i) scanf(\"%lld\", &a[i]);\n\tbuild(1, 1, n);\n\tfor(int i = 1, op, l, r, x;i <= m;++ i) {\n\t\tscanf(\"%d%d%d\", &op, &l, &r);\n\t\tif(op == 2) printf(\"%lld\\n\", (query(1, l, r) + p) % p);\n\t\tif(op == 1) Change(1, l, r); \n\t}\n\tfclose(stdin);\n\tfclose(stdout);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/atha21hd"
+  },
+  {
+   "lid": "32xnu40g",
+   "title": "题解 CF446C 【DZY Loves Fibonacci Numbers】",
+   "category": 2,
+   "time": 1572943454,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 175131,
+    "name": "傅思维666"
+   },
+   "content": "\n## 题解：\n\n[博客食用口味更佳](https://www.cnblogs.com/fusiwei/p/11799491.html)\n\n~~2019.11.5模拟赛T3 40分场~~\n\n$O(n^2)$的做法能水10分，普通线段树毫无优化能跑30分。感谢出题人@littleseven\n\n一看是黑题顿时毫无思路。因为这道题涉及到的知识点：**线段树+$Fibonacci$数列**是联赛范围内，所以它就这样被收进了联赛模拟赛中。\n\n介绍一下正解：\n\n首先我们能想到，区间修改区间查询一定需要线段树。而且这道题难住我们的点就是如何维护修改操作，换句话说，如何进行下传标记。\n\n但是我们稍微动动脑能发现这个性质：（我在考场上也推出来了）\n\n对于一个要修改的区间$[l,r]$中的第$x$项，它需要加上这一项：$fib_{x-l+1}$。$fib$表示斐波那契数列。\n\n而斐波那契数列有这样的性质：（很重要，虽然蒟蒻也是做了这道题才知道）\n$$\nfib[n+m]=fib[n+1]fib[m]+fib[n]fib[m-1]\n$$\n那么对于这个位置$x$，设$n=-l,m=x+1$，它加上了：\n$$\nfib[x-l+1]=fib[1-l]fib[x+1]+fib[x]fib[-l]\n$$\n那么对于线段树上的节点，我们需要维护两个标记：$add1[i],add2[i]$，分别统计对于一个区间为$[l,r]$的节点，$add1(fib_{l+1}+fib_{l+2}+\\cdots+fib_{r+1})$，$add2(fib_{l}+fib_{l+1}+\\cdots+fib_{r})$。\n\n修改的时候，给$add1$加上$fib_{-l+1}$，给$add2$加上$fib_{-l}$，然后进行线段树的正常$pushdown$操作即可。\n\n代码：\n\n```cpp\n#include<cstdio>\n#define lson pos<<1\n#define rson pos<<1|1\nusing namespace std;\nconst int maxn=3*1e5+10;\nconst int mod=1e9+9;\nchar *p1,*p2,buf[100000];\n#define nc() (p1==p2&&(p2=(p1=buf)+fread(buf,1,100000,stdin),p1==p2)?EOF:*p1++)\nint read()\n{\n    int x=0,f=1;\n    char ch=nc();\n    while(ch<48){if(ch=='-')f=-1;ch=nc();}\n    while(ch>47)    x=(((x<<2)+x)<<1)+ch-48,ch=nc();\n    return x*f;\n}\nint n,m;\nint a[maxn],sum[maxn],fib[maxn],ffib[maxn];\nint tree[maxn<<2],add1[maxn<<2],add2[maxn<<2];\nvoid fibonacci()\n{\n    fib[1]=fib[2]=sum[1]=ffib[1]=1;\n    sum[2]=2;\n    ffib[2]=mod-1;\n    for(int i=3;i<=n+1;i++)\n    {\n        fib[i]=(fib[i-1]+fib[i-2])%mod;\n        sum[i]=(sum[i-1]+fib[i])%mod;\n        ffib[i]=(i&1)?fib[i]:mod-fib[i];\n    }\n}\nvoid build(int pos,int l,int r)\n{\n    int mid=(l+r)>>1;\n    if(l==r)\n    {\n        tree[pos]=a[l]%mod;\n        return;\n    }\n    build(lson,l,mid);\n    build(rson,mid+1,r);\n    tree[pos]=(tree[lson]+tree[rson])%mod;\n}\nvoid mark(int pos,int l,int r,int a1,int a2)\n{\n    add1[pos]=(add1[pos]+a1)%mod;\n    add2[pos]=(add2[pos]+a2)%mod;\n    tree[pos]=(tree[pos]+1ll*(sum[r+1]-sum[l]+mod)%mod*a1%mod)%mod;\n    tree[pos]=(tree[pos]+1ll*(sum[r]-sum[l-1]+mod)%mod*a2%mod)%mod;\n}\nvoid pushdown(int pos,int l,int r)\n{\n    int mid=(l+r)>>1;\n    mark(lson,l,mid,add1[pos],add2[pos]);\n    mark(rson,mid+1,r,add1[pos],add2[pos]);\n    add1[pos]=add2[pos]=0;\n}\nvoid update(int pos,int l,int r,int x,int y,int a1,int a2)\n{\n    int mid=(l+r)>>1;\n    if(x<=l && r<=y)\n    {\n        mark(pos,l,r,a1,a2);\n        return;\n    }\n    pushdown(pos,l,r);\n    if(x<=mid)\n        update(lson,l,mid,x,y,a1,a2);\n    if(y>mid)\n        update(rson,mid+1,r,x,y,a1,a2);\n    tree[pos]=(tree[lson]+tree[rson])%mod;\n}\nint query(int pos,int l,int r,int x,int y)\n{\n    int ret=0;\n    int mid=(l+r)>>1;\n    if(x<=l && r<=y)\n        return tree[pos]%mod;\n    pushdown(pos,l,r);\n    if(x<=mid)\n        ret=(ret+query(lson,l,mid,x,y))%mod;\n    if(y>mid)\n        ret=(ret+query(rson,mid+1,r,x,y))%mod;\n    return ret%mod;\n}\nint main()\n{\n    n=read();m=read();\n    for(int i=1;i<=n;i++)\n        a[i]=read();\n    fibonacci();\n    build(1,1,n);\n    for(int i=1;i<=m;i++)\n    {\n        int opt,l,r;\n        opt=read();l=read();r=read();\n        if(opt==1)\n            update(1,1,n,l,r,ffib[l-1],ffib[l]);\n        else\n            printf(\"%d\\n\",query(1,1,n,l,r));\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/32xnu40g"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF446C",
+ "fetched_at": "2026-12-30T15:37:28+08:00",
+ "source": "luogu.com.cn"
+}

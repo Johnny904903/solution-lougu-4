@@ -1,0 +1,336 @@
+{
+ "pid": "CF292D",
+ "type": "CF",
+ "name": "Connected Components",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  47
+ ],
+ "tagNames": [
+  "并查集"
+ ],
+ "totalSubmit": 1212,
+ "totalAccepted": 450,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6 5\n1 2\n5 4\n2 3\n3 1\n3 6\n6\n1 3\n2 5\n1 5\n5 5\n2 4\n3 3\n",
+   "4\n5\n6\n3\n4\n2\n"
+  ]
+ ],
+ "content": {
+  "name": "Connected Components",
+  "background": null,
+  "description": "我们已经知道 Polycarpus 在一家大型公司担任系统管理员。这家公司的计算机网络由 $n$ 台计算机和 $m$ 根电缆组成，这些电缆连接着某些计算机对。换句话说，计算机网络可以用一个无向图来表示，包含 $n$ 个结点和 $m$ 条边。我们将计算机按 1 到 $n$ 编号，将电缆按 1 到 $m$ 编号。\n\nPolycarpus 收到了一个重要任务——检查公司网络的可靠性。为此，Polycarpus 决定对计算机网络进行 $k$ 组实验，每组实验的具体过程如下：\n\n1. 暂时断开编号从 $l_{i}$ 到 $r_{i}$ 的电缆（包含两端），其余电缆保持连接。\n2. 在此时刻，统计此网络对应的图中连通块的数量。\n3. 重新连接刚才断开的编号从 $l_{i}$ 到 $r_{i}$ 的电缆（恢复到初始网络）。\n\n请你帮助 Polycarpus 完成所有实验，并为每次实验输出断开上述区间电缆后计算机网络中连通块的数量。孤立点也应算作一个连通块。",
+  "formatI": "第一行包含两个用空格分隔的整数 $n, m$ $(2 \\leq n \\leq 500; 1 \\leq m \\leq 10^{4})$，分别表示计算机数量和电缆数量。\n\n接下来的 $m$ 行，每行包含两个用空格分隔的整数 $x_i, y_i$ $(1 \\leq x_i, y_i \\leq n; x_i \\neq y_i)$，表示第 $i$ 根电缆连接的两台计算机编号。注意，同一对计算机之间可能有多根电缆。\n\n随后的第一行包含一个整数 $k$ $(1 \\leq k \\leq 2 \\times 10^4)$，表示实验的数量。\n\n之后的 $k$ 行，每行包含两个用空格分隔的整数 $l_i, r_i$ $(1 \\leq l_i \\leq r_i \\leq m)$，表示 Polycarpus 在第 $i$ 次实验中断开的电缆编号区间。",
+  "formatO": "输出 $k$ 个整数，第 $i$ 个整数表示在第 $i$ 次实验中（断开相应区间电缆后）网络中连通块的数量。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 18,
+ "solutions_fetched": 18,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4ktwvv56",
+   "title": "题解 CF292D 【Connected Components】",
+   "category": 2,
+   "time": 1572448598,
+   "upvote": 16,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "这是一道并查集好题。\n\n我们注意到，每次只是临时断开一些边，然后又把它们接回去了，因此我们没有必要每次都从头建一遍并查集。\n\n这时前缀和的思想就派上用场了。我们维护**并查集的前后缀和**，找到被断开区间**左端点的上一个记录**，把它的前缀和与**右端点到最后的后缀和**相连就可以了。\n\n这样，时间复杂度为$O(kn\\log n)$或者$O(kn \\alpha(n)$)，和原来的$O(km)$比有了很大的优化（因为$n$的范围只到$500$）。\n\n代码如下\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int MAXN = 510;\nconst int MAXM = 10010; \nstruct Disjoint_Set\n{\n\tint fa[MAXN];\n\tint find(int x)\n\t{\n\t\tif (fa[x] == x)return x;\n\t\treturn fa[x] = find(fa[x]);\n\t}\n\tvoid merge(int x, int y)\n\t{\n\t\tint xx = find(x), yy = find(y);\n\t\tif (xx > yy) swap(xx, yy);\n\t\tfa[yy] = xx;\n\t}\n\tDisjoint_Set(int n)\n\t{\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tfa[i] = i;\n\t}\n};\nvector <Disjoint_Set> l, r;\nint n, m;\npair <int, int> input[MAXM];\nint main()\n{\n\tcin >> n >> m;\n\tl.push_back(Disjoint_Set(n)), r.push_back(Disjoint_Set(n));\n\tfor (int i = 1; i <= m; i++)\n\t\tcin >> input[i].first >> input[i].second;\n\tfor (int i = 1, j = m; i <= m && j >= 1; i++, j--)\n\t{\n\t\tDisjoint_Set nowl = l.back(), nowr = r.back();\n\t\tnowl.merge(input[i].first, input[i].second);\n\t\tnowr.merge(input[j].first, input[j].second);\n\t\tl.push_back(nowl);\n\t\tr.push_back(nowr);\n\t}\n\t//luogu\n\tint q;\n\tcin >> q;\n\twhile (q--)\n\t{\n\t\tint lbound, rbound;\n\t\tcin >> lbound >> rbound;\n\t\tDisjoint_Set lset = l[lbound - 1], rset = r[m - rbound];\n\t\tDisjoint_Set ans = lset;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tans.merge(ans.fa[i], rset.fa[i]);\n\t\tint res = 0;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tif (ans.fa[i] == i)\n\t\t\t\tres++; \n\t\tcout << res << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4ktwvv56"
+  },
+  {
+   "lid": "try8lkzd",
+   "title": "CF292D",
+   "category": 2,
+   "time": 1625489051,
+   "upvote": 9,
+   "replyCount": 10,
+   "favorCount": 0,
+   "author": {
+    "uid": 41476,
+    "name": "gyh20"
+   },
+   "content": "提供一个在线，$O((m+q+n)\\log m)$ 的做法。\n\n是之前在讨论区讨论出来的这个问题。\n\n我们将边复制两遍，将 $m$ 变成 $2m$，那么每一次询问不包含区间 $[l_i,r_i]$ 等价于每一次询问区间 $[r_i+1,l_i+m-1]$ 这一个区间的连通块个数。\n\n记录 $pre_i$ 表示 $1\\sim i-1$ 的所有边构成的生成树中，最靠前的，且在加入 $i$ 这条边形成的环上的边，这一步可以 LCT 维护。\n\n答案可以表示为 $\\sum\\limits_{i=l}^r [pre_i<l]$，可以主席树维护。\n\n```cpp\n#include<bits/stdc++.h>\n#define re register\nusing namespace std;\nint ch[400002][2],val[400002],fa[400002],n,rev[400002],stk[400002],tp,mn[400002],f[400002],rt[400002],siz[8000002],ls[8000002],rs[8000002],tot,m,q,typ,a[400002],b[400002],s[400002],la;\ninline int root(re int x){return x==f[x]?x:f[x]=root(f[x]);}\ninline int read(){\n\tre int t=0;re char v=getchar();\n\twhile(v<'0')v=getchar();\n\twhile(v>='0')t=(t<<3)+(t<<1)+v-48,v=getchar();\n\treturn t;\n}\ninline bool ir(re int x){return ch[fa[x]][1]!=x&&ch[fa[x]][0]!=x;}\ninline void Rev(re int x){rev[x]^=1;}\ninline void pd(re int x){if(rev[x])swap(ch[x][0],ch[x][1]),Rev(ch[x][0]),Rev(ch[x][1]),rev[x]=0;}\ninline void pu(re int x){\n\tmn[x]=x;\n\tif(val[mn[ch[x][0]]]<val[mn[x]])mn[x]=mn[ch[x][0]];\n\tif(val[mn[ch[x][1]]]<val[mn[x]])mn[x]=mn[ch[x][1]];\n}\ninline void rotate(re int x){\n\tre int y=fa[x],z=fa[y],R=(ch[y][1]==x);\n\tif(!ir(y))ch[z][ch[z][1]==y]=x;\n\tfa[x]=z,fa[y]=x,fa[ch[x][R^1]]=y,ch[y][R]=ch[x][R^1],ch[x][R^1]=y;\n\tpu(y),pu(x);\n}\ninline void splay(re int x){\n\ttp=0,stk[++tp]=x;\n\tfor(re int y=x;!ir(y);y=fa[y])stk[++tp]=fa[y];\n\tfor(re int i=tp;i;--i)pd(stk[i]);\n\twhile(!ir(x)){\n\t\tre int y=fa[x],z=fa[y];\n\t\tif(!ir(y)){\n\t\t\tif((ch[z][1]==y)^(ch[y][1]==x))rotate(x);\n\t\t\telse rotate(y);\n\t\t}\n\t\trotate(x);\n\t}\n}\ninline void access(re int x){for(re int y=0;x;y=x,x=fa[x])splay(x),ch[x][1]=y,pu(x);}\ninline void makeroot(re int x){access(x),splay(x),Rev(x);}\ninline void split(re int x,re int y){makeroot(x),access(y),splay(y);}\ninline void link(re int x,re int y){makeroot(x),fa[x]=y;}\ninline void cut(re int x,re int y){split(x,y),ch[y][0]=0,fa[x]=0,pu(y);}\ninline void ins(re int &p,re int q,re int l,re int r,re int x){\n\tif(!p)p=++tot;\n\tsiz[p]=siz[q]+1;\n\tif(l==r)return;\n\tre int mid=l+r>>1;\n\tif(x<=mid)rs[p]=rs[q],ins(ls[p],ls[q],l,mid,x);\n\telse ls[p]=ls[q],ins(rs[p],rs[q],mid+1,r,x);\n}\ninline int ask(re int p,re int q,re int l,re int r,re int x){\n\tif(r<=x)return siz[p]-siz[q];\n\tre int mid=l+r>>1;\n\tif(x>mid)return siz[ls[p]]-siz[ls[q]]+ask(rs[p],rs[q],mid+1,r,x);\n\telse return ask(ls[p],ls[q],l,mid,x);\n}\nint main(){\n\tn=read(),m=read(),val[0]=1e9;\n\tfor(re int i=1;i<=n;++i)f[i]=i,val[i]=1e9;\n\tfor(re int i=1,x,y,pos;i<=m+m;++i){\n\t\tif(i<=m)a[i]=x=read(),b[i]=y=read();\n\t\telse a[i]=x=a[i-m],b[i]=y=b[i-m];\n\t\tval[i+n]=i,mn[i+n]=i+n;\n\t\tif(x==y){\n\t\t\tins(rt[i],rt[i-1],0,m+m,m+m);continue;\n\t\t}\n\t\tif(root(x)^root(y))link(x,i+n),link(i+n,y),f[root(x)]=root(y);\n\t\telse{\n\t\t\tsplit(x,y),pos=mn[y];\n\t\t\ts[i]=pos-n,cut(pos,a[pos-n]),cut(pos,b[pos-n]);\n\t\t\tlink(x,i+n),link(i+n,y);\n\t\t}\n\t\tins(rt[i],rt[i-1],0,m+m,s[i]);\n\t}\n\tq=read();\n\twhile(q--){\n\t\tre int y=read()+m-1,x=read()+1;\n\t\tprintf(\"%d\\n\",n-ask(rt[y],rt[x-1],0,m+m,x-1));\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/try8lkzd"
+  },
+  {
+   "lid": "cdb9zcjo",
+   "title": "题解 CF292D 【Connected Components】",
+   "category": 2,
+   "time": 1609900692,
+   "upvote": 8,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 181378,
+    "name": "Alarm5854"
+   },
+   "content": "这道题目的在线做法比较难想，所以要用离线做法。而且删边比加边要难维护，所以要化删边为加边，用并查集维护。\n\n观察数据范围，发现 $n\\le 500,m\\le 10^4,k\\le 2\\times 10^4$，所以，可以用时间复杂度为 $O(m^2\\log_2n)$ 的做法，实测最慢的点为 $1.37s$。这种做法是这样的：把 $k$ 个询问的 $l_i,r_i$ 都存下来，然后对于相同的 $l_i$ ，把 $r_i$ 和 $i$ 存入同一个 `vector` 中，按 $r_i$ 从大到小排序。\n\n这些处理完之后，枚举 $l$，如果 $l$ 所在的 `vector` 不空，那么初始化 $fa$ 数组，然后合并 $[1,l-1]$ 的边的点。接下来合并后面部分即可。由于 $r_i$ 单调不增，所以该做法正确。\n\n```cpp\n#include<ctime>\n#include<cctype>\n#include<cstdio>\n#include<vector>\n#include<algorithm>\nusing namespace std;\nconst int N = 500 + 7;\nconst int M = 2e4 + 7;\ninline int read() {\n\tint x = 0, f = 1; char c;\n\twhile (!isdigit(c = getchar())) f -= (c == '-') * 2;\n\twhile (isdigit(c)) x = x * 10 + f * (c - 48), c = getchar();\n\treturn x;\n}\nstruct edge {\n\tint u, v; edge(int u = 0, int v = 0): u(u), v(v){}\n} e[M];\nstruct node {\n\tint r, id; node(int r = 0, int id = 0): r(r), id(id){}\n\tfriend bool operator <(node a, node b) {return a.r < b.r;}//从小到大排序，然后vec数组反着遍历等效于从大到小排序\n};\nvector<node> vec[M];\nint n, m, k, res, f[N], l[M], r[M], ans[M];\nint get(int x) {return x == f[x] ? x : f[x] = get(f[x]);}\nvoid merge(int x, int y) {x = get(x), y = get(y); if (x != y) f[x] = y, --res;}\nint main() {\n\tn = read(), m = read();\n\tfor (int i = 1; i <= m; ++i) e[i] = edge(read(), read());\n\tk = read();\n\tfor (int i = 1; i <= k; ++i)\n\tl[i] = read(), r[i] = read(), vec[l[i]].push_back(node(r[i], i));\n\tfor (int i = 1; i <= m; ++i) sort(vec[i].begin(), vec[i].end());\n\tfor (int i = 1; i <= m; ++i) {\n\t\tif (vec[i].empty()) continue; res = n;\n\t\tfor (int j = 1; j <= n; ++j) f[j] = j;\n\t\tfor (int j = 1; j < i; ++j) merge(e[j].u, e[j].v);\n\t\tint det = m;\n\t\twhile (!vec[i].empty()) {\n\t\t\tnode u = vec[i].back();\n\t\t\twhile (det > u.r) merge(e[det].u, e[det].v), --det;\n\t\t\tans[u.id] = res; vec[i].pop_back();\n\t\t}\n\t}\n\tfor (int i = 1; i <= k; ++i) printf(\"%d\\n\", ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cdb9zcjo"
+  },
+  {
+   "lid": "pxo7l14i",
+   "title": "CF292D Connected Components 题解",
+   "category": 2,
+   "time": 1684384062,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 188286,
+    "name": "cjZYZtcl"
+   },
+   "content": "### 思路\n\n考虑分块预处理。\n\n$ans_{l,r}$ 表示一段 $l$ 个块的前缀与一段 $r$ 个块的后缀连边组成的图的连通块个数，$F_{l,r,x}$ 表示一段 $l$ 个块的前缀与一段 $r$ 个块的后缀连边组成的图中第 $x$ 个点的并查集状态。\n\n预处理出这两个东西，复杂度 $O(\\frac{m^2 \\alpha(n)}{B})$ 。\n\n对于一次询问，先从预处理数组中找到所需的状态，然后在这段前后缀的基础上用并查集扩展，复杂度 $O(k(\\alpha(n)B+n))$ 。\n\n取块长 $B = \\sqrt{m}$ ，总时间复杂度 $O(\\alpha(n)m\\sqrt{m}+k(n+\\alpha(n)\\sqrt{m}))$ 。\n\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nint f[505], F[505], Fn[25][25][505], ans[25][25];\n\nstruct Edge {\n    int x, y;\n} edge[10005];\n\ninline int read() {\n    int x = 0, mm = 1;\n    char ch = getchar();\n\n    while (!isdigit(ch)) {\n        if (ch == '-') mm = -1;\n        ch = getchar();\n    }\n\n    while (isdigit(ch)) {\n        x = x * 10 + ch - 48;\n        ch = getchar();\n    }\n\n    return x * mm;\n}\n\ninline void write(int x) {\n    if (x < 0) {\n        putchar('-');\n        write(-x);\n        return;\n    }\n    \n    if (x >= 10) write(x / 10);\n    \n    putchar(x % 10 + '0');\n}\n\nint gf(int x) {\n    return (x == f[x]) ? x : (f[x] = gf(f[x]));\n}\n\nsigned main() {\n    int n = read(), m = read();\n\n    for (int i = 1; i <= m; i++) {\n        edge[i].x = read(), edge[i].y = read();\n    }\n\n    int len = 500;\n\n    for (int i = 1; i <= n; i++) Fn[0][0][i] = f[i] = i;\n    ans[0][0] = n;\n\n    int now = n;\n\n    for (int i = 1; i <= m; i++) {\n        int x = edge[i].x, y = edge[i].y;\n        int fx = gf(x), fy = gf(y);\n\n        if (fx != fy) {\n            f[fx] = fy;\n            now--;\n        }\n\n        if (i % len == 0) {\n            ans[i / len][0] = now;\n            for (int j = 1; j <= n; j++) Fn[i / len][0][j] = F[j] = f[j];\n            int Now = now;\n\n            for (int j = m; j >= 1; j--) {\n                x = edge[j].x, y = edge[j].y;\n                fx = gf(x), fy = gf(y);\n\n                if (fx != fy) {\n                    f[fx] = fy;\n                    Now--;\n                }\n\n                if ((m - j + 1) % len == 0) {\n                    ans[i / len][(m - j + 1) / len] = Now;\n                    for (int k = 1; k <= n; k++) Fn[i / len][(m - j + 1) / len][k] = f[k];\n                }\n            }\n\n            for (int j = 1; j <= n; j++) f[j] = F[j];\n        }\n    }\n\n    for (int i = 1; i <= n; i++) f[i] = i;\n\n    now = n;\n\n    for (int i = m; i >= 1; i--) {\n        int x = edge[i].x, y = edge[i].y;\n        int fx = gf(x), fy = gf(y);\n\n        if (fx != fy) {\n            f[fx] = fy;\n            now--;\n        }\n\n        if ((m - i + 1) % len == 0) {\n            ans[0][(m - i + 1) / len] = now;\n            for (int j = 1; j <= n; j++) Fn[0][(m - i + 1) / len][j] = f[j];\n        }\n    }\n    \n    int q = read();\n\n    while (q--) {\n        int l = read() - 1, r = read() + 1;\n\n        int L = l / len, R = (m - r + 1) / len;\n        int cnt = ans[L][R];\n        for (int i = 1; i <= n; i++) f[i] = Fn[L][R][i];\n\n        int ll = L * len, rr = m - R * len + 1;\n\n        while (ll < l) {\n            ll++;\n            int x = edge[ll].x, y = edge[ll].y;\n            int fx = gf(x), fy = gf(y);\n\n            if (fx != fy) {\n                f[fx] = fy;\n                cnt--;\n            }\n        }\n\n        while (rr > r) {\n            rr--;\n            int x = edge[rr].x, y = edge[rr].y;\n            int fx = gf(x), fy = gf(y);\n\n            if (fx != fy) {\n                f[fx] = fy;\n                cnt--;\n            }\n        }\n\n        write(cnt);\n        putchar('\\n');\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pxo7l14i"
+  },
+  {
+   "lid": "5jm8p96q",
+   "title": "CF292D Connected Components",
+   "category": 2,
+   "time": 1646560342,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 535063,
+    "name": "Jerrywang09"
+   },
+   "content": "### 先说几句\n\n绝对的恶评题。看看楼上都是我根本不懂的算法，那么我也来发一篇题解。\n\n### 解题思路\n\n瞧瞧这标题，不就是连通分量的意思吗？那么，这题肯定与图的连通性有关系。\n\n我们使用边表进行建图。我们同时要存储每条边的编号，可以用 `pair<int, int>。`\n\n对于每次询问，我们只需进行深搜，不走已经切断的边就行。\n\n### 必备优化\n\n如果这就完了，你会发现：\n\nTime limit exceeded on test 16\n\n因为算算时间复杂度，就感觉很悬。\n\n#### 优化 $1$\n\n深搜时，用变量记录第几次深搜，就不需反复清空 $vis$ 数组了。\n\n#### 优化 $2$\n\n全部使用全局变量。\n\n#### 优化 $3$\n\n使用 C 输入输出。\n\n### 奉上代码\n\n```cpp\n// 292D Connected Components\n#include <bits/stdc++.h>\n#define SIZE 505\nusing namespace std;\n\nvector<pair<int, int>> a[SIZE];\nint vis[SIZE]={0};\nint tmp=1;\nint l, r;\nint n, m, T, ltfl=0;\n\nvoid dfs(int i)\n{\n\tvis[i]=tmp;\n\tfor(auto v:a[i])\n\t{\n\t\tif(l<=v.second && v.second<=r)\n\t\t\tcontinue;\n\t\tif(vis[v.first]!=tmp)\n\t\t\tdfs(v.first);\n\t}\n}\n\nsigned main()\n{\n\tscanf(\"%d %d\", &n, &m);\n\tfor(int i=1; i<=m; i++)\n\t{\n\t\tint x, y;\n\t\tscanf(\"%d %d\", &x, &y);\n\t\ta[x].push_back({y, i});\n\t\ta[y].push_back({x, i});\n\t}\n\t\n\tscanf(\"%lld\", &T);\n\twhile(T--)\n\t{\n\t\tscanf(\"%d %d\", &l, &r);\n\t\tltfl=0;\n\t\tfor(int i=1; i<=n; i++)\n\t\t\tif(vis[i]!=tmp)\n\t\t\t{\n\t\t\t\tltfl++;\n\t\t\t\tdfs(i);\n\t\t\t}\n\t\tprintf(\"%d\\n\", ltfl);\n\t\ttmp++;\n\t}\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5jm8p96q"
+  },
+  {
+   "lid": "ejsrav5y",
+   "title": "CF292D",
+   "category": 2,
+   "time": 1641296251,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 104319,
+    "name": "lytqwq"
+   },
+   "content": "[更不好的体验（？）](https://www.cnblogs.com/lytqwq/p/15763769.html)\n\n\n提供一个 $O(n^2+k)$ 的解法。\n\n我们从左到右加边，发现其实大部分边都是 **无用的** ，因为它不能让联通分量的个数改变，发现 **有用的** 边只有 $O(n)$ 个，那么我们就记录下来有用的边的下标，从右到左加边的情况同理。\n\n预处理前 $i$ 个有用边和后 $j$ 个有用边存在时的联通分量个数，可以做到 $O(n^2)$ ，每次询问就找最近的有用边就完了。\n\n代码如下：\n\n```cpp\n\n// El Psy Kongroo\n\n#include<bits/stdc++.h>\n#define ll long long\n#define PI pair<int,int>\n#define fi first\n#define se second\n#define mp make_pair\n#define ui unsigned int\n#define pb push_back\nusing namespace std;\nconst int N=10110,P=510;\nint n,m,k,fa[N];\nint usef[N],usef2[N];\nvector<int> u1,u2;\nvoid init(){for(int i=1;i<=n;i++)fa[i]=i;}\nint find(int x){\n\tif(fa[x]!=x)fa[x]=find(fa[x]);\n\treturn fa[x];\n}\nvoid join(int x,int y){\n\tint fx=find(x),fy=find(y);\n\tfa[fx]=fy;\n}\nPI edg[N];\nint f[P][P];\nint wz1[N],wz2[N];\nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%d%d\",&edg[i].fi,&edg[i].se);\n\t}\n\tinit();\n\tint bef=0;\n\tu1.push_back(0);\n\tfor(int i=1;i<=m;i++){\n\t\twz1[i]=bef;\n\t\tif(find(edg[i].fi)!=find(edg[i].se)){\n\t\t\tjoin(edg[i].fi,edg[i].se);\n\t\t\tusef[i]=1;\n\t\t\tu1.push_back(i);\n\t\t\tbef++;\n\t\t}\n\t}\n\tinit();\n\tbef=0;\n\tu2.push_back(0);\n\tfor(int i=m;i>=1;i--){\n\t\twz2[i]=bef;\n\t\tif(find(edg[i].fi)!=find(edg[i].se)){\n\t\t\tjoin(edg[i].fi,edg[i].se);\n\t\t\tusef2[i]=1;\n\t\t\tu2.push_back(i);\n\t\t\tbef++;\n\t\t}\n\t}\n\tint len=u1.size(),len2=u2.size();\n\tfor(int i=0;i<len;i++){\n\t\tinit();\n\t\tint ans=n;\n\t\tfor(int o=1;o<=i;o++){\n\t\t\tjoin(edg[u1[o]].fi,edg[u1[o]].se);\n\t\t\tans--;\n\t\t}\n\t\tfor(int p=0;p<len2;p++){\n\t\t\tif(find(edg[u2[p]].fi)!=find(edg[u2[p]].se)){\n\t\t\t\tjoin(edg[u2[p]].fi,edg[u2[p]].se);\n\t\t\t\tans--;\n\t\t\t}\n\t\t\tf[i][p]=ans;\n\t\t}\n\t}\n\tscanf(\"%d\",&k);\n\tfor(int i=1;i<=k;i++){\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tprintf(\"%d\\n\",f[wz1[x]][wz2[y]]);\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ejsrav5y"
+  },
+  {
+   "lid": "9vlkoqev",
+   "title": "CF292D Connected Components 题解",
+   "category": 2,
+   "time": 1668701722,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 556362,
+    "name": "_32_qwq"
+   },
+   "content": "### Update\n\n2022/12/13 修改了复杂度计算时没有乘上并查集的 $O(\\log n)$ 的锅。\n\n***\n\n[Problem](https://www.luogu.com.cn/problem/CF292D)\n\n[Solution](https://www.luogu.com.cn/blog/556362/solution-cf292d#)\n\n回滚莫队勇夺最优解（好像没人用这个方法呢）\n\n***\n\n说句实话，现在使用只删不加的回滚比较少了，这就是一道好题。\n\n我们可以将每条边的删除想成一个元素，这样就有 $m$ 个元素。\n\n同时，考虑到添加一个边的删除不好维护，但是删除一条边的删除是很好维护的，于是可以想到自删不加的回滚莫队。\n\n那么对于询问我们就可以直接用回滚的最基本的指针的移动就行了，删除边的删除，也就是添加边，可以用并查集维护。\n\n注意一下左右端点在同一个块内的暴力：如果直接加入其它的边，那么时间复杂度就是 $O(km)$，可能可以过，但是如果常数稍微大一点就不行了。这时我们观察到 $n$ 比较小，于是呢，我们可以多开一个并查集，在每次左端点跳块的时候，把左端点所在块外的元素全部放进并查集，然后我们可以 $O(n)$ 地存储每个集合，然后再暴力查询完成后，我们再 $O(n)$ 复原。\n\n时间复杂度 $O((m\\sqrt{k}+kn)\\log n)$，但是比其它代码快很多。（？\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read(){\n\tint f=0,res=0;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9'){\n\t\tf|=(ch=='-');\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9'){\n\t\tres=(res<<1)+(res<<3)+(ch^'0');\n\t\tch=getchar();\n\t}\n\treturn f?-res:res;\n}\nconst int maxm=1e4+5,maxk=2e4+5;\nint n,m,k,nowans,L,R,u[maxm],v[maxm],block[maxm],ans[maxk],l[maxm],r[maxm];\nstruct node{\n\tint l,r,id;\n\tinline bool operator <(const node &o) const{\n\t\treturn block[l]<block[o.l]||(block[l]==block[o.l]&&r>o.r);\n\t}\n}f[maxk];\nstruct Set{\n\tint fa[505];\n\tinline void Make(int n){\n\t\tfor(int i=1;i<=n;++i)\n\t\t\tfa[i]=i;\n\t}\n\tint Find(int x){\n\t\treturn fa[x]=(fa[x]==x?x:Find(fa[x]));\n\t}\n\tinline void Union(int u,int v){\n\t\tint x=Find(u),y=Find(v);\n\t\tfa[x]=y;\n\t}\n}S,T;\ninline void del(int t){\n\tS.Union(u[t],v[t]);\n}\nint main(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=m;++i)\n\t\tu[i]=read(),v[i]=read();\n\tk=read();\n\tfor(int i=1;i<=k;++i)\n\t\tf[i]=node({read(),read(),i});\n\tint len=m/sqrt(k);\n\tfor(int i=1;i<=(m+len-1)/len;++i){\n\t\tl[i]=(i-1)*len+1;\n\t\tr[i]=min(i*len,m);\n\t\tfor(int j=l[i];j<=r[i];++j)\n\t\t\tblock[j]=i;\n\t}\n\tsort(f+1,f+k+1);\n\tfor(int i=1;i<=k;++i){\n\t\tif(block[f[i].l]!=block[f[i-1].l]){\n\t\t\tS.Make(n);\n\t\t\tT.Make(n);\n\t\t\tfor(int j=1;j<=m;++j)\n\t\t\t\tif(j<l[block[f[i].l]]||j>r[block[f[i].l]])\n\t\t\t\t\tT.Union(u[j],v[j]);\n\t\t\tnowans=n;\n\t\t\tL=l[block[f[i].l]],R=m;\n\t\t\tfor(int j=1;j<L;++j)\n\t\t\t\tS.Union(u[j],v[j]);\n\t\t}\n\t\tif(block[f[i].l]==block[f[i].r]){\n\t\t\tSet O=T;\n\t\t\tfor(int j=l[block[f[i].l]];j<f[i].l;++j)\n\t\t\t\tO.Union(u[j],v[j]);\n\t\t\tfor(int j=f[i].r+1;j<=r[block[f[i].r]];++j)\n\t\t\t\tO.Union(u[j],v[j]);\n\t\t\tfor(int j=1;j<=n;++j)\n\t\t\t\tans[f[i].id]+=(O.Find(j)==j);\n\t\t\tcontinue;\n\t\t}\n\t\twhile(R>f[i].r)\n\t\t\tdel(R--);\n\t\tSet O=S;\n\t\tint E=L;\n\t\twhile(L<f[i].l)\n\t\t\tdel(L++);\n\t\tfor(int j=1;j<=n;++j)\n\t\t\tans[f[i].id]+=(S.Find(j)==j);\n\t\tS=O,L=E;\n\t}\n\tfor(int i=1;i<=k;++i)\n\t\tprintf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9vlkoqev"
+  },
+  {
+   "lid": "gb1k7x5w",
+   "title": "题解：CF292D Connected Components",
+   "category": 2,
+   "time": 1716511037,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 879904,
+    "name": "WorldMachine"
+   },
+   "content": "模拟赛时写了个暴力，光荣地 TLE 了；写了个分块，光荣地 WA 了。然后想了一下这不是板吗然后就 A 了。\n\n题目就是让你保留 $[1,l-1]$ 和 $[r+1,m]$ 下标范围内的边。发现有一些边是多余的，产生贡献的至多只有 $n-1$ 条边，考虑求出下标最小生成树和下标最大生成树，只考虑在生成树里的边即可。时间复杂度 $\\mathcal O(kn)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 505, M = 10005;\nint n, m, k, l, r, u[M], v[M], fa[N], siz[N], t[2], e[2][N], ans;\nint get(int x) { return x == fa[x] ? x : fa[x] = get(fa[x]); }\nvoid merge(int x, int y) {\n\tx = get(x), y = get(y);\n\tif (x == y) return;\n\tif (siz[x] > siz[y]) swap(x, y);\n\tfa[x] = y, siz[y] += siz[x];\n}\nint main() {\n\tscanf(\"%d%d\", &n, &m);\n\tfor (int i = 1; i <= m; i++) scanf(\"%d%d\", &u[i], &v[i]);\n\tfor (int i = 1; i <= n; i++) fa[i] = i, siz[i] = 1;\n\tfor (int i = 1, c = 0; i <= m; i++) {\n\t\tif (get(u[i]) == get(v[i])) continue;\n\t\tmerge(u[i], v[i]), e[0][++t[0]] = i, c++;\n\t\tif (c == n - 1) break;\n\t}\n\tfor (int i = 1; i <= n; i++) fa[i] = i, siz[i] = 1;\n\tfor (int i = m, c = 0; i >= 1; i--) {\n\t\tif (get(u[i]) == get(v[i])) continue;\n\t\tmerge(u[i], v[i]), e[1][++t[1]] = i, c++;\n\t\tif (c == n - 1) break;\n\t}\n\tscanf(\"%d\", &k);\n\twhile (k--) {\n\t\tscanf(\"%d%d\", &l, &r);\n\t\tfor (int i = 1; i <= n; i++) fa[i] = i, siz[i] = 1;\n\t\tfor (int i = 1; i <= t[0]; i++) {\n\t\t\tif (e[0][i] >= l) break;\n\t\t\tmerge(u[e[0][i]], v[e[0][i]]);\n\t\t}\n\t\tfor (int i = 1; i <= t[1]; i++) {\n\t\t\tif (e[1][i] <= r) break;\n\t\t\tmerge(u[e[1][i]], v[e[1][i]]);\n\t\t}\n\t\tans = 0;\n\t\tfor (int i = 1; i <= n; i++) if (fa[i] == i) ans++;\n\t\tprintf(\"%d\\n\", ans);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gb1k7x5w"
+  },
+  {
+   "lid": "c3ztty9y",
+   "title": "CF292D Connected Components 题解",
+   "category": 2,
+   "time": 1681130311,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 573377,
+    "name": "forgotmyhandle"
+   },
+   "content": "[你谷传送门](https://www.luogu.com.cn/problem/CF292D)\n\n[原题传送门](http://codeforces.com/problemset/problem/292/D)\n## 分析\n首先一眼看到这个题，第一个想到的肯定是 ~~dfs 暴力~~每次询问时从左往右把边一条一条加进来，再从右往左加一遍，然后维护连通块个数。但是这样的复杂度显然是 $O(mk)$ 的。所以我们需要一些优化。\n\n注意到在加边的时候有些边并不会改变连通块的个数。这些边我先称之为无用边。于是我们可以进行两次预处理，一次从左往右，一次从右往左。每次预处理的时候把所有无用边删去，只存非无用边的编号，放在另一个数组里。然后每次询问的时候就从两边暴力这个数组，像普通并查集一样加边、维护就好了。这样的复杂度一下就降到了 $O(nk\\alpha(n))$，因为有用边不会超过 $n-1$ 条。\n\n## 代码\n\n```cpp\n#include <iostream>\nusing namespace std;\nstruct edge {\n    int u, v;\n} es[10005];\nint fids[10005], eids[10005]; // 两侧的有用边\nint f[10005];\nint n, m;\nint ccnt;\ninline void ini() {\n    ccnt = n; // 初始连通块共 n 个\n    for (int i = 1; i <= n; i++) f[i] = i;\n}\nint getf(int x) { return (f[x] == x ? x : f[x] = getf(f[x])); }\ninline bool murge(int x, int y) {\n    x = getf(x), y = getf(y);\n    if (x != y) {\n        f[x] = y;\n        ccnt--;    // 一次成功合并会使连通块个数少1个\n        return true; // 返回值为真说明成功进行了合并\n    }\n    return false; // 反之则没有发生合并\n}\nint fcnt, ecnt;\nint main() {\n    cin >> n >> m;\n    for (int i = 1; i <= m; i++) {\n        scanf(\"%d%d\", &es[i].u, &es[i].v);\n    }\n    ini();\n    for (int i = 1; i <= m; i++) {    // 从左往右枚举\n        if (murge(es[i].u, es[i].v)) // 是有用边\n            fids[++fcnt] = i;     // 把编号存起来\n    }\n    ini();\n    for (int i = m; i >= 1; i--) {    // 从右往左枚举\n        if (murge(es[i].u, es[i].v)) // 是有用边\n            eids[++ecnt] = i;     // 把编号存起来\n    }\n    int q;\n    scanf(\"%d\", &q);\n    int l, r;\n    for (int i = 1; i <= q; i++) {\n        ini(); // 每次询问都需要初始化\n        scanf(\"%d%d\", &l, &r);\n        for (int j = 1; fids[j] < l && j <= fcnt; j++) murge(es[fids[j]].u, es[fids[j]].v); // 从左往右暴力\n        for (int j = 1; eids[j] > r && j <= ecnt; j++) murge(es[eids[j]].u, es[eids[j]].v); // 从右往左暴力\n        printf(\"%d\\n\", ccnt);\n    }\n    return 0;\n}\n```\n\n### 完结撒花~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c3ztty9y"
+  },
+  {
+   "lid": "zapy33ms",
+   "title": "题解 CF292D 【Connected Components】",
+   "category": 2,
+   "time": 1557212077,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 113183,
+    "name": "limi_sanhua"
+   },
+   "content": "思路同上\n\n加一个判断从左往右还是从右往左的判断\n\n那就更~~快乐~~快了\n\n具体康代码与注释\n\nNo.1 之 9116ms\n```cpp\n#pragma GCC optimize(\"Ofast\")\n#include<cstdio>\n#define u int\n#define ri register int\n#define NN 10005\n#define I __inline__ __attribute__((always_inline))\ninline char nc() {\n\tstatic char buf[100000],*p1=buf,*p2=buf;\n\treturn p1==p2&&(p2=(p1=buf)+fread(buf,1,100000,stdin),p1==p2)?EOF:*p1++;\n}\ninline int in() {\n\tchar ch=nc();ri sum(0);\n\twhile(!(ch>='0'&&ch<='9'))ch=nc();\n\twhile(ch>='0'&&ch<='9')sum=sum*10+ch-48,ch=nc();\n\treturn sum;\n}\nchar f[10];\nvoid out(const int& x) {\n\tri tmp(x),s(0);\n\twhile(tmp)f[s++] = tmp%10 + '0',tmp /= 10;\n\twhile(s)putchar(f[--s]);\n\tputchar('\\n');\n}\nu N,M,S;\nstruct node {\n\tu fa[505],num,a,b;\n\tu getfa(u x) {return !fa[x]?x:fa[x]=getfa(fa[x]);}\n\tvoid add(u x,u y) {\n\t\tu a=getfa(x),b=getfa(y);\n\t\tif(a!=b)fa[a]=b,++num;\n\t}\n} ll[NN],*l=&ll[0],rr[NN],*r=&rr[0];\nI void run(node *la,node *ra,u a,u b) {\n\tnode anss=*(la+a),*ans=&anss;\n\tfor(ri k=1; k<=N; ++k)\n\t\tif((ra+b)->fa[k])\n\t\t\tans->add(k,(ra+b)->fa[k]);\n\tout(N-ans->num);\n}\nint main() {\n\tN=in(),M=in();\n\tfor(node *i=l+1; i<=l+M; ++i) {\n\t\t*(i)=*(i-1);\n\t\t(i)->a=in(),(i)->b=in();\n\t\t(i)->add((i)->a,(i)->b);\n\t}\n\tfor(ri i=1; i<=M; ++i) {\n\t\t*(r+i)=*(r+i-1);\n\t\t(r+i)->add((l+M-i+1)->a,(l+M-i+1)->b);\n\t}\n\tS=in();ri a,b;\n\tfor(ri i=1; i<=S; ++i) {\n\t\ta=in(),b=in();\n\t\tif(a-1>M-b) run(l,r,a-1,M-b);//就这里判断a-1大一些还是M-b大一些，因为要尽量用前缀和中的数据加速 \n\t\telse run(r,l,M-b,a-1);\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zapy33ms"
+  },
+  {
+   "lid": "pqkhaid5",
+   "title": "题解 CF292D 【Connected Components】",
+   "category": 2,
+   "time": 1550498835,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 87026,
+    "name": "两年打铁"
+   },
+   "content": "我终于复读机式问问题搞过了这题。\n\n感谢@fighter 巨佬的改错Orz。\n\n读入每一条边以后，我们先从左到右做一遍合并，记录下每一次合并的状态，再从右往左做一遍合并，从左到右和从右往左都要记录。\n\n然后对于每一个Li 和 Ri ，我们肯定要无视这一段区间给定的边的呀，\n\n那就合并Li-1和Ri+1的两个状态，每次合并的数组的时候我们不能改到原来的数组上。\n\n还有个坑点就是，我们每次查询这个点有没有被合并，我们不能依据它有没有在两个状态中被合并就判断，应该判断的是它有没有在合并后的数组里被合并，不然找父节点会爆栈。\n\n“口胡容易代码难”（引用）\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nvoid read(int &x)\n{\n    x=0;\n    char ch=getchar();\n    int pd=1;\n    while(ch<'0'||ch>'9')\n    {\n        if(ch=='-')\n        {\n            pd=-pd;\n        }\n        ch=getchar();\n    }\n    while(ch<='9'&&ch>='0')\n    {\n        x=x*10+ch-'0';\n        ch=getchar();\n    }\n    x*=pd;\n}\nvoid write(const int &x)\n{\n    char f[100001];\n    int s=0;\n    int tmp=x;\n    if(tmp==0)\n    {\n        putchar('0');\n        return;\n    }\n    if(tmp<0)\n    {\n        tmp=-tmp;\n        putchar('-');\n    }\n    while(tmp>0)\n    {\n        f[s++]=tmp%10+'0';\n        tmp/=10;\n    }\n    while(s>0)\n    {\n        putchar(f[--s]);\n    }\n}\n\nstruct dd \n{\n    int x,y;\n}e[10010];\nint getf(int x,int *fp)//搞一个指针我们就可以方便地直接在数组里找了\n{\n    return fp[x]==x?x:fp[x]=getf(fp[x],fp);\n}\nint n,m;\nint kk;\nint l,r;\nint\tfall[10010];\nint ans;\nint fl[10010][501],fr[10010][501];\n//fl[i][j]记录的是前i条边后的并查集状态，fr就是后i条\nint main()\n{\n    read(n);\n    read(m);\n    for(register int i=0;i<=n+1;++i)\n    {\n        fl[0][i]=fr[0][i]=fl[m+1][i]=fr[m+1][i]=i;\n    }\n    for(register int i=1;i<=m;++i)\n    {\n        read(e[i].x);\n        read(e[i].y);\n    }\n    for(register int i=1;i<=m;++i)\n    {\n        for(register int j=1;j<=n;++j)\n        {\n            fl[i][j]=fl[i-1][j];\n        }\n        int aa=getf(e[i].x,fl[i]),bb=getf(e[i].y,fl[i]);\n        if(aa!=bb)\n        {\n            fl[i][aa]=bb;\n        }\n    }\n    //这两个就是合并\n    for(register int i=m;i>=1;--i)\n    {\n        for(register int j=1;j<=n;++j)\n        {\n            fr[i][j]=fr[i+1][j];\n        }\n        int aa=getf(e[i].x,fr[i]),bb=getf(e[i].y,fr[i]);\n        if(aa!=bb)\n        {\n            fr[i][aa]=bb;\n        }\n    }\n    read(kk);\n    while(kk--)\n    {\n        read(l);\n        read(r);\n        l--;\n        r++;\n        for(register int i=1;i<=n;++i)\n        {\n            fall[i]=fl[l][i];//fall数组就是记录Li-1   Ri+1状态合并后的\n        }\n        for(register int i=1;i<=n;++i)\n        {\n            int aa=getf(i,fall),bb=getf(i,fr[r]);\n            if(getf(aa,fall)!=getf(bb,fall))\n            //这是一个坑点，我就在这里被*爆了，一定要在合并后的数组里判\n            {\n                fall[aa]=bb;\n            }\n        }\n        ans=0;\n        for(register int i=1;i<=n;++i)\n        {\n            if(fall[i]==i)ans++;\n        }\n        write(ans);\n        puts(\"\");\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pqkhaid5"
+  },
+  {
+   "lid": "epwq6alt",
+   "title": "CF292D 题解",
+   "category": 2,
+   "time": 1730983160,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1053695,
+    "name": "lgx57"
+   },
+   "content": "一道比较板的题。\n\n先把询问离线存下来，然后用前缀和后缀处理并查集，一个一个加边即可。\n\n注意：这种情况下需要将 $l$ 从小到大排，$r$ 从大到小排。\n\n原因：右边加边是需要从第 $m$ 条边开始加的。\n\n代码很好写，我写完没有 CE 没有 WA 交上去一遍过了。\n\n[code](https://codeforces.com/contest/292/submission/290382526)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/epwq6alt"
+  },
+  {
+   "lid": "ca7ursud",
+   "title": "CF292D Connected Components 题解",
+   "category": 2,
+   "time": 1701075450,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 504093,
+    "name": "dyc2022"
+   },
+   "content": "并查集裸题，并且提供一种在线做法。\n\n考虑如何判断使用并查集判断连通块。对于每一次连边，将边所连接的两个节点所在集合合并。然后在最后判断有多少个集合即可。具体操作：将每个集合变成一棵树，寻找有多少个根节点。\n\n带路径压缩的并查集查找：\n\n```cpp\nint find(int k)\n{\n\tif(fa[k]==k)return k;\n\treturn fa[k]=find(fa[k]);\n}\n```\n\n合并集合：\n\n```cpp\nvoid un(int x,int y)\n{\n\tfa[find(x)]=find(y);\n}\n```\n\n具体代码流程：每次询问重置并查集，并且跳过 $[ll,rr]$ 区间的边，将其他的边连起来。最后求出有多少连通块，输出结果。\n\n[AC](https://www.luogu.com.cn/record/137146946) 代码：\n\n```cpp\n#include<bits/stdc++.h>\n#pragma GCC optimize(3,\"Ofast\",\"inline\")\n#define N 502\n#define M 10020\nusing namespace std;\nint fa[N],n,m,T;\nint l[M],r[M];\nvoid init()\n{\n\tfor(int i=1;i<=n;i++)fa[i]=i;\n}\nint find(int k)\n{\n\tif(fa[k]==k)return k;\n\treturn fa[k]=find(fa[k]);\n}\nvoid un(int x,int y)\n{\n\tfa[find(x)]=find(y);\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;i++)scanf(\"%d%d\",&l[i],&r[i]);\n\tscanf(\"%d\",&T);\n\twhile(T--)\n\t{\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tinit();\n\t\tfor(int i=1;i<=m;)\n\t\t{\n\t\t\tif(i==x)\n\t\t\t{\n\t\t\t\ti=y+1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tun(l[i],r[i]);i++;\n\t\t}\n\t\tint cnt=0;\n\t\tfor(int i=1;i<=n;i++)cnt+=(fa[i]==i);\n\t\tprintf(\"%d\\n\",cnt);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ca7ursud"
+  },
+  {
+   "lid": "8h7ibnbi",
+   "title": "CF292D 题解",
+   "category": 2,
+   "time": 1681025409,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 675466,
+    "name": "sto_5k_orz"
+   },
+   "content": "感觉可以评黄。\n\n首先，求联通块的个数可以考虑用并查集。\n\n对于每一个联通块，必定有且仅有一个节点 $i$，满足 $rt_i=i$。\n\n所以每一次，跳过 $l,r$ 做并查集即可。\n\n总复杂度 $O(k(n+m\\log n))$，卡卡常，显然可过 2s，CF 神机还是飞快滴。\n\n由于是 CF，需要手开 O2 优化。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#pragma GCC optimize(2)\n#pragma GCC optimize(3)\n#pragma g++ optimize(2)\n#pragma g++ optimize(3)\n#pragma g++ optimize(\"inline\")\n#pragma g++ optimize(\"Ofast\")\n#define gc getchar\n#define Mt(a, b) memset(a, b, sizeof a)\n#define pc putchar\n#define W while\n#define I inline\nnamespace SlowIO{\n    I int read() {\n        int x = 0; char ch = gc();\n        W(ch < '0' || ch > '9') ch = gc();\n        W(ch >= '0' && ch <= '9') x = x * 10 + (ch ^ 48), ch = gc();\n        return x;\n    }\n    I void Read(int &x) {x = read();}\n    I void Read(int &x, int &y) {Read(x), Read(y);}\n    I void write(int x) {\n        if(x > 9) write(x / 10);\n        pc(x % 10 + '0');\n    }\n    I void writeln(int x) {write(x); pc('\\n');}\n    I void Write(int x) {write(x); pc(' ');}\n} using namespace SlowIO;\nconst int N = 505, M = 20005;\nint rt[N], n, m, u[N], v[N];\nI int find(int x) {return rt[x] == x ? x : rt[x] = find(rt[x]);}\n// void merge(int a, int b) {rt[find(b)] = find(a);}\nint main() {\n    Read(n, m);\n\tfor(int i = 1; i <= m; i++) Read(u[i], v[i]);\n    int q; Read(q); W(q--) {\n        int l, r; Read(l, r); int ans = 0;\n        for(int i = 1; i <= n; i++) rt[i] = i;\n        for(int i = 1; i <= m; i++) {\n            if(i == l) {i = r; continue;}\n            rt[find(v[i])] = find(u[i]);\n        }\n        for(int i = 1; i <= n; i++) if(rt[i] == i) ans++;\n        writeln(ans);\n    }\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8h7ibnbi"
+  },
+  {
+   "lid": "ay13k371",
+   "title": "题解 CF292D 【Connected Components】",
+   "category": 2,
+   "time": 1609912858,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 134000,
+    "name": "Plozia"
+   },
+   "content": "宣传博客->[link](https://blog.csdn.net/BWzhuzehao/article/details/112261173)\n\n这道题给各位一种与之前不一样的做法。\n\n首先显然可以使用并查集维护连通块个数，但是我们知道并查集 **不支持删除**，而题目是 **区间询问**，所以：\n\n**不支持删除+区间询问=回滚莫队！**\n\n所以这道题可以用回滚莫队通过，没学过的可以看看 [这篇博文](https://blog.csdn.net/BWzhuzehao/article/details/110941270)。\n\n那么对于这题，取块长 $block = n^{\\frac{2}{3}}$，对所有询问进行离线排序之后我们按照回滚莫队的一般套路来处理。\n\n但是：这道题又不是正宗的回滚莫队，因为并查集不支持删除，所以我们需要作一点变通：我们让右指针 $r$ 往回移而不是从块的右边往右移，**而且如果一个询问在块内，我们不需要单独暴力处理，直接一起处理。**\n\n而且在块与块的转移之间，假设当前刚刚做完第 $i$ 块，那么我们就需要将 $[1,(i - 1) * block + 1]$ 里面的所有连边操作完成。因为 $n$ 只有 500，所以不会 TLE。\n\n时间复杂度为 $O(m^{\\frac{5}{3}}n)$，但常数稍微有一点大。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ntypedef long long LL;\nconst int MAXN = 500 + 10, MAXM = 1e4 + 10, MAXK = 2e4 + 10;\nint n, m, k, ans[MAXK], fa2[MAXN], fa3[MAXN], total, ys[MAXM], block, x[MAXM], y[MAXM], bnum;\nstruct node\n{\n\tint l, r, id;\n}q[MAXK];\n\nint read()\n{\n\tint sum = 0, fh = 1; char ch = getchar();\n\twhile (ch < '0' || ch > '9') {if (ch == '-') fh = -1; ch = getchar();}\n\twhile (ch >= '0' && ch <= '9') {sum = (sum << 3) + (sum << 1) + (ch ^ 48); ch = getchar();}\n\treturn sum * fh;\n}\n\nbool cmp(const node &fir, const node &sec)\n{\n\tif (ys[fir.l] ^ ys[sec.l]) return ys[fir.l] < ys[sec.l];\n\treturn fir.r > sec.r;\n}\n\nint gffa3(int x) {return (fa3[x] == x) ? x : fa3[x] = gffa3(fa3[x]);}\nvoid hbfa3(int r) {if (gffa3(x[r]) != gffa3(y[r])) fa3[fa3[x[r]]] = fa3[y[r]];}\n\nint main()\n{\n\tn = read(), m = read(); block = ceil(pow(m, 2.0 / 3.0)); bnum = ceil((double)m / block);\n\tfor (int i = 1; i <= m; ++i) x[i] = read(), y[i] = read();\n\tfor (int i = 1; i <= m; ++i) ys[i] = (i - 1) / block + 1;\n\tk = read();\n\tfor (int i = 1; i <= k; ++i) q[i].l = read(), q[i].r = read(), q[i].id = i;\n\tfor (int zzh = 1; zzh <= n; ++zzh) fa3[zzh] = zzh;\n\tsort(q + 1, q + k + 1, cmp);\n\tint j = 1;\n\tfor (int i = 1; i <= bnum; ++i)\n\t{\n\t\tint l = (i - 1) * block + 1, r = m;\n\t\twhile (j <= k)\n\t\t{\n\t\t\tif (ys[q[j].l] > i) break;\n\t\t\twhile (r > q[j].r)\n\t\t\t{\n\t\t\t\thbfa3(r--);\n\t\t\t}\n\t\t\tfor (int zzh = 1; zzh <= n; ++zzh) fa2[zzh] = fa3[zzh];//复制一份\n\t\t\twhile (l < q[j].l)\n\t\t\t{\n\t\t\t\thbfa3(l++);\n\t\t\t}\n\t\t\tint total = 0;\n\t\t\tfor (int zzh = 1; zzh <= n; ++zzh)\n\t\t\t\tif (gffa3(zzh) == zzh) total++;\n\t\t\tans[q[j].id] += total;\n\t\t\tl = (i - 1) * block + 1;\n\t\t\tfor (int zzh = 1; zzh <= n; ++zzh) fa3[zzh] = fa2[zzh];//回复数组\n\t\t\tj++;\n\t\t}\n\t\tfor (int zzh = 1; zzh <= n; ++zzh) fa3[zzh] = zzh;\n\t\tfor (int zzh = 1; zzh <= min(m, i * block); ++zzh) hbfa3(zzh);\n\t}\n\tfor (int i = 1; i <= k; ++i) printf(\"%d\\n\", ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ay13k371"
+  },
+  {
+   "lid": "184sj3yk",
+   "title": "题解 CF292D【Connected Components】",
+   "category": 2,
+   "time": 1640681711,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 200930,
+    "name": "QianianXY"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/CF292D)\n\n## 题目分析\n\n一道基于预处理的并查集暴力优化。\n\n**暴力**：由于删边较难操作，考虑加边。\n\n对于每一个询问，将要用到的边用并查集连上，直接统计连通块数量。复杂度 $O(mk)$。\n\n**优化**：暴力的瓶颈在于每一个询问都要从空白开始连边，造成大量重复计算。\n\n注意题目，删去的边的编号是连续的。设删去 $l\\sim r$ 的边，则 $1\\sim l-1$ 和 $r+1\\sim m$ 的边可以提前预处理。\n\n对于每个询问，合并下 $1\\sim l-1$ 和 $r+1\\sim m$ 的父亲信息，$O(n)$ 查询连通块数量即可。\n\n复杂度 $O(nk)$。\n\n**具体实现**：用结构体封装不同状态下的父亲信息和查找函数。\n\n## code\n\n```cpp\n#include <bits/stdc++.h>\n#define rei register int\n#define N 505\n#define M 10005\nusing namespace std;\n\ntemplate <typename T> inline void read(T &x)\n{\n\tx = 0; T f = 1; char ch = getchar();\n\twhile (!isdigit(ch)) {if (ch == '-') f = -f; ch = getchar();}\n\twhile (isdigit(ch)) {x = x * 10 + ch - 48; ch = getchar();}\n\tx *= f;\n}\n\nint n, m, Q, X[M], Y[M];\nstruct Node\n{\n\tint fa[N];\n\tinline int find(int x) {return x == fa[x] ? x : fa[x] = find(fa[x]);}\n\tinline void combine(int x, int y) {fa[find(x)] = find(y);}\n} L[M], R[M];\n\nint main()\n{\n\tread(n); read(m);\n\tfor (rei i = 1; i <= n; i++) L[0].fa[i] = R[m + 1].fa[i] = i;\n\tfor (rei i = 1; i <= m; i++)\n\t{\n\t\tread(X[i]); read(Y[i]);\n\t\tfor (rei j = 1; j <= n; j++) L[i].fa[j] = L[i - 1].fa[j];\n\t\tif (L[i].find(X[i]) == L[i].find(Y[i])) continue;\n\t\tL[i].combine(X[i], Y[i]);\n\t}\n\tfor (rei i = m; i; i--)\n\t{\n\t\tfor (rei j = 1; j <= n; j++) R[i].fa[j] = R[i + 1].fa[j];\n\t\tif (R[i].find(X[i]) == R[i].find(Y[i])) continue;\n\t\tR[i].combine(X[i], Y[i]);\n\t}\n\tread(Q);\n\twhile (Q--)\n\t{\n\t\tint x, y, ret = 0; read(x); read(y);\n\t\tNode ans = L[x - 1];\n\t\tfor (rei i = 1; i <= n; i++) if (ans.find(i) != R[y + 1].find(i)) ans.combine(i, R[y + 1].fa[i]);\n\t\tfor (rei i = 1; i <= n; i++) if (ans.find(i) == i) ret++;\n\t\tprintf(\"%d\\n\", ret);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/184sj3yk"
+  },
+  {
+   "lid": "l8dczdk5",
+   "title": "CF292D Connected Components-题解报告",
+   "category": 2,
+   "time": 1628050241,
+   "upvote": 1,
+   "replyCount": 15,
+   "favorCount": 0,
+   "author": {
+    "uid": 364122,
+    "name": "BigJoker"
+   },
+   "content": "# 0x00 思路\n\n本蒟蒻刚看到此题时无任何思路，可仔细读了一下题目，并且看了一下时间限制，特别长，似乎可以使用暴力来做。\n\n# 0x01 暴力\n\n此题暴力不难，因为题目中明确告诉了你 $l$ 和 $r$ 边只是暂时删去，那么暂时删去就意味着我们不需要去连接这条边，所以我们枚举每一条边，只要不在删除的边的区间内，就连接这条边，连接完毕后统计一下连通块个数即可，当然尽量开一下 o3 优化。\n\n# 0x02 代码\n\n```cpp\n#pragma GCC optimize(3,\"Ofast\",\"inline\")\n#include<bits/stdc++.h>\n#define rep(i,l,r) for(int i=l;i<=r;i++)\n#define dep(i,r,l) for(int i=r;i>=l;i--)\n#define max(a,b) (a>b?a:b)\n#define min(a,b) (a<b?a:b)\nusing namespace std;\nconst int M=1e4+5;\nconst int N=5e2+5;\nint n,m,k,f[N];\nstruct node{\n\tint l,r;\n}a[M];\nint find(int x){\n\tif(f[x]==x) return x;\n\treturn f[x]=find(f[x]);\n}\nvoid unionSet(int x,int y){\n\tint l1=find(x),r1=find(y);\n\tif(l1!=r1) f[l1]=r1;\n}\nint main(){\n\tscanf(\"%d %d\",&n,&m);\n\trep(i,1,m) scanf(\"%d %d\",&a[i].l,&a[i].r);\n\tscanf(\"%d\",&k);\n\trep(t,1,k){\n\t\tint ll,rr,ans=0;\n\t\trep(i,1,n) f[i]=i;\n\t\tscanf(\"%d %d\",&ll,&rr);\n\t\trep(i,1,m){\n\t\t\tif(i==ll){\n\t\t\t\ti=rr;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tunionSet(a[i].l,a[i].r);\n\t\t}\n\t\trep(i,1,n)\n\t\t\tif(f[i]==i) ans++;\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l8dczdk5"
+  },
+  {
+   "lid": "3buygusi",
+   "title": "[CF292D] Connected Components 题解",
+   "category": 2,
+   "time": 1568815910,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 75520,
+    "name": "Merc03"
+   },
+   "content": "## 知识\n\n- 并查集\n\n- 前缀和\n\n## 思路\n\n处理联通块个数，很容易想到并查集，但是题目要求删除操作，不好处理。\n\n仔细观察我们发现，$n, m$ 并不大，那么考虑对建立新的并查集，边数很多，但点数也就是并查集大小只有 $n$，那么对边建立 $2 * m$ 个并查集， 通过合并前后缀并查集来实现，即对每一个不相同的 ${fa1}_i$ 和 ${fa2}_i$ 做一次 $merge()$。\n\n复杂度 $O(nm)$。\n\n请看代码。\n\n## Code\n```cpp\n#include <bits/stdc++.h>\nnamespace input {\n\ttemplate <typename Type>\n\tvoid read(Type &a) {\n\t\tregister char ch = getchar();\n\t\twhile(!isdigit(ch) && ch != '-') ch = getchar();\n\t\tbool F = (ch == '-'); a = F ? 0 : ch ^ 48;\n\t\twhile(isdigit(ch = getchar())) a = (a << 3) + (a << 1) + (ch ^ 48);\n\t\ta = F ? -a : a;\n\t}\n}\nusing input::read;\nusing namespace std;\nconst int N = 5e2 + 5;\nconst int M = 1e4 + 5;\nint n, m, k, x[M], y[M];\nstruct ufs {\n\tint fa[N], siz[N], size;\n\tvoid init(int n) {\n\t\tsize = n;\n\t\tfor(int i = 1; i <= n; ++i) fa[i] = i, siz[i] = 1;\n\t}\n\tint root(int x) {\n\t\treturn fa[x] == x ? x : fa[x] = root(fa[x]);\n\t}\n\tvoid merge(int x, int y) {\n\t\tx = root(x), y = root(y);\n\t\tif(x == y) return;\n\t\tif(siz[x] < siz[y]) swap(x, y);\n\t\tfa[y] = x, --size;\n\t}\n} pre[M], suf[M], sol;\nint main() {\n\t//freopen(\"1.in\", \"r\", stdin);\n\tread(n), read(m);\n\tfor(int i = 1; i <= m; ++i) read(x[i]), read(y[i]);\n\tpre[0].init(n), suf[m + 1].init(n);\n\tfor(int i = 1; i <= m; ++i) pre[i] = pre[i - 1], pre[i].merge(x[i], y[i]);\n\tfor(int i = m; i >= 1; --i) suf[i] = suf[i + 1], suf[i].merge(x[i], y[i]);\n\tread(k);\n\tfor(int i = 1; i <= k; ++i) {\n\t\tint l, r; read(l), read(r);\n\t\tsol = pre[l - 1];\n\t\tfor(int j = 1; j <= n; ++j) {\n\t\t\tsol.merge(sol.root(j), suf[r + 1].root(j));\n\t\t\tsol.merge(sol.root(j), suf[r + 1].root(j));\n\t\t}\n\t\tprintf(\"%d\\n\", sol.size);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3buygusi"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF292D",
+ "fetched_at": "2026-12-30T15:36:04+08:00",
+ "source": "luogu.com.cn"
+}

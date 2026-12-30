@@ -1,6 +1,6 @@
 # AT_abc255_f [ABC255F] Pre-order and In-order
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：图论, 深度优先搜索 DFS
 - 提供者：洛谷
 - 时间限制：2000 ms

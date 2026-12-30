@@ -1,0 +1,108 @@
+{
+ "pid": "UVA12232",
+ "type": "UVA",
+ "name": "Exclusive-OR",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 530,
+ "totalAccepted": 94,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2 6\nI 0 1 3\nQ 1 0\nQ 2 1 0\nI 0 2\nQ 1 1\nQ 1 0\n3 3\nI 0 1 6\nI 0 2 2\nQ 2 1 2\n2 4\nI 0 1 7\nQ 2 0 1\nI 0 1 8\nQ 2 0 1\n0 0",
+   "Case 1:\nI don’t know.\n3\n1\n2\nCase 2:\n4\nCase 3:\n7\nThe first 2 facts are conflicting."
+  ]
+ ],
+ "content": {
+  "name": "Exclusive-OR",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=244&page=show_problem&problem=3384\n\n[PDF](https://uva.onlinejudge.org/external/122/p12232.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12232/4b4facb160f81ed3646db0c71d5c06271a003888.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12232/e1367b42c813b4946a7c08c65a3c7861055ab780.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12232/0e769174e3da35db6b73732fd58bc876942f00a4.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kal83e8l",
+   "title": "题解：UVA12232 Exclusive-OR",
+   "category": 2,
+   "time": 1746348150,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 2,
+   "author": {
+    "uid": 1485282,
+    "name": "youjiang666"
+   },
+   "content": "本题大致就是设虚拟源点 $+$ 带权并查集，设 $n$ 为虚拟源点，代表已知值的集合。\n\n对于 $I$ 的第一种操作：由于当一个集合里任意知道一个元素的值可以通过 $dis$ 推断出根节点的值再由根节点推断出集合内所有元素的值，所以应该将该点集合内所有元素全部合到 $n$ 节点上。\n\n对应合并时权值的修改可以自己举几个例子找一下规律，类比一下经典带权并查集其实并不难找。\n\n以下附上代码希望可以帮助到大家。\n```cpp\n//UVA12232 Exclusive-OR。\n//血的教训：t 和 root 里一开始的 t 重复了，调了一个小时才发现，改 temp 后就过了。\n#include<bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst ll inf = 2e18;\nconst int N=2e4+10,P=1e9+7;\n\nint pre[N],t,dis[N],out;//pre 记录父亲，dis 记录点与根节点值的异或值。\n//out是当发现冲突时用于跳出除读入外操作的标记。\n\nint root(int x)\n{\n  if(pre[x] == x)return x;\n  int temp = pre[x];\n  pre[x] = root(temp);//先递归更新父亲的 dis 的值。\n  dis[x] ^= dis[temp];//再回溯更新 x 的 dis 值可以通过画图得出这个规律。\n  return pre[x];\n}\n\nint read(string &s,int &a,int &b,int &c)\n{\n  getline(cin,s);\n  return sscanf(s.c_str(),\"%d %d %d\",&a,&b,&c);//通过 sscanf 的返回值来处理题目的输入\n}\n\nvoid init(int n)\n{\n  out = 0;\n  cout << \"Case \" << ++ t << \":\\n\";\n  for(int i = 0;i <= n;++ i)pre[i] = i,dis[i] = 0;\n}\n\nint merge(int x,int y,int v,int n)\n{\n  int xr = root(x),yr = root(y);\n  if(xr == yr)return (v == (dis[x] ^ dis[y]));\n  \n  if(xr == n)swap(xr,yr);//设n号节点为虚拟源点，意指已经推断出值的点的集合\n  pre[xr] = yr;\n  dis[xr] = dis[x] ^ dis[y] ^ v;\n  return 1;\n}\n\nvoid query(int k,int n)\n{\n  int res = 0;\n  map<int,int>mp;\n  //使用map记录各个非n的根节点的数量当某个根的数为偶数时计算的时候就会被约去，此时这个根的值不会影响结果\n  mp.clear();\n  for(int i = 1;i <= k;++ i)\n  {\n    int x;cin >> x;\n    if(out)continue;\n    int xr = root(x);\n    if(xr != n)++ mp[xr];\n    res ^= dis[x];\n  }\n\n  if(out)return;\n\n  for(auto x : mp)\n  {\n    if(x.second & 1)//当某个根的数为奇数时那么它的值会影响结果且该根不在n节点上所以我们无从知晓res。\n    {\n      cout << \"I don't know.\\n\";\n      return;\n    }\n  }\n  cout << res << \"\\n\";\n}\n\nvoid solve()\n{\n  int n,q;cin >> n >> q;\n  if(n == 0 && q == 0)return;\n  init(n);\n  int cnt = 0;//记录有几条声明。\n  while(q --)\n  {\n    char op;cin >> op;\n    if(op == 'I')\n    {\n      ++ cnt;\n      string s;\n      int a,b,c;\n      int _ = read(s,a,b,c);//通过read的返回值确定I的操作类型。\n      if(out)continue;\n      int fg;\n\n      if(_ == 2) fg = merge(a,n,b,n);\n        //因为当一个集合里任意知道一个元素的值可以通过dis推断出根节点的值再由根节点推断出集合内所有元素的值，\n        //所以应该将该点集合内所有元素全部合到 n 节点上。\n      else fg = merge(a,b,c,n);\n\n      if(!fg)out = cnt;\n    }else {\n      int k;cin >> k;\n      query(k,n);\n    }\n  }\n  \n  if(out)cout << \"The first \" << out << \" facts are conflicting.\\n\";\n  cout << \"\\n\";\n\n  solve();\n}\n\nint main(){\n  ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n  int _ = 1;\n  //cin >> _;\n  while(_--)solve();\n  return 0;\n}\n\n/*\n提供一组数据希望对你有一些帮助。\n\n6 10\nI 5 2\nQ 2 2 2\nI 1 1\nI 1 2 3\nI 3 1\nQ 1 2\nQ 2 3 2\nI 3 4 5\nI 4 5 6\nQ 2 1 5\n0 0 \n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kal83e8l"
+  },
+  {
+   "lid": "l70eemn3",
+   "title": "UVA12232",
+   "category": 2,
+   "time": 1707836489,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 411727,
+    "name": "Kingna"
+   },
+   "content": "带权并查集。$d_x$ 代表 $x$ 和父节点的异或值。然后层层递推可推出 $d_x$ 代表 $x$ 和根节点的异或值。具体的：\n\n```c++\nint find(int x) {\n\tif (fa[x] != x) {\n\t\tint t = find(fa[x]);\n\t\td[x] ^= d[fa[x]]; // 从父节点递推而来\n\t\treturn fa[x] = t;\n\t}\n\treturn fa[x];\n}\n```\n\n对于 $X_p=v$ 操作来讲，定义虚点 $X_n=0$，转化为和操作 $2$ 一样的形式即 $X_p ⊕ X_n=0$。通过这个操作，我们可以知道 **如果一个点和 $n$ 联通代表这个点数值已经确定。**\n\n对于 $X_a⊕X_b=v$ 操作来讲，如果 $a$ 的根节点为 $fa$，$b$ 的根节点为 $fb$，那么将 $fa$ 的父亲变为 $fb$，即将两点合并。那么合并后的 $d_{fa}$ 怎么计算呢？\n\n我们知道 $d_a=X_a⊕X_{fa}$，$d_b=X_b⊕X_{fb}$，$d_{fa}=X_{fa}⊕X_{fb}$。则更新 $d_{fa}=X_{fa}⊕X_{fb}=d_a⊕d_b⊕X_a⊕X_b=d_a⊕d_b⊕v$。\n\n查询操作，如果一个点的根节点不是 $n$，说明这个点没有确定权值。确定权值的数对应的 $d_i$ ，是这个权值自己。没有确定的，是自己的权值异或上根节点权值。\n\n对于两个点根节点相同且根节点非 $n$ 的数来讲，$X_a⊕X_b=(d_a⊕{X_{root}})⊕(d_b⊕X_{root})=d_a⊕d_b$，根节点的值会被抵消，因为根的权值被异或了偶数次。对于三个点根节点相同且根节点非 $n$ 的数来讲，$X_a⊕X_b⊕X_c=(d_a⊕{X_{root}})⊕(d_b⊕X_{root})⊕(d_c⊕X_{root})=d_a⊕d_b⊕X_{root}$，会剩一个，因为根的权值被异或了奇数次。如果存在一个根节点出现了奇数次，那么异或下来就会剩一个未知的根节点权值，那么我们就无法计算。\n\n这道题还有许多细节：\n* `I` 操作输入的时候，你并不知道它后面跟了 $2$ 个数还是 $3$ 个数，所以要用字符串读入一整行，可以用 `sscanf` 来读。\n\n* 如果它告诉你的 $X_a⊕X_b=v$ 是错误信息，需要输出 `The first %d facts are conflicting.`，并且**忽略以后所有操作**。\n\n\n## 代码\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\nconst int N = 3e5 + 5;\n\nint n, m, fa[N], d[N], cnt[N];\nint vv[N]; \nchar s[N];\n\nsigned main() {\n\tint T = 0;\n\twhile (cin >> n >> m && n && m) {\n\t\tint cas = 0;\n\t\tT++;\n\t\tcout << \"Case \" << T << \":\\n\";\n\t\tfor (int i = 0; i <= n; i++) fa[i] = i, d[i] = 0;\n\t\tint flg = 0;\n\t\tfor (int i = 1; i <= m; i++) {\n\t\t\tchar c;\n\t\t\tint p = 0, q = 0, v = 0, k = 0;\n\t\t\tcin >> c;\n\t\t\tif (c == 'I') {\n\t\t\t\tcas++;\n\t\t\t\tcin.getline(s, 10000);\n\t\t\t\tif (sscanf(s, \"%d%d%d\", &p, &q, &v) == 2) {\n\t\t\t\t\tv = q, q = n;\t\n\t\t\t\t} \n\t\t\t\tif (flg) continue;\n\t\t\t\tint a = find(p), b = find(q);\n\t\t\t\tif (a == n) swap(a, b);\n\t\t\t\tif (a == b) {\n\t\t\t\t\tif ((d[p] ^ d[q]) != v) {\n\t\t\t\t\t\tprintf(\"The first %d facts are conflicting.\\n\", cas);\n\t\t\t\t\t\tflg = 1;\n\t\t\t\t\t}\n\t\t\t\t} \n\t\t\t\telse {\n\t\t\t\t\tfa[a] = b;\n\t\t\t\t\td[a] = (d[p] ^ d[q] ^ v); \n\t\t\t\t} \n\t\t\t}\n\t\t\telse {\n\t\t\t\tcin >> k;\n\t\t\t\tint res = 0;\n\t\t\t\tfor (int i = 1; i <= k; i++) {\n\t\t\t\t\tcin >> vv[i];\n\t\t\t\t\tint a = find(vv[i]);\n\t\t\t\t\tif (a != n) cnt[a]++; \n\t\t\t\t\t// 如果他的根节点不是 n ，代表这个点没有确定权值\n\t\t\t\t\tres ^= d[vv[i]];\n\t\t\t\t} \n\t\t\t\tif (flg) continue;\n\t\t\t\tint flg = 0;\n\t\t\t\tfor (int i = 0; i <= n; i++) {\n\t\t\t\t\tif (cnt[i] % 2 == 1) flg = 1; // 奇数就说明多出一个未知的根权值\n\t\t\t\t\tcnt[i] = 0;\n\t\t\t\t}\n\t\t\t\tif (flg) puts(\"I don't know.\"); // 无解\n\t\t\t\telse cout << res << endl;\n\t\t\t}\n\t\t}\n\t\tputs(\"\");\n\t}\n}\n```\n\n祝大家学习愉快！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l70eemn3"
+  },
+  {
+   "lid": "p4i01fk0",
+   "title": "题解 UVA12232 【Exclusive-OR】",
+   "category": 2,
+   "time": 1558396944,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 39484,
+    "name": "米奇"
+   },
+   "content": "## 加权并查集\n\n比如x^y=z，那么我们就把x和y连一条边（视为同一集合），边的值为某个点到根节点的异或和。\n\n暴力加边删边即可\n\n## 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n/*char buf[1<<21],*p1=buf,*p2=buf;\ninline int gc(){return p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++;}*/\n#define gc getchar\ninline int read()\n{\n\tint ret=0,f=0;char c=gc();\n\twhile(!isdigit(c)){if(c=='-')f=1;c=gc();}\n\twhile(isdigit(c)){ret=ret*10+c-48;c=gc();}\n\tif(f)return -ret;return ret;\n}\nconst int N=20005;\nint n,m,fa[N],val[N],vis[N];\nstruct query{\n    char c;\n    int a,b,v,k,x[20];\n} q[N*2];\nint find(int x)\n{\n    if(fa[x]==x)return x;\n    int tmp=fa[x];\n    fa[x]=find(fa[x]);\n    val[x]^=val[tmp];\n    return fa[x];\n}\nvoid init()//建一颗无用的点n，把值确定的点连向n \n{\n    for(int i=0;i<=n;i++)\n\t{\n\t\tfa[i]=i;\n\t\tval[i]=0;\n    }\n    char Q[105];\n    for(int i=0;i<m;i++)\n\t{\n\t\tscanf(\"%s\",Q);\n\t\tq[i].c=Q[0];\n\t\tint a,b,v;\n\t\tif(Q[0]=='I')\n\t\t{\n\t\t    gets(Q);\n\t\t    if(sscanf(Q,\"%d%d%d\",&a,&b,&v)==2)\n\t\t\t{\n\t\t\t\tv=b;\n\t\t\t\tb=n;\n\t\t    }\n\t\t    q[i].a=a;q[i].b=b;q[i].v=v;\n\t\t}\n\t\telse{\n\t\t    scanf(\"%d\",&q[i].k);\n\t\t    for(int j=0;j<q[i].k;j++)scanf(\"%d\",&q[i].x[j]);\n\t\t}\n    }\n}\nvoid solve()\n{\n    int fir=0;\n    for(int i=0;i<m;i++)\n\t{\n\t\tif(q[i].c=='I')\n\t\t{\n\t\t    fir++;\n\t\t    int x=find(q[i].a);\n\t\t    int y=find(q[i].b);\n\t\t    if(x==n)swap(x,y);\n\t\t    if(x==y)\n\t\t\t{\n\t\t\t\tif((val[q[i].a]^val[q[i].b])!=q[i].v)\n\t\t\t\t{\n\t\t\t\t    printf(\"The first %d facts are conflicting.\\n\",fir);\n\t\t\t\t    return;\n\t\t\t\t}\n\t\t    }\n\t\t    else{\n\t\t\t\tfa[x]=y;\n\t\t\t\tval[x]=val[q[i].a]^val[q[i].b]^q[i].v;//不知道x和y确切的值，所以要用其他方式求出x^y \n\t\t    }\n\t\t}\n\t\telse{\n\t\t    int ans=0;\n\t\t    for(int j=0;j<q[i].k;j++)\n\t\t\t{\n\t\t\t\tint x=find(q[i].x[j]);\n\t\t\t\tans^=val[q[i].x[j]];\n\t\t\t\tif(x!=n)vis[x]^=1;//为1就表示多计算了一次fa的值 \n\t\t\t}\n\t\t\tint flag=1;\n\t\t\tfor(int j=0;j<q[i].k;j++)\n\t\t\t{\n\t\t\t\tif(vis[fa[q[i].x[j]]])flag=0; \n\t\t\t\tvis[fa[q[i].x[j]]]=0;\n\t\t    }\n\t\t    if(flag)printf(\"%d\\n\",ans);\n\t\t    else printf(\"I don't know.\\n\");\n\t\t}\n    }\n}\nint main()\n{\n    int cas=0;\n    while(scanf(\"%d%d\",&n,&m)!=EOF)\n\t{\n\t\tif(n==0&&m==0)return 0;\n\t\tinit();\n\t\tprintf(\"Case %d:\\n\",++cas);\n\t\tsolve();\n\t\tputs(\"\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p4i01fk0"
+  },
+  {
+   "lid": "z7ynsbc5",
+   "title": "题解【Exclusive-OR】",
+   "category": 2,
+   "time": 1667269750,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 360511,
+    "name": "UperFicial"
+   },
+   "content": "先令下标从 $1$ 开始，对于所有元素的相互关系建立并查集。\n\n对于点 $u$ 与他父亲 $f_u$，令 $d_u$ 表示两点的异或值，那么对于一个值确定的点，令其与 $0$ 号点连边，并钦定 $0$ 号点的点权已经确定为 $0$。\n\n这个显然是可以进行路径压缩的，异或满足交换律和结合律。因为如果 $u$ 的父亲 $f_u$ 更改为 $f_{f_u}$，那么 $d_u$ 会变成 $d_u\\operatorname{xor} d_{f_u}$，因为这个等式相当于 $a_u\\operatorname{xor} a_{f_u}\\operatorname{xor} a_{f_u}\\operatorname{xor} a_{f_{f_u}}$，也就是 $a_u\\operatorname{xor} a_{f_{f_u}}$。\n\n考虑一组给定关系 $\\operatorname{link}(u,v,k)$，不妨先路径压缩一下，设 $u$ 的父亲为 $p$，$v$ 的父亲为 $q$，且 $p,q$ 都为某一个并查集的根。\n\n若令 $f_p\\leftarrow q$，则 $d_p$ 会变成 $d_u\\operatorname{xor} d_v\\operatorname{xor} k$，因为 $d_u\\operatorname{xor} d_v$ 就相当于 $a_u\\operatorname{xor}a_v\\operatorname{xor} a_{p}\\operatorname{xor} a_q$，然后 $k$ 是等于 $a_u\\operatorname{xor} a_v$ 的，所以最后就等于 $a_p\\operatorname{xor} a_q$，也就是 $f_p$ 的取值。\n\n考虑查询操作，我们对每一个点，将所有能与其它点匹配上的点打标记。能与某一个点匹配上的条件显然是两点的根为同一个根，显然如果有偶数个这样的点是不行的。特殊的，如果某一个点的根就是 $0$，那么这个点也视为匹配上。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z7ynsbc5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12232",
+ "fetched_at": "2026-12-30T15:44:51+08:00",
+ "source": "luogu.com.cn"
+}

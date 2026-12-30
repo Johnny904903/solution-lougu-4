@@ -1,6 +1,6 @@
 # AT_abc380_e [ABC380E] 1D Bucket Tool
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：并查集
 - 提供者：洛谷
 - 时间限制：2000 ms

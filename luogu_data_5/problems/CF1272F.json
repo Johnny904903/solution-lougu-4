@@ -1,0 +1,94 @@
+{
+ "pid": "CF1272F",
+ "type": "CF",
+ "name": "Two Bracket Sequences",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  160
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "最短路"
+ ],
+ "totalSubmit": 237,
+ "totalAccepted": 124,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "(())(()\n()))()\n",
+   "(())()()\n"
+  ],
+  [
+   ")\n((\n",
+   "(())\n"
+  ],
+  [
+   ")\n)))\n",
+   "((()))\n"
+  ],
+  [
+   "())\n(()(()(()(\n",
+   "(()()()(()()))\n"
+  ]
+ ],
+ "content": {
+  "name": "Two Bracket Sequences",
+  "background": null,
+  "description": "给出两个括号串$s,t$（$s,t$ 不一定合法），它们仅由左括号`(`和右括号`)`组成。\n\n你需要构造一个字符串 $f$，使得 $s,t$ 都是 $f$ 的**子序列**（不一定连续），并满足：字符串 $f$ 合法且 $|f|$（$f$的长度）尽可能小。\n\n定义合法括号串：\n\n- `()`是合法括号串  \n- 若 $S$ 是合法括号串，则 $(S)$ 也是合法括号串\n- 若 $A$ 和 $B$ 都是合法括号串，则 $AB$ 也是合法括号串",
+  "formatI": "第一行一个字符串 $s$。  \n第二行一个字符串 $t$。",
+  "formatO": "一行，一个字符串 $f$。如果有多解，输出任意一个即可。",
+  "hint": "$|s|,|t| \\le 200$。\n\n感谢 @_Wolverine 提供的翻译和 @Vocaloid世末歌者 的修正。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7ex990tz",
+   "title": "题解 CF1272F 【Two Bracket Sequences】",
+   "category": 2,
+   "time": 1576224627,
+   "upvote": 17,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 65735,
+    "name": "yuzhechuan"
+   },
+   "content": "### 题解：\n\n设$g[i][j][k]$表示要使$S$串匹配到第$i$个括号，$T$串匹配到第$j$个括号，所得到的答案串里还有$k$个左括号未匹配所需要的最少括号\n\n同时记录$f[i][j][k]=\\{i',j',k'\\}$表示$g[i][j][k]$是从$g[i'][j'][k']$转移来的\n\n考虑转移：\n\n假设我们现在要在状态$\\{i,j,k\\}$上添加个左括号转移到状态$\\{ni,nj,nk\\}$\n\n因为是添加左括号，所以$nk=k+1$\n\n如果$S_{i+1}$是左括号，那么$ni=i+1$（意思是匹配），否则就$ni=i$（意思是加个不存在的括号）\n\n$T$串同理\n\n相反的，如果现在要加个右括号，那$nk=k-1$（因为可以抵消一个左括号），其余与左括号的情况同理\n\n另外，还要注意$nk$的上下边界，即$nk\\in[0,len_S+len_T]$\n\n代码中，考虑用bfs进行这个dp过程，从$\\{0,0,0\\}$一步加一个括号，由于bfs的性质，可以保证第一次到达某种状态时，解一定是最优的（即括号数最少）\n\n这样我们就可以省略g数组了\n\n最后考虑回溯统计答案\n\n显然的，状态$\\{len_S,len_T,0\\}$是我们需要的答案状态，表示$S$和$T$串都匹配完了，且没有左括号剩余\n\n我们就可以从这个答案状态出发，沿$f$数组回溯到$\\{0,0,0\\}$为止\n\n假设现在状态时$\\{i,j,k\\}$，将要回溯到$\\{i',j',k'\\}$\n\n如果$k>k'$，就说明现在这个状态是一个左括号\n\n否则$k<k'$就说明这个状态是一个右括号\n\n把相应括号加到答案串里逆序输出即可\n\n\n---\n\n代码中我写了个结构体，实际上也可以用c++11自带的多元组tuple\n\n---\n\n### 代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<class t> inline t read(t &x){\n\tx=0;char c=getchar();bool f=0;\n\twhile(!isdigit(c)) f|=c=='-',c=getchar();\n\twhile(isdigit(c)) x=(x<<1)+(x<<3)+(c^48),c=getchar();\n\tif(f) x=-x;return  x;\n}\ntemplate<class t> inline void write(t x){\n\tif(x<0){putchar('-'),write(-x);}\n\telse{if(x>9)write(x/10);putchar('0'+x%10);}\n}\n\nconst int N=205;\nint n,m;\nchar a[N],b[N];\nstring ans;\n\nstruct node{\n\tint i,j,k;\n}f[N][N][N<<1];\n\n\nvoid bfs(){\n\tqueue<node> q;\n\tmemset(f,-1,sizeof f); //一开始都没走过\n\tf[0][0][0]=(node){0,0,0}; //起始状态\n\tq.push((node){0,0,0});\n\twhile(!q.empty()){\n\t\tnode x=q.front();q.pop();\n\t\tint i=x.i,j=x.j,k=x.k,ni,nj,nk;\n\t\tni=i+(a[i+1]=='('); //加个左括号，这样写可以精简代码的说~\n\t\tnj=j+(b[j+1]=='(');\n\t\tnk=k+1;\n\t\tif(nk<=n+m&&f[ni][nj][nk].i==-1){ //记忆化的思路，没走过才能走\n\t\t\tf[ni][nj][nk]=x;\n\t\t\tq.push((node){ni,nj,nk});\n\t\t}\n\t\tni=i+(a[i+1]==')'); //加个右括号\n\t\tnj=j+(b[j+1]==')');\n\t\tnk=k-1;\n\t\tif(nk>=0&&f[ni][nj][nk].i==-1){\n\t\t\tf[ni][nj][nk]=x;\n\t\t\tq.push((node){ni,nj,nk});\n\t\t}\n\t}\n}\n\nsigned main(){\n\tscanf(\"%s%s\",a+1,b+1);\n\tn=strlen(a+1);m=strlen(b+1);\n\tbfs();\n\tint i=n,j=m,k=0;\n\twhile(i||j||k){ //回溯\n\t\tnode nxt=f[i][j][k];\n\t\tif(nxt.k<k) ans=\"(\"+ans;\n\t\telse ans=\")\"+ans;\n\t\ti=nxt.i;j=nxt.j;k=nxt.k;\n\t}\n\tcout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7ex990tz"
+  },
+  {
+   "lid": "next3gkz",
+   "title": "题解：CF1272F Two Bracket Sequences",
+   "category": 2,
+   "time": 1788869343,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1271334,
+    "name": "卡帕瓦_KAPawa"
+   },
+   "content": "远古题竟然没有题解？！来交一发 &#x1F609;\n\n做过摩卡串的朋友们都知道，这种让你构造一个长度最短的字符串的题， BFS 记忆化搜索是一个很好的思路。因为这些题一般每搜一层都会填一个字符，也就是边权为 $1$。那么根据 BFS 的性质，第一次搜索到所需状态时，一定就是最优的，即最短路。\n\n而且这道题只要求 $s,t$ 是 $f$ 的子序列，就更简单了，连 KMP 自动机都不用写，只需要记住当前匹配到哪就可以了，可以 $O(1)$ 检查下一个字符能不能匹配上。\n\n利用合法括号串的性质，合法的括号串如果把 `(` 替换为 $1$，并把 `)` 替换为 $-1$，那么这个括号串的每个前缀和都 $\\ge 0$ 并且整个串的和 $=0$。\n\n状态上限是三次方的，非常宽松，考虑求啥设啥。设 $dp_{i,j,k}$ 为当前 $s$ 匹配到第 $i$ 位，$t$ 匹配到第 $j$ 位，且前缀和为 $k$ 的最短字符串长度。状态转移是 $O(1)$ 的，BFS 跑最短路即可。记录答案的话，就对于每个状态记录一下走到它的状态，最后回溯回去即可。时空间复杂度均为 $O(n^3)$。\n\n证明一下第三维是 $O(n)$ 量级的。不难发现一定有一个合法的字符串长度不超过 $2\\times\\max(|S|,|T|)$，构造方法就是 $\\max(|S|,|T|)$ 个 `()` 拼一起。超过这个长度就可以跳过。不知道有没有用反正写上更快一点（逃。\n\n:::success[代码]\n```cpp\n#include<bits/stdc++.h>\n#define ll int\nusing namespace std;\nconst ll N=250;\n\nnamespace IO{\n\tconst static int _M=1e6+5,_K=2e6+5;\n\tchar ibuf[_K],obuf[_K],_st[_K],*p1(0),*p2(0);\n\tstatic int _cnt=0,_top=0;\n\tinline void flush(){return fwrite(obuf,1,_cnt,stdout),_cnt=0,void();}\n\tstruct AutoFlush{~AutoFlush(){flush();}}flusher;\n\tinline char gc(){return (p1==p2&&(p2=(p1=ibuf)+fread(ibuf,1,_K,stdin),p1==p2)?EOF:*p1++);}\n\ttemplate<typename T>inline void read(T&x){\n\t\tx=0;char c;bool f=0;\n\t\tdo{c=gc();if(c=='-') f=1;}while(c<48);do{x=(x<<3)+(x<<1)+(c^48);c=gc();}while(c>=48);\n\t\treturn(f?x=~x+1,void():void()),void();\n\t}\n\ttemplate<typename T>inline void readmod(T&x,ll mod){\n\t\tx=0;char c;\n\t\tdo{c=gc();}while(c<48);do{x=((x<<3)+(x<<1)+(c^48))%mod;c=gc();}while(c>=48);\n\t\treturn;\n\t}\n\tinline void pc(char c){obuf[_cnt++]=c;if(_cnt>=_M)flush();return;}\n\tinline void ps(string s){for(auto c:s)obuf[_cnt++]=c;if(_cnt>=_M)flush();return;}\n\ttemplate<typename T>inline void write(T x,char c='\\0'){\n\t\tif(x<0) pc('-'),x=-x;\n\t\tdo{_st[++_top]=(x%10)|48;}while(x/=10);while(_top)pc(_st[_top--]);\n\t\treturn(c?pc(c):void()),void();\n\t}\n}using namespace IO;\n\nstruct node{\n\t\n\tll ls,lt,pref;\n\tinline node(ll _ls=0,ll _lt=0,ll _pref=0){ls=_ls,lt=_lt,pref=_pref;return;}\n}u,lst;\n\nqueue<node> q;\nstring s,t,ans;\nll n,m,dist[N][N][N];\ntuple<ll,ll,ll,bool> from[N][N][N];\n\ninline void BFS(){\n\t\n\tq.push(node(0,0,0)),dist[0][0][0]=1;\n\twhile(!q.empty()){\n\t\t\n\t\tu=q.front();q.pop();\n\t\t\n\t\tif(u.pref+1<=2*max(n,m)){\n\t\t\t\n\t\t\tll _ls=(u.ls==n?u.ls:u.ls+(s[u.ls+1]=='('));\n\t\t\tll _lt=(u.lt==m?u.lt:u.lt+(t[u.lt+1]=='('));\n\t\t\tif(!dist[_ls][_lt][u.pref+1]){\n\t\t\t\t\n\t\t\t\tdist[_ls][_lt][u.pref+1]=dist[u.ls][u.lt][u.pref]+1;\n\t\t\t\tfrom[_ls][_lt][u.pref+1]={u.ls,u.lt,u.pref,0};\n\t\t\t\tq.push(node(_ls,_lt,u.pref+1));\n\t\t\t}\n\t\t}\n\t\tif(u.pref-1>=0){\n\t\t\t\n\t\t\tll _ls=(u.ls==n?u.ls:u.ls+(s[u.ls+1]==')'));\n\t\t\tll _lt=(u.lt==m?u.lt:u.lt+(t[u.lt+1]==')'));\n\t\t\tif(_ls==n&&_lt==m&&u.pref==1){from[n][m][0]={u.ls,u.lt,u.pref,1};return;}\n\t\t\t\n\t\t\tif(!dist[_ls][_lt][u.pref-1]){\n\t\t\t\t\n\t\t\t\tdist[_ls][_lt][u.pref-1]=dist[u.ls][u.lt][u.pref]+1;\n\t\t\t\tfrom[_ls][_lt][u.pref-1]={u.ls,u.lt,u.pref,1};\n\t\t\t\tq.push(node(_ls,_lt,u.pref-1));\n\t\t\t}\n\t\t}\n\t}\n\t\n\treturn;\n}\n\nint main(){\n\t\n\tcin>>s>>t,n=s.size(),m=t.size(),s=' '+s,t=' '+t;\n\tBFS();\n\t\n\tauto [i,j,k,op]=from[n][m][0];\n\t\n\tif(op==0) ans+='(';\n\telse ans+=')';\n\t\n\twhile(!(i==0&&j==0&&k==0)){\n\t\t\n\t\tauto [_i,_j,_k,_op]=from[i][j][k];\n\t\ti=_i,j=_j,k=_k,op=_op;\n\t\t\n\t\tif(op==0) ans+='(';\n\t\telse ans+=')';\n\t}\n\t\n\treverse(ans.begin(),ans.end());\n\tcout<<ans<<'\\n';\n\t\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/next3gkz"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1272F",
+ "fetched_at": "2026-12-30T15:26:32+08:00",
+ "source": "luogu.com.cn"
+}

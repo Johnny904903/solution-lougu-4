@@ -1,6 +1,6 @@
 # AT_abc426_e [ABC426E] Closest Moment
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：二分, 三分, 平面几何
 - 提供者：洛谷
 - 时间限制：3000 ms

@@ -1,0 +1,189 @@
+{
+ "pid": "SP15086",
+ "type": "SP",
+ "name": "ACQUIRE - Land Acquisition",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  150
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "斜率优化"
+ ],
+ "totalSubmit": 1227,
+ "totalAccepted": 637,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "ACQUIRE - Land Acquisition",
+  "background": "",
+  "description": "## 题目大意\n约翰准备扩大他的农场，眼下必须购买 N 块长方形的土地。如果约翰单买一块土地，价格就是土地的面积。他也可以选择并购一组土地，并购的价格为这些土地中最大的长乘以最大的宽。  \n比如约翰并购一块 3 × 5 和一块 5 × 3 的土地，他只需要支付 5 × 5 = 25 元，比分开买合算。  \n约翰发现，将这些土地分成不同的小组来并购可以节省经费。给定每份土地的尺寸，请你帮助他计算购买所有土地所需的最小费用。",
+  "formatI": "- 第一行：单个整数 N， 1 ≤ N ≤ 50000\n- 第二行到第 N + 1 行：第 i + 1 行有两个整数 Hi 和 Wi， 1 ≤ Hi; Wi ≤ 106",
+  "formatO": "- 单个整数：购买所有土地的最小费用   \n\n#### 样例输入\n4  \n100 1  \n15 15   \n20 5  \n1 100  \n#### 样例输出\n500\n\n### 解释：\n>分三组：第一组 100 × 1，第二组 1 × 100，\n第三组是 20 × 5 和 15 × 15，价格分别为 100、100 和 300",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "olyxlzkr",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1560480591,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 106266,
+    "name": "l_x_z2020"
+   },
+   "content": "本题适合刚接触并已经理解斜率优化+DP原理和过程的选手上手练习。\n\n\n------------\n看了题目，打包购买土地，价值为最大长与最大宽之积。这个地方就是本题的难点所在。\n\n两块土地的长（a）与宽（b）共有下面几种情况：\n\n1.两块土地长与宽大小分别相交。 即：a1<a2&&b1>b2或者a1>a2&&b1<b2\n                                            \n2.一块土地包含另一块。 即：a1<a2&&b1<b2或者a1>a2&&b1>b2;\n\n第二种情况可以看出来，**被包含**的那一块土地实际上是可以与那块**包含**它的**大土地**一起购买，这样小土地价值即为0，称为“**免费购买**”\n\n所以，在这样的情况下，我们可以以长度**从小到大**排序，借助一个单调栈，维护每块土地宽的**单调递减**（因为新进元素长度必定大于栈内元素，而宽度只要大于栈顶，即可包含该土地，使其价值为0，弹出。）\n\n代码：\n```cpp\nfor(i=1;i<=n;i++)scanf(\"%lld%lld\",&p[i].a,&p[i].b);\nsort(p+1,p+n+1,cmp);\nfor(i=1;i<=n;i++)\n{\n    while(top&&p[s[top]].b<=p[i].b)top--;\n    s[++top]=i;\n}\n```\n\n\n这样的话所有元素就仅仅剩下第一种情况了，我们可以用DP来考虑 。\n\n设f[i]为购买第1~i块土地最小总价值\n\n1.时间复杂度：O（n^2）\n\n我们将栈内的元素由i从1到栈顶（top）枚举，j枚举0~i-1中元素，表示由第j块土地开始，将价值转移到f[i]上去\n\n方程为：f[i]=f[j]+p[i].a*p[j+1].b（1<=i<=top&&0<=j<i）\n\n(此刻最大的长必定是p[i].a,因为我们已经排过序了。最大的宽即为p[j+1].b,因为从0开始且由于单调栈以维护了1~j之间j元素的宽最大)\n\n这时再看数据 1 ≤ N ≤ 50000  ~~（啊，推了这么久的初始化就炸了吗？！）~~\n\n很容易可以看出来这时我们即可运用一种优化方法——**斜率优化**\n\n------------\n请读者在阅读一下思路前先了解一下斜率优化原理 ~~（否则可能会引起不适）~~\n\n[留下一位大佬链接](https://blog.csdn.net/bill_yang_2016/article/details/54667902)\n\n2.时间复杂度：O（n）\n\n我们一样将i从1到top枚举，这时我们将i看做一个定值，把含有j的值表示出来，即可得到转移方程：\n\nf[j]=-p[i].a*p[j+1].b+f[i];\n\n乍一看，这有点像我们初中学的一次函数：y=kx+b\n\n由于i确定，所以-p[i].a与f[i]均确定，而f[j]，p[j+1].b此时就成了变量。\n\n因此y=f[j], x=p[j+1].b, k=-p[i].a, b=f[i],这个k的绝对值也就是我们所讲的斜率了。\n\n于是我们大致得到这样一个函数图像：~~（初中数学不要问我为什么）~~\n![无标题.png](https://i.loli.net/2019/06/14/5d0302a12d7d566617.png)\n但在实际计算中，由于一个一个元素遍历，我们就必须维护这样一条直线，使得当前状态f[i]最小（回归题目所求）。\n\n函数中：f[j]=-p[i].a*p[j+1].b+f[i];\n\n当f[i]↓，f[j],p[j+1].b保持不变，则-p[i].a↑，即abs（-p[i].a）=p[i].a↓（用数学知识仔细想下）\n\n所以我们要在算法中尽量维护斜率更小，这时可以用到数据结构：单调队列。\n维护一个斜率递减的集合\n即：\n\n这时新进入一个元素，将存在这样两种情况需要维护\n\n1.![无标题1.png](https://i.loli.net/2019/06/14/5d02f944ec70894916.png)\n\n我们发现新进元素斜率必定小于队首，将其延长\n![无标题2.png](https://i.loli.net/2019/06/14/5d02fa43e5b7431133.png)\n则当前斜率下的直线与y轴交点即为b，也就是f[i],显然当前状态f[i]小于队首状态，维护单调性，将前面出队，只留下队尾元素和新进元素这一最优策略\n代码：\n```cpp\nwhile(l<r&&f[s[q[l+1]]]-f[s[q[l]]]<=(p[s[q[l]+1]].b-p[s[q[l+1]+1]].b)*(p[s[i]].a))l++;\n```\n此时的队首元素j=q[l]即为最优决策，转移出f[i]的值\n```cpp\nj=q[l];\nf[s[i]]=f[s[j]]+p[s[i]].a*p[s[j+1]].b;\n```\n2.![无标题4.png](https://i.loli.net/2019/06/14/5d02fe875b7ff91302.png)\n可以发现此时有一个上凸点，不论直线斜率为多少，最优决策不可能是R，所以将其出队，并继续维护队尾的单调性。\n```\nwhile(l<r&&(f[s[q[r]]]-f[s[q[r-1]]])*(p[s[i+1]].b-p[s[q[r]+1]].b)<=(f[s[i]]-f[s[q[r]]])*(p[s[q[r]+1]].b-p[s[q[r-1]+1]].b))r--;\n```\n（这里代码看不懂程序里还有详解）\n最后，我们再将当前元素i进队就可以啦！\n\n上代码：\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nint n,q[2000005],s[2000005],top;long long f[50005];\nstruct node{\n    long long a,b;\n}p[50005];\nbool cmp(node x,node y)\n{return x.a<y.a;}//这里最好不用operator，有些网站编译器可能会CE\nint main()\n{\n    int i,j,k,x,y;\n    cin>>n;\n    for(i=1;i<=n;i++)scanf(\"%lld%lld\",&p[i].a,&p[i].b);\n    sort(p+1,p+n+1,cmp);//按长度排序\n    for(i=1;i<=n;i++)\n    {\n        while(top&&p[s[top]].b<=p[i].b)top--;\n        s[++top]=i;\n    }//初始化免费土地\n    int l=0,r=0;\n    for(i=1;i<=top;i++)\n    {\n        while(l<r&&f[s[q[l+1]]]-f[s[q[l]]]<=(p[s[q[l]+1]].b-p[s[q[l+1]+1]].b)*(p[s[i]].a))l++;//判断队首斜率与当前斜率大小关系，注意不等式符号的变化\n        j=q[l];\n        f[s[i]]=f[s[j]]+p[s[i]].a*p[s[j+1]].b;//状态转移\n        while(l<r&&(f[s[q[r]]]-f[s[q[r-1]]])*(p[s[i+1]].b-p[s[q[r]+1]].b)<=(f[s[i]]-f[s[q[r]]])*(p[s[q[r]+1]].b-p[s[q[r-1]+1]].b))r--;//判断当前斜率与队尾关系，这里最好在草稿上解一解，符号的变化很可能导致错误\n        q[++r]=i;\n    }\n//注意：1.我是将/号全换做了*号（看着舒服点）读者也可直接用tan三角函数计算斜率。\n//\t2.这里s数组存的是编号，i遍历的是栈的编号，关于i的引用，队列等均需套一个s数组。\n    printf(\"%lld\\n\",f[s[top]]);//输出\n}\n```\n小结：当见到一道斜率优化题，可以先将这道题的暴力代码和思路想出来，再根据暴力的状态转移方程，将i值确定，用函数方式表示枚举的j状态，将y，x与斜率分别指代的数值明确，注意在斜率以及截距b必须以带i的状态表示（因为已确定），带入套路求解即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/olyxlzkr"
+  },
+  {
+   "lid": "gk5zumwq",
+   "title": "SP15086 ACQUIRE - Land Acquisition",
+   "category": 2,
+   "time": 1560469602,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 110857,
+    "name": "亚由亚由"
+   },
+   "content": "仔细阅读题目我们可以发现:\n\n如果有一块土地x的长宽都比另一块y小,这两块就可以一起买,x也不会对答案造成影响\n~~(就是说x是免费送的)~~\n\n所以我们可以通过预处理剔除所有对答案没有贡献的土地:\n\n先把所有土地按长从小到大排好序\n~~(其实宽也可以)~~\n,然后再用单调栈维护土地的宽单调递减.具体代码如下:\n```\n  scanf(\"%lld\",&n);\n    for(i=1;i<=n;i++)\n    scanf(\"%lld%lld\",&a[i].x,&a[i].y);\n    sort(a+1,a+n+1,cmp);\n    for(i=1;i<=n;i++)\n    {\n        while(tp&&a[z[tp]].y<=a[i].y)\n        tp--;\n        z[++tp]=i;\n    }\n```\n然后我们就可以得到一个长递增,宽递减的序列;\n\n由此可得状态转移方程：\n```\nf[i]=f[j]+a[i].x*a[j+1].y//(0<=j<i)\n```\nf[i]表示买到第i块土地时需要的最小总价值(注意:这里i为栈中的i而非原来的)\n\n复杂度为O(N^2),但是N<=50000,肯定是过不了的;所以这里需要考虑斜率优化.\n\n简单点讲斜率优化就是把原方程变为f[j]和只和j有关的项在左边,作为y;\n把j和常数项相乘的式子中与j有关的作为x(i视作常数);\n\n所以原方程就变成了f[j]=f[i]-a[i].x*a[j+1].y;\n\n那么y=f[j];\n\nx=a[j+1].y;\n\n我先把DP的部分放出来再分析\n```\n    for(i=1;i<=tp;i++)\n    {\n        while(l<r&&f[q[l+1]]-f[q[l]]<=(a[z[q[l]+1]].y-a[z[q[l+1]+1]].y)*a[z[i]].x)\n        l++;\n        f[i]=f[q[l]]+a[z[i]].x*a[z[q[l]+1]].y;\n        while(l<r&&(f[q[r]]-f[q[r-1]])*(a[z[q[r]+1]].y-a[z[i+1]].y)>=(f[i]-f[q[r]])*(a[z[q[r-1]+1]].y-a[z[q[r]+1]].y))\n        r--;\n        q[++r]=i;\n    }\n```\n乍一看和普通的斜率优化差不多,但是这道题的x为负数,也就是说函数图像是相反的:\n![](https://cdn.luogu.com.cn/upload/pic/60759.png)\n大概就是这个样子;\n\n所以在比较斜率的时候大小于号应该反过来,也就是这个样子\n```\nwhile(l<r&&f[q[l+1]]-f[q[l]]/(a[z[q[l]+1]].y-a[z[q[l+1]+1]].y)>=a[z[i]].x)\nl++;\nwhile(l<r&&(f[q[r]]-f[q[r-1]])/(a[z[q[r-1]+1]].y-a[z[q[r]+1]].y)>=(f[i]-f[q[r]])/(a[z[q[r]+1]].y-a[z[i+1]].y))\nr--;\n```\n但是我不喜欢除法\n~~(雾)~~\n,可是在交叉相乘中由于(x-x1)为负数,是会发生变号的;\n\n前一次循环中是把一个负数移到左边,所以把大于变成小于;\n\n后一次是把左边一个负数移到右边,再把右边的一个移过来,可以想成是两边先乘一个-1,然后就全是正数的操作了,也相当于只乘了一次负数,把小于变大于;\n\n然后这道题就没什么好说的了,贴一下完整代码:\n```\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nlong long n,m,z[50005],tp,f[500005],q[500005];\nstruct ll\n{\n    long long x;\n    long long y;\n}a[50005];\nbool cmp(ll x,ll y){return x.x<y.x;}\nint main()\n{\n    long long i,j,l=0,r=0;\n    scanf(\"%lld\",&n);\n    for(i=1;i<=n;i++)\n    scanf(\"%lld%lld\",&a[i].x,&a[i].y);\n    sort(a+1,a+n+1,cmp);\n    for(i=1;i<=n;i++)\n    {\n        while(tp&&a[z[tp]].y<=a[i].y)\n        tp--;\n        z[++tp]=i;\n    }\n    for(i=1;i<=tp;i++)\n    {\n        while(l<r&&f[q[l+1]]-f[q[l]]<=(a[z[q[l]+1]].y-a[z[q[l+1]+1]].y)*a[z[i]].x)\n        l++;\n        f[i]=f[q[l]]+a[z[i]].x*a[z[q[l]+1]].y;\n        while(l<r&&(f[q[r]]-f[q[r-1]])*(a[z[q[r]+1]].y-a[z[i+1]].y)>=(f[i]-f[q[r]])*(a[z[q[r-1]+1]].y-a[z[q[r]+1]].y))\n        r--;\n        q[++r]=i;\n    }\n    printf(\"%lld\\n\",f[tp]);\n    return 0;\n}\n```\n[相似的题](https://www.luogu.org/problemnew/show/P2900)\n~~(全等当然也是相似)~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gk5zumwq"
+  },
+  {
+   "lid": "irb42kxe",
+   "title": "SP15086 ACQUIRE - Land Acquisition 题解",
+   "category": 2,
+   "time": 1614222928,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 166535,
+    "name": "TonyYin"
+   },
+   "content": "有图！！\n\n更详细地讲了斜率优化部分\n\n## 题目描述\n\n翻译的不是很好，所以我简化一下题面。\n\n给定 $n$ 个矩阵的宽 $w$ 和高 $h$，每次选一个矩阵**集合**，代价为集合中的 $\\max{\\{w\\}}\\times \\max{\\{h\\}}$。\n\n任意两次之间没有重复的矩阵，求取完所有矩阵的**最小代价**。\n\n## 定义\n\n矩阵的两个参数为 $w, h$，分别对应下图中的宽和高。\n\n函数 $\\operatorname{slope}(i, j)$ 表示 $(x_i, y_i)$ 与 $(x_j, y_j)$ 构成的直线的**斜率**，$x, y$ 的含义在下面会说。\n\n## 分析\n\n注意到对于两个矩阵 $i, j$，如果 $w_i\\leq w_j$ 并且 $h_i\\leq h_j$，那么 $i$ 和 $j$ 一定可以放到一组，$i$ **对答案没有贡献**，不用考虑，可以直接删去。\n\n比如下图当中的 $1$ 和 $2$. 矩阵 $2$ 能完全被 $1$ 包含，所以 $2$ 没有贡献，可以删去。\n\n![P2900-1](https://pic.tonyyin.top/2021/02/25/53d870c086029.png)\n\n于是考虑先删除所有 $i$ 这样的矩阵。\n\n具体做法就是：按照 $h$ 为第一关键字，$w$ 为第二关键字**从大到小**排序，之后**双指针**扫一遍即可。\n\n```cpp\n//a已经降序排序\nint t = 0;\nfor(int i = 1; i <= n; i++) {\n\tif(a[i].w > a[t].w) a[++t] = a[i];\n}\n```\n\n如上图，剩下的只有 $1, 3$ 号矩阵。\n\n删完之后剩下的就是一个，$h$ 严格**单调递减**，$w$ 严格**单调递增**的序列。考虑 $DP$ 解决。\n\n## DP\n\n设 $f_i$ 为新序列中，取走前 $i$ 个矩阵的**最小**花费，$w$ 为宽（单调递增），$h$ 为高（单调递减），那么有转移方程：\n$$\nf_i=\\min_{j=0}^{i}{\\{f_{j}+w_ih_{j+1}\\}}\n$$\n相当于，把 $j+1$ 到 $i$ 这一段合为一组取走。由于单调性，所以这一组的 $\\max{\\{w\\}}=w_i$，$\\max{\\{h\\}}=h_{j+1}$.\n\n复杂度 $\\mathcal{O}(n^2)$。这显然可以斜率优化。\n\n## 斜率优化\n\n我们目前优化的目的，是尽快地找到 $f_i$ 到底是由哪个 $j$ 转移过来的，也就是尽快找到最小化 $f_i$ 的继承状态。\n\n为了表示方便，设 $j$ 为能**使 $f_i$ 最小化的继承状态**，所以有：\n$$\nf_i=f_{j}+w_ih_{j+1}\n$$\n考虑一次函数斜截式 $y=kx+b$ 或 $b=y-kx$，将状态转移方程变换为这个形式：\n$$\nf_{j}=-w_ih_{j+1}+f_i\n$$\n其中**变量 $x, y$ 与 $j$ 有关，$b, k$ 与 $j$ 无关**。且要求 $x$ 随 $j$ 单调递增，$b$ 中包含 $f_i$（斜率优化基本操作）。\n\n所以可以构造出直线方程为：\n$$\n\\left\\{\n\\begin{array}{lr}\ny = f_j\\\\\nk = w_i\\\\\nx = -h_{j+1}\\\\\nb = f_i\n\\end{array}\n\\right.\n$$\n\n\n我们把 $(x, y)$ 看成平面直角坐标系上的点。那么现在 $(x_j, y_j)$ 的意义就是：**直线 $y=kx+b$ 上的一个点**。\n\n又因为我们的目的是最小化 $f_i$，在上面的表示当中，$f_i$ 只与直线的截距 $b$ 有关。所以显然地，问题转化为：**如何选取 $j$ ，才能使得过点 $(x_j, y_j)$ 的直线的截距 $b$ 最小。**\n\n![20190701195640154](https://pic.tonyyin.top/2021/02/25/39c3696467e33.png)\n\n显然，对于一个斜率 $k$ 来说，最优解 $j$ 就是从左往右枚举到的**第一个 $\\operatorname{slope}(j, j+1)>k$ 的点**。（其中 $\\operatorname{slope}$ 的定义在上面有说过）\n\n再考虑单调性： $x$ 随 $j$ 单调递增，$k$ 随 $i$ 单调递增，要使截距 $b=f_i$ 最小。\n\n显然，所有的**最优决策点** $j$ 都在**下凸包**上，也就是上图中的折线。\n\n所以单调队列维护下凸包即可：\n\n设单调队列（递增）为 $q$，队首为 $head$，队尾为 $tail$，当前要转移 $i$ 号点，那么具体步骤：\n\n1. 当 $\\operatorname{slope}(q_{head}, q_{head+1})\\leq w_i=k_i$ 时，$head$++，（保证最优解）\n2. 此时的 $q_{head}$ 就是**最优转移点**，根据它和转移方程计算出 $f_i$，\n3. 当 $\\operatorname{slope}(q_{tail-1}, q_{tail})\\geq\\operatorname{slope}(q_{tail}, i)$ 时，$tail$--，（维护**下凸包**）\n4. 在队尾插入 $i$.\n\n## 代码\n\n```c++\n#include <bits/stdc++.h>\n#define X(i) (-a[i+1].h)\n#define Y(i) (f[i])\n#define int long long\nusing namespace std;\nconst int MAXN = 5e4 + 10;\nint n;\nstruct Node{\n\tint w, h;\n} a[MAXN];\nint f[MAXN];\nbool cmp(Node i, Node j) {\n\treturn (i.h > j.h) || (i.h == j.h && i.w > j.w);\n}\ndouble slope(int i, int j) {\n\treturn (Y(j) - Y(i)) / (double)(X(j) - X(i));\n}\nint head, tail, q[MAXN];\nsigned main() {\n\tscanf(\"%lld\", &n);\n\tfor(int i = 1; i <= n; i++) {\n\t\tscanf(\"%lld%lld\", &a[i].w, &a[i].h);\n\t}\n\tsort(a + 1, a + n + 1, cmp);\n\tint t = 0;\n\tfor(int i = 1; i <= n; i++) {\n\t\tif(a[i].w > a[t].w) a[++t] = a[i];\n\t}\n\tn = t;\n\thead = tail = 1;\n\tfor(int i = 1; i <= n; i++) {\n\t\twhile(head < tail && slope(q[head], q[head + 1]) <= a[i].w) {\n\t\t\thead++;\n\t\t}\n\t\tint j = q[head]; f[i] = f[j] + a[i].w * a[j + 1].h;\n\t\twhile(head < tail && slope(q[tail - 1], q[tail]) >= slope(q[tail], i)) {\n\t\t\ttail--;\n\t\t}\n\t\tq[++tail] = i;\n\t}\n\tcout << f[n] << endl;\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/irb42kxe"
+  },
+  {
+   "lid": "t6noea5k",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1610887636,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 141958,
+    "name": "楠枫"
+   },
+   "content": "## 题解\n不难想到本题要用 $DP$，但是它恶心在哪里就是如何处理最长成最宽。  \n\n对于两块土地有以下两种可能：\n$$\na_i \\le a_j  (and)b_i \\ge b_j\n$$\n$$\na_i \\le a_j  (and)b_i \\le b_j\n$$\n$a_i,a_j$ 表示长， $b_i,b_j$ 表示宽\n\n(其余情况可转化为这两种情况)\n\n此时对于第二种情况，我们可以发现 $i$ 这块土地可以被 $j$ 块土地包裹，所以 $i$ 块土地价格为 $0$ 。所以我们将 $i$ 块土地视为 $j$ 块土地的一部分。\n\n此时我们可以进行一次预处理，先对长进行由小到大的排序（其实宽也可以），然后用单调队列维护宽单调递减。\n\n因为长已经是单调递增的了，所以对于每一个将要进栈的元素，如它的宽比栈顶的宽大，则说明栈顶的土地一定能被新加入的土地所包裹，所以将栈顶弹出。  \n\n $CODE:$ \n ```cpp\n struct earth{\n\tint c,k;\n\tbool operator<(const earth &e) const{\n\t\tif (e.c==c) return e.k>k;//小于等于也可以包裹，这句话很重要\n\t\treturn e.c>c;\n\t}\n}e[N],b[N];\nvoid init() {\n\tsort(e+1,e+1+n);\n\tfor (int i=1;i<=n;i++) {\n\t\twhile(top&&e[s[top]].k<=e[i].k) top--;\n\t\ts[++top]=i;\n\t}\n\tfor (int i=1;i<=top;i++) {\n\t\tb[i]=e[s[i]];//建议重新储存一下栈内元素，否则在进行dp的时候数组会套很多层，容易出错\n\t} \n}\n ```\n处理完后就可以进行 $dp$ 了，这是只用对栈内元素操作。方程为：\n$$\nf_i=f_j+b_{j+1}×a_i\n$$\n其中 $(i > j)$ ， $f_i$ 表示选到第 $i$ 块土地所花最小费用，同时将 $j+1$ 到 $i$ 块土地打包为一组\n\n因为长已经按着有小到大排序，宽按照由大到小排序，所以在 $j+1$ 到 $i$ 的土地中 $i$ 的长最大， $j+1$ 的宽最大。\n\n再对方程进行观察，发现 $b_{j+1}×c_i$ 符合斜率优化的条件（安利一位大佬讲斜率优化的博客[辰星凌](https://www.cnblogs.com/Xing-Ling/p/11210179.html)）\n\n$k=c_i,x=b_{j+1},y=f_j$ ，注意要保证 $x$ 递增。化简完后\n$$\nf_j=-b_{j+1}×c_i+f_i\n$$\n发现因为要维护最小值，所以我们要维护一个下凸包。\n\n$AC \\kern 0.5em CODE:$\n```cpp\n#include<bits/stdc++.h>\n#define int long long//直接开long long\nusing namespace std;\nconst int N=50500;\ninline int read() {\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if (ch=='-') f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}\n\treturn x*f;\n}\nint n,s[N],que[N],top,f[N];\nstruct earth{\n\tint c,k;\n\tbool operator<(const earth &e) const{\n\t\tif (e.c==c) return e.k>k;//注意\n\t\treturn e.c>c;\n\t}\n}e[N],b[N];\nvoid init() {\n\tsort(e+1,e+1+n);\n\tfor (int i=1;i<=n;i++) {\n\t\twhile(top&&e[s[top]].k<=e[i].k) top--;\n\t\ts[++top]=i;\n\t}\n\tfor (int i=1;i<=top;i++) {\n\t\tb[i]=e[s[i]];\n\t} \n}\ninline int x(int i) {return b[i+1].k;}\ninline int y(int i) {return f[i];}\ninline long double slope(int i,int j) {return (long double)(y(i)-y(j))/(x(i)-x(j));}\nsigned main() {\n\tn=read();\n\tfor (int i=1;i<=n;i++) e[i].c=read(),e[i].k=read();\n\tinit();\n\tint h=1,t=0;que[++t]=0;\n\tfor (int i=1;i<=top;i++) {\n\t\twhile(h<t&&slope(que[h+1],que[h])>=-b[i].c) h++;//我懒得把bi写成负的了，所以两边同乘了一个-1\n\t\tf[i]=f[que[h]]+b[que[h]+1].k*b[i].c;\n\t\twhile(h<t&&slope(i,que[t])>=slope(que[t],que[t-1])) t--;//维护下凸包\n\t\tque[++t]=i;\n\t}\n\tprintf(\"%lld\\n\",f[top]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t6noea5k"
+  },
+  {
+   "lid": "r7dehq9o",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1609052402,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 278481,
+    "name": "Link_Space"
+   },
+   "content": "一道斜率优化的上手题\n\n首先观察：并购一堆土地的价格为最大的长乘以最大的宽，这一点在暗示（~~明示~~）我们排序，如何排序呢？对于这道题来说最简单的排序方式就是直接按照长或宽从小到大排序。\n\n可以想到，如果我们选择了两块土地x和y以及中间的一堆土地作为一组同时购买，并且x的长是这里面最大的，y的宽是这里面最大的，那我们需要付出的就是x的长乘以y的宽的总代价，而这里面其它的所有土地都被白嫖了。\n\n知道了这一点之后，思路就很显然了，假设我们选择了按照宽从小到大排序，然后我们用一个单调队列处理排好序之后的数组，从排好序的数组里面筛出一个长从大到小的序列，将他们存入一个数组中准备DP，假设该数组名为$needto$，而那些不遵守单调性的土地都不用管了，因为他们都可以被白嫖。\n接下来你就可以写出一个暴力DP\n\n```cpp\nfor (int i = 1; i <= cnt;i++)\n\tfor (int j = 0; j < i;j++)\n\t\tdp[i] = min(dp[i], dp[j] + needto[j + 1].l * needto[i].w);\n```\n其中$dp[i]$代表买前$i$块土地需要用的最小的价钱。而状态的转移就是枚举上一组买的土地中的最后一块土地，假设为第$j$块，又假设我们这一次要买的一组土地的最后一块是第$i$块，那么我们这一次要买的一组土地包括了第$j+1$块到第$i$块中的所有土地，而由于$needto$是从按照宽从小到大排序的数组中根据长单调递减而筛出来的数组，那么第$j+1$块土地的长就是这一组土地中最大的，第$i$块的土地的宽就是最大的，所以这一组土地的花费就是$needto[j + 1].l * needto[i].w$，而$dp[i]$的最小值就是最小的$dp[j]+needto[j + 1].l * needto[i].w$，就得到了状态转移方程。\n\n知道了这一点之后，后面的斜率优化就很轻松了，以下是本蒟蒻的代码。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\ntypedef long long ll;\nconst int N = 1e6 + 5;\nstruct Node{\n\tll w, l;\n}Land[N];\nll dp[N];\nNode needto[N];\nll q[N];\nbool cmp(Node a,Node b)\n{\n\tif(a.w!=b.w)\n\t\treturn a.w < b.w;\n\telse\n\t\treturn a.l < b.l;\n}\nint main()\n{\n\tll n;\n\tscanf(\"%lld\", &n);\n\tfor (int i = 1; i <= n;i++)\n\t\tscanf(\"%lld%lld\", &Land[i].w, &Land[i].l);\n\tsort(Land + 1, Land + n + 1, cmp);\n\tint cnt = 0;\n\tfor (int i = 1; i <= n;i++)\n\t{\n\t\twhile(cnt>0&&Land[i].l>needto[cnt].l)\n\t\t\tcnt--;\n\t\tneedto[++cnt] = Land[i];\n\t}\n\tfor (int i = 1; i <= n;i++)\n\t\tdp[i] = 0x7fffffffffffffff;\n\tdp[0] = 0;\n\tint head = 0;\n\tint tail = 0;\n\tfor (int i = 1; i <= cnt;i++)\n\t{\n\t\t// for (int j = 0; j < i;j++)\n\t\t// \tdp[i] = min(dp[i], dp[j] + needto[j + 1].l * needto[i].w);\n\t\twhile(head<tail&&(dp[q[head]]-dp[q[head+1]]>=(-needto[i].w)*(needto[q[head]+1].l-needto[q[head+1]+1].l)))//别忘了这里面斜率前面那个负号，这是由于你将状态转移方程移项之后斜率会是负值，这个负号以及大于小于搞了我很久\n\t\t\thead++;\n\t\tint j = q[head];\n\t\tdp[i] = dp[j] + needto[i].w * needto[j + 1].l;\n\t\twhile(head<tail&&((dp[q[tail]]-dp[q[tail-1]])*(needto[i+1].l-needto[q[tail-1]+1].l)<=(dp[i]-dp[q[tail-1]])*(needto[q[tail]+1].l-needto[q[tail-1]+1].l)))\n\t\t\ttail--;\n\t\tq[++tail] = i;\n\t}\n\tprintf(\"%lld\\n\", dp[cnt]);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r7dehq9o"
+  },
+  {
+   "lid": "9dkvr9ia",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1552627759,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 30036,
+    "name": "Soulist"
+   },
+   "content": "斜优裸题？\n\n首先不难发现，如果一个长方形，它的长比别人小，宽也比别人小，那么我们可以直接将其打包带走。。。无任何花费\n\n在去除掉这样的长方形后，我们按照长方形的长排序，那么宽显然单调递减。\n\n那么暴力dp:\n\n$$dp_i = Min _{j=1}^{i-1} dp[j] + x[i]*y[j]$$\n\n这个式子因为遇到了乘法，不难想到用斜率优化。\n\n设$i<j$，且$j$比$i$优（$y[i]>y[j]$）\n\n则：转移$k$时有：\n\n$$dp[i] + y[i]*x[k] > dp[j] + y[j] * x[k]$$\n\n所以：\n\n$$dp[i] - dp[j] >  y[j] * x[k]- y[i]*x[k]$$\n\n$$dp[i] - dp[j] > x[k] * (y[j] - y[i])$$\n\n$$dp[i] - dp[j] >  - x[k] * ( y[i] - y[j] )$$\n\n$$\\dfrac{dp[i]-dp[j]}{y[j]-y[i]} < x[k]$$\n\n\n因为$x$单调递增，所以$x$单调递减，所以一旦满足这个式子，对于后续的$k'$大于$k$显然依然有原式$<x[k']$，故我们可以把$i$舍去\n \n```cpp\n// luogu-judger-enable-o2\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N = 1e5 + 5;\nconst int inf = 99999999;\nint dp[N], n, cnt;\nint head, tail, q[N];\nstruct node{\n    int a, b;\n    bool operator < (const node &x){\n        if(a == x.a) return b < x.b;\n        else\n            return a < x.a;\n    } \n}t[N], p[N];\nint read(){\n    char cc = getchar(); int cn = 0;\n    while(cc < '0' || cc > '9') cc = getchar();\n    while(cc >= '0' && cc <= '9') cn = cn * 10 + cc -'0', cc = getchar();\n    return cn; \n}\nvoid input(){\n    n = read();\n    for(int i = 1; i <= n; i++)\n        p[i].a = read(), p[i].b = read();\n    sort(p + 1, p + n + 1);\n    for(int i = 1; i <= n; i++){\n        while((cnt != 0) && (p[i].b >= t[cnt].b)) cnt--;\n        t[++cnt].a = p[i].a; t[cnt].b = p[i].b;\n    }\n} \ndouble slope(int x, int y){\n    double y1 = dp[x], y2 = dp[y];\n    double x1 = t[x + 1].b, x2 = t[y + 1].b;\n    return (y2 - y1) / (x1 - x2);\n}\nvoid solve(){\n    dp[0] = 0;\n    t[0].b = t[1].b;\n    head = 0; tail = 0;\n    for(int i = 1; i <= cnt; i++){\n        while(head < tail && slope(q[head], q[head + 1]) < t[i].a) ++head;\n        dp[i] = dp[q[head]] + t[q[head] + 1].b * t[i].a;\n        while(head < tail && slope(q[tail - 1], q[tail]) > slope(q[tail], i)) tail--;\n        q[++tail] = i;\n    }\n    cout << dp[cnt] << endl;\n}\nsigned main()\n{\n    input();\n    solve(); \n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9dkvr9ia"
+  },
+  {
+   "lid": "p5vfd43b",
+   "title": "【SP15086 ACQUIRE - Land Acquisition】题解",
+   "category": 2,
+   "time": 1631267035,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 230808,
+    "name": "Zxsoul"
+   },
+   "content": "## 思路\n\n这个题目好在对题目性质的发现和如何消除无用的土地面积，干完这个之后就是一个斜率优化的裸题了。\n\n从题目中我们可以发现不能盲目的组合一段连续区间，可以分开去组合产生更大的贡献。所以没有什么思路。\n\n观察后发现题目的性质：**因为土地都是要全部买的，那么一些完全小于某些土地的土地自然也不会做贡献。**\n\n自然我们需要先筛去这些无用的土地在考虑如何做题。这貌似是一个二维偏序问题，我们先按照长进行排序，消除长对判断的影响，那么我们只需要找到两个端点满足 $x1<x2,y1>y2$ ，因为我们已经对 $x$ 进行排序了，所以只考虑后者，只要找到比自己往前的第一个 $y1>y2$ 的位置，那么产生的区间内的土地都不会做贡献。\n\n具体做法是用一个指针 $tot$ 不断的向后走，对于当前一个位置 $i$ 让 $tot$ 不断的向左走，直至达成 $y1>y2$ 的情况，这样就可以很好地晒出只做贡献的土地了。\n\n晒完后我们发现序列呈现 $x$ 递增，$y$ 递减的一个序列，那么对于一个区间的贡献，就是左右两端点的 $x,y$ 。我们再观察是否还存在非连续的组合产生更优的贡献。不难发现，如果我们选择了非连续的两个区间，中间未被两个区间覆盖的那一部分已经不会做出贡献了。\n\n详细的讲，假设我们选的区间为 $[l_1,r_1][l_2,r_2]$ ，其中满足 $r_1<l_2$ 。如果我们选了 $[l_1,r2]$ 这一区间，贡献就是两端的 $x,y$ 花费比这两个不连续的区间小而且还包含了未被覆盖的区间。那么我们可以知道，**最优贡献一定是里连续的区间产生**\n\nDP 柿子：\n$$\nf[i]=f[j]+b[j+1].y\\times b[i].x\n$$\n我们移项，将这个柿子转化成一元一次函数：\n$$\nb[i].x\\times b[j+1].y-f[i]=-f[j]\n$$\n然后一元一次函数 $y=kx+b$ 如下分别对应：\n\n$k\\to b[i].x$\n\n$x\\to b[j+1].y$\n\n$b\\to-f[i]$\n\n$y\\to -f[j]$\n\n我们需要维护 $f[i]$ 最小，因为 $f[i]>0$ 所以也就是维护 $b$ 最小。所以我们维护一个单调递增的关于斜率的单调队列。斜率优化就好了。\n\n```c\n/*\n\t构思巧妙，觉着这个题目的想法非常的神奇 \n\t维护错东西了，斜率优化容易抄错！！！ \n*/\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#define d double\n#define int long long\nusing namespace std;\nconst int B=5e5+10;\nint f[B];\nstruct node{int x,y;} a[B],b[B];\nint cmp(node a,node b) \n{\n\tif (a.x==b.x) return a.y<b.y;\n\treturn a.x<b.x;\n}\nint tot;\nint n;\nint q[B];\nint head=1,tail=1;\nint read() {int x;scanf(\"%lld\",&x);return x;}\nd Y(int x) {return (double)(-f[x]);}\nd X(int x) {return (d)b[x+1].y;}\nd sploe(int i,int j) {return (d)(Y(i)-Y(j))/(X(i)-X(j));}\nsigned main()\n{\n\tcin>>n;\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\ta[i]=(node){read(),read()};\n\t}\n\tsort(a+1,a+1+n,cmp);\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\twhile (tot && a[i].y>=b[tot].y) tot--;\n\t\tb[++tot]=a[i];\n\t}\n\tfor (int i=1;i<=tot;i++)\n\t{\n\t\twhile (head<tail && sploe(q[head],q[head+1])<b[i].x) head++;\n\t\tf[i]=f[q[head]]+b[q[head]+1].y*b[i].x;\n\t\twhile (head<tail && sploe(q[tail-1],q[tail])>=sploe(i,q[tail-1])) tail--;\n\t\tq[++tail]=i;\t\n\t\t\n\t}\n\tprintf(\"%lld\",f[tot]);\n}\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p5vfd43b"
+  },
+  {
+   "lid": "ophpj27q",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1589103470,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118743,
+    "name": "regxt"
+   },
+   "content": "发现每次买地是按最大长和最大宽的乘积计费的，所以如果某块土地的长和宽都小于另外某块土地的，这块土地实际上就不会对答案产生贡献了\n\n然后就可以写dp：（记得考虑已知性质\n\n$$f[i]=\\min\\limits_{j=1}^{i-1}\\{f[j]+w[j+1]*l[i]\\}$$\n\n通过排序使$l$单调递增，$w$单调递减，就可以上斜率优化了\n\n设当前要转移到$i$，之前有两个状态$j,k$\n\n则当$j<k$，且$val_j \\geq val_k$时，$j$劣于$k$。\n\n代入：\n\n$$f[j]+w[j+1]*l[i]\\geq f[k]+w[k+1]*l[i]$$\n\n$$\\frac{f[j]-f[k]}{w[k+1]-w[j+1]}\\leq l[i]$$\n\n莫名很好化……\n\n右面单调递增，单调队列维护个上凸包即可\n\n讲个笑话，我输出$f[n]$，$Wa$ $10$调了半上午：）\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define db double\n#define ZZ_zuozhe int main()\n#define Arknights return 0\n#define MAXN 50005\nusing namespace std;\n\nstruct land\n{\n\tll w,l;\n}a[MAXN],b[MAXN];\nll cnt=0;\n\ninline bool cmp(land a,land b){return (a.l!=b.l?a.l<b.l:a.w<b.w);}\n\nll n,q[MAXN];\ndb f[MAXN],k[MAXN];\n\ninline db slope(ll j,ll k){return 1.0*(f[j]-f[k])/(b[k+1].w-b[j+1].w);}\n\nZZ_zuozhe\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld%lld\",&a[i].w,&a[i].l);\n\tsort(a+1,a+n+1,cmp);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\twhile(cnt&&(a[i].w>=b[cnt].w||a[i].l==b[cnt].l))cnt--;\n\t\tb[++cnt].w=a[i].w;\n\t\tb[cnt].l=a[i].l;\n\t}\n\tll h=1,t=1;\n\tdb nowk;\n\tfor(int i=1;i<=cnt;i++)\n\t{\n\t\tnowk=b[i].l;\n\t\twhile(h<t&&k[h]<nowk)h++;\n\t\tf[i]=f[q[h]]+b[q[h]+1].w*b[i].l;\n\t\twhile(h<t&&k[t-1]>slope(q[t],i))t--;\n\t\tk[t]=slope(q[t],i);\n\t\tq[++t]=i;\n\t}\n\tprintf(\"%.0lf\",f[cnt]);\n\tArknights;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ophpj27q"
+  },
+  {
+   "lid": "seyek5oj",
+   "title": "题解 SP15086 【ACQUIRE - Land Acquisition】",
+   "category": 2,
+   "time": 1584720988,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 233357,
+    "name": "QiFeng233"
+   },
+   "content": "# 前言\n\n斜率优化的一道好题，同时具有一定的思维难度，适合作为斜率优化的入门练手题\n\n# 思路分析\n\n首先题目说代价是每组里最大的长乘上最大的宽，那么这也就意味着，对于任意一块土地，如果能找到另一块长和宽都比它大的土地，那么原来这块较小的土地是可以白嫖的~~下次一定~~（滑稽）\n\n而具体的做法呢，就是先把所有土地按长为第一关键字，宽为第二关键字来升序排序，排序之后维护一个以宽度为关键字的单调递减的单调栈，到最后单调栈里的所有的元素就是真正能对答案产生贡献的元素了。\n\n用 $x,y$ 表示长和宽，$f_i$ 表示前 $i$ 组土地的最小代价那么状态转移方程显而易见：\n\n$f_i=\\min(f_i,f_j+x_iy_{j+1})$\n\n看起来这就是个斜率优化。把他写成直线方程的形式：\n\n$f_j=-x_iy_{j+1}+f_i$\n\n可是，好像第一眼看上去横坐标$y_{j+1}$和斜率$-x_i$都不是单调递增的啊，怎么用优先队列来维护凸壳呢？这也是我这个蒟蒻第一眼的直观想法。\n\n>如果大山不会走向穆罕穆德，穆罕穆德可以走向大山\n\n我们自己主动地变换一下思维方式，横坐标改为$-y_{j+1}$，斜率改为$x_i$，他们都单调递增，可以用优先队列维护。\n\n至此，问题全部解决了，接下来就是斜率优化板子了。\n\n# 代码时间\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace QiFeng233{\n\tconst int maxn=5e4+10;\n\tint n,q[maxn],head=1,tail=1;\n\tlong long f[maxn];\n\tstruct land{long long x,y;}a[maxn];\n\tstack<land> stk;\n\tbool operator<(land ld1,land ld2){return ld1.x==ld2.x?ld1.y<ld2.y:ld1.x<ld2.x;}\n\tdouble K(int i,int j){\n\t\treturn -1.0*(f[i]-f[j])/(a[i+1].y-a[j+1].y);\n\t}\n\tvoid solve(){\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;++i)scanf(\"%lld%lld\",&a[i].x,&a[i].y);\n\t\tsort(a+1,a+n+1);\n\t\tfor(int i=1;i<=n;++i){\n\t\t\twhile(!stk.empty()&&stk.top().y<=a[i].y)stk.pop();\n\t\t\tstk.push(a[i]);\n\t\t}\n\t\tn=stk.size();\n\t\tfor(int i=n;i;--i)a[i]=stk.top(),stk.pop(); \n\t\t//y=f[j],k=a[i].x,x=(-a[j+1].y),b=-f[i]\n\t\tfor(int i=1;i<=n;++i){\n\t\t\twhile(head<tail&&K(q[head],q[head+1])<=a[i].x)++head;\n\t\t\tf[i]=f[q[head]]+a[i].x*a[q[head]+1].y;\n\t\t\twhile(head<tail&&K(q[tail-1],q[tail])>=K(q[tail],i))--tail;\n\t\t\tq[++tail]=i;\n\t\t}\n\t\tprintf(\"%lld\",f[n]);\n\t}\n}\nsigned main(){\n\tQiFeng233::solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/seyek5oj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP15086",
+ "fetched_at": "2026-12-30T15:59:40+08:00",
+ "source": "luogu.com.cn"
+}

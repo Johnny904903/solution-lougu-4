@@ -1,6 +1,6 @@
 # AT_abc282_e [ABC282E] Choose Two and Eat One
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：生成树
 - 提供者：洛谷
 - 时间限制：3000 ms

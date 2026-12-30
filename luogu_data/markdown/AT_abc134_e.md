@@ -1,6 +1,6 @@
 # AT_abc134_e [ABC134E] Sequence Decomposing
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 二分, Dilworth 定理
 - 提供者：洛谷
 - 时间限制：2000 ms

@@ -1,0 +1,356 @@
+{
+ "pid": "CF1748E",
+ "type": "CF",
+ "name": "Yet Another Array Counting Problem",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  152,
+  368
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "树形 DP",
+  "笛卡尔树"
+ ],
+ "totalSubmit": 670,
+ "totalAccepted": 401,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n3 3\n1 3 2\n4 2\n2 2 2 2\n6 9\n6 9 6 9 6 9\n9 100\n10 40 20 20 100 60 80 60 60",
+   "8\n5\n11880\n351025663"
+  ]
+ ],
+ "content": {
+  "name": "Yet Another Array Counting Problem",
+  "background": "",
+  "description": "对于长度为 $n$ 的序列 $x$，定义其在子段 $[l;r]$ 的“最左端最大值位置”为最小的满足 $l\\leq i\\leq r$ 且 $x_i=\\max_{j=l}^rx_j$ 的整数 $i$。  \n给定整数 $n,m$ 和长度为 $n$ 的序列 $a$，你需要求出满足下列要求的序列 $b$ 的数量：\n\n- 序列 $b$ 长度为 $n$，且对任意整数 $i(1\\leq i\\leq n)$ 都有 $1\\leq b_i\\leq m$ 成立。\n- 对任意整数 $l,r(1\\leq l\\leq r\\leq n)$，总有 $a,b$ 在子段 $[l;r]$ 的“最左端最大值位置”相同。\n\n答案对 $10^9+7$ 取模。  \n每个测试点包含多组数据。",
+  "formatI": "第一行输入一个整数 $t(1\\leq t\\leq10^3)$ 表示数据组数，接下来对于每组数据：  \n第一行输入两个整数 $n,m(2\\leq n,m\\leq2\\times10^5;\\sum n\\times m\\leq10^6)$。  \n接下来输入一行 $n$ 个整数表示序列 $a(1\\leq a_i\\leq m)$。",
+  "formatO": "对于每组数据：  \n输出满足要求的序列 $b$ 的数量对 $10^9+7$ 取模后的值。\n\n### 样例解释\n\n- 对于第一组数据：\n\t- 下面是所有 $8$ 个满足要求的序列 $b$：  \n    $[1,2,1],[1,2,2],[1,3,1],[1,3,2],[1,3,3],[2,3,1],[2,3,2],[2,3,3]$。\n- 对于第二组数据：\n\t- 下面是所有 $5$ 个满足要求的序列 $b$：  \n    $[1,1,1,1],[2,1,1,1],[2,2,1,1],[2,2,2,1],[2,2,2,2]$。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "zv0o51pn",
+   "title": "CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1683968939,
+   "upvote": 18,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "简单笛卡尔树上 dp。\n\n前置知识：笛卡尔树。\n\n根据大根堆性质建出笛卡尔树，那么 $[l,r]$ 的“最左端最大值位置”就是 $l$ 和 $r$ 在笛卡尔树上的 $\\textrm{lca}$。\n\n若两个序列的所有“最左端最大值”都相等，那么意味着这两个序列所建出的笛卡尔树形态相同。转换为权值 $\\le m$ 的笛卡尔树计数问题。\n\n不妨设 $f_{u,j}$ 表示笛卡尔树上点 $u$ 权值为 $j$，其子树的答案。则有\n\n$$f_{u,j}=\\sum_{k=1}^{j-1}f_{lc_u,k}\\times \\sum_{k=1}^{j}f_{rc_u,k}$$\n\n时间复杂度 $\\Theta(\\sum n\\times m)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n\nusing namespace std;\n\nconst int maxn = 1e6 + 10;\nconst int mod = 1e9 + 7;\n\nint n, m, t;\nint p[maxn];\nint s[maxn], cnt;\nint lc[maxn], rc[maxn];\nvector<vector<int>> f;\n\nvoid dfs(int u) {\n    for (int i = 1; i <= m; i++) f[u][i] = 1;\n    if (lc[u]) dfs(lc[u]);\n    if (rc[u]) dfs(rc[u]);\n    if (lc[u]) for (int i = 1; i <= m; i++) f[u][i] = f[u][i] * f[lc[u]][i - 1] % mod;\n    if (rc[u]) for (int i = 1; i <= m; i++) f[u][i] = f[u][i] * f[rc[u]][i] % mod;\n    for (int i = 2; i <= m; i++) f[u][i] = (f[u][i] + f[u][i - 1]) % mod;\n}\n\nsigned main() {\n    cin >> t;\n    while (t--) {\n        cin >> n >> m;\n        for (int i = 1; i <= n; i++) cin >> p[i];\n        for (int i = 1; i <= n; i++) {\n            int top = cnt;\n            while (top && p[s[top]] < p[i]) --top;\n            if (top) rc[s[top]] = i;\n            if (top < cnt) lc[i] = s[top + 1];\n            s[cnt = ++top] = i;\n        }\n        f.resize(n + 1);\n        for (int i = 1; i <= n; i++) f[i].resize(m + 1);\n        dfs(s[1]);\n        cout << f[s[1]][m] << endl;\n        for (int i = 1; i <= cnt; i++) s[i] = 0;\n        for (int i = 1; i <= n; i++) lc[i] = rc[i] = 0;\n        cnt = 0;\n    }\n    \n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zv0o51pn"
+  },
+  {
+   "lid": "e8onxgnh",
+   "title": "CF1748E 题解",
+   "category": 2,
+   "time": 1668385275,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 258085,
+    "name": "江户川·萝卜"
+   },
+   "content": "以下简称 `leftmost-maximum` 为 $\\text{lmax}$。\n\n考虑把 $a_i$ 在哪些区间里成为 $\\text{lmax}$ 分别拎出来。\n\n对于 $a_i$ 从大到小，从左至右地看， 发现最大，最左的数一定是所有包含它的区间的 $\\text{lmax}$。换句话说，若一个区间的 $\\text{lmax}$ 是 $a_k$，那么在此区间内包含 $a_k$ 的子区间的 $\\text{lmax}$ 都是它。于是把整个序列分成两个独立子区间（可能为空），可以分治下去然后再合并信息。\n\n因此考虑 $\\text{dp}$。\n\n设在某个区间 $[L,R]$ 内的 $\\text{lmax}$ 为 $k$，那么记 $\\text{dp}_{k,j}$ 表示当 $b_k\\le j$ 时 $b_L\\dots b_R$ 的方案数。\n\n又记 $[L,k-1]$ 的 $\\text{lmax}$ 为 $k_L$，$[k+1,R]$ 的 $\\text{lmax}$ 为 $k_R$，\n\n那么根据 $\\text{lmax}$ 的性质，$b_{k_L}<j$，$b_{k_R}\\le j$，因此：\n\n$$\\text{dp}_{k,j}=\\text{dp}_{k.j-1}+\\text{dp}_{k_L,j-1}\\times\\text{dp}_{k_R,j}$$\n\n注意特判子区间为空的情况。\n\n至于如何计算一个区间内的 $\\text{lmax}$，用 $\\text{ST}$ 表或线段树等数据结构维护即可。\n\n复杂度 $O(n\\log n +nm)$，\n```cpp\n#include<bits/stdc++.h>\n#define mod 998244353\n#define MOD 1000000007\n#define pii pair<int,int>\n#define fi first\n#define se second\n#define mp make_pair\n#define N 500005\n#define ls p<<1\n#define rs p<<1|1\ntypedef long long ll;\nusing namespace std;\nint a[N];\nvector<ll> dp[200005];\nint n,m;\nint ind[8000005];\ninline void pushup(int p){\n    if(a[ind[ls]]<a[ind[rs]]) ind[p]=ind[rs];\n    else ind[p]=ind[ls];\n}\nvoid build(int p,int l,int r){\n    if(l==r){\n        ind[p]=l;\n        return;\n    }\n    int mid=l+r>>1;\n    build(ls,l,mid);\n    build(rs,mid+1,r);\n    pushup(p);\n}\nint query(int p,int l,int r,int ql,int qr){\n    if(ql<=l&&r<=qr) return ind[p];\n    int mid=l+r>>1,res=0;\n    if(ql>mid) return query(rs,mid+1,r,ql,qr);\n    else if(qr<=mid) return query(ls,l,mid,ql,qr);\n    res=query(ls,l,mid,ql,qr);\n    int k=query(rs,mid+1,r,ql,qr);\n    if(a[res]<a[k]) return k;\n    else return res;\n}\nint dfs(int l,int r){ \n    if(l>r) return -1;\n    if(l==r){\n        for(int i=1;i<=m;i++) dp[l][i]=i;\n        return l;\n    }\n    int id=query(1,1,n,l,r);\n    int L=dfs(l,id-1);\n    int R=dfs(id+1,r);\n    if(L==-1){\n        for(int i=1;i<=m;i++) dp[id][i]=dp[R][i]+dp[id][i-1],dp[id][i]%=MOD;\n    }\n    else if(R==-1){\n        for(int i=1;i<=m;i++) dp[id][i]=dp[L][i-1]+dp[id][i-1],dp[id][i]%=MOD;\n    }\n    else{\n        for(int i=1;i<=m;i++) dp[id][i]=dp[L][i-1]*dp[R][i]%MOD+dp[id][i-1],dp[id][i]%=MOD;\n    }\n    return id;\n}\nvoid solve(){\n    cin>>n>>m;\n    for(int i=1;i<=n;i++) cin>>a[i],dp[i].clear(),dp[i].resize(m+1);\n    build(1,1,n);\n    int x=dfs(1,n);\n    cout<<dp[x][m]<<'\\n';\n}\nint main(){\n//    std::ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n    int Case;cin>>Case;while(Case--)\n    solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e8onxgnh"
+  },
+  {
+   "lid": "0tzm6bo2",
+   "title": "CF1748E",
+   "category": 2,
+   "time": 1675999653,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 173424,
+    "name": "Hovery"
+   },
+   "content": "先考虑 $1\\sim n$ 中最大值最左的位置 $pos$，只要包含它的区间，那所有题目要求的值是一样的。\n\n这样就可以对于一段区间最大值最左的位置进行分治。\n\n考虑答案怎么处理。\n\n首先发现 $\\sum n\\times m\\le10^6$，说明可以存每个位置填了哪些数。\n\n设 $dp_{i,j}$ 表示在第 $i$ 个位置填了 $j$ 并且合法的方案数。\n\n观察这个位置 $pos$，有 $\\forall l\\le i < pos\\ a_i<a_{pos},\\forall pos < i \\le r\\ a_i\\le a_{pos}$。\n\n所以转移就有 $dp_{i,j}=\\sum\\limits_{a=1}^{j-1}\\sum\\limits_{b=1}^j dp_{ls,a} \\times dp_{rs, b}$，发现式子里的可以前缀和优化做到 $\\Theta(1)$。\n\n对于每次找区间的这个位置，用 ST 表维护即可。\n\n总复杂度是 $\\Theta(\\sum n\\times m+n\\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define IOS ios::sync_with_stdio(0),cin.tie(0),cout.tie(0)\n#define pii pair<int, int>\n#define fi first\n#define se second\n#define pb push_back\nusing namespace std;\n\nconst int mod = 1e9 + 7;\n\nint a[200010];\nint st[18][200001], pos[18][200001];\nint Log[200010], len[18];\n\nvoid init()\n{\n    for (int i = 2;i <= 200000;i++)\n    Log[i] = Log[i >> 1] + 1;\n    len[0] = 1;\n    for (int i = 1;i <= 17;i++)\n    {\n        len[i] = len[i - 1] * 2;\n    }\n}\n\nint qry(int l, int r)\n{\n    int low = Log[r - l + 1];\n    r = r - len[low] + 1;\n    if (st[low][l] >= st[low][r])\n    return pos[low][l];\n    return pos[low][r];\n}\n\nvoid solve()\n{\n    int n, m;\n    cin >> n >> m;\n    vector< vector<int> > dp(n + 1, vector<int>(m + 1, 0));\n    for (int i = 1;i <= n;i++)\n    {\n        cin >> a[i];\n    }\n    for (int i = 1;i <= Log[n];i++)\n    {\n        for (int j = 1;j <= n;j++)\n        {\n            st[i][j] = pos[i][j] = 0;\n        }\n    }\n    for (int i = 1;i <= n;i++)\n    {\n        st[0][i] = a[i];\n        pos[0][i] = i;\n    }\n    for (int j = 1;j <= 17;j++)\n    {\n        for (int i = 1;i <= n - len[j] + 1;i++)\n        {\n            if (st[j - 1][i] >= st[j - 1][i + len[j - 1]])\n            {\n                st[j][i] = st[j - 1][i];\n                pos[j][i] = pos[j - 1][i];\n            }\n            else\n            if (st[j - 1][i] < st[j - 1][i + len[j - 1]])\n            {\n                st[j][i] = st[j - 1][i + len[j - 1]];\n                pos[j][i] = pos[j - 1][i + len[j - 1]];\n            }\n        }\n    }\n\n    auto dfs = [&](auto &self, int l, int r) -> int\n    {\n        if (l > r)\n        {\n            return 0;\n        }\n        if (l == r)\n        {\n            for (int i = 1;i <= m;i++)\n            {\n                dp[l][i] = i;\n            }\n            return l;\n        }\n        int _ = qry(l, r);\n        int ls = self(self, l, _ - 1), rs = self(self, _ + 1, r);\n\n        for (int i = 1;i <= m;i++)\n        {\n            if (ls && rs)\n            dp[_][i] = dp[ls][i - 1] * dp[rs][i] % mod + dp[_][i];\n            if (ls && rs == 0)\n            dp[_][i] = dp[ls][i - 1] + dp[_][i];\n            if (ls == 0 && rs)\n            dp[_][i] = dp[rs][i] + dp[_][i];\n            dp[_][i] %= mod;\n        }\n\n        for (int i = 1;i <= m;i++)\n        {\n            dp[_][i] = (dp[_][i] + dp[_][i - 1]) % mod;\n        }\n\n        return _;\n    };\n\n    cout << dp[dfs(dfs, 1, n)][m] << '\\n';\n\n    dp.shrink_to_fit();\n\n    return;\n}\n\nsigned main()\n{\n    IOS;\n    int t = 1;\n    cin >> t;\n    init();\n    while (t--)\n    {\n        solve();\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0tzm6bo2"
+  },
+  {
+   "lid": "57tzdf6x",
+   "title": "CF1748E Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1668334558,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 215042,
+    "name": "jiangtaizhe001"
+   },
+   "content": "[可能更好的阅读体验](https://www.cnblogs.com/jiangtaizhe001/p/16886525.html)\n\n[题目传送门](https://codeforces.com/contest/1748/problem/E)\n\n### 题目大意\n给定一个长度为 $n$ 的序列 $a$ 和 $m$，定义 $[l,r]$ 的 _最左边的最大值_ 为 最小的 $l\\le i\\le r$ 满足 $x_i=\\max\\{a_l,a_{l+1},\\dots,a_r\\}$  \n求满足以下条件的长度为 $n$ 的序列 $b$ 的数量\n\n- 对于所有的 $1\\le i\\le n$，有 $1\\le b_i\\le m$\n- 对于所有的 $1\\le l\\le r\\le n$，满足序列 $a$ 的区间 $[l,r]$ 的 _最左边的最大值_ 等于序列 $b$ 的区间 $[l,r]$ 的 _最左边的最大值_\n\n答案对 $10^9+7$ 取模  \n$2\\le n,m\\le 10^5$，$1\\le a_i\\le m$，$n\\cdot m\\le 10^6$，$\\sum n\\cdot m\\le 10^6$  \n### 题目解析\n> 讲个笑话，这个东西叫笛卡尔树，在HHHOJ模拟赛考了不下五次   \n——@[275307894a](https://www.luogu.com.cn/user/181766)\n\n原来小丑竟是我自己。（HHHOJ 为某中学内部 OJ）\n\n我们发现，对于序列 $a$ 的任意一个区间 $[L,R]$，如果 $[L,R]$ 的 _最左边的最大值_ 为 $t$，那么不难发现：\n\n- 对于 $L\\le l\\le t\\le r\\le R$，$[l,r]$ 的 _最左边的最大值_ 为 $t$\n- 对于 $L\\le l\\le r< t$，$[l,r]$ 的 _最左边的最大值_ $p$ 满足 $a_p<a_t$\n- 对于 $L\\le l\\le r< t$，$[l,r]$ 的 _最左边的最大值_ $q$ 满足 $a_q\\le a_t$  \n\n根据以上性质，我们发现这样对于大小的限制就递归到了两个子区间内。  \n我们可以用一些数据结构（我写了个线段树）来快速查找任意子区间的 _最左边的最大值_ ，这样我们就可以把所有关于大小的约束建立起来。  \n不难发现最后所有的大小约束关系会变成一棵二叉树，然后在上面跑 DP 就可以了。设 $f_{i,j}$ 为节点 $i$ 为 $j$ 的时候这棵子树的方案数，然后直接 DP 转移即可。$f_{i,j}$ 计算完之后，需要计算 $j$ 一维前缀和方便接下来的转移。  \n时间复杂度 $O(nm+n\\log n)$\n```cpp\n#include<cstdio>\n#define db double\n#define gc getchar\n#define pc putchar\n#define U unsigned\n#define ll long long\n#define ld long double\n#define ull unsigned long long\n#define Tp template<typename _T>\n#define Me(a,b) memset(a,b,sizeof(a))\nTp _T mabs(_T a){ return a>0?a:-a; }\nTp _T mmax(_T a,_T b){ return a>b?a:b; }\nTp _T mmin(_T a,_T b){ return a<b?a:b; }\nTp void mswap(_T &a,_T &b){ _T tmp=a; a=b; b=tmp; return; }\nTp void print(_T x){ if(x<0) pc('-'),x=-x; if(x>9) print(x/10); pc((x%10)+48); return; }\n#define EPS (1e-7)\n#define INF (0x7fffffff)\n#define LL_INF (0x7fffffffffffffff)\n#define maxn 200039\n#define maxm 1000039\n#define MOD 1000000007\n#define Type int\n#ifndef ONLINE_JUDGE\n//#define debug\n#endif\nusing namespace std;\nType read(){\n\tchar c=gc(); Type s=0; int flag=0;\n\twhile((c<'0'||c>'9')&&c!='-') c=gc(); if(c=='-') c=gc(),flag=1;\n\twhile('0'<=c&&c<='9'){ s=(s<<1)+(s<<3)+(c^48); c=gc(); }\n\tif(flag) return -s; return s;\n}\nclass SGT{//Segment Tree\n\tprivate:\n\t\tstruct JTZ{ int maxx,pos; }sum[maxn<<2];\n\t\tJTZ merge(JTZ x,JTZ y){\n\t\t\tif(x.maxx!=y.maxx) return x.maxx>y.maxx?x:y;\n\t\t\telse return x.pos<y.pos?x:y;\n\t\t}\n\t\tint *arr,siz,L,R;\n\t\tvoid up(int rt){ sum[rt]=merge(sum[rt<<1],sum[rt<<1|1]); return; }\n\t\tvoid build(int l,int r,int rt){\n\t\t\tif(l==r){ sum[rt].maxx=arr[l]; sum[rt].pos=l; return; } int mid=(l+r)>>1;\n\t\t\tbuild(l,mid,rt<<1); build(mid+1,r,rt<<1|1); up(rt); return;\n\t\t}\n\t\tJTZ querymax(int l,int r,int rt){\n\t\t\tif(L<=l&&r<=R) return sum[rt]; int mid=(l+r)>>1; JTZ tmp;\n\t\t\tif(mid>=L){\n\t\t\t\ttmp=querymax(l,mid,rt<<1);\n\t\t\t\tif(mid<R) tmp=merge(tmp,querymax(mid+1,r,rt<<1|1));\n\t\t\t} else if(mid<R) tmp=querymax(mid+1,r,rt<<1|1); return tmp;\n\t\t}\n\tpublic:\n\t\tvoid init(int _siz,int *_arr){ siz=_siz; arr=_arr; build(1,siz,1); return; }\n\t\tint query(int l,int r){ L=l,R=r; return querymax(1,siz,1).pos; }\n}tr;\nstruct Node{ int ls,rs; }bt[maxn]; int siz;//Binary Tree\nint build(int l,int r){\n\tif(l>r) return 0; int mid=tr.query(l,r),tmp=++siz;\n\tbt[tmp].ls=build(l,mid-1); bt[tmp].rs=build(mid+1,r); return tmp;\n}\nint n,m,a[maxn]; ll f[maxm];\n#define get(i,j) (((i)-1)*m+(j))\nvoid dfs(int x){\n\tint i;\n\tif(!bt[x].ls&&!bt[x].rs) for(i=1;i<=m;i++) f[get(x,i)]=i%MOD;\n\telse if(!bt[x].ls&&bt[x].rs){\n\t\tdfs(bt[x].rs);\n\t\tfor(i=1;i<=m;i++) f[get(x,i)]=f[get(bt[x].rs,i)];\n\t\tfor(i=2;i<=m;i++) f[get(x,i)]+=f[get(x,i-1)],f[get(x,i)]%=MOD;\n\t} else if(bt[x].ls&&!bt[x].rs){\n\t\tdfs(bt[x].ls); f[get(x,1)]=0;\n\t\tfor(i=2;i<=m;i++) f[get(x,i)]=f[get(bt[x].ls,i-1)];\n\t\tfor(i=2;i<=m;i++) f[get(x,i)]+=f[get(x,i-1)],f[get(x,i)]%=MOD;\n\t} else{\n\t\tdfs(bt[x].ls); dfs(bt[x].rs); f[get(x,1)]=0;\n\t\tfor(i=2;i<=m;i++) f[get(x,i)]=f[get(bt[x].ls,i-1)]*f[get(bt[x].rs,i)]%MOD;\n\t\tfor(i=2;i<=m;i++) f[get(x,i)]+=f[get(x,i-1)],f[get(x,i)]%=MOD;\n\t} return;\n}\nvoid work(){\n\tn=read(); m=read(); int i; for(i=1;i<=n;i++) a[i]=read();\n\ttr.init(n,a); siz=0; build(1,n); for(i=1;i<=n*m;i++) f[i]=0;\n\tdfs(1); print(f[m]),pc('\\n'); return;\n}\nint main(){\n#ifdef LOCAL\n\tfreopen(\"1.in\",\"r\",stdin);\n#endif\n\tint T=read(); while(T--) work(); return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/57tzdf6x"
+  },
+  {
+   "lid": "kir1xa7d",
+   "title": "CF1748E Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1758684741,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 951336,
+    "name": "Ame_wiki"
+   },
+   "content": "### [link。](https://www.luogu.com.cn/problem/CF1748E)\n\n题意：去看原题。\n\n貌似写笛卡尔树 dp 的不多，写一发。\n\n观察原题，注意到“最左端最大值位置”是双键值来的，第一键值是值的大小，第二键值是下标大小，考虑笛卡尔树。\n\n建一棵以数值为关键字的大根堆笛卡尔树，且左子树下标小，右子树大。这样区间 $[l,r]$ 的“最左端最大值位置”就转化为了 $\\text{lca}(l,r)$，既然对于每个 $l,r$ 都有如此，可以说明两颗笛卡尔树的形态相同，题意就变成了一颗笛卡尔树的同构树个数，树 dp。\n\n设 $f_{u,i}$ 表示以 $u$ 为根，且 $u$ 的值**不大于** $i$ 的同构树个数，根据笛卡尔数的性质再加上题目中“最左端最大值位置”的定义，我们易得 $u$ 左子树中的值一定全部**小于** $i$，右子树中的值一定**不大于** $i$，所以由乘法原理易得转移方程：\n\n$$f_{u,i}=\\displaystyle \\sum_{j=1}^{i-1} f_{ls_u,j}\\times \\displaystyle \\sum_{j=1}^{i} f_{rs_u,j}$$\n\n但直接这样转移肯定不行，推出下面方程：\n\n$$f_{u,i}=\\left (\\displaystyle \\sum_{j=1}^{i-1} f_{u,j}\\right )+f_{ls_u,i-1}\\times f_{rs_u,j}$$\n\n注意初始化 $f_{u,i}=1$。\n\n### [code。](https://codeforces.com/contest/1748/submission/340096726)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kir1xa7d"
+  },
+  {
+   "lid": "kzvi7a8p",
+   "title": "CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1739453828,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 411727,
+    "name": "Kingna"
+   },
+   "content": "## [CF1748E Yet Another Array Counting Problem](https://www.luogu.com.cn/problem/CF1748E)\n\n### 题目大意\n\n对于长度为 $n$ 的序列 $x$，定义其在子段 $[l,r]$ 的“最左端最大值位置”为最小的满足 $l\\leq i\\leq r$ 且 $x_i=\\max_{j=l}^rx_j$ 的整数 $i$。给定整数 $n,m$ 和长度为 $n$ 的序列 $a$，你需要求出满足下列要求的序列 $b$ 的数量：\n\n- 序列 $b$ 长度为 $n$，且对任意整数 $i(1\\leq i\\leq n)$ 都有 $1\\leq b_i\\leq m$ 成立。\n- 对任意整数 $l,r(1\\leq l\\leq r\\leq n)$，总有 $a,b$ 在子段 $[l,r]$ 的“最左端最大值位置”相同。\n\n### 题目思路\n\n显然建立笛卡尔树找到区间最左端最大值位置。定义 $f_{i,j}$ 表示以 $i$ 为根节点且 $i$ 为最左端最大值 $j$ 所在位置的方案数。笛卡尔树本质上是找到最值位置，再将区间分成两半。那么我们设 $i$ 左边的区间是 $ls$，右边的区间是 $rs$，则有转移方程式：\n\n$$f_{i,j}=\\sum \\limits _{k=1}^{j-1} f_{ls,k}\\times \\sum \\limits _{k=1}^{j} f_{rs,k}$$\n\n含义为左边区间最大值最多为 $j-1$，右边区间最大值最多为 $j$，因为 $i$ 这个位置满足最左端最大值的限制。其实转移区间怎么划分，就看给定的序列 $a$ 的最左端最大值的位置了。\n\n代码：https://pastebin.com/Yz3pNBqL",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kzvi7a8p"
+  },
+  {
+   "lid": "w3u4eqfy",
+   "title": "题解：CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1731400158,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 581015,
+    "name": "NyaingCBC"
+   },
+   "content": "## 思路分析\n\n首先，观察题目性质，最左端最大值位置可以视为双关键字排序的结果，其中第一关键字是值的大小，降序，第二关键字是下标的大小，升序。\n\n这个性质，其实我们不难想到笛卡尔树。这时候我们可以维护这样一个笛卡尔树，其二叉搜索树性质维护下标，小者左，大者右；其堆性质维护权值，大根堆。\n\n这样做完了之后呢？好像没了思路。没关系，我们再看其他性质。\n\n我们还要求 $b$ 与 $a$ 在每一段的最左端最大值位置相同，这样子，由笛卡尔树在本题限制下的唯一构造性，不难知道两个树同构。\n\n显然，我们只需要维护其堆性质合理即可。需要注意，在本题限制下，左子树的值严格小于父亲的值，右子树的值大于等于父亲的值。\n\n因此，再结合一下题目中 $\\Sigma n\\times m\\le1e6$，可以大胆猜测就是树上动规了。令 $dp_{i,j}$ 表示以 $i$ 为根，点 $i$ 值**不大于** $j$ 的同构树的个数。初\n\n始状态下 $dp_{i,j}=1(i\\in[1,n],j\\in[1,m])$。\n\n若 $p$ 有左子节点 $l_p$，则 $dp_{p,j}=dp_{p,j}\\times dp_{l_p,j-1}$。\n\n若 $p$ 有右子节点 $r_p$，则 $dp_{p,j}=dp_{p,j}\\times dp_{r_p,j}$。\n\n最后将 $dp_{p,j}$ 重新计算为 $\\Sigma_{k=1}^jdp_{p,k}$，即计算根值不大于 $j$ 的同构树数量的前缀和。\n\n代码如下，[记录](https://codeforces.com/problemset/submission/1748/291278852)：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconstexpr int mod = 1e9 + 7;\nint n, m, t, p[200005], s[200005], pt, l[200005], r[200005];\nstruct dynamic {\n\tint v[2000005];\n\tinline int& at(int l, int r) {\n\t\treturn v[(l - 1) * (m + 1) + r + 1];\n\t}\n}f;\ninline void dfs(int p) {\n\tfor (int i = 1; i <= m; i++) f.at(p, i) = 1;\n\tif (l[p] && (dfs(l[p]), 1))\n\t\tfor (int i = 1; i <= m; i++)\n\t\t\tf.at(p, i) = f.at(p, i) * f.at(l[p], i - 1) % mod;\n\tif (r[p] && (dfs(r[p]), 1))\n\t\tfor (int i = 1; i <= m; i++)\n\t\t\tf.at(p, i) = f.at(p, i) * f.at(r[p], i) % mod;\n\tfor (int i = 2; i <= m; i++)\n\t\tf.at(p, i) = (f.at(p, i) + f.at(p, i - 1)) % mod;\n}\nsigned main() {\n\tios::sync_with_stdio(0);\n\tfor (cin >> t; t; t--) {\n\t\tfill(s + 1, s + pt + 1, 0);\n\t\tfill(l + 1, l + n + 1, 0);\n\t\tfill(r + 1, r + n + 1, 0);\n\t\tcin >> n >> m >> p[1]; pt = s[1] = 1;\n\t\tfor (int i = 2; i <= n; i++) {\n\t\t\tcin >> p[i];\n\t\t\twhile (pt && p[s[pt]] < p[i]) pt--;\n\t\t\tif (pt) l[i] = r[s[pt]], r[s[pt]] = i;\n\t\t\telse l[i] = s[1]; s[++pt] = i;\n\t\t}\n\t\tfill(f.v + 1, f.v + (n + 1) * (m + 1), 0);\n\t\tdfs(s[1]); cout << f.at(s[1], m) << endl;\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w3u4eqfy"
+  },
+  {
+   "lid": "3f7mqd2c",
+   "title": "CF1748E",
+   "category": 2,
+   "time": 1697341305,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342244,
+    "name": "jamesharden666"
+   },
+   "content": "## 题目大意\n\n有 $t$ 组数据，每次给定一个数组 $a$ 和 $m$，问你能构造出多少个不同的数组 $b$，使得 $\\forall l,r \\in[1,n]$ 最左边的最大值位置相同。\n\n## 题目思路\n\n设最左边的最大值的位置为 $k$，容易发现，所有 $[l,r]$ 的子区间只要包含 $k$，它最左边的最大值就是 $k$，所以考虑分治。\n\n设 $f_{pos,j}$ 表示以 $pos$ 为最左边的最大值，$a_{pos}\\leq j$ 的方案数。\n\n分治时，我们可以用线段树维护当前区间最左边的最大值，在 $[l,pos-1]$ 中要小于 $j$，在 $[pos+1,r]$ 中要小于等于 $j$，$a_{pos} \\in [1,j]$，所以状态转移方程式为 $f_{pos,j}=f_{pos,j-1}+f_{posl,j-1}*f_{posr,j}$。\n\n其中 $posl$ 是 $[l,pos-1]$ 中最左边的最大值，$posr$ 是 $[l,pos-1]$ 中最左边的最大值。\n\n答案即为 $f_{pos,m}$。\n\n## 代码实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint q,n,m,a[200000+10];\nlong long ans=0;\nvector<long long> f[200000+10]; \nconst long long mod=1e9+7;\nstruct node\n{\n    int l,r,v,maxn;\n}t[800000+10];\nlong long read()\n{\n    long long s=0,w=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9')\n    {\n        if(ch=='-')\n            w=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9')\n        s=s*10+(ch-'0'),ch=getchar();\n    return s*w;\n}\nvoid build(int root,int l,int r)\n{\n    t[root].l=l;\n    t[root].r=r;\n    if(l==r)\n    {\n        t[root].v=a[l];\n        t[root].maxn=l;\n        return ;\n    }\n    int mid=(l+r)>>1;\n    build(root<<1,l,mid);\n    build(root<<1|1,mid+1,r);\n    if(t[root<<1].v>=t[root<<1|1].v)\n    {\n        t[root].v=t[root<<1].v;\n        t[root].maxn=t[root<<1].maxn;\n    }\n    else\n    {\n        t[root].v=t[root<<1|1].v;\n        t[root].maxn=t[root<<1|1].maxn;\n    }\n}\nint ask(int root,int l,int r)\n{\n    if(t[root].l>=l&&t[root].r<=r)\n        return t[root].maxn;\n    if(t[root].l>r||t[root].r<l)\n        return 0;\n    long long val=0,pos=0;\n    if(t[root<<1].r>=l)\n    {\n        int k=ask(root<<1,l,r);\n        if(a[k]>val)\n        {\n            val=a[k];\n            pos=k;\n        }\n    }\n    if(t[root<<1|1].l<=r)\n    {\n        int k=ask(root<<1|1,l,r);\n        if(a[k]>val)\n        {\n            val=a[k];\n            pos=k;\n        }\n    }\n    return pos;\n}\nint divide(int l,int r)\n{\n    if(l>r)\n        return -1;\n    if(l==r)\n    {\n        for(int i=1;i<=m;++i)\n            f[l][i]=i;\n        return l;\n    }\n    int pos=ask(1,l,r);\n    int posl=divide(l,pos-1);\n    int posr=divide(pos+1,r);\n    if(posl==-1)\n        for(int i=1;i<=m;++i)\n            f[pos][i]=(f[pos][i-1]+f[posr][i]%mod)%mod;\n    else if(posr==-1)\n        for(int i=1;i<=m;++i)\n            f[pos][i]=(f[pos][i-1]+f[posl][i-1]%mod)%mod;\n    else    \n        for(int i=1;i<=m;++i)\n            f[pos][i]=(f[pos][i-1]+f[posl][i-1]*f[posr][i]%mod)%mod;\n    return pos;\n}\nint main()\n{\n    q=read();\n    while(q--)\n    {\n        n=read(),m=read();\n        for(int i=1;i<=n;++i)\n        {\n            a[i]=read();\n            f[i].clear();\n            f[i].resize(m+10);\n        }\n        build(1,1,n);\n        int pos=divide(1,n);\n        printf(\"%lld\\n\",f[pos][m]);\n    }   \n    return 0;\n}   \n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3f7mqd2c"
+  },
+  {
+   "lid": "ihb65wa8",
+   "title": "题解：CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1754742454,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1173109,
+    "name": "im_gay"
+   },
+   "content": "# 题意\n\n[题目传送门](https://www.luogu.com.cn/problem/CF1748E)\n\n# 分析\n\n考虑原问题条件等价于 $a,b$ 的笛卡尔树形态相同，于是可以先求出 $a$ 的笛卡尔树，然后树形 dp。\n\n具体地，设 $\\text{dp}_{u,j}$ 表示结点 $u$ 权值为 $j$ 子树内的方案数。那么\n\n$$\\text{dp}_{u,j}=\\sum\\limits_{k=1}^{j-1} \\text{dp}_{l_u,k} \\times \\sum\\limits_{k=1}^j \\text{dp}_{r_u,k}$$\n\n# code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int N=200005,p=1e9+7;\nint T,n,m,a[N];\nint l[N],r[N];\nstack<int>stk;\nvector< vector<int> >dp,pre;\n\nvoid dfs(int u){\n\tif(!u)return;\n\tif(!l[u]&&!r[u]){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tdp[u][j]=1;\n\t\t\tpre[u][j]=(pre[u][j-1]+dp[u][j])%p;\n\t\t}\n\t\treturn;\n\t}\n\tif(l[u])dfs(l[u]);\n\tif(r[u])dfs(r[u]);\n\tfor(int j=1;j<=m;j++){\n\t\tdp[u][j]=pre[ l[u] ][j-1]*pre[ r[u] ][j]%p;\n\t\tpre[u][j]=(pre[u][j-1]+dp[u][j])%p;\n\t}\n}\n\nvoid solve(){\n\tcin>>n>>m;\n\tmemset(l,0,sizeof l);\n\tmemset(r,0,sizeof r);\n\tdp.resize(n+1);\n\tpre.resize(n+1);\n\tfor(int i=0;i<=n;i++){\n\t\tdp[i].resize(m+1);\n\t\tpre[i].resize(m+1);\n\t}\n\tint rt=0;\n\twhile(!stk.empty())stk.pop();\n\tfor(int i=1,lst;i<=n;i++){\n\t\tcin>>a[i];\n\t\tlst=0;\n\t\twhile(!stk.empty()&&a[stk.top()]<a[i]){\n\t\t\tlst=stk.top();\n\t\t\tstk.pop();\n\t\t}\n\t\tif(!stk.empty())r[stk.top()]=i;\n\t\telse rt=i;\n\t\tl[i]=lst;\n\t\tstk.push(i);\n\t}\n\tfor(int i=0;i<=m;i++)\n\t\tpre[0][i]=1;\n\tdfs(rt);\n\tcout<<pre[rt][m]<<'\\n';\n}\n\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcin>>T;\n\twhile(T--)solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ihb65wa8"
+  },
+  {
+   "lid": "bsmqrbpz",
+   "title": "题解：CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1753409213,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511959,
+    "name": "_Weslie_"
+   },
+   "content": "## Solution CF1748E\n\n### Idea\n\n考虑如何使得 $a$ 和 $b$ 的最左端最大值位置相同：只需要 $a$ 和 $b$ 的笛卡尔树相同（相同值越靠左越优先）就可以了。\n\n所以我们可以先建出序列 $a$ 的笛卡尔树。\n\n紧接着我们在笛卡尔树上跑 dp。\n\n设 $dp_{u,i}$ 表示当前笛卡尔树上节点 $u$ 的权值是 $i$ 的 $b$ 序列方案数。\n\n那么有：\n\n$$dp_{u,i}=\\sum_{j=1}^{i-1}dp_{ls_u,j}\\times \\sum_{j=1}^idp_{rs_u,j}$$\n\n为何左边只能到 $i-1$ 呢？因为如果左边出现了 $i$，那么最左端最大值位置就是那个靠左的位置而不是 $u$ 了。\n\n注意根节点不是 $1$，而是最后留在单调栈里面的点：因为没有任何一个位置可以比它大从而把它从单调栈里踢出去，所以它才是笛卡尔树的根节点。\n\n注意多测清空。\n\n### Code\n\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=200005,mod=1e9+7;\nint a[N],top,n,now;\nint st[N],ls[N],rs[N],m;\nvector<ll>dp[N];\ninline int read() {\n    int x=0,flag=1;\n    char ch=getchar();\n    for(;ch>'9'||ch<'0';ch=getchar())if(ch=='-')flag=-1;\n    for(;ch>='0'&&ch<='9';ch=getchar())x=(x<<3)+(x<<1)+ch-'0';\n    return x*flag;\n}\nvoid dfs(int now){\n\tfor(int i=1;i<=m;i++)dp[now][i]=1;\n\tif(ls[now]){\n\t\tdfs(ls[now]);\n\t}\n\tif(rs[now])dfs(rs[now]);\n\tif(ls[now]){\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tdp[now][i]=dp[now][i]*dp[ls[now]][i-1]%mod;\n\t\t}\n\t} \n\tif(rs[now]){\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tdp[now][i]=dp[now][i]*dp[rs[now]][i]%mod;\n\t\t}\n\t} \n\tfor(int i=1;i<=m;i++){\n\t\tdp[now][i]=(dp[now][i]+dp[now][i-1])%mod;\n\t}\n}\nvoid solve(){\n\tn=read();m=read();\n\tfor(int i=1;i<=n;i++){\n\t\ta[i]=read();\n\t}\n\tnow=0,top=0;\n\tfor(int i=1;i<=n;i++){\n\t\tnow=top;\n\t\twhile(now&&a[st[now]]<a[i]){\n\t\t\tnow--;\n\t\t}\n\t\tif(now)rs[st[now]]=i;\n\t\tif(now<top)ls[i]=st[now+1];\n\t\tst[++now]=i;\n\t\ttop=now;\n\t}\n\tfor(int i=0;i<=n+1;i++)dp[i].resize(m+2);\n\tdfs(st[1]);\n\tprintf(\"%lld\\n\",dp[st[1]][m]%mod);\n\tfor(int i=1;i<=n;i++){\n\t\tst[i]=0;\n\t\tls[i]=0;\n\t\trs[i]=0;\n\t}\n}\nint main(){\n\tint T;\n\tscanf(\"%d\",&T);\n\twhile(T--)solve();\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bsmqrbpz"
+  },
+  {
+   "lid": "wrk721eg",
+   "title": "CF1748E Yet Another Array Counting Problem の Solution",
+   "category": 2,
+   "time": 1712642263,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 361141,
+    "name": "_JF_"
+   },
+   "content": "[Link](https://www.luogu.com.cn/problem/CF1748E)\n\n有些人还是啥都不会。\n\n看到题目应该能想到这是笛卡尔树的性质，因为每一对 $(l,r)$ 都满足最左端最大值位置相同，所以说明在笛卡尔树上，每一对点的 `lca` 相同，说明 $a$ 和 $b$ 序列的笛卡尔树相同。\n\n我们以下标为键，$a_i$ 为值建立大根笛卡尔树，现在题目就转换成在这个树上填值满足笛卡尔树的形态不变。\n\n因为计数，考虑动态规划，设 $dp_{u,j}$ 表示当前点为 $u$，填写了 $j$ 的方案数，分三类讨论即可。\n\n- 如果没有儿子，$dp_{u,j}=1$。\n- 如果只有一个儿子，如果是左儿子，那左儿子只能填 $[1,j-1]$，因为根据键的性质，左儿子键值小于 $u$，如果填了大于 $j-1$ 的数的话，就不满足左端最大值在 $u$ 的限制条件了，而是在左儿子。如果是只有右儿子的话，那右儿子填 $[1,j]$ 均可。\n- 如果有两个儿子，根据上文，左儿子可以填 $[1,j-1]$，右儿子可以填 $[1,j]$，加法原理即可。\n\n具体转移方程见代码。\n\n这个转移显然是可以 $O(m)$ 搞出来的，所以总时间就是 $O(\\sum n \\times m)$。\n\n注意要用 `vector` 来开数组。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N =1e6+10;\nconst int mod=1e9+7;\n#define int long long \nstruct node{\n\tint l,r;\n}dis[N];\nstruct edge{\n\tint v,id;\n};\nstruct node1{\n\tint k,w;\n};\nint t,n,m,a[N];\nvector<long long> dp[N];\nvector<edge> g[N];\nstack<node1> sta;\nvoid Clear(){\n\tfor(int i=1;i<=n;i++)\tg[i].clear(),dp[i].clear(),dis[i].l=dis[i].r=0;\n}\nvoid DP(int u){\n\tdp[u].push_back(0);\n\tif(g[u].size()==0)\tfor(int i=1;i<=m;i++)\tdp[u].push_back(1);\n\telse if(g[u].size()==1){\n\t\tDP(g[u][0].v);\n\t\tint sum=0;\n\t\tif(g[u][0].id==1)\tfor(int i=1;i<=m;i++)\tdp[u].push_back(sum),sum+=dp[g[u][0].v][i],sum%=mod;\n\t\telse\tfor(int i=1;i<=m;i++)\tsum+=dp[g[u][0].v][i],dp[u].push_back(sum),sum%=mod;\n\t}\n\telse{\n\t\tDP(g[u][0].v),DP(g[u][1].v);\n\t\tint sum1=0,sum2=0;\n\t\tfor(int i=1;i<=m;i++)\tsum2+=dp[g[u][1].v][i],sum2%=mod,dp[u].push_back((sum1%mod*sum2%mod)%mod),sum1+=dp[g[u][0].v][i],sum1%=mod;\n\t}\n}\nvoid Slove(){\n\tfor(int i=1;i<=n;i++){\n\t\tint lst=0;\n\t\twhile(!sta.empty()&&a[i]>sta.top().w)\tlst=sta.top().k,sta.pop();\n\t\tif(sta.empty())\tdis[i].l=lst;\n\t\telse{\n\t\t\tint now=sta.top().k;\t\n\t\t\tdis[i].l=dis[now].r;dis[now].r=i;\n\t\t}\n\t\tsta.push({i,a[i]});\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(dis[i].l!=0)\tg[i].push_back({dis[i].l,1});\n\t\tif(dis[i].r!=0)\tg[i].push_back({dis[i].r,0});\n//\t\tcout<<i<<\" \"<<dis[i].l<<\" \"<<dis[i].r<<endl;\n\t}\n\tint lst1=0;\n\twhile(!sta.empty())\tlst1=sta.top().k,sta.pop();\n\tDP(lst1);\n//\tcout<<lst1<<\" \";\n\tlong long ans=0;\n\tfor(int i=1;i<=m;i++)\tans+=dp[lst1][i],ans%=mod;\n\tcout<<ans<<endl;\n\tClear();\n//\tcout<<dp[2][2]<<endl;\n}\nsigned main(){\n\tcin>>t;\n\twhile(t--){\n\t\tscanf(\"%d%d\",&n,&m);\n\t\tfor(int i=1;i<=n;i++)\tscanf(\"%d\",&a[i]);\n\t\tSlove();\n\t}\n}\n/* chong xin an pai zhi \n dp[u][j] = dp[v1][1-->j-1]*dp[v2][1-->j]\n*/\n/*\n4\n4 2\n2 2 2 2\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wrk721eg"
+  },
+  {
+   "lid": "ihp1136a",
+   "title": "CF1748E Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1703050009,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 308106,
+    "name": "Whitely"
+   },
+   "content": "本文中记 $g_a(l,r)$ 为 $a_{l\\dots r}$ 的“最左段最大值位置”，$g_b(l,r)$ 为 $b$ 中对应的位置，则 $b$ 需要且仅需要满足对于所有 $1\\le l<r\\le n$，$g_b(l,r)=g_a(l,r)$。\n\n对于一个区间 $[l,r]$ 和给定的 $k\\in [l,r]$，$g_b(l,r)=k$ 的充要条件为 $b_{l\\dots k-1}<b_k$ 且 $b_{k+1\\dots r}\\le b_k$。处理 $g_b(l,r)=g_a(l,r)$ 时，令 $k=g_a(l,r)$，以下为了方便描述暂且不考虑 $k=l,r$ 的情况。\n\n需要统计合法 $b$ 的个数，考虑枚举 $b_k$，则这里对 $b_{l\\dots k-1}$ 和 $b_{k+1\\dots r}$ 中最大值的要求也是动态变化的。而这个两段中最大值的位置刚好是 $g_a(l,k-1)$ 和 $g_b(k+1,r)$，这恰好是两个子段中枚举的 $b_{k'}$ 的值，故考虑记录状态。设 $f_{l,r,x}$ 为对于 $g_a(l,r)=g_b(l,r)=p$，有 $b_p\\le x$ 时 $b_{[l,r]}$ 中其余位的取值方案数，则有：$f_{l,r,x}=f_{l,r,x-1}+f_{l-1,p,x-1}\\cdot f_{p+1,r,x}$。\n\n于是考虑分治，先处理出 $f_{l,p}$ 和 $f_{p+1,r}$，用这两个数组计算得 $f_{l,r}$。对于 $g_a$ 的计算，可以使用 ST 表预处理，于是总复杂度 $O(n\\log n)$。\n\n需要注意的是我们上文的分析都是基于 $k\\neq l,r$ 的，需要特判这两种情况。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=2e5+5,M=2e5+5,H=25,P=1e9+7;\nvector<vector<int> > f;\nint n,m,a[N];\nint maxv[N][H],maxp[N][H];\nvoid initST(){\n\tfor(int i=1;i<=n;++i){\n\t\tfor(int j=0;j<H;++j)maxv[i][j]=-1e12;\n\t}\n\tfor(int i=1;i<=n;++i)maxv[i][0]=a[i],maxp[i][0]=i;\n\tfor(int j=1;j<H;++j){\n\t\tfor(int i=1;i+(1<<j)-1<=n;++i){\n\t\t\tmaxv[i][j]=max(maxv[i][j-1],maxv[i+(1<<j-1)][j-1]);\n\t\t\tmaxp[i][j]=(maxv[i][j]==maxv[i][j-1])?maxp[i][j-1]:maxp[i+(1<<j-1)][j-1];\n\t\t}\n\t}\n}\ninline int maxl(int l,int r){\n\tint t=log2(r-l+1);\n\treturn maxv[l][t]>=maxv[r-(1<<t)+1][t]?maxp[l][t]:maxp[r-(1<<t)+1][t];\n}\nvoid dp(int l,int r,int p){\n\tif(l==r){\n\t\tfor(int i=1;i<=m;++i)f[p][i]=i;\n\t\treturn ;\n\t}\n\tint lp,rp;\n\tif(p!=l)dp(l,p-1,lp=maxl(l,p-1));\n\tif(p!=r)dp(p+1,r,rp=maxl(p+1,r));\n\tif(p==l){\n\t\tfor(int i=1;i<=m;++i)f[p][i]=(f[p][i-1]+f[rp][i])%P;\n\t\treturn ;\n\t}\n\tif(p==r){\n\t\tfor(int i=1;i<=m;++i)f[p][i]=(f[p][i-1]+f[lp][i-1])%P;\n\t\treturn ;\n\t}\n\tfor(int i=1;i<=m;++i)f[p][i]=(f[p][i-1]+f[lp][i-1]*f[rp][i]%P)%P;\n}\nsigned main() {\n\tios :: sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tint T; cin >> T;\n\twhile (T--) {\n\t\tf.clear();\n\t\tcin>>n>>m;\n\t\tfor(int i=0;i<=n+5;++i){\n\t\t\tvector<int> v(m+5);\n\t\t\tf.push_back(v);\n\t\t}\n\t\tfor(int i=1;i<=n;++i)cin>>a[i];\n\t\tinitST();\n\t\tint p;\n\t\tdp(1,n,p=maxl(1,n));\n\t\tcout<<f[p][m]<<'\\n';\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ihp1136a"
+  },
+  {
+   "lid": "cgh8s6cn",
+   "title": "Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1692102268,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 415773,
+    "name": "OIer_ACMer"
+   },
+   "content": "~~这道题竟然卡了我 $30$ 分钟！！！~~\n\n\n------------\n注意：本题是蒟蒻第一次做笛卡尔树之类的题目，部分思路参考[大佬博客](https://blog.csdn.net/AC__dream/article/details/128512116)。\n\n------------\n## 大致思路：\n这道题是笛卡尔树的**模板题**，首先我们要知道笛卡尔树的预备知识：\n1. 笛卡尔树是**二叉排序树和堆的结合**。\n\n\n2. 对于一个笛卡尔树，对笛卡尔树**进行中序遍历即可得到原序列**。\n\n\n3. 笛卡尔树中每个节点的**左子树上的节点的坐标都是小于该节点的**，**右子树上的节点的坐标都是大于该节点的**。而且每个节点的值是**大于或小于其子树上的节点的值**的，这个**取决于是和大根堆结合还是和小根堆结合**。\n\n那么，在这道题中，我们要知道~~出题人没那么好心~~我们需要构造出 $a$ 数组和 $b$ 数组的笛卡尔树**且两者形态相同**才可以符合**让根节点的值大于其左子节点的值，大于等于其右子节点的值**的条件，然后利用树形 DP 向每个节点进行填值求方案数即可。\n\n建树的过程，可以发现：\n\n1. 每个右子树根节点的父亲节点**就是他左边第一个大于他的数的位置**。\n\n2. 每个节点的左子树根节点**就是他左边小于该值的数中的最大值的最小下标**。\n\n3. 这个显然可以用栈来维护，那么建树复杂度就是 $O(n)$，细节可以见代码。\n\n最后就是根据笛卡尔树的结果求方案数了：\n\n首先，我们设 $f[x][y]$ 代表 $x$ 节点取值为 $1$ 到 $y$ 时的方案数和，$l _ i$ 为第 $i$ 个左子树，$r _ i$ 为第 $i$ 个右子树。那么更新过程就有四种情况：\n\n1. 若 $x$ 既有左子树又有右子树，则同时更新，$f[x][y]=f[x][y-1]+f[l[x]][y-1] \\times f[r[x]][y]$。\n\n2. 若 $x$ 只有左子树，则 $f[x][y]=f[x][y-1]+f[l[x]][y-1]$。\n\n3. 同理，若 $x$ 只有右子树，则 $f[x][y]=f[x][y-1]+f[r[x]][y-1]$。\n\n4. 若没有儿子节点，则返回 $y$ 节点。\n\n最后，我们要用 $ans$ 数组找出最优解，输出答案。\n\n\n------------\n## 警钟敲烂：\n记住！！！全局变量**慎用**！！！就这地方卡了我 $30$ 分钟！！！\n\n------------\n## 代码如下：\n\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\ninline int read()\n{\n    register int x = 0, f = 1;\n    char ch = getchar();\n    while (ch < '0' || ch > '9')\n    {\n        if (ch == '-')\n        {\n            f = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9')\n    {\n        x = x * 10 + ch - '0';\n        ch = getchar();\n    }\n    return x * f;\n}\nconst int N = 2e6 + 10, mod = 1e9 + 7;\nint l[N], r[N], fa[N];\nint stacks[N], top;\nint f[N], v[N];\nint n, m;\nvoid build(int n)\n{\n    top = 0;\n    for (int i = 1; i <= n; i++)\n    {\n        r[i] = l[i] = 0;\n    }\n    for (int i = 1; i <= n; i++)\n    {\n        v[i] = read();\n        while (top && v[stacks[top]] < v[i])\n        {\n            l[i] = stacks[top], top--;\n        }\n        fa[i] = stacks[top];\n        fa[l[i]] = i;\n        if (fa[i])\n        {\n            r[fa[i]] = i;\n        }\n        stacks[++top] = i;\n    }\n}\nint find(int x, int y)\n{\n    return (x - 1) * m + y;\n}\nint dp(int x, int R)\n{\n    if (R < 1)\n    {\n        return 0;\n    }\n    if ((!l[x]) && (!r[x]))\n    {\n        return R;\n    }\n    if (f[find(x, R)] != -1)\n    {\n        return f[find(x, R)];\n    }\n    long long ans = 0;\n    if (l[x] && r[x])\n    {\n        ans = (dp(x, R - 1) + dp(l[x], R - 1) * dp(r[x], R)) % mod;\n    }\n    else if (l[x])\n    {\n        ans = (dp(x, R - 1) + dp(l[x], R - 1)) % mod;\n    }\n    else if (r[x])\n    {\n        ans = (dp(x, R - 1) + dp(r[x], R)) % mod;\n    }\n    return f[find(x, R)] = ans;\n}\nsigned main()\n{\n    int T;\n    cin >> T;\n    while (T--)\n    {\n        n = read();\n        m = read();\n        for (int i = 1; i <= n * m; i++)\n        {\n            f[i] = -1;\n        }\n        build(n);\n        int root, maxn = 0;\n        for (int i = 1; i <= n; i++)\n        {\n            if (v[i] > maxn)\n            {\n                maxn = v[i], root = i;\n            }\n        }\n        cout << dp(root, m) << endl;\n    }\n    return 0;\n}\n/*\n4\n3 3\n1 3 2\n4 2\n2 2 2 2\n6 9\n6 9 6 9 6 9\n9 100\n10 40 20 20 100 60 80 60 60\n*/\n```\n\n[AC 记录](https://www.luogu.com.cn/record/121098079)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cgh8s6cn"
+  },
+  {
+   "lid": "h2oex3zd",
+   "title": "CF1748E Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1672977196,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 455558,
+    "name": "Imiya"
+   },
+   "content": "我们先求出全局最大最左，就知道了所有左端点小于等于它且右端点大于等于它的子区间的最大最左，然后序列就可以被分成两部分，分别再进行这个操作，一直递归下去就可以求出所有子区间的最大最左。\n\n现在 $b$ 的所有子区间的最大最左与 $a$ 的一样，就一定有 $b$ 每一次拆分序列的位置与 $a$ 一致。\n\n容易发现这个拆分过程相当于在遍历 $a$ 的[笛卡尔树](https://oi-wiki.org/ds/cartesian-tree/)，并且是一棵大根笛卡尔树（若权值相等将位置靠左的视为更大）。这棵笛卡尔树的形状与 $a$ 的拆分方案唯一对应，所以它的形状一定与 $b$ 的笛卡尔树的形状相同。\n\n那么问题变成求出 $a$ 的笛卡尔树，然后问有多少种在树上填数的方案使得重新填数的树依然是一棵符合我们要求的笛卡尔树。\n\n看眼数据范围 $n\\cdot m\\le 10^6$，直接 $O(nm)$ 的树形 dp 即可。$f(i,j)$ 表示限制 $i$ 号节点上只能填小于等于 $j$ 的数时，整棵子树的填数方案。\n\n显然有 $f(i,j)=f(i,j-1)+f(ls,j-1)\\cdot f(rs,j)$，若 $i$ 为空则返回 $1$，若 $j<1$ 则返回 $0$。\n\n##### 代码\n```cpp\n#include<iostream>\n#include<map>\nusing namespace std;\n#define int long long\nconst int N=200100,P=1000000007;\nint n,m,a[N];\nint stk[N],top;\nint ls[N],rs[N];\nmap<pair<int,int>,int>f;\nvoid init(){\n    cin>>n>>m;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    for(int i=1;i<=n;i++)ls[i]=rs[i]=stk[i]=0;\n    top=0;\n    f.clear();\n    for(int i=1;i<=n;i++){\n        while(top&&a[stk[top]]<a[i])ls[i]=stk[top--];\n        if(top)rs[stk[top]]=i;\n        stk[++top]=i;\n    }\n}\nint dp(int nd,int k){\n    if(f.count(make_pair(nd,k)))return f[make_pair(nd,k)];\n    if(!nd)return 1;\n    if(k<1)return 0;\n    return f[make_pair(nd,k)]=(dp(nd,k-1)+dp(ls[nd],k-1)*dp(rs[nd],k)%P)%P;\n}\nsigned main(){\n    // freopen(\"read.in\",\"r\",stdin);\n    int t;cin>>t;\n    while(t--){\n        init();\n        cout<<dp(stk[1],m)<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h2oex3zd"
+  },
+  {
+   "lid": "c08ar7ba",
+   "title": "CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1669091433,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 389050,
+    "name": "cszhpdx"
+   },
+   "content": "### 性质：\r\n\r\n考虑这一句话。\r\n\r\n对任意整数 $l,r(1\\leq l\\leq r\\leq n)$，总有 $a,b$ 在子段 $[l;r]$ 的“最左端最大值位置”相同。\r\n\r\n容易想到当 $a_i=b_i$ 的时候一定成立，或者说当 $a_i$ 互不相同时 $b$ 离散化后和 $a$ 一样时一定成立（比如 $(1,2,3,4)$ 和 $(2,3,4,5)$）。\r\n\r\n但是如果 $a$ 中有重复出现的值呢？题目要求“最左端最大值位置”相同。其实我们可以把每个值看作一个 $(a_i,i)$ 的二元组，$a_i$ 为第一关键字，$i$ 为第二关键字。我们发现 $b$ 满足条件当且仅当 $a,b$ 按照这个二元组的比较大小方式离散化后相同。\r\n\r\n有些抽象，比如：$(1,3,2,2)$，其实当这两个 $2$ 同时存在于一个区间的时候，右边那个二永远也不会取到，我们就当作前面的 $2$ 比后面的 $2$ 大就好了。\r\n\r\n这样的话我们就可以对 $a$ 离散化，变成一个 $n$ 级排列，比如 $(1,3,2,2)$ 变成 $(1,4,3,2)$。\r\n\r\n### 构造\r\n一个显然的思路是：\r\n找出区间 $[L,R]$ 最大值 $a_p$，显然 $[L,p)$ 每个元素必须小于 $b_p$，$(p,R]$ 每个元素必须小于等于 $b_p$，我们令 $b_p$ 向 其他的位置连边，这样得到一个有向无环图，然后各种动态规划。\r\n\r\n显然这会炸~~所以我们用数据结构优化建图。~~\r\n\r\n其实很多边是不必要的，我们直接把 $b_p$ 分别向 $[L,p),(p,R]$ 最大值连边就够了，然后发现这玩意其实就是一颗笛卡尔树。\r\n\r\n所以最后的解法就是，建笛卡尔树然后树上 $dp$ 就完了。\r\n\r\n令 $f_{i,j}$ 表示节点 $i$ 值为 $j$ 时以 $i$ 为根的子树有多少种方案。\r\n\r\n（我为什么写了个 ST 表来构造笛卡尔树？）\r\n\r\n```cpp\r\n#include<vector>\r\n#include<cstdio>\r\n#include<cstring>\r\n#include<iostream>\r\n#include<algorithm>\r\n#define cmin(a, b) (a)=min((a), (b))\r\n#define cmax(a, b) (a)=max((a), (b))\r\n#define mem(a, x) memset(a, x, sizeof(a))\r\n#define rps(i, b, e) for(int i=(b);i<=(e);i++)\r\n#define prs(i, e, b) for(int i=(e);i>=(b);i--)\r\n#define rpg(i, g, x) for(int i=g.head[x];i;i=g.e[i].nxt)\r\n#define opf(s) freopen(s\".in\", \"r\", stdin), freopen(s\".out\", \"w\", stdout)\r\nusing namespace std;\r\ntemplate<class T>\r\ninline void read(T &x) {\r\n\tx=0;\r\n\tbool f=false;\r\n\tchar c=getchar();\r\n\twhile(!isdigit(c))f|=(c=='-'), c=getchar();\r\n\twhile(isdigit(c))x=x*10+(c-'0'), c=getchar();\r\n\tif(f)x=-x;\r\n}\r\ntypedef long long LL;\r\nconst int NR=2e5+10, CF=20;\r\nconst LL MOD=1e9+7;\r\nLL T, n, m, a[NR], fmx[NR][CF+5], lg[NR];\r\nvector<LL>f[NR], ss[NR];\r\nLL lt[NR], rt[NR];\r\ninline LL gtmx(LL l, LL r) {\r\n    LL tp=lg[r-l+1];\r\n    LL x=fmx[l][tp], y=fmx[r-(1<<tp)+1][tp];\r\n    if(a[x]>=a[y])return x;\r\n    return y;\r\n}\r\nLL build(LL l, LL r) {\r\n    if(l>r)return 0;\r\n    LL p=gtmx(l, r);\r\n    lt[p]=build(l, p-1);\r\n    rt[p]=build(p+1, r);\r\n    return p;\r\n}\r\nvoid dp(LL x) {\r\n    if(lt[x]==0 && rt[x]==0) {\r\n        rps(i, 1, m)f[x][i]=1, ss[x][i]=i;\r\n        return;\r\n    }\r\n    if(lt[x]>0)dp(lt[x]);\r\n    if(rt[x]>0)dp(rt[x]);\r\n    if(lt[x]>0 && rt[x]>0)rps(i, 1, m)f[x][i]=ss[lt[x]][i-1]*ss[rt[x]][i]%MOD;\r\n    else if(lt[x]>0)rps(i, 1, m)f[x][i]=ss[lt[x]][i-1];\r\n    else rps(i, 1, m)f[x][i]=ss[rt[x]][i];\r\n    rps(i, 1, m)ss[x][i]=(ss[x][i-1]+f[x][i])%MOD;\r\n}\r\nvoid work() {\r\n    read(n), read(m);\r\n    rps(i, 1, n)read(a[i]), fmx[i][0]=i;\r\n    rps(j, 1, CF)rps(i, 1, n-(1<<j)+1) {\r\n        fmx[i][j]=fmx[i][j-1];\r\n        if(a[fmx[i+(1<<j-1)][j-1]]>a[fmx[i][j]])\r\n            fmx[i][j]=fmx[i+(1<<j-1)][j-1];\r\n    }\r\n    rps(i, 1, n)lt[i]=rt[i]=0;\r\n    LL rt=build(1, n);\r\n    // rps(i, 1, n)printf(\"%lld %lld ;;\\n\", lt[i], ::rt[i]);\r\n    rps(i, 1, n)f[i].assign(m+1, 0), ss[i].assign(m+1, 0);\r\n    dp(rt);\r\n    printf(\"%lld\\n\", ss[rt][m]);\r\n}\r\nint main() {\r\n    lg[1]=0;\r\n    rps(i, 2, NR-1)lg[i]=lg[i/2]+1;\r\n    read(T);\r\n    while(T--)work();\r\n\treturn 0;\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c08ar7ba"
+  },
+  {
+   "lid": "9c4jx72w",
+   "title": "CF1748E",
+   "category": 2,
+   "time": 1668917610,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 261507,
+    "name": "Ender_hz"
+   },
+   "content": "# 前言\r\n\r\n住校生周六回家难得打一场 CF，没交代码，看到 LG Aca 群里说 E 题水就去看了看，自己手推了一会儿，发现分治就能解决…（蒟蒻刚学 OI，随手糊的）\r\n\r\n题意不在此赘述。\r\n\r\n# 思路\r\n\r\n直觉告诉我们，对于序列 $a$，符合题目要求的方案数应该只与元素间的相对位置和大小关系有关。\r\n\r\n对于序列 $a_{l..r}$，构造一棵对应的二叉树，满足：\r\n\r\n+ 每个节点对应序列中的一个元素（若序列为空，则树为空）；\r\n+ 根节点为题目所述的「最左端最大值」的位置（记为 $rt$）；\r\n+ 左子树为 $a_{l..rt-1}$ 对应的树，右子树为 $a_{rt+1..r}$ 对应的树（记左右子树对应的根节点为 $ls, rs$）。\r\n\r\n构造数组 $f$，$f_{i,j}$ 维护 $b_i=j$ 时，以 $i$ 为根节点的子树对应的序列的方案数，注意到 $b_{ls}\\ngeq b_{rt}, b_{rs}\\ngtr b_{rt}$，则易得转移方程为 $f_{i,j} = \\left(\\sum\\limits_{k=1}^{j-1}f_{ls,k}\\right)\\left(\\sum\\limits_{k=1}^{j}f_{rs, k}\\right)$。\r\n\r\n显然可以用前缀和优化（$g_{i,j}=\\sum\\limits_{k=1}^{j}f_{i,k}$），则状态转移方程变为 $f_{i,j} = g_{ls,j-1}\\times g_{rs,j}$。\r\n\r\n答案即为 $g_{rt, m}$。\r\n\r\n细节：注意多组数据之间的清零问题，本人保证了每个数据都被更新，故没有使用 `memset`。\r\n\r\n# 代码\r\n\r\n```cpp\r\n#include<iostream>\r\n#define sfor(i, h, t) for(int i = (h); i <= (t); ++i)\r\n#define il inline\r\n#define f(i, j) f[i * M + i + j]\r\n#define g(i, j) g[i * M + i + j]\r\nusing namespace std;\r\ntypedef long long ll;\r\nconst int MAXN = 200008;\r\nconst int MAXNM = 2000008;\r\nconst ll P = 1000000007;\r\nint T, N, M;\r\nint num[MAXN];\r\nll f[MAXNM], g[MAXNM];\r\nstruct SEGT {\r\n    int val[MAXN << 2];\r\n    il int pushup(int x, int y) {\r\n        return num[x] >= num[y] ? x : y;\r\n    }\r\n    il void build(int l, int r, int p) {\r\n        if(l == r) {\r\n            val[p] = l;\r\n            return;\r\n        }\r\n        int mid = (l & r) + ((l ^ r) >> 1), ls = p << 1, rs = p << 1 | 1;\r\n        build(l, mid, ls);\r\n        build(mid + 1, r, rs);\r\n        val[p] = pushup(val[ls], val[rs]);\r\n    }\r\n    il int query(int L, int R, int l, int r, int p) {\r\n        if(L <= l && r <= R)\r\n            return val[p];\r\n        int res = 0, mid = (l & r) + ((l ^ r) >> 1), ls = p << 1, rs = p << 1 | 1;\r\n        if(L <= mid)\r\n            res = pushup(res, query(L, R, l, mid, ls));\r\n        if(mid < R)\r\n            res = pushup(res, query(L, R, mid + 1, r, rs));\r\n        return res;\r\n    }\r\n}segT;\r\nil int solve(int l, int r) {\r\n    if(l > r)\r\n        return 0;\r\n    if(l == r) {\r\n        sfor(i, 0, M) {\r\n            f(l, i) = 1;\r\n            g(l, i) = i;\r\n        }\r\n        return l;\r\n    }\r\n    int rt = segT.query(l, r, 1, N, 1);\r\n    int ls = solve(l, rt - 1), rs = solve(rt + 1, r);\r\n    g(rt, 0) = 0;\r\n    sfor(i, 1, M) {\r\n        f(rt, i) = g(ls, i - 1) * g(rs, i) % P;\r\n        g(rt, i) = (g(rt, i - 1) + f(rt, i)) % P;\r\n    }\r\n    return rt;\r\n}\r\nsigned main(void) {\r\n    ios::sync_with_stdio(false);\r\n    cin >> T;\r\n    while(T--) {\r\n        cin >> N >> M;\r\n        sfor(i, 1, N)\r\n            cin >> num[i];\r\n        segT.build(1, N, 1);\r\n        sfor(i, 0, M)\r\n            g[i] = 1;\r\n        int rt = solve(1, N);\r\n        cout << g(rt, M) << '\\n';\r\n    }\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9c4jx72w"
+  },
+  {
+   "lid": "kjj4yiqu",
+   "title": "CF1748E Yet Another Array Counting Problem 题解",
+   "category": 2,
+   "time": 1668440772,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 576737,
+    "name": "Polaris_Australis_"
+   },
+   "content": "很容易看出是 dp 题，首先考虑构造一棵笛卡尔树：左儿子为 $a$ 序列左侧第一个权值比它小的位置，右儿子为右侧第一个权值小于等于它的位置。之后在笛卡尔树上 dp。设 $dp_{i,j}$ 表示 $i$ 号节点子树所表示的连续段全部处理完，$b_i$ 的权值为 $j$ 的方案数，转移很显然：\n\n$$\ndp_{i,j}=(\\sum\\limits_{k=1}^{j-1}dp_{ls_{i},j})(\\sum\\limits_{k=1}^{j}dp_{rs_{i},{j}})\n$$\n\n这道题就解决了。\n\n代码：\n\n```cpp\n// Problem: E. Yet Another Array Counting Problem\n// Contest: Codeforces - Codeforces Round #833 (Div. 2)\n// URL: https://codeforces.com/contest/1748/problem/E\n// Memory Limit: 512 MB\n// Time Limit: 2000 ms\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#define Wilson_Inversion_AUTHOR            \\\n|****************************************| \\\n|                                        | \\\n|     $$\\   $$\\   $$\\         $$$$\\      | \\\n|     $$ |  $$ |  $$ |        \\$$  |     | \\\n|     $$ |  $$ |  $$ |         $$ /      | \\\n|     $$ |  $$ |  $$ |         $$ |      | \\\n|     \\$$\\ $$$$\\ $$  |         $$ |      | \\\n|      $$ |$$$$ |$$ /          $$ |      | \\\n|      \\$$$$ \\$$$$  |          $$ |      | \\\n|       \\$$  /\\$$  /          $$$$\\      | \\\n|        \\__/  \\__/           \\____|     | \\\n|                                        | \\\n|****************************************|\n#include <bits/stdc++.h>\n#define gdb\n#ifdef gdb\n#define dbg cerr << \"Wilson_Inversion\\n\"\n#define debug(x) cerr << \"[\" << #x << \"=\" << x << \"]\\n\"\n#define DEBUG(x, __n) {                                                         \\\n\tcerr << \"[\" << #x << \":\\n\";                                                 \\\n\tfor (int __i = 0; __i < __n; ++ __i) cerr << __i << \":\" << x[__i] << \",\\n\"; \\\n\tcerr << __n << \":\" << x[__n] << \"]\\n\"                                       \\\n}\n#else\n#define dbg 0\n#define debug(x) 0\n#define DEBUG(x, __n) 0\n#endif\n#define pb push_back\n#define mk make_pair\n#define ff first\n#define ss second\n#define int long long\n#define db double\n#define miny(x, y) x = min(x, y)\n#define maxy(x, y) x = max(x, y)\n#define lowbit(x) ((x) & (-(x)))\n#define fu(i, l, r) for (int i = (l); i <= (r); ++i)\n#define fd(i, r, l) for (int i = (r); i >= (l); --i)\n#define mem(x, y) memset(x, y, sizeof (x))\n#define file(x)                   \\\n\tfreopen(x \".in\", \"r\", stdin); \\\n\tfreopen(x \".out\", \"w\", stdout);\n#define mod 1000000007\n#ifdef int\n#define inf 0x3f3f3f3f3f3f3f3f\n#else\n#define inf 0x3f3f3f3f\n#endif\n#define inv(x) qp(x, mod - 2)\nusing namespace std;\nnamespace Std {\n\tvoid read(int &x) {\n\t\tx = 0;\n\t\tint y = 1;\n\t\tchar c = getchar();\n\t\twhile (c < '0' || c > '9') {\n\t\t\tif (c == '-') y = -1;\n\t\t\tc = getchar();\n\t\t}\n\t\twhile (c >= '0' && c<= '9') {\n\t\t\tx = (x << 1) + (x << 3) + (c & 15);\n\t\t\tc = getchar();\n\t\t}\n\t\tx *= y;\n\t}\n\tvoid write(int x) {\n\t\tchar s[50];\n\t\tint tot = 0;\n\t\twhile (x) {\n\t\t\ts[++tot] = (x % 10);\n\t\t\tx /= 10;\n\t\t}\n\t\twhile (tot) putchar(s[tot--]);\n\t}\n\tint qp(int x, int y) {\n\t\tint cmp = 1;\n\t\twhile (y) {\n\t\t\tif (y & 1) (cmp *= x) %= mod;\n\t\t\t(x *= x) %= mod;\n\t\t\ty >>= 1;\n\t\t}\n\t\treturn cmp;\n\t}\n\tint T, n, m, f[1000010], a[1000010];\n\tvector <int> vec[1000010];\n\tint find(int x) {\n\t\treturn ((f[x] == x) ? x : (f[x] = find(f[x])));\n\t}\n\tvoid main() {\n\t\tread(T);\n\t\twhile (T --) {\n\t\t\tread(n);\n\t\t\tread(m);\n\t\t\tfor (int i = 0; i <= m; ++ i) vec[i].clear();\n\t\t\tfor (int i = 1; i <= n; ++ i) {\n\t\t\t\tread(a[i]);\n\t\t\t\tf[i] = i;\n\t\t\t}\n\t\t\tfor (int i = n; i; -- i) vec[a[i]].pb(i);\n\t\t\tint dp[n + 3][m + 3], sum[n + 3][m + 3];\n\t\t\tfor (int i = 1; i <= n; ++ i) {\n\t\t\t\tfor (int j = 0; j <= m; ++ j) dp[i][j] = sum[i][j] = 0;\n\t\t\t}\n\t\t\tfor (int i = 1; i <= m; ++ i) {\n\t\t\t\tfor (auto j : vec[i]) {\n\t\t\t\t\tif (a[j + 1] <= a[j] && a[j - 1] < a[j] && j != n && j != 1) {\n\t\t\t\t\t\tfor (int k = 1; k <= m; ++ k) {\n\t\t\t\t\t\t\tdp[j][k] = (sum[find(j - 1)][k - 1]) * sum[find(j + 1)][k] % mod;\n\t\t\t\t\t\t\tsum[j][k] = (sum[j][k - 1] + dp[j][k]) % mod;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tf[find(j - 1)] = f[find(j + 1)] = j;\n\t\t\t\t\t} else if (a[j - 1] < a[j] && j != 1) {\n\t\t\t\t\t\tfor (int k = 1; k <= m; ++ k) {\n\t\t\t\t\t\t\tdp[j][k] = sum[find(j - 1)][k - 1];\n\t\t\t\t\t\t\tsum[j][k] = (sum[j][k - 1] + dp[j][k]) % mod;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tf[find(j - 1)] = j;\n\t\t\t\t\t} else if(a[j + 1] <= a[j] && j != n) {\n\t\t\t\t\t\tfor (int k = 1; k <= m; ++ k) {\n\t\t\t\t\t\t\tdp[j][k] = sum[find(j + 1)][k];\n\t\t\t\t\t\t\tsum[j][k] = (sum[j][k - 1] + dp[j][k]) % mod;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tf[find(j + 1)] = j;\n\t\t\t\t\t} else {\n\t\t\t\t\t\tfor (int k = 1; k <= m; ++ k) {\n\t\t\t\t\t\t\tdp[j][k] = 1;\n\t\t\t\t\t\t\tsum[j][k] = (sum[j][k - 1] + dp[j][k]) % mod;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tint ans = 0;\n\t\t\tfor (int i = 1; i <= m; ++ i) (ans += dp[find(1)][i]) %= mod;\n\t\t\tprintf(\"%lld\\n\", ans);\n\t\t}\n\t}\n}  // namespace Std\n#undef int\nint main() {\n\tStd :: main();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kjj4yiqu"
+  },
+  {
+   "lid": "zjz2aaa3",
+   "title": "CF1748E Yet Another Array Counting Problem",
+   "category": 2,
+   "time": 1668308175,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 229669,
+    "name": "Lunacturne_"
+   },
+   "content": "# Preface\n\n一道好题，序列转树上问题属实优美，但是做多了就套路了？\n\n# Statement\n\n给定一个长度为 $n$ 的数组 $[a_1,a_2,...,a_n]$ 满足 $a_i \\leq m$，要求有多少个长度为 $n$ 的数组 $[b_1,b_2,...,b_n]$ 满足：\n+ $1\\leq b_i\\leq m$\n+ 对于任意区间 $[l,r]$，都有 $[a_l,a_{l+1},...,a_r]$ 的最左边的最大值的位置等于 $[b_l,b_{l+1},...,b_r]$ 的最左边的最大值的位置\n\n输出答案模 $10^9+7$。\n\n数据范围：$n,m\\leq 2\\cdot 10^5,n\\cdot m\\leq 10^6$。\n\n# Solution\n\n首先先从 $[1,n]$ 入手，先可以求出这个区间最左边的最大值的位置，设为 $m$，设 $[l,m-1]$ 的最左边的最大值的位置为 $x$，$[m+1,r]$ 的最左边的最大值位置为 $y$，容易发现 $b_u>b_x,b_u\\geq b_y$。\n\n这启发我们去转二叉树树形 dp，我们可以以 $u$ 为根节点 $x,y$ 为左右儿子递归下去建树。这个过程本来是 $O(n^2)$ 的，但是可以用 ST 表 + 二分达到 $O(n\\log n)$ 的时间复杂度。\n\n设 $f(u,i)$ 表示 dp 到点 $u$，$b_u=i$ 的方案数。设 $u$ 的左右儿子分别为 $x,y$，则：\n+ 若 $x,y$ 都不存在，则 $f(u,i)=1$\n+ 若只有 $x$ 存在且 $i=1$，则 $f(u,i)=0$\n+ 否则若只有 $x$ 存在，则 $f(u,i)=\\sum_{j=1}^{i-1}f(x,j)$\n+ 若只有 $y$ 存在，则 $f(u,i)=\\sum_{j=1}^if(y,j)$\n+ 若 $x,y$ 都存在，则 $f(u,i)=\\sum_{j=1}^{i-1}f(x,j)\\cdot\\sum_{j=1}^if(y,j)$\n\n用前缀和优化即可，时间复杂度 $O(n\\log n+nm)$。\n\n# Summary\n\n奇技淫巧，我无话可说……\n\n# Code\n\n```cpp\n//AC!\n//After_contest\n#include<bits/stdc++.h>\n//#define int long long\n#define repe(i,l,r) for(int (i)=l;(i)<=r;(i)++)\n#define rep(i,n) for(int (i)=1;(i)<=n;(i)++)\n#define FOR(i,r,l) for(int (i)=r;(i)>=l;(i)--)\n#define INF 0x3f3f3f\n#define pii pair<int,int>\n#define ll long long\n#define mpr make_pair\n#define pb push_back\n#define F first\n#define S second\n#define sz(v) (int)((v).size())\n#define ALL(v) (v).begin(),(v).end()\n#define rALL(v) (v).rbegin(),(v).rend()\n#define srt(v) sort(ALL(v))\n#define rsrt(v) sort(rALL(v))\n#define rev(v) reverse(ALL(v))\n#define lb(v,x) (int)(lower_bound(ALL(v),x)-v.begin())\n#define ub(v,x) (int)(upper_bound(ALL(v),x)-v.begin())\n#define uni(v) v.resize(unique(ALL(v))-v.begin())\nusing namespace std;\nint read(){int sum=0,f=1;char c;c=getchar();while(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}while(c>='0'&&c<='9'){sum=(sum<<1)+(sum<<3)+(c-'0');c=getchar();}return sum*f;}\nvoid out(int x){if(x<0){x=-x;putchar('-');}if(x>=10)out(x/10);putchar(x%10+'0');}\nvoid die(string s){puts(s.c_str());exit(0);}\nint fast(int a,int b,int P){int res=1;if(P<=0){while(b){if(b&1)res=res*a;a=a*a;b>>=1;}}else{while(b){if(b&1)res=res*a%P;a=a*a%P;b>>=1;}}return res;}\nconst int N=2e5+10,P=1e9+7;\nint n,m,a[N],st[N][20];\nvector<int> vec[N];\nvector<vector<int>> dp,sum;\nint getmx(int l,int r){\n\tint k=log2(r-l+1);\n\treturn max(st[l][k],st[r-(1<<k)+1][k]);\n}\nint calc(int l,int r){\n\tif(l>r)return -1;\n\tint val=getmx(l,r);\n\treturn *lower_bound(vec[val].begin(),vec[val].end(),l);\n}\nvoid dfs(int u,int l,int r){\n\tint lson=calc(l,u-1),rson=calc(u+1,r);\n\tif(lson!=-1)dfs(lson,l,u-1);\n\tif(rson!=-1)dfs(rson,u+1,r);\n\tfor(int x=1;x<=m;x++){\n\t\tif(lson==-1&&rson==-1)dp[u][x]=1;\n\t\telse if(rson==-1&&x==1)dp[u][x]=0;\n\t\telse if(rson==-1)dp[u][x]=sum[lson][x-1];\n\t\telse if(lson==-1)dp[u][x]=sum[rson][x];\n\t\telse dp[u][x]=1LL*sum[lson][x-1]*sum[rson][x]%P;\n\t\tsum[u][x]=(sum[u][x-1]+dp[u][x])%P;\n\t}\n}\nvoid solve(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=m;i++)vec[i].clear();\n\tfor(int i=1;i<=n;i++){\n\t\ta[i]=read();\n\t\tvec[a[i]].pb(i);\n\t\tst[i][0]=a[i];\n\t}\n\tfor(int j=1;j<20;j++){\n\t\tfor(int i=1;i+(1<<j)-1<=n;i++){\n\t\t\tst[i][j]=max(st[i][j-1],st[i+(1<<(j-1))][j-1]);\n\t\t}\n\t}\n\tvector<int> tmp(m+1,0);\n\tdp.clear();\n\tsum.clear();\n\tfor(int i=0;i<=n;i++){\n\t\tdp.pb(tmp);\n\t\tsum.pb(tmp);\n\t}\n\tint rt=calc(1,n);\n\tdfs(rt,1,n);\n\tout(sum[rt][m]),putchar('\\n');\n}\nint main(){\n\tint t=read();\n\twhile(t--){\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zjz2aaa3"
+  },
+  {
+   "lid": "fojjhqb8",
+   "title": "CF1748E 题解",
+   "category": 2,
+   "time": 1667663389,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "不错的一个 dp 套路。\n\n## 思路\n\n最简单的思想是考虑 $dp_{i,j,k}$ 表示 $i\\sim j$ 区间内最大值为 $k$ 的方案数。转移时合并两个区间需要保证这两个的最大值关系和在原数列中一模一样。\n\n这样是 $O(n^2m)$ 的显然不可过。\n\n考虑按原数列从小向大填。\n\n我们发现每次增加一个数只会多出一组 $dp_{x,k}$，于是状态数降低到了 $O(nm)$ 级别。\n\n转移的话，每次考虑合并这个数两边目前比他小的数，可以用并查集维护一下。具体也和先文一样需要保证最大值在原数列关系一样。\n\n补充说明：合并时（即状态转移时），目前看到位置的左边要求严格比这个位置的值小。右边则小于等于即可。原因是每次求 $\\max$ 位置时算的是最左边。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define double long double\n#define mid ((l+r)>>1)\nusing namespace std;\nconst int mod=1e9+7;\nint f[1000005];\nint find(int i){\n\treturn (f[i]==i?f[i]:f[i]=find(f[i]));\n}\nsigned main(){\n\tint t;\n\tcin>>t;\n\twhile(t--){\n\t\tint n,m;\n\t\tcin>>n>>m;\n\t\tint a[n+1];\n\t\tvector<int> vc[m+1];\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tcin>>a[i];\n\t\t\tvc[a[i]].push_back(i);\n\t\t}\n\t\tfor(int i=1;i<=n;i++) f[i]=i;\n\t\tint dp[n+1][m+1],pre[n+1][m+1];\n\t\tfor(int i=1;i<=n;i++) for(int j=0;j<=m;j++) dp[i][j]=0,pre[i][j]=0;\n\t\tfor(int i=1;i<=m;i++){\n\t\t\treverse(vc[i].begin(),vc[i].end());\n\t\t\tfor(auto v:vc[i]){\n\t\t\t\tif(a[v+1]<=a[v]&&a[v-1]<a[v]&&v+1<=n&&v-1>0){\n\t\t\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\t\t\tdp[v][j]=(pre[find(v-1)][j-1]*pre[find(v+1)][j])%mod;\n\t\t\t\t\t\tpre[v][j]=(pre[v][j-1]+dp[v][j])%mod;\n\t\t\t\t\t}\n\t\t\t\t\tf[find(v-1)]=v;\n\t\t\t\t\tf[find(v+1)]=v;\n\t\t\t\t}\n\t\t\t\telse if(a[v+1]<=a[v]&&v+1<=n){\n\t\t\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\t\t\tdp[v][j]=(pre[find(v+1)][j])%mod;\n\t\t\t\t\t\tpre[v][j]=(pre[v][j-1]+dp[v][j])%mod;\n\t\t\t\t\t}\n\t\t\t\t\tf[find(v+1)]=v;\n\t\t\t\t}\n\t\t\t\telse if(a[v-1]<a[v]&&v-1>0){\n\t\t\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\t\t\tdp[v][j]=(pre[find(v-1)][j-1])%mod;\n\t\t\t\t\t\tpre[v][j]=(pre[v][j-1]+dp[v][j])%mod;\n\t\t\t\t\t}\n\t\t\t\t\tf[find(v-1)]=v;\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\t\t\tdp[v][j]=1;\n\t\t\t\t\t\tpre[v][j]=(pre[v][j-1]+dp[v][j])%mod;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tint ans=0;\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tans=(ans+dp[find(1)][i])%mod;\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fojjhqb8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1748E",
+ "fetched_at": "2026-12-30T15:30:31+08:00",
+ "source": "luogu.com.cn"
+}

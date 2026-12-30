@@ -1,0 +1,55 @@
+{
+ "pid": "UVA1443",
+ "type": "UVA",
+ "name": "花环 Garlands",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 184,
+ "totalAccepted": 55,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   20000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "花环 Garlands",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=447&page=show_problem&problem=4189\n\n[PDF](https://uva.onlinejudge.org/external/14/p1443.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "wnpusmrs",
+   "title": "题解 UVA1443 【花环 Garlands】",
+   "category": 2,
+   "time": 1569116886,
+   "upvote": 8,
+   "replyCount": 10,
+   "favorCount": 0,
+   "author": {
+    "uid": 28007,
+    "name": "Lance1ot"
+   },
+   "content": "### $Uva~1433$\n\n最大值最小，哪么使用二分的概率就会比较大。\n\n考虑二分最重半段的最小值。\n\n为什么答案具有单调性：对于当前解（最重半段的最小值）$x$来说，如果我们枚举的下一个解$v$大于$x$，我们最起码可以保持$x$时的段数，甚至能使用更少的段数。反之易得。\n\n那我们就可以先枚举最小值，根据在满足当前二分值的情况下，最少可以分成几个整段。若小于$m$，二分区间右端点左移，反之二分区间左端点右移。\n\n---\n\n检验看上去可以使用贪心的样子，可是静下来细细一想，贪心很容易就找到反例。为了保证考虑到所有情况，所以说可以使用dp进行检验。\n\n那么设$f_i$是在满足二分值下，以$1 - i$最少要分成几个整段。\n\n有转移式：$f_i=min(f_j+1)\\{j<i\\}$\n\n但是如果我们按照如下的写法\n\n```cpp\nint check(int val)\n{\n    for(int i=2;i<=n;i+=2)\n        for(int j=0;j<=d;j+=2)\n        {\n            //sum是前缀和\n            if(sum[i]-sum[i-j]>val) break;\n            if(sum[i-j]-sum[i-(j<<1)]>val)  continue;\n            f[i]=min(f[i],f[i-(j<<1)]+1);\n        }\n    return f[n]<m\n}\n```\n\n你会发现连样例也过不去~~神知道我当初怎么过去的~~\n\n就是如下这组样例\n```\n6 3 10\n1 1 100 100 1 1\n```\n\n按照如上的转移，我们会分成(1,1,100|100,1,1)一段。\n\n如果按照半段重量的最大值和段数是负相关的话，会一直减少二分值直到答案变成102。\n\n可是题目是必须满足段数是$m-1$，如此二分出来的答案分出的段数小于$m-1$。\n\n如何解决。\n\n我们可以按照的分成段数奇偶性进行dp。\n```cpp\n    for(int i=2;i<=n;i++)\n    {\n        f[i][0]=f[i][1]=inf;\n        for(int j=1;j<=d&&i-(j<<1)>=0;j++)\n        {\n            if(w[i]-w[i-j]>val)   break;\n            if(w[i-j]-w[i-(j<<1)]>val)    continue;\n            f[i][0]=min(f[i][0],f[i-(j<<1)][1]+1);\n            f[i][1]=min(f[i][1],f[i-(j<<1)][0]+1);\n        }\n    }\n\n```\n为什么可以，我们可以这样思考，如果我们按照二分值，最小可以拆出$x$个，那么一定也可以拆出$x+2k\\{k\\in N\\}$段。\n\n所以如此便可以愉快的检测了\n\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <cstdio>\n\nusing std::min;\n\nconst int maxn=50100;\nconst int inf=0x7fffff;\n\nint w[maxn],f[maxn][2];\nint n,m,d;\n\ntemplate<class T>\nvoid read(T& val)\n{\n    val=0;\n    char c=getchar();\n    while(!isdigit(c))  c=getchar();\n    while(isdigit(c))\n    {\n        val=(val<<3)+(val<<1)+c-'0';\n        c=getchar();\n    }\n    return ;\n}\n\nint check(int val)\n{\n    f[0][0]=0,f[0][1]=inf;\n    for(int i=2;i<=n;i++)\n    {\n        f[i][0]=f[i][1]=inf;\n        for(int j=1;j<=d&&i-(j<<1)>=0;j++)\n        {\n            if(w[i]-w[i-j]>val)   break;\n            if(w[i-j]-w[i-(j<<1)]>val)    continue;\n            f[i][0]=min(f[i][0],f[i-(j<<1)][1]+1);\n            f[i][1]=min(f[i][1],f[i-(j<<1)][0]+1);\n        }\n    }\n    if(f[n][(m-1)&1]<m) return 1;\n    return 0;\n}\n\nvoid work()\n{\n    read(n),read(m),read(d);\n    for(int i=1;i<=n;i++)\n    {\n        read(w[i]);\n        w[i]+=w[i-1];\n    }\n    if((n&1)||n<((m-1)<<1)||n>((m-1)*d<<1))\n    {\n        printf(\"BAD\\n\");\n        return ;\n    }\n    int l=1,r=w[n];\n    while(l<r)\n    {\n        int mid=(l+r)>>1;\n        if(check(mid))\n            r=mid;\n        else\n            l=mid+1;\n    }\n    printf(\"%d\\n\",l);\n\n}\nint main()\n{\n    int num;\n    read(num);\n    while(num--) work();\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wnpusmrs"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1443",
+ "fetched_at": "2026-12-30T15:45:25+08:00",
+ "source": "luogu.com.cn"
+}

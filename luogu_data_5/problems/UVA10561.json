@@ -1,0 +1,98 @@
+{
+ "pid": "UVA10561",
+ "type": "UVA",
+ "name": "Treblecross",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  2,
+  4
+ ],
+ "tagNames": [
+  "字符串",
+  "搜索"
+ ],
+ "totalSubmit": 208,
+ "totalAccepted": 62,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4\n.....\nX.....X..X.............X....X..X\n.X.X...X\n...............................................",
+   "WINNING\n3\nLOSING\nWINNING\n3\nWINNING\n1 12 15 17 20 24 28 31 33 36 47"
+  ]
+ ],
+ "content": {
+  "name": "Treblecross",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=17&page=show_problem&problem=1502\n\n[PDF](https://uva.onlinejudge.org/external/105/p10561.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10561/31bc60cd2679d5a858bab6338b6a91a761cb246d.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10561/f3a035fa62c3266f7235864450f9f70c79fb3298.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10561/9aa18e2eb8be86e1d3e3cb2e789c20ffbc1a2cbf.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "exw129m1",
+   "title": "题解 UVA10561 【Treblecross】",
+   "category": 2,
+   "time": 1524218770,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 33173,
+    "name": "_J_C_"
+   },
+   "content": "容我先吐槽一下……\n\n\n首先这道题样例有毒……如果无解的时候注意要在正常行末换行的基础上额外输出一个换行（\"\\n\"）、、、\n就因为这个我调了几个小时……然后吓的VS都开起来了……\n网上粘了代码后才发现问题，然后又以为是别的地方有问题，又对拍了半个小时……\n\n\n\n吐完了，说正经的。\n\n对于给定的一个字符串，很显然如果有XX或者X.X存在，先手就赢了，而必胜的方法只有一类：把任意的XX或X.X补全（否则就被对手填上了）\n\n所以我们要做的是：当这个字符串里没有XX或X.X该怎么办\n\n（注意，接下来讨论的字符串都不存在XX或X.X）\n\n比如说，如果字符串里存在X..X，那么这两个X中间是肯定不能填X的，不然就会变成X.XX或XX.X，对手就赢了\n\n那么X...X,X....X也是如此\n\n所以我们发现：对于一个字符串，任意一个X边上两个内都是不能够填入X的，否则对手就赢了\n\n所以原问题可以转换为：给定一个字符串，在这个字符串中两个玩家轮流加入X，在已存在的X左右两个内不能加入X，当玩家无法落子时游戏结束且无法落子的玩家输，求字符串X是必胜还是必输\n\n那么我们将每一个可以落子的空间提出来，比如X.....X....可以看成是X12.21X12..，其中'.'是可以落子的空间，它的子状态是落了子之后的可落子空间\n\n如\"X.........\"(即\"X12.......\")可以提成\".......\"，它的子状态有:\n\n\"X......\" => \"X12....\" => \"....\"\n\n\".X.....\" => \"1X12...\" => \"...\"\n\n\"..X....\" => \"21X12..\" => \"..\"\n\n\"...X...\" => \".21X12.\" => \".\" 与 \".\"\n\n……\n\n\n那么SG函数的参数就好确定了：既然这个空间是由'.'组成的，唯一的变量就是它的长度。\n\n显然我们可以非常方便的枚举子状态，也可以非常方便的将子状态的SG值求NIM和（SG定理），那么SG函数的值就可以求了\n\n关于必胜下一步怎么走嘛，我们尝试在任何一个合法的地方加入'X'，然后判断一下敌方是否必败就好了\n\n然后就是组合游戏的套路了……\n\n```cpp\n\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n\n\nint sg[256];\nbool bVis[256][256];\nchar str[256];\n\nint t, size;\n\nint GetSG(int len)//求SG值，个人习惯记忆话搜索\n{\n\tif (sg[len] != -1) return sg[len];\n\tsg[len] = 0;\n\tfor (int i(0); i != len; ++i)\n\t{\n\t\tint val(0);\n\t\tif (i >= 2)\n\t\t{\n\t\t\tval ^= GetSG(i - 2);//求子状态的NIM和\n\t\t}\n\t\tif (len - i - 3 >= 0)\n\t\t{\n\t\t\tval ^= GetSG(len - i - 3);//求子状态的NIM和\n\t\t}\n\t\tbVis[len][val] = true;\n\t}\n\twhile (bVis[len][sg[len]]) ++sg[len];//找到mex值\n\treturn sg[len];\n}\n\n\nint judge()//判断当前状态是否必胜\n{\n\tbool win(0);\n\tfor (int i(0); i != size; ++i)\n\t{\n\t\tif (str[i] == 'X')\n\t\t{\n\t\t\tint cnt(1);\n\t\t\tfor (int j(i + 1); j < size && str[j] == 'X'; ++j)\n\t\t\t{\n\t\t\t\t++cnt;\n\t\t\t}\n\t\t\tif (cnt == 2) win = 1;//如果有两个棋子连着，下一步必胜\n\t\t\tif (cnt >= 3) return 0;//当然，如果已经出现了三个棋子，就已经必败了，甭管下一步了\n\t\t\tif (i + 2 < size && str[i + 2] == 'X') win = 1;//如果有X.X，下一步必胜\n\t\t}\n\t}\n\tif (win) return win;//当前还没有输而且下一步必胜，那就赢啦\n\tint ret(0);\n\tint front(0);\n\tfor (int i(0); i != size; ++i)\n\t{\n\t\tif (str[i] == 'X')//找到一个X\n\t\t{\n\t\t\tif (i - 3 >= front) ret ^= GetSG(i - 2 - front);//将X与X之间的可落子位置的长度提取出来\n\t\t\tfront = i + 3;\n\t\t}\n\t}\n\tif (size > front) ret ^= GetSG(size - front);//剩余的可落子位置长度\n\treturn ret;\n}\n\nint main()\n{\n\tmemset(sg, -1, sizeof(sg));\n\tsg[0] = 0;\n\tscanf(\"%d\", &t);\n\tfor (int i(0); i != t; ++i)\n\t{\n\t\tscanf(\"%s\", str);\n\t\tsize = 0;\n\t\twhile (str[size]) ++size;\n\t\tif (judge())\n\t\t{\n\t\t\tprintf(\"WINNING\\n\");\n\t\t\tbool bFirst(true);\n\t\t\tfor (int i(0); i != size; ++i)\n\t\t\t{\n\t\t\t\tif (str[i] == '.')\n\t\t\t\t{\n\t\t\t\t\tstr[i] = 'X';//尝试在这里落子\n\t\t\t\t\tif (judge() == 0)//这么下敌方必败\n\t\t\t\t\t{\n\t\t\t\t\t\tif (!bFirst) printf(\" \");\n\t\t\t\t\t\telse bFirst = false;\n\t\t\t\t\t\tprintf(\"%d\", i + 1);\n\t\t\t\t\t}\n\t\t\t\t\tstr[i] = '.';\n\t\t\t\t}\n\t\t\t}\n\t\t\tprintf(\"\\n\");\n\t\t}\n\t\telse\n\t\t{\n\t\t\tprintf(\"LOSING\\n\\n\");//输出两个空行……这一点弄得我心力憔悴……\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/exw129m1"
+  },
+  {
+   "lid": "04bq5308",
+   "title": "题解【UVA10561 Treblecross】",
+   "category": 2,
+   "time": 1656215877,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 363980,
+    "name": "yszs"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/UVA10561)\n## $\\texttt{Description}$\n给定一行 $n$ 个格子，格子上会有一些 `X` ，有两个玩家轮流操作，可以在一个格子上填上一个 `X` ，如果有**三个连续的 `X` 出现**，操作者胜利，你先手，问是否有必胜策略，如果有，输出第一次操作的位置。\n\n$3\\leq n \\leq 200$\n## $\\texttt{Solution}$\n\n我们考虑将这个复杂的游戏分解成若干个子游戏。\n\n性质 $1$ ：一个 `X` 的周围两格除非能赢不然是不能填的。(因为你一填对手就可以连成 $3$ 个连续的)\n\n所以我们对初始局面进行一个划分，我们将连续的没有被性质 $1$ 影响的格子称为一个子游戏，每个子游戏就是在一段空的格子上填 `X` 。 \n\n\n下图红括号框起来的就是一个子游戏，红色的叉就是初始 `X` 。 \n![](https://cdn.luogu.com.cn/upload/image_hosting/sgljnaxw.png)\n\n~~画的太丑了，请原谅~~\n\n接下来我们定义 $SG$ 函数\n\n $\\text{SG}[i]$ 表示有 $i$ 个格子的 $\\text{SG}$ 值\n\n $\\text{SG}[0]=0$ , $\\text{SG}[1]=1$ , $\\text{SG}[2]=1$ , $\\text{SG}[3]=1$ 。\n\n注意，这些 $<3$ 的都是因为是划分之后的。\n\n现在来求$\\text{SG}$函数的值\n\n $$\\text{SG}[i]=\\operatorname{mex} \\{ \\text{SG}[i-3],\\text{SG}[i-4],\\text{SG}[1] \\operatorname{xor} \\text{SG}[i-6],\\text{SG}[2] \\operatorname{xor} \\text{SG}[i-7] ...... \\} $$\n\n怎么理解呢？\n\n $\\text{SG}[i-3]$ 表示在最左边放了一个 `X` 这时还剩 $i-3$ 个格子\n\n $\\text{SG}[i-4]$ 表示在左边第二个格子放一个 `X` 这时还剩 $i-4$ 个格子\n\n $\\text{SG}[1]\\operatorname{xor}\\text{SG}[i-6]$ 如图所示\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/t9thjrj4.png)\n\n这就相当于把一个游戏分裂成两个游戏，直接异或起来。\n\n所以打个表就完了。\n\n然后考虑第一次操作的位置，暴力进行一次循环填 `X` 如果这个位置填了以后，是必败态，那么当前位置就是必胜态，直接填。\n\n## $\\texttt{Code}$\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+5;\nint SG[N],vis[N],a[N],wi,to[N],ans[N];\nvoid getSG(int n)\n{\n\tSG[0]=0;\n\tSG[1]=1;\n\tto[1]=\n\tSG[2]=1;\n\tSG[3]=1;\n\tfor(int i=4;i<=n;i++)\n\t{\n\t\tmemset(vis,0,sizeof(vis));\n\t\tfor(int j=3;j<=i;j++)\n\t\t{\n\t\t\tif(j>5)\n\t\t\t{\n\t\t\t\tvis[SG[i-j]^SG[j-5]]=1;\n\t\t\t}\n\t\t\telse vis[SG[i-j]]=1;\n\t\t}\n\t\tfor(int j=0;j<=n;j++)\n\t\t{\n\t\t\tif(vis[j]==0)\n\t\t\t{\n\t\t\t\tSG[i]=j;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n}\nbool Win(string s)\n{\n\tint siz=s.size();\n\tfor(int i=1;i<siz-1;i++)\n\t{\n\t\tif(s[i]=='X'&&s[i-1]=='X'&&s[i+1]=='X') return false;\n\t}\n\tint bef=0,flag=0,anss=0;\n\tint tot=0;\n\tfor(int i=0;i<siz;i++)\n\t{\n\t\tif(s[i]=='X') tot++;\n\t}\n\tif(tot==0)\n\t{\n\t\tif(SG[siz]!=0)\n\t\t{\n\t\t\treturn true;\n\t\t}\n\t\telse return false;\n\t}\n\tfor(int i=0;i<siz;i++)\n\t{\n\t\tif(s[i]=='X'&&flag==0)\n\t\t{\n\t\t\tif(i>=2)\n\t\t\t{\n\t\t\t\tanss^=SG[i-2];\n\t\t\t}\n\t\t\tbef=i;\n\t\t\tflag=1;\n\t\t}\n\t\telse if(flag==1&&s[i]=='X')\n\t\t{\n\t\t\tif(i-bef==1&&(i+1<siz||bef-1>=0))\n\t\t\t{\n\t\t\t\treturn true;\n\t\t\t}\n\t\t\telse if(i-bef==2)\n\t\t\t{\n\t\t\t\treturn true;\n\t\t\t}\n\t\t\telse if(i-bef>=5)\n\t\t\t{\n\t\t\t\tanss^=SG[i-bef-5];\n\t\t\t}\n\t\t\tbef=i;\n\t\t}\n\t}\n\tif(siz-1-bef>=2)\n\t{\n\t\tanss^=SG[siz-1-bef-2];\n\t}\n\treturn anss!=0;\n}\nint main()\n{\n//\tfreopen(\"123.txt\",\"w\",stdout); \n\tgetSG(201);\n\tint t;\n\tcin>>t;\n\twhile(t--)\n\t{\n\t\tstring s;\n\t\tcin>>s;\n\t\tif(!Win(s))\n\t\t{\n\t\t\tcout<<\"LOSING\"<<endl<<endl;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tcout<<\"WINNING\"<<endl;\n\t\t\tint siz=s.size();\n\t\t\tint tot=0;\n\t\t\tfor(int i=0;i<siz;i++)\n\t\t\t{\n\t\t\t\tif(s[i]=='.')\n\t\t\t\t{\n\t\t\t\t\ts[i]='X';\n\t\t\t\t\tif(!Win(s))\n\t\t\t\t\t{\n\t\t\t\t\t\tans[++tot]=i+1;\n\t\t\t\t\t}\n\t\t\t\t\ts[i]='.';\n\t\t\t\t}\n\t\t\t}\n\t\t\tcout<<ans[1];\n\t\t\tfor(int i=2;i<=tot;i++)\n\t\t\t{\n\t\t\t\tcout<<\" \"<<ans[i];\n\t\t\t}\n\t\t\tcout<<endl;\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n完结撒花",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04bq5308"
+  },
+  {
+   "lid": "ked3c7cp",
+   "title": "UVA10561 Treblecross",
+   "category": 2,
+   "time": 1627476638,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 138960,
+    "name": "Tenshi"
+   },
+   "content": "这题细节还挺多的。\n\n## 分析\n拿到题目先拿样例找一下性质。\n\n对于最初的局面，发现如果有一个位置出现 `X`，那么它的左边两个或者右边两个位置只要存在 `X`，那么先手必然胜利。\n\n如果不存在上面的情况，我们就可以枚举一下先手决策的位置，看看所得到的状态能不能让后手必输。\n\n这时候我们想到用 sg 函数来刻画这一点。\n\n> 方便起见，我们约定 `X` 的左右两个位置为“禁着点”（记为 `O`）（因为谁在这个地方下了 `X` 谁就输了）。\n\n用 $f[x]$ 表示空棋盘（也就是 $x$ 个 `.`）的 sg 函数值。\n\n我们以 $x=10$ 为例（`..........`）：\n\n当下了一个 `X` 时在位置 $p=5$ 时，棋盘变为 `..OOXOO...`。\n\n剩下的部分可以看成两个棋盘，大小分别为 $2, 3$。\n\n----\n\n一般地，对于落点 $p$，得到的两个新棋盘的 sg 函数值为 $f[\\max(0, p-3)],~f[\\max(0, x-p-2)]$。\n\n类似地枚举落点的位置，我们可以得到 $f[x]$：\n$$f[x] = {\\rm mex}_{p=1}^{x} (f[\\max(0, p-3)]\\oplus  f[\\max(0, x-p-2)])$$\n\n> mex（minimal exdudant）函数\n\n> 设 $S$ 表示一个非负整数集合。定义 ${\\rm mex{(S)}}$ 为求出不属于集合 $S$ 的最小非负整数的运算。\n如：{ $0,1,3$ } 对应的 ${\\rm mex}$ 值 就是 $2$。\n\n\n\n------------\n\n最后还要提醒一下输出问题：\n- 每一行输出行末不要空格！\n- 如果判断得到的是 `LOSING`，要额外输出一个空行。\n\n~~高清程序~~\n```cpp\n#pragma GCC optimize(\"O3\")\n#include<bits/stdc++.h>\nusing namespace std;\n#define endl '\\n'\n#define debug(x) cerr << #x << \": \" << x << endl\n#define pb(a) push_back(a)\n#define set0(a) memset(a,0,sizeof(a))\n#define rep(i,a,b) for(int i=(a);i<=(b);i++)\n#define dwn(i,a,b) for(int i=(a);i>=(b);i--)\n#define ceil(a,b) (a+(b-1))/b\n#define INF 0x3f3f3f3f\n#define ll_INF 0x7f7f7f7f7f7f7f7f\ntypedef long long ll;\ntypedef pair<int,int> PII;\ntypedef pair<double,double> PDD;\n\ninline void read(int &x) {\n    int s=0;x=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9') {if(ch=='-')x=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9') s=(s<<3)+(s<<1)+ch-'0',ch=getchar();\n    x*=s;\n}\n\nconst int N=220;\n\nint n;\nstring str, tmp;\n\nvector<int> res;\n\nint f[N];\n\nint sg(int x){\n\tif(~f[x]) return f[x];\n\t\n\tunordered_set<int> buf;\n\trep(i,1,x){ // 枚举决策求 sg 函数\n\t\tint len1=i-3, len2=x-i-2;\n\t\tlen1=max(len1, 0), len2=max(len2, 0);\n\t\tint t=sg(len1)^sg(len2);\n\t\tbuf.insert(t);\n\t}\n\t\n\tint p=0;\n\twhile(buf.count(p)) p++;\n\treturn f[x]=p;\n}\n\nvoid init(){\n\tmemset(f, -1, sizeof f);\n\tf[0]=0;\n\tf[1]=f[2]=f[3]=1;\n\t\n\trep(i,1,N-1) sg(i);\n}\n\nint main(){\n\tinit(); // 预处理出 sg 函数并存在 f[] 中\n\t\n\tint T; cin>>T;\n\twhile(T--){\n\t\tres.clear(); // 记得清空 res\n\t\tcin>>str;\n\t\tn=str.size();\n\t\t\n\t\tstr=\"##\"+str+\"##\"; // 减少特判边界，加上边界符号\n\t\t\n\t\tbool ok=false; // 特殊判断一开始的局面是否存在 \"XX.\" \"X.X\" \".XX\" 的情况\n\t\trep(i,2,n+1) if(str[i]=='.'){\n\t\t\tbool fl=false;\n\t\t\tif(str[i-1]=='X' && str[i-2]=='X') ok=fl=true;\n\t\t\tif(str[i+1]=='X' && str[i+2]=='X') ok=fl=true;\n\t\t\tif(str[i-1]=='X' && str[i+1]=='X') ok=fl=true;\n\t\t\tif(fl) res.pb(i);\n\t\t}\n\t\t\n\t\tif(ok){\n\t\t\tputs(\"WINNING\");\n\t\t\trep(i,0,res.size()-1){\n\t\t\t\tif(!i) cout<<res[i]-1;\n\t\t\t\telse cout<<' '<<res[i]-1;\n\t\t\t}\n\t\t\tcout<<endl;\n\t\t\t\n\t\t\tcontinue;\n\t\t}\n\t\t\n\t\trep(i,2,n+1) if(str[i-2]!='X' && str[i-1]!='X' && str[i]!='X' && str[i+1]!='X' && str[i+2]!='X'){\n\t\t\ttmp=str; \n\t\t\ttmp[i]='X';\n\t\t\t\n\t\t\tint t=0;\n\t\t\trep(j,2,n+1){\n\t\t\t\tif(tmp[j]=='.'){ // 将连续的 \".\" 区域拿来讨论。\n\t\t\t\t\tint l=j;\n\t\t\t\t\twhile(tmp[j]=='.') j++; \n\t\t\t\t\tj--;\n\t\t\t\t\tint r=j;\n\t\t\t\t\t\n\t\t\t\t\tint len=r-l+1; \n\t\t\t\t\tif(tmp[l-1]=='X') len-=2; \n\t\t\t\t\tif(tmp[r+1]=='X') len-=2;\n\t\t\t\t\tlen=max(len, 0);\n\n\t\t\t\t\tt^=f[len];\n\t\t\t\t}\n\t\t\t}\n\t\t\t\n\t\t\tif(!t) res.pb(i);\n\t\t}\n\t\t\n\t\tif(res.size()){\n\t\t\tputs(\"WINNING\");\n\t\t\trep(i,0,res.size()-1){\n\t\t\t\tif(!i) cout<<res[i]-1;\n\t\t\t\telse cout<<' '<<res[i]-1;\n\t\t\t}\n\t\t\tcout<<endl;\n\t\t}\n\t\telse puts(\"LOSING\\n\");\n\t}\t\n    return 0;\n}\t\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ked3c7cp"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10561",
+ "fetched_at": "2026-12-30T15:43:59+08:00",
+ "source": "luogu.com.cn"
+}

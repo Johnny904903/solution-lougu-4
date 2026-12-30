@@ -1,6 +1,6 @@
 # AT_abc446_e [ABC446E] Multiple-Free Sequences
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 广度优先搜索 BFS, 记忆化搜索, 图论建模, 扩展欧几里德算法
 - 提供者：洛谷
 - 时间限制：2000 ms

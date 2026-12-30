@@ -1,0 +1,280 @@
+{
+ "pid": "CF915G",
+ "type": "CF",
+ "name": "Coprime Arrays",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  5,
+  254,
+  330
+ ],
+ "tagNames": [
+  "数学",
+  "前缀和",
+  "差分"
+ ],
+ "totalSubmit": 627,
+ "totalAccepted": 307,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3500
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 4\n",
+   "82\n"
+  ],
+  [
+   "2000000 8\n",
+   "339310063\n"
+  ]
+ ],
+ "content": {
+  "name": "Coprime Arrays",
+  "background": "",
+  "description": "#### 题意：\n\n我们称一个大小为 $n$ 的数组 $a$ 互质，当且仅当 $gcd(a_1,a_2,\\cdots,a_n)=1$，$gcd$ 是最大公约数的意思。\n\n给定 $n,k$，对于每个 $i$ $(1\\le i\\le k)$，你都需要确定这样的数组的个数——长度为 $n$ 的互质数组 $a$ ，满足对每个 $j$ $(1\\le j\\le n)$，都有 $1\\le a_j\\le i$。\n\n答案可能非常大，请对 $10^9+7$ 取模。",
+  "formatI": "只有一行，两个数 $n,k$ $(1\\le n,k\\le 2\\cdot10^6)$，分别表示数组的大小和数组元素大小的上限。",
+  "formatO": "为了降低输出的时间，你需要对输出进行如下处理：\n\n把 $i$ 的答案（对 $10^9+7$ 取模后）记作 $b_i$。你需要输出 $\\sum_{i=1}^{k} (b_i\\oplus i)$，再对 $10^9+7$ 取模。\n\n这里 $\\oplus$ 表示按位异或，在 c++ 和 Java 中写作 ```^```，在 Pascal 中写作 ```xor```。",
+  "hint": "因为互质数组的数量比较多，我们只列出不互质的：\n\n当 $i=1$ 时，唯一的数组就是互质的，$b_1=1$。\n\n当 $i=2$ 时，数组 $[2,2,2]$ 不是互质的，$b_2=7$。\n\n当 $i=3$ 时，数组 $[2,2,2],[3,3,3]$ 不是互质的，$b_3=25$。\n\n当 $i=4$ 时，数组 $[2,2,2],[3,3,3],[2,2,4],[2,4,2],[2,4,4],[4,2,2],[4,2,4],[4,4,2],[4,4,4]$ 不是互质的，$b_4=55$。\n\nTranslated by 小粉兔",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "2dsbzd4p",
+   "title": "题解 CF915G 【Coprime Arrays】",
+   "category": 2,
+   "time": 1518105002,
+   "upvote": 20,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 21423,
+    "name": "Elegia"
+   },
+   "content": "答案输出中有异或，但是异或与数论和求和式结合是很难利用的，所以这道题可以判断，我们必须把每个 $b_i$ 都求出来。\n\n非常套路，首先列出 $b_m$ 的原始式子\n\n$ b_m = \\sum_{a_1 = 1}^{m} \\cdots \\sum_{a_k = 1}^{m} \\delta_1 \\left( \\gcd_{i = 1}^{k} a_i \\right) $\n\n套路地进行莫比乌斯变换：\n\n$ b_m = \\sum_{a_1 = 1}^{m} \\cdots \\sum_{a_k = 1}^{m} \\sum_{d | \\forall a_i} \\mu(d) $\n\n$ b_m = \\sum_{d=1}^m\\mu(d) \\left\\lfloor\\frac{m}{d}\\right\\rfloor ^ k $\n\n你可能认为这里要进行除法分块，但其实不是，因为这样复杂度就是 $ \\sum_{d = 1}^{n} \\sqrt d \\log k = \\mathcal O (n\\sqrt n \\log k) $ 了。\n\n这样做就忽略的一个性质，那就是我们要对连续一段区间内的 $b_m$ 求值，之前的做法根本是独立的。\n\n一个想法是因子 $d$ 会参与在 $m \\ge d$ 的每一个 $b_m$ 中，但它的贡献是成段改变的，那是因为 $\\mu(d)$ 取值不变，而 $\\left\\lfloor\\frac{m}{d}\\right\\rfloor$ 的取整性质使 $m$ 每增加 $d$ 才会改变。\n\n因此我们可以枚举 $d$ ，维护 $b_m$ 的差分数组 $\\Delta b_m$ ，最后进行前缀和。\n\n$d$ 在 $\\Delta b_{xd} = \\mu(d) \\cdot (x^n - (x - 1)^n)$\n\n把幂预处理，复杂度 $\\Theta(n \\log k)$ 。\n\n每个 $d$ 影响了 $\\frac n d$ 个差分位置，它们的总时间复杂度是 $\\sum_{d = 1}^n \\frac n d = \\Theta(n \\log n)$ 。\n\n综上，我们以 $\\Theta \\left(n(\\log n + \\log k)\\right)$ 时间复杂度解决的此题。\n\n```cpp\n#include <cstdio>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int P = 1e9 + 7;\n\nconst int N = 2e6 + 10;\n\nint n, k, pc;\nint pw[N], mu[N], p[N], b[N * 2];\nbool vis[N];\n\nvoid sieve();\nint pow(int x, int k);\n\nint main() {\n\tscanf(\"%d%d\", &n, &k);\n\tfor (int i = 1; i <= k; ++i)\n\t\tpw[i] = pow(i, n);\n\tsieve();\n\tfor (int x = 1; x <= k; ++x) {\n\t\tfor (int i = 1; i * x <= k; ++i) {\n\t\t\tb[i * x] = (b[i * x] + (ll)pw[i] * (P + mu[x]) % P) % P;\n\t\t\tb[i * x] = (b[i * x] - (ll)pw[i - 1] * (P + mu[x] % P)) % P;\n\t\t\tif (b[i * x] < 0)\n\t\t\t\tb[i * x] += P;\n\t\t}\n\t}\n\tint ans = 0;\n\tfor (int i = 1; i <= k; ++i) {\n\t\tb[i] = (b[i] + b[i - 1]) % P;\n\t\tans = (ans + (b[i] ^ i) % P) % P;\n\t}\n\tprintf(\"%d\\n\", ans);\n\treturn 0;\n}\n\nvoid sieve() {\n\tmu[1] = 1;\n\tfor (int x = 2; x <= k; ++x) {\n\t\tif (!vis[x]) {\n\t\t\tp[++pc] = x;\n\t\t\tmu[x] = -1;\n\t\t}\n\t\tfor (int j = 1; x * p[j] <= k; ++j)\n\t\t\tif (x % p[j] == 0) {\n\t\t\t\tmu[x * p[j]] = 0;\n\t\t\t\tvis[x * p[j]] = true;\n\t\t\t\tbreak;\n\t\t\t} else {\n\t\t\t\tmu[x * p[j]] = -mu[x];\n\t\t\t\tvis[x * p[j]] = true;\n\t\t\t}\n\t}\n}\n\nint pow(int x, int k) {\n\tint ret = 1;\n\twhile (k) {\n\t\tif (k & 1)\n\t\t\tret = (ll)ret * x % P;\n\t\tx = (ll)x * x % P;\n\t\tk >>= 1;\n\t}\n\treturn ret;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2dsbzd4p"
+  },
+  {
+   "lid": "7vdabtru",
+   "title": "CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1616713630,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 31656,
+    "name": "lahlah"
+   },
+   "content": "\n首先式子非常简单\n\n按照套路推一推\n\n要求的就是\n\n对于每个$k$\n$$\\large f(k)=\\sum\\limits_{d=1}^{k}\\mu(d)\\lfloor\\frac{k}{d}\\rfloor^n$$\n直接暴力对每个$k$整除分块时间复杂度是$k\\sqrt{k}logn$显然不能过\n\n注意到\n\n$$\\large \\lfloor\\frac{k}{d}\\rfloor\\ne \\lfloor\\frac{k-1}{d}\\rfloor⇔d∣k$$\n显然只会在$d$倍数那里改变\n\n此时前者为后者$+1$\n\n考虑对答案差分\n$\\large \\Delta f=f(k)-f(k-1)=\\sum\\limits_{d=1}^{k}\\mu(d)\\lfloor\\frac{k}{d}\\rfloor^n-\\sum\\limits_{d=1}^{k-1}\\mu(d)\\lfloor\\frac{k-1}{d}\\rfloor^n$\n\n$\\large \\Delta f=\\sum\\limits_{d=1}^{k}\\mu(d)(\\lfloor\\frac{k}{d}\\rfloor^n-\\lfloor\\frac{k-1}{d}\\rfloor^n)$\n\n考虑上面说的，$\\lfloor\\frac{k}{d}\\rfloor^n-\\lfloor\\frac{k-1}{d}\\rfloor^n$\n不为$0$当且仅当$d|k$\n\n所以\n\n$\\large \\Delta f=\\sum\\limits_{d|k}^{k}\\mu(d)(\\lfloor\\frac{k}{d}\\rfloor^n-\\lfloor\\frac{k-1}{d}\\rfloor^n)$\n\n$g(x)=x^n$可以直接线性筛(也可以直接log算)\n\n$\\large \\Delta f$就可以类似对于每个$d$把答案贡献到它的倍数那里\n\n$ans$一路$+\\Delta f$就行了\n\n具体实现看代码吧\n\ncode:\n```cpp\n#include<bits/stdc++.h>\n#define N 2000050\n#define mod 1000000007\n#define ll long long\nusing namespace std;\nconst int lim = N - 5;\nll qpow(ll x, ll y) {\n\tll ret = 1;\n\tfor(; y; y >>= 1, x = x * x % mod) if(y & 1) ret = ret * x % mod;\n\treturn ret;\n}\nint vis[N], prime[N], mu[N], sz;\nvoid init() {//线性筛 \n\tmu[1] = 1;\n\tfor(int i = 2; i <= lim; i ++) {\n\t\tif(!vis[i]) {\n\t\t\tprime[++ sz] = i;\n\t\t\tmu[i] = - 1;\n\t\t}\n\t\tfor(int j = 1; j <= sz && prime[j] * i < N; j ++) {\n\t\t\tvis[prime[j] * i] = 1;\n\t\t\tif(i % prime[j] == 0) {\n\t\t\t\tmu[i * prime[j]] = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i * prime[j]] = - mu[i];\n\t\t}\n\t}\n}\nint n, m;\nll pw[N], D[N];\nint main() {\n\tinit();\n\tscanf(\"%d%d\", &n, &m);\t\n\tfor(int i = 1; i <= m; i ++) pw[i] = qpow(i, n);//算 g(x) = x ^ n \n\tfor(int i = 1; i <= m; i ++)\n\t\tfor(int j = i; j <= m; j += i) {\n\t\t\tD[j] = (D[j] + 1ll * mu[i] * (pw[j / i] - pw[j / i - 1]) + mod) % mod;// 对于每个d，直接贡献到倍数那里 \n\t\t}\t\t \n\tll ans = 0, s = 0;\n\tfor(int i = 1; i <= m; i ++) {\n\t\ts = (s + D[i]) % mod;//当前的答案 \n\t\tans = (ans + (s ^ i)) % mod;//按照题目要求的异或 \n\t}\n\tprintf(\"%lld\", ans);\n\treturn 0;\n}\n\n```\n\n对于这种一个个算慢的可以直接先差分，看观察式子的变化\n最重要是要记得：\n$$\\large \\lfloor\\frac{k}{d}\\rfloor\\ne \\lfloor\\frac{k-1}{d}\\rfloor⇔d∣k$$\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7vdabtru"
+  },
+  {
+   "lid": "f0edldc6",
+   "title": "CF915G题解",
+   "category": 2,
+   "time": 1663320580,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 277792,
+    "name": "Delov"
+   },
+   "content": "一个不用 $\\mu$ 的做法。  \n\n对于一个上界 $k$ 的计算是比较显然的，暴力做就是是枚举 $\\gcd$，设其为 $g$，对于所有 $\\gcd$ 为 $g$ 的倍数的数列数量就是 $(\\lfloor\\frac{k}{g} \\rfloor)^n$，然后枚举 $g$ 的倍数容斥算出恰好为 $g$ 的方案数，但实际并不用。\n\n我们设在当前上界 $k$ 下，$\\gcd$ 为 $i$ 的方案数为 $f[i]$，可以发现，$k$ 每增 $1$，只有 $i|k$ 的位置会发生变化，而且对于一个 $f[i]$ 来讲，它实际上就是在上界为 $\\lfloor\\frac{k}{i}\\rfloor$ 下，$\\gcd$ 为 $1$ 的数列的方案数。  \n\n可以看出，我们把问题转化成了一个更小的问题，而这题我们需要把所有的 $k$ 都求一遍，所以更小的问题的答案我们已经求得了，于是直接预处理约数然后修正变化量即可。\n\n## code\n\n```cpp\n\n#include <bits/stdc++.h>\ntypedef long long ll;typedef unsigned long long ull; typedef double db;typedef long double ldb;\n#define fre(x) freopen(#x \".in\",\"r\",stdin),freopen(#x \".out\",\"w\",stdout)\n#define Rep(i,a,b) for(int i=a;i<=b;++i) \n#define Dwn(i,a,b) for(int i=a;i>=b;--i)\n#define pii pair<int,int>\n#define mair make_pair\n#define fir first\n#define sec second\nusing namespace std;\n\nconst int maxn=2e6+10,Mod=1e9+7;\n\nint pw(int x,int p){int res=1,base=x;while(p){if(p&1)res=1LL*res*base%Mod;base=1LL*base*base%Mod;p>>=1;}return res;}\nint Inv(int x){return pw(x,Mod-2);}\n\nint n,K;\nint f[maxn],p[maxn],ans;\nint res[maxn];\nvector<int>vec[maxn];\n\nvoid solve(){\n\tcin>>n>>K;\n\tRep(i,1,K)res[i]=pw(i,n);\n\tRep(i,2,K)for(int j=1;i*j<=K;++j)vec[i*j].push_back(i);\n\tint sum=0;\n\tRep(i,2,K){\n\t\tfor(auto it : vec[i])sum=(0LL+sum-res[(i-1)/it]+res[i/it]+Mod)%Mod;\n\t\tres[i]=(res[i]-sum+Mod)%Mod;\n\t}\n\tRep(i,1,K)ans=(ans+(res[i]^i))%Mod;\n\tcout<<ans<<\"\\n\";\n}\n\nint main (){ ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);return solve(),0; }\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f0edldc6"
+  },
+  {
+   "lid": "0cr7snsn",
+   "title": "题解：CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1785395299,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 841039,
+    "name": "wanganze"
+   },
+   "content": "## 题意\n\n对于 $k\\in[1,n]$，求值域在 $[1,k]$ 的长度为 $m$ 的互质数组数量。\n\n## 分析\n\n$$\n\\begin{aligned}\nf(k)&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\sum_{a_3=1}^k\\dots\\sum_{a_m=1}^k [\\gcd(a_1,a_2,\\dots,a_m) = 1]\\\\\n&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\sum_{a_3=1}^k\\dots\\sum_{a_m=1}^k \\varepsilon(\\gcd(a_1,a_2,\\dots,a_m))\\\\\n&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\sum_{a_3=1}^k\\dots\\sum_{a_m=1}^k \\sum_{d\\mid \\gcd(a_1,a_2,\\dots,a_m)}\\mu(d)\\\\\n&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\sum_{a_3=1}^k\\dots\\sum_{a_m=1}^k \\sum_{d\\mid a_1,d\\mid a_2,\\dots,d\\mid a_m}\\mu(d)\\\\\n&=\\sum_{d=1}^k\\mu(d)\\sum_{a_1=1}^{\\lfloor\\frac{k}{d}\\rfloor}\\sum_{a_2=1}^{\\lfloor\\frac{k}{d}\\rfloor}\\sum_{a_3=1}^{\\lfloor\\frac{k}{d}\\rfloor}\\dots\\sum_{a_m=1}^{\\lfloor\\frac{k}{d}\\rfloor}1\\\\\n&=\\sum_{d=1}^k\\mu(d)\\left(\\sum_{a_1=1}^{\\left\\lfloor\\frac{k}{d}\\right\\rfloor}1\\right)^m\\\\\n&=\\sum_{d=1}^k\\mu(d)\\left\\lfloor\\frac{k}{d}\\right\\rfloor^m\n\\end{aligned}\n$$\n\n类似 P15398 考虑答案的差分\n\n$$\n\\begin{aligned}\nf(k)-f(k-1)&=\\sum_{d=1}^k\\mu(d)\\left\\lfloor\\frac{k}{d}\\right\\rfloor^m-\\sum_{d=1}^{k-1}\\mu(d)\\left\\lfloor\\frac{k-1}{d}\\right\\rfloor^m\\\\\n&=\\sum_{d=1}^k\\mu(d)\\left(\\left\\lfloor\\frac{k}{d}\\right\\rfloor^m-\\left\\lfloor\\frac{k-1}{d}\\right\\rfloor^m\\right)\\\\\n&=\\sum_{d\\mid k}\\mu(d)\\left(\\left\\lfloor\\frac{k}{d}\\right\\rfloor^m-\\left(\\left\\lfloor\\frac{k}{d}\\right\\rfloor-1\\right)^m\\right)\n\\end{aligned}\n$$\n\n最后一步的原因是只有 $d\\mid k$ 时才会让 $\\left\\lfloor\\frac{k}{d}\\right\\rfloor^m\\ne\\left\\lfloor\\frac{k-1}{d}\\right\\rfloor^m$。\n\n注意到 $g(x)=x^k$ 是一个完全积性函数，我们线性筛的时候快速幂求出所有素数的点值，然后直接乘即可。\n\n狄利克雷卷积板子。我们再对 $g(x)$ 差分一下，$h(x)=x^k-(x-1)^k$，那么 $\\Delta f(k)=\\sum_{d\\mid k}\\mu(d)h(\\left\\lfloor\\frac{k}{d}\\right\\rfloor)$，积性函数卷非积性函数，狄利克雷前缀和求出即可。\n\n复杂度 $O(n\\log\\log n)$。\n## 实现\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 2e6 + 10,mod = 1e9 + 7;\ntypedef long long LL;\nLL primes[N],cnt;\nLL mu[N],f[N],s[N];\nbool st[N];\nLL qmi(LL a,LL k)\n{ \n\tLL res = 1;\n\twhile(k)\n\t{\n\t\tif(k & 1) res = res * a % mod;\n\t\tk >>= 1;\n\t\ta = a * a % mod;\n\t}\n\treturn res;\n}\nvoid pre(int n,int k)\n{\n\tst[1] = 1,f[1] = 1,mu[1] = 1;\n\tfor(int i = 2; i <= n; i ++)\n\t{\n\t\tif(!st[i]) primes[++ cnt] = i,f[i] = qmi(i,k),mu[i] = -1;\n\t\tfor(int j = 1; i * primes[j] <= n; j ++)\n\t\t{\n\t\t\tst[i * primes[j]] = 1;\n\t\t\tf[i * primes[j]] = f[i] * f[primes[j]] % mod;\n\t\t\tif(i % primes[j]) mu[i * primes[j]] = -mu[i];\n\t\t\telse\n\t\t\t{\n\t\t\t\tmu[i * primes[j]] = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i = n; i >= 1; i --) f[i] = (f[i] - f[i - 1] + mod) % mod;\n}\nint main()\n{\n\tLL n,m;\n\tcin>>m>>n;\n\tpre(n,m);\n\tfor(int i = 1; i <= cnt; i ++)\n\t\tfor(LL j = n / primes[i]; j >= 1; j --)\n\t\t{\n\t\t\tfor(LL k = primes[i]; j * k <= n; k = k * primes[i])\n\t\t\t\tf[j * k] = (f[j * k] + mu[k] * f[j] % mod + mod) % mod;\n\t\t}\n\tfor(int i = 1; i <= n; i ++) f[i] = (f[i] + f[i - 1]) % mod;\n\tLL res = 0;\n\tfor(int i = i; i <= n; i ++) res = (res + (f[i] ^ i)) % mod;\n\tcout<<res<<'\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0cr7snsn"
+  },
+  {
+   "lid": "cd1mt2cq",
+   "title": "CF915G 题解",
+   "category": 2,
+   "time": 1692329218,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 120742,
+    "name": "Lucky_Xiang"
+   },
+   "content": "# 题目\n\n[CF915G](https://www.luogu.com.cn/problem/CF915G)\n\n# 分析\n\n由题意，得：\n\n$$\\begin{aligned}b_k&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\dots\\sum_{a_n=1}^k[\\gcd(a_1,a_2\\dots,a_n)=1]\\\\&=\\sum_{a_1=1}^k\\sum_{a_2=1}^k\\dots\\sum_{a_n=1}^k\\sum_{d\\mid\\gcd(a_1,a_2\\dots,a_n)}\\mu(d)\\\\&=\\sum_{d=1}^k\\mu(d)\\bigg\\lfloor {k\\over d}\\bigg\\rfloor^n\\end{aligned}$$\n\n但是，这时候用数论分块显然是跑不过去的。考虑用差分优化算法。\n\n## 差分\n\n> 引理：\n> \n> $\\big\\lfloor {k\\over d}\\big\\rfloor\\ne\\big\\lfloor {k-1\\over d}\\big\\rfloor\\Longleftrightarrow d\\mid k$，此时 $\\big\\lfloor {k\\over d}\\big\\rfloor=\\big\\lfloor {k-1\\over d}\\big\\rfloor+1$。\n\n可以发现 $b$ 的差分中会出现上述结构。\n\n$$\\begin{aligned}\\Delta b_k&=b_k-b_{k-1}\\\\&=\\sum_{d=1}^k\\mu(d)\\bigg\\lfloor {k\\over d}\\bigg\\rfloor^n-\\sum_{d=1}^{k-1}\\mu(d)\\bigg\\lfloor {k-1\\over d}\\bigg\\rfloor^n\\\\&=\\sum_{d=1}^k\\Bigg(\\mu(d)\\bigg\\lfloor {k\\over d}\\bigg\\rfloor^n-\\mu(d)\\bigg\\lfloor {k-1\\over d}\\bigg\\rfloor^n\\Bigg)\\\\&=\\sum_{d=1}^k\\mu(d)\\Bigg(\\bigg\\lfloor {k\\over d}\\bigg\\rfloor^n-\\bigg\\lfloor {k-1\\over d}\\bigg\\rfloor^n\\Bigg)\\\\&=\\sum_{d\\mid k}\\mu(d)\\Bigg(\\bigg\\lfloor {k\\over d}\\bigg\\rfloor^n-\\bigg(\\bigg\\lfloor {k\\over d}\\bigg\\rfloor-1\\bigg)^n\\Bigg)\\end{aligned}$$\n\n这样，就可以用 $O(n\\log n)$ 的时间复杂度把 $\\Delta b$ 序列求出来，从而推出 $b$ 序列。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst int mn=2000010;\nconst int N=2000000;\nconst int mod=1000000007;\nLL qmi(LL a,LL b)\n{\n    LL s=1;\n    while(b)\n    {\n        if(b&1)s=s*a%mod;\n        a=a*a%mod;\n        b>>=1;\n    }\n    return s;\n}\nint n,k;\nLL d[mn],h[mn],f[mn];\nint mu[mn];\nint p[mn],tot;\nbool st[mn];\nvoid init()\n{\n    mu[1]=1;\n    for(int i=2;i<=N;i++)\n    {\n        if(!st[i])p[++tot]=i,mu[i]=-1;\n        for(int j=1;i*p[j]<=N;j++)\n        {\n            st[i*p[j]]=1;\n            if(i%p[j]==0)\n            {\n                mu[i*p[j]]=0;\n                break;\n            }\n            mu[i*p[j]]=-mu[i];\n        }\n    }\n    for(int i=1;i<=k;i++)\n    {\n        d[i]=qmi(i,n);\n        h[i]=d[i]-d[i-1];\n    }\n}\nLL res,sum;\nint main()\n{\n    cin>>n>>k;\n    init();\n    for(int i=1;i<=k;i++)\n    {\n        for(int j=1;j<=k/i;j++)\n        {\n            f[i*j]+=mu[j]*h[i];\n            f[i*j]%=mod;\n        }\n    }\n    for(int i=1;i<=k;i++)\n    {\n        sum+=f[i];\n        sum=(sum%mod+mod)%mod;\n        res+=(sum^i);\n        res%=mod;\n    }\n    cout<<res<<endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cd1mt2cq"
+  },
+  {
+   "lid": "82jm0yei",
+   "title": "CF915G",
+   "category": 2,
+   "time": 1701955488,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 291706,
+    "name": "Unordered_AFOer"
+   },
+   "content": "# Description\n\n你需要对于所有的 $k' \\in [1,k]$，求出有多少个序列 $a_1 \\sim a_n$ 满足 $\\gcd\\limits_{i=1}^n a_i=1$ 且 $\\forall\\ i \\in [1,n],a_i \\in [1,k']$。记 $k'$ 对应的答案为 $r[k']$，请输出 $\\sum\\limits_{i=1}^kr[i] \\oplus i$，其中 $\\oplus$ 表示异或运算。\n\n# Solution\n\n不好的 $O(k \\ln k+k \\log n)$ 做法，慢的取模。\n\n$k$ 定的时候是平凡的，我们算出 $c[i]$ 表示全部 $\\gcd$ 起来 $\\geq i$ 的方案数，然后 $i=k \\rightarrow 1$，用 $c[i]$ 减去 $i$ 的倍数的 $c[]$ 进行一个容斥就能得到 $\\gcd=i$ 的序列数量了。然后 $c[1]$ 就是答案。\n\n```\nll solve(ll n,ll k){\n  for(ll i=1;i<=k;i++)c[i]=pw(k/i,n);\n  for(ll i=k;i>=1;--i)\n    for(ll j=i+i;j<=k;j+=i)c[i]=((c[i]-c[j])%P+P)%P;\n  return c[1];\n}\n```\n\n然后如果做 $k$ 次就 $O(nk)$ 了，坏！\n\n我们可以打印一下 $k'=1 \\sim k$ 的 $c[]$ 值：\n\n```\ninput : 5 15\n\nk =  1:        1 \nk =  2:       31        1 \nk =  3:      241        1        1 \nk =  4:      991       31        1        1 \nk =  5:     3091       31        1        1        1 \nk =  6:     7501      241       31        1        1        1 \nk =  7:    16531      241       31        1        1        1        1 \nk =  8:    31711      991       31       31        1        1        1        1 \nk =  9:    57781      991      241       31        1        1        1        1        1 \nk = 10:    96601     3091      241       31       31        1        1        1        1        1 \nk = 11:   157651     3091      241       31       31        1        1        1        1        1        1 \nk = 12:   240031     7501      991      241       31       31        1        1        1        1        1        1 \nk = 13:   362491     7501      991      241       31       31        1        1        1        1        1        1        1 \nk = 14:   519961    16531      991      241       31       31       31        1        1        1        1        1        1        1 \nk = 15:   739201    16531     3091      241      241       31       31        1        1        1        1        1        1        1        1 \n```\n\n然后我们发现，对于相邻两行的 $i=2,...,k'$ 有一些位置的 $c[]$ 不会变。对于每一列来说，这个变化是很有规律的，第 $j$ 列的 $c[]$ 每 $j$ 行变一次。\n\n我们以行的观点来看这个规律，就是当 $k' \\leftarrow k'+1$ 时，所有 $d \\mid k'+1$ 的 $c[d]$ 会变。这一点其实很好理解，因为这时候 $(\\left\\lfloor\\dfrac{k'}{d}\\right\\rfloor)^n$ 变了。\n\n而这些变化之后会是什么呢？我们发现这表里的数全是在第一列里有的答案。设第一列的值为 $ans[1] \\sim ans[k]$ 实际上，我们 $k' \\leftarrow k'+1$ 改变的 $c[d]$ 其实就是把它变成 $ans[\\dfrac{k'}{d}]$，也很好理解，因为一开始的 $(\\left\\lfloor\\dfrac{k'}{d}\\right\\rfloor)^n$ 中的 $\\left\\lfloor\\dfrac{k'}{d}\\right\\rfloor$ 加了 $1$。\n\n那么我们只需要更新这些 $d$ 位置上的 $c[d]$ 就行了。\n\n这样做就是 $O(k \\log n+k \\ln k)$ 的，一开始要算一遍 $n$ 次幂。需要精细实现：\n\n1. 把 $1 \\sim k$ 的因数都预处理出来。\n2. 因为取模很 **慢**，所以不必要取模的地方不要取模。\n3. 能用 int 的地方就用 int，虽然我不知道全用 int 能不能过，反正我全 ll 会 T。\n\n然后就 $3432ms$ 卡过去了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/82jm0yei"
+  },
+  {
+   "lid": "bmnp43xl",
+   "title": "【莫比乌斯反演】CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1659345682,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 283913,
+    "name": "ZillionX"
+   },
+   "content": "# Description\n\n若 $\\gcd(a_1,\\cdots,a_n)=1$，则称数列 $a$ 是互质的。\n\n给定 $n,k$，令 $f(j)$ 表示满足 $\\forall i \\in [1,n],1 \\le a_i \\le j$ 的互质数列的个数，试求出 $\\sum\\limits_{i=1}^k f(i) \\oplus i$。答案对 $10^9+7$ 取模。\n\n$n,k \\le 2\\times 10^6$，时限 3.5s。\n\n# Solution\n\n怎么全网的做法都是 $\\mathcal O(n \\log n)$ 的啊。这里提供一个 $\\mathcal O(n \\log \\log n)$ 做法。目前在 CF 上是最优解 rk1。\n\n考虑直接刻画出 $f(m)$ 的值，不难发现\n\n$$\\begin{aligned}f(m)&=\\sum_{a_1 \\le m, \\cdots, a_n \\le m} [\\gcd(a_1,\\cdots,a_n)=1]\\\\&= \\sum_{d=1} ^m \\mu(d) \\left\\lfloor\\dfrac{m}{d}\\right\\rfloor^n\\end{aligned}$$\n\n套路地对其进行差分。众所周知，观察相邻被除数在差分时的表现，有\n\n$$\\left\\lfloor\\frac{n}{d}\\right\\rfloor \\neq \\left\\lfloor\\frac{n-1}{d}\\right\\rfloor \\Longleftrightarrow d | n$$\n\n且此时 $\\left\\lfloor\\dfrac{n-1}{d}\\right\\rfloor = \\left\\lfloor\\dfrac{n}{d}\\right\\rfloor-1$。\n\n于是进一步有\n\n$$\\Delta f(m)=\\sum_{d |m} \\mu(d)S(\\frac{m}{d})$$\n\n其中 $S(x)=x^n-(x-1)^n$，使用线性筛预处理出 $id_k$ 函数后就可以快速求出。\n\n可以发现 $\\Delta f$ 是对 $\\mu$ 和 $S$ 进行狄利克雷卷积得到的结果。\n\n接下来，我们使用快速卷积性函数的套路，将积性函数 $\\mu$ 分解为若干个只与质数 $p$ 有关的函数的卷积，再将这些函数分别卷到 $S$ 上去，就可以得到 $\\mathcal O(\\sum\\limits_p\\sum\\limits_{k=1}^{p^k\\le n} \\dfrac{n}{p^k})=\\mathcal O(n \\log \\log n)$ 的复杂度。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e6+5,mod=1e9+7;\nint n,K,tot,p[N],mu[N],id[N],f[N],t[N];\nbool vs[N];\nint add(int x,int y) {\n\treturn x+y<mod?x+y:x+y-mod;\n}\nint dec(int x,int y) {\n\treturn add(x,mod-y);\n}\nint Qpow(int x,int y) {\n\tint Mul=1;\n\twhile (y) {\n\t\tif (y&1) Mul=1ll*Mul*x%mod;\n\t\tx=1ll*x*x%mod,y>>=1;\n\t}\n\treturn Mul;\n}\nvoid Init(int n) {\n\tid[1]=mu[1]=1;\n\tfor (int i=2;i<=n;i++) {\n\t\tif (!vs[i]) {\n\t\t\tp[++tot]=i;\n\t\t\tmu[i]=-1;\n\t\t\tid[i]=Qpow(i,K);\n\t\t}\n\t\tfor (int j=1;j<=tot && 1ll*i*p[j]<=n;j++) {\n\t\t\tvs[i*p[j]]=1;\n\t\t\tid[i*p[j]]=1ll*id[i]*id[p[j]]%mod;\n\t\t\tif (!(i%p[j])) {\n\t\t\t\tmu[i*p[j]]=0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i*p[j]]=-mu[i];\n\t\t}\n\t}\n\tfor (int i=1;i<=n;i++) f[i]=dec(id[i],id[i-1]);\n}\nint main() {\n\tscanf(\"%d%d\",&K,&n);\n\tInit(n);\n\tfor (int i=1;i<=tot;i++) {\n\t\tfor (int j=1;1ll*p[i]*j<=n;j++) t[j]=f[j];\n\t\tfor (long long j=p[i];j<=n;j*=p[i])\n\t\t\tfor (int k=1;1ll*j*k<=n;k++) {\n\t\t\t\tif (mu[j]==1) f[j*k]=add(f[j*k],t[k]);\n\t\t\t\telse if (mu[j]==-1) f[j*k]=dec(f[j*k],t[k]); \n\t\t\t}\n\t}\n\tint s=0,Ans=0;\n\tfor (int i=1;i<=n;i++) {\n\t\ts=add(s,f[i]);\n\t\tAns=add(Ans,s^i);\n\t}\n\tprintf(\"%d\",Ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bmnp43xl"
+  },
+  {
+   "lid": "j1m2t3b2",
+   "title": "CF915G Coprime Arrays 题解",
+   "category": 2,
+   "time": 1693621409,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 746760,
+    "name": "User_Unauthorized"
+   },
+   "content": "## 题意\n\n给定 $n, k$，对于所有的 $m \\in \\left[1, k\\right]$，求长度为 $n$，值域为 $\\left[1,m \\right]$ 且最大公约数为 $1$ 的序列种数，对 $10^9 + 7$ 取模。\n\n（$1 \\le n,k \\le 2 \\times 10^6$）。\n\n## 题解\n\n**[cnblogs](https://www.cnblogs.com/User-Unauthorized/p/solution-CF915G.html)**\n\n设 $f(d, m)$ 表示长度为 $n$，值域为 $\\left[1,m \\right]$ 且最大公约数为 $1$ 的序列种数，$g(d, m)$ 表示长度为 $n$，值域为 $\\left[1,m \\right]$ 且序列元素均为 $d$ 的倍数即最大公约数为 $d$ 的倍数的序列种数，那么有\n\n$$\\begin{aligned}\ng(d, m) &= \\sum\\limits_{d \\mid h} f(h, m) \\\\\nf(d, m) &= \\sum\\limits_{d \\mid h} \\mu\\left(\\dfrac{h}{d}\\right) g(h, m)\n\\end{aligned}$$\n\n考虑计算 $g(d, m)$，发现\n\n$$g(d, m) = \\left\\lfloor\\dfrac{m}{d}\\right\\rfloor^n$$\n\n综上，可得\n\n$$f(1, m) = \\sum\\limits_{i = 1}^{m} \\mu\\left(i\\right)\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor^n$$\n\n现在我们得到了答案的计算式，但是若对于每个 $m$ 应用整除分块计算，复杂度为 $\\mathcal{O}(k \\sqrt{k} \\log n)$，若使用线性筛预处理出幂函数，那么复杂度为 $\\mathcal{O}(k \\sqrt{k})$，均无法通过本题。\n\n故考虑在 $f(1, m - 1)$ 的基础上计算 $f(1, m)$，考虑 $f(1, m)$ 较 $f(1, m - 1)$ 的差值均为 $\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor$ 的改变引起的，而对于每个 $i$，只有 $m$ 增大为 $i$ 的倍数时该值才会改变，故答案共会改变 $\\mathcal{O}(k \\ln k)$ 次。形式化的，有\n\n$$\\begin{aligned}\nf(1, m)\n&= f(1, m - 1) + \\left(f(1, m) - f(1, m - 1)\\right) \\\\\n\n&= f(1, m - 1) + \\left(\\sum\\limits_{i = 1}^{m} \\mu\\left(i\\right)\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor^n - \\sum\\limits_{i = 1}^{m - 1} \\mu\\left(i\\right)\\left\\lfloor\\dfrac{m - 1}{i}\\right\\rfloor^n\\right) \\\\\n\n&= f(1, m - 1) + \\sum\\limits_{i = 1}^{m}\\mu\\left(i\\right)\\times\\left(\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor^n - \\left(\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor - 1\\right)^n\\right)\n\\end{aligned}$$\n\n而 $\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor^n - \\left(\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor - 1\\right)^n$ 的取值只有 $i \\mid m$ 时才不为 $0$，故上式后半部分在 $m$ 取遍 $\\left[1, k\\right]$ 时产生贡献的次数共为 $\\mathcal{O}(k \\ln k)$ 次。\n\n对于每个数，预处理其因子，在 $m$ 增长后，对于当前 $m$ 的所有因子 $i$，$\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor$ 的值均会增长 $1$，将答案累加 $\\mu\\left(i\\right)\\times\\left(\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor^n - \\left(\\left\\lfloor\\dfrac{m}{i}\\right\\rfloor - 1\\right)^n\\right)$ 即可。\n\n使用线性筛预处理出幂函数，在 $n,k$ 同阶的情况下，总复杂度为 $\\mathcal{O}(n \\log n)$，可以通过本题。\n\n但是让我们再次审视差分函数 $S(n)$，可以列出其表达式\n\n$$S(n) = \\sum\\limits_{d \\mid n} \\mu\\left(d\\right) S\\left(\\dfrac{n}{d}\\right)$$\n\n可以若没有 $\\mu$ 函数的干扰，函数 $S$ 可以通过 $\\tt{Dirichlet}$ 前缀和以 $\\mathcal{O}(n \\log\\log n)$ 的复杂度筛出，所以我们考虑 $\\mu$ 函数对普通 $\\tt{Dirichlet}$ 前缀和的影响。\n\n考虑完全平方数的 $\\mu$ 值为 $0$ 这一性质，可以发现对于每个质因子 $p$，其最多贡献一次，不同于普通 $\\tt{Dirichlet}$ 前缀和的贡献无数次。故可以类比完全背包和 $01$ 背包的区别，将普通 $\\tt{Dirichlet}$ 前缀和的第二个循环语句改为从大到小遍历，这样就可以保证每个质因子最多贡献一次。\n\n普通 $\\tt{Dirichlet}$ 前缀和：\n\n```cpp\nfor (auto const &iter: P)\n    for (valueType i = 1; i <= K / iter; ++i)\n        Dec(F[i * iter], F[i]);\n```\n\n本次魔改 $\\tt{Dirichlet}$ 前缀和：\n\n```cpp\nfor (auto const &iter: P)\n    for (valueType i = K / iter; i >= 1; --i)\n        Dec(F[i * iter], F[i]);\n```\n\n其中 $P$ 为质数集。\n\n这样处理的话复杂度为 $\\mathcal{O}(n \\log \\log n)$，目前 $\\tt{Codeforces}$ 最优解。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/cj5k7xx5.png)\n\n## Code\n\n$\\mathcal{O}(n \\log n)$\n\n```cpp\n#include <bits/stdc++.h>\n\ntypedef int valueType;\ntypedef std::vector<valueType> ValueVector;\ntypedef std::vector<ValueVector> ValueMatrix;\ntypedef std::vector<bool> bitset;\n\nconstexpr valueType MOD = 1e9 + 7;\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nvoid Inc(T1 &a, T2 b, const T3 &mod = MOD) {\n    a = a + b;\n\n    if (a >= mod)\n        a -= mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 sub(T1 a, T2 b, const T3 &mod = MOD) {\n    return a - b < 0 ? a - b + mod : a - b;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 mul(T1 a, T2 b, const T3 &mod = MOD) {\n    return (long long) a * b % mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nvoid Mul(T1 &a, T2 b, const T3 &mod = MOD) {\n    a = (long long) a * b % mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 pow(T1 a, T2 b, const T3 &mod = MOD) {\n    T1 result = 1;\n\n    while (b > 0) {\n        if (b & 1)\n            Mul(result, a, mod);\n\n        Mul(a, a, mod);\n        b = b >> 1;\n    }\n\n    return result;\n}\n\nclass LineSieve {\npublic:\n    typedef std::vector<valueType> container;\n\nprivate:\n    valueType N, M;\n    container prime;\n    bitset isPrime;\n    container Mobius, Power;\n    ValueMatrix Factor;\n\npublic:\n    LineSieve(valueType n, valueType m) : N(n), M(m), prime(), isPrime(n + 1, true), Mobius(n + 1, 1), Factor(n + 1), Power(n + 1) {\n        Mobius[1] = 1;\n        Power[0] = 0;\n        Power[1] = 1;\n\n        for (valueType i = 2; i <= N; ++i) {\n            if (isPrime[i]) {\n                prime.push_back(i);\n\n                Mobius[i] = -1;\n\n                Power[i] = ::pow(i, M);\n            }\n\n            for (auto const &iter: prime) {\n                valueType const t = i * iter;\n\n                if (t > N)\n                    break;\n\n                isPrime[t] = false;\n\n                Power[t] = mul(Power[i], Power[iter]);\n\n                if (i % iter == 0) {\n                    Mobius[t] = 0;\n\n                    break;\n                } else {\n                    Mobius[t] = -Mobius[i];\n                }\n            }\n\n            if (Mobius[i] < 0)\n                Mobius[i] += MOD;\n        }\n\n        for (valueType i = 1; i <= N; ++i)\n            for (valueType j = i; j <= N; j += i)\n                Factor[j].push_back(i);\n    }\n\n    valueType operator()(valueType n) const {\n        return Mobius[n];\n    }\n\n    valueType pow(valueType n) const {\n        return Power[n];\n    }\n\n    const ValueVector &fact(valueType n) const {\n        return Factor[n];\n    }\n};\n\nint main() {\n    valueType N, K;\n\n    std::cin >> N >> K;\n\n    LineSieve const sieve(K, N);\n\n    ValueVector ans(K + 1, 0);\n\n    for (valueType i = 1; i <= K; ++i) {\n        ans[i] = ans[i - 1];\n\n        for (auto const &iter: sieve.fact(i))\n            Inc(ans[i], mul(sieve(iter), sub(sieve.pow(i / iter), sieve.pow(i / iter - 1))));\n    }\n\n    valueType result = 0;\n\n    for (valueType i = 1; i <= K; ++i)\n        Inc(result, ans[i] ^ i);\n\n    std::cout << result << std::endl;\n}\n```\n\n---\n\n$\\mathcal{O}(n \\log \\log n)$\n\n```cpp\n#include <bits/stdc++.h>\n\ntypedef int valueType;\ntypedef std::vector<valueType> ValueVector;\ntypedef std::vector<ValueVector> ValueMatrix;\ntypedef std::vector<bool> bitset;\n\nconstexpr valueType MOD = 1e9 + 7;\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nvoid Inc(T1 &a, T2 b, const T3 &mod = MOD) {\n    a = a + b;\n\n    if (a >= mod)\n        a -= mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nvoid Dec(T1 &a, T2 b, const T3 &mod = MOD) {\n    a = a - b;\n\n    if (a < 0)\n        a += mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 sub(T1 a, T2 b, const T3 &mod = MOD) {\n    return a - b < 0 ? a - b + mod : a - b;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 mul(T1 a, T2 b, const T3 &mod = MOD) {\n    return (long long) a * b % mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nvoid Mul(T1 &a, T2 b, const T3 &mod = MOD) {\n    a = (long long) a * b % mod;\n}\n\ntemplate<typename T1, typename T2, typename T3 = valueType>\nT1 pow(T1 a, T2 b, const T3 &mod = MOD) {\n    T1 result = 1;\n\n    while (b > 0) {\n        if (b & 1)\n            Mul(result, a, mod);\n\n        Mul(a, a, mod);\n        b = b >> 1;\n    }\n\n    return result;\n}\n\nclass LineSieve {\npublic:\n    typedef std::vector<valueType> container;\n\nprivate:\n    valueType N, M;\n    container prime;\n    bitset isPrime;\n    container Power;\n\npublic:\n    LineSieve(valueType n, valueType m) : N(n), M(m), prime(), isPrime(n + 1, true), Power(n + 1) {\n        prime.reserve(n / 10);\n        Power[0] = 0;\n        Power[1] = 1;\n\n        for (valueType i = 2; i <= N; ++i) {\n            if (isPrime[i]) {\n                prime.push_back(i);\n\n                Power[i] = ::pow(i, M);\n            }\n\n            for (auto const &iter: prime) {\n                valueType const t = i * iter;\n\n                if (t > N)\n                    break;\n\n                isPrime[t] = false;\n\n                Power[t] = mul(Power[i], Power[iter]);\n\n                if (i % iter == 0)\n                    break;\n            }\n        }\n    }\n\n    valueType pow(valueType n) const {\n        return Power[n];\n    }\n\n    const container &Prime() const {\n        return prime;\n    }\n};\n\nint main() {\n    valueType N, K;\n\n    std::cin >> N >> K;\n\n    LineSieve const sieve(K, N);\n\n    ValueVector const &P = sieve.Prime();\n\n    ValueVector F(K + 1, 0);\n\n    for (valueType i = 1; i <= K; ++i)\n        F[i] = sub(sieve.pow(i), sieve.pow(i - 1));\n\n    for (auto const &iter: P)\n        for (valueType i = K / iter; i >= 1; --i)\n            Dec(F[i * iter], F[i]);\n\n    for (valueType i = 1; i <= K; ++i)\n        Inc(F[i], F[i - 1]);\n\n    valueType result = 0;\n\n    for (valueType i = 1; i <= K; ++i)\n        Inc(result, F[i] ^ i);\n\n    std::cout << result << std::endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j1m2t3b2"
+  },
+  {
+   "lid": "okmc1pwv",
+   "title": "题解：CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1724845747,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 667121,
+    "name": "JimmyLee"
+   },
+   "content": "# 题意\n\n> 我们称一个大小为 $n$ 的数组 $a$ 互质，当且仅当 $\\gcd(a_1,a_2,\\cdots,a_n)=1$。\n>\n> 给定 $n,k$，对于每个 $i$ $(1\\le i\\le k)$，你都需要确定这样的数组的个数——长度为 $n$ 的互质数组 $a$ ，满足对每个 $j$ $(1\\le j\\le n)$，都有 $1\\le a_j\\le i$。\n\n# 分析\n\n我们设 $f(x)$ 为 $x$ 所对应的互质数组的个数。\n\n按照题意，可以列出这样一个式子：\n\n$$\nf(x)=\\sum^x_{a_1=1}\\sum^x_{a_2=1}\\cdots\\sum^x_{a_n=1}\\left[\\gcd^n_{i=1}a_i=1\\right]\n$$\n\n简单推一下式子：\n\n$$\n\\begin{aligned}\nf(x)&=\\sum^x_{a_1=1}\\sum^x_{a_2=1}\\cdots\\sum^x_{a_n=1}\\left[\\gcd^n_{i=1}a_i=1\\right]\\\\\n&=\\sum^x_{a_1=1}\\sum^x_{a_2=1}\\cdots\\sum^x_{a_n=1}\\varepsilon\\left(\\gcd^n_{i=1}a_i\\right)\\\\\n\\end{aligned}\n$$\n\n因为 $\\mu*\\mathbf{1}=\\varepsilon$，即 $\\varepsilon(x)=\\sum_{d|x}\\mu(d)$ 所以有：\n\n$$\n\\begin{aligned}\nf(x)&=\\sum^x_{a_1=1}\\sum^x_{a_2=1}\\cdots\\sum^x_{a_n=1}\\sum_{d|\\gcd^n_{i=1}a_i}\\mu(d)\\\\\n&=\\sum^x_{a_1=1}\\sum^x_{a_2=1}\\cdots\\sum^x_{a_n=1}\\sum_{d|a_1,\\cdots,d|a_n}\\mu(d)\\\\\n\\end{aligned}\n$$\n\n变换求值顺序，枚举 $d$：\n\n$$\n\\begin{aligned}\nf(x)&=\\sum^x_{d=1}\\mu(d)\\sum^{\\lfloor\\frac{x}{d}\\rfloor}_{a_1=1}\\sum^{\\lfloor\\frac{x}{d}\\rfloor}_{a_2=1}\\cdots\\sum^{\\lfloor\\frac{x}{d}\\rfloor}_{a_n=1}1\\\\\n&=\\sum^x_{d=1}\\mu(d)\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n\n\\end{aligned}\n$$\n\n于是我们得到了一个 $O(k\\sqrt{k}+k\\log n)$ 的做法。\n\n在 $n,k\\leq2\\times10^6$ 的规模下，无法通过本题。\n\n---\n\n有个显然的引理：\n\n$$\nd|x \\Leftrightarrow \\left\\lfloor\\frac{x}{d}\\right\\rfloor = \\left\\lfloor\\frac{x-1}{d}\\right\\rfloor+1\n$$\n\n据此考虑差分：\n\n$$\n\\begin{aligned}\n\\Delta f(x)&=f(x)-f(x-1)\\\\\n&=\\sum^x_{d=1}\\mu(d)\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n-\\sum^{x-1}_{d=1}\\mu(d)\\left\\lfloor\\frac{x-1}{d}\\right\\rfloor^n\\\\\n&=\\sum^x_{d=1}\\mu(d)\\left(\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n-\\left\\lfloor\\frac{x-1}{d}\\right\\rfloor^n\\right)\\\\\n\\end{aligned}\n$$\n\n根据上述引理，当且仅当 $d|x$ 时 $\\left(\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n-\\left\\lfloor\\frac{x-1}{d}\\right\\rfloor^n\\right) \\neq 0$，所以上式可以如下改写：\n\n$$\n\\begin{aligned}\n\\Delta f(x)&=\\sum_{d|x}\\mu(d)\\left(\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n-\\left\\lfloor\\frac{x-1}{d}\\right\\rfloor^n\\right)\\\\\n\\end{aligned}\n$$\n\n所以，我们可以枚举 $d$，然后将所有满足 $d|x$ 的 $\\Delta f(x)$ 加上 $\\mu(d)\\left(\\left\\lfloor\\frac{x}{d}\\right\\rfloor^n-\\left\\lfloor\\frac{x-1}{d}\\right\\rfloor^n\\right)$。\n\n通过前缀和统计答案。\n\n时间复杂度 $O(k\\log n+k \\log k)$。\n\n# Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define maxn 2000006\n#define mod 1000000007\n\nint mu[maxn];\nbool vis[maxn];\nvector<int> pri;\nvoid init()\n{\n    mu[1]=1;\n    for(int i=2;i<maxn;i++)\n    {\n        if(!vis[i]) mu[i]=-1, vis[i]=1, pri.emplace_back(i);\n        for(auto p:pri)\n        {\n            if(p*i>=maxn) break;\n            vis[p*i]=1;\n            if(i%p==0) break;\n            mu[i*p]=-mu[i];\n        }\n    }\n}\n\nint ksm(int64_t x, int l)\n{\n    int64_t ret=1;\n    for(;l;l>>=1, x=x*x%mod)\n        if(l&1) ret=ret*x%mod;\n    return ret;\n}\n\nint lev[maxn], det[maxn];\n\nint main()\n{\n    int n, k;\n    cin>>n>>k;\n    init();\n    for(int i=1;i<=k;i++) \n        lev[i]=ksm(i, n);\n    for(int d=1;d<=k;d++)\n        for(int j=1;d*j<=k;j++)\n            det[d*j]=((det[d*j]+mu[d]*(mod+(lev[j]-lev[j-1])%mod)%mod)%mod+mod)%mod;\n    int ans=0, otp=0;\n    for(int i=1;i<=k;i++) \n        otp=(otp+(i^(ans=(ans+det[i])%mod)))%mod;\n    cout<<otp%mod;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/okmc1pwv"
+  },
+  {
+   "lid": "obfck1ib",
+   "title": "[题解] CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1714996488,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 388940,
+    "name": "Monke_FClBrI"
+   },
+   "content": "Links: [[Codeforces]](http://codeforces.com/problemset/problem/915/G) [[Luogu]](https://www.luogu.com.cn/problem/CF915G)\n\n提供一种复杂度略劣但比较好懂的做法。\n\nupd：修正了一些表达不明确的内容。\n\n### 题意\n\n给定正整数 $n,k$，对于 $1\\le i\\le k$ 的每个 $i$，计算满足下面条件的长为 $n$ 的序列 $a$ 个数：\n\n- $\\forall j\\in [1,n],1\\le a_j\\le i$；\n- $\\gcd(a_1,a_2,\\dots,a_n)=1$。\n\n设 $i$ 的答案为 $b_i$，输出 $\\displaystyle(\\sum_{i=1}^k(i\\oplus (b_i\\bmod M)))\\bmod M$ 的值，$M=10^9+7$。\n\n- $1\\le n,k\\le 2\\cdot 10^6$。\n\n### 思路\n\n首先，很容易想到计算答案的差分数组，然后统计时前缀和一下就行了。于是问题转化为：枚举 $i$，计算有多少长为 $n$ 的数列 $a$ 满足：\n\n- $\\max\\{a_j\\}=i$；\n- $\\gcd(a_1,a_2,\\dots,a_n)=1$。\n\n这个东西怎么计算呢？考虑一种比较暴力的做法。由于 $i$ 一定在序列 $a$ 中出现了，所以最终的 $\\gcd$ 必然是 $i$ 的因数。所以我们对于 $i$，把 $i$ 的质因子处理出来，那么显然质因子个数不超过 $7$ 个，可以考虑状压。\n\n设 $f_S$ 表示 $\\gcd(a_1,a_2,\\dots,a_n)$ 等于在集合 $S$ 中出现的质数的积（设为 $t$）的序列 $a$ 的数量，我们可以先令 $f_S$ 表示 $\\gcd$ 为 $t$ 的倍数的数量，这很容易计算：$f_S=(\\dfrac i t)^n-(\\dfrac i t-1)^n$（即：$a_j$ 均为 $t$ 倍数的 $a$ 的种数 减去 满足前面条件但是不存在 $a_j=i$ 的种数）。之后，我们倒序枚举每个 $t$ 并枚举其因数（即枚举 $S$ 的子集），将它们的 $f$ 值减去 $f_S$，最后得到的 $f_0(t=1)$ 即为这次的答案，统计前缀和加入答案即可。\n\n接下来是不严谨的复杂度证明（设 $n,k$ 同阶）。由于 $1\\sim k$ 的 $i$ 拥有的质因子个数和为 $O(n\\log\\log n)$，中间状压的单次复杂度为 $O(3^{\\omega(i)})$，那么总和估计也在 $O(n\\log n)$ 的级别，带一点常数，状压以外的步骤的复杂度为 $O(n\\log n)$。经测试，$\\displaystyle\\sum_{i=1}^{2\\times 10^6}3^{\\omega(i)}\\approx 9.1\\times 10^7$，时限有 $3.5\\text s$，可以接受。（C++ 20 下最大用时 $921\\text{ms}$，跑得不慢。）\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e6+5,mod=1e9+7;\nint n,k,p[N],pn,la[N],mi[N],ans,s,b[N],m,f[130];\ninline int ksm(int x,int y){int z=1;while(y){if(y&1)z=z*x%mod;x=x*x%mod,y>>=1;}return z;}\nsigned main(){\n\tscanf(\"%lld%lld\",&n,&k);\n\tfor(int i=2;i<=k;i++){\n\t\tif(!la[i])p[++pn]=la[i]=i;\n\t\tfor(int j=1;j<=pn&&p[j]*i<=k;j++){la[i*p[j]]=p[j];if(i%p[j]==0)break;}\n\t}\n\tfor(int i=1;i<=k;i++)mi[i]=ksm(i,n);\n\tfor(int x=1;x<=k;x++){\n\t\tint t=x;m=0;\n\t\twhile(t>1){if(!m||la[t]!=b[m])b[++m]=la[t];t/=la[t];}\n\t\tfor(int i=0;i<(1<<m);i++){t=x;for(int j=1;j<=m;j++)if(i>>(j-1)&1)t/=b[j];f[i]=(mi[t]-mi[t-1]+mod)%mod;}\n\t\tfor(int i=(1<<m)-1;i;i--)for(int j=i;j;j=(j-1)&i)(f[(j-1)&i]+=mod-f[i])%=mod;\n\t\tans=(ans+(x^(s=(s+f[0])%mod)))%mod;\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```\n\n（逃",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/obfck1ib"
+  },
+  {
+   "lid": "8x2jvz2d",
+   "title": "CF915G 题解",
+   "category": 2,
+   "time": 1696911621,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "异或没有什么性质，于是得求出每一个的答案。\n\n考虑求出一个的答案，这是一个经典题，显然可以求出 Dirichlet 前缀和，将每一项变为原来的 $n$ 次方，然后差分回去。\n\n注意到我们只需要求出 $1$ 位置的答案，于是可以不用差分，将每一项乘上 $\\mu(i)$ 相加即可。\n\n维护每个时刻的 Dirichlet 前缀和，加入一个 $i$ 相当于在 $j\\mid i$ 的所有 $j$ 位置加一，于是这个位置的 $n$ 次方会改变，只需要暴力改即可。\n\n复杂度调和级数 $O(k\\ln k\\log n)$，对 $n$ 次幂进行预处理可以做到 $O(k\\ln k)$。\n\n```cpp\n#include <bits/stdc++.h>\n#pragma GCC optimize(2,3,\"Ofast\",\"inline\")\n#define int long long\n#define double long double\n#define mid ((l+r)>>1)\nusing namespace std;\nconst int mod=1e9+7;\nvector<signed> vc[2000005];\nint qp(int a,int b){\n\tint ans=1;\n\twhile(b){\n\t\tif(b&1) (ans*=a)%=mod;\n\t\t(a*=a)%=mod;\n\t\tb>>=1;\n\t}\n\treturn ans;\n}\nint prm[2000005],mu[2000005],num,prep[2000005];\nbool isp[2000005];\nsigned main(){\n\tfor(int i=2;i<=2000000;i++) isp[i]=1;\n\tmu[1]=1;\n\tfor(int i=2;i<=2000000;i++){\n\t\tif(isp[i]) prm[++num]=i,mu[i]=-1;\n\t\tfor(int j=1;j<=num&&prm[j]*i<=2000000;j++){\n\t\t\tisp[i*prm[j]]=0;\n\t\t\tif(i%prm[j]==0){\n\t\t\t\tmu[i*prm[j]]=0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i*prm[j]]=mu[i]*-1;\n\t\t}\n\t}\n\tmemset(prm,0,sizeof(prm));\n    int n,k,ans=0,ret=0; cin>>n>>k;\n    for(int i=1;i<=k;i++) prep[i]=qp(i,n);\n    for(int i=20;i<=k;i++) for(int j=i;j<=k;j+=i) vc[j].push_back(i);\n    for(int i=1;i<=k;i++){\n    \tfor(auto v:vc[i]){\n    \t\t(ans+=mod-mu[v]*prep[prm[v]]%mod)%=mod;\n    \t\tprm[v]++;\n    \t\t(ans+=mod+mu[v]*prep[prm[v]]%mod)%=mod;\n\t\t}\n\t\tfor(int v=1;v<=19;v++){\n\t\t    if(i%v==0){\n\t\t        (ans+=mod-mu[v]*prep[prm[v]]%mod)%=mod;\n    \t    \tprm[v]++;\n    \t    \t(ans+=mod+mu[v]*prep[prm[v]]%mod)%=mod;\n\t\t    }\n\t\t}\n//\t\tcout<<ans<<\" \";\n\t\t(ret+=(ans^i))%=mod;\n\t}\n\tcout<<ret;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8x2jvz2d"
+  },
+  {
+   "lid": "prg8a5s6",
+   "title": "CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1692345419,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 93213,
+    "name": "向日葵小班"
+   },
+   "content": "对于（正整数）序列 $a_{1\\sim m}$，若 $\\gcd(a_1,a_2,......,a_m)=1$，则称这个序\n列是好的。\n\n分别对于 $k\\in [1,L]$，求值域为 $1\\sim k$ 的好序列个数。\n\n$m,L\\le2\\times10^6 $，不必考虑输出耗时。\n\n\n------------\n\n对于单个确定的 $k$，记 $F(d)$ 为 $\\gcd$ 为 $d$ 的倍数的序列数目，限制显然等价\n于每个元素都是 $d$ 的倍数，方案数为 ${\\left\\lfloor k\\div d\\right\\rfloor}^m$。\n\n记 $Ans[k]$ 为对于 $k$ 的答案，根据倍数差分可得\n\n$Ans[k]=\\sum\\limits_{d=1}^k\\mu(d)\\left\\lfloor k\\div d\\right\\rfloor^m$\n\n（使用反演动机会稍稍绕一点）\n\n若对每个 $k$ 分别使用整除分块，复杂度为 $O(n\\sqrt n)$，无法通过。\n\n对答案数组 $Ans$ 进行差分，有\n\n$Ans[k]-Ans[k-1]=\\sum\\limits_{d=1}^k\\mu(d)\\left\\lfloor k\\div d\\right\\rfloor^n-\\sum\\limits_{d=1}^{k-1}\\mu(d)\\left\\lfloor (k-1)\\div d\\right\\rfloor^n$\n\n&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;$=\\sum\\limits_{d=1}^k\\mu(d)(\\left\\lfloor k\\div d\\right\\rfloor^n-\\left\\lfloor (k-1)\\div d\\right\\rfloor^n)$\n\n&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;$=\\sum\\limits_{d|k}\\mu(d)(\\left\\lfloor k\\div d\\right\\rfloor^n-((k\\div d)-1)^n)$\n\n线筛 $id_k$ 之后，记 $h(n)=n^k-(n-1)^k$，则 $\\vartriangle Ans=h*\\mu$（其中 $\\vartriangle Ans(n)=Ans(n)-Ans(n-1)$）。\n\n复杂度 $O(n\\log n)$（甚至可做到 $O(n\\log\\log n)$）\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/prg8a5s6"
+  },
+  {
+   "lid": "zjwa2q6d",
+   "title": "「CF915G Coprime Arrays」",
+   "category": 2,
+   "time": 1642762672,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 181775,
+    "name": "__Doloris__"
+   },
+   "content": "### 题意\n\n- 称一个长度为 $n$ 的数列 $a$ 是互质的，当且仅当 $\\gcd\\left(a_1,\\ldots,a_n\\right)=1$。\n- 给定 $n,k$，对于每一个 $j\\in[1,k]$，满足 $\\forall i\\in[1,n],1\\le a_i\\le j$ 的互质数列的个数 $b_j$。对 $10^9+7$ 取模。最后输出 $\\displaystyle \\sum_{i=1}^k{b_i\\oplus{i}}$，再对 $10^9+7$ 取模。\n- $1\\le{n,k}\\le2\\times10^6$。\n\n\n### 做法\n\n####  update 2022.7.20\n\n推式子部分有错，感谢 [Alex10086](https://www.luogu.com.cn/user/110484) 指正。\n\n\n------------\n\n\n如果您做过 [AT5310](www.luogu.com.cn/problem/AT5310) 的话，应该很快就可以得到以下结果：\n\n$\\begin{aligned}b_m&=\\sum_{a_1=1}^m\\sum_{a_2=1}^m\\cdots\\sum_{a_n=1}^m[\\gcd(a_1,a_2,\\ldots,a_n)=1]\\\\&=\\sum_{a_1=1}^m\\sum_{a_2=1}^m\\cdots\\sum_{a_n=1}^m\\sum_{d\\mid{\\gcd(a_1,a_2,\\ldots,a_n)}}\\mu(d)\\\\&=\\sum_{d=1}^{m}\\mu(d)\\sum_{a_1=1}^{\\left\\lfloor\\frac{m}d\\right\\rfloor}\\sum_{a_2=1}^{\\left\\lfloor\\frac{m}d\\right\\rfloor}\\cdots\\sum_{a_n=1}^{\\left\\lfloor\\frac{m}d\\right\\rfloor}1\\\\&=\\sum_{d=1}^m\\mu(d)\\left\\lfloor\\frac{m}d\\right\\rfloor^n \\end{aligned}$\n\n如果你在这里整除分块的话，会 $\\color{darkblue}\\text{TLE}$。这样相当于每个查询之间都是独立的，显然我们没有用到我们求的是连续的 $b_i$ 这一条件。\n\n怎么去做呢？观察上式中的 $d$。\n\n虽然不能直接整除分块，但是利用整除分块的核心思想， **$\\left\\lfloor{\\dfrac{m}d}\\right\\rfloor$ 是一段一段在变的**，所以我们有一个想法就是用一个差分数组 $\\Delta{b_m}$ 去做差分。\n\n对于每一个因子 $d$，它只会 $m\\ge{d}$ 的 $b_m$ 产生影响，而且当且仅当 $d\\mid{m}$ 时，即 $m=xd$ 时，$d$ 对 $b_m$ 的贡献才会比 $b_{m-1}$ 多 $\\mu(d)\\left({x^n}-{(x-1)}^n\\right)$，否则不变。所以每一个 $d$ 会影响 $\\dfrac{n}d$ 个位置，我们枚举所有的 $d$，就可以了。最终时间复杂度是 $O(n\\log{n})$。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define mod 1000000007\nusing namespace std;\nint n,k,cnt,prime[1000006];\nint p[2000006],mu[2000006],d[2000006];\nbitset<2000006>used;\ninline int read()\n{\n\tint x=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-f;c=getchar();}\n\twhile(c>='0'&&c<='9'){x=x*10+c-'0';c=getchar();}\n\treturn x*f;\n}\ninline void sieve(int n)\n{\n\tmu[1]=1;\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tif(!used[i])\tprime[++cnt]=i,mu[i]=-1;\n\t\tfor(int j=1;j<=n&&1ll*i*prime[j]<=n;j++)\n\t\t{\n\t\t\tused[i*prime[j]]=1;\n\t\t\tif(i%prime[j])\tmu[i*prime[j]]=-mu[i];\n\t\t\telse\tbreak;\n\t\t}\n\t}\n} \ninline int f(int x,int y)\n{\n\tint res=1,p=x;\n\twhile(y)\n\t{\n\t\tif(y&1)\tres=1ll*res*p%mod;\n\t\tp=1ll*p*p%mod;y>>=1;\n\t}\n\treturn res;\n}\nint main()\n{\n\tn=read(),k=read();sieve(k);\n\tfor(int i=1;i<=k;i++)\tp[i]=f(i,n);\n\tfor(int i=1;i<=k;i++)\n\t\tfor(int j=i;j<=k;j+=i)\n\t\t\td[j]=(d[j]+1ll*mu[i]*(p[j/i]-p[j/i-1])%mod+mod)%mod;\n\tint ans=0,num=0;\n\tfor(int i=1;i<=k;i++)\tnum=(num+d[i])%mod,ans=(ans+(num^i))%mod;\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zjwa2q6d"
+  },
+  {
+   "lid": "rxb8kw4l",
+   "title": "CF915G Coprime Arrays",
+   "category": 2,
+   "time": 1618459673,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 93286,
+    "name": "Yuno"
+   },
+   "content": "(下文中 $m$ 代表原题面中的 $k$ )\n\n考虑像样例解释那样，求出不互质数组的数量。\n\n根据题意，每一个不互质数组必然有大于 $1$ 的公因子，所以可以考虑枚举质因子计算贡献。\n\n假设当前枚举到了 $k$ 这个公因子，且当前数组里的数最大为 $i$，\n\n那么数组里可选的数就是 $k,2k,...,dk(dk\\leq m)$，容易发现 $d=\\lfloor\\frac {i}{k}\\rfloor$\n\n那么对答案的贡献即为 $d^n$\n\n但是要注意去重，比如公因子为 $6$ 的时候，他已经被 $2$ 和 $3$ 算过了，要减去。\n\n再比如 $8$，他已经被 $2$ 算过了，所以不用计算。\n\n容易发现每个公因子的系数就是它的莫比乌斯函数值。\n\n于是可以列出式子$b_i=i^n-\\sum\\limits_{k=1}^{i}\\mu_k\\lfloor\\frac {i}{k}\\rfloor^n$\n\n这玩意显然不能直接算，考虑计算每个 $k$ 对每个 $i$ 的贡献\n\n对于每个 $k$，枚举它的每个 $d$，代表当前可以选 $k,2k,...,dk$ 这些数\n\n这样计算出的贡献，仅仅会被计算在 $[dk,dk+k-1]$ 这个区间\n\n因此可以使用差分 $O(1)$ 修改\n\n预处理幂次后，复杂度是一个调和级数，为 $O(k\\ln k)$\n\nCode:\n```cpp\n#include <bits/stdc++.h>\n\ninline int read( ) {\n\tint x = 0;\n\tchar c = getchar( );\n\twhile ( !isdigit( c ) ) c = getchar( );\n\twhile ( isdigit( c ) ) x = ( x << 3 ) + ( x << 1 ) + ( c ^ 48 ), c = getchar( );\n\treturn x;\n}\nconst int N = 5e6 + 7, mo = 1e9 + 7;\nint n, m, b[ N ], notprime[ N ], prime[ N ], cnt, miu[ N ], cf[ N ];\nvoid mobius( ) {\n\tfor ( int i = 2; i <= 2000000; ++ i ) {\n\t\tif ( !notprime[ i ] ) miu[ i ] = 1, prime[ ++ cnt ] = i;\n\t\tfor ( int j = 1; j <= cnt && i * prime[ j ] <= 2000000; ++ j ) {\n\t\t\tnotprime[ i * prime[ j ] ] = -1;\n\t\t\tif ( i % prime[ j ] == 0 ) {\n\t\t\t\tmiu[ i * prime[ j ] ] = 0;\n\t\t\t\tbreak;\n\t\t\t} else\n\t\t\tmiu[ i * prime[ j ] ] = -miu[ i ];\n\t\t}\n\t}\n}\ninline int qp( int b, int p ) {\n\tint ret = 1;\n\twhile ( p ) {\n\t\tif ( p & 1 ) ret = 1ll * ret * b % mo;\n\t\tb = 1ll * b * b % mo;\n\t\tp >>= 1;\n\t}\n\treturn ret;\n}\ninline int reduce( int x ) { return x >= mo ? x - mo : x; }\nint main( ) {\n\tmobius( );\n\tn = read( ), m = read( );\n\tfor ( int k = 2; k <= m; ++ k ) {\n\t\tif ( miu[ k ] == 0 ) continue;\n\t\tfor ( int i = k; i <= m; i += k ) {\n\t\t\tint val = reduce( miu[ k ] * qp( i / k, n ) + mo );\n\t\t\tcf[ i ] = reduce( cf[ i ] + val );\n\t\t\tcf[ k + i ] = reduce( cf[ k + i ] - val + mo );\n\t\t}\n\t}\n\tfor ( int i = 1; i <= m; ++ i ) cf[ i ] = reduce( cf[ i - 1 ] + cf[ i ] );\n\tb[ 1 ] = 1;\n\tint ans = 0;\n\tfor ( int i = 2; i <= m; ++ i ) {\n\t\tb[ i ] = cf[ i ];\n\t\tans = reduce( ans + ( b[ i ] ^ i ) );\n\t}\n\tprintf( \"%d\\n\", ans );\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rxb8kw4l"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF915G",
+ "fetched_at": "2026-12-30T15:59:24+08:00",
+ "source": "luogu.com.cn"
+}

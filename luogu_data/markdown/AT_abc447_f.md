@@ -1,6 +1,6 @@
 # AT_abc447_f [ABC447F] Centipede Graph
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 树形 DP, 树的直径
 - 提供者：洛谷
 - 时间限制：2000 ms

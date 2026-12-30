@@ -1,6 +1,6 @@
 # AT_abc384_f [ABC384F] Double Sum 2
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 字典树 Trie, 位运算
 - 提供者：洛谷
 - 时间限制：4000 ms

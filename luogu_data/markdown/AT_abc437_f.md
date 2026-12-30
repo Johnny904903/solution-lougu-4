@@ -1,6 +1,6 @@
 # AT_abc437_f [ABC437F] Manhattan Christmas Tree 2
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 线段树, 分块
 - 提供者：洛谷
 - 时间限制：3000 ms

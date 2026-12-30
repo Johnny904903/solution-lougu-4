@@ -1,0 +1,186 @@
+{
+ "pid": "CF808G",
+ "type": "CF",
+ "name": "Anthem of Berland",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  302
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "KMP 算法"
+ ],
+ "totalSubmit": 2596,
+ "totalAccepted": 991,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "winlose???winl???w??\nwin\n",
+   "5\n"
+  ],
+  [
+   "glo?yto?e??an?\nor\n",
+   "3\n"
+  ],
+  [
+   "??c?????\nabcab\n",
+   "2\n"
+  ]
+ ],
+ "content": {
+  "name": "Anthem of Berland",
+  "background": null,
+  "description": "Berland 拥有悠久而辉煌的历史。为了让年轻一代更加了解这些历史，Berland 国王决定谱写一首国歌。\n\n虽然 Berland 历史上有许多胜利，但其中有一场最为辉煌。国王希望在国歌中尽可能多地提及这场胜利。\n\n国王已经谱写好了国歌的大部分，现在只需要填写一些字母。国王请求你帮助完成这项工作。\n\n国歌由一个只包含小写英文字母和问号的字符串 $s$ 构成（长度不超过 $10^5$）。最辉煌的胜利由字符串 $t$ 表示（长度不超过 $10^5$）。你需要将字符串 $s$ 中所有的问号替换为小写英文字母，使得字符串 $t$ 在字符串 $s$ 中出现的次数最大。\n\n注意，字符串 $t$ 在 $s$ 中的出现可以重叠。请参考第三个样例进行理解。",
+  "formatI": "第一行包含一个只由小写英文字母和问号组成的字符串 $s$（$1 \\le |s| \\le 10^5$）。\n\n第二行包含一个仅由小写英文字母组成的字符串 $t$（$1 \\le |t| \\le 10^5$）。\n\n字符串 $s$ 和 $t$ 的长度乘积不超过 $10^7$。",
+  "formatO": "输出在将字符串 $s$ 中所有问号用小写英文字母替换后，字符串 $t$ 在 $s$ 中最多能出现多少次。",
+  "hint": "第一个样例中，最终的字符串 $s$ 为 \"winlosewinwinlwinwin\"。\n\n第二个样例中，最终的字符串 $s$ 为 \"glorytoreorand\"，字符串最后一个字母可以任意替换。\n\n在第三个样例中，字符串 $t$ 的出现是重叠的。使字符串 $t$ 出现次数最多的 $s$ 是 \"abcabcab\"。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ryxozhcj",
+   "title": "题解 CF808G 【Anthem of Berland】",
+   "category": 2,
+   "time": 1584188269,
+   "upvote": 42,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 22991,
+    "name": "fighter"
+   },
+   "content": "## 题解\n\ndp与kmp的巧妙结合。\n\n设文本串s长度为$n$，模式串t长度为$m$。题面中赤裸裸地告诉你$nm\\leq 10^7$，这就摆明了复杂度应该在$O(nm)$这个级别，这个$n$的复杂度肯定是扫一遍s，至于$m$，可以猜想是对于s的每个位置进行暴力的匹配。\n\n我们可以考虑用dp来解决这个问题。设$f_i$表示t在s的前$i$个位置最大的出现次数。那么如果一个位置想从之前的位置转移过来，就必须满足t能在这个位置与s匹配，这一部分可以$O(m)$暴力判断。\n\n具体怎么转移呢？首先很明显可以直接从$f_{i-m}$转移过来，表示$i-m+1\\sim i$这段放一个完整的t。\n\n但是这还不够，因为有可能在这个位置之前连续而重叠地放了好几个t，也就意味着新放进去地这个t并不是完整地，而是和上一个t的后缀重叠构成的。那么这就需要满足t的一段后缀和一段前缀相等。\n\n这就令我们想到了kmp算法中的next数组。我们可以通过从m开始一直跳next，来保证前缀与后缀相等。\n\n但是又有一个问题，假设我们现在长度为$k$的前后缀相等，我们却不能直接从$f_{i-(m-k)}$转移，因为$f$的定义并不能保证$f_{i-(m-k)}$这个位置上一定放了t。\n\n所以我们再定义一个$g_i$，表示s的前$i$个位置，强制最后放一个t的最大出现次数。那么这样我们上面的情况就可以通过$g$之间的转移来实现了。即$g_i=\\max\\{g_{i-(m-k)}+1,g_i\\}$，一直跳next更新即可。\n\n转移完$g$之后，我们再令$f_i=\\max\\{f_{i-1}, g_i\\}$，也就是考虑放和不放t两种情况。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define MAX 100005\nusing namespace std;\n\nchar s[MAX], t[MAX];\nint n, m;\nint Next[MAX], f[MAX], g[MAX];\n\nbool chk(int p){\n    for(int j = 1; j <= m; j++){\n        if(s[p-j+1] != t[m-j+1] && s[p-j+1] != '?') return false;\n    }\n    return true;\n}\n\nint main()\n{\n    scanf(\"%s%s\", s+1, t+1);\n    n = strlen(s+1), m = strlen(t+1);\n    for(int i = 2, j = 0; i <= m; i++){\n        while(j && t[j+1] != t[i]) j = Next[j];\n        if(t[j+1] == t[i]) j++;\n        Next[i] = j;\n    }\n\n    for(int i = 1; i <= n; i++){\n        f[i] = f[i-1];\n        if(chk(i)){\n            g[i] = f[i-m]+1;\n            for(int j = Next[m]; j; j = Next[j]){\n                g[i] = max(g[i], g[i-(m-j)]+1);\n            }\n            f[i] = max(f[i], g[i]);\n        }\n    }\n    cout << f[n] << endl;\n\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ryxozhcj"
+  },
+  {
+   "lid": "ko1mpsvy",
+   "title": "题解 CF808G 【Anthem of Berland】",
+   "category": 2,
+   "time": 1657180813,
+   "upvote": 20,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 68273,
+    "name": "xyf007"
+   },
+   "content": "来一个与 $|s|\\times|t|$ 无关的做法，其实是对某些题解做法的优化。\n\n设 $f_i$ 表示考虑 $s$ 的前 $i$ 个字符，且 $t$ 恰好匹配 $s[i-|t|+1..i]$ 的情况下，$t$ 在 $s$ 中出现次数最大值。这样需要预处理每一个位置能否匹配 $t$，可以使用 FFT，参考 [P4173 残缺的字符串](https://www.luogu.com.cn/problem/P4173)。  \n考虑转移，如果上一次出现的位置与这一次不相交，那么就是 $\\max\\limits_{j\\le i-|t|}f_j+1$。如果相交，重叠部分既是 $t$ 的前缀也是 $t$ 的后缀，即 $t$ 的 border，转移为 $\\max\\limits_{j>i-|t|,j-(i-|t|)\\in B(t)}f_j+1$。根据结论「一个长度为 $n$ 的字符串所有 border 可以划分成 $O(\\log n)$ 段等差数列」，只需要对每一个公差 $d$ 维护形如 $f_{t-d},f_{t-2d},\\ldots,f_{t-kd}$ 的最大值，可以通过单调队列实现。此外，由于第一种转移的存在，把这个等差数列的滑动窗口最大值变成前缀最大值不会导致错误，可以不用单调队列，简化代码。  \n预处理时间复杂度 $O((|s|+|t|)\\log(|s|+|t|))$，转移时间复杂度 $O(|s|\\log|t|)$，总时间复杂度 $O((|s|+|t|)\\log(|s|+|t|))$。\n\n参考代码\n```cpp\n#pragma GCC optimize(\"O3,unroll-loops\")\n#include <algorithm>\n#include <atcoder/convolution>\n#include <atcoder/modint>\n#include <cstddef>\n#include <iostream>\n#include <numeric>\n#include <string>\n#include <utility>\n#include <vector>\nusing mint = atcoder::modint998244353;\ntemplate <typename T1, typename T2>\nvoid checkmax(T1 &x, T2 y) {\n  if (x < y) x = y;\n}\ntemplate <typename T1, typename T2>\nvoid checkmin(T1 &x, T2 y) {\n  if (x > y) x = y;\n}\nstd::string s, t;\nint n, m, nxt[100001], f[100001], pre[100001], g[100001][41];\nbool ok[100001];\nint main(int argc, char const *argv[]) {\n  std::ios_base::sync_with_stdio(false), std::cin.tie(nullptr);\n  std::getline(std::cin, s), std::getline(std::cin, t);\n  n = s.size(), m = t.size();\n  if (m > n) {\n    std::cout << \"0\\n\";\n    return 0;\n  }\n  std::vector<mint> a(n), b(m), c(n), d(n);\n  for (int i = 0; i < n; i++) a[i] = s[i] == '?' ? 0 : s[i] - 'a' + 1;\n  for (int i = 0; i < m; i++) b[i] = t[i] - 'a' + 1;\n  std::reverse(b.begin(), b.end());\n  for (int i = 0; i < n; i++) c[i] = a[i] * a[i];\n  c = atcoder::convolution(b, c);\n  for (int i = m - 1; i < n; i++) d[i] = mint::raw(mint::mod() - 2) * c[i];\n  c.resize(n);\n  std::copy(a.begin(), a.end(), c.begin());\n  for (int i = 0; i < m; i++) b[i] *= b[i];\n  c = atcoder::convolution(b, c);\n  for (int i = m - 1; i < n; i++) d[i] += c[i];\n  for (int i = 0; i < n; i++) a[i] = a[i] * a[i] * a[i];\n  std::partial_sum(a.begin(), a.end(), a.begin());\n  d[m - 1] += a[m - 1];\n  for (int i = m; i < n; i++) d[i] += a[i] - a[i - m];\n  for (int i = m - 1; i < n; i++) ok[i] = !d[i].val();\n  nxt[0] = -1;\n  for (int i = 1, j = -1; i < m; i++) {\n    while (j != -1 && t[j + 1] != t[i]) j = nxt[j];\n    if (t[j + 1] == t[i]) j++;\n    nxt[i] = j;\n  }\n  std::vector<int> border;\n  border.reserve(m);\n  for (int i = nxt[m - 1]; i != -1; i = nxt[i]) border.emplace_back(i + 1);\n  std::vector<std::pair<int, int>> tr;\n  if (border.size() == 1) {\n    tr.emplace_back(border[0], 0);\n  } else {\n    int d = 0;\n    for (std::size_t i = 1; i < border.size(); i++)\n      if (border[i - 1] - border[i] != d)\n        d = border[i - 1] - border[i], tr.emplace_back(border[i - 1], d);\n  }\n  for (int i = m - 1; i < n; i++) {\n    int w = 0;\n    if (ok[i]) {\n      f[i] = i >= m ? pre[i - m] : 0;\n      for (std::size_t j = 0; j < tr.size(); j++)\n        checkmax(f[i], g[i - m + tr[j].first][j]);\n      w = ++f[i];\n    }\n    pre[i] = std::max(pre[i - 1], w);\n    for (std::size_t j = 0; j < tr.size(); j++)\n      g[i][j] = std::max(g[i - tr[j].second][j], w);\n  }\n  std::cout << *std::max_element(f, f + n) << '\\n';\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ko1mpsvy"
+  },
+  {
+   "lid": "64e6bjlj",
+   "title": "KMP 的 DP--CF808G 【Anthem of Berland】",
+   "category": 2,
+   "time": 1629901402,
+   "upvote": 19,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 219595,
+    "name": "Vocalise"
+   },
+   "content": "## 题意\n\n给一个包含不定字符的主串 $s$ 和一个确定的模式串 $t$，求把不定字符分配后的匹配数最大值。\n\n$|t|,|s|\\leq 10^5,|s|\\times |t| \\le 10^7$\n\n## 解法\n\n看到数据范围，我们考虑 dp。\n\n设 $f_{i,j}$ 表示 $s$ 的前 $i$ 位和 $t$ 匹配，其中最后几个字符和 $t$ 匹配到第 $j$ 个字符的最大匹配数。\n\n特别地，若 $j=m$，它的贡献我们会加上。\n\n初始状态：$f_{0,0} = 0$，其它设为 $-\\inf$。\n\n对于转移，我们分情况考虑：\n\n$j>0$，此时有匹配段。\n\n$s_i = t_j$ 或者 $s_i = \\texttt ?$ 时，我们可以尝试匹配该位，令 $f_{i,j} = f_{i-1,j-1}$。\n\n之后，如果 $j=m$，需要单独考虑：\n\n先加上本段贡献。令 $f_{i,j}$ 加一。\n\n发现之后的串可以以当前的一个后缀作前缀直接匹配。也就是 $\\text{Border}$。\n\n预处理 $t$ 的失配数组后，我们暴力遍历 $t$ 的所有 $\\text{Border}$，设其长 $k$，令 $f_{i,k}$ 与 $f_{i,j}$ 取最大值。这一步类比 KMP 算法中匹配成功后回跳一步的过程就可以理解了。\n\n最后，因为可以在任意位置中断下一个字符的匹配，所以 \n\n$f_{i,0} = \\max\\limits_{j=1}^m\\{f_{i,j},f_{i-1,j}\\}$\n\n那么，可以清楚地看出，这就在 $\\mathcal O(|s|\\times|t|)$ 的时间内解决了该问题。\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <cstring>\n#include <cmath>\n#include <algorithm>\n\nconst int N = 100001;\nconst int NM = 11100101;\n\ninline int read() {\n    int x = 0, f = 1; char ch = getchar();\n    while(ch > '9' || ch < '0') { if(ch == '-') f = -1; ch = getchar(); }\n    while(ch >= '0' && ch <= '9') x = x * 10 + ch - 48, ch = getchar();\n    return x * f;\n}\n\nchar s[N],t[N];\nint F[NM],n,m,p[N];\n\nint &f(int x,int y) { return F[x * (m + 1) + y + 1]; }\n\nint main() {\n    std::scanf(\"%s\\n%s\",s + 1,t + 1);\n    n = strlen(s + 1), m = strlen(t + 1);\n    p[1] = 0;\n    for(int i = 2, j = 0;i <= m;i++) {\n        while(j && t[j + 1] != t[i]) j = p[j];\n        if(t[j + 1] == t[i]) j++;\n        p[i] = j;\n    }\n    memset(F,128,sizeof F);\n    f(0,0) = 0;\n    for(int i = 1;i <= n;i++) {\n        for(int j = 1;j <= m;j++) {\n            if(s[i] == t[j] || s[i] == '?') {\n                f(i,j) = f(i - 1,j - 1);\n            }\n            if(j == m) {\n                f(i,j)++;\n                for(int k = p[m];k;k = p[k]) f(i,k) = std::max(f(i,k),f(i,j));\n            }\n        }\n        for(int j = 0;j <= m;j++) f(i,0) = std::max(f(i,0),std::max(f(i,j),f(i - 1,j)));\n    }\n    std::printf(\"%d\\n\",f(n,0));\n    return 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/64e6bjlj"
+  },
+  {
+   "lid": "fhpx6xxd",
+   "title": "题解 CF808G 【Anthem of Berland】",
+   "category": 2,
+   "time": 1610008758,
+   "upvote": 12,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 114153,
+    "name": "Saliеri"
+   },
+   "content": "给一发不用脑子的做法。\n\n___\n\n前置知识：KMP 自动机。\n\n其核心是一个数组 $aut_{i,c}$,其意义为：模式串的前 $i-1$ 位已经匹配完成，用 $c$ 与 $t_i$ 匹配后的匹配长度。\n\n构造方式：\n\n首先求出 $next$ 数组。\n\n$aut$ 数组的构造方式（转移方程）：\n\n $$\n aut_{i,c} = \n\\begin{cases}\naut_{next_{i-1}+1,c} & i = 1 \\operatorname{or} t_i\\neq c\\\\\ni+[t_i = c] & a \\lt 1 \\\\\n\\end{cases}\n$$\n\n解释一下 $aut_{next_{i-1}+1,c}$ 的意义。\n\n我们现在只匹配好了前 $i-1$ 位，用 next 数组跳回后还需跳至它的下一位。\n\ntip：一般为了实现方便，会往字符串末尾加一个特殊字符 #。\n\n___\n\n进入正题：\n\n一眼 DP\n\n设 $dp_{i,j}$ 为当前扫描到 s 的第 i 位，在 KMP 自动机上的节点 j ，匹配的最大次数。\n\n转移比较显然，建议看代码。\n\n最后的答案就是 $\\max_{1\\leq i\\leq |t|}dp_{|s|,i}$。\n\n因为 s,t 大小不定，需要滚动数组。\n\n时间复杂度 $O(|s|\\times|t|)$,带一个 26 的常数，~~但是卡过去了~~.\n\n代码：\n\n```cpp\n#include <cstdio>\n#include <cstring>\nconst int maxn = 1e5+5;\ninline int max(int a,int b){return a>b?a:b;}\nint n,m,dp[2][maxn],next[maxn],aut[maxn][26];\nchar s[maxn],t[maxn];\nint main(){\n\tscanf(\"%s%s\",s+1,t+1);\n\tn = strlen(s+1),m = strlen(t+1);\n\tt[++m] = '#';\n\tnext[1] = 0;\n\tfor(int i=2,j=0;i<=m;++i){\n\t\twhile(j&&t[i]!=t[j+1])j = next[j];\n\t\tif(t[i] == t[j+1])++j;\n\t\tnext[i] = j;\n\t}\n\tfor(int i=1;i<=m;++i){\n\t\tfor(int c=0;c<26;++c){\n\t\t\tif(i>1&&t[i]!=c+'a')\n\t\t\t\taut[i][c] = aut[next[i-1]+1][c];\n\t\t\telse aut[i][c] = i+(t[i]==c+'a');\n\t\t}\n\t}\n\tmemset(dp,0xcf,sizeof(dp));\n\tdp[0][1] = 0;\n\tfor(int i=1;i<=n;++i){\n\t\tif(s[i] == '?'){\n\t\t\tfor(int j=1;j<=m;++j){\n\t\t\t\tfor(int c=0;c<26;++c)\n\t\t\t\t\tdp[i&1][aut[j][c]] = max(dp[i&1][aut[j][c]],dp[(i-1)&1][j]+(aut[j][c]==m));\n\t\t\t}\n\t\t}else{\n\t\t\tfor(int j=1;j<=m;++j)\n\t\t\t\tdp[i&1][aut[j][s[i]-'a']] = max(dp[i&1][aut[j][s[i]-'a']],dp[(i-1)&1][j]+(aut[j][s[i]-'a']==m));\n\t\t}\n\t\tfor(int j=1;j<=m;++j)dp[(i-1)&1][j] = -0x3f3f3f3f;\n\t}\n\tint maxx = 0;\n\tfor(int j=1;j<=m;++j)maxx = max(maxx,dp[n&1][j]);\n\tprintf(\"%d\",maxx);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fhpx6xxd"
+  },
+  {
+   "lid": "uxrkn46v",
+   "title": "CF808G Anthem of Berland",
+   "category": 2,
+   "time": 1647863237,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 407564,
+    "name": "Rushroom"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/CF808G)\n\nKMP 好题。\n\n相信做完这道题后一定会对 KMP 有更深的理解了。\n\n### 前置芝士\n\n> [KMP 算法](https://oi-wiki.org/string/kmp/)\n\n### 约定\n\n$n= \\left| s \\right|,m= \\left| t \\right|$\n\n### 思路\n\n我们首先想一想，我们平时在做 KMP 的时候，是怎么匹配的。\n\n很明显就是一边走，一边跳 $fail$ 是吧。\n\n每次 $fail$ 跳到 $m$ 的时候，就把匹配的次数 $+1$。\n\n因为这个过程是分成一步一步的，那么很容易想到用 DP 解决。\n\n设 $f_{i,j}$ 为：现在处理到 $s$ 的第 $i$ 位，$fail$ 指针跳到了 $j$，最多匹配次数是多少。\n\n那么我们转移的时候，既然已经知道了 $fail$ 是多少，那就直接跳 $fail$ 转移就行了。\n\n如果遇到 `?`，就枚举它是什么字母。\n\n### 优化\n\n上面的做法可能会 TLE（说 可能 是因为我也没试过）。\n\n优化的方法是预处理出 $to_{i,j}$ 表示：现在 $fail$ 跳到 $i$，当前的字母是 $j$，最后会 $fail$ 会跳到哪里。\n\n预处理可以直接按普通的 KMP 做就行了，不懂的可以看代码。\n\n最后，时间复杂度是 $O(nm \\left| \n\\Sigma \\right|)$，其中 $\\left| \n\\Sigma \\right|=26$。\n\n~~神奇的是它居然卡过去了~~\n\n### [Code](https://www.luogu.com.cn/paste/lrhqxf66)\n\n---\n\n### 推荐练习\n\n[P3193 [HNOI2008]GT考试](https://www.luogu.com.cn/problem/P3193)\n\n跟这个题思路类似，只是要套一个矩阵快速幂（~~怎么跟我出的题一样缝合啊~~）",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uxrkn46v"
+  },
+  {
+   "lid": "9xxz4ton",
+   "title": "题解 CF808G Anthem of Berland",
+   "category": 2,
+   "time": 1636681106,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 112921,
+    "name": "zhimao"
+   },
+   "content": "令 $s$ 串长度 $n$，$t$ 串长度 $m$。\n\n这是一个傻逼 $O(|\\sum|m^2+|\\sum|nm)$ 做法，但不需要 kmp 。\n\n其实很简单，把 kmp 改成 $m^2$ 暴力即可。\n\n但这样复杂度为什么正确呢？因为 $nm\\le10^7$，答案不为 0 时 $m\\le n$ 所以 $m\\le\\sqrt{10^7}$。\n\n我的 dp 比较拉跨因此它的复杂度会带上字符集，大概是这样\n\n正常匹配 \n$\nf[i][j]=\\max(f[i][j],f[i-1][b[j][s[i]]])\n$\n\n当正好匹配完时 \n$\nf[i][nex_m]=\\max(f[i][nex_m],f[i-1][m-1])\n$\n\n当无法匹配时 \n$\nf[i][0]=\\max(f[i][0],f[i-1][j])\n$\n\n其中 $f[i][j]$ 为 $s$ 前 $i$ 位最后匹配到 $t$ 前 $j$ 位最多匹配了几次，$nex$ 就相当于 kmp 失配数组，$b[i][j]$ 为匹配到 $t$ 的前 $i$ 位，下一位字符是 $j$ 时最多可匹配到前几位。\n\n代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,a[1000000],f[20000005],b[10005][26];\nchar s[100005],t[100005];\ninline int id(const int x,const int y)\n{\n\treturn x*m+y;\n}\nvoid add(int p,char y)\n{\n\tfor(int i=0;i<m;i++)\n\t{\n\t\tint x=b[i][y-97];\n\t\tif(t[x+1]==y)\n\t\t{\n\t\t\tif(x+1==m) f[id(p,a[m])]=max(f[id(p-1,i)]+1,f[id(p,a[m])]); else f[id(p,x+1)]=max(f[id(p,x+1)],f[id(p-1,i)]);\n\t\t}\n\t\telse f[id(p,x)]=max(f[id(p,x)],f[id(p-1,i)]);\n\t}\n}\nint main()\n{\n\tscanf(\"%s%s\",s+1,t+1);\n\tn=strlen(s+1),m=strlen(t+1);\n\tif(n<m)\n\t{\n\t\tputs(\"0\");\n\t\treturn 0;\n\t}\n\tfor(int i=m;i>1;i--)\n\t\tfor(int j=1;i+j-1<=m;j++)\n\t\t\tif(t[j]==t[i+j-1]) a[i+j-1]=j; else break;\n\tfor(int i=1;i<m;i++)\n\t\tfor(int j=0;j<26;j++)\n\t\t{\n\t\t\tb[i][j]=i;\n\t\t\twhile(b[i][j]&&t[b[i][j]+1]!=j+97) b[i][j]=a[b[i][j]];\n\t\t}\n\tfor(int i=1;i<=m;i++) f[id(0,i)]=-10000000;\n\tfor(int j=1;j<=n;j++)\n\t\tfor(int i=0;i<=m;i++) f[id(j,i)]=-10000000;\n\tfor(int i=1;i<=n;i++)\n\t\tif(s[i]=='?')\n\t\t{\n\t\t\tfor(char j=97;j<123;j++) add(i,j);\n\t\t}\n\t\telse add(i,s[i]);\n\tint ans=0;\n\tfor(int i=0;i<m;i++) ans=max(ans,f[id(n,i)]);\n\tprintf(\"%d\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9xxz4ton"
+  },
+  {
+   "lid": "k5y45hr2",
+   "title": "题解 CF808G 【Anthem of Berland】",
+   "category": 2,
+   "time": 1611218573,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 105254,
+    "name": "Piwry"
+   },
+   "content": "## 解析\n\n用 ACAM 做\n\n考虑直接 dp\n\n设 $dp(i, q)$ 表示输入完 $s[0..i]$ 后自动机状态为 $q$ 时的最大匹配数\n\n于是就做完了。比起先求出可能的匹配位置再 dp 的做法要简单很多；但是最坏复杂度多了一个字符集，是 $\\Theta((m+nm)|\\Sigma|)$ 的。好在能卡过 \\kk\n\n（和 [这篇题解](https://www.luogu.com.cn/blog/shan-cheng/solution-cf808g) 说的其实是一个东西）\n\n## CODE\n\n比起另一种写法的代码要短不少（\n\n```cpp\n#include <cstdio>\n#include <vector>\nusing std::vector;\nusing std::max;\n\nconst int MAXN =1e5+20, MAXCH ='z'-'a'+1;\n\n/*------------------------------IO------------------------------*/\n\nstruct string{\n\tchar data[MAXN];\n\tint len;\n\t\n\tint size() const{\n\t\treturn len;\n\t}\n\t\n\tchar & operator [] (const int &index){\n\t\treturn data[index];\n\t}\n\tchar operator [] (const int &index) const{\n\t\treturn data[index];\n\t}\n};\n\nvoid read_string(string &s){\n\tchar ch =getchar();\n\twhile((ch < 'a' || ch > 'z') && ch != '?')\n\t\tch =getchar();\n\ts.len =0;\n\twhile((ch >= 'a' && ch <= 'z') || ch == '?')\n\t\ts[s.len++] =ch, ch =getchar();\n}\n\n/*------------------------------ACAM------------------------------*/\n\nnamespace ACAM{\n\tint delta[MAXN][MAXCH];\n\tint fail[MAXN];\n\t\n\tvoid init(const string &s){\n\t\tfor(int i =0; i < s.size(); ++i)\n\t\t\tdelta[i][s[i]-'a'] =i+1;\n\t\tfor(int u =1; u <= s.size(); ++u)\n\t\t\tfor(int ch =0; ch < MAXCH; ++ch){\n\t\t\t\tif(delta[u][ch])\n\t\t\t\t\tfail[delta[u][ch]] =delta[fail[u]][ch];\n\t\t\t\telse\n\t\t\t\t\tdelta[u][ch] =delta[fail[u]][ch];\n\t\t\t}\n\t}\n};\n\n/*------------------------------Main------------------------------*/\n\nint main(){\n\tstring s, t;\n\tread_string(s), read_string(t);\n\t\n\tACAM::init(t);\n\t\n\tvector<int> dp(t.size()+1, -0x3f3f3f3f);\n\tdp[0] =0;\n\tfor(int i =0; i < (int)s.size(); ++i){\n\t\tvector<int> dp_tmp(t.size()+1, -0x3f3f3f3f);\n\t\tif(s[i] == '?')\n\t\t\tfor(int q =0; q <= t.size(); ++q)\n\t\t\t\tfor(int ch =0; ch < MAXCH; ++ch){\n\t\t\t\t\tconst int q_ =ACAM::delta[q][ch];\n\t\t\t\t\tdp_tmp[q_] =max(dp_tmp[q_], dp[q]+(q_ == t.size()));\n\t\t\t\t}\n\t\telse\n\t\t\tfor(int q =0; q <= t.size(); ++q){\n\t\t\t\tconst int q_ =ACAM::delta[q][s[i]-'a'];\n\t\t\t\tdp_tmp[q_] =max(dp_tmp[q_], dp[q]+(q_ == t.size()));\n\t\t\t}\n\t\tdp.swap(dp_tmp);\n\t}\n\tint ans =0;\n\tfor(int q =0; q <= t.size(); ++q)\n\t\tans =max(ans, dp[q]);\n\tprintf(\"%d\", ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k5y45hr2"
+  },
+  {
+   "lid": "wg2okq5m",
+   "title": "CF808G Anthem of Berland",
+   "category": 2,
+   "time": 1645019059,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 101868,
+    "name": "I_am_Accepted"
+   },
+   "content": "### Preface\n\n难度可以稍微降一降？至多蓝吧……\n\n我只用了 Dp 啊，没用啥哈希、KMP……\n\n### Analysis\n\n**以下字符串下标从 $1$ 开始，$|s|=n,|t|=m,n\\ge m$。**\n\n时间显然是 $O(nm)$ 或 $O(m^2)$ 的。\n\n如果不考虑 $t$ 重叠的情况，那 Dp 非常容易。设 $f_i$ 表示 $s$ 中 $t$ 当前最后匹配到 $s[i\\dots(i+m-1)]$ 时的最大匹配次数。若 $s[i\\dots(i+m-1)]$ 可以等于 $t$，那么：\n\n$$f_i=1+\\max\\limits_{j=1}^{i-m}f_j$$\n\n用前缀和优化即可。\n\n考虑 $t$ 重叠的情况，重叠部分长度为 $len$ 的条件为 $t[1\\dots len]=t[(m-len+1)\\dots m]$（前缀 $=$ 后缀），我们可以 $O(m^2)$ 预处理出所有可行的 $len$ 存为集合 $S$。\n\n那 Dp 转移改一下就能 $O(m(n+m))$ 过了：\n\n$$f_i=1+\\max\\{\\max\\limits_{j=1}^{i-m}f_j,\\max\\limits_{j\\in S}f_{i-m+j}\\}$$\n\n### Code\n\n[Link](https://codeforces.com/contest/808/submission/146633288)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wg2okq5m"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF808G",
+ "fetched_at": "2026-12-30T15:40:20+08:00",
+ "source": "luogu.com.cn"
+}

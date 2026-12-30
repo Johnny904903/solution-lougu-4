@@ -1,0 +1,180 @@
+{
+ "pid": "CF317D",
+ "type": "CF",
+ "name": "Game with Powers",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 148,
+ "totalAccepted": 63,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "1\n",
+   "Vasya\n"
+  ],
+  [
+   "2\n",
+   "Petya\n"
+  ],
+  [
+   "8\n",
+   "Petya\n"
+  ]
+ ],
+ "content": {
+  "name": "Game with Powers",
+  "background": "",
+  "description": "Vasya 和 Petya 写下了 $1\\sim n$ 的所有整数来玩“乘方”游戏（$n$ 可以很大，但是，Vasya 和 Petya 并不被此事实迷惑）。\r\n\r\n玩家轮流选择数（Vasya 先选）。如果这一轮 $x$ 被选择，以后将不能选择 $x$ 或其所有正整数幂（也就是 $x^2,x^3,\\dots$）。例如，如果 $9$ 在第一轮被选择，玩家以后将不能选择 $9$ 或 $81$，但是仍然可以选择 $3$ 或 $27$。如果一个玩家不能再选数了，他就输了。\r\n\r\n如果 Vasya 和 Petya 两个人都以最佳方案玩，那么谁会赢？",
+  "formatI": "输入一个整数 $n$（$1\\le n\\le 10^9$）。",
+  "formatO": "输出赢家的名字，`Vasya` 或 `Petya`。",
+  "hint": "在样例 $1$ 中，Vasya 将选 $1$，然后立即胜利。\r\n\r\n在样例 $2$ 中，不管 Vasya 第一轮选什么数，Petya 可以选剩余的数然后胜利。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "aodyt79z",
+   "title": "题解 CF317D 【Game with Powers】",
+   "category": 2,
+   "time": 1531988050,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 18895,
+    "name": "liangzihao"
+   },
+   "content": "我们可以把一些能用同样底数的幂次分组，即分成$c,c^2,c^3....$，为了让分开的集合相互独立，$c$不能表示成其他数（除了$c^1$）的幂形式。既然已经同底数了，所以可以理解为每次可以取一个数$i\\in[1,k]$，当选了$i$时，$i*j$不能选，$k$为满足$c^k<=n$的最大整数，问谁能赢的问题。\n\n因为$n≤1e9$，所以$2^{30}>1e9$ ，所以$k<30$ 。对于每一个组，都相当于一个$NIM$游戏，可以用$sg$函数求解，再把所有组的$sg$异或起来。我们可以打表打出大小为$[1,30]$的组的$sg$值。\n\n打表代码如下：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cmath>\n#include <map>\n\nusing namespace std;\n\nmap <int,int> h;\n\nint a[35],n,g;\n\nint dfs(int x)\n{\n\tif ((x==0) || (h[x])) return h[x];\n\tbool b[35];\n\tfor (int i=0;i<=n;i++) b[i]=0;\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tint sub=x;\n\t\tif ((x&(1<<(i-1)))!=0)\n\t\t{\n\t\t\tfor (int j=i;j<=n;j+=i) sub&=g-(1<<(j-1));\n\t\t\tb[dfs(sub)]=1;\n\t\t}\n\t}\n\tint c=0;\n\tfor (int i=0;i<=n;i++)\n\t{\n\t\tif (!b[i])\n\t\t{\n\t\t\tc=i;\n\t\t\tbreak;\n\t\t}\n\t}\n\th[x]=c;\n\treturn c;\n}\n\nint main()\n{\n\tfor (int i=1;i<=30;i++)\n\t{\t\n\t\tn=i;\n\t\tg=(1<<n)-1;\t\t\n\t\tfor (int j=1;j<=i;j++) a[j]=1;\n\t    printf(\"%d\\n\",dfs(g));\n\t}\n}\n```\n\n因为大于$\\sqrt{n}$的数的$k$值都是$1$，所以我们可以暴力前$\\sqrt{n}$个数的$sg$异或和。但是要排除掉那些可以写成其他数幂次（除$c^1$）的数，然后统计一下$[\\sqrt{n}+1,n]$有多少个这样的数，那么这个范围内剩下的数的$sg$值都等于$sg[1]$。因为是异或，只要判断剩下的数的个数的奇偶性即可。\n\n代码：\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cmath>\n#define LL long long\n\nconst LL sg[31]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12,14};\nconst int maxn=1e5+7;\n\nusing namespace std;\n\nLL n;\nLL ans,v[maxn],t;\n\nint main()\n{\n\tscanf(\"%lld\",&n);\n\tLL p=trunc(sqrt(n));\n\tans=sg[1];\t\n\tfor (LL i=2;i<=p;i++)\n\t{\n\t\tif (v[i]) continue;\n\t\tLL c=i,k=1;\n\t\twhile (c*i<=n)\n\t\t{\n\t\t\tc*=i;\n\t\t\tif (c<=p) v[c]=1;\n\t\t\t    else t++;\n\t\t\tk++;\n\t\t}\t\t\n\t\tans^=sg[k];\n\t}\t\n\tif ((n-p-t)%2==1) ans^=sg[1];\n    if (ans==0) printf(\"Petya\");\n           else printf(\"Vasya\");\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aodyt79z"
+  },
+  {
+   "lid": "2tx8scai",
+   "title": "题解：CF317D Game with Powers",
+   "category": 2,
+   "time": 1728352852,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 363006,
+    "name": "wangyibo201026"
+   },
+   "content": "## solution\n\n首先注意到这是一道博弈论，所以我们思考用 SG 函数解决这个题。\n\n其实我们发现如果存在 $z = y^p$，$y = x^q$，那么 $z = x^{p \n\\times q}$，就意味着相当于我选 $y$ 和选取 $x$ 的一个子问题没有任何区别。\n\n所以相当于我们只需要处理 $x$ 满足 $x$ 不是任何数的正整数幂就好了，这样每个 $x$ 都是一个单独的子问题，我们只需要将其 SG 函数值异或起来便好。\n\n那么我们现在思考，对于一个单独的游戏 $x$，SG 函数值应该如何求出，相当于我有一堆石子，每次可以取出最上面的一整段，我们发现具有相同石子数的 SG 函数值明显是一样的，于是我们可以利用打表程序求出石子个数在 $1 \n\\sim 30$ 个的 SG 函数（指数不会超过 $30$ 的），然后直接异或起来便好。\n\n然后怎么处理 $x$，很像埃氏筛一样筛一下就出来了，然后不难发现如果 $x > \n\\sqrt n$ 那么指数最多就是 $1$，也就是说我们只要枚举到 $\\sqrt n$ 就好了。\n\n## code\n\ncode：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define fir first\n#define sec second\n#define mkp make_pair \n#define pb push_back\n#define lep( i, l, r ) for ( int i = ( l ); i <= ( r ); ++ i )\n#define rep( i, r, l ) for ( int i = ( r ); i >= ( l ); -- i )\n\ntypedef unsigned long long ull;\ntypedef long long ll;\ntypedef long double ld;\ntypedef pair < int, int > pii;\n\nchar _c; bool _f; template < class type > inline void read ( type &x ) {\n\t_f = 0, x = 0;\n\twhile ( _c = getchar (), !isdigit ( _c ) ) if ( _c == '-' ) _f = 1;\n\twhile ( isdigit ( _c ) ) x = x * 10 + _c - '0', _c = getchar (); if ( _f ) { x = -x; }\n}\n\ntemplate < class type > inline void chkmin ( type &x, type y ) { x = ( x <= y ? x : y ); }\ntemplate < class type > inline void chkmax ( type &x, type y ) { x = ( x >= y ? x : y ); }\n\nconst int sg[] = { 0, 1, 2, 1, 4, 3, 2, 1, 5, 6, 2, 1, 8, 7, 5, 9, 8, 7, 3, 4, 7, 4, 2, 1, 10, 9, 3, 6, 11, 12, 14 };\n\nint n, ans;\nmap < int, int > mp;\nvector < int > g;\n\nvoid Solve () {\n\tcin >> n;\n\tint b = sqrt ( n ), res = n - b;\n\tans ^= sg[1];\n\tfor ( int i = 2; i <= b; i ++ ) {\n\t\tif ( !mp[i] ) {\n\t\t\tint cnt = 0;\n\t\t\tfor ( int j = i; j <= n; j *= i ) {\n\t\t\t\tcnt ++;\n\t\t\t\tif ( !mp[j] ) {\n\t\t\t\t\tmp[j] = 1;\n\t\t\t\t\tif ( j > b ) {\n\t\t\t\t\t\tres --;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tans ^= sg[cnt];\n\t\t}\n\t}\n\tif ( res & 1 ) {\n\t\tans ^= sg[1];\n\t}\n\tif ( !ans ) {\n\t\tcout << \"Petya\";\n\t}\n\telse {\n\t\tcout << \"Vasya\";\n\t}\n}\n\nsigned main () {\n#ifdef judge\n\tfreopen ( \"Code.in\", \"r\", stdin );\n\tfreopen ( \"Code.out\", \"w\", stdout );\n\tfreopen ( \"Code.err\", \"w\", stderr );\n#endif\n\tSolve ();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2tx8scai"
+  },
+  {
+   "lid": "9vyhc9c0",
+   "title": "题解：CF317D Game with Powers",
+   "category": 2,
+   "time": 1728287969,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "考虑找到最小的不能被表示为其他数幂次的数 $x$，那么原问题被若干个 $x$ 分解为若干个不交的子游戏。\n\n子游戏通过 $x^d$ 可以拆解为有 $1 \\sim d$ 共 $d$ 个数，每次可以取走一个数以及其所有倍数，不能取的人输，注意到 $d \\leq 30$，于是可以在本地先把关于 $d$ 的 SG 函数打表打出来，然后求解答案因为对于 $x > \\sqrt n$ 的情况 $d$ 均为 $1$，所以对于 $x \\leq \\sqrt n$ 的情况特殊计算一下即可，时间复杂度 $O(\\sqrt n \\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n//#define lowbit(x) (x&(-x))\n//#define bp push_back\n//#define sz size\n//#define cl clear\nint dp[31]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12,14};\n/*\n1 1\n2 2\n3 1\n4 4\n5 3\n6 2\n7 1\n8 5\n9 6\n10 2\n11 1\n12 8\n13 7\n14 5\n15 9\n16 8\n17 7\n18 3\n19 4\n20 7\n21 4\n22 2\n23 1\n24 10\n25 9\n26 3\n27 6\n28 11\n29 12\n30 14*/\nint n;\nmap<int,int> vis;\nconst int warma = 4e4;\nint Nim,cnt;\nsigned main(){\n\tcin>>n;\n\tcnt=n;\n\tfor(int i=2;i<=warma;i++){\n\t\tif(vis[i]==1) continue;\n\t\tint u=i;\n\t\tint t=0;\n\t\twhile(u<=n){\n\t\t\tvis[u]=1;\n\t\t\tcnt--;\n\t\t\tt++;\n\t\t\tu*=i;\n\t\t}\n\t\tNim^=dp[t];\n\t}\n\tNim^=(cnt%2==0?0:dp[1]);\n\tcout<<(Nim!=0?\"Vasya\\n\":\"Petya\\n\");\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9vyhc9c0"
+  },
+  {
+   "lid": "hju4ltt8",
+   "title": "题解：CF317D Game with Powers",
+   "category": 2,
+   "time": 1728464959,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 413065,
+    "name": "xiezheyuan"
+   },
+   "content": "## 简要题意\n\nAlice 和 Bob 在玩游戏，有一个集合 $S$，初始时 $S=\\{1,2,\\cdots,n\\}$，Alice 先手，轮流进行下面的操作：\n\n* 选择一个 $x\\in S$，对于所有的正整数 $k$，若 $x^k\\in S$，则从 $S$ 中删除 $x^k$。\n\n无法操作的判负。假设每个人都绝顶聪明，输出谁最终会取胜。\n\n$1\\leq n\\leq 10^9$。\n\n## 思路\n\n首先假设我们将 $S$ 划分为若干个等价类，每个等价类形如 $\\{x,x^2,x^3,\\cdots,x^{\\lfloor\\log_{x}n\\rfloor}\\}$，其中代表元 $x$ 满足：\n\n* 取 $x$ 的质因子分解 $\\prod_{i=1}^{\\Omega(x)} {p_i}^{e_i}$，满足 $\\gcd(e_1,e_2,\\cdots,e_{\\Omega(x)})=1$。\n\n不难发现这些等价类恰好构成 $S$ 的一个划分（所有元素在且仅在一个等价类中）。并且在博弈的过程中等价类之间不会产生影响。\n\n参考 SG 定理，我们可以将这个游戏划分为若干个子游戏，每个子游戏都在等价类中进行。\n\n这些子游戏都可以表示成有一个集合 $S$，初始时为 $S=\\{1,2,\\cdots,m\\}$，每次可以选定一个 $x\\in S$，然后对于所有的正整数 $k$，若 $xk\\in S$，则从 $S$ 中删除 $xk$。无法操作的判负。\n\n这个东西似乎 SG 函数没有那么显然。不过考虑到每个等价类大小最多只有 $O(\\log n)$，可以打一个表（暴力~~或者从题解贺一个~~）。\n\n然后考虑如何求答案，下面给出一个引理：大小不小于 $2$ 的等价类的所有元素总数最多只有 $O(\\sqrt{n}\\log n)$ 个。\n\n证明也很简单，大小不小于 $2$ 的等价类的代表元上界为 $\\sqrt{n}$，而每一个等价类的大小上界为 $\\log_2 n$。\n\n于是我们可以暴力枚举每一个大小不小于 $2$ 的等价类的代表元去求这些等价类的大小，然后将这些等价类的 SG 函数异或起来。\n\n最后考虑大小为 $1$ 的等价类。这些等价类的 SG 函数都是 $1$，只有奇数个 $1$ 才会产生 $1$ 的影响。\n\n时间复杂度 $O({\\sqrt{n}\\log n})$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nint sg[31]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12,14};\nint n, val;\nmap<int,bool> vis;\n\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin >> n;\n    int all = 0;\n    for(int i=2;i*i<=n;i++){\n        if(vis[i]) continue;\n        int cnt = 0;\n        for(int j=i;j<=n;j*=i){\n            all++; cnt++;\n            vis[j] = 1;\n        }\n        val ^= sg[cnt];\n    } \n    val ^= ((n - all) & 1);\n    cout << (val ? \"Vasya\" : \"Petya\") << '\\n';\n    return 0;\n}\n\n// Written by xiezheyuan\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hju4ltt8"
+  },
+  {
+   "lid": "em4whq9k",
+   "title": "CF317D",
+   "category": 2,
+   "time": 1718201816,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 578590,
+    "name": "#SUSPENDED#"
+   },
+   "content": "Daily problem.\n\n先把有正整数幂关系的数都放在一个组中，容易发现，此时不同组之间相互独立，于是可以分每组算出 SG 值，最后用 SG 定理算整个游戏的 SG 值。\n\n考虑每个子游戏 SG 值怎么算，发现等价于这样一个游戏：\n\n> 给你 $[1,m]$ 内的所有整数，两个玩家依次选则一个还未删掉的 $x$，删掉 $x,2x,3x,\\cdots$（如果还没被删），无法操作的人输，问谁获胜。\n\n注意到 $m\\le 29$。直接考虑爆搜打表：\n\n```cpp\nint n,m,sg[30];\nmap<int,int> dp;\nint dfs(int u){\n\tif(!u){\n\t\treturn 0;\n\t}\n\tif(dp.count(u)){\n\t\treturn dp[u];\n\t}\n\tset<int> st;\n\trep(i,0,28){\n\t\tif(!(u>>i&1)){\n\t\t\tcontinue;\n\t\t}\n\t\tint v=u;\n\t\tfor(int j=i;j<=28;j+=i+1){\n\t\t\tv&=((1<<29)-1)^(1<<j);\n\t\t}\n\t\tst.emplace(dfs(v));\n\t}\n\tint ret=0;\n\trep(i,0,30){\n\t\tif(!st.count(i)){\n\t\t\tret=i;\n\t\t\tbreak;\n\t\t}\n\t}\n\treturn dp[u]=ret;\n}\nvoid Yorushika(){\n\tread(n,m);\n}\nsigned main(){\n\trep(i,1,29){\n\t\tsg[i]=dfs((1<<i)-1);\n\t\tprintf(\"%d,\",sg[i]);\n\t}\n\tint t=0;\n\t//read(t);\n\twhile(t--){\n\t\tYorushika();\n\t}\n}\n```\n\n打出来是 $1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12$。\n\n但是发现 $n$ 仍然比较大，考虑只枚举到 $\\sqrt n$，处理 $m\\ge 2$ 的情况，然后记录有多少 $m=1$ 的，再算上这种情况的 SG 值即可。\n\ncode：\n\n```cpp\nint n,m;\nconst int sg[30]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12};\nmap<int,bool> vis;\nvoid Yorushika(){\n\tread(n),m=n;\n\tint ans=0;\n\tfor(int i=2;i*i<=n;i++){\n\t\tif(vis[i]){\n\t\t\tcontinue;\n\t\t}\n\t\tint cnt=0;\n\t\tfor(ll j=i;j<=n;j*=i){\n\t\t\tif(!vis[j]){\n\t\t\t\tvis[j]=1;\n\t\t\t\tm--,cnt++;\n\t\t\t}\n\t\t}\n\t\tans^=sg[cnt];\n\t}\n\tans^=m&1;\n\tputs(ans?\"Vasya\":\"Petya\");\n}\nsigned main(){\n\tint t=1;\n\t//read(t);\n\twhile(t--){\n\t\tYorushika();\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/em4whq9k"
+  },
+  {
+   "lid": "hcrg4hf1",
+   "title": "【题解】CF317D Game with Powers",
+   "category": 2,
+   "time": 1787039909,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 574215,
+    "name": "OneLeft"
+   },
+   "content": "### 做法\n不妨对于每个数 $x$，找出满足 $x=p^q$（$p$ 不可以被表达为大于 $1$ 的乘方的形式），然后根据 $p$ 将所有数进行分类，$p$ 相同的归为一类，可以知道不同类型的数互不影响。\n\n然后，由于 $2^{30}>10^9$，所以每一类数的个数至多为 $30$ 个，不妨暴力打表求出 $\\operatorname{SG}(1\\sim30)$。\n\n求答案时可以分为两部分：\n- 不超过 $\\sqrt{n}$ 的部分：直接暴力求出异或和即可。\n- 超过 $\\sqrt{n}$ 的部分：显然这一部分的 SG 函数均为 $SG(1)$。\n### 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=35,M=1e5+5;\nbool vis[M];\nint sg[N]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12,14};\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tint n,ans=sg[1],mx=1,c=0;cin>>n;\n\tfor(int i=2;i*i<=n;i++)\n\t{\n\t\tmx=i;\n\t\tif(vis[i])continue;\n\t\tint now=1,cnt=0;\n\t\tfor(;now*i<=n;)\n\t\t{\n\t\t\tnow*=i,cnt++;\n\t\t\tif(now*now>n)c++;\n\t\t\telse vis[now]=true;\n\t\t}\n\t\tans^=sg[cnt];\n\t}\n\tif((n-mx-c)&1)ans^=sg[1];\n\tcout<<(ans?\"Vasya\":\"Petya\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hcrg4hf1"
+  },
+  {
+   "lid": "kbd8bxkp",
+   "title": "题解：CF317D Game with Powers",
+   "category": 2,
+   "time": 1773139802,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1037841,
+    "name": "KaedeTwilight"
+   },
+   "content": "# 思路\n考虑将 $1$ 到 $n$ 的数分类，具体地，若 $x=a^b$ 则将 $x$ 分入第 $a$ 类，然后发现这个游戏被我们分为了 $sum$ 个子游戏，则主游戏先手必败当且仅当各个子游戏的 $SG$ 值的异或和等于 $0$，注意到每个子游戏的 $SG$ 值只与其数字数量有关，考虑提前打好 $SG$ 函数的表即可。从 $1$ 枚举到 $n$ 会超时，我们枚举 $1$ 到 $\\sqrt{n}$ 即可，因为容易发现其他的数要么被划为被枚举到的数的类别，要么其 $SG$ 函数为 $1$。\n\n细节看代码。\n\n# 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,sg[31]={0,1,2,1,4,3,2,1,5,6,2,1,8,7,5,9,8,7,3,4,7,4,2,1,10,9,3,6,11,12,14},ans,sum=0,cnt;\nunordered_map<int,int> vis,f;\nint dfs(int x)\n{\n//\tcout<<x<<\" \";\n\tif(f[x])\n\t{\n\t\treturn f[x];\n\t}\n\tif(x==0)\n\t{\n\t\treturn 0;\n\t}\n\tint bj[21];\n\tfor(int i=0;i<=20;i++)\n\t{\n\t\tbj[i]=0;\n\t}\n\tfor(int i=1;i<=30;i++)\n\t{\n\t\tif(!(x&(1<<(i-1))))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tint y=x;\n\t\tfor(int j=i;j<=30;j+=i)\n\t\t{\n\t\t\tif(!(y&(1<<(j-1))))\n\t\t\t{\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\ty-=(1<<(j-1));\n\t\t}\n\t\tbj[dfs(y)]=1;\n\t}\n\tfor(int i=0;i<=20;i++)\n\t{\n\t\tif(!bj[i])\n\t\t{\n\t\t\treturn f[x]=i;\n\t\t}\n\t}\n}\nvoid solve()\n{\n\tfor(int i=1;i<=30;i++)\n\t{\n\t\tsg[i]=dfs((1<<i)-1);\n\t\tcout<<sg[i]<<\",\";\n\t}\n\treturn;\n}\nsigned main()\n{\n\tcin>>n;\n\t//solve();\n\tfor(int i=2;i<=sqrt(n);i++)\n\t{\n\t\tif(vis[i])\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tint c=i*i;\n\t\tsum++;\n\t\tcnt=1;\n\t\twhile(c<=n)\n\t\t{\n\t\t\tsum++;\n\t\t\tcnt++;\n\t\t\tvis[c]=1;\n\t\t\tc*=i;\n\t\t}\n\t\tans^=sg[cnt];\n\t}\n\tans^=((n-sum)%2*sg[1]);\n\tif(ans==0)\n\t{\n\t\tcout<<\"Petya\";\n\t}\n\telse\n\t{\n\t\tcout<<\"Vasya\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kbd8bxkp"
+  },
+  {
+   "lid": "4eh4j7w9",
+   "title": "题解：CF317D Game with Powers",
+   "category": 2,
+   "time": 1773056914,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 669825,
+    "name": "SpringFullGarden"
+   },
+   "content": "首先可以把底数不同的数分开计算，每一组的数量最多 $30$ 个，可以打表计算：\n\n```cpp\nint dfs(int x) {\n\tif(sg.count(x)) return sg[x];\n\tset <int> s;\n\tfor(int i = 1; i <= 30; i++) if(x & (1 << (i - 1))) {\n\t\tint t = x;\n\t\tfor(int j = i; j <= 30; j += i) t &= (inf ^ (1 << (j - 1)));\n\t\ts.insert(dfs(t));\n\t}\n\twhile(s.count(sg[x])) sg[x]++;\n\treturn sg[x];\n}\n```\n\n统计其大于 $\\sqrt n$ 的数的数量，其余的数暴力计算贡献。\n\n```cpp\nint sg[50] = {0, 1, 2, 1, 4, 3, 2, 1, 5, 6, 2, 1, 8, 7, 5, 9, 8, 7, 3, 4, 7, 4, 2, 1, 10, 9, 3, 6, 11, 12, 14}, vis[100005];\n\nsigned main() {\n\tint n = rd(), sq = sqrt(n), cnt = n - sq + 1, f = 0;\n\tfor(int i = 2; i <= sq; i++) if(!vis[i]) {\n\t\tint t = 1;\n\t\tfor(int j = i; ; j *= i, t++) {\n\t\t\tif(j <= sq) vis[j] = 1;\n\t\t\telse cnt--;\n\t\t\tif(1ll * j * i > n) break;\n\t\t}\n\t\tf ^= sg[t];\n\t}\n\tf ^= (cnt & 1);\n\tputs(f ? \"Vasya\" : \"Petya\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4eh4j7w9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF317D",
+ "fetched_at": "2026-12-30T15:36:20+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,6 +1,6 @@
 # AT_utpc2021_g Matrix Compressor
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：区间 DP
 - 提供者：洛谷
 - 时间限制：3000 ms

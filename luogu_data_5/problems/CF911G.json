@@ -1,0 +1,346 @@
+{
+ "pid": "CF911G",
+ "type": "CF",
+ "name": "Mass Change Queries",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  47,
+  111,
+  289,
+  379,
+  504
+ ],
+ "tagNames": [
+  "线段树",
+  "并查集",
+  "枚举",
+  "分块",
+  "线段树合并",
+  "STL"
+ ],
+ "totalSubmit": 3661,
+ "totalAccepted": 1099,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "5\n1 2 3 4 5\n3\n3 5 3 5\n1 5 5 1\n1 5 1 5\n",
+   "5 2 5 4 5 "
+  ]
+ ],
+ "content": {
+  "name": "Mass Change Queries",
+  "background": null,
+  "description": "给你一个长度为 $n$ 的整数序列 $a$。你需要执行 $q$ 次操作，每次操作给定 $l,r,x,y$，表示对每个 $l\\le i\\le r$，如果 $a_i=x$，就把 $a_i$ 改成 $y$。\n\n输出执行所有操作后的序列。",
+  "formatI": "第一行一个整数 $n$（$1\\le n\\le 200000$），表示 $a$ 的长度。\n\n第二行 $n$ 个整数 $a_1,a_2,\\cdots,a_n$（$1\\le a_i\\le 100$），表示 $a$ 中的元素。\n\n第三行一个整数 $q$（$1\\le q\\le 200000$），表示要处理的操作的数量。\n\n接下来 $q$ 行中，第 $i$ 行有四个整数 $l,r,x,y$，表示第 $i$ 个操作（$1\\le l\\le r\\le n,1\\le x, y\\le 100$）。",
+  "formatO": "输出 $n$ 个整数，表示执行完所有操作后的 $a$。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 18,
+ "solutions_fetched": 18,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "hx0exq24",
+   "title": "CF911G Mass Change Queries",
+   "category": 2,
+   "time": 1572852055,
+   "upvote": 22,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 146368,
+    "name": "人间过客"
+   },
+   "content": "~~线段树动态开点裸题~~\n\n这是网上的一种说法，虽然我并不知道有多简单。\n\n对一个序列进行操作，最常见的方法就是用线段树了。\n\n可以发现，虽然序列很长，对整个序列用线段树维护比较困难（虽然大部分人都是这么搞的），但是不同的权值最多只有100种。因此，如果我们对不同的权值开线段树，最多也不过100棵线段树。\n\n现在考虑对每个权值建一棵线段树。我们可以用是否存在儿子节点来表示某区间内是否有该权值。具体来说，若在权值ｘ的线段树内，对于一个区间［ｌ，ｒ］所对应的节点，如果这棵树内有该节点，说明该区间内有权值ｘ；反之若该节点不存在（为空），说明该区间内无权值ｘ。这样，我们可以往下递推到区间［ｌ，ｌ］，此时区间变成一个点，如果该节点存在，就说明序列中ｌ处权值为ｘ。\n\n当我们需要进行一个操作，对区间［ｌ，ｒ］中ｘ变为ｙ时，就相当于把ｘ的线段树中区间［ｌ，ｒ］中的节点取出，放进ｙ的线段树中，也就是合并线段树。并且，由于序列中同一位置在某一时刻有且仅有一个权值，不会产生ｙ中也有对应节点的冲突。\n\n最后，我们对100棵线段树都扫一遍，就可以得到最终序列了。\n\n在这以上过程中，我们发现，这棵线段树除了动态开点，什么都不用保存，~~似乎真的很简单？~~\n\n另外，题目并没有保证ｘ一定不等于ｙ，所以CF的数据绝对会卡特殊情况的，这时特判一下就可以了。\n\ncode\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <queue>\nusing namespace std;\n\ntypedef long long ll;\ntypedef pair<int,int> PII;\n\ninline int rd() {\n\tint xx=0,ff=1;\n\tchar ch=getchar();\n\twhile(ch<'0' or ch>'9'){if(ch=='-')ff=-1;ch=getchar();}\n\twhile(ch>='0' and ch<='9'){xx=xx*10-'0'+ch;ch=getchar();}\n\treturn xx*ff;\n}\n\nconst int N=1e7+10;\nconst int M=2e6+10;\nconst int INF=(1<<30);\n\nint n,m;\nint cnt;\nint lson[N],rson[N];\n\nint root[120];\n\nint merge(int a,int b)\n{\n\tif(!a or !b)return a | b;\n\t\n\tlson[a] = merge(lson[a] , lson[b]);\n\trson[a] = merge(rson[a] , rson[b]);\n\t\n\treturn a;\n}\n\nvoid init(int& i,int l,int r,int goal)\n{\n\tif(l > goal or r < goal)return ;\n\t\n\tif(!i)i = ++cnt;\n\t\n\tif(l == r)return ;\n\t\n\tint mid = (l + r) >> 1;\n\tinit(lson[i],l,mid,goal);\n\tinit(rson[i],mid+1,r,goal);\n}\n\nvoid modify(int& a,int& b,int l,int r,int x,int y)\n{\n\tif(!a)return ;\n\tif(l > y or r < x)return ;\n\t\n\tif(l >= x and r <= y) \n\t{\n\t\tb = merge(a , b);a = 0;\n\t\treturn;\n\t}\n\tif(!b)\n\t{\n\t\tb = ++cnt;\n\t}\n\tint mid = (l + r) >> 1;\n\tmodify(lson[a],lson[b],l,mid,x,y);\n\tmodify(rson[a],rson[b],mid+1,r,x,y);\n}\n\nint ans[M];\n\nvoid print(int i,int l,int r,int c)\n{\n\tif(!i)return ;\n\tif(l == r)\n\t{\n\t\tans[l] = c;\n\t\treturn ;\n\t}\n\tint mid = (l + r) >> 1;\n\tprint(lson[i],l,mid,c);\n\tprint(rson[i],mid+1,r,c);\n}\n\nint main()\n{\n\tn = rd(); \n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x = rd();\n\t\tinit(root[x],1,n,i);\n\t}\n\t\n\tm = rd();\n\twhile(m--)\n\t{\n\t\tint l = rd(),r = rd();\n\t\tint x = rd(),y = rd();\n\t\t\n\t\tif(x == y)continue;//非常重要的一步，避免相同元素的更换出错 \n\t\t\n\t\tmodify(root[x],root[y],1,n,l,r);\n\t}\n\t\n\tfor(int i=1;i<=100;i++)\n\t\tprint(root[i],1,n,i);\n\t\n\tfor(int i=1;i<=n;i++)printf(\"%d \",ans[i]);\n\t\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hx0exq24"
+  },
+  {
+   "lid": "9qga2hmi",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1586498468,
+   "upvote": 19,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 86625,
+    "name": "Limit"
+   },
+   "content": "# 题目大意\n\n给出一个序列,支持区间将某个数变为某个数,输出最终的序列.\n\n# 分析\n\n序列中的元素只有 $100$ 种,所以直接线段树上每个节点记录每个数出现的次数就好了.\n\n但是,这样的做法时间复杂度并不优秀.\n\n那么就从这个输出去考虑,可以发现在最终结果前没有必要知道每个点确切的值,那么考虑对每一种数建一颗线段树,将一种颜色变为令一种颜色只需要在原来的线段树中将修改区间部分分裂出来,在合并到变成的颜色的线段树中,最后遍历所有树就好了.\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define REP(i,first,last) for(int i=first;i<=last;++i)\n#define DOW(i,first,last) for(int i=first;i>=last;--i)\nusing namespace std;\nconst int MAXN=2e5+7;\nint n,m;\nint arr[MAXN*2];\nint answer[MAXN];\nint root[MAXN*2];\nstruct SegmentTree//一颗动态开点的线段树\n{\n\tint lson,rson;\n\tint num;\n}sgt[MAXN*100];\nint sgt_cnt=0,tot=0;\nint rubbish[MAXN*100];//空间回收用的垃圾桶\n#define LSON (sgt[now].lson)\n#define RSON (sgt[now].rson)\n#define MIDDLE ((left+right)>>1)\n#define LEFT LSON,left,MIDDLE\n#define RIGHT RSON,MIDDLE+1,right\n#define NOW now_left,now_right\nint NewPoint()//一个新个节点\n{\n\tif(tot)\n\t{\n\t\treturn rubbish[tot--];//如果垃圾桶不是空的就从垃圾桶里拿\n\t}\n\treturn ++sgt_cnt;//否则就用一个全新的\n}\nvoid DeletePoint(int &now)//删除节点\n{\n\tsgt[now].lson=sgt[now].rson=sgt[now].num=0;//注意要清空\n\trubbish[++tot]=now;//扔垃圾桶里\n\tnow=0;\n}\nvoid Merge(int &tree1,int &tree2,int left=1,int right=n)//合并两颗线段树\n{\n\tif(!tree1||!tree2)\n\t{\n\t\ttree1+=tree2;\n\t\ttree2=0;//注意要将tree2改成0\n\t\treturn;\n\t}\n\tif(left==right)\n\t{\n\t\tsgt[tree1].num+=sgt[tree2].num;\n\t\tDeletePoint(tree2);//删除节点,节省空间\n\t\treturn;\n\t}\n\tMerge(sgt[tree1].lson,sgt[tree2].lson,left,MIDDLE);//继续向下合并\n\tMerge(sgt[tree1].rson,sgt[tree2].rson,MIDDLE+1,right);\n\tDeletePoint(tree2);\n}\nvoid Split(int now_left,int now_right,int &tree1,int &tree2,int left=1,int right=n)//将线段树中的一段区间分裂出来,代码可以参考模板题中的题解\n{\n\tif(right<now_left||now_right<left)\n\t{\n\t\treturn;\n\t}\n\tif(!tree1)\n\t{\n\t\treturn;\n\t}\n\tif(now_left<=left&&right<=now_right)\n\t{\n\t\ttree2=tree1;\n\t\ttree1=0;\n\t\treturn;\n\t}\n\tif(!tree2)\n\t{\n\t\ttree2=NewPoint();\n\t}\n\tSplit(NOW,sgt[tree1].lson,sgt[tree2].lson,left,MIDDLE);\n\tSplit(NOW,sgt[tree1].rson,sgt[tree2].rson,MIDDLE+1,right);\n}\nvoid Updata(int place,int &now,int left=1,int right=n)//单点修改\n{\n\tif(place<left||right<place)\n\t{\n\t\treturn;\n\t}\n\tif(!now)\n\t{\n\t\tnow=NewPoint();\n\t}\n\tif(left==right)\n\t{\n\t\tsgt[now].num=1;//直接修改成1\n\t\treturn;\n\t}\n\tUpdata(place,LEFT);\n\tUpdata(place,RIGHT);\n}\nvoid GetAnswer(int num,int now,int left=1,int right=n)//将这个线段树放到答案上\n{\n\tif(!now)\n\t{\n\t\treturn;\n\t}\n\tif(left==right)\n\t{\n\t\tanswer[left]+=sgt[now].num*num;//计算这个位置的数\n\t\treturn;\n\t}\n\tGetAnswer(num,LEFT);\n\tGetAnswer(num,RIGHT);\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tREP(i,1,n)\n\t{\n\t\tscanf(\"%d\",&arr[i]);\n\t\tUpdata(i,root[arr[i]]);\n\t}\n\tscanf(\"%d\",&m);\n\tint cnt=n;\n\tint left,right,x,y;\n\tint split_root;\n\tREP(i,1,m)\n\t{\n\t\tscanf(\"%d%d%d%d\",&left,&right,&x,&y);\n\t\tif(root[x])//如果在现在的序列中存在x那么修改\n\t\t{\n\t\t\tarr[++cnt]=y;//方便最后的查询,将y放入数组\n\t\t\tsplit_root=0;\n\t\t\tSplit(left,right,root[x],split_root);//在序列中将这段区间的x分裂出来\n\t\t\tMerge(root[y],split_root);//合并到y上面\n\t\t}\n\t}\n\tsort(arr+1,arr+1+cnt);//排序去重\n\tarr[0]=0;\n\tREP(i,1,cnt)\n\t{\n\t\tif(arr[i]^arr[i-1])\n\t\t{\n\t\t\tGetAnswer(arr[i],root[arr[i]]);//记录答案\n\t\t}\n\t}\n\tREP(i,1,n)\n\t{\n\t\tprintf(\"%d \",answer[i]);//输出答案\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9qga2hmi"
+  },
+  {
+   "lid": "fan84c8y",
+   "title": "【题解】CF911G",
+   "category": 2,
+   "time": 1656212306,
+   "upvote": 15,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF911G)\n\n[可能更好的阅读体验](https://chenyu-w.github.io/2022/06/26/CF911G%20Mass%20Change%20Queries/)\n\n## 前言\n\n线段树里开了一百多个懒标记，直接暴力艹过。\n\n### 前置芝士\n\n线段树\n\n\n## 分析\n\n首先，这题最引人注目的就是这个 $[1,100]$ 的值域，那看到这种值域，我们考虑在线段树的每个节点开一个数组 $cover$，$cover[i]$ 就表示数 $i$ 现在变成了什么数。\n\n对每个修改操作，因为值域很小，所以我们每次修改的时候直接遍历一下这个节点的 $cover$ 数组，把其中等于 $x$ 的改成 $y$ 就可以。\n\n对于每个查询操作，我们直接从树根递归到叶子节点，把叶子结点变成的数输出即可。\n\n最后注意一下，在懒标记下传的时候直接把左右节点的值暴力赋为父节点上对应的值即可。\n\n## 代码\n\n```c++\n#include <bits/stdc++.h>\n\nusing namespace std;\nconst int N = 2e5 + 10, M = 110;\nstruct node\n{\n    int l, r;\n    int val;\n    int cover[M];\n} t[N << 2];\nint a[N];\n\ninline int read()\n{\n    int x = 0, y = 1; char c = getchar();\n    while (c < '0' || c > '9') {if (c == '-') y = -1; c = getchar();}\n    while (c >= '0' && c <= '9') x = x * 10 + c - '0', c = getchar();\n    return x * y;\n}\n\ninline void build(int p, int l, int r)\n{\n    t[p].l = l;\n    t[p].r = r;\n    for (int i = 1; i <= 100; i++)\n        t[p].cover[i] = i;\n    if (l == r)\n    {\n        t[p].val = a[l];\n        return;\n    }\n    int mid = (l + r) >> 1;\n    build(p << 1, l, mid);\n    build(p << 1 | 1, mid + 1, r);\n}\n\ninline void pushdown(int p)\n{\n    node &u = t[p], &l = t[p << 1], &r = t[p << 1 | 1];\n    for (int i = 1; i <= 100; i++)\n        l.cover[i] = u.cover[l.cover[i]], r.cover[i] = u.cover[r.cover[i]];\n    for (int i = 1; i <= 100; i++)\n        u.cover[i] = i;\n}\n\ninline void modify(int p, int l, int r, int x, int y)\n{\n    if (l <= t[p].l && t[p].r <= r)\n    {\n        for (int i = 1; i <= 100; i++)\n            if (t[p].cover[i] == x)\n                t[p].cover[i] = y;\n        return;\n    }\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    if (l <= mid) modify(p << 1, l, r, x, y);\n    if (r > mid) modify(p << 1 | 1, l, r, x, y);\n}\n\ninline void print(int p)\n{\n    if (t[p].l == t[p].r)\n    {\n        printf(\"%d \", t[p].cover[t[p].val]);\n        return;\n    }\n    pushdown(p);\n    print(p << 1);\n    print(p << 1 | 1);\n}\n\nint main()\n{\n    int n = read();\n    for (int i = 1; i <= n; i++)\n        a[i] = read();\n    build(1, 1, n);\n    int m = read();\n    while (m--)\n    {\n        int l = read(), r = read(), x = read(), y = read();\n        modify(1, l, r, x, y);\n    }\n    print(1);\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fan84c8y"
+  },
+  {
+   "lid": "isg9ptox",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1602248733,
+   "upvote": 12,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 95244,
+    "name": "tommymio"
+   },
+   "content": "非常 $\\text{Naive}$ 的一道题。\n\n看到 $\\max a_i\\leq 100$，我们可以想到开 $100$ 棵线段树，第 $i$ 棵线段树维护一下 $l,r$ 内值为 $i$ 的数的个数，暴力乱搞。但是 $O(nm \\log n)$ 的空间复杂度会爆炸，怎么办呢？\n\n使用动态开点线段树即可避免 $\\text{MLE}$。对于每个操作 $l,r,x,y$，我们将第 $x$ 棵线段树上 $l,r$ 的值清零，第 $y$ 棵线段树上的值对应加上第 $x$ 棵线段树清零前的值。但这样并不比暴力更优秀（\n\n事实上，我们上述操作其实本质就是，在第 $x$ 棵线段树上去掉区间 $l,r$ 的贡献，在第 $y$ 棵线段树上加上第 $x$ 棵线段树在区间 $l,r$ 上的贡献。其实可以使用线段树合并和分裂，从第 $x$ 棵线段树上去掉 $l,r$ 贡献使用分裂，而在第 $y$ 棵线段树上加上第 $x$ 棵线段树在 $l,r$ 上的贡献使用合并。\n\n即使使用动态开点线段树仍然有可能 $\\text{MLE}$，为了稳妥，实现时使用回收空间的动态开点线段树即可（\n\n时间复杂度为 $O(m \\log n+nm \\log n)$，由于线段树合并的特殊性，其实并跑不满。\n\n**Show the Code**\n\n```cpp\n#include<cstdio>\nconst int M=100;\nint n,top=0,tot=0;\nint a[200005],rt[105],rub[20000005],sum[20000005],sonL[20000005],sonR[20000005]; \ninline int read() {\n\tregister int x=0,f=1;register char s=getchar();\n\twhile(s>'9'||s<'0') {if(s=='-') f=-1;s=getchar();}\n\twhile(s>='0'&&s<='9') {x=x*10+s-'0';s=getchar();}\n\treturn x*f;\n}\ninline int newnode() {return top? rub[top--]:++tot;}\ninline void delnode(int &x) {sonL[x]=sonR[x]=sum[x]=0;rub[++top]=x;x=0;}\ninline void pushup(int p) {sum[p]=sum[sonL[p]]+sum[sonR[p]];}\ninline void change(int &p,int x,int l=1,int r=n) {\n\tif(!p) p=newnode();\n\tif(l==r) {sum[p]=1;return;}\n\tint mid=l+r>>1;\n\tif(x<=mid) change(sonL[p],x,l,mid);\n\telse change(sonR[p],x,mid+1,r);\n\tpushup(p);\n}\ninline void merge(int &x,int &y,int l=1,int r=n) {//将 y 合并到 x 上 \n\tif(!x||!y) {x+=y;return;}\n\tif(l==r) {sum[x]+=sum[y];delnode(y);}\n\tint mid=l+r>>1;\n\tmerge(sonL[x],sonL[y],l,mid);\n\tmerge(sonR[x],sonR[y],mid+1,r);\n\tdelnode(y); pushup(x);\n}\ninline void split(int &x,int &y,int L,int R,int l=1,int r=n) {\n\tif(!y) return;\n\tif(L<=l&&r<=R) {x=y;y=0;return;}\n\tif(!x) x=newnode();\n\tint mid=l+r>>1;\n\tif(L<=mid) split(sonL[x],sonL[y],L,R,l,mid);\n\tif(R>mid) split(sonR[x],sonR[y],L,R,mid+1,r);\n\tpushup(x); pushup(y);\n}\ninline void dfs(int p,int clr,int l=1,int r=n) {\n\tif(l==r) {a[l]=(sum[p]? clr:a[l]); return;}\n\tint mid=l+r>>1;\n\tdfs(sonL[p],clr,l,mid); dfs(sonR[p],clr,mid+1,r);\n}\nint main() {\n\tn=read();\n\tfor(register int i=1;i<=n;++i) {a[i]=read();change(rt[a[i]],i);}\n\tint Q=read();\n\twhile(Q--) {\n\t\tint l=read(),r=read(),x=read(),y=read();\n\t\tif(x!=y) {int tmp=0; split(tmp,rt[x],l,r); merge(rt[y],tmp);}\n\t}\n\tfor(register int i=1;i<=M;++i) dfs(rt[i],i);\n\tfor(register int i=1;i<=n;++i) printf(\"%d \",a[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/isg9ptox"
+  },
+  {
+   "lid": "ezvfmp2m",
+   "title": "CF911G Mass Change Queries 题解",
+   "category": 2,
+   "time": 1677599211,
+   "upvote": 9,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 90693,
+    "name": "_•́へ•́╬_"
+   },
+   "content": "## 思路\n\n观察到值域很小，我们可以对每个值都开一个数据结构维护每个数是否是这个值。\n\n这个数据结构，我使用了手写 `bitset`。\n\n写法大概很像分块。修改时先暴力修改两边散的，再整块修改中间的。\n\n时间复杂度 $\\mathcal O(\\frac{nq}{w})$。跑得飞快。\n\n## [code](https://codeforces.com/contest/911/submission/195328369)\n\n```cpp\n#include<stdio.h>\n#define B 6\n#define L 63\ninline char nc()\n{\n\tstatic char buf[99999],*l,*r;\n\treturn l==r&&(r=(l=buf)+fread(buf,1,99999,stdin),l==r)?EOF:*l++;\n}\ninline void read(int&x)\n{\n\tchar c=nc();for(;c<'0'||'9'<c;c=nc());\n\tfor(x=0;'0'<=c&&c<='9';x=(x<<3)+(x<<1)+(c^48),c=nc());\n}\nint n,q,a[200000];unsigned long long b[100][(200000>>B)+1];\nmain()\n{\n\tread(n);for(int i=0;i<n;read(a[i]),--a[i],b[a[i]][i>>B]|=1ull<<(i&L),++i);\n\tread(q);\n\tfor(int l,r,x,y;q--;)\n\t{\n\t\tread(l);read(r);read(x);read(y);--l;--r;--x;--y;\n\t\tif(x==y)continue;\n\t\tfor(;l<=r&&(l&L);++l)if(b[x][l>>B]>>(l&L)&1)\n\t\t\tb[y][l>>B]|=1ull<<(l&L),b[x][l>>B]^=1ull<<(l&L);\n\t\tfor(;l<=r&&(~r&L);--r)if(b[x][r>>B]>>(r&L)&1)\n\t\t\tb[y][r>>B]|=1ull<<(r&L),b[x][r>>B]^=1ull<<(r&L);\n\t\tif(l<r)for(int i=l>>B;i<=r>>B;++i)b[y][i]|=b[x][i],b[x][i]=0;\n\t}\n\tfor(int i=0;i<100;++i)for(int j=0;j<n;++j)if(b[i][j>>B]>>(j&L)&1)\n\t\ta[j]=i;\n\tfor(int i=0;i<n;printf(\"%d \",a[i++]+1));\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ezvfmp2m"
+  },
+  {
+   "lid": "8bvlx499",
+   "title": "题解 CF911G Mass Change Queries",
+   "category": 2,
+   "time": 1624100016,
+   "upvote": 8,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 104726,
+    "name": "warzone"
+   },
+   "content": "## 题目大意\n给定序列 $a_1,a_2,\\cdots,a_n$。  \n要求支持将区间 $[l,r]$ 中等于 $p$ 的数变成 $p'$。  \n$q$ 次操作后输出最终的序列。\n\n$\\texttt{Data Range: }1\\le n,q\\le 2\\times 10^5,1\\le a_i,p,p'\\le 100$ 。\n\n## 题解\n\n看到是序列操作，自然想到 线段树/平衡树/分块，  \n然后排除平衡树（没有结构性的序列操作）。  \n\n但按照序列维护的一般思维而言，  \n将等于 $x$ 的数变成 $y$ 这一操作似乎非常的棘手。\n\n-------------------\n事实上，这是个数学题。  \n前置芝士：[oi-wiki 置换群](https://oi-wiki.org/math/permutation-group/#_5)\n\n置换群的思想给予我们以很大的启发。  \n具体地，我们维护的不再是系数序列 $a_1,a_2,\\cdots,a_n$，  \n而是映射序列 $f_1(x),f_2(x),\\cdots,f_n(x)$。  \n初始时，这些映射均为恒等置换 $\\epsilon(x)=x$。支持以下操作：    \n- 给定映射 $g(x)$，将 $[l,r]$ 中的映射 $f_k(x)$ 变为 $(f_k\\circ g)(x)=g(f_k(x))$。  \n- 给定 $a_k$，输出 $f_k(a_k)$。\n\n在本题中，$g(x)=\\begin{cases}x&(x\\not= p)\\\\q&(x=p)\\end{cases}$，只需要最后输出映射的值。\n\n由于值域大小为 $|S|=100$，可以以置换的形式暴力维护 $f_k\\circ g$。 \n- 复合算子 $\\circ$ 满足结合律，可以用 线段树+标记下传 的方法维护，  \n  空间复杂度 $\\Theta(n)$，时间复杂度 $\\Theta(q|S|\\log n+n\\log n)$。  \n- 直接用分块维护，空间复杂度 $\\Theta(n+|S|\\sqrt{n})$，  \n  时间复杂度 $\\Theta(q|S|\\sqrt{n}+n)$。\n\n## Code\n这里采用的线段树维护的，只给出核心代码。\n\n```cpp\ntypedef unsigned int word;\ntypedef unsigned char byte;\nstruct replace{//映射\n\tword next[100];\n\tinline replace(){}\n\tinline replace(const replace &p){\n\t\tmemcpy(next,p.next,sizeof(next));}\n\tinline word& operator[](word id){return next[id];}\n\tinline void operator*=(const replace &p){//复合算子\n\t\tfor(register word i=0;i<100;++i)\n\t\t\tnext[i]=p.next[next[i]];}\n}idnt;//恒等置换\nstruct READ{//快读\n\tchar c;\n\tinline READ():c(getchar()){//初始化恒等置换\n\t\tfor(register word i=0;i<100;++i) idnt[i]=i;}\n\ttemplate<typename type>\n\tinline READ& operator >>(register type& num){\n\t\twhile('0'>c||c>'9') c=getchar();\n\t\tfor(num=0;'0'<=c&&c<='9';c=getchar())\n\t\t\tnum=num*10+(c-'0');\n\t\treturn *this;\n\t}\n}cin;\ntemplate<word size>\nstruct segment_tree{//线段树\n\tsegment_tree<(size>>1)> l,r;\n\treplace rep;\n\tbyte tag;\n\tinline segment_tree():rep(idnt){}\n\tinline void operator()(word f,word t,word x,word y){\n\t\tif(f==0&&t==(size<<1)-1){\n\t\t\tfor(register word i=0;i<100;++i)\n\t\t\t\tif(rep[i]==x) rep[i]=y;\n\t\t\treturn void(tag=1);\n\t\t}\n\t\tif(tag){\n\t\t\tl.rep*=rep,r.rep*=rep;\n\t\t\trep=idnt,tag=0,l.tag=r.tag=1;\n\t\t}\n\t\tif(f&size) r(f&~size,t&~size,x,y);\n\t\telse if((t&size)^size) l(f,t,x,y);\n\t\telse l(f,size-1,x,y),r(0,t&~size,x,y);\n\t}//区间乘映射\n\tinline word operator()(word id,word x){//求映射值\n\t\treturn rep[id&size? r(id&~size,x):l(id,x)];}\n};\ntemplate<>\nstruct segment_tree<0>{//模板特化底层结点\n\treplace rep;\n\tbyte tag;\n\tinline segment_tree():rep(idnt){}\n\tinline void operator()(word f,word t,word x,word y){\n\t\tfor(register word i=0;i<100;++i)\n\t\t\tif(rep[i]==x) rep[i]=y;\n\t}\n\tinline word operator()(word id,word x){return rep[x];}\n};\nsegment_tree<(1<<17)> tree;\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8bvlx499"
+  },
+  {
+   "lid": "qfs9e5nc",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1605271198,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 100114,
+    "name": "hater"
+   },
+   "content": "看完题面 操作莫名熟悉 \n\n之后我们点开 [这道题](https://www.luogu.com.cn/problem/P4119) \n\n诶 怎么修改操作一模一样啊 \n\n之后我们把那道题的AC记录xjb改改就过了 \n\n------------\n\n\n~~好吧上面当我没说~~ \n\n我们考虑分块 用并查集维护每个数的值 \n\n先想想整块怎么操作 \n\n$rt_{i,j}$ 表示在第i个块中  最左边值为j的下标 \n\n假如我们在第i个块中 把值x的数改为y \n\n如果值y在块中出现过\n\n那么把$rt_{i,x}$的father设为$rt_{i,y}$ \n\n如果没有出现过 \n\n就把$rt_{i,y}$赋值$rt_{i,x}$ 并且把$rt_{i,x}$的值设为y\n\n操作后 显然块内没有值为x的数 需把$rt_{i,x}$赋值为0 \n\n边角的时候 \n\n把块中的每个数都更新 重新做一遍$rt$数组 \n\n时间复杂度是熟悉的根号 而空间复杂度可以做到$O(n)$ \n\n边角暴力有个小优化 ： \n\n我们更新的只是值为x和y的数 可以只把这两个子树拉出来重构 详见代码 \n\n```cpp\n#include<bits/stdc++.h>  \n#define rg register \n#define fp( i , x , y ) for( rg int i=(x); i<=(y); ++i ) \n#define fq( i , x , y ) for( rg int i=(y); i>=(x); --i )  \nusing namespace std ; \nconst int N = 2e5+10 , B_P = 450 , V=105 ;    \nint rt[B_P][V] , fa[N] , a[N] , n , blo ;   \nint lef[B_P] , rig[B_P] , pos[N] , sta[B_P] ;  \nint f( int x ) { return fa[x] == x ? x : fa[x] = f(fa[x]) ; } \nvoid prep( int p ) { \n  fp( i , lef[p] , rig[p] ) \n    if( !rt[p][a[i]] ) fa[i]=i , rt[p][a[i]]=i ; \n\telse fa[i]=rt[p][a[i]] ;  \n} \nvoid upd( int p , int lx , int rx , int x , int y ) {\n  int l = lef[p] , r = rig[p] , top=0 ;\n  rt[p][x] = rt[p][y] = 0 ; \n  fp( i , l , r ) { \n     a[i] = a[f(i)] ; \n     if( a[i] == x || a[i] == y ) sta[++top] = i ; \n  } \n  fp( i , lx , rx ) if( a[i] == x ) a[i] = y ; \n  fp( i , 1 , top ) fa[sta[i]] = sta[i] ; \n  fp( i , 1 , top ) \n    if( !rt[p][a[sta[i]]] ) rt[p][a[sta[i]]] = sta[i] ; \n    else fa[sta[i]] = rt[p][a[sta[i]]] ; \n} \nvoid modify( int l , int r , int x , int y ) { \n  if( x == y ) return ; \n  int lv = pos[l] , rv = pos[r] , tp , nw=0 ; \n  if( lv == rv ) { upd( lv , l , r , x , y ) ;  return ; } \n  upd( lv , l , rig[lv] , x , y ) ; \n  upd( rv , lef[rv] , r , x , y ) ; \n  fp( i , lv+1 , rv-1 ) { \n    if( !rt[i][x] ) continue ; \n    if( rt[i][y] ) fa[rt[i][x]] = rt[i][y] ; \n\telse rt[i][y] = rt[i][x] , a[rt[i][x]] = y ; \n    rt[i][x] = 0 ; \n  } \n} \nsigned main( ) { \n  ios::sync_with_stdio(false) ; \n  cin.tie(0) ; \n  int q , opt , l , r , x , y ; \n  cin >> n ;  \n  blo = sqrt(n) ; \n  fp( i , 1 , n ) cin >> a[i] , fa[i]=i ;   \n  fp( i , 1 , n ) pos[i] = (i-1)/blo+1 ; \n  fq( i , 1 , n ) lef[pos[i]] = i ; \n  fp( i , 1 , n ) rig[pos[i]] = i ; \n  fp( i , 1 , pos[n] ) prep( i ) ; \n  cin >> q ; \n  while( q -- ) {  \n    cin >> l >> r >> x >> y ; \n    modify( l , r , x , y ) ; \n  } \n  fp( i , 1 , n ) a[i] = a[f(i)] , cout << a[i] << ' ' ;  \n  cout << '\\n' ; \n  return 0 ; \n} \n```\n\n\n跑的很优秀 不需要任何卡常即可1.5s过题 \n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qfs9e5nc"
+  },
+  {
+   "lid": "p60gtefm",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1541644531,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 22132,
+    "name": "little_gift"
+   },
+   "content": "noip前写个题解.\n\n提供两种做法.\n\n第一种是开一棵线段树, 每个节点上维护100个tag, 表示区间中的每个数分别变成了什么.\n\n下传的时候奇怪地操作一下.\n\n```cpp\n_rep(i, 1, 100) tag[ls[h]][i] = tag[h][tag[ls[h]][i]]\n```\n\n~~应该没写错~~\n\n修改的时候暴力for一遍所有标记把等于x的都改成y.\n\n最后一次查询把所有标记都下传就好.\n\n每个点大概1s多.\n\n~~代码就不贴了~~\n\n算了还是贴下.\n\n写的指针……\n\n```cpp\n#include <cstdio>\n#include <cctype>\n#define _rep(i, a, b) for (register int i = a; i <= b; ++i)\n#define read_int(x) void(scanf(\"%d\", &x))\nstruct Node {\n    int l, r, x, t[101];\n    Node *c[2];\n    Node(const int& l = 0, const int& r = 0) : l(l), r(r) {\n        c[0] = c[1] = 0;\n        x = 0;\n        _rep(i, 1, 100) t[i] = i;\n    }\n    int mid() {return (l + r) >> 1;}\n    void pd() {\n        if (l == r) return;\n        _rep(i, 1, 100) {\n            c[0]->t[i] = t[c[0]->t[i]];\n            c[1]->t[i] = t[c[1]->t[i]];\n        }\n        _rep(i, 1, 100) t[i] = i;\n    }\n} *root;\nvoid build(Node* o) {\n    if (o->l == o->r) return read_int(o->x);\n    int mid = o->mid();\n    build(o->c[0] = new Node(o->l, mid));\n    build(o->c[1] = new Node(mid + 1, o->r));\n}\nvoid modify(Node* o, const int& l, const int& r, const int& x, const int& y) {\n    if (l <= o->l && o->r <= r) {\n        _rep(i, 1, 100) if (o->t[i] == x) o->t[i] = y;\n        return;\n    }\n    o->pd();\n    int mid = o->mid();\n    if (l <= mid) modify(o->c[0], l, r, x, y);\n    if (mid < r) modify(o->c[1], l, r, x, y);\n}\nvoid query(Node* o) {\n    if (o->l == o->r) {\n        if (o->mid() != 1) putchar(' ');\n        printf(\"%d\", o->t[o->x]);\n        return;\n    }\n    o->pd(); query(o->c[0]); query(o->c[1]);\n}\nconst int maxa = 100;\nint n, q, l, r, x, y;\nint main() {\n    read_int(n); build(root = new Node(1, n));\n    read_int(q);\n    for (register int i = 0; i < q; ++i) {\n        read_int(l); read_int(r); read_int(x); read_int(y);\n        modify(root, l, r, x, y);\n    }\n    query(root); putchar('\\n');\n}\n```\n\n第二种做法跑的比较快.\n\n首先对每个数字开一棵线段树, 记录每个位置是不是有这个数(0/1).\n\n修改的时候就把一棵线段树的区间合并到另一棵上面.然后把它自己清空.\n\n最后一次查询.\n\n共计快了140s……\n\n因为我写的指针所以细节比较多吧. 数组动开也比这个好看.\n\n```cpp\n#include <cstdio>\n#include <cctype>\n#define _rep(i, a, b) for (register int i = a; i <= b; ++i)\n#ifndef xyxtql\nconst int ri_top = 1e7;\nchar ri[ri_top + 1], *rich = ri, *rr = ri;\n//别问我为什么是rich了……\ninline void rd() {*(rr = ri + fread(rich = ri, 1, ri_top, stdin)) = 0;}\ninline char nch() {if (++rich >= rr) rd(); return *rich;}\ninline void read_int(int& x) {\n\twhile (!isdigit(*rich)) nch();\n\tfor (x = *rich - '0'; isdigit(nch()); x = x * 10 + *rich - '0');\n}\n#else\n#define read_int(x) void(scanf(\"%d\", &x))\n#endif\nstruct Node {\n\tint s;\n\tNode* c[2];\n\tNode();\n} *root[101], *null;\nNode::Node() {s = 0; c[0] = c[1] = null;}\nvoid add(Node* &o, const int& l, const int& r, const int& x) {\n\tif (o == null) o = new Node(); //顺手动开了……\n\t++o->s;\n\tif (l == r) return;\n\tint mid = (l + r) >> 1;\n\tif (x <= mid) add(o->c[0], l, mid, x);\n\telse add(o->c[1], mid + 1, r, x);\n} //建树\nvoid merge(Node* &o, Node* &p) {\n\tif (p == null) return;\n\tif (o == null) return void((o = p, p = null));\n\to->s += p->s;\n\tmerge(o->c[0], p->c[0]);\n\tmerge(o->c[1], p->c[1]);\n\tp = null; //注意清空\n} //合并线段树(还是比较套路的?)\n//修改操作\nvoid modify(Node* &o, Node* &p, const int& l, const int& r, const int& L, const int& R) {\n\tif (p == null) return;\n\tif (o == null) o = new Node(); //注意开点\n\tif (L <= l && r <= R) {\n\t\tmerge(o, p); //区间包含直接合并.\n\t\treturn;\n\t}\n\tint mid = (l + r) >> 1;\n\tif (L <= mid) modify(o->c[0], p->c[0], l, mid, L, R);\n\tif (mid < R) modify(o->c[1], p->c[1], mid + 1, r, L, R);\n\to->s = o->c[0]->s + o->c[1]->s;\n\tp->s = p->c[0]->s + p->c[1]->s; //维护\n}\nint a[200001];\nvoid query(Node* o, const int& l, const int& r, const int& x) {\n\tif (!o->s) return; //如果区间没有数直接return\n\tif (l == r) return void(a[l] = x); //最后一次修改直接覆盖到a数组\n\tint mid = (l + r) >> 1;\n\tquery(o->c[0], l, mid, x);\n\tquery(o->c[1], mid + 1, r, x);\n}\nint n, q, l, r, x, y;\nint main() {\n\tnull = new Node(); null->c[0] = null->c[1] = null; //因为在调用new Node()的时候null还不存在所以它的孩子事实上是没有被初始化的, 需要手动打一下\n\t_rep(i, 1, 100) root[i] = null; //初始化\n\tread_int(n);\n\tfor (register int i = 1; i <= n; ++i) {\n\t\tint x; read_int(x); add(root[x], 1, n, i);\n\t}\n\tfor (read_int(q); q--; ) {\n\t\tread_int(l); read_int(r); read_int(x); read_int(y);\n\t\tif (x != y) modify(root[y], root[x], 1, n, l, r);\n\t}\n\t_rep(i, 1, 100) query(root[i], 1, n, i);\n\t_rep(i, 1, n) printf(\"%d%c\", a[i], \"\\n \"[i != n]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p60gtefm"
+  },
+  {
+   "lid": "ctja38e0",
+   "title": "[Solution]CF911G",
+   "category": 2,
+   "time": 1661521662,
+   "upvote": 4,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 312306,
+    "name": "LJ07"
+   },
+   "content": "## 题目描述\n \n[题目传送门](https://www.luogu.com.cn/problem/CF911G)\n\n## 思路简述\n\n简单题。观察到 $a$ 的值域很小，考虑对每个值维护一个存对应下标的平衡树。\n\n每次操作就相当于将第 $x$ 棵平衡树值在 $l$ 到 $r$ 的节点分裂出来，再合并到第 $y$ 课平衡树中。由于要合并的两棵平衡树值域不存在严格大于等于这种关系，所以使用启发式合并。\n\n这里写的是 FHQ treap（为什么题解区没人写平衡树合并 qwq，感觉平衡树比线段树更简单更好写一点啊）。\n\n启发式合并实现的好好像是跟线段树合并一个复杂度的。\n\n空间复杂度仅是 $O(n)$。写平衡树的好处就是好写并且空间小，在本题不加任何优化跑得比大多数线段树做法快。~~快来写 FHQ treap 啊。~~\n\n## 丑陋の代码\n\n```cpp\n#include <bits/stdc++.h>\n#define GC c=getchar()\n#define IG isdigit(c)\n#define rep(i,l,r) for(int i(l),_##i(r);i<=_##i;++i)\n#define per(i,r,l) for(int i(r),_##i(l);i>=_##i;--i)\nconst int SZ(1<<23);\nunsigned char buf[SZ],*s,*t;\n#define getchar() (s==t&&(t=buf+fread(s=buf,1,SZ,stdin)),s==t?EOF:*s++)\ntemplate<class T=int>T frd(T x=0,char GC,bool f=1)\n{\n\tfor(;!IG;GC)f=c!='-';for(;IG;GC)x=x*10+(c^48);return f?x:-x;\n}\nusing namespace std;\nconst int V(100),N(2e5+5);\nint n,q,root[V+5],a[N+5];\nmt19937 rnd(114514);\nstruct node {int ls,rs,rk; node() {ls=rs=0,rk=rnd();} }nd[N+5];\nvoid split(int &x,int &y,int rt,int k)\n{\n\tif(!rt) return (void)(x=y=0);\n\tif(rt<=k) x=rt,split(nd[x].rs,y,nd[x].rs,k);\n\telse y=rt,split(x,nd[y].ls,nd[y].ls,k);\n}\nint merge(int x,int y)\n{\n\tif(!x||!y) return x+y; if(nd[x].rk>nd[y].rk) swap(x,y); int t1,t2;\n\tsplit(t1,t2,y,x),nd[x].ls=merge(nd[x].ls,t1),nd[x].rs=merge(nd[x].rs,t2);\n\treturn x;\n}\nvoid put(int rt,int val)\n{\n\tif(rt) a[rt]=val,put(nd[rt].ls,val),put(nd[rt].rs,val);\n}\nsigned main()\n{\n\tn=frd();\n\trep(i,1,n) {int a(frd());root[a]=merge(root[a],i);}\n\trep(q,1,frd())\n\t{\n\t\tint l(frd()),r(frd()),x(frd()),y(frd()),t1,t2,t3; \n\t\tsplit(t1,t2,root[x],l-1),split(t2,t3,t2,r);\n\t\troot[x]=merge(t1,t3),root[y]=merge(root[y],t2);\n\t}\n\trep(i,1,100) put(root[i],i);\n\trep(i,1,n) printf(\"%d \",a[i]);\n\treturn 0;\n}\n```\n\n~~在我调完代码准备交的时候一不小心把局部的 $t1,t2,t3$ 手残开到全局了，浪费了 0.5h（哭死）。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ctja38e0"
+  },
+  {
+   "lid": "d1as1beo",
+   "title": "CF911G Mass Change Queries 题解",
+   "category": 2,
+   "time": 1659514684,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 97304,
+    "name": "Mophie"
+   },
+   "content": "直接上分块。\n\n其他部分比较简单，只要考虑怎么打标记和如何下放标记即可。\n\n因为值域 $\\le 100$，可以尝试状压。\n\n设 $f_{i,j}$ 为在第 $i$ 块内，哪些数最后会被修改为 $j$。\n\n然后若有一个从 $x$ 到 $y$ 的修改，易得 $f_{i,y} = f_{i,y} + f_{i,x},f_{i,x} = 0$。\n\n接下来考虑怎么进行整块标记的下放。\n\n考虑使用 lowbit 来解决。每次求出一个 $f_{i,x}$ 的最低位，然后在一个 $g_i = 2^i$ 的数组中二分求出此最低位对应的位置。\n\n然后直接暴力下放标记即可。\n\n时间复杂度 $O(q\\sqrt{n}+q \\times 100 \\times \\log{100})$，可以轻松通过本题。\n\n注意特判修改时 $x=y$ 的情况，否则会 WA on test 114。\n\n```cpp\n\n/*\n\t『月正笑，地正润潮，星正舞，风正凉。』\n*/\n\n/*\n\t『长夜伴浪破晓梦，梦晓破浪伴夜长。』\n*/\n\n//#pragma GCC target(\"sse,sse2,sse3,ssse3,sse4,popcnt,abm,mmx,avx,avx2,tune=native\")\n#include <bits/stdc++.h>\nusing namespace std;\n//#define int long long\ninline int read()\n{\n\tint sum = 0, nega = 1;\n\tchar ch = getchar();\n\twhile (ch > '9'||ch < '0')\n\t{\n\t    if (ch == '-') nega = -1;\n\t\tch = getchar();\n\t}\n\twhile (ch <= '9' && ch >= '0') sum = sum * 10 + ch - '0', ch = getchar();\n\treturn sum * nega;\n}\ninline void write(int X)\n{\n\tif(X < 0) {putchar('-'); X = -X;}\n\tif(X > 9) write(X / 10);\n\tputchar(X % 10 + '0');\n}\nconst int N = 2e5 + 9, M = 109, BL = 509;\nint n, q, a[N], B, tag[N], L[BL], R[BL], m;\n__int128 fa[BL][M], pown[M];\nint to[109];\ninline __int128 lowbit(__int128 x) {return x & (-x);}\ninline void Set(int id) \n{\n\tfor (int i = 1; i <= m; i++) to[i] = 0;\n\tfor (int i = 1; i <= m; i++) \n\t\twhile(fa[id][i]) \n\t\t{\n\t\t\t__int128 t = lowbit(fa[id][i]); fa[id][i] ^= t;\n\t\t\tint pos = lower_bound(pown + 1, pown + m + 1, t) - pown;\n\t\t\tto[pos] = i;\n\t\t}\n\tfor (int i = L[id]; i <= R[id]; i++) a[i] = to[a[i]];\n\tfor (int i = 1; i <= m; i++) fa[id][i] = pown[i];\n\treturn ;\n}\ninline void update(int l, int r, int x, int y) \n{\n\tif(tag[l] == tag[r]) \n\t{\n\t\tSet(tag[l]);\n\t\tfor (int i = l; i <= r; i++) \n\t\t\tif(a[i] == x) a[i] = y;\n\t\treturn ;\n\t}\n\tSet(tag[l]);\n\tfor (int i = l; i <= R[tag[l]]; i++) \n\t\tif(a[i] == x) a[i] = y;\n\tSet(tag[r]);\n\tfor (int i = L[tag[r]]; i <= r; i++) \n\t\tif(a[i] == x) a[i] = y;\n\tfor (int i = tag[l] + 1; i < tag[r]; i++) \n\t{\n\t\tif(x != y) fa[i][y] |= fa[i][x], fa[i][x] = 0;\n\t}\n\treturn ;\n}\nsigned main()\n{\n\tn = read();\n\tfor (int i = 1; i <= n; i++) a[i] = read(); m = 100;\n\tpown[0] = 1;\n\tfor (int i = 1; i <= m; i++) pown[i] = (pown[i - 1] << 1);\n\tB = sqrt(n); \n\tfor (int i = 1; i <= n; i++) tag[i] = (i - 1) / B + 1;\n\tfor (int i = 1; i <= tag[n]; i++)\n\t\tfor (int j = 1; j <= m; j++)\n\t\t\tfa[i][j] = pown[j];\n\tfor (int l = 1, r; l <= n; l = r + 1) \n\t{\n\t\tr = min(n, l + B - 1); \n\t\tL[tag[l]] = l; R[tag[r]] = r;\n\t//\tcout << l << \" \" << r << endl;\n\t\tif(r == n) break;\n\t}\n\tq = read();\n\tfor (int i = 1; i <= q; i++) \n\t{\n\t\tint l = read(), r = read(), x = read(), y = read();\n\t\tupdate(l, r, x, y);\n\t//\tfor (int j = 1; j <= n; j++) cout << a[j] << \" \"; cout << endl;\n\t}\n\tfor (int i = 1; i <= tag[n]; i++) Set(i);\n\tfor (int i = 1; i <= n; i++) printf(\"%d \", a[i]);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d1as1beo"
+  },
+  {
+   "lid": "im72uyhj",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1605275194,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 66511,
+    "name": "DPair"
+   },
+   "content": "大家好，我非常喜欢暴力数据结构，所以我用裸的分块过了这道题。\n\n其实完全用不上另一篇分块题解所说的vector还有启发式合并什么的。\n\n（~~但应该是能卡掉的~~）\n\n## 【思路】\n用分块的话思路异常简单而暴力。\n\n首先分块是什么应该不用多说。\n\n然后我们发现值域只有 $100$ 。\n\n那么我们对于每一个块打 $100$ 个标记，表示 **当前块中值为 x 的数变成了什么数** 。\n\n考虑维护。\n\n对于散块，暴力重构以清除标记，此时块内所有值都为真实值，然后暴力扫描+赋值即可。\n\n对于整块，我们需要维护这 $100$ 个标记，直接暴力扫描块中等于 $x$ 的 **标记** ，然后把这些标记的值赋为 $y$ 。\n\n最后输出前每一个块暴力重构一遍以获取真实值，就可以输出了。\n\n然后传统艺能块长设一个 $\\sqrt{n}$ （~~这里注意了，要考的！~~），代码交上去，$\\text{TLE on test113}$ 。 $\\text{Oh no!}$ 我们的算法被卡了！\n\n然后我突然意识到块长不应该设 $\\sqrt{n}$ 。\n\n我们来分析一下每一个操作的复杂度。\n\n我们设块长为 $b$，值域为 $x$ 。\n\n暴力重构一个块，要扫描块长+值域，是$O(b+x)$ 的。\n\n处理整块，总共要处理 $\\frac{n}{b}$ 个块，每一个块 $O(x)$ ，总共是 $O(\\frac{nx}{b})$ 的。\n\n我们意识到块长不应该取 $\\sqrt{n}$ ，而应该取 $\\sqrt{nx}$ 才能做到复杂度正确。\n\n然而实测块长开 $2000$ 左右跑得更快。。。\n\n## 【代码】\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ntemplate <typename T>\ninline void read(T &x){\n    x = 0;int fu = 1;\n    char c = getchar();\n    while(c > 57 || c < 48){\n        if(c == 45) fu = -1;\n        c = getchar();\n    }\n    while(c <= 57 && c >= 48){\n        x = (x << 3) + (x << 1) + c - 48;\n        c = getchar();\n    }\n    x *= fu;\n}\ntemplate <typename T>\ninline void fprint(T x){\n    if(x < 0) putchar(45), x = -x;\n    if(x > 9) fprint(x / 10);\n    putchar(x % 10 + 48);\n}\ntemplate <typename T>\ninline void fprint(T x, char ch){\n    fprint(x);putchar(ch);\n}\ninline char next_char(){\n    char ch = getchar();\n    while(ch == 9 || ch == 10 || ch == 32) ch = getchar();\n    return ch;\n}\n#define MAXN 200005\n#define block 2000\n#define B MAXN / block + 5\nint n, m;\nint a[MAXN];\nint bel[MAXN], fst[B], lst[B], fa[B][105];\n\ninline void rebuild(int x){\n    for (register int i = fst[x];i <= lst[x];i ++) a[i] = fa[x][a[i]];\n    for (register int i = 1;i <= 100;i ++) fa[x][i] = i;\n}\n\nint main(){\n    read(n);\n    for (register int i = 1;i <= n;i ++) read(a[i]);\n    for (register int i = 1;i <= n;i ++){\n        bel[i] = (i - 1) / block + 1;\n        if(!fst[bel[i]]) fst[bel[i]] = i;\n        lst[bel[i]] = i;\n    }\n    for (register int i = 1;i <= bel[n];i ++)\n        for (register int j = 1;j <= 100;j ++)\n            fa[i][j] = j;\n    read(m);\n    while(m --){\n        int l, r, x, y;\n        read(l);read(r);read(x);read(y);\n        int L = bel[l], R = bel[r];\n        if(L == R){\n            rebuild(L);\n            for (register int i = l;i <= r;i ++) if(a[i] == x) a[i] = y;\n        }\n        else{\n            rebuild(L);rebuild(R);\n            for (register int i = l;i <= lst[L];i ++) if(a[i] == x) a[i] = y;\n            for (register int i = fst[R];i <= r;i ++) if(a[i] == x) a[i] = y;\n            for (register int i = L + 1;i < R;i ++){\n                for (register int j = 1;j <= 100;j ++){\n                    if(fa[i][j] == x) fa[i][j] = y;\n                }\n            }\n        }\n    }\n    for (register int i = 1;i <= bel[n];i ++) rebuild(i);\n    for (register int i = 1;i <= n;i ++) fprint(a[i], 32);\n    putchar(10);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/im72uyhj"
+  },
+  {
+   "lid": "3wtfat0p",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1586226071,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 144740,
+    "name": "逆流之时"
+   },
+   "content": "老师讲这道题时用的是线段树。一段时间后我从零开始做这道题时，想了 1h 多线段树的 `push_down()` 函数怎么写才能去掉 100 这个常数，然后才发现这题可以直接分块碾过去。自己很喜欢的数据结构竟然没有第一时间想到。\n\n这题使用分块思路还是很简单的。\n\n由于不能暴力修改，而普通的数组或者并查集又不能维护数与数之间的映射关系。所以我们为了使用延迟标记维护数的映射关系，需要考虑更加暴力的延迟标记维护方法：vector 启发式合并。\n\n然后因为这个东西放到线段树上维护会常数巨大且非常难维护，所以我们考虑分块。\n\n设最大值为 $size$，分块大小为 $maxn$，先对于每一块开 100 个 vector，然后使用两个函数：\n- `merge()` 即对于修改 `l r x y` 按秩合并同一块中的 `x, y` 对应的两个 vector，时间复杂度均摊 $O(\\log size)$，且常数较小，一般跑不满。\n- `assign()` 即对于一整块，把 vector 维护的数的映射关系下传到单个数上，然后把 vector 恢复原状，时间复杂度 $O(maxn + size)$。初始时 vector 中 $v_{i, j} = \\{j\\}$。总的时间复杂度为每次修改 $\\log size \\frac{n}{maxn} + maxn + size$，最终对每一块 `assign()` 一遍的时间复杂度为 $O(n + \\frac{n}{maxn} \\times size)$。\n\n由于分块常数小，虽然这题使用分块的时间复杂度很大，为 $O(n \\sqrt n \\log n)$，但实际上使用分块碾过去毫无压力，$maxn = \\sqrt n$ 时用了 2.11min，最慢的一个点 1825ms，还算正常；而使用最优分块大小 $maxn = \\sqrt {n \\log size} + 1$ 时只用 1.58min，最慢的点 935ms。总用时大约是一般线段树用时的 3 倍。\n\n如果实在要将这种方法卡到时间复杂度上界，可以考虑对这种方法进行更详细的时间复杂度势能分析，以找到构造数据的方法：\n\n设一开始所有块都处于初态；\n\n- `merge()`：每一轮修改中，可以对一块消耗 $O(\\log size)$ 的时间复杂度。如果对初态下的同一块使用了 `size` 次 `merge()`，则该块到达终态，不能再消耗时间复杂度（不过遍历到这一块的时间复杂度仍为 $O(1)$）。每一轮可以对任意块使用 `merge()`（实际为连续的若干块，不过这里可以不考虑）。\n- `assign()`：每一轮修改中，可以使一块恢复到初态。每一轮可以对最多 2 块使用 `assign()`。\n\n所以如果要卡这种方法，可以设计这样的数据：先不断对区间 $1 n$ 执行可以将按秩合并卡到 $O(\\log n)$ 的合并操作，然后再对区间 $[maxn * k + 1, maxn * k + 2 * maxn]$ 执行修改，这样就可以使用 $\\frac{n}{2 \\times maxn}$ 次操作使其恢复终态。\n\n当然，以上的数据构造方法不能在实际情况下保证卡掉分块。因为分块 3s 跑 $n = 200000$ 的数据一般是可以过的，并且分块可以微调块大小，或者直接使块大小根据随机数波动，使别人根本没法卡。\n\n这题里很多地方需要考虑 `(i + 1) * maxn <= n` 这样的边界情况，我还因此 Wa on 114 了几次。同时 CF 的 hack 机制非常毒瘤，导致 $n = 1, maxn = \\sqrt {n \\log n}$ 时会 RE，需要将 $maxn$ 改为 $maxn = \\sqrt {n \\log n} + 1$（不过设为 $maxn = \\sqrt {n \\log size} + 1$ 时不用考虑）。\n\n```cpp\n#include<cstdio>\n#include<cmath>\n#include<vector>\nint n, q, maxn;\nint a[200005];\nstd::vector<int> v[1900][105];\ninline void merge(std::vector<int> &v1, std::vector<int> &v2) {\n\tif (v1.size() < v2.size()) std::swap(v1, v2);\n\tv1.insert(v1.end(), v2.begin(), v2.end());\n\tv2.clear();\n}\ninline void assign(int i, int x, int y, int l, int r) {\n\tstatic int vis[105] = {};\n\tif ((i + 1) * maxn <= n) {\n\t\tfor (int j = 1; j <= 100; j++) {\n\t\t\tfor (int k : v[i][j]) vis[k] = j;\n\t\t\tv[i][j].clear();\n\t\t\tv[i][j].push_back(j);\n\t\t}\n\t\tfor (int j = i * maxn; j < (i + 1) * maxn; j++) a[j] = vis[a[j]];\n\t}\n\tfor (int j = l; j < r; j++)\n\t\tif (a[j] == x) a[j] = y;\n}\nint main() {\n\tscanf(\"%d\", &n);\n\tmaxn = sqrt(n * log2(n)) + 1;\n\tfor (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n\tfor (int i = 0; (i + 1) * maxn <= n; i++)\n\t\tfor (int j = 1; j <= 100; j++) v[i][j].push_back(j);\n\tfor (scanf(\"%d\", &q); q--;) {\n\t\tint l, r, x, y, L, R;\n\t\tscanf(\"%d%d%d%d\", &l, &r, &x, &y);\n\t\tif (x != y) {\n\t\t\tl--;\n\t\t\tL = l / maxn, R = r / maxn;\n\t\t\tif (L != R) {\n\t\t\t\tassign(L, x, y, l, (L + 1) * maxn);\n\t\t\t\tfor (int i = L + 1; i < R; i++) merge(v[i][y], v[i][x]);\n\t\t\t\tassign(R, x, y, R * maxn, r);\n\t\t\t} else assign(L, x, y, l, r);\n\t\t}\n\t}\n\tfor (int i = 0; (i + 1) * maxn <= n; i++) assign(i, 0, 0, 0, 0);\n\tfor (int i = 0; i < n; i++) printf(\"%d \", a[i]);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3wtfat0p"
+  },
+  {
+   "lid": "eudi9hyh",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1552209021,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 78064,
+    "name": "良月澪二"
+   },
+   "content": "打过这一场\n\n$But$ $G$看都没看就玩去了\n\n线段树里面维护每个节点对应的区间里面，每个数将会变成哪个数\n\n初始时$tag[i]=i$\n\n下传标记时当前节点的$tag$等于父亲节点的$tag$\n\n修改时枚举修改\n\n递归输出\n```cpp\n/**\n * @Date:   2019-03-10T16:39:52+08:00\n * @Last modified time: 2019-03-10T16:39:53+08:00\n */\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <cstdlib>\n#include <complex>\n#include <algorithm>\n#include <climits>\n#include <queue>\n#include <map>\n#include <set>\n#include <vector>\n#include <iomanip>\n#define A 1000010\n#define B 2010\n\nusing namespace std;\ntypedef long long ll;\nstruct node {\n    int l, r, w, tag[101];\n}tree[A];\nint n, q, a, b, x, y;\nvoid build(int k, int l, int r) {\n    tree[k].l = l; tree[k].r = r;\n    for (int i = 1; i <= 100; i++) tree[k].tag[i] = i;\n    if (l == r) {\n        scanf(\"%d\", &tree[k].w);\n        return;\n    }\n    int m = (l + r) >> 1;\n    build(k << 1, l, m);\n    build(k << 1 | 1, m + 1, r);\n}\nvoid down(int k) {\n    if (tree[k].l == tree[k].r) return;\n    for (int i = 1; i <= 100; i++)\n        tree[k << 1].tag[i] = tree[k].tag[tree[k << 1].tag[i]],\n        tree[k << 1 | 1].tag[i] = tree[k].tag[tree[k << 1 | 1].tag[i]];\n    for (int i = 1; i <= 100; i++) tree[k].tag[i] = i;\n}\nvoid change(int k) {\n    if (tree[k].l >= a and tree[k].r <= b) {\n        for (int i = 1; i <= 100; i++)\n            if (tree[k].tag[i] == x)\n                tree[k].tag[i] = y;\n        return;\n    }\n    down(k);\n    int m = (tree[k].l + tree[k].r) >> 1;\n    if (a <= m) change(k << 1);\n    if (b > m) change(k << 1 | 1);\n}\nvoid output(int k) {\n    if (tree[k].l == tree[k].r) {\n        int m = (tree[k].l + tree[k].r) >> 1;\n        cout << tree[k].tag[tree[k].w] << \" \";\n        return;\n    }\n    down(k); output(k << 1); output(k << 1 | 1);\n}\n\nint main(int argc, char const *argv[]) {\n\tcin >> n;\n    build(1, 1, n);\n    cin >> q;\n    while (q--) {\n        cin >> a >> b >> x >> y;\n        change(1);\n    }\n    output(1);\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eudi9hyh"
+  },
+  {
+   "lid": "4cdtujdz",
+   "title": "【题解】CF911G Mass Change Queries",
+   "category": 2,
+   "time": 1627875520,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 279800,
+    "name": "ExplodingKonjac"
+   },
+   "content": "### [原题链接](https://www.luogu.com.cn/problem/CF911G)\n\n## 解题思路\n\n发现值域仅有 $[1,100]$，于是我们就可以考虑给每一个值开一颗线段树，线段树的节点记录该数在某个位置存不存在。\n\n（嗯，所以每个节点除了左右儿子编号什么都不用记录）\n\n当我们要将 $[l,r]$ 中的 $x$ 改为 $y$ 的时候，假设 $x,y$ 对应的线段树为 $t_x,t_y$，首先将 $t_x$ 中 $[l,r]$ 的部分分裂出来，然后把它合并到 $t_y$ 上。\n\n输出的时候就对于某一个位置找一找有哪个数字在这个位置存在就行了。\n\n## 代码实现\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,q,a[200005];\nset<int> num;\nstruct TreeNode\n{\n    TreeNode *lc,*rc;\n    TreeNode()\n        { lc=rc=nullptr; }\n}*rt[105],*zt;\ntypedef TreeNode *pNode;\nvoid insert(int p,pNode &i,int l=1,int r=n)\n{\n    if(!i)  i=new TreeNode;\n    if(l!=r)\n    {\n        int mid=(l+r)>>1;\n        if(mid>=p)  insert(p,i->lc,l,mid);\n        else    insert(p,i->rc,mid+1,r);\n    }\n}\nvoid merge(pNode &dst,pNode &src)\n{\n    if(!src)    return;\n    if(!dst)    return dst=src,src=nullptr,void();\n    merge(dst->lc,src->lc);\n    merge(dst->rc,src->rc);\n    delete src;src=nullptr;\n}\nvoid split(int lq,int rq,pNode &dst,pNode &src,int l=1,int r=n)\n{\n    if(!src)\treturn;\n    if(l>=lq && r<=rq)\n        dst=src,src=nullptr;\n    else\n    {\n        if(!dst)    dst=new TreeNode;\n        int mid=(l+r)>>1;\n        if(mid>=lq) split(lq,rq,dst->lc,src->lc,l,mid);\n        if(mid<rq)  split(lq,rq,dst->rc,src->rc,mid+1,r);\n    }\n}\nbool exist(int p,pNode &i,int l=1,int r=n)\n{\n    if(!i)  return false;\n    if(l==r)    return true;\n    int mid=(l+r)>>1;\n    return (mid>=p)?exist(p,i->lc,l,mid):exist(p,i->rc,mid+1,r);\n}\nint main()\n{\n    scanf(\"%d\",&n);\n    for(int i=1;i<=n;i++)\n        scanf(\"%d\",&a[i]),insert(i,rt[a[i]]),num.insert(a[i]);\n    scanf(\"%d\",&q);\n    while(q--)\n    {\n        int l,r,x,y;\n        scanf(\"%d%d%d%d\",&l,&r,&x,&y);\n        if(x==y)    continue;\n        num.insert(y);\n        split(l,r,zt,rt[x]);\n        merge(rt[y],zt);\n    }\n    for(int i=1;i<=n;i++)\n    {\n        int ai=0;\n        for(int j: num)\n            if(exist(i,rt[j]))\n                { ai=j;break; }\n        printf(\"%d \",ai);\n    }\n    return 0;\n}\n```\n\n## 后记\n\n线段树分裂合并真是个神奇的东西，本题127个测试点，有的大佬只用跑14s，而我这个菜鸡55s起步。。qwq\n\n附录，为指针党宣传：\n![指针好](https://cdn.luogu.com.cn/upload/image_hosting/c65wperd.png)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4cdtujdz"
+  },
+  {
+   "lid": "ys2tiio3",
+   "title": "Solution CF911G Mass Change Queries",
+   "category": 2,
+   "time": 1668414021,
+   "upvote": 1,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 317495,
+    "name": "JWRuixi"
+   },
+   "content": "~~竟然没有人用分块！！~~\n\n- 题意\n\n给定长度为 $n$ 的序列 $a$，$m$ 此操作：\n\n```l r x y``` 将区间 $[l,r]$ 内等于 $x$ 的数赋值为 $y$。\n\n输出操作后的序列。\n\n- 分析\n\n不知道在场的朋友们有没有做过最初分块的，如果有的话，拿着题应该是随手切了，~~由于我太菜调了好久~~。\n\n我们才用暴力的分块思想，暴力重构边角块，中间块可以分三类：\n\n1. 不存在 $x$，直接跳过。\n2. 存在 $x$，不存在 $y$，将 $x$ 映射到 $y$，感觉好像是最初分块的重点，考虑用 $pos_x$ 表示目前真实值为 $x$ 的数对应的位置，每次操作时，将 $val_{pos_x} \\leftarrow y,pos_y \\leftarrow pos_x$，这样就保证了操作的正确性，下次修改 $y$ 为 $z$ 时就能访问到正确的数了！\n3. 都存在，直接暴力合并，考虑每次暴力合并后块内的颜色数量减少 $1$，所以这样的操作最多 $\\min(\\omega,\\sqrt n)\\sqrt n$，所以总时间复杂度是 $O(\\min(\\omega,\\sqrt n)n)$，可以接受。\n\n好了，就这样了，简不简单？\n\n- code\n\n```cpp\n#include <bits/stdc++.h>\n#pragma GCC target(\"sse,sse2,sse3,ssse3,sse4,popcnt,abm,mmx,avx,avx2\")\nusing namespace std;\n\nnamespace IO{\n\tchar ibuf[(1 << 20) + 1], *iS, *iT;\n\t#if ONLINE_JUDGE\n\t#define gh() (iS == iT ? iT = (iS = ibuf) + fread(ibuf, 1, (1 << 20) + 1, stdin), (iS == iT ? EOF : *iS++) : *iS++)\n \t#else\n\t#define gh() getchar()\n\t#endif\n\t#define reg register\n\tinline long long read () {\n\t\treg char ch = gh();\n\t\treg long long x = 0;\n\t\treg char t = 0;\n\t\twhile (ch < '0' || ch > '9')   t |= ch == '-', ch = gh();\n\t\twhile (ch >= '0' && ch <= '9') x = (x << 1) + (x << 3) + (ch ^ 48), ch = gh();\n\t\treturn t ? -x : x;\n\t}\n\tinline void write(long long x) {\n\t\tif (x < 0) {\n\t\t\tx = ~(x - 1);\n\t\t\tputchar('-');\n\t\t}\n\t\tif (x > 9)\n\t\t\twrite(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\n\nusing IO::read;\nusing IO::write;\n\nconst int maxn(2e5 + 500), maxk(450);\nint n, m, sqn, len, id[maxn], a[maxn], ls[maxk], rs[maxk], cnt[maxk][105];\n\nstruct DSU {\n\tint now, pos[105], val[105];\n\tvoid init () {\n\t\tfor (int i = 1; i <= 100; i++) pos[i] = val[i] = i, cnt[now][i] = 0;\n\t\tfor (int i = ls[now]; i <= rs[now]; i++) cnt[now][a[i]]++;\n\t}\n\tvoid mdy (int x, int y) {\n\t\tval[pos[x]] = y;\n\t\tpos[y] = pos[x];\n\t\tpos[x] = 0;\n\t}\n\tinline int operator [] (const int &rhs) {\n\t\treturn val[rhs];\n\t}\n} b[maxk];\n\nvoid mdy (int l, int r, int x, int y) {\n\tint now = id[r];\n\tfor (int i = ls[now]; i <= rs[now]; i++) a[i] = b[now][a[i]];\n\tfor (int i = l; i <= r; i++) if (a[i] == x) a[i] = y;\n\tb[now].init();\n}\n\nint main () {\n\tn = read(), sqn = sqrt(n);\n\tfor (int i = 1; i <= n; i++) a[i] = read();\n\tfor (int i = 1; i <= n; i++) id[i] = (i - 1) / sqn + 1; len = id[n];\n\tfor (int i = 1; i <= len; i++) ls[i] = rs[i - 1] + 1, rs[i] = i * sqn, b[i].now = i, b[i].init(); rs[len] = n;\n\tm = read();\n\twhile (m--) {\n\t\tint l = read(), r = read(), x = read(), y = read(), ll = id[l], rr = id[r];\n\t\tif (x == y) continue;\n\t\tif (ll == rr) {\n\t\t\tif (cnt[ll][x]) mdy(l, r, x, y);\n\t\t\tcontinue;\n\t\t}\n\t\tif (cnt[ll][x]) mdy(l, rs[ll], x, y);\n\t\tif (cnt[rr][x]) mdy(ls[rr], r, x, y);\n\t\tfor (int i = ll + 1; i < rr; i++) {\n\t\t\tif (!cnt[i][x]) continue;\n\t\t\tif (cnt[i][y]) mdy(ls[i], rs[i], x, y);\n\t\t\telse b[i].mdy(x, y);\n\t\t\tcnt[i][y] += cnt[i][x], cnt[i][x] = 0; \n\t\t}\n\t}\n\tfor (int i = 1; i <= n; i++) a[i] = b[id[i]][a[i]];\n\tfor (int i = 1; i <= n; i++) write(a[i]), putchar(' ');\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ys2tiio3"
+  },
+  {
+   "lid": "z5ljhl2s",
+   "title": "CF911G",
+   "category": 2,
+   "time": 1665734356,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 571229,
+    "name": "__stick"
+   },
+   "content": "## 题意\r\n\r\n给出 $n $ 个数，每个数值域 $[1,100]$。支持以下操作，将 $[l,r] $ 中等于 $x$ 的数变成 $y$。输出答案数组。\r\n\r\n## 思路\r\n\r\n这个题值域很小，肯定是个突破口。\r\n\r\n一个想法是对线段树每个节点维护一个 tag 数组，表示当前区间为 $i$ 的值变成了多少，这样复杂度是 $100n\\log n$ 的，不是很行（但是可以过，但是这样说的话这道题纯暴力也能过，而且比这么搞还快）。\r\n\r\n考虑换个思路，对每个值维护一个线段树，权值是 $0/1$ 表示当前位置有没有数，但是修改不好解决。\r\n\r\n我们在可接受复杂度内能做的就是找到两颗线段上修改区间对应的节点，但是将 $x$ 全部变成 $y$ 也就是要清空 $x$ 线段树上对应区间，将这些区间转移到线段树 $ y$  上，听着就很像线段树合并的操作，所以考虑对这些节点使用线段树合并，比如这玩意（网上随便扒的）：\r\n\r\n![](https://pic1.zhimg.com/80/v2-08d7cb06efc8a445b26e3a22d7ddcf04_720w.webp)\r\n\r\n被标记的几个节点就是本次操作涉及到的区间，则我们要做的就是把 $x$ 对应线段树上的所有节点合并到 $y$ 上，然后这里直接线段树合并就行了，代码如下（这里用节点的有无代表是否有这个数）\r\n\r\n```c++\r\nvoid merge(int& u,int& v)\r\n{\r\n\tif(!u||!v)return u+=v,v=0,void();\r\n\tmerge(t[u].l,t[v].l);\r\n\tmerge(t[u].r,t[v].r);\r\n\ts[++top]=v;v=0;\r\n}\r\nvoid update(int& x,int &y,int l,int r,int ql,int qr)//split x to y\r\n{\r\n\tif(!x)return;\r\n\tif(ql<=l&&r<=qr)\r\n\t{\r\n\t\tmerge(y,x);\r\n\t\treturn;\r\n\t}\r\n\tint mid=(l+r)>>1;\r\n\tif(!y)y=newnode(),t[y].l=t[y].r=0;// y 的结构必须完整，否则会合并到 0 上\r\n\tif(ql<=mid)update(t[x].l,t[y].l,l,mid,ql,qr);\r\n\tif(qr>mid)update(t[x].r,t[y].r,mid+1,r,ql,qr);\r\n}\r\n```\r\n这里没有像其他题解一样新开一个节点链接要修改的节点，而是直接在找出区间的时候调用 merge 函数，这样跑的更快。\r\n\r\n这里补个复杂度证明：\r\n\r\n复杂度看起来不科学，但是观察 merge 函数，我们每次 merge 函数的调用一定会删除一个节点，然后线段树最多产生 $O((n+m)\\log n)$ 个节点，所以我们消耗在 merge 函数上的复杂度不会超过 $O((n+m)\\log n)$（每次 merge 的调用是 $O(1)$ 的）。\r\n\r\n而其他部分的复杂度显然不会超过 $O((n+m)\\log n)$， 所以复杂度就是 $O((n+m)\\log m)$。\r\n\r\n输出就遍历所有出现过权值的线段树即可。\r\n## 思路2\r\n提供一种不一样的分块方式，复杂度严格 $O(n\\sqrt{n})$。\r\n\r\n对于每个块维护一个 list 数组表示当前块中权值为 $i$ 的数的出现位置。\r\n\r\n这里修改的时候，对于散块将 $x$ 的 list 中所有下标在 $[l,r]$ 之间的加入 $y$，整块将 $x$ 的 list 直接加入 $y$ 的 list 中，由于 list 的特殊性，前一个操作是 $O(\\sqrt{n}) $  的，因为一个块的 list 最多 $O(\\sqrt{n})$ 个数，而插入是 $O(1) $ 的，对于第二个操作，list 直接加复杂度是 $O(1)  $ 的，所以总复杂度是 $O(n\\sqrt{n})$ 的。\r\n\r\n但是这玩意由于 list 寻址不连续，常数堪称巨大，比纯暴力还慢（这题纯暴力可过），考场上算复杂度一定记得算上 list 的常数。\r\n\r\n## code\r\n\r\n线段树合并主体代码已经上了，然后其他部分可以看其他题解，这里将 list 分块做法上上来。\r\n```cpp\r\nconst int MAXN=2e5+10;\r\nconst int B=400;\r\ninline int get(int x){return (x-1)/B+1;}\r\ninline int L(int x){return (x-1)*B+1;}\r\ninline int R(int x){return x*B;}\r\nlist<int> a[MAXN/B+20][110];\r\nint ans[MAXN];\r\nint main()\r\n{\r\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\r\n\tint n;cin>>n;\r\n\tint x;\r\n\tfor(int i=1;i<=n;i++)\r\n\t{\r\n\t\tint x;cin>>x;\r\n\t\ta[get(i)][x].push_back(i);\r\n\t}\r\n\tint T;cin>>T;\r\n\tauto update=[&](list<int>& a,list<int>& b,int l,int r)\r\n\t{\r\n\t\tauto ii=a.begin();\r\n\t\twhile(ii!=a.end())\r\n\t\t{\r\n\t\t\tauto nxt=next(ii);\r\n\t\t\tif(l<=*ii&&*ii<=r) b.splice(b.begin(),a,ii);\r\n\t\t\tii=nxt;\r\n\t\t}\r\n\t};\r\n\twhile(T--)\r\n\t{\r\n\t\tint l,r,x,y;cin>>l>>r>>x>>y;\r\n\t\tif(x==y)continue;\r\n\t\tint p=get(l),q=get(r);\r\n\t\tupdate(a[p][x],a[p][y],l,r),update(a[q][x],a[q][y],l,r);\r\n\t\tfor(int i=p+1;i<q;i++) a[i][y].splice(a[i][y].begin(),move(a[i][x]));\r\n\t}\r\n\tfor(int i=1;i<=get(n);i++)\r\n\t{\r\n\t\tfor(int j=1;j<=100;j++)\r\n\t\t\tfor(auto& p:a[i][j])ans[p]=j;\r\n\t}\r\n\tfor(int i=1;i<=n;i++)cout<<ans[i]<<' ';\r\n\treturn 0;\r\n}\r\n```\r\n\r\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z5ljhl2s"
+  },
+  {
+   "lid": "9bzei4ee",
+   "title": "【CF思维训练】CF911G Mass Change Queries",
+   "category": 2,
+   "time": 1676456409,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 213173,
+    "name": "小木虫"
+   },
+   "content": "### Problem  \n给你一个长度为 $n$ 的序列 $a$，每次执行一个操作，使得一个区间内为 $x$ 的数都变成 $y$。  \n问你这个序列最后会变成什么。  \n\n### Solution  \n你首先发现，你可以对每个权值建一个线段树，然后区域变值的操作就是把一颗线段树的若干子树（代表这个区间）移植（合并）到另外一颗线段树上。  \n\n然后我们发现些线段树的节点个数是 $O(n \\log n)$，所以合并的复杂度是正确的。  \n\n然后我们依次合并线段树，这个题就做完了。  \n\ncode：  \n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\nint n,m,a[N],b[N],L,R,x,y,root[110],cnt,l[N*80],r[N*80],tree[N*80];\nvoid update(int &rt,int left,int right,int x){\n\tif(!rt)rt=++cnt;\n\tif(left==right){tree[rt]++;return;}\n\tint mid=(left+right)/2;\n\tif(x<=mid)update(l[rt],left,mid,x);\n\telse update(r[rt],mid+1,right,x);\n}\nint merge(int rt1,int rt2,int left,int right){\n\tif(!rt1)return rt2;if(!rt2)return rt1;\n\ttree[rt1]+=tree[rt2];tree[rt2]=0;\n\tif(left==right)return rt1;\n\tint mid=(left+right)/2;\n\tl[rt1]=merge(l[rt1],l[rt2],left,mid);\n\tr[rt1]=merge(r[rt1],r[rt2],mid+1,right);\n\tl[rt2]=r[rt2]=0;return rt1;\n}\nvoid query(int &rt1,int &rt2,int left,int right,int L,int R){\n\tif(!rt2)rt2=++cnt;\n\tif(left>=L&&right<=R){\n\t\trt2=merge(rt2,rt1,left,right);rt1=0;\n\t\treturn;\n\t}int mid=(left+right)/2;\n\tif(L<=mid)query(l[rt1],l[rt2],left,mid,L,R);\n\tif(mid+1<=R)query(r[rt1],r[rt2],mid+1,right,L,R);\n}\nvoid dfs(int rt,int left,int right,int x){\n\tif(!rt)return;\n\tif(left==right&&tree[rt]==0)return;\n\tif(left==right){b[left]=x;return;}\n\tint mid=(left+right)/2;\n\tdfs(l[rt],left,mid,x);\n\tdfs(r[rt],mid+1,right,x);\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t\tcin>>a[i],update(root[a[i]],1,n,i);\n\tcin>>m;\n\twhile(m--){\n\t\tcin>>L>>R>>x>>y;\n\t\tif(x==y)continue;\n\t\tquery(root[x],root[y],1,n,L,R);\n\t}\n\tfor(int i=1;i<=100;i++)\n\t\tdfs(root[i],1,n,i);\n\tfor(int i=1;i<=n;i++)\n\t\tcout<<b[i]<<\" \";\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9bzei4ee"
+  },
+  {
+   "lid": "dcjy55ng",
+   "title": "题解 CF911G 【Mass Change Queries】",
+   "category": 2,
+   "time": 1608471194,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 244059,
+    "name": "king_xbz"
+   },
+   "content": "这是一道区间内部分点修改，最终状态查询的题目，是一道不错的数据结构题目。\n\n所以我们考虑用分块来艹，虽然动态开点线段树好像更能跑一点，但是毕竟我太菜了 不会写。\n\n这道题的数据范围是$2e5$，分块根号复杂度应该还是可以艹过去的。\n\n由于数据的值域只有$100$，所以我们可以考虑在每个节点维护一个大小为$100$的桶即可，然后记录这个点的变化情况。\n\n我们考虑使用分块，暴力修改，用一个大小为$n×100$的$mp$桶数组标记$1\\to 100$每个数的映射情况作为懒标记，在每次修改的时候下传标记，然后最后把标记全部下传，输出最后的$a$数组即可\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define fint register int\n#define H 1001\n#define N 500001\nusing namespace std;\nstruct node\n{\n\tint siz;\n\tint tot;\n}\nblock;\nint a[N],L[N],R[N],mp[N][105],bel[N],n,vis[N];\ninline int read();\nvoid pushdown(int x);\ninline void build(int l,int r,int now);\nvoid modify(int l,int r,int x,int y);\nint main()\n{\n\tn=read();\n\tfor(fint i=1;i<=n;i++)\n\ta[i]=read();\n\tblock.siz=2000;//听说这样跑的快\n\tblock.tot=n/block.siz;\n\tif(n%block.siz)\n\tblock.tot++;\n\tfor(fint i=1;i<=n;i++)\n\tbel[i]=(i-1)/block.siz+1;\n\tbuild(1,block.siz,1);\n\tfor(fint i=1;i<=block.tot;i++)\n\tfor(fint j=1;j<=100;j++)\n\tmp[i][j]=j;\n\tint m;\n\tm=read();\n\tfor(fint i=1;i<=m;i++)\n\t{\n\t\tint ll,rr,x,y;\n\t\tll=read(),rr=read(),x=read(),y=read();\n\t\tmodify(ll,rr,x,y);\n\t}\n\tfor(fint i=1;i<=n;i++)\n\tif(!vis[bel[i]])\n\tpushdown(i),vis[bel[i]]=1;\n\tfor(fint i=1;i<=n;i++)\n\tcout<<a[i]<<\" \";\n\treturn 0;\n}\n\ninline int read()\n{\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9')\n\t{\n\t\tif(ch=='-')\n\t\tf=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9')\n\t{\n\t\tx=(x<<1)+(x<<3)+(ch^48);\n\t\tch=getchar();\n\t}\n\treturn x*f;\n}\n\nvoid build(int l,int r,int now)\n{\n\tif(now==block.tot)\n\t{\n\t\tL[now]=l,R[now]=n;\n\t\treturn ;\n\t}\n\tL[now]=l,R[now]=r;\n\tbuild(r+1,r+block.siz,now+1);\n\treturn ;\n}\n\nvoid modify(int l,int r,int x,int y)\n{\n\tif(bel[l]==bel[r])\n\t{\n\t\tpushdown(l);\n\t\tfor(fint i=l;i<=r;i++)\n\t\tif(a[i]==x)\n\t\ta[i]=y;\n\t\treturn ;\n\t}\n\tpushdown(l),pushdown(r);\n\tfor(fint i=l;i<=R[bel[l]];i++)\n\tif(a[i]==x)\n\ta[i]=y;\n\tfor(fint i=L[bel[r]];i<=r;i++)\n\tif(a[i]==x)\n\ta[i]=y;\n\tfor(fint i=bel[l]+1;i<=bel[r]-1;i++)\n\tfor(fint j=1;j<=100;j++)\n\tif(mp[i][j]==x)\n\tmp[i][j]=y;\n\treturn ;\n}\n\ninline void pushdown(int x)\n{\n\tfor(fint i=L[bel[x]];i<=R[bel[x]];i++)\n\ta[i]=mp[bel[x]][a[i]];\n\tfor(fint i=1;i<=100;i++)\n\tmp[bel[x]][i]=i;\n\treturn ;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dcjy55ng"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF911G",
+ "fetched_at": "2026-12-30T15:41:13+08:00",
+ "source": "luogu.com.cn"
+}

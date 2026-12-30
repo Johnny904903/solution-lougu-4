@@ -1,0 +1,262 @@
+{
+ "pid": "CF1083E",
+ "type": "CF",
+ "name": "The Fair Nut and Rectangles",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  150
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "斜率优化"
+ ],
+ "totalSubmit": 954,
+ "totalAccepted": 333,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n4 4 8\n1 5 0\n5 2 10\n",
+   "9"
+  ],
+  [
+   "4\n6 2 4\n1 6 2\n2 4 3\n5 3 8\n",
+   "10"
+  ]
+ ],
+ "content": {
+  "name": "The Fair Nut and Rectangles",
+  "background": null,
+  "description": "Fair Nut 被困在了平面世界。他需要解决这个任务才能脱困。\n\n给定 $n$ 个矩形，每个矩形的顶点分别为 $(0, 0)$、$(x_i, 0)$、$(x_i, y_i)$、$(0, y_i)$。对于每个矩形，还给定一个数 $a_i$。你可以选择其中一些矩形，使得所选矩形的并集面积减去这些矩形对应 $a_i$ 的和最大。\n\n保证不存在嵌套的矩形。\n\nNut 不知道如何求解答案，所以他请求你的帮助。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 10^6$），表示矩形的数量。\n\n接下来的 $n$ 行，每行包含三个整数 $x_i$、$y_i$ 和 $a_i$（$1 \\leq x_i, y_i \\leq 10^9$，$0 \\leq a_i \\leq x_i \\cdot y_i$）。\n\n保证不存在嵌套的矩形。",
+  "formatO": "输出一行，表示你能获得的最大值。",
+  "hint": "在第一个样例中，选择第一个和第二个矩形可以得到最优答案。\n\n在第二个样例中，选择第一个和第二个矩形也可以得到最优答案。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "gb2u08kr",
+   "title": "题解 CF1083E 【The Fair Nut and Rectangles】",
+   "category": 2,
+   "time": 1547193539,
+   "upvote": 8,
+   "replyCount": 3,
+   "favorCount": 1,
+   "author": {
+    "uid": 26673,
+    "name": "Sooke"
+   },
+   "content": "### 解题思路\n\n因为矩形互不包含，所有给矩形排个序，满足 $x_i$ 单调递增，$y_i$ 单调递减。\n\n首先有个 $\\mathrm{dp}$ 的苗头：设做到排序后的第 $i$ 个矩形了，选择这个矩形，面积并减去权值和的最大值为 $f_i$。\n\n很明显从上一个选择的第 $j$ 的矩形转移过来，则：\n\n$$f_i = \\max_{j\\in [0,\\,i-1]}\\{f_j + S_i-a_i-S_i \\cap S_j\\}$$\n\n其实不过是直接加上该矩形的贡献，又因为面积有重合，减掉而已。由于 $x_i,\\,y_i$ 的单调性，配合下图，一定有：\n\n$$S_i = x_iy_i,\\ S_i \\cap S_j = x_jy_i$$\n\n![](https://i.loli.net/2019/01/11/5c384953e1f20.png)\n\n但暴力转移是一定不行的，我们思考转移式有什么优美的性质。\n\n$$f_i = \\max_{j\\in [0,\\,i-1]}\\{f_j +x_iy_i-x_jy_i - a_i\\}$$\n\n设它的决策点就是 $j$：\n\n$$f_i = f_j +x_iy_i-x_jy_i - a_i$$\n\n移项可得：\n\n$$\\underline{f_j}_{\\ y} = \\underline{y_i}_{\\ k}\\underline{x_j}_{\\ x} + \\underline{f_i - x_iy_i + a_i}_{\\ b}$$\n\n注意到 $y_i$ 单调递减，可作为斜率，用**斜率优化**维护好上式即可。\n\n---\n\n### 代码实现\n\n当时读优没开 $\\mathrm{long\\ long\\ WA}$ 了一发。\n\n```cpp\n#include <cmath>\n#include <cstdio>\n#include <algorithm>\n\ninline long long read() {\n    char c = getchar(); long long x = 0;\n    while (c < '0' || c > '9') { c = getchar(); }\n    while (c >= '0' && c <= '9') { x = (x << 1) + (x << 3) + (c & 15); c = getchar(); }\n    return x;\n}\n\ntypedef long long lol;\n\nconst int maxN = 2000005;\nconst double eps = 1e-10;\n\nint n, l, r, q[maxN];\nlong long ans, f[maxN];\n\nstruct Square { lol x, y, w; } s[maxN];\n\nbool operator <(Square x, Square y) { return x.y > y.y; }\n\ninline double getX(int u) { return s[u].x; }\ninline double getY(int u) { return f[u]; }\ninline double getSlope(int u, int v) { return std::abs(getX(v) - getX(u)) < eps ? 1e10 : (getY(v) - getY(u)) / (getX(v) - getX(u)); }\n\nint main() {\n    n = read();\n    for (int i = 1; i <= n; i++) { s[i].x = read(); s[i].y = read(); s[i].w = read() ;}\n    std::sort(s + 1, s + n + 1);\n    for (int i = 1; i <= n; i++) {\n        while (l < r && getSlope(q[l], q[l + 1]) >= s[i].y) { l++; }\n        f[i] = s[i].x * s[i].y - s[i].w;\n        if (l <= r) { f[i] = std::max(f[i], f[q[l]] + (s[i].x - s[q[l]].x) * s[i].y - s[i].w); }\n        ans = std::max(ans, f[i]);\n        while (l < r && getSlope(q[r - 1], q[r]) <= getSlope(q[r], i)) { r--; } q[++r] = i;\n    }\n    printf(\"%I64d\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gb2u08kr"
+  },
+  {
+   "lid": "s54o45dp",
+   "title": "CF1083E The Fair Nut and Rectangles 题解",
+   "category": 2,
+   "time": 1778914701,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1072502,
+    "name": "Zskioaert1106"
+   },
+   "content": "题目传送门：[CF1083E The Fair Nut and Rectangles](https://www.luogu.com.cn/problem/CF1083E)\n\n初学斜率优化。\n\n### 题目分析\n\n因为左下角都固定在原点，没有包含，所以按 $x$ 升序排序后，$y$ 一定是降序的。\n\n定义 $f_i$ 为看到第 $i$ 个矩形并选择的最大得分，则有\n\n$$\n\\begin{aligned}\nf_i&=\\max\\limits_{j<i}\\{f_j+(x_i-x_j)y_i\\}-a_i \\\\\n&=\\max\\limits_{j<i}\\{f_j-x_j \\cdot y_i\\}+x_iy_i-a_i\n\\end{aligned}\n$$\n\n因为 $x$ 升序，所以 $-x_j$ 单调递减。\n\n应用斜率优化，记决策点为 $j_1,j_2$，则：\n\n$$\n\\begin{aligned}\nf_{j_1}-y_i \\cdot x_{j_1} &< f_{j_2}-y_i \\cdot x_{j_2} \\\\\nf_{j_1}-f_{j_2} &< y_i \\cdot {x_{j_1}-x_{j_2}} \\\\\n\\dfrac{f_{j_1}-f_{j_2}}{x_{j_1}-x_{j_2}} &> y_i \\\\\n\\end{aligned}\n$$\n\n~~注意同除负数不要忘了变号，导致在上下凸壳的选择里反复横跳。~~\n\n维护一个上凸壳，找第一条斜率大于 $y_i$ 的线段即可。时间复杂度 $O(n \\log n)$。\n\n***\n\n这里讲一下我最开始学的时候搞混的点，我们要选择的最大的 $j$ 要满足对于 $j_1<j$ 有斜率大于 $y$，对 $j_2>j$ 则有斜率小于 $y$。上凸壳的性质是斜率单调递减，如果要加入一条斜率更大的线段，则左右斜率都大，中间的平线段就不会有被选择的机会，因此可以弹出，即用单调队列维护。同时由于末尾点被弹出了，所以要更新斜率再比较。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s54o45dp"
+  },
+  {
+   "lid": "qgcr7lfv",
+   "title": "题解：CF1083E The Fair Nut and Rectangles",
+   "category": 2,
+   "time": 1732112163,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 908424,
+    "name": "Walrus"
+   },
+   "content": "斜率优化好题。当笔记了。\n\n注意到这里的矩阵是**互不包含**，且具有固定端点 $(0,0)$ 并在同一象限，可以考虑按横坐标先排序。\n\n对于这种选点问题，就考虑上一个从哪个矩形转移过来更优。\n\n**Tips：横坐标在数组存储里是行，也就是数组里的纵坐标。注意不要混淆。**\n\n故令 $dp_i$ 表示选到第 $i$ 个矩形的最大价值，然后转移的话枚举 $1\\sim i-1$，找到最优的一个转移。怎么算价值呢？首先要明确价值（新加入的） $W=x_i\\times y_i-w_i-X$。$X$ 是和上一个矩阵的交。怎么算 $X$ 呢？发现对于按横坐标排序的矩阵两两交可以快速得到，假设上一个从 $j$ 转移，那么有 $X=x_j\\times y_i$。这里读者自行画图理解，不放图了。\n\n故朴素转移有：\n$$dp_i=\\max \\limits_{1\\leq j < i} \\{dp_j+x_i\\times y_i-w_i-x_j\\times y_i\\}$$\n\n整理一下：\n$$dp_i=\\max \\limits_{1\\leq j < i} \\{dp_j+y_i\\times(x_i-x_j)-w_i\\}$$\n\n这显然是 $O(N^2)$ 的，不可取，考虑优化。注意到 $y_i\\times(x_i-x_j)$ 这一项，典型的斜率优化形式。\n\n这里假设 $j$ 比 $k$ 更优。那么有：\n$$dp_j+y_i\\times (x_i-x_j)-w_i>dp_k+y_i\\times (x_i-x_k)-w_i$$\n\n整理并移项：\n$$\\dfrac{dp_j-dp_k}{x_j-x_k}>y_i$$\n\n然后就可以用单调队列维护这个凸包，属于类板板题，时间复杂度 $O(N)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define FASTIO ios::sync_with_stdio(0), cin.tie(nullptr), cout.tie(nullptr);\n#define rep(i, j, k) for(int i = j; i <= k; ++i)\n#define pre(i, j, k) for(int i = j; i >= k; --i)\n#define pb push_back\n#define int long long\n#define inf 0x3fffffff\n#define PII pair<int, int>\n#define fi first\n#define se second\n\nusing namespace std;\n\nconst int N = 2e6 + 5;\n\nint n, C, L, l, r, res, h[N];\nint dp[N], f[N], q[N << 1]; \n\nstruct Martix {\n\tint w, x, y;\n\tbool operator < (const Martix &a) const {return x == a.x ? y < a.y : x < a.x;}\n} a[N];\n\nint X(int i) {//这里没有判，严谨点可以加上除数为 0 的情况\n\treturn a[i].x;\n}\n\nint Y(int i) {\n\treturn dp[i];\n}\n\ndouble slope(int i, int j) {\n\treturn 1.0 * (Y(j) - Y(i)) / (X(j) - X(i));\n} \n\nvoid insert(int i) {\n\twhile(l < r && slope(q[r - 1], q[r]) <= slope(q[r - 1], i)) --r;\n\tq[++r] = i;\n}\n\nsigned main() {\n\tFASTIO\n\t\n\tcin >> n;\n\trep(i, 1, n) cin >> a[i].x >> a[i].y >> a[i].w;\n\tsort(a + 1, a + 1 + n);\n\t \n\tl = 0, r = 1, q[++l] = 0;\n\trep(i, 1, n) {\n\t\twhile(l < r && slope(q[l], q[l + 1]) >= a[i].y) ++l;\n\t\tdp[i] = max(dp[i], dp[q[l]] + (a[i].x - a[q[l]].x) * a[i].y - a[i].w);\n\t\tres = max(res, dp[i]);\n//\t\tcout << i << ' ' << q[l] << '\\n';\n\t\tinsert(i);\n\t}\n\tcout << res;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qgcr7lfv"
+  },
+  {
+   "lid": "wb4ofogv",
+   "title": "题解 CF1083E 【The Fair Nut and Rectangles】",
+   "category": 2,
+   "time": 1605097069,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 83547,
+    "name": "LCuter"
+   },
+   "content": "## CF1083E 题解\n\n##### $\\text{Description}$\n\n给定 $n$ 个左下角在 $(0,0)$，四边与 $x,y$ 轴平行的矩形（以右上角顶点的形式给出），保证两两不包含，每个矩形有一个权值 $a_i$，试选出若干个矩形，使得其面积并减去权值和最大。\n\n$1\\le n\\le 10^6,1\\le x_i,y_i\\le 10^9,0\\le a_i\\le x_iy_i$\n\n##### $\\text{Solution}$\n\n考虑两两不包含的含义，即我们将这些顶点按横坐标升序排列后，其纵坐标单调递减。\n\n那么，我们按如上顺序将矩形加入决策集，可以发现其增加的面积只与上一个加入决策集的矩形相关，因此可以动态规划。\n\n设 $f_i$ 表示最后一个选取了第 $i$ 个矩形的决策集中最大的答案，则有\n$$\nf_i =\\max_{0\\le j<i}\\{f_j+y_i(x_i-x_j)-a_i\\}=x_iy_i-a_i+\\max_{0\\le j<i}\\{f_j-y_ix_j\\}\n$$\n注意到后者是两变量的乘积项，所以考虑斜率优化，考虑用 $j$ 转移 $i$ 时，有：\n$$\nf_i-x_iy_i+a_i+x_jy_i=f_j\n$$\n将 $f_j$ 看作 $y$，将 $x_j$ 看作 $x$，则 $y_i$ 为斜率，我们要最大化截距。\n\n因此，我们考虑维护一个上凸壳，也即相邻两点连线斜率单调递减，那么套路性地，我们需要找到与下一点连线的斜率最大但小于 $y_i$ 的点，该点即最优决策点。\n\n回到问题本身，注意到 $y_i$ 单调递减，则可用单调队列维护上凸壳，每次转移时先从队首弹出与下一点连线的斜率比 $y_i$ 大的点，然后取队首作为决策点，最后在插入该点时删去不符合条件的决策点即可。\n\n时间复杂度 $\\mathcal O(n\\log n)$，瓶颈在于排序。\n\n##### $\\text{Code}$\n\n```cpp\n#include<bits/stdc++.h>\n#define REG register\nusing namespace std;\ntypedef long long ll;\ntypedef double D;\ninline void read(int& x){\n\tstatic char c;\n\twhile(!isdigit(c=getchar()));x=c^48;\n\twhile(isdigit(c=getchar()))x=(x*10)+(c^48);\n}\ninline void read(ll& x){\n\tstatic char c;\n\twhile(!isdigit(c=getchar()));x=c^48;\n\twhile(isdigit(c=getchar()))x=(x*10)+(c^48);\n}\n\nconst int N=1000005;\n\nint n;\n\nstruct Rec{ll x,y,a;}rec[N];\ninline bool cmp(Rec u,Rec v){return u.x<v.x;}\n\nll F[N];\ninline ll Calc(int i,int j){return F[j]+rec[i].y*(rec[i].x-rec[j].x)-rec[i].a;}\ninline D Slp(int i,int j){return 1.0*(F[i]-F[j])/(rec[i].x-rec[j].x);}\n\nint Q[N],head=1,tail;\n\ninline void Work(){\n\tread(n);\n\tfor(REG int i=1;i<=n;++i)\n    \tread(rec[i].x),read(rec[i].y),read(rec[i].a);\n\tsort(rec+1,rec+n+1,cmp);\n\tF[1]=rec[1].x*rec[1].y-rec[1].a;\n\tQ[++tail]=0;\n\tfor(REG int i=1;i<=n;++i){\n    \twhile(head<tail&&Slp(Q[head],Q[head+1])>=rec[i].y) ++head;\n    \tF[i]=Calc(i,Q[head]);\n    \twhile(head<tail&&Slp(Q[tail-1],Q[tail])<Slp(Q[tail],i)) --tail;\n    \tQ[++tail]=i;\n    }\n\tll Mx=0;\n\tfor(REG int i=1;i<=n;++i) Mx=max(Mx,F[i]);\n\tprintf(\"%lld\\n\",Mx);\n}\n\nint main(){Work();}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wb4ofogv"
+  },
+  {
+   "lid": "lub4pin5",
+   "title": "CF1083E The Fair Nut and Rectangles 题解",
+   "category": 2,
+   "time": 1721050032,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 768612,
+    "name": "Iniaugoty"
+   },
+   "content": "> 给定 $n$ 个两两不包含的矩形，左下角 $(0, 0)$，右上角 $(x _ i, y _ i)$，权值 $a _ i$。请你选出若干个矩形，最大化面积并减去权值和。求这个最大值。\n\n~~根据题单名称可以知道~~很难不想到 DP。\n\n设 $dp _ i$ 表示在前 $i$ 个矩形中，选出一些，其中强制选了 $i$，的最大值。则答案为 $\\max _ {i = 1} ^ {n} dp _ i$。\n\n但直接这样做的话很凌乱，不知道哪里被覆盖过，哪里没有，不便于转移。\n\n状态不变。不妨按 $x$ 上升排序，由于题目要求矩形两两不包含，显然 $y$ 是下降的。\n\n考虑枚举上一个选的矩形 $j(0 \\le j < i)$ 进行转移（钦定第 $0$ 个矩形 $(0, 0)$，权值 $0$）。\n\n由于 $x$ 上升，可知 $[x _ j, x _ i]$ 这一段区间还没有被覆盖过，同时 $i$ 在这里的高度为 $y _ i$；由于 $y$ 下降，可知 $[0, x _ j]$ 这一段区间内已覆盖的高度全部高于 $y _ i$，$i$ 无法做出任何贡献。\n\n于是\n\n$$dp _ i = \\max _ {j = 0} ^ {i - 1} dp _ j + (x _ i - x _ j) y _ i - a _ i$$\n\n很难不发现这是斜率优化的形式。稍作变形。\n\n$$dp _ j = y _ i x _ j + dp _ i - a _ i + x _ i y _ i$$\n\n其中 $dp _ j$ 是 $y$，$y _ i$ 是斜率 $k$，$x _ j$ 是 $x$，$dp _ i - a _ i + x _ i y _ i$ 是截距 $b$。\n\n由排序可知 $x$ 上升，$k$ 下降。同时要求的是最大值，最大化截距。单调队列维护上凸壳即可。DP 部分时间复杂度 $O(n)$。\n\n实现上，如果维护斜率转除为乘的话，会爆 `long long`，请使用 `__int128` 强转。并且 CF 32 位机上 `__int128` 会 CE，请交到 64 位语言上。\n\n总时间复杂度是 $O(n \\log n)$，瓶颈在排序。\n\n[code。](https://codeforces.com/contest/1083/submission/270634264)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lub4pin5"
+  },
+  {
+   "lid": "88jsqwbk",
+   "title": "题解：CF1083E The Fair Nut and Rectangles",
+   "category": 2,
+   "time": 1780456905,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1804371,
+    "name": "Turkey_VII"
+   },
+   "content": "## [CF1083E](https://www.luogu.com.cn/problem/CF1083E)\n\n写一篇李超树的。\n\n先按横坐标递增排序，由于没有嵌套，所以纵坐标肯定就是递减的。\n\n用 $dp_i$ 表示用前 $i$ 个矩形的最大值。显然有 $O(n^2)$ 的 dp：\n\n$$\\large dp_i = \\max_{j<i}\\{dp_j + (x_i - x_j) \\times y_i \\} - a_i$$\n\n化简写成：\n\n$$\\large dp_i = x_i \\times y_i - a_i + \\max_{j < i}\\{-x_j \\times y_i + dp_j \\}$$\n\n注意到 $\\max$ 内是一次函数形式，用李超线段树优化，复杂度 $O(n\\log n)$。\n\n:::info[代码]\n```\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 1e6 + 5; \nint n, len, tot, d[N], tg[4 * N], dp[N];\nstruct rect{\n\tint x, y, v;\n}r[N];\nstruct line{\n\tint k, b;\n\tline(int x = 0, int y = 0){\n\t\tk = x; b = y;\n\t}\n}l[N];\nbool cmp(rect a, rect b){\n\treturn a.x < b.x;\n}\ninline void init(){\n\tsort(r + 1, r + n + 1, cmp);\n\tfor(int i = 1; i <= n; i++){\n\t\td[i] = r[i].y;\n\t}\n\tsort(d + 1, d + n + 1);\n\tlen = unique(d + 1, d + n + 1) - d - 1;\n}\ninline int g(int x){\n\treturn lower_bound(d + 1, d + len + 1, x) - d;\n}\ninline int f(int x, int id){\n\treturn l[id].k * x + l[id].b;\n}\ninline void update(int x, int l, int r, int id){\n\tint &v = tg[x];\n\tint mid = (l + r) >> 1;\n\tif(f(d[mid], id) > f(d[mid], v)) swap(id, v);\n\tif(f(d[l], id) > f(d[l], v)) update(2 * x, l, mid, id);\n\tif(f(d[r], id) > f(d[r], v)) update(2 * x + 1, mid + 1, r, id); \n}\ninline int query(int x, int l, int r, int k){\n\tint ans = f(d[k], tg[x]);\n\tif(l == r) return ans;\n\tint mid = (l + r) >> 1;\n\tif(k <= mid) return max(ans, query(2 * x, l, mid, k));\n\telse return max(ans, query(2 * x + 1, mid + 1, r, k));\n}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> n;\n\tfor(int i = 1; i <= n; i++){\n\t\tcin >> r[i].x >> r[i].y >> r[i].v;\n\t}\n\tinit();\n\tint ans = 0;\n\tfor(int i = 1; i <= n; i++){\n\t\tdp[i] = r[i].x * r[i].y - r[i].v + query(1, 1, len, g(r[i].y));\n\t\tl[++tot] = line(-r[i].x, dp[i]);\n\t\tupdate(1, 1, len, tot);\n\t\tans = max(ans, dp[i]);\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/88jsqwbk"
+  },
+  {
+   "lid": "r13h8u0z",
+   "title": "题解：CF1083E The Fair Nut and Rectangles",
+   "category": 2,
+   "time": 1778931544,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1079286,
+    "name": "123456wjc"
+   },
+   "content": "### 题意简述\n\n给定 $n$ 个矩形，不存在互相包含的矩形。从中选出若干个矩形使得矩形面积并减去选择的矩形的权值和最大。所有的矩形共端点 $(0,0)$，下标范围非负。\n\n### 做法简析\n\n看到这样的决策问题我们容易想到 DP。\n\n在此之前，我们对所有端点按 $y$ 坐标升序排序（当然 $x$ 也行）。因为矩形不会互相包含，所以对于排序完成的点 $i$，有 $\\forall j <i,x_j > x_i$。\n\n我们根据这个性质做 DP。定义 $0$ 号矩形是一个高度为 $0$，宽度无限大的一个边界矩形。定义 $f_i$ 表示从前 $i$ 个矩形中做选择，必须选 $i$ 的最大收益。转移方程：\n\n$$\nf_i = \\max_{j=0}^{i-1} (f_j + x_i (y_i-y_j) - a_i)\n$$\n\n我们将整个式子做简单的变形：\n\n$$\nf_i = x_iy_i - a_i + \\max_{j=0}^{i-1} (f_j  -x_iy_j)\n$$\n\n此时 $\\max$ 内部的式子已经不能再拆了，而 $x_iy_j$ 这一项与 $i,j$ 都有关。因此我们需要引入斜率优化。\n\n我们考虑把每一组 $-y_j,f_j$ 视为一个一次函数 $f(x) = -y_jx + f_j$，这样我们就得到了很多个一次函数。我们想要动态地向函数组中填入新的函数，或者查询某个 $x$ 的最大函数值。如果将函数组的极值画一条函数曲线，会得到一个凸性函数（对于本题是开口向右上的），称为包络线或凸壳。\n\n由于顺次插入的一次函数的斜率是单调递减的，我们考虑用一个单调栈来维护所有“有效”函数的集合，这一步有点像 Graham 凸包算法。有效的定义是对于这个函数，存在一个定义域区间使得它的函数值大于其他所有函数。\n\n我们有一个重要观察：如果函数集合有三条斜率递增的直线 $l_1,l_2,l_3$，且两个函数交点的 $x$ 下标 $\\operatorname{node}(l_1,l_2) \\ge \\operatorname{node}(l_2,l_3)$，那么 $l_2$ 是无效的。这是因为 $l_1$ 在 $l_2$ 之前就超过了 $l_3$，并且 $l_1$ 的斜率更小，因此当 $x$ 减小时 $l_1$ 增长更快。这样，每次从单调栈把无效的直线弹出去，然后加入新直线即可。\n\n最后，由于查询也是单调不增的，维护一个指针表示上次查询的答案，然后沿着 $x$ 递减的方向更新指针即可。记得小心弹出直线的情况。\n\n### code\n\n```cpp line-numbers\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e6+10;\nconst long double one=1.0;\nint f[N],ptr=0;\nbool comp(pair<int,int> l1,pair<int,int> l2,pair<int,int> l3){\n\tif((l1.first-l2.first) * one * (l2.first-l3.first) > 0)\n\t\treturn (l2.second-l1.second) * one * (l2.first-l3.first)  < (l3.second-l2.second) * one * (l1.first-l2.first);\n\treturn (l2.second-l1.second) * one * (l2.first-l3.first)  > (l3.second-l2.second) * one * (l1.first-l2.first);\n}\nvector<pair<int,int> > lines; \nstruct point{\n\tint x,y,a;\n}a[N];\nvoid insert(pair<int,int> x){\n\twhile(lines.size()>=2){\n\t\tif(!comp(x,lines[lines.size()-1],lines[lines.size()-2])){\n\t\t\tlines.pop_back();\n\t\t\tif(ptr>=lines.size()) ptr--; \n\t\t}else{\n\t\t\tbreak;\n\t\t}\n\t}\n\tlines.push_back(x);\n}\nint fx(pair<int,int> f,int x){\n\treturn x*f.first + f.second;\n}\nint query(int x){\n\twhile(ptr+1<lines.size() && fx(lines[ptr+1],x) >= fx(lines[ptr],x)) ptr++;\n\treturn fx(lines[ptr],x);\n}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);\n\tint n;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i].x>>a[i].y>>a[i].a;\n\t}\n\tsort(a+1,a+1+n,[](point a,point b){\n\t\treturn a.y<b.y;\n\t});\n\tinsert({0,0});\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tf[i]=query(a[i].x) + a[i].x*a[i].y - a[i].a;\n\t\tinsert({-a[i].y,f[i]});\n\t\tans=max(ans,f[i]);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r13h8u0z"
+  },
+  {
+   "lid": "5b528tk3",
+   "title": "题解 CF1083E 【The Fair Nut and Rectangles】",
+   "category": 2,
+   "time": 1601041476,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 23243,
+    "name": "VenusM1nT"
+   },
+   "content": "因为矩形互不包含，所以可以排个序，使 $x$ 单增，$y$ 单减。  \n于是不妨设 $f_i$ 为已经考虑完前 $i-1$ 个矩形并选择 $i$ 的权值，很容易就可以得到一个转移方程：\n$$f_i=\\max_{j=1}^{i-1}\\{f_j+S_i-a_i-S_i\\cap S_j\\}$$\n\n又根据容斥易得\n\n$$S_i\\cap S_j=x_j\\times y_i$$\n\n于是可以写出最终的转移方程：\n\n$$f_i=\\max_{j=1}^{i-1}\\{f_j+x_i\\times y_i-x_j\\times y_i-a_i\\}$$\n\n此时开始斜率优化标准流程，考虑 $j$ 比 $k$ 更优，有\n\n$$f_j+x_i\\times y_i-x_j\\times y_i-a_i\\ge f_k+x_i\\times y_i-x_k\\times y_i-a_i$$\n\n移项，把含有 $i$ 的移到一边\n\n$$f_j-f_k\\ge(x_j-x_k)\\times y_i$$\n\n除过去，得到\n\n$$y_i\\leq\\frac{f_j-f_k}{x_j-x_k}=k$$\n\n为了得到计算式再移一次项\n\n$$f_j=x_j\\times y_i-x_i\\times y_i+a_i+f_i$$\n\n稍加思索得\n\n$$y=f_j,k=y_i,x=x_j,b=f_i+a_i-x_i\\times y_i$$\n\n又 $k=y_i$ 单减，因此是个上凸壳。\n\n然后就可以快乐维护了\n\n```cpp\n#include<bits/stdc++.h>\n#define N 1000000\n#define reg register\n#define inl inline\n#define int long long\n#define inf 1e18\nusing namespace std;\nstruct Node\n{\n\tint x,y,val;\n\tfriend bool operator < (const Node &x,const Node &y)\n\t{\n\t\treturn x.y>y.y;\n\t}\n}a[N+5];\nint n,f[N+5];\nint q[N*2+5],head,tail;\ninl double Calc(reg int x,reg int y)\n{\n\treturn a[x].x==a[y].x?inf:((double)(f[y]-f[x])/(double)(a[y].x-a[x].x));\n}\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(reg int i=1;i<=n;i++) scanf(\"%lld %lld %lld\",&a[i].x,&a[i].y,&a[i].val);\n\tsort(a+1,a+n+1);\n\thead=1;\n\treg int ans=0;\n\tfor(reg int i=1;i<=n;i++)\n\t{\n\t\twhile(head<tail && Calc(q[head],q[head+1])>=a[i].y) head++;\n\t\tf[i]=a[i].x*a[i].y-a[i].val;\n\t\tif(head<=tail) f[i]=max(f[i],f[q[head]]+(a[i].x-a[q[head]].x)*a[i].y-a[i].val);\n\t\tans=max(ans,f[i]);\n\t\twhile(head<tail && Calc(q[tail-1],q[tail])<=Calc(q[tail],i)) tail--;\n\t\tq[++tail]=i;\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```\t",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5b528tk3"
+  },
+  {
+   "lid": "feqp1zxa",
+   "title": "题解：CF1083E The Fair Nut and Rectangles",
+   "category": 2,
+   "time": 1760752605,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 658884,
+    "name": "Wei_Han"
+   },
+   "content": "由于矩形不包含，于是我们将点按照 $x_i$ 排序后，$y_i$ 一定是降序排列，那么就可以写出 dp 式子，设 $f_i$ 表示前 $i$ 个矩形的最大值：\n\n$$f_i = \\max \\{ f_j + y_i(x_i - x_j) - a_i\\}$$\n\n发现这是斜率优化形式，将原式写作 $f_j = x_jy_i + f_i - x_iy_i + a_i$，然后令 $y = f_j,k=y_i,x=x_j,b = f_i-x_iy_i +a_i$，斜率和横坐标都单调，于是单调队列维护一个上凸包即可，复杂度 $O(n)$。\n\n[Submission](https://codeforces.com/contest/1083/submission/344416246)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/feqp1zxa"
+  },
+  {
+   "lid": "8i5kyiko",
+   "title": "CF1083E The Fair Nut and Rectangles 题解",
+   "category": 2,
+   "time": 1704706766,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 479167,
+    "name": "Cl41Mi5deeD"
+   },
+   "content": "给定了 $n$ 个原点为左下端点，$(x_i,y_i)$ 为右上端点的矩形与其权值，求数个矩形面积减去其权值和的最大值。\n\n**给出的矩形保证任意两个矩形的面积不会出现包含关系**。而所有矩形的左下端点是重合的。\n\n即 $\\forall(x_i,y_i),(x_j,x_j),x_i>x_j,y_i<y_j$ 否则一定会出现面积的重叠。进而，$x_i$ 递增时，$y_i$ 递减。考虑对 $x_i$ 排序使得数据有单调性。\n\n写出 $O(n^2)$ 的 dp 方程：\n$$\ndp[i]=max_{j=0}^{i-1}\\{dp[j]+y_i*(x_i-x_j)-a_i\\}\n$$\n\n$dp[i]$ 表示取第 $i$ 个矩形的最优解，上一次取了第 $j$ 个矩形。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/cnulmo7a.png)\n\n考虑斜率优化，将方程转化为 $Y=K*X+B$ 的形式。\n\n$$\ndp[j]=w[i].y*w[j].x+dp[i]+w[i].a-w[i].y*w[i].x\n$$\n\n$$\nY=dp[j]\n$$\n$$\nK=w[i].y\n$$\n$$\nX=w[j].x\n$$\n$$\nB=dp[i]+w[i].a-w[i].y*w[i].x\n$$\n保证 $X$ 递增时 $K$ 递减。维护上凸壳即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define MAXN 1000005\nusing namespace std;\nint n,ans;\ninline void read(int& x){\n\tstatic char c;\n\twhile(!isdigit(c=getchar()));x=c^48;\n\twhile(isdigit(c=getchar()))x=(x*10)+(c^48);\n}\nstruct square{\n\tint x,y,a;\n}w[MAXN];\nbool cmp(square a,square b){\n\treturn a.x<b.x;\n}\nint dp[MAXN],q[MAXN],h,t;\ninline int Y(int x){\n\treturn dp[x];\n}\ninline int X(int x){\n\treturn w[x].x;\n}\ninline int K(int x){\n\treturn w[x].y;\n}\ninline double slope(int x_1,int x_2){\n\tif(X(x_1)==X(x_2))return 1e18;\n\treturn 1.0*(Y(x_1)-Y(x_2))/(X(x_1)-X(x_2));\n}\nsigned main(){\n\tread(n);\n\tfor(register int i=1;i<=n;i++)read(w[i].x),read(w[i].y),read(w[i].a);\n\tsort(w+1,w+1+n,cmp);\n\tfor(register int i=1;i<=n;i++){\n\t\t//dp[i]=max(dp[i],dp[j]+(w[i].x-w[j].x)*(w[i].y)-w[i].a);\n\t\t//dp[i]=dp[j]+w[i].y*w[i].x-w[i].y*w[j].x-w[i].a\n\t\t// Y   = K      X    +             B\n\t\t//dp[j]=w[i].y*w[j].x+dp[i]+w[i].a-w[i].y*w[i].x\n\t\twhile(t>h&&K(i)<=slope(q[h+1],q[h]))++h;\n\t\tdp[i]=dp[q[h]]+(w[i].x-w[q[h]].x)*w[i].y-w[i].a;\n\t\tans=max(ans,dp[i]);\n\t\twhile(t>h&&slope(i,q[t-1])>=slope(q[t],q[t-1]))--t;\n\t\tq[++t]=i;\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n这个题时间卡的比较狠，优化全带上。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8i5kyiko"
+  },
+  {
+   "lid": "19e10mvh",
+   "title": "CF1083E 题解",
+   "category": 2,
+   "time": 1699784769,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 122079,
+    "name": "songhongyi"
+   },
+   "content": "这题确实简单啊。\n\n两个矩形包含的充要条件是 $x_i>x_j$ 且 $y_i>y_j$。因此所有给出的点一定构成一个一象限的右上凸壳。\n\n也就是说，我们按照 $x$ 升序排序，$y$ 一定是降序。\n\n考虑 DP 答案。设 $f_i$ 表示考虑到第 $i$ 个的答案。枚举上一个矩形，则：\n\n$$\nf_i = \\min _{j<i}\\left(f_j + y_i \\times \\left(x_j-x_i\\right)\\right)\n$$\n\n不难发现这是一个很典型的斜率优化转移形式。正好 $y$ 递减，也就是决策点单调，可以用单调队列维护。因为要排序，复杂度 $O(n \\log n)$。\n\n核心代码：\n\n```cpp\ni64 dp[ 1000010 ];\nstruct Node\n{\n    i64 x, y;\n    i64 a;\n} a[ 1000010 ];\ni64 X( int j )\n{\n    return a[ j ].x;\n}\ni64 Y( int j )\n{\n    return dp[ j ];\n}\nlong double slope( int i, int j )\n{\n    return ( long double )( Y( j ) - Y( i ) ) / ( X( j ) - X( i ) );\n}\ndeque< int > q;\nint main()\n{\n    cin.tie( 0 );\n    int n;\n    read( n );\n    for ( int i = 1; i <= n; i++ )\n    {\n        read( a[ i ].x ), read( a[ i ].y ), read( a[ i ].a );\n    }\n    sort( a + 1, a + n + 1, []( Node a, Node b ) { return a.x < b.x; } );\n    q.push_back( 0 );\n    dp[ 1 ] = a[ 1 ].x * a[ 1 ].y - a[ 1 ].a;\n    for ( int i = 1; i <= n; i++ )\n    {\n        while ( q.size() > 1\n                and slope( *( q.begin() ), *( q.begin() + 1 ) ) >= a[ i ].y )\n        {\n            q.pop_front();\n        }\n        int j = q.front();\n        dp[ i ] = dp[ j ] + a[ i ].y * ( a[ i ].x - a[ j ].x ) - a[ i ].a;\n        while ( q.size() > 1\n                and slope( *( q.end() - 1 ), *( q.end() - 2 ) )\n                        <= slope( *( q.end() - 2 ), i ) )\n        {\n            q.pop_back();\n        }\n        q.push_back( i );\n    }\n    i64 ans = 0;\n    for ( int i = 1; i <= n; i++ )\n    {\n        ans = max( ans, dp[ i ] );\n    }\n    cout << ans << endl;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/19e10mvh"
+  },
+  {
+   "lid": "b11bdv5p",
+   "title": "题解CF1083E The Fair Nut and Rectangles",
+   "category": 2,
+   "time": 1671843724,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 233462,
+    "name": "Umbrella_Leaf"
+   },
+   "content": "### 题意\n\n> 平面上有 $n$ 个以 $(0,0)$ 为左下角的矩形，每个矩形拥有权值 $a_i$，保证矩形之间互不包含。现在要求选择若干个矩形，使得矩形的面积并减去矩形权值和尽可能大。$1\\le n\\le 10^6$。\n\n### 题解\n\n先将矩形按 $x$ 坐标排序。那么由于矩形互不包含，所以 $y$ 坐标递减。\n\n容易设计 $dp_i$ 表示考虑了第 $1$ 到 $i$ 个矩形，且必须选择第 $i$ 个时最大的答案。有转移：\n\n$$dp_i=\\max_{1\\le j<i}dp_j+(x_i-x_j)y_i-a_i$$\n\n这个式子可以斜率优化。具体来说，我们把式子转化成：\n\n$$dp_j=x_jy_i+(dp_i-x_iy_i+a_i)$$\n\n我们把 $(x_j,dp_j)$ 看成一个点，那么转移到 $i$ 时相当于询问一条斜率为 $y_i$ 的直线经过哪个点时截距最大。\n\n由于 $y_i$ 递减，我们只需要用单调队列维护上凸壳即可。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nint n;\nstruct node{\n    ll x,y,val;\n    bool operator <(const node &b)const{return x<b.x;}\n}a[1000005];\nint que[1000005],head,tail;\nll dp[1000005];\nll read(){\n    ll x=0;char c=getchar();\n    while(c<'0'||c>'9')c=getchar();\n    while(c>='0'&&c<='9')x=x*10+(c^'0'),c=getchar();\n    return x;\n}\nint main(){\n    n=read();\n    for(int i=1;i<=n;i++)a[i].x=read(),a[i].y=read(),a[i].val=read();\n    sort(a+1,a+n+1);\n    head=1,tail=0;\n    ll ans=0;\n    for(int i=1;i<=n;i++){\n        while(head<tail&&1.0*(dp[que[head+1]]-dp[que[head]])/(a[que[head+1]].x-a[que[head]].x)>=a[i].y)head++;\n        dp[i]=a[i].x*a[i].y-a[i].val;\n        if(head<=tail)dp[i]=max(dp[i],dp[que[head]]-a[i].y*a[que[head]].x+a[i].y*a[i].x-a[i].val);\n        ans=max(ans,dp[i]);\n        while(head<tail&&1.0*(dp[que[tail]]-dp[que[tail-1]])/(a[que[tail]].x-a[que[tail-1]].x)<=1.0*(dp[i]-dp[que[tail]])/(a[i].x-a[que[tail]].x))tail--;\n        que[++tail]=i;\n    }\n    printf(\"%lld\\n\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b11bdv5p"
+  },
+  {
+   "lid": "jjq309a9",
+   "title": "CF1083E The Fair Nut and Rectangles 题解",
+   "category": 2,
+   "time": 1663058234,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 225991,
+    "name": "_lxy_"
+   },
+   "content": "[博客食用效果更佳](https://www.cnblogs.com/lxy-2022/p/CF1083E-Solution.html)\n#### 题意\n\n一个坐标系中 $n$ 个矩形，每个矩形左下角在 $(0,0)$，右上角在 $(x_i,y_i)$，有权值 $a_i$，保证任意两个矩形不出现包含关系，让选出若干个矩形，求矩形面积并减权值和的最大值。\n\n#### 分析\n\n由于保证不出现包含关系，因此将矩形按左右距从小到大排，发现如果一个矩形的上下距不比前面的所有矩形上下距长，而它左右距也一定比前面的所有左右距短，那么前面一定存在一个矩形完全包含它，与题意矛盾。因此矩形的上下距一定单调递增。\n\n设 $dp_i$ 表示以 $i$ 为结尾的矩形序列面积并减权值和的最大值。从 $dp_j$ 转移多出来的面积并是 $(y_i-y_j)x_i$，因此转移方程为：\n$$\ndp_i=dp_j+(y_i-y_j)x_i-w_i\n$$\n斜率优化即可。\n\n#### 核心代码\n\n```cpp\nstruct node{\n    int x,y,w;\n    bool operator < (const node &o)const{return y<o.y;}\n}a[MAXN];\ndouble gety(int i){return dp[i];}double getx(int i){return a[i].y;}\ndouble slope(int i,int j){return (gety(j)-gety(i))/(getx(j)-getx(i));}\nsigned main(){\n    qread(n);int i,j;for(i=1;i<=n;i++) qread(a[i].x,a[i].y,a[i].w);sort(a+1,a+1+n);h=t=1;\n    for(i=1;i<=n;i++){\n        while(h<t&&slope(q[h],q[h+1])>=a[i].x) h++;\n        int j=q[h];dp[i]=dp[j]+(a[i].y-a[j].y)*a[i].x-a[i].w;\n        while(h<t&&slope(q[t-1],q[t])<=slope(q[t],i)) t--;q[++t]=i;\n        ans=qmax(ans,dp[i]);    \n    }printf(\"%lld\\n\",ans);\n    return 0;\n}\n```\n\n[record](https://codeforc.es/problemset/submission/1083/172005955)\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jjq309a9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1083E",
+ "fetched_at": "2026-12-30T15:55:31+08:00",
+ "source": "luogu.com.cn"
+}

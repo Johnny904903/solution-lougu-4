@@ -1,6 +1,6 @@
 # AT_joi2025ho_b 勇者ビ太郎 2 (Bitaro the Brave 2)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：线段树, 二分, 单调队列, 2025, 前缀和, ST 表, JOI（日本）
 - 提供者：洛谷
 - 时间限制：1000 ms

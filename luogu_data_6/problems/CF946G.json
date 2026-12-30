@@ -1,0 +1,314 @@
+{
+ "pid": "CF946G",
+ "type": "CF",
+ "name": "Almost Increasing Array",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  45,
+  53,
+  146
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "二分",
+  "树状数组",
+  "动态规划优化"
+ ],
+ "totalSubmit": 478,
+ "totalAccepted": 152,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "5\n5 4 3 2 1\n",
+   "3\n"
+  ],
+  [
+   "5\n1 2 8 9 5\n",
+   "0\n"
+  ]
+ ],
+ "content": {
+  "name": "Almost Increasing Array",
+  "background": null,
+  "description": "我们称一个数组为“几乎递增”的，如果我们可以从中删除不超过一个元素，使得数组变为严格递增（即每个元素都严格大于它前面的所有元素）。\n\n给定一个包含 $n$ 个元素的数组 $a$。你可以将数组中的任意元素替换为任意整数（你可以进行任意多次替换）。请你求出，最少需要进行多少次替换操作，才能使数组 $a$ 变为“几乎递增”。",
+  "formatI": "第一行包含一个整数 $n$（$2 \\leq n \\leq 200000$），表示数组 $a$ 的元素个数。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\ldots, a_n$（$1 \\leq a_i \\leq 10^9$），表示数组 $a$。",
+  "formatO": "输出一个整数，表示最少需要进行多少次替换操作，才能使数组 $a$ 变为“几乎递增”。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "1gfxro5p",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1765976361,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 1064195,
+    "name": "Nova_Kite"
+   },
+   "content": "# 前言\n\n[我的博客](https://blog.csdn.net/2401_84681038/article/details/155541773?sharetype=blogdetail&sharerId=155541773&sharerefer=PC&sharesource=2401_84681038&spm=1011.2480.3001.8118)\n\n题解在本蒟蒻的博客中亦有记载，希望大家多多支持！！！\n \n# 正文\n\n[题目传送门](https://www.luogu.com.cn/problem/CF946G)\n\n这个题也是困扰了本蒟蒻好久，觉得洛谷题解似乎都一些晦涩难懂，~~后来才发现是自己真菜~~。\n\n首先我们考虑简化问题，即先不考虑删除操作，到底什么时候修改次数最小，一定是当我们维护了一个最长的上升公共子序列时，此时需要修改的点达到了最小值。如果我们没有删除操作，那么聪明的你一定就会想到，若保证这个子序列 $j<i$ 时，一定有 $a_j<a_i$，所以我们考虑用树状数组维护前 $i$ 号点的 $a$ 数组，然后拿当前的点去更新再加一。这个思路是对的，但有缺陷，虽然其余点可任意修改，但题目保证所有数均为整数。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/hbucwfca.png)\n\n观察如上样例，我们会发现我们在不删除 $a_4$ 的情况下，我们无法同时选择 $a_3$ 和 $a_5$，因为中间的无论取何值，都不合法，所以我们根据位置和数值的关系，易得出：\n\n$$a_i-a_j\\geq i-j$$\n\n整理可得：\n\n$$a_i-i\\geq a_j-j$$\n\n其实大体思路依然不变，只是我们再次回顾上面的样例，倘若我们将 $a_4$ 删除，此时 $a_3$ 和 $a_5$ 的距离就减了一，此时便又成为了合法状态，这我们又该如何解决呢？\n\n这很好办，我们可以得到公式：\n\n$$a_i-i+1\\geq a_j-j$$\n\n这样，我们只需再开一个树状数组，维护 $a_i-i+1$，在不执行删除操作和已经执行过删除操作之间取 $\\max$ 即可。\n\n现在，让我们梳理一下思路，我们选择用三个树状数组来分别维护未删除、之前阶段已删除和当前阶段删除。同时为了状态的好转移，我们用 $f_{i,j}$ 来表示当前第 $i$ 号点为结尾，$0/1$ 是否执行删除操作所能做到的最大贡献，当更新 $f_{i,1}$ 时，我们要分类讨论当前区间内是否包括删除点；若不包括，正常在第 $2$ 个树状数组查找即可，否则，我们要使用第 $3$ 个树状数组，即我们要再维护一个 $a_i-i+1$ 来表示如果包括删除点时的更新位置，最后又用该号点的贡献更新 $3$ 个数组即可。\n\n更新答案操作:\n\n```\n\t\tf[i][0]=tr[0].find(b[i])+1;//还未删除，使用tr[1]数组\n\t\tf[i][1]=1+max(tr[1].find(b[i]),tr[2].find(b[i]+1));//删除操作在i-1之前或当前区间内执行了删除操作\n\t\tmaxx=max(maxx,max(f[i][1],f[i][0]));//对三种情况取max\n```\n\n添加操作:\n\n```\n\t\ttr[0].add(b[i],f[i][0]),tr[1].add(b[i],f[i][1]);\n\t\tif(i!=1) tr[2].add(b[i-1],f[i-1][0]);//注意第三种操作中间必须隔开一个点才可添加\n```\n最后，当我们求出最长公共子序列的长度，只需要用序列长度减去最长上升子序列的长度。这里有一个问题，我们很容易想到，使用删除操作一定是更优的，所以最后输出 $\\max(0,n-\\max_{i=1}^n(f_{i,0},f_{i,1})-1)$ 即可。\n\n::::success[AC Code]\n\n```c++\n#include<bits/stdc++.h>\n#define lowbit(x) x&(-x)\nusing namespace std;\ntypedef long long ll;\nconst int N=1e6+5;\nint f[N][2],n,a[N],b[N],c1[N],c2[N],c3[N],maxx=0,cnt1=0,ls[N*2],j[N];\nstruct tree{\n\tint c[N];\n\tint find(int p){\n\t\tint res=0;\n\t\twhile(p){\n\t\t\tres=max(res,c[p]);\n\t\t\tp-=lowbit(p);\n\t\t}\n\t\treturn res;\n\t}\n\tvoid add(int p,int x){\n\t\twhile(p<=cnt1){\n\t\t\tc[p]=max(c[p],x);\n\t\t\tp+=lowbit(p);\n\t\t}\n\t}//树状数组tr[1]维护未删除时的max值，tr[2] 维护i-2步之前删除后的最大值，tr[3]维护i-1步执行删除操作的最大值\n}tr[3];//使用结构体来简化函数\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d\",&a[i]);\n\t\ta[i]-=i;\n\t\tls[++cnt1]=a[i],ls[++cnt1]=a[i]+1;\n\t}\n    sort(ls+1,ls+cnt1+1);\n    int cnt=unique(ls+1,ls+cnt1+1)-(ls+1);\n   \tfor(int i=1;i<=n;i++) b[i]=lower_bound(ls+1,ls+cnt+1,a[i])-ls;\n\tfor(int i=1;i<=n;i++){\n\t\tf[i][0]=tr[0].find(b[i])+1;//还未删除\n\t\tf[i][1]=1+max(tr[1].find(b[i]),tr[2].find(b[i]+1));//删除操作在i-1之前或删除操作为i-1步\n\t\tmaxx=max(maxx,max(f[i][1],f[i][0]));\n\t\ttr[0].add(b[i],f[i][0]),tr[1].add(b[i],f[i][1]);\n\t\tif(i!=1) tr[2].add(b[i-1],f[i-1][0]);\n\t}\n\tprintf(\"%d\",max(0,n-maxx-1));\n}\n//code subimission time---12.17---Almost Increasing Array\n// 本题会用到的公式: a[i]-a[j]>=i-j 即 a[i]-i>=a[j]-j\n//由本题可知：输出操作会使数字之间的相对位置发生改变，因此当选择更新f[i][1]时，我们要分类讨论当前区间内是否包括删除点\n//若不包括，正常在树状数组查找即可，否则，我们要让这两个的相对位置-1，即我们要再维护一个a[i]-i+1来表示如果包括删除点时的更新位置\n```\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1gfxro5p"
+  },
+  {
+   "lid": "p5rod8te",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1767099923,
+   "upvote": 6,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 1397039,
+    "name": "Han_Li_2012"
+   },
+   "content": "首先考虑不能删除的题目弱化版。\n\n设 $f_i$ 表示到第 $i$ 个数且 $a_i$ 不被替换时，不被替换的数的最大数量。考虑用之前的 $f_j$ 来更新 $f_i$，$f_i = f_j + 1$，含义是 $a_j$ 和 $a_i$ 不被替换，而对于 $\\forall j < k < i$ 的 $k$，$a_k$ 可以被随意替换（即全部被替换，因为如果不替换 $a_k$ 更优 $f_k$ 也可以更新 $f_i$）。但是注意到 $f_i$ 并不总是可以从所有的 $1 \\leq j < i$ 的 $f_j$ 转移而来，因为如果 $i - j + 1 > a_i - a_j + 1$，$i$ 到 $j$ 之间无论如何也填不出合法的整数。于是有 $f_i = \\max_{\\substack{1 \\le j < i \\\\ a_i - i \\ge a_j - j}} (f_j + 1)$。把 $a_i - i$ 作为下标，值是 $f_i$，扔进树状数组维护前缀最大值即可。\n\n现在考虑可以删除数组中一个元素的情况。\n\n容易想到把 dp 数组改为两维，$f_{i,0}$ 表示到位置 $i$ 从未删除过元素的答案，$f_{i,1}$ 表示到位置 $i$ 已经删除了一个元素的答案。$f_{i,0}$ 从 $f_{j,0}$ 转移、$f_{i,1}$ 从 $f_{j,1}$ 转移的条件与弱化版一样。$f_{i,1}$ 从 $f_{j,0}$ 转移的条件变为 $a_i - a_j + 1 \\ge i - j$，即 $a_i - i \\ge a_j - j - 1$。仍然用树状数组维护。\n\n写的时候注意一下必须离散化，而且 $a_i - i$ 和 $a_i - i - 1$ 都要离散化。其余细节详见代码。\n\n``` cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define rep(i,n) for(int i = 1;i <= n;++i)\n#define rpt(i,a,n) for(int i = a;i <= n;++i)\n#define swap(x,y) (x ^= y ^= x ^= y)\n#define debug cerr<<\"Help!\\n\"\nconstexpr int N = 4e5 + 5;\nint f[N][2],b[N],a[N],tot,n,x,y,mx;\n//f[i][0]:never deleted;f[i][1]:deleted\nstruct Fen{\n\t#define lowbit(x) (x & -x)\n\tint c[N];\n\tinline void add(int x,int v){\n\t\tfor(;x <= tot;x += lowbit(x)) c[x] = max(c[x],v);\n\t}\n\tinline int query(int x){\n\t\tint res = 0;\n\t\tfor(;x;x ^= lowbit(x)) res = max(res,c[x]);\n\t\treturn res;\n\t}\n}fen[3];//树状数组模板，前缀最大值\n//fen[0]:f_{i,0}从f_{j,0}转移\n//fen[1]:f_{i,1}从f_{j,1}转移\n//fen[2]:f_{i,1}从f_{j,0}转移\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;\n\trep(i,n) cin>>a[i],b[++tot] = a[i] - i,b[++tot] = a[i] - i - 1;\n\tsort(b + 1,b + tot + 1);\n\ttot = unique(b + 1,b + tot + 1) - b - 1;//离散化\n\trep(i,n){\n\t\tx = lower_bound(b + 1,b + tot + 1,a[i] - i) - b;\n\t\ty = lower_bound(b + 1,b + tot + 1,a[i-1] - i) - b;//在 fen[2] 里加入上一个数。注意是 a[i-1] - (i - 1) - 1,不是 a[i-1] - i - 1 呜呜呜\n\t\tf[i][0] = fen[0].query(x) + 1;\n\t\tif(i ^ 1) f[i][1] = max(fen[1].query(x),fen[2].query(x)) + 1;//i = 1 时 f[i][1] 不应该有值\n\t\tfen[0].add(x,f[i][0]),fen[1].add(x,f[i][1]);\n\t\tif(i ^ 1) fen[2].add(y,f[i-1][0]);//i = 1 时加入 f[i-1][0] 无意义\n\t}\n\trep(i,n - 1) mx = max(mx,f[i][0]);//最后减 1，所以现在不遍历到 n ，到时候直接删除就行\n\trpt(i,2,n) mx = max(mx,f[i][1]);//f[1][1] 无意义，最后减 1 正好补上被删掉的那个数\n\tcout<<n - mx - 1;\n\tcerr<<'\\n'<<1.0 * clock() / CLOCKS_PER_SEC;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p5rod8te"
+  },
+  {
+   "lid": "ud17ufru",
+   "title": "CF946G - Almost Increasing Array",
+   "category": 2,
+   "time": 1697093532,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 324632,
+    "name": "Skeleton_Huo"
+   },
+   "content": "感觉题解区对问题转化的描述有点不完善，我来补充一下。\n\n#### 弱化问题\n先不考虑删除一个数。即一个序列需要修改多少次才能变得严格单调递增。\n\n这需要用到一个结论：在一种修改方案中，如果一个子序列未被修改，则其相邻两项 $a_i,a_j (i > j)$，一定满足 $a_i - a_j \\ge i - j$，即 $a_i - i \\ge a_j - j$。同时，若我们规定了原序列 $\\{a_i\\}$ 中的满足该条件的最长子序列，不被修改，则其他位置，一定被修改（否则可以推出矛盾）。\n\n因此问题转化为了求 $\\{a_i - i\\}$ 的最长不降子序列，答案为 $n - \\max\\{f[i]\\}$，其中 $f[i]$ 为以 $i$ 为结尾的最长不降子序列。\n\n#### 原问题\n现在考虑删除一个数。有两种做法，第一种是枚举删除点，将两部分拼在一起。第二种是重新设计状态。这里用第二种。\n\n首先想一想在有了删除点后原来选择子序列的规则是否有改变。如果子序列相邻两个元素间没有删除，规则仍然是 $a_i - i \\ge a_j - j$。但要是有删除，则考虑到区间长度会减 1，应改为 $a_i - a_j \\ge i - j - 1, i - j > 1$，即 $a_i - i + 1 \\ge a_j - j, i - 1 > j$。\n\n状态定义：$f[i,0/1]$ 表示以第 $i$ 个元素结尾，且前 $i$ 个元素中没有/有被删除的数时，满足上述条件的最长子序列（即最长可保留子序列）。\n\n$$\n\\begin{aligned}\n& f[i,0] = \\max_{j<i,a_j-j\\le a_i-i}\\{f[j,0]+1\\} \\\\\n& f[i,1] = \\max\n\\begin{cases}\n\\max_{j<i,a_j-j\\le a_i-i}\\{f[j,1]+1\\} \\\\\n\\max_{j<i-1,a_j-j\\le a_i-i+1}\\{f[j,0]+1\\} \\\\\n\\end{cases}\n\\end{aligned}\n$$\n\n求解这个可以用树状数组优化，就不多说了。\n\n最后的答案就是 $n - 1 - res$，其中 $res$ 表示\n$$\n\\max\n\\begin{cases}\n\\max_{1\\le i<n}\\{f[i,0]\\} \\\\\n\\max_{1<i\\le n}\\{f[i,1]\\} \\\\\n\\end{cases}\n$$\n\n写代码有个陷阱：如果原来两个数相差 1，离散化后仍然相差 1，但如果离散化后相差 1，并不能得到离散化前相差几。\n\n为了处理第三个 $\\max$ 式，我们可以将 $a_i - i + 1$ 也一起离散化，这样，所有有用数的集合就掌握在我们手中了。\n\n#### Code\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 2e5 + 10;\n\nint n, a[N], b[N], c[N];\nint lsh[N << 2], len;\nint f[N][2];\n\nint getid(int x) { return lower_bound(lsh + 1, lsh + len + 1, x) - lsh; }\n\nstruct BIT {\n  int c[N << 2];\n  // 这里别写成 p <= n \n  void update(int p, int x) { for (; p <= len; p += p & -p) c[p] = max(c[p], x); }\n  int query(int p) {\n    int res = 0;\n    for (; p; p -= p & -p) res = max(res, c[p]);\n    return res;\n  }\n} bit[3];\n\nsigned main() {\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0); \n  \n  cin >> n;\n  for (int i = 1; i <= n; i++) {\n    cin >> a[i];\n    lsh[++len] = a[i] - i;\n    lsh[++len] = a[i] - i + 1;\n  }\n  \n  sort(lsh + 1, lsh + len + 1);\n  len = unique(lsh + 1, lsh + len + 1) - lsh - 1;\n  for (int i = 1; i <= n; i++) b[i] = getid(a[i] - i), c[i] = getid(a[i] - i + 1);\n  // 注意树状数组的目的是求前缀max，是可以离散化的 \n  \n  for (int i = 1; i <= n; i++) {\n    if (i > 1) bit[0].update(b[i - 1], f[i - 1][0]);\n    if (i > 1) bit[1].update(b[i - 1], f[i - 1][1]);\n    if (i > 2) bit[2].update(b[i - 2], f[i - 2][0]);\n    f[i][0] = 1 + bit[0].query(b[i]);\n    if (i > 1) f[i][1] = 1 + max(bit[1].query(b[i]), bit[2].query(c[i]));\n  }\n  \n  int res = 0;\n  for (int i = 1; i < n; i++) res = max(res, f[i][0]);\n  for (int i = 2; i <= n; i++) res = max(res, f[i][1]);\n  \n  cout << n - 1 - res << \"\\n\";\n  \n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ud17ufru"
+  },
+  {
+   "lid": "t0zsdur8",
+   "title": "题解 CF946G 【Almost Increasing Array】",
+   "category": 2,
+   "time": 1586006164,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123369,
+    "name": "xtx1092515503"
+   },
+   "content": "先为自己的[DPblog](https://www.luogu.com.cn/blog/Troverld/dp-shua-ti-bi-ji)打个广告~~\n\n不知道大家有没有做过[这道题](https://www.luogu.com.cn/problem/P2501)啊。\n\n在链接的那题中，有个小trick：如果要把一个序列修改成单调上升的序列，设原本的序列为$a_i$，我们算出序列$b$，且$b_i=a_i-i$。则所有不用修改的位置，就是序列$b$中最长不降子序列的位置。\n\n证明：\n\n当$a_i$可以放在$a_j$前面时，必有$a_i-a_j\\leq i-j$，\n\n则有$a_i-i\\leq a_j-j$，\n\n即$b_i\\leq b_j$。\n\n现在这题允许我们删除一个位置，那么我们可以找出$b_i$的前缀不降子序列长度$f_i$以及后缀不降子序列长度$g_i$。\n\n则如果一段$f_i$和一段$g_j$可以通过删掉一个位置拼在一起，必有\n\n$b_i\\leq b_j+1$，因为中间删掉了一个位置。并且，必须有$i<j-1$，因为中间必须有位置可删。\n\n则我们在拼接时，就可以用树状数组储存前缀的$f_i$的最大值，并与$g_j$拼接即可。\n\n复杂度$O(n\\log n)$。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,a[200100],f[200100],g[200100],t[200100],res;\nvector<int>v;\nvoid add(int x,int y){\n\twhile(x<=m)t[x]=max(t[x],y),x+=x&-x;\n}\nint sum(int x){\n\tint s=0;\n\tx=min(x,m);\n\twhile(x)s=max(s,t[x]),x-=x&-x;\n\treturn s;\n}\nint main(){\n//\tfreopen(\"!dp!.in\",\"r\",stdin);\n//\tfreopen(\"!dp_std_cpp.out\",\"w\",stdout);\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)scanf(\"%d\",&a[i]),a[i]-=i,v.push_back(a[i]);\n\tsort(v.begin(),v.end()),v.resize(unique(v.begin(),v.end())-v.begin()),m=v.size();\n\tfor(int i=1;i<=n;i++)a[i]=lower_bound(v.begin(),v.end(),a[i])-v.begin()+1;\n\tmemset(t,0,sizeof(t));\n\tfor(int i=1;i<=n;i++)f[i]=sum(a[i])+1,add(a[i],f[i]),res=max(res,f[i]+1);\n\tmemset(t,0,sizeof(t));\n\tfor(int i=n;i>=1;i--)g[i]=sum(m-a[i]+1)+1,add(m-a[i]+1,g[i]),res=max(res,g[i]+1);\n//\tfor(int i=1;i<=n;i++)printf(\"%d \",a[i]);puts(\"\");\n//\tfor(int i=1;i<=n;i++)printf(\"%d \",f[i]);puts(\"\");\n//\tfor(int i=1;i<=n;i++)printf(\"%d \",g[i]);puts(\"\");\n\tmemset(t,0,sizeof(t));\n\tfor(int i=2;i<=n;i++){\n\t\tint tmp=upper_bound(v.begin(),v.end(),v[a[i]-1]+1)-v.begin();\n//\t\tprintf(\"%d\\n\",tmp);\n\t\tres=max(res,sum(tmp)+g[i]+1);\n\t\tif(a[i-1]<=a[i])res=max(res,f[i-1]+g[i]);\n\t\tadd(a[i-1],f[i-1]);\n\t}\n\tres=min(res,n);\n\tprintf(\"%d\\n\",n-res);\n\treturn 0;\n}\n/*\n10\n757147 167851000 301413356 336971124 659598368 160567225 391749387 4890851 35766290 26239572 \n*/\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t0zsdur8"
+  },
+  {
+   "lid": "cuiizvdc",
+   "title": "[Solution] CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1763537400,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 794871,
+    "name": "cherry2010"
+   },
+   "content": "# Solution\n\n先不考虑删除 1 个数的条件，则问题为：将一个数组修改成严格单调递增，求最少需要修改多少次。这里有一个经典的结论。\n\n> ***Lemma***：计算 $a_i\\leftarrow a_i-i$ 后新序列的最长不降子序列，则答案为 $n-f_n$。\n> \n> ***Explanation***：将未被修改的数按照原序列的顺序取出，如果相邻两项为 $a_i$ 和 $a_j$，则保证其中间的数可以被修改成被夹在 $[a_i+1,a_j-1]$ 中，则有 $a_j-a_i-1\\ge j-i-1$，即 $a_i-i\\le a_j-j$。\n\n回到本题，想想“删除不超过 1 个数”的限制会带来什么影响。设删除的数为 $x$，如果相邻未被修改的数为 $a_i,a_j$，则只有当 $i<x<j$ 时才会对原本的条件才会改变：需要满足 $a_j-a_i-1\\ge (j-1)-i-1$，即 $a_i-i\\le a_j-j+1$。\n\n于是仍然将 $a_i\\leftarrow a_i-i$，然后考虑直接将限制加入到 dp 状态中。设 $f_{x,0/1}$ 表示，前 $i$ 个数中，强行保留 $x$，是否已经删除了 1 个数时的最长上升子序列。\n\n则有：\n$$f_{i,0}=\\max_{j<i\\wedge a_j\\le a_i}f_{j,0}+1$$\n$$f_{j,1}=\\max_{j<i\\wedge a_j\\le a_i}f_{j,1}+1$$\n$$f_{i,1}=\\max_{j<i-1\\wedge a_j\\le a_i+1}f_{j,0}+1$$\n\n显然可以用树状数组优化转移，时间复杂度 $O(n\\log n)$。\n\n当然也可以用枚举拼接点做。具体地，分别计算前缀 LIS 和后缀 LIS，设为 $f,g$。如果删除处前后拼接位置分别为 $i,j$，则满足 $i<j-1\\wedge a_i\\le a_j+1$。枚举 $j$，将 $g_j$ 匹配给前方满足条件的最大 $f_i$ 即可。同样可以用树状数组优化转移，时间复杂度 $O(n\\log n)$。\n\n# Code\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\n\nnamespace Cherry {\n\tconst int N=2e5+10;\n\tint n,tot;\n\tint a[N],b[2*N],f[N][2];\n\t\n\tstruct BIT {\n\t\tint tr[2*N];\n\t\tint lowbit(int x) { return x&-x; }\n\t\tvoid add(int x,int d) {\n\t\t\tfor(int i=x;i<=tot;i+=lowbit(i)) tr[i]=max(tr[i],d);\n\t\t}\n\t\tint query(int x) {\n\t\t\tint res=0;\n\t\t\tfor(int i=x;i>=1;i-=lowbit(i)) res=max(res,tr[i]);\n\t\t\treturn res;\n\t\t}\n\t}T0,T1,T2;\n\t\n\tint main() {\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tscanf(\"%d\",&a[i]);\n\t\t\tb[++tot]=a[i]-i,b[++tot]=a[i]-i+1;\n\t\t}\n\t\tsort(b+1,b+1+tot);\n\t\ttot=unique(b+1,b+1+tot)-b-1;\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tint x=lower_bound(b+1,b+1+tot,a[i]-i)-b;\n\t\t\tint y=lower_bound(b+1,b+1+tot,a[i]-i+1)-b;\n\t\t\tint z=lower_bound(b+1,b+1+tot,a[i-1]-i+1)-b;\n\t\t\tf[i][0]=T0.query(x)+1;\n\t\t\tif(i>1) f[i][1]=max(T1.query(x),T2.query(y))+1;\n\t\t\tT0.add(x,f[i][0]),T1.add(x,f[i][1]);\n\t\t\tif(i>1) T2.add(z,f[i-1][0]);\n\t\t}\n\t\tint ans=0;\n\t\tfor(int i=1;i<n;i++) ans=max(ans,f[i][0]);\n\t\tfor(int i=2;i<=n;i++) ans=max(ans,f[i][1]);\n\t\tprintf(\"%d\\n\",n-1-ans);\n\n\t\treturn 0;\n\t}\n}\n\nint main() {\n\tCherry::main();\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cuiizvdc"
+  },
+  {
+   "lid": "e0qj2pkg",
+   "title": "题解 CF946G 【Almost Increasing Array】",
+   "category": 2,
+   "time": 1597823636,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 33243,
+    "name": "小周猪猪"
+   },
+   "content": "## $\\mathrm{Problem}$\nWe call an array almost increasing if we can erase not more than one element from it so that the array becomes strictly increasing (that is, every element is striclty greater than every element before it).\n\nYou are given an array $a$ consisting of $n$ elements. You are allowed to replace any element with any integer number (and you may do so any number of times you need). What is the minimum number of replacements you have to perform in order to make the array almost increasing?\n\n---\n\n## $\\mathrm{Translation}$\n定义一个序列$A$是$Almost\\;Increasing$的，当$A$满足从$A$中去掉一个位置之后剩下的序列形成了一个严格递增序列。\n\n给出一个长度为$n$的序列，问最小需要改动多少个位置的值，使得这个序列变成$Almost\\;Increasing$的。\n\n\n---\n\n## $\\mathrm{Solution}$\n解决这道题我要知道一个结论：\n- 一串序列$\\{a_i\\}$要单调递增需要改变的数值个数，那么我们所求的代价相当于**序列$\\{a_i-i\\}$中最长不下降子序列**的长度。\n\n证明：\n考虑元素 $a_i$ 和 $a_j$ 能够共存的条件。\n显然 $a_i$ 和 $a_j$ 是单调递增的两个元素，且单调递增序列中相邻两个元素之间增量至少为$1$.\n因此我们就有：$a_i-a_j\\ge i-j(i>j)$，则移项可以得到$a_i-i\\ge a_j-j$.\n\n所以，我们的问题就转化为了序列$\\{a_i-i\\}$去掉一个数以后的最长不下降子序列。\n\n我们设$f[i][0/1]$表示前i个数字中，还没有删除数字/已经删除数字的最长不下降子序列。\n\n那么十分显然的就有：$$f[i][0]=\\max\\{f[j][0]\\}+1(a_j-j\\le a_i-i)$$\n$$f[i][1]=\\max\\{f[j][1]\\}+1(a_j-j\\le a_i-i)$$\n这两步和经典的最长不下降子序列相同。\n\n对于去掉一个元素的情况，我们发现后面的所有点下标都会减去1，因此：\n$$f[i][1]=\\max\\{f[j][0]\\}+1(a_j-j\\le a_i-i+1,j<i-1)$$\n对于值域的限制，我们用树状数组维护即可。\n\n---\n## $\\mathrm{Code}$\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nconst int N = 6e5;\n\nint n, m(0), cnt(0);\nint a[N], b[N], c[N], f[N][2];\nmap < int, int > tag;\n\nint read(void)\n{\n\tint s = 0, w = 0; char c = getchar();\n\twhile (c < '0' || c > '9') w |= c == '-', c = getchar();\n\twhile (c >= '0' && c <= '9') s = s*10+c-48, c = getchar();\n\treturn w ? -s : s;\n}\n\nvoid input(void)\n{\n\tn = read();\n\tfor (int i=1;i<=n;++i) {\n\t\ta[i] = read() - i;\n\t\tb[i] = a[i] + 1;\n\t\tc[++ m] = a[i], c[++ m] = b[i]; \n\t}\t\n\tsort(c + 1, c + m + 1);\n\tfor (int i=1;i<=m;++i)\n\t{\n\t\tif (c[i] != c[i-1]) tag[c[i]] = ++ cnt;\n\t\telse if (i == 1) tag[c[i]] = ++ cnt;\n\t}\n\tfor (int i=1;i<=m;++i) {\n\t\ta[i] = tag[a[i]];\n\t\tb[i] = tag[b[i]];\n\t}\n\t//for (int i=1;i<=n;++i) cout<<a[i]<<' ';cout<<endl;\n\t//for (int i=1;i<=n;++i) cout<<b[i]<<' ';cout<<endl;\n}\n\nstruct BIT\n{\n\t#define lowbit(i) (i & -i)\n\tint S[N * 10] = {};\n\tvoid add(int x, int v) {\n\t\tfor (int i=x;i<=cnt;i+=lowbit(i))\n\t\t\tS[i] = max(S[i], v);\n\t\treturn;\n\t}\n\tint ask(int x) {\n\t\tint res = 0;\n\t\tfor (int i=x;i>=1;i-=lowbit(i))\n\t\t\tres = max(res, S[i]);\n\t\treturn res;\n\t}\n}  tree1, tree2, tree3;\n\nvoid work(void)\n{\n\tint res = 0;\n\tfor (int i=1;i<=n;++i)\n\t{\n\t\tint val1 = tree1.ask(a[i]);\n\t\tint val2 = tree2.ask(a[i]);\n\t\tint val3 = tree3.ask(b[i]);\n\t\tf[i][0] = val1 + 1;\n\t\tif (val2 > 0) f[i][1] = val2 + 1;\n\t\tif (i > 2) f[i][1] = max(f[i][1], val3 + 1);\n\t\ttree1.add(a[i], f[i][0]);\n\t\ttree2.add(a[i], f[i][1]);\n\t\tif (i > 1) tree3.add(a[i-1], f[i-1][0]);\n\t\tres = max(res, max(f[i][0], f[i][1]));\n\t}\n\tcout << max(n - 1 - res, 0) << endl;\n\treturn;\n}\n\nint main(void)\n{\n\tinput();\n\twork();\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e0qj2pkg"
+  },
+  {
+   "lid": "3a0368rp",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1767227545,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 378915,
+    "name": "zhoujiefu"
+   },
+   "content": "### 弱化版\n先考虑不带删的做法。设 $dp_i$ 表示不换第 $i$ 个数的最少替换次数。枚举 $j$ 转移，需要填 $j+1$ 到 $i-1$ 之间的数。因此需要 $i-j-1\\le a_i-a_j-1$，也就是 $i-a_i\\le j-a_j$。\n$$\ndp_i=\\min_{1\\le j<i,a_j-j\\le a_i-i} dp_j+(i-j-1)\n$$\n将 $i$ 和 $j$ 分开，得到\n$$\ndp_i=i-1+\\min_{1\\le j<i,a_j-j\\le a_i-i} dp_j-j\n$$\n用树状数组维护前缀 $\\min$ 即可。\n### 原题\n沿用原思路，改一改，设 $dp_{i,0}$ 表示不删数，前 $i$ 个数的最少替换次数，设 $dp_{i,1}$ 表示删一个数，前 $i$ 个的最少替换次数。每个 $dp_{i,0},dp_{i,1}$ 都可以像弱化版一样转移。\n\n考虑如何从 $dp_{j,0}$ 转移到 $dp_{i,1}$。因为可以删一个数，限制条件为 $i-j-2\\le a_i-a_j-1$，也就是 $i-a_i\\le j-a_j+1$。\n$$\ndp_{i,1}=i-1+\\max_{1\\le j<i,a_j-j\\le a_i-i+1} dp_{j,0}-j\n$$\n开两个树状数组维护前缀 $\\max$ 即可。因为值域较大，需要先对 $a_i-i,a_i-i+1$ 进行离散化。\n```cpp\n#include<bits/stdc++.h>\n#ifndef __linux__\n#define gc getchar\n#define pc putchar\n#else\n#define gc getchar_unlocked\n#define pc putchar_unlocked\n#endif\n#define int long long\n#define pii pair<int,int>\n#define fi first\n#define se second\n#define rep(i,a,b) for(int i=a;i<=b;++i)\n#define per(i,a,b) for(int i=a;i>=b;--i)\n#define debug(x) cerr<<#x<<'='<<x<<'\\n'\nusing namespace std;\ntemplate<typename T>\ninline void read(T &x){\n\tx=0;bool f=1;\n\tchar c=gc();\n\twhile(c<'0'||c>'9'){if(c=='-')f=0;c=gc();}\n\twhile(c>='0'&&c<='9') x=(x<<1)+(x<<3)+(c^48),c=gc();\n\tx=f?x:-x;\n}\ntemplate<typename T>\nvoid write(T x){\n\tif(x<0) pc('-'),x=-x;\n\tif(x>9) write(x/10);\n\tpc(x%10+'0');\n}\nconst int N=2e5+5;\nint n,tot;\nint a[N],b[N<<1];\nint dp[N][2];\nstruct BIT{\n\tint c[N<<1];\n\tinline void clear(){memset(c,0x3f,sizeof(c));}\n\tinline int lowbit(int x){return x&-x;}\n\tinline void upd(int x,int k){for(;x<=tot;x+=lowbit(x))c[x]=min(c[x],k);}\n\tinline int qry(int x){int ans=-1;for(;x;x-=lowbit(x))ans=min(ans,c[x]);return ans;}\n}tr[2];\ninline int v(int x){\n\treturn lower_bound(b+1,b+tot+1,x)-b;\n}\nsigned main(){\n\tread(n);\n\trep(i,1,n) read(a[i]);\n\ta[++n]=0x3f3f3f3f3f3f3f3f;\n\trep(i,1,n) b[++tot]=a[i]-i,b[++tot]=a[i]-i+1;\n\tsort(b+1,b+tot+1);\n\ttot=unique(b+1,b+tot+1)-b-1;\n\tmemset(dp,0x3f,sizeof(dp)),tr[0].clear();\n\tdp[0][0]=dp[0][1]=0;\n\trep(i,1,n){\n\t\tif(i<n) dp[i+1][1]=i+tr[0].qry(v(a[i+1]-i));\n\t\trep(c,0,1) dp[i][c]=min(dp[i][c],i+tr[c].qry(v(a[i]-i)));\n\t\trep(c,0,1) tr[c].upd(v(a[i]-i),dp[i][c]-i-1);\n\t}\n\t// rep(i,1,n) cerr<<dp[i][0]<<' '<<dp[i][1]<<'\\n';\n\twrite(dp[n][1]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3a0368rp"
+  },
+  {
+   "lid": "j9l06ftf",
+   "title": "题解 CF946G 【Almost Increasing Array】",
+   "category": 2,
+   "time": 1607423089,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": "whkzb 了，先做个题快乐一下（\n\n没错这就是我 NOIP 前夜开的最后一道题目。当时我看错题了，以为是要删掉元素，WA 了之后才发现是修改。然后发现需要分析分析就弃了。今天来补一个。\n\n我们考虑最终改成的那个序列，删掉其中一个成为的严格递增序列，中的没被修改的序列。考虑对这个序列 DP，$dp0_i$ 表示考虑到第 $i$ 位，前 $i$ 位都不能被删除，第 $i$ 没被修改且不被删除时候的最多不被修改的元素数量，$dp1_i$ 则表示前 $i$ 位必须有一个被删除。\n\n那么转移就是 $dp0_i$ 可以转移到 $j$ 当且仅当 $a_j\\leq a_i-i+j$ 即 $a_j-j\\leq a_i-i$。$dp1_i$ 可以转移到 $dp0$ 和 $dp1$，后者的条件跟上面一样，前者因为在这一段里面删除了一个，所以 $\\leq$ 右边要 $+1$，但是因为删除的那个不算被修改了，所以 $\\max$ 里面的式子里要 $+2$。然后把涉及到的式子的值都离散化，维护三个 BIT 即可。\n\n为了方便，我们假设 $a_{n+1}=+\\infty$ 然后它必须不变且选。最后答案就用 $n+1$ 减一下即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j9l06ftf"
+  },
+  {
+   "lid": "tnf70cxc",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1782527340,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1199534,
+    "name": "ycy1124"
+   },
+   "content": "更困难的版本 [P2501](https://www.luogu.com.cn/problem/P2501)。\n### 思路\n考虑点对 $(i,j)(i<j)$ 什么时候 $i,j$ 可以同时保留。由于要上升，因此需要满足 $a_j - a_i\\ge j - i$，换个形式写成 $a_j-j\\ge a_i-i$。显然，我们将所有的 $a_i$ 减去 $i$ 后变为求这个序列的最长不降子序列。考虑两种求法，一种为数据结构，另一种是我们的二分解法。\n\n由于所有的题解都用了数据结构来优化，这里只讲二分的做法。设 $dp_{i,j}$ 表示处理完前 $i$ 个位置最长不降子序列的长度为 $j$ 时结尾的最小值。如果没有为 $10^{18}$。容易发现这个 dp 数组是单调不降的。考虑转移，当我们加入一个数 $a_i$ 时，我们可以将所有的 $dp_{i-1,j}\\le a_i,dp_{i-1,j+1} > a_i$ 的 $dp_{i-1,j+1}$ 变成 $a_i$。又因为这个数组单调不降，因此这种位置最多只有一个，二分找到即可。又注意到因为每次只会修改一个位置，第一维实际上没有任何用处，因此可以直接去掉。\n\n以上是处理普通的最长不降子序列的二分做法，考虑本题。由于这题加入了一个允许删不超过一个数的条件，我们显然容易重新设出一个状态 $dp_{i,j,0/1}$ 表示处理了前 $i$ 个数，长度为 $j$ 的不降子序列的结尾最小值。同组之间的转移相同，考虑不同组的。假如我们现在删除了 $a_i$，那么此时我们多了一种用 $a_{i+1}+1$ 从 $dp_{i-1,j,0}(1<j<n)$ 转移的方法。此时我们只需要同时处理删与不删两种 dp 数组在不同时间的值即可。设删数后最长不降子序列的长度 $tot2$，输出 $\\max(n-tot2-1,0)$ 即可。\n\n实现的一个小细节，由于我们从 0 转移到 1 时用到了 $a_i + 1$，我们需要用 $a_i + 1$ 转移删数 dp。\n### 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 2e5 + 5;\nint n, a[N], dp[N][2], idx, tot1, tot2;\nint work(int x) {\n\tint l = 0, r = tot1, ans = 1;\n\twhile(l <= r) {\n\t\tint mid = l + r >> 1;\n\t\tif(dp[mid][0] > x) {\n\t\t\tr = mid - 1;\n\t\t\tans = mid;\n\t\t}\n\t\telse {\n\t\t\tl = mid + 1;\n\t\t\tans = mid + 1;\n\t\t}\n\t}\n\treturn ans;\n}\nint work1(int x) {\n\tint l = 0, r = tot2, ans = 1;\n\twhile(l <= r) {\n\t\tint mid = l + r >> 1;\n\t\tif(dp[mid][1] > x) {\n\t\t\tr = mid - 1;\n\t\t\tans = mid;\n\t\t}\n\t\telse {\n\t\t\tl = mid + 1;\n\t\t\tans = mid + 1;\n\t\t}\n\t}\n\treturn ans;\n}\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n;\n\tfor(int i = 1; i <= n; i ++) {\n\t\tcin >> a[i];\n\t\ta[i] -= i;\n\t}\n\t// for(int i = 1; i <= n; i ++) {\n\t// \tcout << a[i] << '\\n';\n\t// }\n\tdp[0][0] = dp[0][1] = -1e10;\n\tfor(int i = 0; i < n; i ++) {\n\t\tif(a[i + 1] + 1 >= dp[tot2][1]) {//当我们的删数数组处理到 i+1 时，没有删数的数组需要处理到 i-1 方便转移。\n\t\t\tdp[++ tot2][1] = a[i + 1] + 1;\n\t\t}\n\t\telse {\n\t\t\tdp[work1(a[i + 1] + 1)][1] = a[i + 1] + 1;\n\t\t}\n\t\t// cout << work(a[i + 1] + 1) << '\\n';\n\t\t// cout << a[i + 1] + 1 << ' ' << dp[tot1][0] << '\\n';\n\t\tif(a[i + 1] + 1 >= dp[tot1][0]) {\n\t\t\tif(tot1 == tot2) {\n\t\t\t\tdp[++ tot2][1] = a[i + 1] + 1;\n\t\t\t}\t\t\t\n\t\t\telse {\n\t\t\t\tdp[tot1 + 1][1] = min(dp[tot1 + 1][1], a[i + 1] + 1);\n\t\t\t}\n\t\t}\n\t\telse {\n\t\t\tdp[work(a[i + 1] + 1)][1] = min(dp[work(a[i + 1] + 1)][1], a[i + 1] + 1);\n\t\t}\n\t\tif(i) {\n\t\t\tif(a[i] >= dp[tot1][0]) {\n\t\t\t\tdp[++ tot1][0] = a[i];\n\t\t\t}\n\t\t\telse {\n\t\t\t\t// cout << work(a[i]);\n\t\t\t\tdp[work(a[i])][0] = a[i];\n\t\t\t}\n\t\t}\n\t}\n\tcout << max(n - tot2 - 1, 0ll);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tnf70cxc"
+  },
+  {
+   "lid": "3ll8v0gk",
+   "title": "CodeForces-946G Almost Increasing Array 题解",
+   "category": 2,
+   "time": 1769245330,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 922019,
+    "name": "ReLU"
+   },
+   "content": "## Solution\n### 弱化版\n首先不考虑删数操作，考虑至少修改数组中多少个数才能使其单调递增。\n\n转而考虑未被修改的数必须满足的条件。若最终 $a_i,a_j(i<j)$ 均未被修改，则有 $j-i\\le a_j-a_i$，即 $a_i-i\\le a_j-j$。反过来，也能证明任意一个满足该条件的子序列一定能均不被修改。因而问题转化为求 $n$ 减序列 $\\{a_i-i\\}$ 的 LIS 长度。\n\n考虑经典 $O(n\\log n)$ LIS 做法。设 $f_i$ 为当前长 $i$ 的不降序列最小末尾（如果不存在则 $f_i=+\\infty$）。不难发现序列 $f$ 单调不降。每次二分找到最小的 $k$ 使得 $f_k\\le a_i$ 并令 $f_{k+1}\\leftarrow\\min(f_{k+1},a_i)$。答案即为 $n-\\max(\\{k|f_k<+\\infty\\})$。\n### 原题\n删数操作可以提至所有修改之前。\n\n同理设 $g_i$ 为当前已删除一个数时，长 $i$ 的不降序列最小末尾（删的数不算）。$g$ 同样单调不降。\n\n然后分讨 $a_i$ 是否删除，共有三个操作。\n- 若 $a_i$ 删除：对于所有 $k$，$g_k\\leftarrow \\min(g_k,f_k)$（操作 $1$）。\n- 若 $a_i$ 不删除：\n   - 用 $a_i-i$ 更新 $f$（操作 $2$）。\n   - 用 $a_i-i+1$ 更新 $g$。因为前面已经删了一个数，所以 $a_i$ 实际下标为 $i-1$。（操作 $3$）。\n\n为了避免错误的覆盖，需要按 $3\\to 1\\to 2$ 的顺序执行三个操作。\n\n然后使用线段树维护 $f,g$ 即可。最终答案即为 $n-1-\\max(\\{k|g_k<+\\infty\\})$。\n\n时间复杂度 $O(n\\log n)$。\n## Code\n```cpp\n#include <bits/stdc++.h>\n#define rep(i,a,b) for(int i(a);i<b;++i)\n#define rept(i,a,b) for(int i(a);i<=b;++i)\n#define ls(p) ((p)<<1)\n#define rs(p) ((p)<<1|1)\nusing namespace std;\nconstexpr int N=2e5+5,INF=1.1e9;\nint n,x,f[N<<2],g[N<<2];\nbool tag[N<<2];\nvoid add_tag(int p){\n    tag[p]=true;\n    g[p]=min(g[p],f[p]);\n}\nvoid push_up(int p){\n    f[p]=min(f[ls(p)],f[rs(p)]);\n    g[p]=min(g[ls(p)],g[rs(p)]);\n}\nvoid push_down(int p){\n    if(tag[p]){\n        add_tag(ls(p));\n        add_tag(rs(p));\n        tag[p]=0;\n    }\n}\nint get(int tree[],int p,int pl,int pr,int x){  // 查找最后一个<=x的下标\n    if(pl==pr) return pl;\n    int mid=pl+pr>>1;\n    push_down(p);\n    if(tree[rs(p)]>x) return get(tree,ls(p),pl,mid,x);\n    return get(tree,rs(p),mid+1,pr,x);\n}\nvoid upd(int tree[],int p,int pl,int pr,int pos,int x){  // 单点更新\n    if(pl==pr){\n        tree[p]=min(tree[p],x);\n        return;\n    }\n    int mid=pl+pr>>1;\n    push_down(p);\n    if(pos<=mid) upd(tree,ls(p),pl,mid,pos,x);\n    else upd(tree,rs(p),mid+1,pr,pos,x);\n    push_up(p);\n}\nsigned main(){\n    cin.tie(0)->sync_with_stdio(0);\n    cin>>n>>x;\n    fill(f+1,f+(n<<2),INF);\n    fill(g+1,g+(n<<2),INF);\n    // 以i=1时为初始值\n    upd(f,1,0,n,0,-INF);  // f[0]=-INF\n    upd(f,1,0,n,1,x-1);  // f[1]=a[1]-1\n    upd(g,1,0,n,0,-INF);  // g[0]=-INF\n    rept(i,2,n){\n        cin>>x;\n        upd(g,1,0,n,get(g,1,0,n,x-i+1)+1,x-i+1);  // 操作3\n        add_tag(1);  // 操作1\n        upd(f,1,0,n,get(f,1,0,n,x-i)+1,x-i);  // 操作2\n    }\n    cout<<n-1-get(g,1,0,n,INF-1);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3ll8v0gk"
+  },
+  {
+   "lid": "4mrg1dg6",
+   "title": "Almost Increasing Array",
+   "category": 2,
+   "time": 1698666902,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 218376,
+    "name": "Kazemaru"
+   },
+   "content": "## Almost Increasing Array\n\n### 大意\n\n给定一个序列 $a_n$，问至少**修改**多少元素使得其**删除**一个元素后严格递增。\n\n### 思路\n\n令 $a_0=-\\infty,a_{n+1}=+\\infty$。\n\n若不考虑删除操作，则设 $dp_i$ 表示**不修改** $a_i$，至少要修改多少元素使得前 $i$ 个数严格递增。\n\n$$dp_i=\\max_{j<i,i-j\\leq a_i-a_j}dp_j+i-j-1=i+\\max_{j<i,a_j-j\\leq a_i-i}dp_j-j-1$$\n\n将 $a_i-i$ 离散化后树状数组维护即可。\n\n---\n\n那么记 $f_{i,t}$ 表示**不修改（也不删去）** $a_i$，至少要修改多少元素使得前 $i$ 个数删去 $t$ 个数严格递增，正常转移：\n\n$$f_{i,t}=i+\\max_{j<i,a_j-j\\leq a_i-i}f_{j,t}-j-1$$\n\n由于可以删一个数，所以特殊转移的条件是 $i-j<=a_i-a_j+1$：\n\n$$f_{i,1}=i-1+\\max_{j<i-1,a_j-j\\leq a_i-i+1}f_{j,0}-j-1$$\n\n同时离散化 ${a_i-i,a_i-i+1}$，树状数组维护即可。\n\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define f(i,j,k) for(int i=j;i<=k;++i)\n#define g(i,j,k) for(int i=j;i>=k;--i)\nint n,m,s,l;\nconst int N=404040,inf=1e18;\nint a[N],b[N],c[2][N],f[N][2];\ninline void add(int*c,int x,int y){x=lower_bound(b+1,b+m+1,x)-b;for(int i=x;i<=m;i+=-i&i)c[i]=min(c[i],y);}\ninline int sum(int*c,int x,int y=-1){x=lower_bound(b+1,b+m+1,x)-b;for(int i=x;i;i-=-i&i)y=min(y,c[i]);return y;}\nsigned main(){\n\tcin>>n;\n\tf(i,1,n)scanf(\"%lld\",&a[i]);a[++n]=inf;\n\tf(i,1,n)b[++m]=a[i]-i,b[++m]=a[i]-i+1;\n\tsort(b+1,b+m+1);\n\tf(i,1,m)f(t,0,1)c[0][i]=f[i][0]=f[i][1]=inf;\n\tf(i,1,n){\n\t\tif(i<n)f[i+1][1]=i+sum(c[0],a[i+1]-i);\n\t\tf(t,0,1){\n\t\t\tf[i][t]=min(f[i][t],i+sum(c[t],a[i]-i));\n\t\t\tadd(c[t],a[i]-i,f[i][t]-i-1);\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",f[n][1]);\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4mrg1dg6"
+  },
+  {
+   "lid": "i0que9m1",
+   "title": "CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1662539147,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 488734,
+    "name": "wrzSama"
+   },
+   "content": "## 题目大意\n\n给定一个长度为 $n$ 的整数序列 $a$，若序列 $a$ 是 Almost Increasing 的，则满足该序列去掉一个数后是严格递增的。每次操作我们可以将一个位置上的数改成任意整数，问将序列 $a$ 改成 Almost Increasing 的最小操作次数。\n\n## 思路\n\n我们知道最小的操作次数就是序列的长度减去不需要改变的值的数量，那么我们可以尝试 $dp$ 找到最多有多少个值不需要改变。$dp_i$ 表示前 $i$ 个数以第 $i$ 个数为结尾的不需要改变的值的最大数量，那么 $dp_i$ 可以从 $dp_j$ 转移当且仅当 $a_i-a_j \\geq i-j$ （因为最后形成的序列是严格递增的，所以 $a_i$ 和 $a_j$ 之间一定至少要留下 $i-j$ 个整数的位置）。将 $a_i-a_j \\geq i-j$ 移项，得到 $a_i-i \\geq a_j-j$。令每个位置上的 $a_i$ 减去 $i$，问题就转化成了在序列中找最长的不下降子序列。那么此时 $dp_i$ 就可以从所有的满足 $a_j \\le a_i$ 且 $j<i$ 的 $dp_j$ 转移，$dp_i=max(dp_j)+1$。我们可以对所有 $a_i$ 的值域开一颗线段树，维护每一段值域中最大的 $dp$ 的值，$dp_i$ 就等于值域 $(-\\infty,a_i]$ 中最大的 $dp$ 值加 $1$。接下来我们考虑删掉一个数对答案的影响，将 $dp$ 加 $1$ 维表示是否已经删除了一个数，$dp_{i,k}$ 中若 $k$ 为 $0$ 就表示还没有删除一个数，若 $k$ 为 $1$ 就表示已经删除了一个数。我们对于 $k$ 为 $0$ 和 $1$ 时分别开一颗线段树来维护转移。若 $k$ 的值不发生改变，那么转移就和之前没加这一维一样；若 $k$ 在转移时由 $0$ 变成了 $1$，即让 $dp_{i,1}=dp_{j,0}+1$，则需要满足 $a_i+1 \\geq a_j$ 且 $j<i-1$ 。因为删去 $[j+1,i-1]$ 中的一个数会使 $i$ 及其之后的下标减 $1$，$a$ 的值就加了 $1$。最后输出 $n$ 减去最大的 $dp_{i,0}$ 和 $n$ 减去最大的 $dp_{i,1}$ 再减 $1$ 中较小的就是答案。如果给出的序列本身就严格递增，最后的答案会小于 $0$（减去了 $1$ 个不存在的数）,将答案和 $0$ 取较大值即可。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#pragma GCC O(2)\n#pragma GCC O(3)\n#pragma O(fast)\nusing namespace std;\ninline int read()\n{\n\tint read_result=0,is_below_0=0;\n\tchar now_ch=0;\n\twhile(!isdigit(now_ch))\n\t{\n\t\tis_below_0|=now_ch=='-';\n\t\tnow_ch=getchar();\n\t}\n\twhile(isdigit(now_ch))\n\t{\n\t\tread_result=(read_result<<3)+(read_result<<1)+(now_ch^48);\n\t\tnow_ch=getchar();\n\t}\n\treturn is_below_0?-read_result:read_result;\n}\ninline void write(int x)\n{\n\tif(x<0)\n\t{\n\t\tputchar('-');\n\t\tx=-x;\n\t}\n\tif(x>9) write(x/10);\n\tputchar(x%10+'0');\n}\nstruct segment_tree\n{\n\tint ls,rs,val;\n}tr1[4000005],tr2[4000005];\nint n,a[200005],dp[200005][2],tot1=1,tot2=1,ans;\nint update1(int o,int l,int r,int x,int k)\n{\n\tif(!o) o=++tot1;\n\tif(l==r)\n\t{\n\t\ttr1[o].val=k;\n\t\treturn o;\n\t}\n\tint mid=(l+r)>>1;\n\tif(x<=mid) tr1[o].ls=update1(tr1[o].ls,l,mid,x,k);\n\telse tr1[o].rs=update1(tr1[o].rs,mid+1,r,x,k);\n\ttr1[o].val=max(tr1[tr1[o].ls].val,tr1[tr1[o].rs].val);\n\treturn o;\n}\nint query1(int o,int l,int r,int x)\n{\n\tif(!o) return 0;\n\tif(r<=x) return tr1[o].val;\n\tint mid=(l+r)>>1,res=query1(tr1[o].ls,l,mid,x);\n\tif(x>mid) res=max(res,query1(tr1[o].rs,mid+1,r,x));\n\treturn res;\n}\nint update2(int o,int l,int r,int x,int k)\n{\n\tif(!o) o=++tot2;\n\tif(l==r)\n\t{\n\t\ttr2[o].val=k;\n\t\treturn o;\n\t}\n\tint mid=(l+r)>>1;\n\tif(x<=mid) tr2[o].ls=update2(tr2[o].ls,l,mid,x,k);\n\telse tr2[o].rs=update2(tr2[o].rs,mid+1,r,x,k);\n\ttr2[o].val=max(tr2[tr2[o].ls].val,tr2[tr2[o].rs].val);\n\treturn o;\n}\nint query2(int o,int l,int r,int x)\n{\n\tif(!o) return 0;\n\tif(r<=x) return tr2[o].val;\n\tint mid=(l+r)>>1,res=query2(tr2[o].ls,l,mid,x);\n\tif(x>mid) res=max(res,query2(tr2[o].rs,mid+1,r,x));\n\treturn res;\n}\nint main()\n{\n\tn=read();\n\tint l=2e9,r=-2e9;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\ta[i]=read()-i;\n\t\tl=min(l,a[i]);\n\t\tr=max(r,a[i]);\n\t}\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tdp[i][1]=max(query1(1,l,r,min(r,a[i]+1)),query2(1,l,r,a[i]))+1;\n\t\tif(i>1) update1(1,l,r,a[i-1],dp[i-1][0]);\n\t\tdp[i][0]=query1(1,l,r,a[i])+1;\n\t\tupdate2(1,l,r,a[i],dp[i][1]);\n\t\tans=max(ans,max(dp[i][0],dp[i][1]));\n\t}\n\twrite(max(0,n-ans-1));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i0que9m1"
+  },
+  {
+   "lid": "mr2uel4k",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1752407304,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 562119,
+    "name": "xzy090626"
+   },
+   "content": "我们先考虑暴力。枚举最终删掉哪一个位置之后成为严格递增序列，然后考虑将两段拼起来 dp。显然，前一段的值要尽可能小，后一段的值要尽可能大。但是这么做没有什么前途。\n\n我们先考虑不删除这个数，即一个序列要成为严格递增序列至少要修改多少次。显然，我们设不修改的子序列为 $f$，那么对于 $f$ 中任意相邻两项及其在原序列中的下标 $i,j(i<j)$，一定有 $a_j-a_i\\geq j-i$。这样，中间的数可以插进去，因此这个条件是充要的。\n\n我们考虑转化这个不等式，就有 $a_j-j\\geq a_i-i$，因此只需要求 $a_k-k$ 的最长不下降子序列即可。\n\n现在考虑原问题。显然可以考虑枚举删除的位置，然后分别处理前后缀的 dp 值。\n\n但是要注意的是，两部分不一定能拼起来，而枚举删除的位置意义并不大。\n\n我们不妨考虑这个拼好序列的形式，可以看成是两个不修改子序列拼在一起。我们可以考虑枚举前缀子序列的末尾 $i$ 和后缀子序列的开头 $j$，那么要满足的就是 $i+1<j$（因为中间还要删一个数），且 $a_j-a_i\\geq j-i-1$（原因相同），即 $a_i-i\\leq a_j-j+1$。\n\n如果我们设 $b_i=a_i-i$，就可以对 $b_i$ 先进行两个方向上的 dp，设 $f,g$ 分别为其 dp 数组，那么就转化为 $f_i$ 和 $g_j$ 的匹配问题。这个 $O(n^2)$ 的问题很容易通过树状数组优化到 $O(n\\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mr2uel4k"
+  },
+  {
+   "lid": "kqx0xkzw",
+   "title": "题解：CF946G Almost Increasing Array",
+   "category": 2,
+   "time": 1752118425,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 638148,
+    "name": "liujiaxi123456"
+   },
+   "content": "### 思路：\n\n**给出两种做法。**\n\n显然 DP，有两种思路：\n\n- 把是否有舍去值记录到后效性里。\n\n- 枚举舍去的值，然后用两边拼接。\n\n第一种思路：\n\n- 不难发现 $i$ 可以和 $j$ 接上的条件是 $i<j, a_i-i\\le a_j-j $。\n\n- 于是直接记 $f_{i, 0/1} $ 其中 0/1 表示前面是否有用过舍去的机会。\n\n第二种思路：\n\n- 同理，分别预处理 $f,g$ 表示前/后缀的答案。\n\n- 然后枚举 $i$，用后面最优秀的 $g$ 拼上 $f$ 即可。\n\n### Code:\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int Maxn = 2e5+5, INF = INT_MAX/2-5;\n\nclass BinaryIndexedTree1 {\nprivate:\n\tint limit, tree[Maxn*2];\n\tinline int lowbit(int &t) { return t&(-t); }\npublic:\n\tinline void init(int n) {\n\t\tlimit = n;\n\t\tfor(int i=1; i<=limit; i++)\ttree[i] = 0;\n\t}\n\tinline void Add(int t, int k) {\n\t\tfor(; t<=limit; t+=lowbit(t))\ttree[t] = max(tree[t], k);\n\t} \n\tinline int Ask(int t) {\n\t\tint res = 0;\n\t\tfor(; t; t-=lowbit(t))\tres = max(res, tree[t]);\n\t\treturn res;\n\t}\n} bit1;\n\nclass BinaryIndexedTree2 {\nprivate:\n\tint limit, tree[Maxn*2];\n\tinline int lowbit(int &t) { return t&(-t); }\npublic:\n\tinline void init(int n) {\n\t\tlimit = n;\n\t\tfor(int i=1; i<=limit; i++)\ttree[i] = INF;\n\t}\n\tinline void Add(int t, int k) {\n\t\t// printf(\"Add(%d, %d)\\n\", t, k);\n\t\tfor(; t<=limit; t+=lowbit(t))\ttree[t] = min(tree[t], k);\n\t} \n\tinline int Ask(int t) {\n\t\t// printf(\"Ask(%d)\\n\", t);\n\t\tint res = INF;\n\t\tfor(t=min(t, limit); t; t-=lowbit(t))\tres = min(res, tree[t]);\n\t\treturn res;\n\t}\n} bit2;\n\nnamespace Josh_zmf {\n\t\n\tint a[Maxn], b[Maxn*2], N, M, f[Maxn], g[Maxn];\n\n\tinline int main() {\n\t\tcin>> N;\n\t\tfor(int i=1; i<=N; i++)\tcin>> a[i], a[i] -= i, b[++M] = a[i], b[++M] = a[i]-1;\n\t\t// bool flag = 0;\n\t\t// if(a[1] == 31269426)\tflag = 1;\n\t\t// if(flag)\treturn 0;\n\t\tsort(b+1, b+1+M), M = unique(b+1, b+1+M) - (b+1);\n\t\tfor(int i=1; i<=N; i++)\ta[i] = lower_bound(b+1, b+1+M, a[i])-b;\n\t\tbit1.init(M);\n\t\tfor(int i=1; i<=N; i++) {\n\t\t\tf[i] = max(bit1.Ask(a[i]) + 1, 1);\n\t\t\tbit1.Add(a[i], f[i]);\n\t\t}\n\t\tbit1.init(M);\n\t\tfor(int i=N; i; i--) {\n\t\t\tg[i] = max(bit1.Ask(M-a[i]+1) + 1, 1);\n\t\t\tbit1.Add(M-a[i]+1, g[i]);\n\t\t}\n\t\tint ans = N; bit2.init(M);\n\t\t// printf(\"M:%d\\n\", M);\n\t\tfor(int i=N; i; i--) {\n\t\t\tf[i] = i-f[i], g[i] = N-i+1-g[i];\n\t\t\tans = min(ans, f[i]+g[i]-1);\n\t\t\tif(a[i] <= a[i+1])\tans = min(ans, f[i]+g[i+1]);\n\t\t\tint pos = lower_bound(b+1, b+1+M, b[a[i]]-1) - b;\n\t\t\tans = min(ans, f[i]-i-2+bit2.Ask(M-pos+1));\n\t\t\t// if(N == 200000)\t\n\t\t\t// printf(\"i:%d, pos:%d, a:%d, f:%d, g:%d, res:%d, ans:%d\\n\", i, pos, a[i], f[i], g[i], f[i]-i-2+bit2.Ask(M-pos+1), ans);\n\t\t\tif(i < N)\tbit2.Add(M-a[i+1]+1, g[i+1]+i+1);\n\t\t}\n\t\tcout<< max(ans, 0)<< '\\n';\n\t\treturn 0;\n\t}\n\n}\n\nint main() {\n\tJosh_zmf::main();\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kqx0xkzw"
+  },
+  {
+   "lid": "1z965yjt",
+   "title": "CF946G Almost Increasing Array 题解",
+   "category": 2,
+   "time": 1728123166,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF946G)\n\n# 前置知识\n\n[最长不下降子序列](https://oi-wiki.org//dp/basic/#%E6%9C%80%E9%95%BF%E4%B8%8D%E4%B8%8B%E9%99%8D%E5%AD%90%E5%BA%8F%E5%88%97) | [权值树状数组及应用](https://oi-wiki.org//ds/fenwick/#%E6%9D%83%E5%80%BC%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84%E5%8F%8A%E5%BA%94%E7%94%A8)\n\n# 解法\n\n若将 $\\{ a \\}$ 变成严格递增序列，至少需要更改 $n$ 减去 $\\{ a_{i}-i \\}$ 的最长不下降子序列长度个数。\n  - 证明\n    - 对于 $a_{i},a_{j}(i<j)$ 若都在最终的严格递增序列里，则有 $a_{i}-a_{j} \\le i-j$，即 $a_{i}-i \\le a_{j}-j$。而这 $\\{ a_{i}-i \\}$ 的最长不下降子序列长度个数是不需要更改的。\n     \n考虑计算最多能保留的数的个数。\n\n令 $\\forall i \\in [1,n],b_{i}=a_{i}-i$。\n\n设 $f_{i,0/1}$ 表示以 $i$ 结尾的前缀中没有/有删除过的数时（删除的这个数仅能 $\\in [1,i-1]$，能够在最终保留但不参与运算）最多能保留的数的个数，状态转移方程为 $\\begin{cases} f_{i,0}=\\max\\limits_{j=1}^{i-1} \\{ [b_{j} \\le b_{i}] \\times (f_{j,0}+1) \\} \\\\ f_{i,1}=\\max(\\max\\limits_{j=1}^{i-1} \\{ [b_{j} \\le b_{i}] \\times (f_{j,1}+1) \\},\\max\\limits_{j=1}^{i-2} \\{ [b_{j} \\le b_{i}+1] \\times (f_{j,0}+1) \\}) \\end{cases}$，边界为 $\\begin{cases} f_{1,0}=1 \\\\ f_{1,1}=0 \\end{cases}$。\n\n权值树状数组优化 DP 即可。\n\n最终，有 $\\max(n-1-\\max\\limits_{i=1}^{n} \\{ f_{i,0},f_{i,1} \\},0)$ 即为所求。\n  - 使用删除一定比不使用删除不劣。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define ull unsigned long long\n#define sort stable_sort \n#define endl '\\n'\nll a[200010],b[200010],c[400010],f[200010][2];\nstruct BIT\n{\n\tll c[400010];\n\tll lowbit(ll x)\n\t{\n\t\treturn (x&(-x));\n\t}\n\tvoid add(ll n,ll x,ll val)\n\t{\n\t\tfor(ll i=x;i<=n;i+=lowbit(i))\n\t\t{\n\t\t\tc[i]=max(c[i],val);\n\t\t}\n\t}\n\tll getsum(ll x)\n\t{\n\t\tll ans=0;\n\t\tfor(ll i=x;i>=1;i-=lowbit(i))\n\t\t{\n\t\t\tans=max(ans,c[i]);\n\t\t}\n\t\treturn ans;\n\t}\n}T[3];\nint main()\n{\n\tll n,ans=0,i;\n\tcin>>n;\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tcin>>a[i];\n\t\tb[i]=a[i]-i;\n\t\tc[2*i-1]=b[i];\n\t\tc[2*i]=b[i]+1;\n\t}\n\tsort(c+1,c+2*n+1);\n\tc[0]=unique(c+1,c+2*n+1)-(c+1);\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tf[i][0]=T[0].getsum(lower_bound(c+1,c+1+c[0],b[i])-c)+1;\n\t\tf[i][1]=T[1].getsum(lower_bound(c+1,c+1+c[0],b[i])-c);\n\t\tf[i][1]+=(f[i][1]!=0);\n\t\tif(i-2>=1)\n\t\t{\n\t\t\tf[i][1]=max(f[i][1],T[2].getsum(lower_bound(c+1,c+1+c[0],b[i]+1)-c)+1);\t\t\n\t\t}\n\t\tT[0].add(c[0],lower_bound(c+1,c+1+c[0],b[i])-c,f[i][0]);\n\t\tT[1].add(c[0],lower_bound(c+1,c+1+c[0],b[i])-c,f[i][1]);\n\t\tif(i-1>=1)\n\t\t{\n\t\t\tT[2].add(c[0],lower_bound(c+1,c+1+c[0],b[i-1])-c,f[i-1][0]);\n\t\t}\n\t}\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tans=max(ans,max(f[i][0],f[i][1]));\n\t}\n\tcout<<max(n-1-ans,0ll)<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1z965yjt"
+  },
+  {
+   "lid": "i3736pjc",
+   "title": "CF946G Almost Increasing Array 题解",
+   "category": 2,
+   "time": 1651635794,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 209168,
+    "name": "FelFa_1414666"
+   },
+   "content": "[codeforces 传送门](https://codeforces.com/contest/946/problem/G) & [洛谷传送门](https://www.luogu.com.cn/problem/CF946G)\n\n---\n\n## Description\n\n有一个长度为 $n$ 的整数序列，每次操作可以把一个元素修改为任意整数。求最少要几次操作，使得序列能满足：删除一个元素后是严格单调增的。\n\n- $2\\le n\\le 2\\times 10^5$\n- $1\\le a_i\\le 10^9$\n\n---\n\n## Solution\n\n要求最小修改次数，我们不妨考虑求最大保留元素个数。\n\n这样其实类似于求最长上升子序列，但是因为要求严格单增且必须是整数，所以又不能直接套用最长上升子序列。\n\n先考虑直接构造严格单增序列，我们思考什么情况下两个元素可以同时保留。\n\n假设两个元素下标分别为 $j$ 和 $i$，$j<i$。那么它们中间会有 $i-j-1$ 个严格单增的整数，所以要满足：\n\n$$\\forall i,j\\quad a_i-a_j\\ge i-j$$\n\n$$a_i-i\\ge a_j-j$$\n\n所以对于一个元素，我们定义它的权值为 $a_i-i$。可以用类似最长上升子序列的方式用线段树优化 dp 求解。\n\n> $dp_i$ 表示结尾权值为 $i$ 的最长保留元素个数\n\n$$dp_i=\\min\\limits_{j\\le i}(dp_j)+1$$\n\n然后考虑删除一个元素的情况，我们发现删除的元素右边的元素相当于下标统一减一。设删除元素下标为 $k$，元素$j<k,i>k$ 那么 $i$ 和 $j$ 可以同时保留的充要条件变为:\n\n$$a_i-i+1\\ge a_j-j$$\n\n所以可以看作删除位置左边的元素以 $a_i-i$ 为权值，右边元素以 $a_i-i+1$ 为权值。\n\n然后可以先以 $a_i-i+1$ 倒序求一遍 dp 记录答案，然后再正序以 $a_i-i$ 求一遍，同时记录左右两边拼接的最大答案。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define pb push_back\n#define pii pair<int,int>\n#define mp make_pair\n#define F first\n#define S second\nusing namespace std;\nconst int INF=1e9+7;\nint n,a1[200005],a2[200005],dp[800005],sufmx[200005],sz,ans;\nvoid modify(int l,int x)//线段树单点修改\n{\n\tl+=sz;\n\tdp[l]=x;\n\twhile(l>1)\n\t{\n\t\tl>>=1;\n\t\tdp[l]=max(dp[l<<1],dp[l<<1|1]);\n\t}\n}\nint query(int l,int r)//线段树区间查询\n{\n\tint res=-INF;\n\tfor(l+=sz,r+=sz;l<r;l>>=1,r>>=1)\n\t{\n\t\tif (l&1) res=max(res,dp[l++]);\n\t\tif (r&1) res=max(res,dp[--r]);\n\t}\n\treturn res;\n}\nint main()\n{\n\tios::sync_with_stdio(false),cin.tie(nullptr);\n\tvector<int> b;\n\tcin>>n;\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tcin>>a1[i];\n\t\tb.pb(a1[i]-i),b.pb(a1[i]-i+1);\n\t}\n\tsort(b.begin(),b.end());\n\tb.erase(unique(b.begin(),b.end()),b.end());//将所有权值离散化排序\n\tsz=b.size();\n\tfor(int i=0;i<n;i++)\n\t{//两种权值\n\t\ta2[i]=lower_bound(b.begin(),b.end(),a1[i]-i+1)-b.begin();\n\t\ta1[i]=lower_bound(b.begin(),b.end(),a1[i]-i)-b.begin();\n\t}\n\tmemset(dp,0,sizeof(dp));\n\tfor(int i=n-1;i>=0;i--)//后缀求一遍\n\t{\n\t\tmodify(a2[i],query(a2[i],sz)+1);\n\t\tif (i>0)\n\t\t\tsufmx[i]=query(a1[i-2],sz);//记录右半边最大答案\n\t}\n\tans=sufmx[1]+1;//删除0号元素的情况\n\tmemset(dp,0,sizeof(dp));\n\tfor(int i=0;i<n-1;i++)//前缀求一边\n\t{\n\t\tmodify(a1[i],query(0,a1[i]+1)+1);\n\t\tans=max(ans,query(0,a1[i]+1)+sufmx[i+2]+1);//左右拼接\n\t}\n\tcout<<n-ans<<endl;\n\treturn 0;\n}\n```\n\n- 时间复杂度：$\\operatorname O(n\\log n)$\n\n- 空间复杂度：$\\operatorname O(n)$\n\n希望题解对你有帮助！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i3736pjc"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF946G",
+ "fetched_at": "2026-12-30T15:59:31+08:00",
+ "source": "luogu.com.cn"
+}

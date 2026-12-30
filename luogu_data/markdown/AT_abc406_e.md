@@ -1,6 +1,6 @@
 # AT_abc406_e [ABC406E] Popcount Sum 3
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数位 DP, 组合数学
 - 提供者：洛谷
 - 时间限制：2000 ms

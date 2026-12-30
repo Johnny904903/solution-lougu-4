@@ -1,0 +1,152 @@
+{
+ "pid": "CF903F",
+ "type": "CF",
+ "name": "Clear The Matrix",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  464
+ ],
+ "tagNames": [
+  "状压 DP"
+ ],
+ "totalSubmit": 342,
+ "totalAccepted": 134,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n1 10 8 20\n***.\n***.\n***.\n...*\n",
+   "9\n"
+  ],
+  [
+   "7\n2 1 8 2\n.***...\n.***..*\n.***...\n....*..\n",
+   "3\n"
+  ],
+  [
+   "4\n10 10 1 10\n***.\n*..*\n*..*\n.***\n",
+   "2\n"
+  ]
+ ],
+ "content": {
+  "name": "Clear The Matrix",
+  "background": null,
+  "description": "给定一个 $4\\times n$ 的元素只为 `*` 或 `.` 的矩阵 $f$。\n\n你可以不断地选择一个 $f$ 的子方阵，并将方阵的元素都变为 `.`。\n\n选择一个 $k \\times k$ 的方阵需要代价 $a_k$。\n\n问最少要多少代价，才能将所有元素都变为 `.`。",
+  "formatI": "第一行包含一个整数 $n$（$4 \\le n \\le 1000$）——矩阵 $f$ 中的列数。\n\n第二行包含四个整数 $a_1,a_2,a_3,a_4$（$1 \\le a_i \\le 1000$）分别为覆盖一个 $1 \\times 1, 2 \\times 2, 3 \\times 3, 4 \\times 4$ 子矩阵的成本。\n\n接下来的四行，每行包含 $n$ 个字符，表示矩阵 $f$ 中的一行，每个字符均为 `.` 或者 `*`。",
+  "formatO": "输出一个整数——用原矩阵所有元素变为 `.` 的最小成本。",
+  "hint": "在第一个样例中，你可以花费 $8$ 枚硬币替换左上角的 $3\\times 3$ 子矩阵，再花费 $1$ 枚硬币替换右下角的 $1\\times 1$ 子矩阵。\n\n在第二个样例中，最优方案是替换包含第 $2$ 到第 $5$ 列的 $4\\times 4$ 子矩阵，以及由第 $2$ 到第 $3$ 行和第 $6$ 到第 $7$ 列组成的 $2\\times 2$ 子矩阵。\n\n在第三个样例中，你可以先选择左上角的 $3\\times 3$ 子矩阵，然后选择由第 $2$ 到第 $4$ 行和第 $2$ 到第 $4$ 列组成的 $3\\times 3$ 子矩阵。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "eeadb84j",
+   "title": "题解：CF903F Clear The Matrix",
+   "category": 2,
+   "time": 1767588916,
+   "upvote": 7,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 1124864,
+    "name": "thomasquan"
+   },
+   "content": "状态压缩 DP，用 16 位二进制表示当前列及后三列的 4×4 区域状态（1 表示 `*`）。\n$f_{i, mask}$ 表示处理到第 $i$ 列，当前状态为 $mask$ 的最小代价。\n\n转移：\n- 如果当前列已清空（即 `mask` 前 4 位为 0），可以移动到下一列。\n- 在当前位置放置 $k\\times k$ 的正方形进行覆盖，提前把这个状态预处理出来。\n\n$O(n \\times 2^{16} \\times 10)$，加上剪枝之后可以通过。一定要加剪枝！\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nint n, a[5], f[1001][65536], g[10][10], mp[1010];\nchar ch;\nint main() {\n  cin >> n;\n  for (int i = 1; i <= 4; i++)\n    cin >> a[i];\n  for (int i = 1; i <= 4; i++)\n    for (int j = 1; j <= n; j++) {\n      cin >> ch;\n      mp[j] = (mp[j] << 1) | (ch == '*');\n    }\n  // [4,1][4,2][4,3][4,4][3,1]...[1,1][1,2][1,3][1,4]\n  for (int i = 1; i <= 4; i++)\n    for (int j = 1; j <= 5 - i; j++) {\n      int mask = 0;\n      for (int x = 0; x < j; x++)\n        for (int y = 0; y < j; y++)\n          mask |= 1ll << ((4 - x) * 4 - (i + y));\n      g[i][j] = 65535 & ~mask;\n    }\n  memset(f, 100, sizeof(f));\n  f[1][mp[1] << 12 | mp[2] << 8 | mp[3] << 4 | mp[4]] = 0;\n  for (int i = 1; i <= n; i++)\n    for (int mask = 65535; mask >= 0; mask--)\n      if (f[i][mask] <= 1e9) { // 剪枝\n        if (!(mask & (15 << 12)))\n          f[i + 1][mask << 4 | mp[i + 4]] =\n              min(f[i + 1][mask << 4 | mp[i + 4]], f[i][mask]);\n        for (int j = 1; j <= 4; j++)\n          for (int k = 1; k <= 5 - j; k++)\n            f[i][mask & g[j][k]] = min(f[i][mask & g[j][k]], f[i][mask] + a[k]);\n      }  \n  cout << f[n][0] << endl;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eeadb84j"
+  },
+  {
+   "lid": "bosdzdeu",
+   "title": "题解：CF903F Clear The Matrix",
+   "category": 2,
+   "time": 1786890337,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1536846,
+    "name": "lcc0222"
+   },
+   "content": "[CF903F Clear The Matrix](https://www.luogu.com.cn/problem/CF903F)\n\n## 题意\n\n给定一个 $4 \\times n$ 的矩阵，每个格子为 `*` 或 `.`。你可以使用 $1 \\times 1$、$2 \\times 2$、$3 \\times 3$、$4 \\times 4$ 的正方形去覆盖所有 `*`，每种正方形有对应的花费 $a_1, a_2, a_3, a_4$。正方形可以重叠，也可以覆盖 `.`。求覆盖所有 `*` 的最小花费。\n\n## 思路\n\n#### [前置芝士：轮廓线 DP](https://oi-wiki.org/dp/plug/)\n\n看到是覆盖矩形问题，可以使用轮廓线 DP。已有题解大多使用状压 DP，这里补充一篇轮廓线 DP 的题解。\n\n矩阵只有 $4$ 行，可以从左到右逐列处理。一个正方形最多覆盖连续 $4$ 列，因此不必记录整个矩阵。\n\n既然要记录轮廓，就考虑状态设计，我们可以用一个 $4$ 位二进制数表示一列哪些格子已经覆盖。$dp_{s_0, s_1, s_2}$ 表示当前列及其后两列的覆盖情况和最小花费。\n\n在当前列尝试放置 $1 \\times 1$、$2 \\times 2$、$3 \\times 3$ 正方形，把它覆盖到的行加入对应几列的状态，并增加费用。\n\n放置 $4 \\times 4$ 会把当前列和后三列全部覆盖。移动到下一列后，接下来的三列状态都为 $15$。\n\n只有当前列中的所有星号都已经覆盖，即 $(s_0 \\operatorname{and} sta_i) = sta_i$，才能把轮廓向右移动。\n\n右移时，只记录轮廓，丢弃当前列，状态由 $(s_0, s_1, s_2)$ 变成 $(s_1, s_2, 0)$；列数这一维用滚动数组保存。\n\n每列有 $16^3$ 个状态，每个状态只有常数种放置方法，时间复杂度为 $\\Theta(n \\times 16^3)$。\n\n## [AC Code](https://codeforces.com/contest/903/submission/387296019)\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int inf=0x3f3f3f3f;\nstring str[10];//4层图\nint sta[1100];//状压，记录星号位置\nint n,a[10],dp[2][20][20][20],ans=inf;//第一维是滚动数组\nint main(){\n    ios::sync_with_stdio(0);cin.tie(0);\n    cin>>n;\n    for(int i=1;i<=4;i++)\n        cin>>a[i];\n    for(int i=0;i<4;i++)\n        cin>>str[i];//方便处理\n    for(int i=0;i<4;i++)\n        for(int j=0;j<n;j++)\n            if(str[i][j]=='*')\n                sta[j]|=(1<<i);//记录星号位置\n    memset(dp,0x3f,sizeof(dp));//初始最大化\n    dp[0][0][0][0]=0;\n    for(int col=0;col<n;col++){\n        int cur=col&1,nxt=cur^1;\n        memset(dp[nxt],0x3f,sizeof(dp[nxt]));\n        for(int s0=0;s0<16;s0++)\n            for(int s1=0;s1<16;s1++)\n                for(int s2=0;s2<16;s2++){\n                    int val=dp[cur][s0][s1][s2];\n                    if(val==inf)\n                       continue;\n                    for(int r=0;r<4;r++)// 4*4\n                        dp[cur][s0|(1<<r)][s1][s2]=min(dp[cur][s0|(1<<r)][s1][s2],val+a[1]);\n                    for(int r=0;r<3;r++)//3*3\n                        dp[cur][s0|(3<<r)][s1|(3<<r)][s2]=min(dp[cur][s0|(3<<r)][s1|(3<<r)][s2],val+a[2]);\n                    for(int r=0;r<2;r++)//2*2\n                        dp[cur][s0|(7<<r)][s1|(7<<r)][s2|(7<<r)]=min(dp[cur][s0|(7<<r)][s1|(7<<r)][s2|(7<<r)],val+a[3]);\n                    dp[nxt][15][15][15]=min(dp[nxt][15][15][15],val+a[4]);\n                }\n        for(int s0=0;s0<16;s0++)\n            for(int s1=0;s1<16;s1++)\n                for(int s2=0;s2<16;s2++)\n                    if((s0&sta[col])==sta[col])\n                        dp[nxt][s1][s2][0]=min(dp[nxt][s1][s2][0],dp[cur][s0][s1][s2]);\n    }\n    for(int s0=0;s0<16;s0++)\n            for(int s1=0;s1<16;s1++)\n                for(int s2=0;s2<16;s2++)\n                    ans=min(ans,dp[n&1][s0][s1][s2]);\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bosdzdeu"
+  },
+  {
+   "lid": "lvohhgxq",
+   "title": "题解：CF903F Clear The Matrix",
+   "category": 2,
+   "time": 1731110644,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 331947,
+    "name": "hegm"
+   },
+   "content": "抽象题，不过是我的做法抽象。\n\n首先看到题面 $4\\times n$ 就考虑暴力记录状态。\n\n$f_{i,a,b,c,d}$ 表示考虑前 $i$ 列，第 $1$ 行最远的 $*$ 距离当前距离为 $a$，$b,c,d$ 以此类推。并且我钦定，在状态 $i$ 上只能操作右边界紧贴 $i$ 这一列的矩形。\n\n这个状态看上去就非常的美妙，并且转移非常简单。\n\n在转移之前，我们需要处理一下四种矩阵的成本让我们更加方便的转移。\n\n```cpp\nfor(int i=3;i>=1;i--)w[i]=min(w[i],w[i+1]);\nw[2]=min(w[2],4*w[1]);\nw[3]=min({w[3],4*w[2],w[2]+5*w[1],2*w[2]+2*w[1]});\nw[4]=min({w[4],4*w[2],w[3]+3*w[2],w[3]+w[2]+4*w[1],w[3]+7*w[1],2*w[3]+2*w[1]});\n```\n\n意思很简单，只需要让一次选择 $k\\times k$ 的花费尽可能的少即可。\n\n然后考虑转移，我们枚举一个状态 $(i,a,b,c,d)$。\n\n然后考虑把 $i+1$ 这一行加入当前状态中，显然对于 $a,b,c,d=4$ 这种状态，我们再加入 $i+1$ 这一行距离就为 $5$ 了，无法影响，因此 $a,b,c,d\\in (0,3)$。\n\n然后我们对于状态加入 $i+1$ 这一列的状态为 $pa,pb,pc,pd$。\n\n我们分情况讨论删除的情况：具体的，我们枚举哪些位置被删除为 $0$。对于每种情况，我们分讨使用了哪些矩阵。\n\n代码非常简单。\n\n### $\\text{CODE}$\n\n```cpp\n#include<bits/stdc++.h>\n#define fi first\n#define se second\n#define ull unsigned long long\n#define make make_pair\n#define val(i,a,b,c,d) f[i][a][b][c][d]\n#define N 1005\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n\treturn x*f;\n}\nint n,w[5],f[N][5][5][5][5],pa,pb,pc,pd;\nchar C[5][N];\nvoid gmin(int &a,int b)\n{\n\ta=min(a,b);\n}\nint g(int l,int r)\n{\n\tint mx=0;\n\tif(l<=1&&1<=r)mx=max(mx,pa);\n\tif(l<=2&&2<=r)mx=max(mx,pb);\n\tif(l<=3&&3<=r)mx=max(mx,pc);\n\tif(l<=4&&4<=r)mx=max(mx,pd);\n\tmx=max(mx,r-l+1);\n\treturn w[mx];\n}\nsigned main()\n{\n\tn=read();\n\tfor(int i=1;i<=4;i++)w[i]=read();\n\tfor(int i=3;i>=1;i--)w[i]=min(w[i],w[i+1]);\n\tw[2]=min(w[2],4*w[1]);\n\tw[3]=min({w[3],4*w[2],w[2]+5*w[1],2*w[2]+2*w[1]});\n\tw[4]=min({w[4],4*w[2],w[3]+3*w[2],w[3]+w[2]+4*w[1],w[3]+7*w[1],2*w[3]+2*w[1]});\n//\tcout<<w[1]<<\" \"<<w[2]<<\" \"<<w[3]<<\" \"<<w[4]<<\"|\\n\";\n\tmemset(f,0x3f,sizeof(f));\n\tfor(int i=1;i<=4;i++)scanf(\"%s\",C[i]+1);\n\tf[0][0][0][0][0]=0;\n\tfor(int i=0;i<=n;i++)\n\t{\n\t\tfor(int a=0;a<=3;a++)for(int b=0;b<=3;b++)for(int c=0;c<=3;c++)for(int d=0;d<=3;d++)\n\t\t{\n\t\t\tif(f[i][a][b][c][d]!=f[0][1][1][1][1]);//cout<<i<<\" \"<<a<<\" \"<<b<<\" \"<<c<<\" \"<<d<<\":\"<<f[i][a][b][c][d]<<\"\\n\";\n\t\t\telse continue;\n\t\t\tpa=a+1,pb=b+1,pc=c+1,pd=d+1;int to=f[i][a][b][c][d];\n\t\t\tif(a==0&&C[1][i+1]=='.')pa=0;if(b==0&&C[2][i+1]=='.')pb=0;\n\t\t\tif(c==0&&C[3][i+1]=='.')pc=0;if(d==0&&C[4][i+1]=='.')pd=0;\n\t\t\tgmin(val(i+1,pa,pb,pc,pd),to);\n\t\t\tgmin(val(i+1,0,pb,pc,pd),to+w[pa]);\n\t\t\tgmin(val(i+1,pa,0,pc,pd),to+w[pb]);\n\t\t\tgmin(val(i+1,pa,pb,0,pd),to+w[pc]);\n\t\t\tgmin(val(i+1,pa,pb,pc,0),to+w[pd]);\n\t\t\tgmin(val(i+1,0,0,pc,pd),to+min(w[max({pa,pb,2})],w[pa]+w[pb]));\n\t\t\tgmin(val(i+1,0,pb,0,pd),to+w[pa]+w[pc]);\n\t\t\tgmin(val(i+1,0,pb,pc,0),to+w[pa]+w[pd]);\n\t\t\tgmin(val(i+1,pa,0,0,pd),to+min(w[max({pc,pb,2})],w[pb]+w[pc]));\n\t\t\tgmin(val(i+1,pa,0,pc,0),to+w[pb]+w[pd]);\n\t\t\tgmin(val(i+1,pa,pb,0,0),to+min(w[max({pc,pd,2})],w[pc]+w[pd]));\n\t\t\tgmin(val(i+1,0,0,0,pd),to+min({w[pa]+w[pb]+w[pc],g(1,2)+w[pc],w[pa]+g(2,3),g(1,3)}));\n\t\t\tgmin(val(i+1,0,0,pc,0),to+min({w[pa]+w[pd]+w[pb],g(1,2)+w[pd],g(1,4)}));\n\t\t\tgmin(val(i+1,0,pb,0,0),to+min({w[pa]+w[pd]+w[pc],g(3,4)+w[pa],g(1,4)}));\n\t\t\tgmin(val(i+1,pa,0,0,0),to+min({w[pd]+w[pb]+w[pc],g(2,3)+w[pd],w[pb]+g(3,4),g(2,4)}));\n\t\t\tgmin(val(i+1,0,0,0,0),to+min({g(1,4),w[pa]+w[pd]+w[pb]+w[pc],w[pa]+g(2,4),w[pa]+w[pb]+g(3,4),g(1,2)+g(3,4),g(1,2)+w[pc]+w[pd],g(1,3)+w[pd],w[pa]+w[pd]+g(2,3)}));\n\t\t}\n\t}\n\tcout<<f[n][0][0][0][0];\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lvohhgxq"
+  },
+  {
+   "lid": "g6366nt2",
+   "title": "CF—903F—Clear The Matrix",
+   "category": 2,
+   "time": 1571792377,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 135655,
+    "name": "Lauzun"
+   },
+   "content": "一看到矩阵只有四行，果断想状压$DP$\n\n不得不说这个题的状态设计确实有点神仙。\n\n我们从第$0$列开始，一列一列向后考虑，\n\n$dp[i][j]$表示考虑到第 $i$ 行，前 $i-1$ 列已经全部变成“$.$”，现在第 $i$ 到第 $i+3$ 列状态为 $j$ 的最小花费。\n\n为什么 $j$ 只表示第 $i$ 到第 $i+3$ 列的状态呢？因为可以用来覆盖的正方形最大边长为 $4$，所以当前在 $i$ 时，是影响不到 $i+4$ 的。\n\n也就是说 $dp$ 数组的第二维只需要 $1 << 4$ 即可 _~~(这么想，多了你也开不下啊)~~_ \n\n然后，我们用$mx[k][p]$表示边长为 $p$ 的正方形，放在第 $k$ 行，所能覆盖到的状态。\n\n易得 _~~(怎么就易得了。。)~~_ $dp[i][j$ & $mx[k][p]]=min${$dp[i][j]+w[p]$}。$(w[p]$表示边长为 $p$ 的正方形的代价，即读入的第二行$)$\n\n需要注意的一点是，如果第 $i$ 行本身就全部为“$.$”，那么可以直接转移，此时$S$ & $15==0$\n\n其余的就没什么细节了。\n\n快乐的代码时间$:$\n\n```cpp\n#include<iostream>\n#include<stdio.h>\n#include<string.h>\n#define maxn 20\n#define maxm 1005\n#define inf 0x3f3f3f3f\nusing namespace std;\nchar c;//c用来读入矩阵 \nint n, now, pos;//n为列数，now用来预处理mx，pos用来预处理dp数组 \nint w[maxn], f[maxm];//w读入花费,f存储初始状态 \nint mx[maxn][maxn], m[maxn][maxn];//mx[k][p]表示边长为p的正方形，放在第k行，所能覆盖到的状态。m用来预处理mx \nint dp[maxm][(1 << 16) + 4];//dp数组，本题的精髓，第二维只需要(1<<16)，表示第i列到第i+3列的状态\n\nvoid init() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 1; i <= 4; i ++) scanf(\"%d\", &w[i]);\n\t//上方读入没什么说的了吧。。 \n\tfor(int i = 0; i < 4; i ++)\t\n\t\tfor(int j = 0; j < n; j ++) {\n\t\t\tcin >> c;\n\t\t\tf[j] <<= 1;\n\t\t\tif(c == '*') f[j] ++;\n\t\t}\n\t//用c读入矩阵，顺便得到初始状态 \n\tfor(int i = 0; i < 4; i ++)\n\t\tfor(int j = 1; j <= 4 - i; j ++) {\n\t\t\tfor(int k = 0; k < 4; k ++)\n\t\t\t\tfor(int p = 0; p < 4; p ++)\n\t\t\t\t\tm[k][p] = 1;\n\t\t\tfor(int k = 0; k < j; k ++)\n\t\t\t\tfor(int p = 0; p < j; p ++)\n\t\t\t\t\tm[k][i + p] = 0;\n\t\t\tnow = 0;\n\t\t\tfor(int k = 3; k >= 0; k --)\n\t\t\t\tfor(int p = 0; p < 4; p ++)\n\t\t\t\t\tnow = (now << 1) + m[k][p];\n\t\t\tmx[i][j] = now;\n\t\t}\n\t//预处理mx数组，为什么这么预处理就留给各位思考了qwq(想一想，为什么？) \n\tmemset(dp, inf, sizeof(dp));//初始化dp数组 \n\tfor(int i = 3; i >= 0; i --) {\n\t\tpos <<= 4;\n\t\tpos += f[i];\n\t}\n\t//pos是最开始四列的状态 \n\tdp[0][pos] = 0;//记得要将最开始的状态的花费变成0，即不需要任何代价即可得到（这个显然得不能再显然吧） \n}\n\nvoid work() {\n\tfor(int i = 0; i <= n; i ++)//枚举0~n-1列 \n\t\tfor(int j = (1 << 16) - 1; j >= 0; j --) {//枚举状态 \n\t\t\tif(dp[i][j] >= inf - 10) continue; \n\t\t\tif(!(j & 15)) {//如果当前已经满足，那么直接到下一行 \n\t\t\t\tint now = (f[i + 4] << 12) | (j >> 4);//now得到下一行的状态 \n\t\t\t\tdp[i + 1][now] = min(dp[i][j], dp[i + 1][now]);\n\t\t\t}\n\t\t\tfor(int k = 0; k < 4; k ++)//这个就是上面说的了，k表示正方形放在哪一行 \n\t\t\t\tfor(int p = 1; p <= 4 - k; p ++)//p表示正方形的边长 \n\t\t\t\t\tdp[i][j & mx[k][p]] = min(dp[i][j & mx[k][p]], dp[i][j] + w[p]);//进行上面说的dp \n\t\t}\n}\n\nint main() {\n\tinit();//愉快的预处理\n\twork();//开心的work函数，使main变得辣么短QuQ \n\tprintf(\"%d\\n\", dp[n][0]);\n    //输出当前在第n列（因为我们最多到第n-1列，所以在第n列说明前n-1列全部考虑完了），状态为0的最小花费。 \n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g6366nt2"
+  },
+  {
+   "lid": "0ef0ogw7",
+   "title": "CF903F-solution",
+   "category": 2,
+   "time": 1758672962,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 780168,
+    "name": "igAC"
+   },
+   "content": "# $\\text{Description}$\n\n做法过于奇异搞笑，记之。\n\n[洛谷 link](https://www.luogu.com.cn/problem/CF903F)\n\n[CFlink](https://codeforces.com/problemset/problem/903/F)\n\n题意：\n\n给定一个 $4\\times n$ 的元素只为 `*` 或 `.` 的矩阵 $f$。\n\n你可以不断地选择一个 $f$ 的子方阵，并将方阵的元素都变为 `.`。\n\n选择一个 $k \\times k$ 的方阵需要代价 $a_k$。\n\n问最少要多少代价，才能将所有元素都变为 `.`。\n\n# $\\text{Solution}$\n\n一个显然的状态是 $f_{i,\\{s\\}}$ 其中 $s_j$ 表示第 $j$ 行可以覆盖 $[i,i+s_j-1]$ 列。\n\n考虑转移，我们可以暴力枚举这一列如何使用操作覆盖，共有 $5 \\times 4 \\times 3 \\times 2=120$ 种方案，但是我们发现其中有很多方案的贡献是相同的，于是可以合并，最后打表发现只有 $41$ 种有效转移。\n\n转移后判断一下在当前状态是否合法，不合法赋为 inf 即可。\n\n于是时间复杂度即为 $O(Snm^4)$，其中 $S=41,m=5$，可以通过。\n\n# $\\text{Code}$\n\n代码非常好写。\n\n```cpp\n#include<bits/stdc++.h>\n#define INF 1e9\n#define N 1005\nusing namespace std;\nint read(){\n\tint x=0,f=1,ch=getchar();\n\tfor(;!isdigit(ch);ch=getchar()) f=(ch=='-')?-1:1;\n\tfor(;isdigit(ch);ch=getchar()) x=(x<<3)+(x<<1)+(ch^48);\n\treturn x*f;\n}\nint n,m=4,f[2][5][5][5][5],mp[5][N],a[5],ans=INF;\ntuple<int,int,int,int>t[5][4][3][2];\nunordered_map<int,int>msk;\nint hsh(int a,int b,int c,int d){return a*125+b*25+c*5+d;}\ntuple<int,int,int,int>decode(int h){\n\tint a=h/125;h%=125;\n\tint b=h/25;h%=25;\n\tint c=h/5;h%=5;\n\treturn {a,b,c,h};\n}\nvoid work(){\n\tvector<int>v(5);\n\tfor(v[1]=0;v[1]<=4;++v[1]){\n\t\tfor(v[2]=0;v[2]<=3;++v[2]){\n\t\t\tfor(v[3]=0;v[3]<=2;++v[3]){\n\t\t\t\tfor(v[4]=0;v[4]<=1;++v[4]){\n\t\t\t\t\tvector<int>st(5,0);\n\t\t\t\t\tfor(int i=1;i<=4;++i) for(int j=i;j<=i+v[i]-1 && j<=4;++j) st[j]=max(st[j],v[i]);\n\t\t\t\t\tt[v[1]][v[2]][v[3]][v[4]]={st[1],st[2],st[3],st[4]};\n\t\t\t\t\tint H=hsh(st[1],st[2],st[3],st[4]);\n\t\t\t\t\tif(!msk.count(H)) msk[H]=a[v[1]]+a[v[2]]+a[v[3]]+a[v[4]];\n\t\t\t\t\telse msk[H]=min(msk[H],a[v[1]]+a[v[2]]+a[v[3]]+a[v[4]]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\nint main(){\n\tn=read(),a[0]=0;\n\tfor(int i=1;i<=m;++i) a[i]=read();\n\tfor(int i=1;i<=m;++i){\n\t\tfor(int j=1;j<=n;++j){\n\t\t\tchar c;cin>>c;\n\t\t\tmp[i][j]=(c=='*');\n\t\t}\n\t}\n\twork();\n\tfor(int i:{0,1}) for(int j=0;j<=4;++j) for(int k=0;k<=4;++k) for(int l=0;l<=4;++l) for(int r=0;r<=4;++r) f[i][j][k][l][r]=INF;\n\tf[0][0][0][0][0]=0;\n\tfor(int i=1;i<=n;++i){\n\t\tfor(int j=0;j<=4;++j) for(int k=0;k<=4;++k) for(int l=0;l<=4;++l) for(int r=0;r<=4;++r) f[i&1][j][k][l][r]=INF;\n\t\tfor(int j=0;j<=4;++j){\n\t\t\tfor(int k=0;k<=4;++k){\n\t\t\t\tfor(int l=0;l<=4;++l){\n\t\t\t\t\tfor(int r=0;r<=4;++r){\n\t\t\t\t\t\tif(f[(i&1)^1][j][k][l][r]==INF) continue;\n\t\t\t\t\t\tfor(auto [H,w]:msk){\n\t\t\t\t\t\t\tauto [J,K,L,R]=decode(H);\n\t\t\t\t\t\t\tf[i&1][max({0,j-1,J})][max({0,k-1,K})][max({0,l-1,L})][max({0,r-1,R})]=min(f[i&1][max({0,j-1,J})][max({0,k-1,K})][max({0,l-1,L})][max({0,r-1,R})],f[(i&1)^1][j][k][l][r]+w);\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor(int j=0;j<=4;++j){\n\t\t\tfor(int k=0;k<=4;++k){\n\t\t\t\tfor(int l=0;l<=4;++l){\n\t\t\t\t\tfor(int r=0;r<=4;++r){\n\t\t\t\t\t\tif(!j && mp[1][i]) f[i&1][j][k][l][r]=INF;\n\t\t\t\t\t\telse if(!k && mp[2][i]) f[i&1][j][k][l][r]=INF;\n\t\t\t\t\t\telse if(!l && mp[3][i]) f[i&1][j][k][l][r]=INF;\n\t\t\t\t\t\telse if(!r && mp[4][i]) f[i&1][j][k][l][r]=INF;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tfor(int j=0;j<=4;++j) for(int k=0;k<=4;++k) for(int l=0;l<=4;++l) for(int r=0;r<=4;++r) ans=min(ans,f[n&1][j][k][l][r]);\n\tprintf(\"%d\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ef0ogw7"
+  },
+  {
+   "lid": "sbtaedbl",
+   "title": "CF903F Clear The Matrix 题解",
+   "category": 2,
+   "time": 1645262643,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 226760,
+    "name": "RedLycoris"
+   },
+   "content": "题目大意：\n\n有一个 $4\\times n$ 的 $01$ 矩阵。你每次可以选择一个 $k \\times k (1 \\le k \\le 4)$ 大小的子矩阵，将其中的值都赋为 $0$，代价为 $a_k$。问你最小的代价使得整个矩阵的值都为 $0$。\n\n题解：\n\n萌萌题。\n\n看到只有 $4$ 行就想到可以状压 $dp$。\n\n令 $dp_{i,mask}$ 表示考虑到底 $i$ 列，当前第 $i-3$ 至 $i-1$ 列的状态为 $msk$。\n\n我们考虑从前往后赋值。$dp_i$ 能够转移到 $dp_{i+1}$ 当且仅当第 $i-3$ 列已经全部赋值为 $0$了，因为到后面就再也不可能赋值它了。\n\n但这个转移有点恶心，具体的可以参照代码里的注释。\n\n```cpp\nusing namespace std;\nchar c[5][1005];\nint n,p,q,r,s; \nbool a[5][1005];\nint dp[1005][5555];\nint tmp[5][5];     //tmp是当前考虑的第 i-3 列至第 i 列的矩阵的值\ninline int get(){   //解压\n\tint rt=0,cnt=0;\n\tfor(int i=1;i<=4;++i){\n\t\tfor(int j=2;j<=4;++j){\n\t\t\trt+=tmp[i][j]<<cnt;\n\t\t\t++cnt;\n\t\t}\n\t}\n\treturn rt;\n}\ninline void rget(int msk){ //对这三列进行压缩\n\tfor(int i=1;i<=4;++i){\n\t\tfor(int j=1;j<=3;++j){\n\t\t\ttmp[i][j]=msk&1;\n\t\t\tmsk>>=1;\n\t\t}\n\t}\n}\ninline void Min(int&x,int y){if(x>y)x=y;}\nint tmpc[555][5][5],sta;//这个tmpc是在转移的时候存储tmp，应为我们要模拟赋值对tmp更改 前面还要开一维是应为它是递归，如果不开会覆盖上一层存储的东西\ninline void cpy(){++sta;for(int i=1;i<=4;++i)for(int j=1;j<=4;++j)tmpc[sta][i][j]=tmp[i][j];}//存储\ninline void rcpy(){for(int i=1;i<=4;++i)for(int j=1;j<=4;++j)tmp[i][j]=tmpc[sta][i][j];--sta;}//还原\ninline void go(int i,int j,int msk,int cur=0){//考虑如何把最前面那一列全部赋为 0\n\tif(j==5){//到头了\n\t\tMin(dp[i+1][get()],dp[i][msk]+cur);\n\t\treturn;\n\t}\n\tif(j==1)Min(dp[i+1][0],dp[i][msk]+s);//覆盖 4*4 的\n\tif(j<=2){ //3*3\n\t\tcpy();\n\t\tfor(int e=0;e<3;++e)for(int f=0;f<3;++f)tmp[j+f][e+1]=0;\n\t\tgo(i,j+1,msk,cur+r);\n\t\trcpy();\n\t}\n\tif(j<=3){ //2*2\n\t\tcpy();\n\t\tfor(int e=0;e<2;++e)for(int f=0;f<2;++f)tmp[j+f][e+1]=0;\n\t\tgo(i,j+1,msk,cur+q);\n\t\trcpy();\n\t}\n\t{//1*1\n\t\tcpy();\n\t\ttmp[j][1]=0;\n\t\tgo(i,j+1,msk,cur+p);\n\t\trcpy();\n\t}\n\tif(tmp[j][1]==0)go(i,j+1,msk,cur);//因为不用覆盖，可以考虑直接跳到下一行\n}\ninline void solve(){\n\tcin>>n>>p>>q>>r>>s;\n\tfor(int i=1;i<=4;++i){\n\t\tfor(int j=1;j<=n;++j)cin>>c[i][j];\n\t\tfor(int j=n+1;j<=n+3;++j)c[i][j]='.';\n\t}\n\tn+=3;//我们从第4列开始考虑的，而且转移的时候是要求第 i-3 列全部清空，如果不 +3 的话第 n-2 列至第 n 列就会没有被考虑进去\n\tfor(int i=1;i<=4;++i){\n\t\tfor(int j=1;j<=n;++j){\n\t\t\tif(c[i][j]=='.')a[i][j]=0;\n\t\t\telse a[i][j]=1;\n\t\t}\n\t}\n\tmemset(dp,63,sizeof(dp));\n\tint inf=dp[0][0];\n\tfor(int i=1;i<=4;++i)for(int j=1;j<=3;++j)tmp[i][j+1]=a[i][j];\n\tdp[4][get()]=0;\n\tfor(int i=4;i<=n;++i){\n\t\tfor(int msk=0;msk<(1<<12);++msk){\n\t\t\tif(dp[i][msk]>=inf)continue;\n\t\t\trget(msk);\n\t\t\tfor(int j=1;j<=4;++j)tmp[j][4]=a[j][i];\n\t\t\tgo(i,1,msk);\n\t\t}\n\t}\n\tcout<<dp[n+1][0]<<'\\n';\n}\nint main(){\n\tios_base::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tint T=1;\n\t//cin>>T;\n\tfor(;T--;)solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sbtaedbl"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF903F",
+ "fetched_at": "2026-12-30T15:59:22+08:00",
+ "source": "luogu.com.cn"
+}

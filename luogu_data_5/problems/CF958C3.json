@@ -1,0 +1,280 @@
+{
+ "pid": "CF958C3",
+ "type": "CF",
+ "name": "Encryption (hard)",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  53,
+  146
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "树状数组",
+  "动态规划优化"
+ ],
+ "totalSubmit": 653,
+ "totalAccepted": 288,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2200
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4 3 10\n3 4 7 2\n",
+   "6\n"
+  ],
+  [
+   "10 5 12\n16 3 24 13 9 8 7 5 12 12\n",
+   "13\n"
+  ]
+ ],
+ "content": {
+  "name": "Encryption (hard)",
+  "background": null,
+  "description": "Heidi 现在只差一个代码就能破解死星计划的加密了。应该显示下一个代码描述的屏幕看起来几乎和之前的一样，谁能想到邪恶帝国的工程师会在这个小屏幕上塞下几百万位数字！简直荒谬，谁会去读完这些数字呢……\n\nHeidi 再次得到了一个序列 $A$ 和两个整数 $k$ 与 $p$。她需要找出加密密钥 $S$。\n\n设 $X$ 是一个整数序列，$p$ 是一个正整数。我们定义 $X$ 的分数为 $X$ 所有元素之和对 $p$ 取模的结果。\n\nHeidi 得到一个包含 $N$ 个整数的序列 $A$，还给出了整数 $k$ 和 $p$。她的目标是将 $A$ 分成 $k$ 段，使得：\n\n- 每一段至少包含 $1$ 个 $A$ 的元素，并且每一段由 $A$ 的连续元素组成。\n- 各段之间没有重叠。\n- 这些段的分数之和 $S$ 最小（不是最大！）。\n\n请输出分数之和 $S$，这就是加密代码。",
+  "formatI": "输入的第一行包含三个用空格分隔的整数 $N$、$k$ 和 $p$（$k \\leq N \\leq 500000$，$2 \\leq k \\leq 100$，$2 \\leq p \\leq 100$）——表示 $A$ 的元素个数，需要分成的段数，以及计算分数时取模的值。\n\n第二行包含 $N$ 个用空格分隔的整数，表示序列 $A$ 的元素。每个整数都在区间 $[1,1000000]$ 内。",
+  "formatO": "输出题目描述中要求的分数之和 $S$。",
+  "hint": "在第一个样例中，如果将输入序列分为 $(3)$、$(4,7)$、$(2)$，总分数为 $3 + (4+7) \\bmod 5 + 2 = 3 + 1 + 2 = 6$。很容易看出这是最小的分数。\n\n在第二个样例中，一种得到分数 $13$ 的分法是：$(16,3)$、$(24)$、$(13)$、$(9,8)$、$(7,5,12,12)$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "1tm0ck8w",
+   "title": "CF958C3 Encryption (hard) 题解",
+   "category": 2,
+   "time": 1632376946,
+   "upvote": 25,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 51376,
+    "name": "MyukiyoMekya"
+   },
+   "content": "神仙题。\n\n我们先不考虑优化 $\\mathcal O(nkp)$ 那个做法，考虑优化 $\\mathcal O(n^2k)$ 那个暴力 dp。\n\n$f_{i,j}$ 表示前 $i$ 个数分为 $j$ 段的最小和，枚举转移点 $k$ ：$f_{i,j}=\\min\\{f_{k,j-1}+(s_i-s_k\\mod p)\\}$，其中 $s_n=\\sum_{i=1}^na_i$。\n\n这时候要注意到一个性质，$f_{i,j}\\equiv s_i \\pmod p $。\n\n那么对于 $f_{i,j}$ 的两个转移点 $x,y(x\\ne y,x,y <i)$  ，设 $w_x=(s_i-s_x \\bmod p),w_y = (s_i-s_y\\bmod p)$\n\n那么就是要在这两个里面选最小的：$f_{x,j-1}+w_x,f_{y,j-1}+w_y$，\n\n有 $f_{x,j-1}+w_x\\equiv f_{y,j-1}+w_y \\pmod p$\n\n假设 $f_{x,j-1}<f_{y,j-1}$ ，由于 $w_x,w_y<p$，所以说无论如何 $f_{x,j-1}+w_x$ 也不可能比 $f_{y,j-1}+w_y$ 大。\n\n$f_{x,j-1}=f_{y,j-1}$ 的时候那么 $w_x$ 一定和 $w_y$ 相同。\n\n那么对于每个 $j$ 记一下最小的 $f_{k,j}$ 的位置 $k$ 即可，从这个 $k$ 转移过来一定是最优的。时间复杂度 $\\mathcal O(nk)$\n\n```cpp\n// This code wrote by chtholly_micromaker(Myukiyomekya)\n#include <bits/stdc++.h>\ntemplate <class t>inline bool ckmin(t&x,t y){if(x>y){x=y;return 1;}return 0;}\nconst int MaxN=5e5+50;\nint f[MaxN][105],a[MaxN],g[2][105],n,K,p;\ninline int fix(int x){return (x%p+p)%p;}\nsigned main(void)\n{\n\tstd::scanf(\"%d%d%d\",&n,&K,&p);\n\tfor(int i=1;i<=n;++i)std::scanf(\"%d\",&a[i]),(a[i]+=a[i-1])%=p;\n\tstd::memset(f,0x3f,sizeof(f));\n\tf[0][0]=0,g[0][0]=0;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tint fp=(i&1)^1;\n\t\tfor(int j=1;j<=K;++j)\n\t\t\tckmin(f[i][j],f[g[fp][j-1]][j-1]+fix(a[i]-a[g[fp][j-1]]));\n\t\tfor(int j=0;j<=K;++j)\n\t\t{\n\t\t\tg[i&1][j]=g[fp][j];\n\t\t\tif(f[i][j]<f[g[i&1][j]][j])g[i&1][j]=i;\n\t\t}\n\t}\n\tstd::printf(\"%d\\n\",f[n][K]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1tm0ck8w"
+  },
+  {
+   "lid": "9lgvoylm",
+   "title": "CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1653124492,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "# 题目大意\n\n有一个包含 $n$ 个正整数的数列，将这个数列分成 $m$ 个非空段，每段的价值为这段的所有数总和 $\\bmod~p$，你需要使 $k$ 段价值总和最小，请求出这个最小值。\n\n# 题目分析\n\n先有 $\\mathcal{O(n^2m)}$ 做法：\n\n令 $dp[i][j]$ 表示前 $i$ 个数分 $j$ 组的最小值。\n\n有 $dp[i][j]=\\min\\{dp[k][j-1]+(sum[i]-sum[k])\\bmod p\\}$。\n\n-----\n\n考虑怎么优化，注意到我们 $dp[i][j]$ 的最小值的求解是从 $\\min\\{dp[k][j-1]\\}$ 里来的，但是单纯记录最小值还不行，我们还要记录位置（$sum[k]$），然后就做完了。\n\n正确性证明：\n\n首先 $sum$ 数组一定严格单调递增，因为 $\\forall i\\in [1,n],a[i]\\in[1,10^6]$。其次我们可以发现 $dp[i][j]\\equiv sum[i](\\bmod p)$，因为 $(a+b)\\bmod p=a\\bmod p+b\\bmod p$。\n\n所以找到两个 $x,y$，我们要做的其实就是求出 $dp[x][j-1],dp[y][j-1]$ 的最小值，设 $w[x]=(sum[i]-sum[x])\\bmod p,w[y]=(sum[i]-sum[y])\\bmod p$。\n\n又因为 $dp[i][j]\\equiv dp[i][j](\\bmod p)$，\n\n故 $dp[x][j-1]+w[x]\\equiv dp[y][j-1]+w[y](\\bmod p)$。\n\n不妨设 $dp[x][j-1]\\lt dp[y][j-1]$，因为 $w[x],w[y]\\lt p$，所以 $dp[x][j-1]+w[x]\\lt dp[y][j-1]+w[y]$。\n\n所以我们有了思路：对于每个 $j$，记录最小的 $dp[k][j]$ 的位置 $k$，转移时就能 $\\mathcal{O(1)}$ 转移了。\n\n总时间复杂度 $\\mathcal{O(nm)}$。\n\n# 代码\n\n```cpp\n// Problem: CF958C3 Encryption (hard)\n// Contest: Luogu\n// URL: https://www.luogu.com.cn/problem/CF958C3\n// Memory Limit: 500 MB\n// Time Limit: 2200 ms\n// Date:2022-05-21 16:33\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <numeric>\n#include <algorithm>\n#define enter putchar(10)\n#define debug(c,que) std::cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) std::cout << arr[i] << w;\n#define speed_up() std::ios::sync_with_stdio(false),std::cin.tie(0),std::cout.tie(0)\n#define mst(a,k) memset(a,k,sizeof(a))\n#define stop return(0)\nconst int mod = 1e9 + 7;\ninline int MOD(int x) {\n\tif(x < 0) x += mod;\n\treturn x % mod;\n}\nnamespace Newstd {\n\tinline int read() {\n\t\tint ret = 0,f = 0;char ch = getchar();\n\t\twhile (!isdigit(ch)) {\n\t\t\tif(ch == '-') f = 1;\n\t\t\tch = getchar();\n\t\t}\n\t\twhile (isdigit(ch)) {\n\t\t\tret = (ret << 3) + (ret << 1) + ch - 48;\n\t\t\tch = getchar();\n\t\t}\n\t\treturn f ? -ret : ret;\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\n\nconst int N = 5e5 + 5,M = 105;\nstruct Rem {\n\tint Max,pos;\n} ;\nint a[N],sum[N],dp[N][M],g[2][M];\n//dp[i][j]:前 i 个数分成 j 组的最小和\nint n,m,p;\nint main(void) {\n\tn = read(),m = read(),p = read();\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\ta[i] = read();\n\t\tsum[i] = (sum[i - 1] + a[i]) % p;\n\t}\n\tmst(dp,0x3f);\n\tdp[0][0] = 0;\n\t// for (register int i = 1;i <= n; ++ i) dp[i][1] = sum[i];\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tfor (register int j = 1;j <= m; ++ j) {\n\t\t\tdp[i][j] = std::min(dp[i][j],dp[g[i & 1 ^ 1][j - 1]][j - 1] + ((sum[i] - sum[g[i & 1 ^ 1][j - 1]]) % p + p) % p);\n\t\t}\n\t\tfor (register int j = 0;j <= m; ++ j) {\n\t\t\tg[i & 1][j] = g[i & 1 ^ 1][j];\n\t\t\tif (dp[i][j] < dp[g[i & 1][j]][j]) {\n\t\t\t\tg[i & 1][j] = i;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",dp[n][m]);\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9lgvoylm"
+  },
+  {
+   "lid": "8677fprv",
+   "title": "[题解]CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1721834047,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 383395,
+    "name": "WaterSun"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/WaterSun/p/18321977)\n\n# 思路\n\n先考虑 $\\Theta(n^2k)$ 的暴力 DP。\n\n定义 $dp_{i,j}$ 表示在前 $i$ 个数中选取 $j$ 个的最小和，转移显然：\n\n$$\ndp_{i,j} = \\min_{1 \\leq k < i}\\{dp_{k,j - 1} + s_{k + 1,i} \\bmod p\\}\n$$\n\n注意到一个性质：$dp_{i,j} \\equiv s_i \\pmod p$。因为前者是前 $i$ 项分为若干段的模 $p$ 下的和，与后者显然在模 $p$ 意义下同余。\n\n对于 $dp_{i,j}$ 的两个转移的位置 $k_1,k_2$，计算出的结果分别是，$dp_{k_1,j - 1} + s_{k_1 + 1,i} \\bmod p$ 与 $dp_{k_2,j - 1} + s_{k_2 + 1,i} \\bmod p$。并且有：\n\n$$\ndp_{k_1,j - 1} + s_{k_1 + 1,i} \\bmod p \\equiv dp_{k_2,j - 1} + s_{k_2 + 1,i} \\bmod p \\pmod p\n$$\n\n假设 $dp_{k_1,j - 1} < dp_{k_2,j - 1}$，由于 $s_{k_1 + 1,i} \\bmod p$ 与 $s_{k_2 + 1,i} \\bmod p$ 一定小于 $p$，所以前者一定小于后者。\n\n这样，对于每一个 $j$，记录最小的 $dp_{i,j}$ 即可。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define re register\n#define int long long\n\nusing namespace std;\n\nconst int N = 5e5 + 10,M = 110;\nint n,m,p;\nint arr[N],s[N];\nint dp[N][M],f[M];\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\n#define sum(l,r) ((s[r] - s[l - 1]) % p)\n\nsigned main(){\n    n = read(),m = read(),p = read();\n    for (re int i = 1;i <= n;i++) s[i] = s[i - 1] + (arr[i] = read());\n    for (re int i = 1;i <= n;i++){\n        for (re int j = 1;j <= min(i,m);j++) dp[i][j] = dp[f[j - 1]][j - 1] + sum(f[j - 1] + 1,i);\n        for (re int j = 1;j <= min(i,m);j++){\n            if (!f[j] || dp[f[j]][j] > dp[i][j]) f[j] = i;\n        }\n    }\n    printf(\"%lld\",dp[n][m]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8677fprv"
+  },
+  {
+   "lid": "tmxeoacs",
+   "title": "CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1690190875,
+   "upvote": 3,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "首先有一个朴素的 dp，$f_{i,j}$ 表示 $[1,i]$ 被分成 $j$ 段的最小价值和。则\n\n$$f_{i,j}=\\min_{k=1}^{i-1}f_{k,j-1}+(s_i-s_k)\\bmod p$$\n\n$s$ 表示 $a$ 的前缀和。\n\n我们考虑两个决策点 $k_1$ 和 $k_2$。\n\n决策点 $k_1$ 值为：$v_{k_1}=f_{k_1,j-1}+(s_i-s_{k_1})\\bmod p$。\n\n决策点 $k_2$ 值为：$v_{k_2}=f_{k_2,j-1}+(s_i-s_{k_2})\\bmod p$。\n\n大眼观察法。注意到两者模 $p$ 同余。证明：\n\n> 显然有 $f_{k,j}\\equiv s_k$。这是因为 $f_{k,j}$ 一定是 $a_{[1,k]}$ 切成若干段模 $p$ 的和，这与 $s_k$ 是模意义下相等的。\n\n移项即证毕。\n\n我们不妨设 $f_{k_1,j-1}<f_{k_2,j-1}$。若 $v_{k_1}>v_{k_2}$，则 $v_{k_1}=v_{k_2}+xp$，得到 $(s_i-s_{k_1})\\bmod p> xp$，这显然是矛盾的。故此时必有 $v_{k_1}\\le v_{k_2}$，$k_1$ 是一个更好的决策点。也就是说，当 $f_{k_0,j-1}$ 为 $\\{f_{k,j-1}\\mid 1\\le k\\lt i\\}$ 的最小值，就有 $f_{i,j}=v_{k_0}$。\n\n使用一个 $g_{i,j}$ 表示最优决策即可。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int maxn = 5e5 + 10;\nconst int maxk = 1e2 + 10;;\n\nint n, k, p;\nint a[maxn], s[maxn];\nint f[maxn][maxk];\nint g[maxn][maxk];\n\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n >> k >> p;\n\tfor (int i = 1; i <= n; i++) cin >> a[i], s[i] = (s[i - 1] + a[i]) % p;\n\tmemset(f, 0x3f, sizeof(f));\n\tf[0][0] = 0;\n\tfor (int j = 1; j <= k; j++) {\n\t\tg[0][j] = 0;\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tif (f[i][j - 1] < f[g[i - 1][j]][j - 1]) g[i][j] = i;\n\t\t\telse g[i][j] = g[i - 1][j];\n\t\t}\n\t\tfor (int i = j; i <= n; i++) {\n\t\t\tint k = g[i - 1][j];\n\t\t\tf[i][j] = f[k][j - 1] + (s[i] - s[k] + p) % p;\n\t\t}\n\t}\n\tcout << f[n][k];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tmxeoacs"
+  },
+  {
+   "lid": "gwu6kn2y",
+   "title": "题解 CF958C3 【Encryption (hard)】",
+   "category": 2,
+   "time": 1601782673,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 266674,
+    "name": "墨染琉璃殇"
+   },
+   "content": "蒟蒻的第二篇题解。\n\n本蒟蒻之前交了下C2的题解，然后又来交C3了…\n\n### 思路如下：\n和上一道题（[CF958C2](https://www.luogu.com.cn/problem/CF958C2)）类似，考虑到普通的dp难以通过本题，所以必须从本题的性质入手。\n\n设A数组的前缀和对p取模的值为 $pre$，经过分析，发现当 $n>=k*p$ 时，答案只能为  $pre[n]$ 或 $pre[n]+p$ 。因为必有一个x满足 $pre[y]=x$ 的 $y$ 超过  $k$ 个。\n\n然后发现答案为 $pre[n]$  当且仅当 $pre$ 的以 $n$ 为结尾的**最长不下降子序列** $>=k$ 。于是当 $n>=k*p$ 时，我们只需要求**最长不下降子序列**即可，用数据结构优化即可做到 $O(nlogn)$ ，这里我用的是**树状数组**优化，其他也行。\n\n当 $n<k*p$ 时， $n<10000$ ，可以用上题的做法就能通过。\n\n然后就这样了......\n\n$AC$ $Code$:\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,k,p;\nint dp[111][555555],cur[111],a[555555],ld[111],sum[555555],dpp[555555],bit[1111],sz;\nvoid update(int x,int p)\n{\n\twhile(x<=sz)\n\t{\n\t\tbit[x]=max(bit[x],p);\n\t\tx+=x&(-x);\n\t}\n}\nint query(int x)\n{\n\tint res=0;\n\twhile(x>=1)\n\t{\n\t\tres=max(res,bit[x]);\n\t\tx-=x&(-x);\n\t}\n\treturn res;\n}\nint main()\n{\n\tscanf(\"%d%d%d\",&n,&k,&p);\n\tfor (int i=1;i<=n;i++) \n\t{\n\t\tscanf(\"%d\",&a[i]);\n\t\ta[i]%=p;\n\t}\n\tif (k*p>=n)\n\t{\n\t\tfor (int i=0;i<=k;i++) \n\t\t{\n\t\t\tfor (int j=0;j<=n;j++) \n\t\t\tdp[i][j]=1e9;\n\t\t}\n\t\tdp[0][0]=0;\n\t\tfor (int i=1;i<=k;i++)\n\t\t{\n\t\t\tfor (int j=0;j<p;j++) cur[j]=1e9;\n\t\t\tfor (int j=1;j<=n;j++)\n\t\t\t{\n\t\t\t\tfor (int h=0;h<p;h++) ld[(h+a[j])%p]=cur[h];\n\t\t\t\tfor (int h=0;h<p;h++) cur[h]=ld[h];\n\t\t\t\tcur[a[j]]=min(cur[a[j]],dp[i-1][j-1]);\n\t\t\t\tfor (int h=0;h<p;h++) dp[i][j]=min(dp[i][j],cur[h]+h);\n\t\t\t}\n\t\t}\n\t\tcout<<dp[k][n]<<endl;\n\t}\n\telse\n\t{\n\t\tfor (int i=1;i<=n;i++) sum[i]=(sum[i-1]+a[i])%p;\n\t\tsz=1;\n\t\twhile(sz<p) sz*=2;\n\t\tfor (int i=1;i<=n;i++)\n\t\t{\n\t\t\tdpp[i]=query(sum[i]+1)+1;\n\t\t\tupdate(sum[i]+1,dpp[i]);\n\t\t}\n\t\tif (dpp[n]>=k) cout<<sum[n]<<endl;\n\t\telse cout<<sum[n]+p<<endl;\n\t}\n\treturn 0;\n}\n```\n\n$Thanks$\n\n\n\n~~思路来自老师的讲解......~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gwu6kn2y"
+  },
+  {
+   "lid": "sfwms25d",
+   "title": "题解：CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1715740877,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 120947,
+    "name": "Purslane"
+   },
+   "content": "# Solution\n\n简单 $\\rm DP$ 题。\n\n设 $dp_{u,i}$ 为前 $u$ 个数分为 $i$ 段的最少代价。\n\n注意到转移的时候，假设我们要从 $dp_{u,i}$ 转移到 $dp_{v,i+1}$ 的时候，答案为 $dp_{u,i} + | pre_v - pre_{u}|$。\n\n注意到 $pre_v$ 是确定的，因此我们只需要记录 $pre_u$ 相同时 $dp_{u,i}$ 的最小值，额还是 $O(npk)$ 的。不过拆绝对值之后可以树状数组优化，$O(nk \\log p)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define ffor(i,a,b) for(int i=(a);i<=(b);i++)\n#define roff(i,a,b) for(int i=(a);i>=(b);i--)\nusing namespace std;\nconst int MAXN=500000+10,MAXK=100+10;\nint n,k,p,a[MAXN],dp[MAXN][MAXK],pre[MAXK][MAXK],suf[MAXK][MAXK];\nvoid update(int pos,int v,int id,int op) {\n\tif(op==0) {pos++;while(pos<=p+1) pre[id][pos]=min(pre[id][pos],v),pos+=pos&-pos;return ;}\n\telse {pos=p+1-pos;while(pos<=p+1) suf[id][pos]=min(suf[id][pos],v),pos+=pos&-pos;return ;}\n}\nint query(int pos,int id,int op) {\n\tint mx=0x3f3f3f3f;\n\tif(op==0) {pos++;while(pos) mx=min(mx,pre[id][pos]),pos-=pos&-pos;return mx;}\n\telse {pos=p+1-pos;while(pos) mx=min(mx,suf[id][pos]),pos-=pos&-pos;return mx;}\n}\nint main() {\n\tios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n\tcin>>n>>k>>p;\n\tffor(i,1,n) cin>>a[i],a[i]=(a[i]+a[i-1])%p;\n\tmemset(dp,0x3f,sizeof(dp)),memset(pre,0x3f,sizeof(pre)),memset(suf,0x3f,sizeof(suf));\n\tupdate(0,0,0,0),update(0,0,0,1);\n\tffor(i,1,n) {\n\t\tffor(j,1,k) dp[i][j]=min(query(a[i],j-1,0)+a[i],query(a[i]+1,j-1,1)+a[i]+p);\n\t\tffor(j,1,k) update(a[i],dp[i][j]-a[i],j,0),update(a[i],dp[i][j]-a[i],j,1);\n\t}\n\tcout<<dp[n][k];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sfwms25d"
+  },
+  {
+   "lid": "idwjl76h",
+   "title": "CF958C3 解题报告（杂题选做）",
+   "category": 2,
+   "time": 1713170143,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551100,
+    "name": "Hoks"
+   },
+   "content": "## 前言\n比较有意思的 dp 题，思路类似于 CF958C2。\n\n摘自 [杂题选做](https://www.luogu.com.cn/training/499842#information)。\n## 思路分析\n首先考虑下最朴素的思路，设计 $f_{i,j}$ 表示前 $i$ 个数分成 $j$ 段的最小值，并处理出前缀和 $s$。\n\n那么转移直接考虑枚举断点 $k$，方程式即为 \n$$f_{i,j}=\\min(f_{k,j-1}+(s_i-s_k)\\bmod p)$$\n这样的复杂度是 $O(n^2k)$ 的，考虑优化。\n\n$n$ 降掉得到 $O(nk)$。\n\n因为每次取模只是相当于减去 $k\\times p$，所以 $f_{i,j}\\equiv s_i(\\bmod p)$。\n\n考虑对于两个断点 $x,k$，根据转移方程式可得：\n$$f_{x,j-1}+s_i-s_x\\equiv f_{i,j}\\equiv f_{k,j-1}+s_i-s_k(\\bmod p)$$\n\n又因为 $s_i-s_x,s_i-s_k<p$，所以可以得到：\n$$f_{x,j-1}<f_{k,j-1}\\Leftrightarrow f_{x,j-1}+(s_i-s_x)\\bmod p\\le f_{k,j-1}+(s_i-s_k)\\bmod p$$\n\n原因也很简单，考虑反证：\n\n若 $f_{x,j-1}<f_{k,j-1}$ 且 $f_{x,j-1}+(s_i-s_x)\\bmod p>f_{k,j-1}+(s_i-s_k)\\bmod p$\n\n设 $(s_i-s_x)\\bmod p=a,(s_i-s_k)\\bmod p=b$。\n\n则式子变为 $f_{x,j-1}+a>f_{k,j-1}+b$。\n\n$f_{x,j-1}+a\\equiv f_{k,j-1}+b(\\bmod p)$。\n\n给这两个式子移项得到：\n$$a\\equiv f_{k,j-1}-f_{x,j-1}+b(\\bmod p)$$\n$$a>f_{k,j-1}-f_{x,j-1}+b$$\n再令 $t=f_{k,j-1}-f_{x,j-1}$，由题设 $f_{x,j-1}<f_{k,j-1}$ 得 $t>0$。\n\n此时 $a_{min}$ 即为 $t+b+p$，而 $a,b\\in[0,p)$。\n\n所以 $a=t+b+p>p$ 显然取不到，也就是命题成立。\n\n考虑用 $g_{i,j}$ 存下 $\\min(f_{1\\sim i-1,j})$ 的位置，直接用这玩意转移即可。\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=5e5+10,M=110,mod=1e9+7,INF=0x3f3f3f3f3f3f3f3f,lim=20;\nint n,k,p,s[N],f[N][M],g[2][M];\nnamespace Fast_IO\n{\n    static char buf[1000000],*paa=buf,*pd=buf,out[10000000];int length=0;\n    #define getchar() paa==pd&&(pd=(paa=buf)+fread(buf,1,1000000,stdin),paa==pd)?EOF:*paa++\n    inline int read()\n    {\n        int x(0),t(1);char fc(getchar());\n        while(!isdigit(fc)){if(fc=='-') t=-1;fc=getchar();}\n        while(isdigit(fc)) x=(x<<1)+(x<<3)+(fc^48),fc=getchar();\n        return x*t;\n    }\n    inline void flush(){fwrite(out,1,length,stdout);length=0;}\n    inline void put(char c){if(length==9999999) flush();out[length++]=c;}\n    inline void put(string s){for(char c:s) put(c);}\n    inline void print(int x)\n    {\n        if(x<0) put('-'),x=-x;\n        if(x>9) print(x/10);\n        put(x%10+'0');\n    }\n    inline bool chk(char c) { return !(c>='0'&&c<='1'); }\n    inline bool ck(char c) { return c!='\\n'&&c!='\\r'&&c!=-1&&c!=' '; }\n    inline void rd(char s[],int&n)\n    {\n        s[++n]=getchar();\n        while(chk(s[n])) s[n]=getchar();\n        while(ck(s[n])) s[++n]=getchar();\n        n--;\n    }\n}\nusing namespace Fast_IO;\nsigned main()\n{\n    n=read(),k=read(),p=read();memset(f,0x3f,sizeof f);\n    for(int i=1;i<=n;i++) s[i]=(s[i-1]+read())%p;f[0][0]=0;\n    for(int i=1;i<=n;i++)\n    {\n        for(int j=1;j<=k;j++) f[i][j]=f[g[i&1][j-1]][j-1]+((s[i]-s[g[i&1][j-1]])%p+p)%p;\n        for(int j=0;j<=k;j++) g[i&1^1][j]=f[i][j]<f[g[i&1][j]][j]?i:g[i&1][j];\n    }print(f[n][k]);\n    genshin:;flush();return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/idwjl76h"
+  },
+  {
+   "lid": "zza4ya6e",
+   "title": "CF958C3 Encryption (hard) 题解",
+   "category": 2,
+   "time": 1711594699,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 448545,
+    "name": "立柱已选162534"
+   },
+   "content": "一个无脑解法（确信）\n\n显然有 $O(n^2k)$ 的 dp：\n\n设 $a_i$ 的前缀和为 $s_i$，将前 $i$ 个数分为 $k_0$ 段时的答案为 $f_{i,k_0}$，则有 $f_{i,k_0}=\\min\\limits_{0\\le j<i}((s_i-s_j)\\bmod p+f_{j,k_0-1})$\n\n由于带取模的转移比较难优化，并且 $a\\bmod b=a-b\\times\\lfloor\\frac{a}{b}\\rfloor$，考虑让每段之和除以 $p$ 的值之和最大化，即 $f_{i,k_0}=\\max\\limits_{0\\le j<i}(\\lfloor\\frac{s_i-s_j}{p}\\rfloor+f_{j,k_0-1})$，此时答案为 $s_n-p\n\\times f_{n,k}$。\n\n然而 $\\lfloor\\frac{s_i-s_j}{p}\\rfloor+f_{j,k_0-1}$ 还是不好优化，于是考虑分离为两个只关于 $i$ 或 $j$ 的式子。\n\n由于 $f_{j,k_0-1}$ 为整数，先把它塞入取整符号中，得到 $\\lfloor\\frac{s_i-s_j}{p}+f_{j,k_0-1}\\rfloor$。\n\n将 $\\frac{s_i-s_j}{p}$ 分开，得到 $\\lfloor\\frac{s_i}{p}-\\frac{s_j}{p}+f_{j,k_0-1}\\rfloor$。\n\n显然，只要使 $\\frac{s_i}{p}-\\frac{s_j}{p}+f_{j,k_0-1}$ 最优，则 $\\lfloor\\frac{s_i}{p}-\\frac{s_j}{p}+f_{j,k_0-1}\\rfloor$ 会最优。\n\n于是，可以把取整符号整个提出 $\\max$ 外，同时把 $\\frac{s_i}{p}$ 也提出去，即 $f_{i,k_0}=\\lfloor\\frac{s_i}{p}+\\max\\limits_{0\\le j<i}(-\\frac{s_j}{p}+f_{j,k_0-1})\\rfloor$\n\n运用类似前缀和的方法计算 $\\max\\limits_{0\\le j<i}(-\\frac{s_j}{p}+f_{j,k_0})$ 即可，时间复杂度 $O(nk)$。\n\n[代码](https://codeforces.com/contest/958/submission/253568333)\n\n闲话：用了 [typst](typst.app) 之后用回 markdown 与 $\\LaTeX$ 之后有亿点不习惯（",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zza4ya6e"
+  },
+  {
+   "lid": "m6xsyh6j",
+   "title": "题解：CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1731990057,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 748509,
+    "name": "2huk"
+   },
+   "content": "显然 DP。设 $f(i, j)$ 表示考虑前 $i$ 个数，划分成 $j$ 段的答案。\n\n令 $s_i = (a_1+a_2+\\dots + a_i) \\bmod p$。转移 $f(k,j-1) + (s_i-s_k) \\bmod p \\to f(i, j)$。\n\n注意到 $s_i - s_k = \\begin{cases} s_i - s_k & s_i \\ge s_k \\\\ s_i - s_k + p & s_i < s_k \\end{cases}$。于是可以把 DP 式子重写：\n\n$$\n\\begin{aligned}\nf(i,j)&=\\min_{k=0}^{i-1} f(k,j-1) + (s_i-s_k) \\bmod p \\\\ &=\ns_i + \\min_{k=0}^{i-1} f(k,j-1) - s_k + [s_i \\ge s_k]p\n\\end{aligned}\n$$\n\n开两个树状数组。第一个维护所有满足 $s_k \\le s_i$ 的 $f(i,j-1)-s_k$ 的最小值，第二个维护所有满足 $s_k \\ge s_i+1$ 的 $f(i,j-1)-s_k$ 的最小值。转移就可以优化到 $\\log p$ 了。\n\n复杂度 $\\mathcal O(nm\\log p)$。需要卡常，比如把 `int` 换成 `short`。\n\n```cpp\n// Problem: \n//     Encryption (hard)\n//   \n// Contest: Luogu\n// URL: https://www.luogu.com.cn/problem/CF958C3\n// Memory Limit: 500 MB\n// Time Limit: 2200 ms\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n// #define tests\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 5e5 + 10;\n\nint n, m, p;\nint a[N];\nshort f[N][110];\n\ninline int min(const int a, const int b) {\n\treturn a < b ? a : b;\n}\n\nstruct Tree1 {\n\tshort tr[110];\n\tvoid clear() { memset(tr, 0x3f, sizeof tr); }\n\t\n\tvoid modify(short x, short d) {\n\t\tx ++ ;\n\t\tfor (short i = x; i < 110; i += i & -i) tr[i] = min(tr[i], d);\n\t}\n\t\n\tshort query(short x) {\n\t\tx ++ ;\n\t\tshort res = 32767;\n\t\tfor (short i = x; i; i -= i & -i) res = min(res, tr[i]);\n\t\treturn res;\n\t}\n}T1;\n\nstruct Tree2 {\n\tshort tr[110];\n\tvoid clear() { memset(tr, 0x3f, sizeof tr); }\n\t\n\tvoid modify(short x, short d) {\n\t\tx = 110 - x;\n\t\tfor (short i = x; i < 110; i += i & -i) tr[i] = min(tr[i], d);\n\t}\n\t\n\tshort query(short x) {\n\t\tx = 110 - x;\n\t\tshort res = 32767;\n\t\tfor (short i = x; i; i -= i & -i) res = min(res, tr[i]);\n\t\treturn res;\n\t}\n}T2;\n\nvoid solve() {\n\tcin >> n >> m >> p;\n\t\n\tmemset(f, 0x3f, sizeof f);\n\tfor (int i = 1; i <= n; ++ i ) {\n\t\tcin >> a[i];\n\t\ta[i] = (a[i] + a[i - 1]) % p;\n\t\tf[i][1] = a[i];\n\t}\n\t\n\tfor (short j = 2; j <= m; ++ j ) {\n\t\tT1.clear(), T2.clear();\n\t\t\n\t\tT1.modify(a[0], f[0][j - 1] - a[0]);\n\t\tT2.modify(a[0], f[0][j - 1] - a[0]);\n\t\tfor (int i = 1; i <= n; ++ i ) {\n\t\t\tf[i][j] = i >= j ? a[i] + min(T1.query(a[i]), T2.query(a[i] + 1) + p) : 32767;\n\t\t\tT1.modify(a[i], f[i][j - 1] - a[i]);\n\t\t\tT2.modify(a[i], f[i][j - 1] - a[i]);\n\t\t}\n\t}\n\t\n\tcout << f[n][m] << '\\n';\n}\n\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tint T = 1;\n#ifdef tests\n\tcin >> T;\n#endif\n\twhile (T -- ) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m6xsyh6j"
+  },
+  {
+   "lid": "8m4f1p6g",
+   "title": "题解：CF958C3 Encryption (hard)",
+   "category": 2,
+   "time": 1721612869,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1055198,
+    "name": "Charlie_ljk"
+   },
+   "content": "先写出 $O(n^2k)$ 的转移方程：\n\n$$f_{i,k}=\\min\\limits_{j=k-1}^{i-1}\\{f_{j,k-1}+(sum_i-sum_j)\\bmod p\\}$$\n\n发现对于每个 $f_{i,*}$ 其 $\\bmod p$ 的值恒等于 $sum_i \\bmod p$，那么对于两个转移点 $x,y$，有：\n\n$$f_{x,k-1}+(sum_i-sum_x)\\bmod p\\equiv f_{y,k-1}+(sum_i-sum_y)\\bmod p\\pmod p$$\n\n若 $f_{x,k-1}<f_{y,k-1}$，因为 $(sum_i-sum_j)\\bmod p<p$，所以一定有 $f_{x,k-1}+(sum_i-sum_x)\\bmod p\\le f_{y,k-1}+(sum_i-sum_y)\\bmod p$。\n\n所以直接记录最优策略即可，复杂度 $O(nk)$。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \n#define endl '\\n'\n#define sort stable_sort\nusing namespace std;\nconst int N=5e5+10;\ntemplate<typename Tp> inline void read(Tp&x)\n{\n    x=0;register bool z=true;\n    register char c=getchar();\n    for(;c<'0'||c>'9';c=getchar()) if(c=='-') z=0;\n    for(;'0'<=c&&c<='9';c=getchar()) x=(x<<1)+(x<<3)+(c^48);\n    x=(z?x:~x+1);\n}\nvoid wt(int x){if(x>9)wt(x/10);putchar((x%10)+'0');}\nvoid write(int x){if(x<0)putchar('-'),x=~x+1;wt(x);}\nint n,m,p,f[N][2],sum[N],lastx[N],lasty[N];\nsigned main()\n{\n    read(n),read(m),read(p);\n    for(int i=1,a;i<=n;i++)\n        read(a),sum[i]=sum[i-1]+a;\n    memset(f,0x3f,sizeof(f));\n    f[0][0]=0;\n    for(int j=1;j<=m;j++)\n    {\n        int minn=f[j-1][(j-1)&1],ans=j-1;\n        for(int i=j;i<=n;i++)\n        {\n            f[i][j&1]=minn+(sum[i]-sum[ans])%p;\n            if(f[i][(j-1)&1]<minn) \n            {\n                minn=f[i][(j-1)&1];\n                ans=i;\n            }\n        }\n    }\n    write(f[n][m&1]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8m4f1p6g"
+  },
+  {
+   "lid": "i2xnayuh",
+   "title": "CF958C3 题解",
+   "category": 2,
+   "time": 1702960296,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "考虑 $dp_{i,j}$ 表示看到第 $i$ 位，选出 $j$ 段的最小价值。\n\n容易发现 $dp_{i,j}\\bmod p$ 是固定的，于是修改状态为看到第 $i$ 位，选出 $j$ 段的最小价值除以 $p$ 的值。\n\n考虑转移，记录前缀和 $\\mod p$ 的数组为 $b$。对于所有 $b_i\\geq b_{i'}$，可以直接从 $dp_{i',j}$ 转移到 $dp_{i,j+1}$。对于所有 $b_i>b_{i'}$，，可以直接从 $dp_{i',j}+1$ 转移到 $dp_{i,j+1}$。用树状数组维护最小值即可。总复杂度 $O(nk\\log n)$，跑的飞快。\n\n```cpp\n#pragma GCC optimize(\"Ofast\",\"inline\")\n#include <bits/stdc++.h>\n#define double long double\n#define lowbit(i) (i&(-i))\nusing namespace std;\nint a[500005];\nstruct bit{\n\tint f[105];\n\tvoid change(int pos,int v){\n\t\twhile(pos<=100){\n\t\t\tf[pos]=min(f[pos],v);\n\t\t\tpos+=lowbit(pos);\n\t\t}\n\t}\n\tint qry(int pos){\n\t\tint ans=1e9;\n\t\twhile(pos){\n\t\t\tans=min(ans,f[pos]);\n\t\t\tpos-=lowbit(pos);\n\t\t}\n\t\treturn ans;\n\t}\n}tree[105];\nint minv[105];\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n\tint n,k,p; cin>>n>>k>>p;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\ta[i]=(a[i]+a[i-1])%p;\n\t}\n\tfor(int i=0;i<=n;i++) a[i]++;\n\tmemset(minv,1,sizeof(minv));\n\tfor(int i=0;i<=k;i++) memset(tree[i].f,1,sizeof(tree[i].f));\n\ttree[0].change(1,0);\n\tminv[1]=0;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=k;j>=1;j--){\n\t\t\tint v=min(tree[j-1].qry(a[i]),minv[j-1]+1);\n\t\t\ttree[j].change(a[i],v);\n\t\t\tminv[j]=min(minv[j],v);\n\t\t\tif(i==n&&j==k){\n\t\t\t\tcout<<v*p+a[i]-1;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i2xnayuh"
+  },
+  {
+   "lid": "bsxrkagy",
+   "title": "CF958C3. Encryption (hard)",
+   "category": 2,
+   "time": 1687318550,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 329071,
+    "name": "lizhiqing1221"
+   },
+   "content": "谁说 $n\\le5\\times 10^5$，$k\\le100$，$p\\le100$ 只能 $O(nk)$？我今天就要用 $O(nk\\log p)$ 过这个题！\n\n定义 $f_{i,j}$ 表示前 $j$ 个数，分成 $i$ 段的最小价值和，$s_i$ 表示前缀和（对 $p$ 取模），转移就是 $f_{i,j}=\\min\\limits_{l=1}^{j-1}\\left\\{f_{i-1,l}+\\left(s_j-s_l\\right)\\bmod p\\right\\}$。朴素转移是 $O(n^2k)$ 的。\n\n但是我们发现，我们不需要枚举具体从哪个位置转移过来，只要知道那个位置的前缀和对 $p$ 取模的值即可。更具体地，我们在转移的时候维护一个数组 $g$，$g_i$ 表示所有前缀和对 $p$ 取模为 $i$ 的转移中最小的，显然这个可以在转移的同时 $O(1)$ 更新，复杂度就优化到了 $O(nkp)$。\n\n这样肯定还是过不了的，但我们可以利用数据结构再次优化，用树状数组维护 $g$ 数组：对于 $\\left(s_j-s_l\\right)\\bmod p$ 这一项，发现它在 $s_l\\le s_j$ 的时候等于 $s_j-s_l$，反之等于 $s_j-s_l+p$。所以我们可以开两个树状数组，分别维护前/后缀 $f_{i-1,l}-s_l$ 的最小值。时间复杂度 $O(nk\\log p)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int inf=1e9;\ninline int read(){\n\tint x=0,f=1;char ch=getchar();\n\twhile (!isdigit(ch)){if (ch=='-') f=-1;ch=getchar();}\n\twhile (isdigit(ch)){x=x*10+ch-48;ch=getchar();}\n\treturn x*f;\n}\nint n,k,p,f[105][500005],s[500005],c[105],d[105];\ninline void addp(int x,int y){for(x++;x<=p;x+=x&-x)c[x]=min(c[x],y);}\ninline void adds(int x,int y){for(x=p-x;x<=p;x+=x&-x)d[x]=min(d[x],y);}\ninline int askp(int x){int res=inf;for(x++;x;x-=x&-x)res=min(res,c[x]);return res;}\ninline int asks(int x){int res=inf;for(x=p-x;x;x-=x&-x)res=min(res,d[x]);return res;}\nsigned main(){\n\tn=read(),k=read(),p=read();\n\tfor(int i=1;i<=n;++i)s[i]=(s[i-1]+read())%p,f[1][i]=s[i];\n\tfor(int i=2;i<=k;++i){\n\t\tfor(int j=0;j<p;++j)c[j+1]=d[p-j]=inf;\n\t\tfor(int j=1;j<=n;++j)f[i][j]=min(askp(s[j]),asks(s[j]+1)+p)+s[j],addp(s[j],f[i-1][j]-s[j]),adds(s[j],f[i-1][j]-s[j]);\n\t}\n\tprintf(\"%d\\n\",f[k][n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bsxrkagy"
+  },
+  {
+   "lid": "84dp1z9j",
+   "title": "Encryption (hard)",
+   "category": 2,
+   "time": 1703234040,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1013955,
+    "name": "LastDate"
+   },
+   "content": "令 $f_{i,j}$ 表示当前看了前 $i$ 位，选出 $j$ 段的最小的价值除以 $p$ 下取整得到的值。\n\n令 $g_i=(\\sum_{j=1}^i a_j)\\bmod p$，显然可以 $O(n)$ 转移。\n\n若对于 $i$ 位置存在另一个位置 $j$ 满足 $g_j\\le g_i$，那么 $f_{i,k+1}$ 可以由 $f_{j,k}$ 转移过来。若在上述式子的基础上有 $g_j\\neq g_i$ 那么 $f_{i,k+1}$ 可以由 $f_{j,k}+1$ 转移过来。\n\n发现更新值的时候值域很小且连续，所以建 $p$ 个权值树状数组维护区间最小值即可。时间复杂度 $O(nk\\log n)$，卡卡常能过。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/84dp1z9j"
+  },
+  {
+   "lid": "k1ywyxuu",
+   "title": "CF958C3(DP)",
+   "category": 2,
+   "time": 1625123057,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 390254,
+    "name": "Z_M__"
+   },
+   "content": "先考虑一下 $O(n^2k)$ 的 DP ，设 $f[i][j]$ 为到第 $i$ 位，分 $j$ 段的最小价值, 那么转移很简单，\n \n 为 $f[i][l + 1] = \\min (f[i][l + 1], f[j][l] + (a[i] - a[j]) \\%p $, 其中 $a[i]$ 表示 $1-i$ 的前缀和。\n代码如下：\n```cpp\nfor (int i = 1; i <= n; i++)\n\tfor (int j = 1; j < i; j++)\n\t\tfor (int l = 1; l < i; l++)\n\t\t\tf[i][l + 1] = min (f[i][l + 1], f[j][l] + (a[i] - a[j]) % p);\n```\n\n 上面的 DP 肯定会超时，考虑优化一下上面的 DP。我们发现在更新 $f[i][l + 1]$ 时，其实就是在找 $1$ 到 $(i-1)$ 中分成 $l$ 段的最小值, 那我们可以将【前 $i-1$ 个数分成 $l$ 段的最小值】存下来，没必要每次都 $O(n)$ 向前找一遍, 这样时间复杂度为 $O(nk)$。\n \n ```cpp\n #include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int MAXN = 5e5 + 10;\nint n, k, p, a[MAXN], f[MAXN][111], g[111], id[111], tg[111], tid[111]; \n// g数组就是存储分成 l 段的最小值，id存储最小值所在的位置，tg、tid见下面的代码\nsigned main ()\n{\n\tios :: sync_with_stdio (0), cin.tie (0);\n\tcin >> n >> k >> p;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tcin >> a[i];\n\t\ta[i] += a[i - 1];\n\t}\n\tmemset (g, 0x3f, sizeof (g));\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tf[i][1] = (a[i]) % p;\n\t\tfor (int j = 1; j <= k; j++)\n\t\t\ttg[j] = g[j], tid[j] = id[j]; // tg和tid用来临时存储这一轮的最小值\n\t\tif (g[1] > f[i][1])\n\t\t{\n\t\t\ttg[1] = f[i][1]; // 不能直接改g数组，不然后面可能出现，f[i][l + 1] = f[i][l] + (a[i] - a[i]) % p，这不符合题意（每段都要为非空段）\n\t\t\ttid[1] = i;\n\t\t}\n\t\tfor (int j = 1; j < min (i, k + 1); j++)\n\t\t{\n\t\t\tf[i][j + 1] = g[j] + (a[i] - a[id[j]]) % p;\n\t\t\tif (f[i][j + 1] < g[j + 1])\n\t\t\t{\n\t\t\t\ttg[j + 1] = f[i][j + 1];\n\t\t\t\ttid[j + 1] = i;\n\t\t\t}\n\t\t}\n\t\tfor (int j = 1; j <= k; j++)\n\t\t\tg[j] = tg[j], id[j] = tid[j]; // 将修改后的最小值赋给g\n\t}\n\tcout << f[n][k] << endl;\n\treturn 0;\n}\n ```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k1ywyxuu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF958C3",
+ "fetched_at": "2026-12-30T15:41:35+08:00",
+ "source": "luogu.com.cn"
+}

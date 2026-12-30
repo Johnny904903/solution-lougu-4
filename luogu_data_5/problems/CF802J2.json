@@ -1,0 +1,148 @@
+{
+ "pid": "CF802J2",
+ "type": "CF",
+ "name": "Send the Fool Further! (medium)",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 281,
+ "totalAccepted": 112,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "9 3\n0 1 1\n0 2 1\n1 3 2\n1 4 2\n1 5 2\n2 6 3\n2 7 3\n2 8 3\n",
+   "15\n"
+  ],
+  [
+   "9 5\n0 1 1\n0 2 1\n1 3 2\n1 4 2\n1 5 2\n2 6 3\n2 7 3\n2 8 3\n",
+   "17\n"
+  ],
+  [
+   "11 6\n1 0 7932\n2 1 1952\n3 2 2227\n4 0 9112\n5 4 6067\n6 0 6786\n7 6 3883\n8 4 7137\n9 1 2796\n10 5 6200\n",
+   "54092\n"
+  ]
+ ],
+ "content": {
+  "name": "Send the Fool Further! (medium)",
+  "background": "",
+  "description": "## 题面\n给定一棵节点数为 $n$  （编号为 $0-(n-1)$  ）的树，每一条边有一个权值。现在要求从点0出发，在不经过一个点超过 $k$  次的情况下经过的边的权值和最大。（每一条边在第一次经过之后权值即变为0；从点0出发时也视作经过了1次点0；最后不需要回到点0）",
+  "formatI": "输入的第一行包括两个正整数，节点数 $n$  和每个点的最大访问次数 $k$  。接下来的 $n-1$  行每行有3个正整数 $u$  , $v$  和 $c$  ，表示在顶点 $u$  和顶点 $c$  之间有一条权值为 $c$  的无向边。",
+  "formatO": "输出一个正整数——可以获得的最大权值。\n\n## 输入输出样例\n略\n\n## 样例解释\n对于样例1，访问各节点的顺序为： $0,1,5,1,3,1,0,2,6,2,7,2,8$  。没有点被访问了超过3次。",
+  "hint": "$ 3≤n≤10^5 $   \n$ 1≤k≤10^5 $   \n$ 0≤u,v≤n-1, 1≤c≤10^4 $   \n\n感谢@星烁晶熠辉 提供的翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4p1mfvs9",
+   "title": "题解：CF802K Send the Fool Further! (medium)",
+   "category": 2,
+   "time": 1787841845,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1371385,
+    "name": "_Kevin_Huang"
+   },
+   "content": "考虑树形 DP。\n\n第一感觉是把访问次数作为状态。\n\n但是发现走进子树之后回到当前节点，当前节点会多访问一次。如果不回来，就是最终停留的子树，所以这个状态是不必要的，我们只需要记录回不回来。\n\n因此状态可以分成两种情况：\n\n- 从当前节点出发回来。\n- 从当前节点出发，最终停在子树里，作为终点。\n\n到达当前节点的时候，当前节点已经被访问 $1$ 次了，因此最多可以继续访问这个节点的子树后回来 $k - 1$ 次。此外可以再选一个子树作为终点。\n\n要让最终答案最大，当然是选收益最大的 $k - 1$ 棵子树。\n\n个人感觉不是很难写。\n\n贴一下主要代码吧。\n\n```cpp\nvector<array<long long, 2>> dp(n + 1);\nauto dfs = [&](auto&& self, int cur, int parent) -> void {\n  vector<pair<long long, long long>> a;\n  for (auto [x, w] : graph[cur]) {\n    if (x == parent) continue;\n    self(self, x, cur);\n    a.push_back({w + dp[x][0], w + dp[x][1]});\n  }\n  ranges::sort(a, greater<>());\n  int cnt = min(k - 1, (int)a.size());\n  long long sum = accumulate(a.begin(), a.begin() + cnt, 0ll, [&](long long s, auto& x) { return s + x.first; });\n  dp[cur][0] = dp[cur][1] = sum;\n  for (int i = 0; i < a.size(); i++) {    // 枚举终点\n    long long val = sum;\n    if (i < cnt) val -= a[i].first - (cnt < a.size() ? a[cnt].first : 0);\n    dp[cur][1] = max(dp[cur][1], val + a[i].second);\n  }\n};\ndfs(dfs, 0, -1);\ncout << dp[0][1] << '\\n';\n```\n\n:::info[完整代码]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nvoid solve() {\n  int n, k;\n  cin >> n >> k;\n  vector<vector<pair<int, int>>> graph(n);\n  for (int i = 2; i <= n; i++) {\n    int u, v, c;\n    cin >> u >> v >> c;\n    graph[u].push_back({v, c});\n    graph[v].push_back({u, c});\n  }\n  vector<array<long long, 2>> dp(n + 1);\n  auto dfs = [&](auto&& self, int cur, int parent) -> void {\n    vector<pair<long long, long long>> a;\n    for (auto [x, w] : graph[cur]) {\n      if (x == parent) continue;\n      self(self, x, cur);\n      a.push_back({w + dp[x][0], w + dp[x][1]});\n    }\n    ranges::sort(a, greater<>());\n    int cnt = min(k - 1, (int)a.size());\n    long long sum = accumulate(a.begin(), a.begin() + cnt, 0ll, [&](long long s, auto& x) { return s + x.first; });\n    dp[cur][0] = dp[cur][1] = sum;\n    for (int i = 0; i < a.size(); i++) {    // 枚举终点\n      long long val = sum;\n      if (i < cnt) val -= a[i].first - (cnt < a.size() ? a[cnt].first : 0);\n      dp[cur][1] = max(dp[cur][1], val + a[i].second);\n    }\n  };\n  dfs(dfs, 0, -1);\n  cout << dp[0][1] << '\\n';\n}\n\nint main() {\n  ios::sync_with_stdio(false);\n  cin.tie(nullptr);\n\n  int t = 1;\n  while (t--) solve();\n}\n```\n:::\n\n[AC 记录](https://codeforces.com/problemset/submission/802/388582891)。好像题目 ID 不一样？~~不管了反正是一道题。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4p1mfvs9"
+  },
+  {
+   "lid": "8srms6e9",
+   "title": "题解 CF802K 【Send the Fool Further! (medium)】",
+   "category": 2,
+   "time": 1583421017,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 91375,
+    "name": "crh1272336175"
+   },
+   "content": "dp\n\nf[i][0]代表i点出发最终回到i点能访问的最多点数（最多访问k-1个分支）\n\nf[i][1]代表i点出发最终不回到i点能访问的最多点数（最多访问k个分支）\n\n最终答案=f[1][1]\n\n先dfs一遍，求出儿子数量，若儿子数小于等于k-1，那么全部可以访问，只需对f[i][0]排序即可。\n\n如果儿子数大于k-1，那么优先取k-1个最大的，剩下的1个通过枚举来确定\n\nAC代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int M=1e5+5;\nint n,k,tot;\nint Next[M<<1],head[M],des[M<<1],len[M<<1];\nint f[M][2],sum[M],s[M];\nvoid add(int a,int b,int c)\n{\n\tNext[++tot]=head[a]; des[tot]=b; len[tot]=c;\n\thead[a]=tot;\n} \nint cmp(int a,int b)\n{\n\treturn f[a][0]>f[b][0];\n} \nvoid dfs(int x,int pre)\n{\n\tfor(int i=head[x]; i; i=Next[i])\n\t{\n\t\tint y=des[i],z=len[i];\n\t\tif(y==pre) continue;\n\t\tdfs(y,x);\n\t\tf[y][0]+=z; f[y][1]+=z;\n\t}\n\tint cnt=0;\n\tfor(int i=head[x]; i; i=Next[i])\n\t{\n\t\tint y=des[i];\n\t\tif(y==pre) continue;\n\t\ts[++cnt]=y;\n\t}\n\tsort(s+1,s+1+cnt,cmp);\n\tfor(int i=1; i<=cnt; i++) sum[i]=sum[i-1]+f[s[i]][0];\n\tf[x][0]=sum[min(k-1,cnt)];\n\tfor(int i=1; i<=cnt; i++)\n\t{\n\t\tif(i<=k) f[x][1]=max(f[x][1],sum[min(cnt,k)]-f[s[i]][0]+f[s[i]][1]);\n\t\telse f[x][1]=max(f[x][1],sum[k-1]+f[s[i]][1]); \n\t}\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1; i<n; i++)\n\t{\n\t\tint a,b,c; scanf(\"%d%d%d\",&a,&b,&c);\n\t\ta++; b++;\n\t\tadd(a,b,c); add(b,a,c);\n\t}\n\tdfs(1,0);\n\tprintf(\"%d\",f[1][1]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8srms6e9"
+  },
+  {
+   "lid": "qkfp101y",
+   "title": "题解 CF802K 【Send the Fool Further! (medium)】",
+   "category": 2,
+   "time": 1562503563,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 41528,
+    "name": "jiuguaiwf"
+   },
+   "content": "没人发那我就写一篇......\n\n#### 题目给了一棵树，要求经过的边权和最大（多次经过只能算一次），且每个点至多经过K次。\n\n#### 几秒思考后：求树上最大权值联通块，且每点出度最多为K-1?\n\n然而码完后连样例都过不了QwQ\n\n#### 题目提示我们最终不必回到起点，那么我们可以用最后一次机会走向树梢而不是返回权值早已取完的祖先节点！这样权值和更大啦～\n\n捋顺思路，考虑dp状态：有K-1个子节点必须返回，1个子节点可以延伸到远方。\n\ndp[u][0]表示回到u点获得的最大权值和，dp[u][1]表示不会u点，向下延伸的最大和。\n\n#### 转移显然：设v为u的儿子，dp[u][0]就是权值最大的K-1个dp[v][0]之和；dp[u][1]取K-1个dp[v][0]与1个dp[v][1]的和的max。\n\n权值排序后从高往低选搞定它。\n\n递推dp[u][1]时有个小技巧：取前K个dp[v][0]，之后再枚举K个中哪一个取dp[v][1]，sum+dp[v][1]-dp[v][0]更新答案就行了。\n\n自认为代码挺清楚的呢～\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#include<vector>\nusing namespace std;\nint dp[100005][2],n,cnt,h[100005],k,val[100005];\nstruct wf{int to,nxt,w;}edge[100005<<1];\nstruct wff{int val,x;};\nvector<wff> son[100005];\nvoid add(int u,int v,int w)\n{\n\tedge[++cnt].to=v;\n\tedge[cnt].w=w;\n\tedge[cnt].nxt=h[u];\n\th[u]=cnt;\n}\nbool cmp(wff a,wff b){return a.val>b.val;}\nvoid dfs(int u,int fa)\n{\n\tfor (int i=h[u];i;i=edge[i].nxt)\n\t{\n\t\tint v=edge[i].to;\n\t\tif (v==fa) continue;\n\t\tdfs(v,u);\n\t\tval[v]=dp[v][0]+edge[i].w;\n\t\tson[u].push_back((wff){val[v],v});\n\t}\n\tsort(son[u].begin(),son[u].end(),cmp);\n\tfor (int i=0;i<son[u].size();++i)\n\t{\n\t\tdp[u][0]+=son[u][i].val;//推dp[u][0]，只取K-1个\n\t\tif (i>=k-2) break;\n\t}\n\tint sum=0;\n\tfor (int i=0;i<son[u].size();++i)\n\t{\n\t\tsum+=son[u][i].val;\n\t\tif (i>=k-1) break;//先算K个的sum\n\t}\n\tfor (int i=0;i<son[u].size();++i)\n\t{\n\t\tdp[u][1]=max(dp[u][1],sum+dp[son[u][i].x][1]-dp[son[u][i].x][0]);//小技巧\n\t\tif (i>=k-1) break;\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tint u,v,w;\n\tfor (int i=1;i<n;++i)\n\t{\n\t\tscanf(\"%d%d%d\",&u,&v,&w);\n\t\t++u,++v;\n\t\tadd(u,v,w);\n\t\tadd(v,u,w);\n\t}\n\tdfs(1,1);\n\tprintf(\"%d\",dp[1][1]);\n\treturn 0;\n}\n```\n有问题您私我。\n\n\nNOI前发题解能涨RP？   NOI2019 RP++,Bless all;\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qkfp101y"
+  },
+  {
+   "lid": "bh9h6xx8",
+   "title": "题解 CF802K 【Send the Fool Further! (medium)】",
+   "category": 2,
+   "time": 1602122045,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 224927,
+    "name": "lei_yu"
+   },
+   "content": "值得一做的树形DP\n------------\n\n首先要转化题目条件，不难想到：\n\n**如果经过某个点$k$次且要回到这个点，则最多可以向下经过这个点的$k-1$颗子树。**\n\n\n**如果经过某个点$k$次且不用回到这个点，则最多可以向下经过这个点的$k$颗子树。**\n\n这是这个题的突破口，通过下图可以直观地理解：（不要忘记了到达这个点也算是经过这个点）\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/yv4ysz8z.png)\n\n\n------------\n\n通过以上分析，我们便可以设出方程并转移了。\n\n首先设$f[u][0/1]$表示以点u为根的子树不回/回到当前点获得的最大代价（经过边的权值和）\n\n对于$f[u][1]$即回到当前点的代价，我们只需要取获得代价最大的$min(son[u],k-1)$个子树的$f[v][1]$并加上$dis(u,v)$即可。\n\n（$son[u]$表示点$u$的儿子即子树个数）\n\n至于怎么求代价最大的前$k-1$个子树，直接开一个数组$t$然后$sort$就行。\n\n显然这样不会超时。但是我们**t数组由于时间原因是不能每一次都清零的，因此需要注意一下不要在叶子节点使用这个数组**\n\n------------\n\n对于$f[u][0]$即不用回到当前点的代价，除了上一段话里面的两个部分，还需要加上某一个子树的$f[u][0]$，但是由于**一个子树只能取0或1不能两个都取**，我们无法确定应该取哪一个子树不回来，因此必须枚举一下。\n\n为了每一次直接使用前$k$个和前$k-1$个$f[v][1]$的和，可以使用前缀和。\n\n这个转移是本题的中心，具体实现可以参考代码。码疯不行请见谅。\n\n------------\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\ninline int r()\n{\n\tint k=1,s=0;char c=getchar();\n\twhile(!isdigit(c))\n\t{\n\t\tif(c=='-')k=-1;\n\t\tc=getchar();\n\t}\n\twhile(isdigit(c))\n\t{\n\t\ts=s*10+c-'0';\n\t\tc=getchar();\n\t}\n\treturn s*k;\n}\nstruct node\n{\n\tint to,next,dis;\n}a[250001];\nstruct nood\n{\n\tint w,bh;\n}s[200001];\nint n,k,cnt,head[200001],f[200001][2],size[200001],sum[200001];\nvoid add_edge(int from,int to,int dis)\n{\n\ta[++cnt].to=to;\n\ta[cnt].next=head[from];\n\ta[cnt].dis=dis;\n\thead[from]=cnt;\n}\nbool cmp(nood x,nood y)\n{\n\treturn x.w>y.w;\n}\nvoid dfs(int u,int fa)\n{\n\tfor(int i=head[u];i;i=a[i].next)\n\t{\n\t\tint v=a[i].to;\n\t\tif(v!=fa)dfs(v,u);\n\t}\n\t\n\tint t=0;\n\tfor(int i=head[u];i;i=a[i].next)//不能放到一起，不然s数组就乱了 \n\t{\n\t\tint v=a[i].to;\n\t\tif(v!=fa)\n\t\t{\n\t\t\tf[v][1]+=a[i].dis;//边界：到达就会访问这条边\n\t\t\tf[v][0]+=a[i].dis;\n\t\t\ts[++t].w=f[v][0];\n\t\t\ts[t]. bh=v;\n\t\t}\n\t}\n\t\n\tsort(s+1,s+t+1,cmp); \n\t\n\tfor(int i=1;i<=t;i++)sum[i]=sum[i-1]+s[i].w;//前缀和 \n\tf[u][0]=sum[min(k-1,t)];//注意越界 \n\t\n\tif(t==0)return;\n\t\n\tfor(int i=1;i<=k;i++)\n\t{\n\t\tf[u][1]=max(f[u][1],sum[min(k,t)]-s[i].w+f[s[i].bh][1]);//1到k之间的选择 \n\t\tif(i>=t)break;\n\t}\n\n\t//第K个选择在上面或者下面都一样 \n\t\n\tfor(int i=k+1;i<=t;i++)\n\tf[u][1]=max(f[u][1],sum[k-1]+f[s[i].bh][1]);//k之后的选择 \n\t\n}\nint main()\n{\n\tint x,y,z;\n\tn=r();k=r();\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tx=r();y=r();z=r();\n\t\tx++;y++;\n\t\tadd_edge(x,y,z);\n\t\tadd_edge(y,x,z);\n\t}\n\tdfs(1,0);\n\tcout<<f[1][1];\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bh9h6xx8"
+  },
+  {
+   "lid": "f0avmep9",
+   "title": "题解：CF802J2 Send the Fool Further! (medium)",
+   "category": 2,
+   "time": 1789908381,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1023698,
+    "name": "zhuoheng"
+   },
+   "content": "题意比较简单，不多赘述了。             \n先思考这个路径会长成什么样子。可以发现访问次数限制实际上是对能选择的子树个数的限制。然后就是对于每个节点只有一个子树可以走下去不回来。          \n这样子思路就很明显了，进行一个名为树形 dp 的算法，状态就是 $f_{u,0/1}$。$0/1$ 表示是否回头。算完子树的排序一下就做完了，细节看代码的 dfs 部分，处理的时候需要注意区分选择当前儿子不回头，这个儿子是否已经在被访问次数限制的儿子中了。如果在的话可以多选一个不回头的。\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define pii pair<int,int>\n#define e_b emplace_back\n#define p_b push_back\n#define fir first\n#define sec second\n#define gc getchar\n#define ios ios::sync_with_stdio(0),cin.tie(0)\nusing namespace std;\nconst int N=2e5+5,mod=1e9+7,inf=1e9;\nint n,k;\nll f[N][2];\nvector<pii>t[N];\nbool cmp(pii a,pii b){return f[a.fir][0]>f[b.fir][0];}\nvoid dfs(int u,int fa){\n    for(auto[v,w]:t[u])if(v^fa){\n        f[v][0]=f[v][1]=w;\n        dfs(v,u);\n    }\n    sort(t[u].begin(),t[u].end(),cmp);\n    int ct=0;\n    ll mx=0,add=0;\n    for(int i=0;i<t[u].size();i++){\n        auto [v,w]=t[u][i];\n        if(v==fa)continue;\n        ct++;\n        if(ct==k)add=f[v][0];\n    }\n    ct=0;\n    for(int i=0;i<t[u].size();i++){\n        auto [v,w]=t[u][i];\n        if(v==fa)continue;\n        if(ct<k-1)f[u][0]+=f[v][0],mx=max(mx,f[v][1]-f[v][0]+add);\n        else mx=max(mx,f[v][1]);\n        ct++;\n    }\n    f[u][1]=f[u][0]+mx;\n}\nvoid solve(){\n    cin>>n>>k;\n    for(int i=0;i<n;i++)t[i].clear(),f[i][0]=f[i][1]=0;\n    for(int i=1,u,v,c;i<n;i++){\n        cin>>u>>v>>c;\n        t[u].e_b(v,c),t[v].e_b(u,c);\n    }\n    dfs(0,-1);\n    cout<<f[0][1]<<'\\n';\n}\nsigned main(){\n    ios;int T;cin>>T;\n    while(T--)solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f0avmep9"
+  },
+  {
+   "lid": "6gx0svaq",
+   "title": "CF802K 树形 DP",
+   "category": 2,
+   "time": 1661586782,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 368107,
+    "name": "xfrvq"
+   },
+   "content": "$\\tt^\\ast2100$，简单切掉。$\\Large\\texttt{CSP2022 rp++}$。\n\n模拟一遍样例 1，发现总路程分为两部分\n\n1. 遍历 $\\tt1$ 这棵子树，最后回到 $\\tt1$。\n2. 遍历 $\\tt2$ 这棵子树，最后停在 $\\tt2$。\n\n通过观察题意我们知道子树间并没有干扰，考虑树形 $\\tt DP$。\n\n$\\tt DP$ 算出子树答案？\n\n通过观察上述的那个过程，我们发现 $\\tt DP$ 状态应该有两种\n\n+ $f_i$：从 $i$ 开始向 $i$ 的子树走，最后**必须**回到 $i$，答案最大多少。\n+ $g_i$：从 $i$ 开始向 $i$ 的子树走，最后**不必**回到 $i$，答案最大多少。\n\n最后的答案即是 $g_0$\n\n下面我们记 $v$ 是 $u$ 的儿子，$w$ 是 $(u,v)$ 边权。\n\n+ $f_u$ 转移：将所有 $f_v+w$ 排序，最大的 $k-1$ 个之和。\n+ $g_u$ 转移：枚举每一个 $v$ 作为结束时走的子树，答案就是最大的 $k-1$ 个 $f_{v_0}+w$ 加上 $g_v+w$（当然 $\\forall v_0,v_0\\ne v$）。\n\n其实就是简单的对 $f_v+w$ 排序。\n\n```cpp\nconst int N = 1e5 + 5;\nconst int inf = 1e9;\n\nint n,k;\nvector<pair<int,int>> G[N];\nll f[N],g[N];\n\nvoid dfs(int u = 1,int ft = 0){\n\tvector<int> son;\n\tfor(auto[v,w] : G[u]) if(v != ft) \n\t\tdfs(v,u),f[v] += w,g[v] += w,son.pb(v);\n\tif(G[u].size() <= k){\n\t\tfor(int v : son) f[u] += f[v];\n\t\tfor(int v : son) g[u] = max(g[u],f[u] - f[v] + g[v]);\n\t} else {\n\t\tvector tmp({inf});\n\t\tfor(int v : son) tmp.pb(f[v]);\n\t\tranges::sort(tmp,greater<>());\n\t\trep(i,1,k - 1) f[u] += tmp[i];\n\t\tfor(int v : son){\n\t\t\tll ans = f[u] + g[v];\n\t\t\tif(f[v] >= tmp[k - 1]) ans += tmp[k] - f[v];\n\t\t\tg[u] = max(g[u],ans);\n\t\t}\n\t}\n}\n\nint main(){\n\tread(n,k);\n\tfor(int i = 1;i < n;++i){\n\t\tint u,v,w;\n\t\tread(u,v,w); ++u,++v;\n\t\tG[u].emplace_back(v,w);\n\t\tG[v].emplace_back(u,w);\n\t}\n\tdfs();\n\tprint(g[1]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6gx0svaq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF802J2",
+ "fetched_at": "2026-12-30T15:40:17+08:00",
+ "source": "luogu.com.cn"
+}

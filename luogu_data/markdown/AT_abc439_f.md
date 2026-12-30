@@ -1,6 +1,6 @@
 # AT_abc439_f [ABC439F] Beautiful Kadomatsu
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：树状数组, 组合数学, 前缀和
 - 提供者：洛谷
 - 时间限制：2000 ms

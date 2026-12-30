@@ -1,0 +1,148 @@
+{
+ "pid": "CF166B",
+ "type": "CF",
+ "name": "Polygons",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 123,
+ "totalAccepted": 33,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\n-2 1\n0 3\n3 3\n4 1\n3 -2\n2 -2\n4\n0 1\n2 2\n3 1\n1 0\n",
+   "YES\n"
+  ],
+  [
+   "5\n1 2\n4 2\n3 -3\n-2 -2\n-2 1\n4\n0 1\n1 2\n4 1\n2 -1\n",
+   "NO\n"
+  ],
+  [
+   "5\n-1 2\n2 3\n4 1\n3 -2\n0 -3\n5\n1 0\n1 1\n3 1\n5 -1\n2 -1\n",
+   "NO\n"
+  ]
+ ],
+ "content": {
+  "name": "Polygons",
+  "background": "",
+  "description": "你有一个几何学问题。给定两个非退化多边形 $ A $ 和 $ B $，它们的顶点坐标以顺时针顺序给出。多边形 $ A $ 是严格凸的，而多边形 $ B $ 是任意多边形，没有自交和自接触。对于每个多边形，任意连续三个顶点不共线。\n\n你的任务是检查多边形 $ B $ 是否严格位于多边形 $ A $ 内部。这意味着多边形 $ B $ 的任何点都必须严格位于多边形 $ A $ 内部。“严格”意味着多边形 $ B $ 的顶点不能位于多边形 $ A $ 的边上。",
+  "formatI": "第一行包含一个整数 $ n $（$ 3 \\leq n \\leq 10^5 $）——多边形 $ A $ 的顶点数量。接下来的 $ n $ 行每行包含两个整数 $ x_i, y_i $（$ |x_i|, |y_i| \\leq 10^9 $）——多边形 $ A $ 的第 $ i $ 个顶点的坐标。顶点按顺时针顺序给出。\n\n接下来一行包含一个整数 $ m $（$ 3 \\leq m \\leq 2 \\cdot 10^4 $）——多边形 $ B $ 的顶点数量。接下来的 $ m $ 行每行包含两个整数 $ x_j, y_j $（$ |x_j|, |y_j| \\leq 10^9 $）——多边形 $ B $ 的第 $ j $ 个顶点的坐标。顶点按顺时针顺序给出。\n\n多边形的顶点坐标之间用一个空格分隔。保证多边形 $ A $ 和 $ B $ 是非退化的，多边形 $ A $ 是严格凸的，多边形 $ B $ 没有自交和自接触，并且对于每个多边形，任意连续三个顶点不共线。",
+  "formatO": "输出一行问题的答案——如果多边形 $ B $ 严格位于多边形 $ A $ 内部，输出 `\"YES\"`，否则输出 `\"NO\"`（不包含引号）。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "orsndodj",
+   "title": "CF166B 题解",
+   "category": 2,
+   "time": 1621660707,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 84773,
+    "name": "HBr114514"
+   },
+   "content": "这个题其实等价于\n\n给你一个凸多边形 $A$ 和一个点集 $B$ ，问 $B$ 中的所有点是否都在 $A$ 中，不允许在边界上。\n\n如果一个一个枚举的话显然复杂度会爆炸\n\n所以我们对这个 $A$ 求一次凸包，然后把 $AB$ 点集合并成一个大点集，对这个大点集求一个凸包，比较一下这两个凸包是否相同就行了。\n\n因为当 $B$ 点集中有一个点在 $A$ 外部时候， $AB$ 的共同凸包必然会包含这个在 $A$ 外边的点，而这个点属于 $B$ 集合，所以这种情况下两个凸包必然不同，反之两个凸包相同。\n\n这里用Andrew算法求凸包，保留凸包上的点，这样可以判断边界的情况。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst double eps=1e-8;\nconst int MAXN=1.2e5+10;\nstruct Vector\n{\n\tdouble x,y;\n\tVector operator - (const Vector &f) const//向量减法\n\t{\n\t\tVector res;\n\t\tres.x=x-f.x;res.y=y-f.y;\n\t\treturn res;\n\t}\n\tbool operator < (const Vector &f) const\n\t{\n\t\treturn x<f.x||x==f.x&&y<f.y;\n\t}\n}A[MAXN],B[MAXN],res[MAXN],res2[MAXN];\n//A数组存的是A集合，B数组存的是AB两个集合\n//res1和res2表示对应凸包上的点\n\ndouble cross(Vector a,Vector b)//求向量叉积\n{\n\treturn a.x*b.y-b.x*a.y;\n}\n\nint andrew1(Vector p[],int n)//对A求凸包\n{\n\tsort(p+1,p+n+1);\n\tint m=1,i;\n\tfor(i=1;i<=n;i++)//求下凸壳\n\t{\n\t\twhile(m>2 && cross(res[m-1]-res[m-2],p[i]-res[m-2])<0) m--;\n\t\tres[m++]=p[i];\n\t}\n\tint k=m;\n\tfor(i=n-1;i>=1;i--)//上凸壳\n\t{\n\t\twhile(m>k && cross(res[m-1]-res[m-2],p[i]-res[m-2])<0) m--;\n\t\tres[m++]=p[i];\n\t}\n\tif(m>2) m--;\n\treturn m;\n}\n\nint andrew2(Vector p[],int n)//对AB求凸包\n{\n\tsort(p+1,p+n+1);\n\tint m=1,i;\n\tfor(i=1;i<=n;i++)\n\t{\n\t\twhile(m>2 && cross(res2[m-1]-res2[m-2],p[i]-res2[m-2])<0) m--;\n\t\tres2[m++]=p[i];\n\t}\n\tint k=m;\n\tfor(i=n-1;i>=1;i--)\n\t{\n\t\twhile(m>k && cross(res2[m-1]-res2[m-2],p[i]-res2[m-2])<0) m--;\n\t\tres2[m++]=p[i];\n\t}\n\tif(m>2) m--;\n\treturn m;\n}\n\nint main()\n{\n\tint n,m,i,a,b;\n\tscanf(\"%d\",&n);\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lf %lf\",&A[i].x,&A[i].y);\n\t\tB[i].x=A[i].x;\n\t\tB[i].y=A[i].y;\n\t}\n\tscanf(\"%d\",&m);\n\tfor(i=1;i<=m;i++) scanf(\"%lf %lf\",&B[i+n].x,&B[i+n].y);\n\tint m1=andrew1(A,n),m2=andrew2(B,n+m);//m1,m2表示两个凸包中点的数量\n//\tprintf(\"%d %d\\n\",m1,m2);\n\tif(m1!=m2)//点数都不一样显然都不是一个凸包了\n\t{\n\t\tprintf(\"NO\");\n\t\treturn 0;\n\t}\n\tsort(res+1,res+m1+1);\n\tsort(res2+1,res2+m2+1);\n\tfor(i=0;i<m1;i++)//点数相同看是否都是相同的点\n\t{\n\t\tdouble x1=res[i].x,x2=res2[i].x,y1=res[i].y,y2=res2[i].y;\n\t\tif(fabs(x1-x2)>=eps || fabs(y1-y2)>=eps) break;\n\t}\n\tprintf(i==m1 ? \"YES\" : \"NO\");\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/orsndodj"
+  },
+  {
+   "lid": "9kkv7fkm",
+   "title": "题解：CF166B Polygons",
+   "category": 2,
+   "time": 1774343112,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1367045,
+    "name": "WASETL"
+   },
+   "content": "发现多边形 $B$ 在凸多边形 $A$ 内部，等价于两个多边形的点集的并集的凸包就等于 $A$。但要求 $B$ 的任意一个点不能在多边形 $A$ 的边上，所以我们把凸包算法改一下，使得其允许两条边共线，再比较并集的凸包是否等于 $A$ 即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 2e5 + 7;\npair<double, double> operator - (const pair<double, double> &a, const pair<double, double> &b) {\n\treturn make_pair(a.first - b.first, a.second - b.second);\n}\ndouble operator *(const pair<double, double> &a, const pair<double, double> &b) {\n\treturn a.first * b.second - a.second * b.first;\n}\ndouble dist(pair<double, double> a, pair<double, double> b) {\n\treturn sqrt((a.first - b.first) * (a.first - b.first) \n\t\t+ (a.second - b.second) * (a.second - b.second));\n}\nint n, m, tp, stk[N];\nbool used[N];\nstruct node {\n\tpair<double, double> vc;\n\tint pos;\n}p[N];\nsigned main() {\n\tios :: sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n;\n\tfor(int i = 1; i <= n; i ++) {\n\t\tcin >> p[i].vc.first >> p[i].vc.second;\n\t\tp[i].pos = i;\n\t}\n\tcin >> m;\n\tfor(int i = n + 1; i <= n + m; i ++) {\n\t\tcin >> p[i].vc.first >> p[i].vc.second;\n\t\tp[i].pos = i;\n\t}\n\tsort(p + 1, p + 1 + n + m, [](node n1, node n2) {\n\t\treturn n1.vc < n2.vc;\n\t});\n\tstk[++ tp] = 1;\n\tfor(int i = 2; i <= n + m; i ++) {\n\t\twhile(tp >= 2 && (p[stk[tp]].vc - p[stk[tp - 1]].vc) * (p[i].vc - p[stk[tp]].vc) < 0)\n\t\t\tused[p[stk[tp]].pos] = 0, tp --;\n\t\tstk[++ tp] = i;\n\t\tused[p[i].pos] = 1;\n\t}\n\tint tmp = tp;\n\tfor(int i = n + m - 1; i; i --) {\n\t\tif(!used[p[i].pos]) {\n\t\t\twhile(tp > tmp && (p[stk[tp]].vc - p[stk[tp - 1]].vc) * (p[i].vc - p[stk[tp]].vc) < 0)\n\t\t\t\tused[p[stk[tp]].pos] = 0, tp --;\n\t\t\tstk[++ tp] = i;\n\t\t\tused[p[i].pos] = 1;\n\t\t}\n\t}\n\tfor(int i = 1; i <= n + m; i ++) \n\t\tif((i <= n && !used[i]) || (i > n && used[i])) {\n\t\t\tcout << \"NO\";\n\t\t\treturn 0;\n\t\t}\n\tcout << \"YES\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9kkv7fkm"
+  },
+  {
+   "lid": "p315n6xb",
+   "title": "题解：CF166B Polygons",
+   "category": 2,
+   "time": 1752478982,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 886055,
+    "name": "MoCaRabbit"
+   },
+   "content": "一个多边形 B 在一个凸多边形 A 中当且仅当 B 中所有顶点在 A 中。\n\n而因为 A 是凸多边形，所以 B 中所有点和 A 中所有点一起的凸包刚好就是 A 中的所有顶点所构成的。\n\n所以求一遍凸包检测一下就行了。\n\n时间复杂度 $O(n\\log n)$。\n\n[AC 记录](https://mirror.codeforces.com/problemset/submission/166/328865619)。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint n;\nstruct node{\n\tdouble x,y;\n\tbool id;\n}a[200010];\ninline bool operator < (node x,node y){\n\tif(x.x!=y.x) return x.x<y.x;\n\treturn x.y<y.y;\n}\nint st[400010],top;\ninline double dist(double x,double y,double x2,double y2){\n\treturn sqrt((x-x2)*(x-x2)+(y-y2)*(y-y2));\n}\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) cin>>a[i].x>>a[i].y,a[i].id=0;\n\tint m;\n\tcin>>m;\n\tn+=m;\n\tfor(int i=n-m+1;i<=n;i++) cin>>a[i].x>>a[i].y,a[i].id=1;\n\tsort(a+1,a+n+1);\n\tassert(n>=3);\n\tst[++top]=1,st[++top]=2;\n\tfor(int i=3;i<=n;i++){\n\t\twhile(top>1 && (a[i].y-a[st[top]].y)*(a[st[top]].x-a[st[top-1]].x)<(a[st[top]].y-a[st[top-1]].y)*(a[i].x-a[st[top]].x))\n\t\t\ttop--;\n\t\tst[++top]=i;\n\t}\n\tint T=top;\n\tst[++top]=n-1;\n\tfor(int i=n-2;i>=1;i--){\n\t\twhile(top>T && (a[i].y-a[st[top]].y)*(a[st[top]].x-a[st[top-1]].x)<(a[st[top]].y-a[st[top-1]].y)*(a[i].x-a[st[top]].x))\n\t\t\ttop--;\n\t\tst[++top]=i;\n\t}\n\tdouble ans=0;\n\tst[++top]=st[1];\n\tfor(int i=1;i<=top;i++)\n\t\tif(a[st[i]].id) cout<<\"NO\",exit(0);\n\tcout<<\"YES\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p315n6xb"
+  },
+  {
+   "lid": "s1oh4di1",
+   "title": "题解：CF166B Polygons",
+   "category": 2,
+   "time": 1798082736,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1486423,
+    "name": "GlassCannon"
+   },
+   "content": "# 思路\n求一个多边形是否在一个凸包的内部，我们考虑把多边形和凸包的所有点合并成一个新点集，对于新的大点集用 andrew 求一次凸包，对于新的凸包上的点只需要判断一下是不是原来多边形的点即可。\n\n对于最后判断的过程我们可以考虑用一个 bool 类型数组维护所有点是不是多边形的点，因为下标值域太大所以我们可以考虑只维护它的下标。\n\n这样最后的总时间复杂度为 $O((n+m)\\log(n+m))$。\n\n## 图解\n\n我们以样例为例。\n```\n6\n-2 1\n0 3\n3 3\n4 1\n3 -2\n2 -2\n4\n0 1\n2 2\n3 1\n1 0\n```\n\n如图，红色点为 b 多边形的点，蓝色点为 a 凸包上的点，红色线段为最终凸包的边。\n\n![image.png](https://cdn.luogu.com.cn/upload/image_hosting/1cme9bmr.webp)\n\n不难从图中发现，显然我们的最终凸包不包括 b 多边形的点。\n\n再来看样例三。\n\n```\n5\n-1 2\n2 3\n4 1\n3 -2\n0 -3\n5\n1 0\n1 1\n3 1\n5 -1\n2 -1\n\n```\n![image.png](https://cdn.luogu.com.cn/upload/image_hosting/de44k9ic.webp)\n\n这时最终凸包包含 b 的点，所以我们应该输出 no。\n\n还要注意一种特殊情况，即我们的 b 多边形顶点可能出现在 a 凸包的边上，如下图，因此在求凸包时要特别注意这种情况。\n\n![image.png](https://cdn.luogu.com.cn/upload/image_hosting/h90eqq24.webp)\n\n# code\n大部分为无用的计算几何模板，无视即可。\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e5+10;\nnamespace geo{\n    const double eps=1e-9;\n    int sign(double x){\n        if(x<-eps) return -1;\n        else if(x<eps) return 0;\n        else return 1;\n    }\n    int cmp(double a,double b){\n        return sign(a-b);\n    }\n    struct point{\n        double x,y;\n        int idx;\n        point(): x(0),y(0){};\n        point(double _x,double _y):x(_x),y(_y){};\n        point operator+(point t){\n            return {x+t.x,y+t.y};\n        }\n        point operator-(point t){\n            return {x-t.x,y-t.y};\n        }\n        point operator*(double t){\n            return {x*t,y*t};\n        }\n        point operator/(double t){\n            return {x/t,y/t};\n        }\n        bool operator==(point t){\n            return {sign(x-t.x)==0&&sign(y-t.y)==0};\n        }\n        double angle(){\n            return atan2(y,x);\n        }\n        double abs2(){\n            return x*x+y*y;\n        }\n        double abs(){\n            return sqrt(abs2());\n        }\n        double dist(point t){\n            return (*this-t).abs();\n        }\n        point rot90(){\n            return point(-y,x);\n        }\n        point unit(){\n            return *this/abs();\n        }\n        int hlf() const{\n            return ((y>0||(y==0&&x>=0))?0:1);\n        }\n        point rot(double z){\n            return point(x*cos(z)-y*sin(z),x*sin(z)+y*cos(z));            \n        }\n    };\n    using vec=point;\n    double dot(vec a,vec b){\n        return a.x*b.x+a.y*b.y;\n    }\n    double det(vec a,vec b){\n        return a.x*b.y-a.y*b.x;\n    }\n    double cross(point a, point b, point c) {\n        return det(b-a,c-a);\n    }\n    int cross_op(point a,point b,point c) {\n        return sign(cross(a,b,c));\n    }\n    double get_angle(vec a,vec b){\n        return atan2(det(a,b),dot(a,b));\n    }\n    bool isll(point p1,point p2,point q1,point q2){\n        return sign(det(p2-p1,q2-q1))!=0;\n    }\n    point getll(point p1,point p2,point q1,point q2){\n        vec u=p2-p1,v=q2-q1,w=q1-p1;\n        double t=det(w,v)/det(u,v);\n        return {p1.x+t*u.x,p1.y+t*u.y};\n    }\n    bool intersect(double l1,double r1,double l2,double r2){\n        if(l1>r1) swap(l1,r1);\n        if(l2>r2) swap(l2,r2);\n        return !(cmp(r1,l2)==-1||cmp(r2,l1)==-1);\n    }\n    bool isint(point p1,point p2,point q1,point q2){\n        return cross_op(p1,p2,q1)*cross_op(p1,p2,q2)<0\n               &&cross_op(q1,q2,p1)*cross_op(q1,q2,p2)<0;\n    }\n    bool is(point p1,point p2,point q1,point q2){\n        return intersect(p1.x,p2.x,q1.x,q2.x)&&intersect(p1.y,p2.y,q1.y,q2.y)\n               &&cross_op(p1,p2,q1)*cross_op(p1,p2,q2)<=0\n               &&cross_op(q1,q2,p1)*cross_op(q1,q2,p2)<=0;\n    }\n    bool ismid(double a,double b,double m){\n        return sign(a-m)==0||sign(b-m)==0||(a<m!=b<m);\n    }\n    bool ismid_rec(point a,point b,point m){\n        return ismid(a.y,b.y,m.y)&&ismid(a.x,b.x,m.x);\n    }\n    bool onseg(point a,point b,point p){\n        return cross_op(a,b,p)==0&&ismid_rec(a,b,p);\n    }\n    point proj(point a,point b,point p){\n        vec v=b-a;\n        return a+v*(dot(v,p-a)/v.abs2());\n    }\n    point ref(point a,point b,point p){\n        return proj(a,b,p)*2-p;\n    }\n    double nrest(point a,point b,point p){\n        if(a==b) return p.dist(a);\n        point h=proj(a,b,p);\n        if(ismid_rec(a,b,h)){\n            return p.dist(h);\n        }\n        return min(p.dist(a),p.dist(b));\n    }\n    double dismi(point p1,point p2,point q1,point q2){\n        if(is(p1,p2,q1,q2)) return 0;\n        return min({nrest(p1,p2,q1),nrest(p1,p2,q2),nrest(q1,q2,p1),nrest(q1,q2,p2)});\n    }\n    bool angle_cmp(const point &a,const point &b){\n        int qa=a.hlf(),qb=b.hlf();\n        if(qa!=qb){\n            return qa<qb;\n        }\n        else return det(a,b)>0;\n    }\n    bool scmp(point a,point b){\n        if(cmp(a.x,b.x)==0){\n            return cmp(a.y,b.y)!=1;\n        }\n        return cmp(a.x,b.x)!=1;\n    }\n}\nusing namespace geo;\npoint p[N];\nbool pb[N];//标记是否属于b多边形\nsigned main(){\n    ios_base::sync_with_stdio(false);\n    cin.tie(0);\n    int n;\n    cin>>n;\n    for(int i=1;i<=n;i++){\n        cin>>p[i].x>>p[i].y;\n        p[i].idx=i;\n        int op=p[i].idx;\n        pb[op]=0;\n    }\n    int m;\n    cin>>m;\n    for(int i=n+1;i<=n+m;i++){\n        cin>>p[i].x>>p[i].y;\n        p[i].idx=i;\n        int op=p[i].idx;\n        pb[op]=1;\n    }\n    n=n+m;\n    sort(p+1,p+1+n,scmp);\n    vector<point>st;\n    st.push_back(p[1]);\n    st.push_back(p[2]);\n    for(int i=3;i<=n;i++){\n        while(st.size()>=2&&cross_op(st[st.size()-2],st.back(),p[i])>0){//注意弹出条件\n            st.pop_back();\n        }\n        st.push_back(p[i]);\n    }\n    int mi=st.size();\n    st.push_back(p[n]);\n    for(int i=n-1;i>=1;i--){\n        while(st.size()>mi&&cross_op(st[st.size()-2],st.back(),p[i])>0){\n            st.pop_back();\n        }\n        st.push_back(p[i]);\n    }\n    int len=st.size();\n    for(int i=0;i<len;i++){\n        int op=st[i].idx;\n        if(pb[op]==1){\n            cout<<\"NO\";\n            return 0;\n        }\n    }\n    cout<<\"YES\";\n    return 0;\n}\n```\n[ac 记录](https://codeforces.com/contest/166/submission/403405028)\n\n完结撒花。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s1oh4di1"
+  },
+  {
+   "lid": "ke4gxqdo",
+   "title": "题解：CF166B Polygons",
+   "category": 2,
+   "time": 1789721980,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1804375,
+    "name": "__Cyrene"
+   },
+   "content": "这种又古老又模板的题还能交题解真的是个奇迹，可见计算几何有多不受待见。\n\n明天就是 CSP 初赛了，今天来写篇题解热热身，祝作者自己和大家 CSP RP++，AK 初赛！\n\n题面让你求一个多边形 $B$ 是否严格包含于另一个凸包 $A$。\n\n由于 $A$ 是凸包，因此当 $B$ 在 $A$ 内部的时候，$A$ 一定是把 $B$ 中的所有点围起来了。考虑直接把 $A$ 和 $B$ 的点集合起来，跑一遍大凸包。如果此时的凸包中包含了 $B$ 中的点就不满足，否则就满足条件。\n\n注意有一个小细节。你考虑如果凸包是严格的，那么对于叉积 $=0$ 的点，后进来的点就不会被算进凸包中。如果这个后进的点在 $B$ 中，那就相当于漏掉了 $B$ 的点在 $A$ 的边上的情况。因此凸包需要是不严格的，也就是使得叉积 $=0$ 的点也要加入凸包中。\n\n就完了。复杂度单 $\\log$。\n```cpp\n#include<bits/stdc++.h>\n#define LoveCyrene ios :: sync_with_stdio(false), cin.tie(nullptr), cout.tie(nullptr)\nusing namespace std;;\nconstexpr int N = 1e5 + 9871;\n\nstruct P{\n\tint x, y;\n\t\n\tP(int xx = 0, int yy = 0) : x(xx), y(yy) {}\n\t\n\tfriend P operator + (P p, P q){ return {p.x + q.x, p.y + q.y}; }\n\t\n\tfriend P operator - (P p, P q){ return {p.x - q.x, p.y - q.y}; }\n\t\n\tfriend bool operator == (P p, P q){ return p.x == q.x && p.y == q.y; }\n\t\n\tfriend bool operator < (P p, P q){ return p.x != q.x ? p.x < q.x : p.y < q.y; }\n\t\n\tfriend int cross(P p, P q){ return p.x * q.y - q.x * p.y; }\n};\n\nusing vp = vector<P>;\n\nvp Anastasya(vp p, int top = 0){\n\tsort(p.begin(), p.end());\n\tint m = unique(p.begin(), p.end()) - p.begin();\n\tif(m <= 2) return p;\n\t\n\tvp Skirk(m << 1);\n\t\n\tfor (int i = 0; i < m; ++i){\n\t\twhile(top > 1 && cross(Skirk[top - 1] - Skirk[top - 2], p[i] - Skirk[top - 1]) < 0) top--;\n\t\tSkirk[top++] = p[i];\n\t}\n\tfor (int i = m - 2, j = top; ~i; --i){\n\t\twhile(top > j && cross(Skirk[top - 1] - Skirk[top - 2], p[i] - Skirk[top - 1]) < 0) top--;\n\t\tSkirk[top++] = p[i];\n\t}\n\t\n\tSkirk.resize(top - 1);\n\treturn Skirk;\n}\n\nstring Odette(int n, int m, vp a, vp b){\n\tvp ab; set<P> s;\n\tfor (auto &p : a) ab.push_back(p);\n\tfor (auto &p : b) ab.push_back(p);\n\tfor (auto &p : Anastasya(ab)) s.insert(p);\n\tfor (auto &p : b) if(s.find(p) != s.end()) return \"NO\";\n\treturn \"YES\";\n}\n\nsigned main(){\n\tLoveCyrene;\n\tint n, m; vp a, b;\n\tcin >> n; for (int i = 1, x, y; i <= n; ++i) cin >> x >> y, a.push_back({x, y});\n\tcin >> m; for (int i = 1, x, y; i <= m; ++i) cin >> x >> y, b.push_back({x, y});\n\tcout << Odette(n, m, a, b);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ke4gxqdo"
+  },
+  {
+   "lid": "ppsa733x",
+   "title": "题解：CF166B Polygons",
+   "category": 2,
+   "time": 1774347577,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1497480,
+    "name": "Charged_Charge"
+   },
+   "content": "## 思路：\n要判断一个多边形是否全部位于另一个多边形的内部可以对两个多边形所有点进行一次求凸包，如果凸包边上的点有属于 $B$ 多边形的，那就说明 $B$ 多边形不完全被 $A$ 多边形包含。但一般求凸包时，向量要严格左偏斜才会继续加点，但这题要求 $B$ 的点也不能在 $A$ 的边上，所以求凸包时只要不右偏斜就把当前点加入才能判出答案，不然会错。\n\n## AC 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 2e5 + 10;\nint n, m, idx;\nstruct node {\n\tdouble x, y;\n\tint id;\n} a[N], st[N];\n\nbool cmp(node l, node r) {\n\tif (l.x != r.x) {\n\t\treturn l.x < r.x;\n\t}\n\n\treturn l.y < r.y;\n}\n\ndouble cross(node a, node b) {\n\treturn a.x * b.y - a.y * b.x;\n}\n\ndouble side(node p, node p1, node a) {\n\tnode x = {p1.x - p.x, p1.y - p.y};\n\tnode y = {a.x - p.x, a.y - p.y};\n\treturn cross(x, y);\n}\n\nint main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n;\n\n\tfor (int i = 1; i <= n; i++) {\n\t\tcin >> a[i].x >> a[i].y;\n\t\ta[i].id = 1;\n\t}\n\n\tcin >> m;\n\n\tfor (int i = 1; i <= m; i++) {\n\t\tcin >> a[i + n].x >> a[i + n].y;\n\t\ta[i + n].id = 2;\n\t}\n\n\tn = n + m;\n\tsort(a + 1, a + 1 + n, cmp);\n\tst[1] = a[1], st[2] = a[2];\n\tidx = 2;\n\n\tfor (int i = 3; i <= n; i++) {\n//\t\tcout << a[i].x << ' ' << a[i].y << '\\n';\n\n\t\twhile (idx > 1 && side(st[idx - 1], st[idx], a[i]) < 0) {\n\t\t\tidx--;\n\t\t}\n\n\t\tst[++idx] = a[i];\n\t}\n\n\tfor (int i = 1; i <= idx; i++) {\n//\t\tcout << st[i].x << ' ' << st[i].y << '\\n';\n\n\t\tif (st[i].id == 2) {\n\t\t\tcout << \"NO\";\n\t\t\treturn 0;\n\t\t}\n\t}\n\n\tidx = 0;\n\tst[++idx] = a[n], st[++idx] = a[n - 1];\n\n\tfor (int i = n - 2; i >= 1; i--) {\n//\t\tcout << a[i].x << ' ' << a[i].y << '\\n';\n\n\t\twhile (idx > 1 && side(st[idx - 1], st[idx], a[i]) < 0) {\n\t\t\tidx--;\n\t\t}\n\n\t\tst[++idx] = a[i];\n\t}\n\n\tfor (int i = 1; i <= idx; i++) {\n//\t\tcout << st[i].x << ' ' << st[i].y << '\\n';\n\n\t\tif (st[i].id == 2) {\n\t\t\tcout << \"NO\";\n\t\t\treturn 0;\n\t\t}\n\t}\n\n\tcout << \"YES\";\n\treturn 0;\n}\n\n//把所有的点进行围凸包，如果凸包边点全是A点，YES，否则NO\n/*\n5\n4 3\n2 -3\n-1 -3\n-1 0\n2 2\n5\n-1 -2\n-1 -1\n2 1\n3 0\n2 -2\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ppsa733x"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF166B",
+ "fetched_at": "2026-12-30T15:29:46+08:00",
+ "source": "luogu.com.cn"
+}

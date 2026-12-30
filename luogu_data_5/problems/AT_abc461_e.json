@@ -1,0 +1,360 @@
+{
+ "pid": "AT_abc461_e",
+ "type": "AT",
+ "name": "[ABC461E] E-liter",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  41,
+  42,
+  53
+ ],
+ "tagNames": [
+  "莫队",
+  "线段树",
+  "树状数组"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3 4\r\n1 1\r\n1 3\r\n2 2\r\n1 1",
+   "3\r\n6\r\n4\r\n5"
+  ],
+  [
+   "300000 1\r\n2 300000",
+   "0"
+  ]
+ ],
+ "content": {
+  "name": "[ABC461E] E-liter",
+  "background": null,
+  "description": "这里有一个 $N\\times N$ 的网格。最开始，所有格子被刷成白色。\n\n在给定的顺序下处理 $Q$ 次操作。每一次操作都是下面几种之一：\n\n- 种类 $1$：给定一个正整数 $R$。将从上到下第 $R$ 行的所有格子刷成黑色。\n- 种类 $2$：给定一个正整数 $C$。将从左到右第 $C$ 列的所有格子刷成白色。\n\n在处理每一次操作之后，输出当时网格中的黑格数量。",
+  "formatI": "输入以以下格式在标准输入流中给出：\n\n> $ N $   $ Q $   $ \\text{query}_1 $   $ \\text{query}_2 $   $ \\vdots $   $ \\text{query}_Q $\n\n在这里，$\\text{query}_i$ 是第 $i$ 次操作，以下面的一种形式给出：\n\n种类 $1$：\n\n> 1 $R$\n\n种类 $2$：\n\n> 2 $C$",
+  "formatO": "输出 $Q$ 行。第 $i$ 行应该包含在第 $i$ 次操作被处理之后网格中的黑格数量。",
+  "hint": "### 样例解释 1\n\n网格的变化使用字符来给出。`.` 表示一个人白色的格子，`#` 表示一个黑色的格子。\n\n\n ```\n...    ###    ###    #.#    ###\n... -> ... -> ... -> ... -> ...\n...    ...    ###    #.#    #.#\n```\n### 样例解释 2\n\n小心在更大数据下的溢出问题。\n\n### 数据范围\n\n- $1\\leq N,Q\\leq 3\\times 10^5$。\n- 对于 $1$ 类型的操作，$1\\leq R\\leq N$。\n- 对于 $2$ 类型的操作，$1\\leq C\\leq N$。\n- 所有输入的值都是正整数。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "gn76zh3o",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780794137,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 1115455,
+    "name": "srp_Ethan"
+   },
+   "content": "[$\\mathcal{Link}$](https://atcoder.jp/contests/abc461/tasks/abc461_e)\n## 思路\n我们注意到~~注意力惊人~~，一个格子 $(i,j)$ 是黑色当且仅当第 $i$ 行被操作的时间大于第 $j$ 列被操作的时间。\n\n修改，查询，$1\\le n,q\\le 3\\times10^5$，代码简洁，当然要树状数组。我们记第 $i$ 行最后一次被修改的时间是 $rol_i$，第 $j$ 列最后一次被修改的时间是 $col_j$，当前时间为 $t$。\n\n对于操作一：\n>**一列被操作的时间**如果小于 $t$，那么该列就会多一个黑色格。\n>\n答案就会增加 **$n$ 减列操作时间小于 $rol_i$ 的列数**。解释一下：所有 $n$ 列最后一次操作时间一定小于 $t$，列操作时间小于 $rol_i$ 的列原来就存在。两者相减就是增加的答案。\n\n对于操作二：\n>**一行被操作的时间**如果小于 $t$，那么该行就会少一个黑色格。\n>\n答案就会减少**行操作时间大于 $col_j$ 的列数**，即 **$n$ 减行操作时间小于 $col_j$ 的列数**。\n\n一开始，所有行、列都是 $0$ 时刻被操作，因此要在树状数组的 $0$ 上面加上 $n$。问题来了，树状数组无法处理 $0$ 的修改，怎么办？用线段树？不不不，我们可以把坐标整体加一，$0$ 就变成了 $1$。同时，add 函数的上界也要从 $q$ 变成 $q+1$。\n## 代码\n::::warning[抄袭可耻！]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define oo 1e18\n#define pii pair<int, int>\n#define fi first\n#define se second\n#define for1(i, a, b) for (int i = (a); i <= (b); i++)\n#define for2(i, a, b) for (int i = (a); i >= (b); i--)\n#define pr(x) cout << #x << \" = \" << (x) << \"\\n\"\nconst int N = 3e5 + 5;\nint TT = 1, n, q;\nint r[N], c[N];\nint rol[N], col[N];\n\nvoid add(int c[N], int x, int y)\n{\n\tfor (; x <= q + 1; x += x & -x) c[x] += y;\n}\n\nint ask(int c[N], int x)\n{\n\tint res = 0;\n\tfor (; x; x -= x & -x) res += c[x];\n\treturn res;\n}\n\nvoid solve()\n{\n\tcin >> n >> q;\n\tadd(r, 1, n);\n\tadd(c, 1, n);\n\tint ans = 0;\n\tfor1(t, 1, q){\n\t\tint op; cin >> op;\n\t\tif (op == 1){\n\t\t\tint x; cin >> x;\n\t\t\tans += n - ask(c, rol[x]);\n\t\t\tadd(r, rol[x] + 1, -1);\n\t\t\tadd(r, t + 1, 1);\n\t\t\trol[x] = t;\n\t\t} else {\n\t\t\tint y; cin >> y;\n\t\t\tans -= n - ask(r, col[y] + 1);\n\t\t\tadd(c, col[y] + 1, -1);\n\t\t\tadd(c, t + 1, 1);\n\t\t\tcol[y] = t;\n\t\t}\n\t\tcout << ans << \"\\n\";\n\t}\n}\n\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    //freopen(\".in\", \"r\", stdin);\n    //freopen(\".out\", \"w\", stdout);\n    //cin >> TT;\n    while (TT--)\n        solve();\n\n    return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gn76zh3o"
+  },
+  {
+   "lid": "es8bjd7a",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780840835,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1494377,
+    "name": "YHW12345"
+   },
+   "content": "## 思路\n因为是覆盖操作，所以每个格子的颜色只与该行该列最后一次涂的颜色有关，因此我们可以设最后一次涂黑时间恰好等于 $i$ 的行有 $r_i$ 行，最后一次涂白时间恰好等于 $i$ 的列有 $c_i$ 列，这 $r_i$ 行中每个格子为黑格的条件为：该格所在列最后一次涂白时间在 $i$ 之前，也就是时间在 $[0,i-1]$ 中。而对于第 $j$ 次操作 $Q_j$，黑格的总量即为 $\\sum\\limits_{i=0}^{Q_j}(r_i*\\sum\\limits_{k=0}^{i-1}c_k)$。那么我们就可以维护两棵线段树，一棵维护行的最后一次涂黑时间，一棵维护列的最后一次涂白时间。对于每次操作 $Q_i$：\n\n- 如为操作一，设该行原来的最后涂黑时间是 $t$，那么该行贡献了 $\\sum\\limits_{j=0}^{t-1}c_j$ 个黑格，需减去；这次涂黑后将贡献 $\\sum\\limits_{j=0}^{Q_i-1}c_j$ 个黑格，需加上。\n- 如为操作二，设该列原来的最后涂白时间是 $t$，那么所有涂黑时间在 $(t,Q_i]$ 的行在这一列会从黑变白，所以答案会减去 $\\sum\\limits_{j=t+1}^{Q_i}r_j$。\n\n而最后涂黑涂白时间用两个原生数组就能实现。\n\n[submission](https://atcoder.jp/contests/abc461/submissions/76469055)\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define inf 0x3f3f3f3f3f3f3f3f\n#define elif else if\nusing namespace std;\nconst int maxn=3e5+5;\nint a[maxn],b[maxn],n,q;\nstruct node{\n\tint l,r,sum,lazy;\n}t1[maxn<<2],t2[maxn<<2];\nvoid build(int p,int l,int r){\n\tt1[p].l=t2[p].l=l,t1[p].r=t2[p].r=r;\n\tif(l==r)return;\n\tint mid=l+r>>1;\n\tbuild(p<<1,l,mid);\n\tbuild(p<<1|1,mid+1,r);\n\tt1[p].sum=t1[p<<1].sum+t1[p<<1|1].sum;\n\tt2[p].sum=t2[p<<1].sum+t2[p<<1|1].sum;\n}\nvoid add1(int p,int x,int k){\n\tif(t1[p].l==t1[p].r){\n\t\tt1[p].sum+=k;\n\t\treturn;\n\t}\n\tint mid=t1[p].l+t1[p].r>>1;\n\tif(x<=mid)add1(p<<1,x,k);\n\telse add1(p<<1|1,x,k);\n\tt1[p].sum=t1[p<<1].sum+t1[p<<1|1].sum;\n}\nvoid add2(int p,int x,int k){\n\tif(t2[p].l==t2[p].r){\n\t\tt2[p].sum+=k;\n\t\treturn;\n\t}\n\tint mid=t2[p].l+t2[p].r>>1;\n\tif(x<=mid)add2(p<<1,x,k);\n\telse add2(p<<1|1,x,k);\n\tt2[p].sum=t2[p<<1].sum+t2[p<<1|1].sum;\n}\nint query1(int p,int l,int r){\n\tif(l<=t1[p].l&&t1[p].r<=r)return t1[p].sum;\n\tint mid=t1[p].l+t1[p].r>>1,res=0;\n\tif(l<=mid)res+=query1(p<<1,l,r);\n\tif(r>mid)res+=query1(p<<1|1,l,r);\n\treturn res;\n}\nint query2(int p,int l,int r){\n\tif(l<=t2[p].l&&t2[p].r<=r)return t2[p].sum;\n\tint mid=t2[p].l+t2[p].r>>1,res=0;\n\tif(l<=mid)res+=query2(p<<1,l,r);\n\tif(r>mid)res+=query2(p<<1|1,l,r);\n\treturn res;\n}\nvoid solve(){\n\tcin>>n>>q;\n\tbuild(1,0,q);\n\tadd1(1,0,n),add2(1,0,n);\n\tint ans=0;\n\tfor(int i=1,op,x;i<=q;i++){\n\t\tcin>>op>>x;\n\t\tif(op==1){\n\t\t\tint cnt=a[x];\n\t\t\tif(cnt>0)ans-=query2(1,0,cnt-1);\n\t\t\tadd1(1,cnt,-1);\n\t\t\ta[x]=i;\n\t\t\tadd1(1,i,1);\n\t\t\tans+=query2(1,0,i-1);\n\t\t\tcout<<ans<<\"\\n\";\n\t\t}else{\n\t\t\tint cnt=b[x];\n\t\t\tans-=query1(1,cnt+1,i);\n\t\t\tadd2(1,cnt,-1);\n\t\t\tb[x]=i;\n\t\t\tadd2(1,i,1);\n\t\t\tcout<<ans<<\"\\n\";\n\t\t}\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tint Case=1;\n//\tcin>>Case;\n\twhile(Case--)solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/es8bjd7a"
+  },
+  {
+   "lid": "n9xpkg8e",
+   "title": "AT_abc461_e [ABC461E] E-liter 题解",
+   "category": 2,
+   "time": 1780817947,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1072502,
+    "name": "Zskioaert1106"
+   },
+   "content": "题目传送门：[AT_abc461_e [ABC461E] E-liter](https://www.luogu.com.cn/problem/AT_abc461_e)\n\n### 题意简述\n\n给出 $n \\times n$ 的网格，初始都是白色，$q$ 次操作分为两种：\n\n- 将第 $x$ 行全染成黑色；\n\n- 将第 $x$ 列全染成白色；\n\n每次操作后输出黑色格子的数量。\n\n$n,q \\le 3 \\times 10^5$。\n\n### 题目分析\n\n数据范围启示我们需要线性或套数据结构的做法。\n\n记录每个行、列被最新操作的位置 $lst$，形成两个长度为 $q$ 的数组。对于每个行，将列数组的第 $lst$ 位设为 $1$；对于每个列，将行数组的第 $lst$ 位设为 $1$；则第 $x$ 行新染的数量就是行数组中 $lst_x \\sim now$ 的和，列同理。\n\n不难发现树状数组是一个好选择。\n\n时间复杂度 $O(n \\log n)$。\n\n### 代码实现\n\n分别维护行、列数组，每次操作将原 $lst$ 的 $1$ 变成 $0$，将 $now$ 位赋为 $1$，统计另一个数组里的增量，更新 $lst$。\n\n注意如果行是第一次更新，增量为 $n$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconstexpr int N=300005;\nint n,q,lst1[N],lst2[N],d1[N],d2[N];\nlong long ans;\nint main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>n>>q;\n\tfor(int i=1;i<=q;i++){\n\t\tshort opt;\n\t\tint x;\n\t\tcin>>opt>>x;\n\t\tif(opt==1){\n\t\t\tif(lst1[x]){\n\t\t\t\tfor(int j=q;j;j-=j&-j)ans+=d1[j];\n\t\t\t\tfor(int j=lst1[x]-1;j;j-=j&-j)ans-=d1[j];\n\t\t\t\tfor(int j=lst1[x];j<=q;j+=j&-j)d2[j]--;\n\t\t\t}\n\t\t\telse ans+=n;\n\t\t\tlst1[x]=i;\n\t\t\tfor(int j=i;j<=q;j+=j&-j)d2[j]++;\n\t\t}\n\t\telse{\n\t\t\tfor(int j=q;j;j-=j&-j)ans-=d2[j];\n\t\t\tif(lst2[x]){\n\t\t\t\tfor(int j=lst2[x]-1;j;j-=j&-j)ans+=d2[j];\n\t\t\t\tfor(int j=lst2[x];j<=q;j+=j&-j)d1[j]--;\n\t\t\t}\n\t\t\tlst2[x]=i;\n\t\t\tfor(int j=i;j<=q;j+=j&-j)d1[j]++;\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t}\n\treturn 0;\n}\n```\n\n[AC on AT](https://atcoder.jp/contests/abc461/submissions/76503160)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n9xpkg8e"
+  },
+  {
+   "lid": "4p15l9ww",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780798826,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 918478,
+    "name": "_Fireflies_"
+   },
+   "content": "~~怎么写这么长是不是我想复杂了。~~\n\n::::info[推导]{open}\n\n考虑如何刻画一个格子的状态。\n\n显然对于每个格子 $(i, j)$，其颜色由对其进行的最后一次操作决定。\n\n设 $row_i$ 表示第 $i$ 行最后一次被涂黑的操作编号。\\\n设 $col_j$ 表示第 $j$ 列最后一次被涂白的操作编号。\n\n因此有：格子 $(i, j)$ 为黑色当且仅当 $row_i> col_j$。\n\n所以把查询的式子写出来：\n$$ans = \\sum_{i=1}^{N} \\sum_{j=1}^{N} [row_i > col_j]$$\n\n考虑固定 $i$，$\\sum_{j=1}^{N} [row_i > col_j]$ 即 $col$ 中小于 $row_i$ 的元素个数。\n\n计 $low(i) = \\sum_{col_j<i} 1$。\n\n所以需要维护 $col_j$ 和 $row_i$，快速查询任意的 $low$ 和 $\\sum low({row_i})$。\n\n::::\n\n::::info[数据结构维护]{open}\n用树状数组维护 $col$。\\\n先将值 $v$ 映射到下标 $v+1$ 存储，让下标 $x$ 存 $col < x$ 的个数，然后 $low(x)$ 直接用区间和维护即可。\n\n用权值线段树维护 $row$。\\\n线段树节点 $[l, r]$ 存 $row_i$ 落在 $[l, r]$ 内的数量和这些行的 $low(row_i)$ 之和。\n\n::::\n\n::::info[维护操作]{open}\n\n1. **涂黑第 $R$ 行：**  \n设当前操作编号为 $t$，记 $old = row_R$，$new = t$。\\\n该行原本贡献为 $low(old)$，变为 $low(new)$。\\\n因此在线段树中将值 $old$ 的位置的行数减 $1$，总和减 $low(old)$。\\\n同理在线段树中将值 $new$ 的位置的行数加 $1$，总和加 $low(new)$。\\\n更新 $row_R = new$。\n2. **涂白第 $C$ 列：**  \n设当前操作编号为 $t$，计 $old = col_C$，$new = t$。\n在树状数组中删去 $old$，加上 $new$。\\\n更新 $col_C = new$。\\\n对于任意 $k \\in (old, new]$，$low(k)$ 减少 $1$。\\\n在线段树上：对值域 $[old+1, new]$ 区间减 $1$。\n\n每次操作后，$\\sum low(row_i)$ 即为线段树根节点的 $sum$，直接输出即可。\n\n::::\n\n::::success[代码]\n\n时间复杂度 $O(n \\log n)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define left q*2\n#define right q*2+1\n#define zqj tre[q].l\n#define yqj tre[q].r\n\ninline int read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile (ch<'0'||ch>'9'){if (ch=='-') f=-1;ch=getchar();}\n\twhile (ch>='0'&&ch<='9'){x=x*10+ch-48;ch=getchar();}\n\treturn x*f;\n}\nvoid write(int x)\n{\n    if(x<0)putchar('-'),x=-x;\n    if(x<10)putchar(x+'0');\n    else write(x/10),putchar(x%10+'0');\n}\nconst int MAXQ=300005;\nstruct xds{\n\tint l;\n\tint r;\n\tint cnt;\n\tint sum;\n\tint add;\n\tvoid oin(int q,int p,int t,int c){\n\t\tl=q;\n\t\tr=p;\n\t\tsum=t;\n\t\tcnt=c;\n\t\tadd=0;\n\t}\n}tre[MAXQ*4];\nint n,q;\nint ti1[MAXQ+5];\nint ti2[MAXQ+5];\nint bit[MAXQ+5];\n\nint lowbit(int n1){return n1&-n1;}\n\nvoid bitadd(int idx,int k){\n\tfor(;idx<=q+1;idx+=lowbit(idx)) bit[idx]+=k;\n}\nint bitsum(int idx){\n\tint s=0;\n\tfor(;idx>0;idx-=lowbit(idx)) s+=bit[idx];\n\treturn s;\n}\nvoid pushup(int q){\n\ttre[q].cnt=tre[left].cnt+tre[right].cnt;\n\ttre[q].sum=tre[left].sum+tre[right].sum;\n}\n\nvoid pushdown(int q){\n\tif(tre[q].add!=0){\n\t\ttre[left].sum+=tre[left].cnt*tre[q].add;\n\t\ttre[left].add+=tre[q].add;\n\t\ttre[right].sum+=tre[right].cnt*tre[q].add;\n\t\ttre[right].add+=tre[q].add;\n\t\ttre[q].add=0;\n\t}\n}\n\nvoid build(int q,int l,int r){\n\ttre[q].oin(l,r,0,0);\n\tif(l==r) return;\n\tint mid=(l+r)/2;\n\tbuild(left,l,mid);\n\tbuild(right,mid+1,r);\n\tpushup(q);\n}\n\nvoid update(int q,int pos,int cnt,int sum){\n\tif(zqj==yqj){\n\t\ttre[q].cnt+=cnt;\n\t\ttre[q].sum+=sum;\n\t\treturn;\n\t}\n\tpushdown(q);\n\tint mid=(zqj+yqj)/2;\n\tif(pos<=mid) update(left,pos,cnt,sum);\n\telse update(right,pos,cnt,sum);\n\tpushup(q);\n}\n\nvoid change(int q,int ml,int mr,int k){\n\tif(ml>yqj||mr<zqj) return;\n\tif(ml<=zqj&&mr>=yqj){\n\t\ttre[q].sum+=tre[q].cnt*k;\n\t\ttre[q].add+=k;\n\t\treturn;\n\t}\n\tpushdown(q);\n\tint mid=(zqj+yqj)/2;\n\tif(ml<=mid) change(left,ml,mr,k);\n\tif(mr>mid) change(right,ml,mr,k);\n\tpushup(q);\n}\n\nsigned main(){\n\tn=read();\n\tq=read();\n\tbuild(1,0,q);\n\tfor(int i=1;i<=n;i++){\n\t\tti1[i]=0;\n\t\tupdate(1,0,1,0);\n\t}\n\tfor(int j=1;j<=n;j++){\n\t\tti2[j]=0;\n\t\tbitadd(1,1);\n\t}\n\tfor(int t=1;t<=q;t++){\n\t\tint op,x;\n\t\top=read();\n\t\tx=read();\n\t\tif(op==1){\n\t\t\tint la=ti1[x];\n\t\t\tint now=t;\n\t\t\tif(la==now){\n\t\t\t\twrite(tre[1].sum);\n\t\t\t\tputchar('\\n');\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tint las=bitsum(la);\n\t\t\tint mqs=bitsum(now);\n\t\t\tupdate(1,la,-1,-las);\n\t\t\tupdate(1,now,1,mqs);\n\t\t\tti1[x]=now;\n\t\t}else{\n\t\t\tint la=ti2[x];\n\t\t\tint now=t;\n\t\t\tif(la==now){\n\t\t\t\twrite(tre[1].sum);\n\t\t\t\tputchar('\\n');\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tbitadd(la+1,-1);\n\t\t\tbitadd(now+1,1);\n\t\t\tti2[x]=now;\n\t\t\tif(la+1<=now) change(1,la+1,now,-1);\n\t\t\t\n\t\t}\n\t\twrite(tre[1].sum);\n\t\tputchar('\\n');\n\t}\n\treturn 0;\n}\n```\n\n::::\n\n[通过记录](https://atcoder.jp/contests/abc461/submissions/76496508)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4p15l9ww"
+  },
+  {
+   "lid": "qcov7k8q",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780820766,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1823615,
+    "name": "TobeeckW"
+   },
+   "content": "前置知识：线段树 / 树状数组。\n\n我们不妨考虑一个点 $(r, c)$，是什么影响它最终的颜色？\n\n不难发现，是最后一次对这个点的操作，如果这个点对应的行最后一次被染黑的次序 $>$ 最后一次被染白的次序，那么这个点就是黑的，反之就是白的。\n\n所以，我们不妨设 `last_black[i]` 表示第 $i$ 行最后一次被染黑的次序，`last_white[i]` 表示第 $i$ 列最后一次被染白的次序。\n\n每次操作的本质，就是统计有多少对 $(r, c)$ 满足：`last_black[r]` $>$ `last_white[c]`。\n\n我们考虑如何统计，可以发现，如果每次操作完都要把这一次操作及之前的操作重新计算一遍，肯定会 TLE，所以我们只计算增量即可，也就是这一次操作比上一次操作多出来的黑色格子。\n\n进行操作 $1$：\n\n将第 $r$ 行涂黑：设 $prev =$ `last_black[r]`。通过操作 $1$，`last_black[r]` 被更新为 $t$。这个 $t$ 一定是大于所有 `last_white[c]`（$1 \\le c \\le n$）的，所以更新后的贡献黑格数为 $n$。\n\n但是我们要求的是增量，所以我们考虑记录更新前它对黑色格子数量的贡献，也就是 $prev >$ `last_white[c]`（$1 \\le c \\le n$）的数量。看到这个，我们可以使用权值线段树 / 树状数组，$O(\\log n)$ 的复杂度来求出这个值。设求出的数量为 $cnt$，那么操作 $1$ 黑色格子的增量为 $n - cnt$。\n\n进行操作 $2$：\n\n将第 $c$ 列涂白：设 $prev =$ `last_white[c]`。再把它更新 $t$。更新后，这个 `last_white[c]` 一定是大于所有的 `last_black[r]`（$1 \\le r \\le n$）的，所以更新后的贡献黑格数为 $0$。\n\n但是还要记录它之前对黑色格子的贡献。我们通过线段树 / 树状数组求所有 $prev <$ `last_black[r]` 的（$1 \\le r \\le n$）的数量，设这个值为 $cnt$，那么贡献的黑色格子数就是 $-cnt$。\n\n变化量就是 $-cnt$。\n\n这道题就结束了，可以事先定义一个 $sum$，每次操作维护 $sum$ 即可！\n\n### AC Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int MAXN=300005;\nstruct segment{\n\nstruct node{\n    int val;\n}tree[MAXN<<2];\nint ls(int p){\n    return p<<1;\n}\nint rs(int p){\n    return p<<1|1;\n}\nvoid push_up(int p){\n    tree[p].val=tree[ls(p)].val+tree[rs(p)].val;\n}\nvoid build(int p,int l,int r,int n_val){\n    if(l==r){\n        if(l==0) tree[p].val=n_val;\n        else tree[p].val=0;\n        return;\n    }\n    int mid=(l+r)>>1;\n    build(ls(p),l,mid,n_val);\n    build(rs(p),mid+1,r,n_val);\n    push_up(p);\n    return;\n}\nvoid update(int p,int l,int r,int pos,int val){\n    if(l==r){\n        tree[p].val+=val;\n        return;\n    }\n    int mid=(l+r)>>1;\n    if(mid<pos) update(rs(p),mid+1,r,pos,val);\n    else update(ls(p),l,mid,pos,val);\n    push_up(p);\n    return;\n}\nint query(int p,int l,int r,int L,int R){\n    if(L>R) return 0; //这块一定要写QwQ\n    if(L<=l && r<=R){\n        return tree[p].val;\n    }\n    int res=0;\n    int mid=(l+r)>>1;\n    if(L<=mid) res+=query(ls(p),l,mid,L,R);\n    if(R>mid) res+=query(rs(p),mid+1,r,L,R);\n    return res;\n}\n}ta,tb;\nint n,q;\nint last_black[MAXN],last_white[MAXN];\nvoid solve(){\n    cin>>n>>q;\n    ta.build(1,0,q,n);\n    tb.build(1,0,q,n);\n    for(int i=1;i<=n;i++){\n        last_white[i]=0;\n        last_black[i]=0;\n    }\n    int total_black=0;\n    for(int t=1;t<=q;t++){\n        int op,id;\n        cin>>op>>id;\n        if(op==1){\n            int prev=last_black[id];\n            int buru_prev=tb.query(1,0,q,0,prev-1);\n            total_black+=(n-buru_prev);\n            ta.update(1,0,q,prev,-1);\n            ta.update(1,0,q,t,1);\n            last_black[id]=t;\n        }\n        else{\n            int prev=last_white[id];\n            int ru_prev=ta.query(1,0,q,prev+1,q);\n            total_black-=ru_prev;\n            tb.update(1,0,q,prev,-1);\n            tb.update(1,0,q,t,1);\n            last_white[id]=t;\n        }\n        cout<<total_black<<'\\n';\n    }\n    return;\n}\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qcov7k8q"
+  },
+  {
+   "lid": "l697fr20",
+   "title": "ABC461E",
+   "category": 2,
+   "time": 1780807291,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1268478,
+    "name": "Fearlessy"
+   },
+   "content": "[In Luogu](https://www.luogu.com.cn/problem/AT_abc461_e)\n\n[更好的阅读体验？](https://www.cnblogs.com/Fearlessy/p/20358889)\n\n比较板的 ds 题。\n\n考虑操作 $1$，横着涂一行黑的会改变什么。如果是第一次涂这一行，贡献显然就是 $n$。但是如果不是呢？不妨记上一次涂这一行的时刻为 $j$，当前时刻为 $i$。那么时刻 $j \\sim i$ 中有多少列被涂白了，这一次操作就会把它们变成黑的。贡献就是这个列数。\n\n那么问题转化为求时刻 $j \\sim i$ 中，有多少列被涂白了，注意要去重。操作 $2$ 的贡献也是同理的。$j$ 是很好维护的，维护第 $p$ 行，第 $q$ 列上一次涂的时间 $r_{p},c_{q}$ 即可。那么可以把询问序列离线下来然后扫描线用树状数组算。\n\n不过这样太麻烦了。考虑一个更聪明的做法。我们已经维护了 $r_p,c_q$，那么时刻 $j\\sim i $ 中，有多少列被涂白了实际上就是求有多少个 $c_q > r_p$，那么树状数组容易维护。时间复杂度 $O(q\\log n)$。代码很短且很好写。\n\n[Record](https://atcoder.jp/contests/abc461/submissions/76469866)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l697fr20"
+  },
+  {
+   "lid": "c7q00ol8",
+   "title": "AT_abc461_e",
+   "category": 2,
+   "time": 1780787487,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1046434,
+    "name": "jojo222"
+   },
+   "content": "我们可以发现，在没有相同指令的时候，一个黑的在一个白的前面总是会减少一个黑格子。\n\n推广到所有情况，只不过是把指令修改成最近一次的状态，之前的可以视作无效。\n\n考虑维护指令位置更新时，减少的黑格子的变化，我们可以维护一个黑、白位置的树状数组。\n\n约定更新前的位置是 $l$（之前不存在则 $0$），现在的位置是 $r$。\n\n当黑更新时，减少白中 $[l,r]$ 指令的数量（如果 $l=0$，那么符合黑在白前面，但是这个黑不存在，更新时不变化）。如果 $l=0$ ，那么基础的黑格子增加 $n$。\n\n当白更新时，增加黑中 $[l,r]$ 指令的数量（如果 $l=0$，那么也没有黑在这个白前面，不受影响，正常加）。\n\n```cpp\nint n, q, s, op, x, a[2][300005], c[2][300005];\nvoid add(int x, int p, int v) { while(p <= q) c[x][p] += v, p += p & -p; }\nint sum(int x, int p) { int s = 0; while(p) s += c[x][p], p -= p & -p; return s; }\nsigned main()\n{\n\tread(n, q);\n\trep(i, 1, q)\n\t{\n\t\tread(op, x), op--;\n\t\tif(op) s -= sum(0, i) - sum(0, a[1][x]);\n\t\telse\n\t\t{\n\t\t\tif(!a[0][x]) s += n;\n\t\t\telse s += sum(1, i) - sum(1, a[0][x]);\n\t\t}\n\t\tif(a[op][x]) add(op, a[op][x], -1);\n\t\ta[op][x] = i, add(op, i, 1);\n\t\twrite(s, '\\n');\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c7q00ol8"
+  },
+  {
+   "lid": "nlb9dmh9",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780831495,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1178907,
+    "name": "IcyDragon"
+   },
+   "content": "## 思路\n\n由于每个单元格的颜色之由最后一次修改决定，所以我们只需要记录每行与每列最后一次被操作的时间即可。\n\n我们不需要每次去遍历或维护整个网格，只需要维护全局黑色格子的总数 $S$。每次查询时，只需计算新增或减少的黑色格子数。\n\n我们需要 $2$ 棵线段树维护每一行/列最后一次被更新的时间分布，$2$ 个数组维护每一行/列最后一次被更新的时间。\n\n接下来，我们看如何操作：\n\n#### 对于操作 $1$\n\n要想知道增加了多少个黑格，就需要知道原来有多少个黑格，这样就可以算出新增的黑格数为 $N-c$（$c$ 为原来的黑格数）。\n\n原本就是黑色的格子，是那些列操作时间早于行操作时间的格子，即我们需要统计最后一次操作时间落在 $[0,t−1]$ 范围内的列的数量。\n\n#### 对于操作 $2$\n\n要想知道减少了多少个黑格，我们还是需要知道原来有多少个黑格，这个数量就是会减少多少个黑格。\n\n原本就是黑色的格子，是那些行操作时间晚于列操作时间的格子，即我们需要统计最后一次操作时间落在 $[t+1,Q]$ 范围内的行的数量。\n\n---\n\n别忘记初始化，在最开始时，每行每列的的最后操作时间都是 $0$。\n\n## 代码\n\n[记录](https://atcoder.jp/contests/abc461/submissions/76498546)\n\n```cpp\n#include<iostream>\nusing namespace std;\n\ntypedef long long lld;\nstruct SegTree{\n\tstruct Node{\n\t\tint l,r;\n\t\tlld s,add;\n\t}t[4*300100];\n\tint lc(int u){\n\t\treturn 2*u;\n\t}\n\tint rc(int u){\n\t\treturn 2*u+1;\n\t}\n\tvoid pushup(int u){\n\t\tt[u].s = t[lc(u)].s+t[rc(u)].s;\n\t}\n\tvoid pushdown(int u){\n\t\tif(t[u].add){\n\t\t\tt[lc(u)].s += (t[lc(u)].r-t[lc(u)].l+1)*t[u].add;\n\t\t\tt[rc(u)].s += (t[rc(u)].r-t[rc(u)].l+1)*t[u].add;\n\t\t\tt[lc(u)].add += t[u].add;\n\t\t\tt[rc(u)].add += t[u].add;\n\t\t\tt[u].add = 0;\n\t\t}\n\t}\n\tvoid build(int u,int l,int r){\n\t\tt[u] = {l,r,0,0};\n\t\tif(l == r){\n\t\t\treturn;\n\t\t}\n\t\tint m = l+r>>1;\n\t\tbuild(lc(u),l,m);\n\t\tbuild(rc(u),m+1,r);\n\t\tpushup(u);\n\t}\n\tvoid update(int u,int l,int r,lld k){\n\t\tif(l>t[u].r || r<t[u].l){\n\t\t\treturn;\n\t\t}\n\t\tif(l<=t[u].l && r>=t[u].r){\n\t\t\tt[u].s += (t[u].r-t[u].l+1)*k;\n\t\t\tt[u].add += k;\n\t\t\treturn;\n\t\t}\n\t\tpushdown(u);\n\t\tupdate(lc(u),l,r,k);\n\t\tupdate(rc(u),l,r,k);\n\t\tpushup(u);\n\t}\n\tlld query(int u,int l,int r){\n\t\tif(l>t[u].r || r<t[u].l){\n\t\t\treturn 0;\n\t\t}\n\t\tif(l<=t[u].l && r>=t[u].r){\n\t\t\treturn t[u].s;\n\t\t}\n\t\tpushdown(u);\n\t\treturn query(lc(u),l,r)+query(rc(u),l,r);\n\t}\n}t1,t2;//t1维护所有行的最后一次操作时间分布，t2维护所有列的最后一次操作时间分布\nint a[300100],b[300100];//a记录每一行最后一次被操作的时间，b记录每一列最后一次被操作的时间\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tint n,q,o,x;\n\tlld s=0,t,c;\n\tcin>>n>>q;\n\tt1.build(1,0,q);//建树\n\tt2.build(1,0,q);\n\tt1.update(1,0,0,n);//初始化\n\tt2.update(1,0,0,n);\n\tfor(int _ = 1; _ <= q; _++){//_ 是当前的时间\n\t\tcin>>o>>x;\n\t\tif(o == 1){\n\t\t\tt = a[x];//获取上次操作的时间\n\t\t\tc = t>0 ? t2.query(1,0,t-1) : 0;//统计上次更新前有多少列被操作过\n\t\t\ts += n-c;//加上新增黑格数\n\t\t\tt1.update(1,t,t,-1);//转移此行的时间戳从上次到现在的时间\n\t\t\tt1.update(1,_,_,1);\n\t\t\ta[x] = _;//更新最后一次操作的时间\n\t\t}else{\n\t\t\tt = b[x];//获取上次操作的时间\n\t\t\tc = t<q ? t1.query(1,t+1,q) : 0;//统计上次更新后有多少行被操作过\n\t\t\ts -= c;//减去减少了的黑格数\n\t\t\tt2.update(1,t,t,-1);//转移此列的时间戳从上次到现在的时间\n\t\t\tt2.update(1,_,_,1);\n\t\t\tb[x] = _;//更新最后一次操作的时间\n\t\t}\n\t\tcout<<s<<'\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nlb9dmh9"
+  },
+  {
+   "lid": "ohu5eq6l",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780829434,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1819921,
+    "name": "lzm2025"
+   },
+   "content": "## 题意简述\n有一个 $n \\times n$ 的方格，初始全白。你要执行以下操作：\n1. 将第 $x$ 行涂成黑色。\n2. 将第 $x$ 列涂成白色。\n\n每次涂色后请输出当前黑色格子的数量。\n\n## 思路\n记录第 $i$ 行（或列）最后被涂色的时间戳（即操作时间）$r_i$（或 $c_i$）。对于格子 $(i,j)$，它是黑色等价于它被涂黑的时间大于它被涂白的时间，即 $r_i > c_j$。初始由于全白，可以令 $r_i \\gets 1$，$c_i \\gets 2$，初始时间戳为 $3$。\n\n我们按顺序处理修改时动态维护答案。对于操作 $1$，第 $x$ 行原本有 $\\sum_{j=1}^n [c_j < r_x]$ 个黑格，答案增加 $n - \\sum_{j=1}^n [c_j < r_x]$，并将 $r_x$ 修改为当前时间戳；对于操作 $2$，第 $x$ 列原本有 $\\sum_{i=1}^n [r_i < c_x]$ 个白格，答案减少 $n - \\sum_{i=1}^n [r_i < c_x]$，并将 $c_x$ 修改为当前时间戳。修改完毕后时间戳加 $1$。\n\n我们可以使用树状数组维护值为 $i$ 的 $c_j$ 数量，即 $\\sum_{j=1}^n [c_j = i]$。修改时将原值的位置减一，新值的位置加一即可，查询 $\\sum_{j=1}^n [c_j < r_x]$ 时只需要在树状数组上查询 $[1,r_x)$ 的和。对于 $\\sum_{i=1}^n [r_i < c_x]$ 同理。时间复杂度 $O(q \\log n)$。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n, q;\nstruct Fenwick {\n  int tree[300007];\n  inline int lowbit(int x) { return x & -x; }\n  inline void update(int x, int d) {\n    while (x <= q + 2) {\n      tree[x] += d;\n      x += lowbit(x);\n    }\n  }\n  inline int query(int x) {\n    int ans = 0;\n    while (x) {\n      ans += tree[x];\n      x -= lowbit(x);\n    }\n    return ans;\n  }\n  inline int range_query(int l, int r) {\n    if (l > r)\n      return 0;\n    else\n      return query(r) - query(l - 1);\n  }\n} tr, tc;\nint op, x;\nint rl[300007];\nint cl[300007];\nlong long ans = 0; // 不开 long long 见祖宗\nsigned main() {\n  cin.tie(nullptr);\n  cout.tie(nullptr);\n  ios::sync_with_stdio(false);\n  cin >> n >> q;\n  tr.update(1, n);\n  tc.update(2, n);\n  fill(rl + 1, rl + n + 1, 1);\n  fill(cl + 1, cl + n + 1, 2);\n  for (int i = 3; i <= q + 2; i++) { // 当前时间戳\n    cin >> op >> x;\n    if (op == 1) {\n      ans += n - tc.range_query(1, rl[x] - 1);\n      tr.update(rl[x], -1);\n      rl[x] = i;\n      tr.update(i, 1);\n    } else if (op == 2) {\n      ans -= n - tr.range_query(1, cl[x] - 1);\n      tc.update(cl[x], -1);\n      cl[x] = i;\n      tc.update(i, 1);\n    }\n    cout << ans << '\\n';\n  }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ohu5eq6l"
+  },
+  {
+   "lid": "b0p41lnu",
+   "title": "abc461e",
+   "category": 2,
+   "time": 1780753436,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 935976,
+    "name": "Amoribus"
+   },
+   "content": "格子 $(i,j)$ 为黑色当且仅当最后一次操作 $i$ 行之后没有操作过 $j$ 列。\n\n我们发现不如反过来统计，考虑每个 $j$ 列能破坏掉多少已经填过的 $i$ 行。维护 $j$ 列所产生的负贡献 $cnt_j$。\n\n- 若有一个列被涂色（无论之前有没有出现过），其 $cnt_j$ 即为当前存在的行数。\n- 若涂色一个已经存在过的行，那么需要将它之前贡献过的 $cnt_j$ 都减一，以去掉该贡献。\n\n不用显式维护 $cnt_j$，而是用树状数组维护黑色和白色的时间戳。每次把之前已有的贡献去掉，再加入新的贡献。\n\n$O(q\\log q)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define rep(x,y,z) for(int x=y;x<=z;x++)\nconst int N=3e5+7;\nint totrow,totcol,n,q,row_cur[N],col_cur[N];\nstruct BIT{\n\tint c[N];\n\tvoid add(int x,int v){\n\t\twhile(x<N){\n\t\t\tc[x]+=v;\n\t\t\tx+=x&-x;\n\t\t}\n\t}\n\tint query(int x){\n\t\tint s=0;\n\t\twhile(x){\n\t\t\ts+=c[x];\n\t\t\tx-=x&-x;\n\t\t}\n\t\treturn s;\n\t}\n}blk,wht;\nsigned main()\n{\n\tcin>>n>>q;\t\n\tint ans=0;\n\trep(cur,1,q){\n\t\tint op,t;\n\t\tcin>>op>>t;\n\t\tif(op==1){\n\t\t\tint old=row_cur[t];\n\t\t\tif(old){\n\t\t\t\ttotrow--;\n\t\t\t\tblk.add(old,-1);\n\t\t\t\tans-=totcol-wht.query(old);\n\t\t\t}\n\t\t\ttotrow++;\n\t\t\trow_cur[t]=cur;\n\t\t\tblk.add(cur,1);\n\t\t}\n\t\tif(op==2){\n\t\t\tint old=col_cur[t];\n\t\t\tif(old){\n\t\t\t\ttotcol--;\n\t\t\t\twht.add(old,-1);\n\t\t\t\tans-=blk.query(old);\n\t\t\t}\n\t\t\ttotcol++;\n\t\t\tcol_cur[t]=cur;\n\t\t\twht.add(cur,1);\n\t\t\tans+=blk.query(cur);\n\t\t}\n\t\tcout<<totrow*n-ans<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b0p41lnu"
+  },
+  {
+   "lid": "tdj7ctid",
+   "title": "AT_abc461_e [ABC461E] E-liter 题解",
+   "category": 2,
+   "time": 1780816817,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 867577,
+    "name": "lucasincyber"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_abc461_e)\n## 思路\n考虑维护每次操作会增加/减少多少个黑色格子。当第 $x$ 行第一次被操作时，会增加 $n$ 个黑色格子。否则，就会增加那些重新被染白的格子。\n\n我们发现，对于操作一，这些重新被染黑的格子实际上就是在第 $[lst_x, i - 1]$ 次操作时用操作二染白的格子数。考虑用两个树状数组分别维护每一次操作行/列的时间。这样就可以快速得出一个时间段内的操作次数。操作二同理。\n\n注意细节处理。当一个行/列第一次被处理时，需要特殊处理。时间复杂度 $\\mathcal{O}(q \\log q)$，可以通过此题。\n## 代码\n```cpp\n#include <bits/stdc++.h>\n#define lowbit(x) (x & (-x))\n#define int long long\nusing namespace std;\n\nconst int N = 3e5 + 5;\n\nint n, q;\nint r[N], c[N];\n\nstruct BIT\n{\n\tint tr[N];\n\tvoid add(int u, int x)\n\t{\n\t\twhile (u < N)\n\t\t{\n\t\t\ttr[u] += x;\n\t\t\tu += lowbit(u);\n\t\t}\n\t}\n\tint query(int u)\n\t{\n\t\tint res = 0;\n\t\twhile (u > 0)\n\t\t{\n\t\t\tres += tr[u];\n\t\t\tu -= lowbit(u);\n\t\t}\n\t\treturn res;\n\t}\n} T1, T2;\n\nsigned main()\n{\n\tscanf(\"%lld%lld\", &n, &q);\n\tint ans = 0;\n\tfor (int i = 1; i <= q; i++)\n\t{\n\t\tint op, x;\n\t\tscanf(\"%lld%lld\", &op, &x);\n\t\tif (op == 1)\n\t\t{\n\t\t\tif (r[x] > 0)\n\t\t\t{\n\t\t\t\tans -= (n - (T2.query(i) - T2.query(r[x])));\n\t\t\t\tT1.add(r[x], -1);\n\t\t\t}\n\t\t\tans += n;\n\t\t\tr[x] = i;\n\t\t\tT1.add(r[x], 1);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tans -= T1.query(i) - T1.query(c[x]);\n\t\t\tif (c[x] > 0) T2.add(c[x], -1);\n\t\t\tc[x] = i;\n\t\t\tT2.add(c[x], 1);\n\t\t}\n\t\tprintf(\"%lld\\n\", ans);\n\t}\n\treturn 0;    \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tdj7ctid"
+  },
+  {
+   "lid": "cy45cai9",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780816857,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 923403,
+    "name": "Re_FYCCCCTA"
+   },
+   "content": "### [AT_abc461_e E-liter](https://atcoder.jp/contests/abc461/tasks/abc461_e)\n\n---\n\n设第 $i$ 行最后一次被染黑的时刻为 $l_i$，第 $i$ 列最后一次被染白的时刻为 $r_i$。则一个格子 $(i,j)$ 是黑的等价于 $l_i>r_j$。我们动态维护 $l_i,r_i$ 和答案。\n\n在染黑某一行 $x$ 之前，我们希望得到有多少个 $y$ 满足 $l_x>r_y$，即这一行有多少个格子是黑的，以维护答案。然后更新 $l_x$。染白某一列的操作同理。于是我们需要一个数据结构能支持单点修改，全局查询大于某个数的数的个数，用你喜欢的方式维护即可。我用的树状数组。\n\n---\n\n### [代码](http://atcoder.jp/contests/abc461/submissions/76468331)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cy45cai9"
+  },
+  {
+   "lid": "rsi6l0m5",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780809679,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1665658,
+    "name": "_OokoukioO_"
+   },
+   "content": "### 题意\n有 $N \\times N$ 的网格，初始全白，进行 $Q$ 次操作：\n1. 将某行染黑。\n2. 将某列染白。\n\n每次操作后求黑格数量。\n## 思路\n对每列（行）的修改，其实就是要求这列（行）的黑格数量。\n\n用 $tim_{x,0}$ 表示第 $x$ 行最后一次涂黑的时间，$tim_{x,1}$ 表示第 $x$ 列最后一次涂白的时间。\n\n容易发现 $(i,j)$ 被涂黑时满足 $tim_{i,0}>tim_{j,1}$。\n\n因此可以维护树状数组统计所有行（列）最后一次操作的时间，然后就可以计算某个时间段被操作的行数，就可以算出有多少个黑格了。\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define in cin\n#define out cout\n#define int long long\n#define ios ios::sync_with_stdio(false), in.tie(nullptr), out.tie(nullptr)\nconst int N = 3e5 + 5;\nint n, q, tree[N][2], tim[N][2];\nint lowbit(int x) { return x & -x; }\nvoid add(int u, int k, int id) { for (int i = u + 1; i < N; i += lowbit(i)) tree[i][id] += k; }\nint query(int r, int id) {\n\tint sum = 0;\n\tfor (int i = r + 1; i; i -= lowbit(i)) sum += tree[i][id];\n\treturn sum;\n}\nsigned main() {\n\tios;\n\tint ans = 0;\n\tin >> n >> q;\n\tadd(0, n, 0), add(0, n, 1);\n\tfor (int i = 1; i <= q; i++) {\n\t\tchar op;\n\t\tint x;\n\t\tin >> op >> x;\n\t\tif (op == '1') ans += query(i, 1) - query(tim[x][0] - 1, 1), add(tim[x][0], -1, 0), add(i, 1, 0), tim[x][0] = i;\n\t\telse ans -= query(i, 0) - query(tim[x][1], 0), add(tim[x][1], -1, 1), add(i, 1, 1), tim[x][1] = i;\n\t\tout << ans << '\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rsi6l0m5"
+  },
+  {
+   "lid": "qduahoot",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780804131,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 975726,
+    "name": "C202301"
+   },
+   "content": "赛时差点挂在这题了，记录一下。\n\n一个比较直接的思路是考虑说每一次操作得到的影响是什么，以增加黑色的为例，发现记上一次覆盖为第 $h$ 次操作，这一次为第 $d$ 次操作，那么事实上增加的是 $(h,d)$ 这些操作中本质不同的第二种操作个数，而本质不同指的是操作的列不同。\n\n然后区间数颜色是经典的，直接维护最后一次操作，用树状数组即可。然后覆盖白色这个操作的同理。注意一下需要特别设置说初始等价于覆盖 $n$ 列白色。然后就做完了，注意树状数组的实现。\n\n时间复杂度 $O((n+q) \\log q)$。\n\n::::info[Code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconstexpr int N = 3e5;\nll n, q, op, x, lsth[N + 5], lstl[N + 5], sum;\nstruct BIT {\n  ll f[N + 5];\n  void init() {memset(f, 0, sizeof(f)); }\n  void Add(ll x, ll y) {if(x == 0) return; for(; x <= q + 1; x += x & (-x)) f[x] += y; }\n  ll Sum(ll x) {ll d = 0; for(; x; x -= x & (-x)) d += f[x]; return d; }\n}b[2];\nint main() {\n  cin >> n >> q;\n  b[0].init(), b[1].init();\n  for(int i = 1; i <= n; ++i) {\n    lsth[i] = 1;\n    b[1].Add(1, 1);\n  }\n  for(int T = 2; T <= q + 1; ++T) {\n    cin >> op >> x;\n    if(op == 2) {\n      sum -= b[0].Sum(T) - b[0].Sum(lsth[x]);\n      b[1].Add(lsth[x], -1), b[1].Add(T, 1);\n      lsth[x] = T;\n    } else {\n      sum += b[1].Sum(T) - b[1].Sum(lstl[x]);\n      b[0].Add(lstl[x], -1), b[0].Add(T, 1);\n      lstl[x] = T;\n    }\n    cout << sum << endl;\n  }\n  return 0;\n}```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qduahoot"
+  },
+  {
+   "lid": "xtas4iit",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780802094,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 527300,
+    "name": "W_C_B_H"
+   },
+   "content": "题意简述：有一个初始全白的 $N\\times N$ 网格，给定 $Q$ 次操作，每次操作为染黑一行或染白一列，每次操作后求当前网格内黑格子个数。$1\\le N,Q\\le3\\times10^5$。\n\n提供一种比较神秘的莫队做法。注意到一次操作 $1$ 的贡献（即染黑的格子数）等于「从上次染黑该行的时刻起到现在为止，不同的列操作数量」（两个列操作不同当且仅当它们染白的列不同，下文行操作同理）；而一次操作 $2$ 的贡献**的相反数**（即染白的格子数，因为把格子染白会造成负贡献，故取相反数）等于「从上次染白该列的时刻起到现在为止，不同的行操作数量」。\n\n于是在读入操作时维护两个数组 $lst1_i,\\ lst2_i$，分别表示上一次染黑第 $i$ 行和染白第 $i$ 列的时刻，以操作 $1$ 为例，想要求出其贡献就相当于询问从「第一个时刻 $>lst1_i$ 的操作 $2$」到「目前最后一次操作 $2$」之间不同列操作的数量，其中前者可以 `upper_bound` 求出，后者分别维护已有的两种操作的数量即可。操作 $2$ 的贡献同理。\n\n注意到「第 $[l,r]$ 次行操作里不同的操作数量」可以通过记录当前区间里每种操作的出现次数，实现 $O(1)$ 转移到 $[l-1,r],[l+1,r],[l,r-1],[l,r+1]$，于是离线下来莫队即可，列操作同理地再做一次莫队即可。最后把所有操作按原本的时间顺序排好，依次累加贡献即可。\n\n注意由于网格初始是全白的，故需要在记录操作 $2$ 的数组开头预先插入 $N$ 次位于第 $0$ 时刻的操作，把每一列染白。如此处理后为了正常进行二分，初始时还需将 $lst1$ 全部置为 $-1$，$lst2$ 全部置为 $0$。并且记录操作 $2$ 的数组需要开两倍空间。\n\n[Submission](https://atcoder.jp/contests/abc461/submissions/76497621) & Code：\n\n```cpp line-numbers\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int inf = 0x3f3f3f3f;\nconst int N = 300005;\nstruct query {\n    int id, x, l, r, ans;\n} a[N], b[N << 1];\nint n, q, cnt1 = 0, cnt2 = 0, lst1[N], lst2[N];\nint B, L, R, vis[N], cur;\nbool cmp1(int y_, query x_) { return y_ < x_.id; }\nbool cmp2(query x_, query y_) {\n    if (x_.l / B != y_.l / B) return x_.l / B < y_.l / B;\n    if (x_.l / B % 2) return x_.r > y_.r;\n    return x_.r < y_.r;\n}\nbool cmp3(query x_, query y_) { return x_.id < y_.id; }\nvoid move(query *c, int p, int d) {\n    int x = c[p].x;\n    if (d == 1 && !vis[x]) cur++;\n    vis[x] += d;\n    if (d == -1 && !vis[x]) cur--;\n}\nsigned main() {\n    memset(lst1, -1, sizeof lst1);\n    cin >> n >> q;\n    B = sqrt(n);\n    for (int i = 1; i <= n; i++) b[++cnt2] = {0, i, 0, 0, 0};\n    for (int i = 1; i <= q; i++) {\n        int op, x;\n        cin >> op >> x;\n        if (op == 1) {\n            a[++cnt1] = {i, x, upper_bound(b + 1, b + 1 + cnt2, lst1[x], cmp1) - b, cnt2, 0};\n            lst1[x] = i;\n        } else {\n            b[++cnt2] = {i, x, upper_bound(a + 1, a + 1 + cnt1, lst2[x], cmp1) - a, cnt1, 0};\n            lst2[x] = i;\n        }\n    }\n    sort(a + 1, a + 1 + cnt1, cmp2);\n    memset(vis, 0, sizeof vis);\n    L = a[1].l, R = L - 1, cur = 0;\n    for (int i = 1; i <= cnt1; i++) {\n        while (L > a[i].l) move(b, --L, 1);\n        while (R < a[i].r) move(b, ++R, 1);\n        while (L < a[i].l) move(b, L++, -1);\n        while (R > a[i].r) move(b, R--, -1);\n        a[i].ans = cur;\n    }\n    sort(a + 1, a + 1 + cnt1, cmp3);\n    sort(b + 1 + n, b + 1 + cnt2, cmp2);\n    memset(vis, 0, sizeof vis);\n    L = b[n + 1].l, R = L - 1, cur = 0;\n    for (int i = n + 1; i <= cnt2; i++) {\n        while (L > b[i].l) move(a, --L, 1);\n        while (R < b[i].r) move(a, ++R, 1);\n        while (L < b[i].l) move(a, L++, -1);\n        while (R > b[i].r) move(a, R--, -1);\n        b[i].ans = cur;\n    }\n    sort(b + 1 + n, b + 1 + cnt2, cmp3);\n    for (int i = 1, j = 1, k = n + 1, ans = 0; i <= q; i++) {\n        if (a[j].id == i) {\n            ans += a[j].ans;\n            j++;\n        } else {\n            ans -= b[k].ans;\n            k++;\n        }\n        cout << ans << '\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xtas4iit"
+  },
+  {
+   "lid": "s3fsmmer",
+   "title": "AT_abc461_e 题解",
+   "category": 2,
+   "time": 1780799650,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 814130,
+    "name": "Moya_Rao"
+   },
+   "content": "![](https://cdn.luogu.com.cn/upload/image_hosting/soihngtz.png)\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/wn1rarxo.png)\n\n好绝望啊我去。\n\n---\n\n记录 $ln$ 和 $lm$ 两个数组，其中 $ln_i$ 表示第 $i$ 行最后一次被刷黑的时间节点（按照操作顺序编号时间），$lm_j$ 同理表示第 $j$ 列最后一次被刷白的时间节点。那么对于一个 $(i,j)$ 位置，它为黑当且仅当 $ln_i > lm_j$。\n\n那么操作做的就是修改一个 $ln_x$ 或 $lm_x$。为了体现最开始是全白，可以让 $ln_i = 0$ 且 $lm_i = 1$，那么后续修改的时候就需要赋值操作编号 $+1$。\n\n#### 操作 $1$：把某行刷黑\n\n也就是给定一个 $x$ 让 $ln_x = T+1$，这个 $T$ 表示当前操作的编号（第 $T$ 次操作）。\n\n会新增多少个黑点呢？我们只需要统计对于所有 $i \\in [1,n]$ 有多少 $lm_i > ln_x$（原来是白点），由于 $lm_i$ 最多为 $Q+1$，可以通过权值树状数组维护其个数。\n\n修改可以维护数组（单点修改是 $O(1)$ 的），同时也要维护对应的权值树状数组。\n\n#### 操作 $2$：把某列刷白\n\n也就是给定一个 $x$ 让 $lm_x = T+1$（$T$ 的含义与前面类似）。\n\n会减少多少个黑点呢？我们只需要统计对于所有 $i \\in [1,n]$ 有多少 $ln_i > lm_x$（原来是黑点），$ln_i$ 也最多只有 $Q+1$ 也是权值树状数组维护。\n\n---\n\n那么就做完了，对于 $ln$ 和 $lm$ 分别开一棵权值树状数组对应维护即可。注意由于 $0$（$ln_i$ 的初值）是不好存进权值树状数组的，所以可以再整体偏移 $+2$，最后的最大值就是 $Q+2$。\n\n最后的时间复杂度是 $O(Q \\log Q)$，是的你没看错 $n$ 根本没出场嘿嘿。\n\n::::success[code && [submission](https://atcoder.jp/contests/abc461/submissions/76486231)]\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\n#define UInt unsigned int\n#define ULL unsigned long long\n#define LD long double\n#define pii pair<int,int>\n#define pLL pair<LL,LL>\n#define pDD pair<LD,LD>\n#define fr first\n#define se second\n#define pb push_back\n#define isr insert\n#define _i128 __int128\nusing namespace std;\nconst int N = 3e5+5;\nint n,Q,ln[N],lm[N];\nLL c[2][N],Ans;\n//0:ln , 1:lm\nint read(){\n    int su=0,pp=1;char ch=getchar();\n    while(ch<'0'||ch>'9'){if(ch=='-')pp=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){su=su*10+ch-'0';ch=getchar();}\n    return su*pp;\n}\nvoid upd(int o,int u,int k){\n    while(u<=Q+2)\n        c[o][u]+=k,u+=u&-u;\n    return;\n}\nLL ask(int o,int u){\n    LL sum=0;\n    while(u)sum+=c[o][u],u-=u&-u;\n    return sum;\n}\nint main(){\n    n=read(),Q=read();\n    for(int i=1;i<=n;i++)\n        ln[i]=1,lm[i]=2,\n        upd(0,ln[i],1),upd(1,lm[i],1);\n    for(int t=1;t<=Q;t++){\n        int opt=read(),x=read();\n        if(opt==1){\n            LL add=ask(1,Q+2)-ask(1,ln[x]);\n            upd(0,ln[x],-1);\n            ln[x]=t+2;upd(0,ln[x],1);\n            Ans+=add;\n        }else{\n            LL del=ask(0,Q+2)-ask(0,lm[x]);\n            upd(1,lm[x],-1);\n            lm[x]=t+2;upd(1,lm[x],1);\n            Ans-=del;\n        }cout<<Ans<<\"\\n\";\n    }\n    return 0;\n}\n```\n::::\n\n如果本篇题解对你有帮助的话，麻烦你点一个小小的赞，真是太感谢啦！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s3fsmmer"
+  },
+  {
+   "lid": "qop3wbq7",
+   "title": "题解：AT_abc_e：E-liter",
+   "category": 2,
+   "time": 1780796416,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 758513,
+    "name": "Kyleshao"
+   },
+   "content": "# 题解：AT_abc_e：E-liter\n## 写在前面\n本文介绍四种方法，只有一种能过，笔者在考场上写了第二种，TLE了，于是为了泄愤，这篇文章诞生了。\n## 题意\n[传送门](https://www.luogu.com.cn/problem/AT_abc461_e)\n\n有一个矩阵，一开始都是白的。有两种操作：把一行涂黑，或者把一列涂白，每次操作后求当前矩阵中有多少个涂黑的格子。\n## 法一：暴力\n时间复杂度：$O(QN^2)$\n\n空间复杂度：$O(N^2)$\n\n很明显过不了。\n\n:::error[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint a[1005][1005];\nint main()\n{\n    int n,q;\n    cin>>n>>q;\n    while (q--)\n    {\n        int op;\n        cin>>op;\n        if (op==1)\n        {\n            int r;\n            cin>>r;\n            for (int i=1;i<=n;i++)  a[r][i]=1;\n        }\n        else\n        {\n            int c;\n            cin>>c;\n            for (int i=1;i<=n;i++)  a[i][c]=0;\n        }\n        int cnt=0;\n        for (int i=1;i<=n;i++)\n        {\n            for (int j=1;j<=n;j++)\n            {\n                cnt+=a[i][j];\n            }\n        }\n        cout<<cnt<<endl;\n    }\n}\n```\n:::\n## 法二：分块\n[分块](https://oi-wiki.org/ds/decompose/)\n\n笔者写的就是这个，然后T了。\n\n我们发现对于每一行，在当前时间和上次更新时间之间所有**不重复的**被更新的列数就是这段时间内变白的格子数，那么总共的黑格数量要加上这些变白的格子。\n\n形象的说，假如该行上次更新时间为 $lst$，第 $i$ 列的时间戳是 $tcol_i$，那么总共的黑格数 $ans$ 就要这样更新：\n$$ans\\gets ans+\\sum_{i=1}^n(tcol_i>lst)$$\n\n而对于每一列，在当前时间和上次更新时间之间所有**不重复的**被更新的行数就是这段时间内变黑的格子数，那么总共的黑格数量要减去这些变黑的格子数。\n\n形象的说，假如该列上次更新时间为 $lst$，第 $i$ 行的时间戳是 $trow_i$，那么总共的黑格数 $ans$ 就要这样更新：\n$$ans\\gets ans-\\sum_{i=1}^n(trow_i>lst)$$\n\n直接按照这个式子来写显然是超时的（$O(QN)$），但是我们可以考虑一下分块，对于行时间戳和列时间戳分块，对于每个块的贡献，可以二分查找一下，然后把所有块的贡献加起来，就是我们上面两个式子要求的值。\n\n- 对于行的更新，二分查找每个列块里面，有多少个列大于上次该行更新，更新 $ans$，然后在一个总的行时间戳里更新时间戳，再更新该行所在块的各个元素并排序。\n- 对于列的更新，就是第一条反过来。\n\n分析时间复杂度：\n- 初始化块：$O(\\sqrt n)$\n- 二分查找：$O(\\sqrt n\\log\\sqrt n)$\n- 复制进块：$O(\\sqrt n)$\n- 排序：$O(\\sqrt n\\log\\sqrt n)$\n- 单次操作：$O(\\sqrt n\\log\\sqrt n)$\n- 所有操作：$O(Q\\sqrt n\\log\\sqrt n)$\n\n乍一看时间复杂度没问题，实际上atcoder专门卡分块，计算器计算后大约是 $3\\times10^9$，需要极小的常数才行，但很明显这个算法常数很大。\n\n:::warning[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint kuai[1005][1005];//行块\nint dkuai[300005];//块导航\nint stkuai[1005];//块首\nint kuai2[1005][1005];//列块\nint hanglst[300005]/*行历史*/,lielst[300005];//列历史\ninline void write(int x)\n{\n    if (x<0) putchar('-'),x=-x;\n    if (x>9) write(x/10);\n    putchar(x%10+'0');\n}\nsigned main()\n{\n    int n,q;\n    cin>>n>>q;\n    int kuaicnt=0;\n    for (int i=1;i<=n;i+=sqrt(n))\n    {\n        stkuai[++kuaicnt]=i;\n        dkuai[i]=kuaicnt;\n    }\n    stkuai[kuaicnt+1]=n+1;\n    int ls=0;\n    for (int i=1;i<=n;i++)\n    {\n        if (dkuai[i])   ls=dkuai[i];\n        else\n        {\n            dkuai[i]=ls;\n        }\n    }\n    int ans=0;\n    for (int i=1;i<=q;i++)\n    {\n        int op;\n        cin>>op;\n        if (op==1)\n        {\n            int r;\n            cin>>r;\n            int sum=0;\n            for (int j=1;j<=kuaicnt;j++)\n            {\n                if (hanglst[r]<=kuai2[j][1])    sum+=stkuai[j+1]-stkuai[j];\n                else if (hanglst[r]>kuai2[j][stkuai[j+1]-stkuai[j]])  continue;\n                else    sum+=kuai2[j]+stkuai[j+1]-stkuai[j]+1-lower_bound(kuai2[j]+1,kuai2[j]+stkuai[j+1]-stkuai[j]+1,hanglst[r]);\n            }\n            ans+=sum;\n            hanglst[r]=i;\n            for (int j=1;j<=stkuai[dkuai[r]+1]-stkuai[dkuai[r]];j++)\n            {\n                kuai[dkuai[r]][j]=hanglst[j+stkuai[dkuai[r]]-1];\n            }\n            sort(kuai[dkuai[r]]+1,kuai[dkuai[r]]+stkuai[dkuai[r]+1]-stkuai[dkuai[r]]+1);\n        }\n        if (op==2)\n        {\n            int r;\n            cin>>r;\n            int sum=0;\n            for (int j=1;j<=kuaicnt;j++)\n            {\n                if (lielst[r]+1<=kuai[j][1])  sum+=stkuai[j+1]-stkuai[j];\n                else if (lielst[r]+1>kuai[j][stkuai[j+1]-stkuai[j]])  continue;\n                else    sum+=kuai[j]+stkuai[j+1]-stkuai[j]+1-lower_bound(kuai[j]+1,kuai[j]+stkuai[j+1]-stkuai[j]+1,lielst[r]+1);\n            }\n            ans-=sum;\n            lielst[r]=i;\n            for (int j=1;j<=stkuai[dkuai[r]+1]-stkuai[dkuai[r]];j++)\n            {\n                kuai2[dkuai[r]][j]=lielst[j+stkuai[dkuai[r]]-1];\n            }\n            sort(kuai2[dkuai[r]]+1,kuai2[dkuai[r]]+stkuai[dkuai[r]+1]-stkuai[dkuai[r]]+1);\n        }\n        write(ans);\n        cout<<endl;\n    }\n}\n```\n:::\n## 法三：前缀和与差分\n[前缀和与差分](https://oi-wiki.org/basic/prefix-sum/)\n\n我们可以换一种思路：对于每个时间戳，维护一个桶，记录这个时间戳有多少个，那么这个时候就能联想到差分了。\n\n以下设行差分数组为 $d$，行前缀和数组为 $sumd$，列差分数组为 $d2$，列前缀和数组为 $sumd2$，每一行的上次更新记录数组是 $lstrow$，每一列的上次更新记录数组是 $lstcol$，当前时间是 $i$。\n\n初始化：$d_0=N,d2_0=N$\n\n更新行：\n$$ans\\gets ans+sumd2_i-sumd2_{lstrow_r-1}$$\n$$lstrow_r=i$$\n$$d_i\\gets d_i+1,d_{lstrow_r}\\gets d_{lstrow_r}-1$$\n$$sumd_j\\gets \\sum_{k=1}^j d_k$$\n更新列：\n$$ans\\gets ans-sumd_i-sumd_{lstcol_c-1}$$\n$$lstcow_c=i$$\n$$d2_i\\gets d2_i+1,d2_{lstcol_c}\\gets d2_{lstcol_c}-1$$\n$$sumd2_j\\gets \\sum_{k=1}^j d2_k$$\n这样就完成了，时间复杂度是 $O(Q^2)$，仍然需要优化。\n## 正解：树状数组\n[树状数组](https://oi-wiki.org/ds/fenwick/)\n\n聪明的同学们已经发现了，前面就是一个经典的单点修改，区间查询的例子，那么就是树状数组来维护了，时间复杂度 $O(Q\\log Q+N)$\n:::info[正解]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint lowbit(int x){return (x&-x);}\nint q;\nint c[300005],c2[300005];\nvoid add(int x,int y)\n{\n    if (x<=0)   return ;\n    for (int i=x;i<=q+1;i+=lowbit(i)) c[i]+=y;\n}\nint ask(int x)\n{\n    if (x<=0)   return 0;\n    int ans=0;\n    for (int i=x;i;i-=lowbit(i))    ans+=c[i];\n    return ans;\n}\nvoid add2(int x,int y)\n{\n    if (x<=0)   return ;\n    for (int i=x;i<=q+1;i+=lowbit(i)) c2[i]+=y;\n}\nint ask2(int x)\n{\n    if (x<=0)   return 0;\n    int ans=0;\n    for (int i=x;i;i-=lowbit(i))    ans+=c2[i];\n    return ans;\n}\nint hanglst[300005],lielst[300005];\nsigned main()\n{\n    int n;\n    cin>>n>>q;\n    add(1,n);\n    add2(1,n);\n    int ans=0;\n    for (int i=1;i<=n;i++)  hanglst[i]=lielst[i]=1;\n    for (int i=1;i<=q;i++)\n    {\n        int op;\n        cin>>op;\n        if (op==1)\n        {\n            int r;\n            cin>>r;\n            add(i+1,1);\n            add(hanglst[r],-1);\n            ans+=ask2(i);\n            ans-=ask2(hanglst[r]-1);\n            hanglst[r]=i+1;\n        }\n        else\n        {\n            int c;\n            cin>>c;\n            add2(i+1,1);\n            add2(lielst[c],-1);\n            ans-=ask(i+1);\n            ans+=ask(lielst[c]);\n            lielst[c]=i+1;\n        }\n        cout<<ans<<endl;\n    }\n}\n```\n:::\n## 写在后面\n这个故事告诉我们一个道理，$\\log \\sqrt n$ 也是时间，如果有办法减掉分块的这一维，就可以用分块获得正解。~~可是我想不到，我考场上怎么那么后知后觉啊啊啊！~~\n\n制作不易，请管理员大大通过。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qop3wbq7"
+  },
+  {
+   "lid": "xqj3656r",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780794026,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1042986,
+    "name": "_Love_Cat_"
+   },
+   "content": "- 如果把某一行涂黑，那么涂黑得个数就等于上一次对这一行操作到现在的时间内，有几次操作 2。\n- 如果把某一列涂白，那么涂白得个数就等于上一次对这一列操作到现在的时间内，有几次操作 1。\n\n显然上述的可以用树状数组维护时间段内操作个数。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n, q;\nint lr[300001], lc[300001];\nbool vr[300001];\nlong long ans;\nstruct bit\n{\n\tint t[300001];\n\tvoid init() {memset(t, 0, sizeof t);}\n\tvoid update(int x, int k)\n\t{\n\t\tfor (; x <= q; x += x & -x) t[x] += k;\n\t}\n\tint query(int x)\n\t{\n\t\tint ans = 0;\n\t\tfor (; x; x -= x & -x) ans += t[x];\n\t\treturn ans;\n\t}\n} R, C;\nint main()\n{\n\tR.init();\n\tC.init();\n\tcin >> n >> q;\n\tfor (int i = 1; i <= q; i ++ )\n\t{\n\t\tint opt, x;\n\t\tcin >> opt >> x;\n\t\tif (opt == 1)\n\t\t{\n\t\t\tif (!vr[x])\n\t\t\t{\n\t\t\t\tvr[x] = 1;\n\t\t\t\tans += n;\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tans += C.query(i) - C.query(lr[x]);\n\t\t\t\tR.update(lr[x], -1);\n\t\t\t}\n\t\t\tR.update(i, 1);\n\t\t\tlr[x] = i;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tans -= R.query(i) - R.query(lc[x]);\n\t\t\tif (lc[x]) C.update(lc[x], -1);\n\t\t\tC.update(i, 1);\n\t\t\tlc[x] = i;\n\t\t}\n\t\tcout << ans << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xqj3656r"
+  },
+  {
+   "lid": "cq3nbskd",
+   "title": "题解：AT_abc461_e [ABC461E] E-liter",
+   "category": 2,
+   "time": 1780791575,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 977901,
+    "name": "int4399"
+   },
+   "content": "题意：有 $n\\times n$ 的网格，支持一行推平成 $1$，一列推平成 $0$，每次操作后求 $1$ 的个数。\n\n首先考虑假设每次只问你 $a_{i,j}$ 怎么做，我们只需要维护该行的修改时间和该列的修改时间，比大小即可得到答案，考虑怎么求和，即 $\\sum\\limits_{i=1}^n\\sum\\limits_{j=1}^n[r_{i,j}>c_{i,j}]$。\n\n考虑换维，我们维护时间，设 $fr_i,fc_i$ 分别表示修改时间为 $i$ 的行的数量、修改时间为 $i$ 的列的数量，那么答案就是 $\\sum\\limits_{i=1}^n fr_i\\times (\\sum\\limits_{j=1}^{i-1} fc_i)$，我们维护增量。\n\n每次修改一行，会让 $fr_{oldtime}\\gets fr_{oldtime}-1,fr_i\\gets fr_i+1$，那么增量就是 $\\sum\\limits_{j=oldtime+1}^{i-1} fc_i$，修改一列同理，那么单点改，区间查用树状数组简单维护即可，复杂度 $O(n\\log n)$。\n\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=3e5+5; \nll n,q,ans;\nmap<int,int> r,c;\nstruct BIT{\n\tll tr[N];\n\tvoid add(int x,int v){for(;x<=q+1;x+=x&-x) tr[x]+=v;}\n\tll query(int x,ll res=0){for(;x;x-=x&-x) res+=tr[x];return res;}\n}R,C;\nint main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>n>>q,R.add(1,n),C.add(1,n);\n\tfor(int i=1,op,x;i<=q;i++){\n\t\tcin>>op>>x;\n\t\tif(op==1) ans+=C.query(i)-C.query(r[x]),R.add(r[x]+1,-1),R.add(i+1,1),r[x]=i;\n\t\telse ans-=R.query(i+1)-R.query(c[x]+1),C.add(c[x]+1,-1),C.add(i+1,1),c[x]=i;\n\t\tcout<<ans<<'\\n';\n\t}return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cq3nbskd"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc461_e",
+ "fetched_at": "2026-12-30T14:47:15+08:00",
+ "source": "luogu.com.cn"
+}

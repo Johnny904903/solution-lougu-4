@@ -1,0 +1,116 @@
+{
+ "pid": "AT_abc205_f",
+ "type": "AT",
+ "name": "[ABC205F] Grid and Tokens",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  79
+ ],
+ "tagNames": [
+  "网络流"
+ ],
+ "totalSubmit": 145,
+ "totalAccepted": 88,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "2 3 3\r\n1 1 2 2\r\n1 2 2 3\r\n1 1 1 3",
+   "2"
+  ],
+  [
+   "5 5 3\r\n1 1 5 5\r\n1 1 4 4\r\n2 2 3 3",
+   "3"
+  ]
+ ],
+ "content": {
+  "name": "[ABC205F] Grid and Tokens",
+  "background": null,
+  "description": "有一个 $H$ 行 $W$ 列的网格，用 $(r,\\,c)$ 表示从上往下第 $r$ 行、从左往右第 $c$ 列的格子。\n\n有 $N$ 个棋子，对于第 $i$ 个棋子（$1 \\leq i \\leq N$），你可以选择以下两种方式之一：\n\n- 将它放在满足 $A_i \\leq r \\leq C_i$ 且 $B_i \\leq c \\leq D_i$ 的某一个格子 $(r,\\,c)$ 上；\n- 不放置该棋子。\n\n这里，不能有两个棋子放在同一行或同一列。\n\n你最多能放置多少个棋子？",
+  "formatI": "输入以如下格式从标准输入读入。\n\n> $H$ $W$ $N$ $A_1$ $B_1$ $C_1$ $D_1$ $A_2$ $B_2$ $C_2$ $D_2$ $\\vdots$ $A_N$ $B_N$ $C_N$ $D_N$",
+  "formatO": "请输出答案。",
+  "hint": "### 限制条件\n\n- $1 \\leq H,\\, W,\\, N \\leq 100$\n- $1 \\leq A_i \\leq C_i \\leq H$\n- $1 \\leq B_i \\leq D_i \\leq W$\n- 输入均为整数。\n\n### 样例解释 1\n\n可以将第一个棋子放在格子 $(1,\\,1)$，第二个棋子放在格子 $(2,\\,2)$，第三个棋子不放，这样最多可以放 $2$ 个棋子。无法放置 $3$ 个棋子，因此输出 $2$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "2vyw4j99",
+   "title": "ABC 205 F 题解",
+   "category": 2,
+   "time": 1671805460,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 122079,
+    "name": "songhongyi"
+   },
+   "content": "本文同步发表于自建博客：<https://shyblog.rotriw.com/index.php/archives/68/>\n\n题目的内容和范围非常暗示这是一道网络流题目，因而考虑建模。\n\n对于网格的网络流建模，通常是考虑行列分开。我们可以认为每个行和列代表的点分别是点容量限制为 $1$ 的源点和汇点，因此这是一个 $h$ 个源点和 $w$ 个汇点的模型。接下来我们只需要考虑棋子如何在模型中体现。不难想到，棋子其实是一个点容量限制为 $1$ 的点，它允许范围内（$[A_i,C_i]$）的代表行的点流入，流出到范围内（$[B_i,D_i]$）的的代表列的点。\n\n这是一个多源多汇带点容量的网络，我们采取以下的方法：\n\n* 对于多源点，设置一个超级源点流向他们，每条弧的容量限制都是源点的点容量（这道题里是 $1$）；\n* 多汇点同理添加超级汇点；\n* 对带点权的点拆开，拆成入点和出点，所有入边连向入点，出边从出点连出，入点和出点中容量为这个点的点容量限制（这道题里是 $1$）。\n\n对于第一个样例的情况，我们的模型如下（图片来自官方题解）：\n\n![image](https://img.atcoder.jp/ghi/abc205_f_editorial.jpg)\n\n接下来考虑分析复杂度。不难发现模型的点数是 $O(N+W+H)$ 的，而边数是 $O((W+H)\\cdot n)$ 的。\n\n这实际上是一个单位网络，可以证明，在单位网络上的 Dinic 算法的复杂度是 $O(\\sqrt m\\cdot n)$ 的，可以通过本题。\n\n下面是示例代码：\n\n```cpp\n//\n// Problem: [ABC205F] Grid and Tokens\n// Contest: Luogu\n// URL: https://www.luogu.com.cn/problem/AT_abc205_f\n// Memory Limit: 1 MB\n// Time Limit: 2000 ms\n\n#include <cstring>\n#include <iostream>\n#include <queue>\n#include <vector>\nusing namespace std;\n#define maxn 500\n#define INF 0x3f3f3f3f\n\nstruct Edge\n{\n    int from, to, cap, flow;\n\n    Edge( int u, int v, int c, int f ) : from( u ), to( v ), cap( c ), flow( f )\n    {\n    }\n};\n\nstruct Dinic\n{\n    int n, m, s, t;\n    vector< Edge > edges;\n    vector< int > G[ maxn ];\n    int d[ maxn ], cur[ maxn ];\n    bool vis[ maxn ];\n\n    void init( int n )\n    {\n        for ( int i = 0; i < n; i++ )\n            G[ i ].clear();\n        edges.clear();\n    }\n\n    void AddEdge( int from, int to, int cap )\n    {\n        // cerr << from << \" \" << to << \" \" << cap << endl;\n        edges.push_back( Edge( from, to, cap, 0 ) );\n        edges.push_back( Edge( to, from, 0, 0 ) );\n        m = edges.size();\n        G[ from ].push_back( m - 2 );\n        G[ to ].push_back( m - 1 );\n    }\n\n    bool BFS()\n    {\n        memset( vis, 0, sizeof( vis ) );\n        queue< int > Q;\n        Q.push( s );\n        d[ s ] = 0;\n        vis[ s ] = 1;\n        while ( !Q.empty() )\n        {\n            int x = Q.front();\n            Q.pop();\n            for ( int i = 0; i < G[ x ].size(); i++ )\n            {\n                Edge& e = edges[ G[ x ][ i ] ];\n                if ( !vis[ e.to ] && e.cap > e.flow )\n                {\n                    vis[ e.to ] = 1;\n                    d[ e.to ] = d[ x ] + 1;\n                    Q.push( e.to );\n                }\n            }\n        }\n        return vis[ t ];\n    }\n\n    int DFS( int x, int a )\n    {\n        if ( x == t || a == 0 )\n            return a;\n        int flow = 0, f;\n        for ( int& i = cur[ x ]; i < G[ x ].size(); i++ )\n        {\n            Edge& e = edges[ G[ x ][ i ] ];\n            if ( d[ x ] + 1 == d[ e.to ]\n                 && ( f = DFS( e.to, min( a, e.cap - e.flow ) ) ) > 0 )\n            {\n                e.flow += f;\n                edges[ G[ x ][ i ] ^ 1 ].flow -= f;\n                flow += f;\n                a -= f;\n                if ( a == 0 )\n                    break;\n            }\n        }\n        return flow;\n    }\n\n    int Maxflow( int s, int t )\n    {\n        this->s = s;\n        this->t = t;\n        int flow = 0;\n        while ( BFS() )\n        {\n            memset( cur, 0, sizeof( cur ) );\n            flow += DFS( s, INF );\n        }\n        return flow;\n    }\n} G;\nint main()\n{\n    cin.tie( 0 );\n    int n, w, h;\n    cin >> h >> w >> n;\n    int S = 0, T = 2 * n + w + h + 1;\n    for ( int i = 1; i <= h; i++ )\n    {\n        G.AddEdge( S, i, 1 );\n    }\n    for ( int i = 1; i <= w; i++ )\n    {\n        G.AddEdge( h + 2 * n + i, T, 1 );\n    }\n    for ( int i = 1; i <= n; i++ )\n    {\n        int a, b, c, d;\n        cin >> a >> b >> c >> d;\n        for ( int j = a; j <= c; j++ )\n        {\n            G.AddEdge( j, h + i, 1 );\n        }\n        for ( int j = b; j <= d; j++ )\n        {\n            G.AddEdge( h + n + i, h + 2 * n + j, 1 );\n        }\n        G.AddEdge( h + i, h + n + i, 1 );\n    }\n    cout << G.Maxflow( S, T ) << endl;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2vyw4j99"
+  },
+  {
+   "lid": "kjvp5c2g",
+   "title": "题解：AT_abc205_f [ABC205F] Grid and Tokens",
+   "category": 2,
+   "time": 1720945698,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 511639,
+    "name": "ケロシ"
+   },
+   "content": "非常好网络流题目，使我建图水平提升。\n\n首先这个每一行每一列最多只有一个棋子的限制，不难想到网络流维护限制。\n\n对于每一行建出节点 $r_i$，然后对于源点建出 $S\\to r_i$ 的边，容量为 $1$，即对应每一行最多只有一个棋子的限制。对于每一列同理，建容量为 $1$ 的边 $c_i\\to T$。\n\n然后考虑可放的 $n$ 枚棋子，考虑第 $i$ 个棋子，如果它放在 $[A_i,C_i]$ 的行和 $[B_i, D_i]$ 的列内，那么在 $[A_i,B_i]$ 中的一个 $r_p$ 就可以对应到 $[B_i, D_i]$ 中的 $c_q$。考虑建图，增加两个节点 $u$ 和 $v$，对于所有 $[A_i,B_i]$ 内的 $r_p$ 向 $u$ 连边，同样的，$v$ 向所有 $[C_i,D_i]$ 内的 $c_q$ 连边，最后 $u$ 向 $v$ 连边，边的容量都为 $1$，因为只能放一个棋子。这样符合范围内的 $r_p$ 都能对应到符合范围的 $c_q$，就能增加一种放棋子的方案。\n\n例如下图就是 $A_i=1,C_i=2,B_i=2,D_i=3$ 的一个例子：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/lrtybzel.png)\n\n最后跑最大流即为答案。\n\n```cpp\nint n, m, k;\nvoid solve() {\n\tcin >> n >> m >> k;\n\tDinic :: init();\n\tint S = 0, T = n + m + 1;\n\tint tot = T;\n\tFOR(i, 1, n) Dinic :: add(S, i, 1);\n\tFOR(i, 1, m) Dinic :: add(i + n, T, 1);\n\tREP(_, k) {\n\t\tint l1, r1, l2, r2;\n\t\tcin >> l1 >> l2 >> r1 >> r2;\n\t\tint u = ++tot; int v = ++tot;\n\t\tFOR(i, l1, r1) Dinic :: add(i, u, 1);\n\t\tFOR(i, l2, r2) Dinic :: add(v, i + n, 1);\n\t\tDinic :: add(u, v, 1);\n\t}\n\tcout << Dinic :: dinic(S, T) << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kjvp5c2g"
+  },
+  {
+   "lid": "vnc486nv",
+   "title": "[ABC205F] Grid and Tokens 题解",
+   "category": 2,
+   "time": 1685456859,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 986683,
+    "name": "_Ponder_"
+   },
+   "content": "[Grid and Tokens](https://www.luogu.com.cn/problem/AT_abc205_f)\n\n### 题目大意\n\n给定 $n$ 个点和一个 $H\\times W$ 的网格，每个点可以放置在 $(A_i,B_i)$ 到 $(C_i,D_i)$ 的矩形中或不放，每一行或一列只能放置一个点，求最多能放多少个点。\n\n### 思路分析\n\n首先看数据范围，再结合题目给的限制条件，容易发现这是一道网络流。\n\n考虑建图，因为行和列存在限制条件而网格中的点不存在，所以可以考虑将每一行和每一列分别建成一个点。再建立一个超级源点和超级汇点，源点向行连边权为 $1$ 的边，列向汇点连边权为 $1$ 的边。 表示每一行和每一列只能放一个点的限制条件。\n\n对于一个点的矩形放置范围，可以转换为行 $A_i\\sim C_i$ 向该点连边权为 $1$ 的边，该点向列 $B_i\\sim D_i$ 连边权为 $1$ 的边，表示每一行和每一列对于点的匹配。\n\n同时，点存在容量的限制，所以要将点拆成入点和出点，再连边。\n\n综上所述，建图过程如下：\n\n- 建立源点，汇点。\n\n- 对于每一行和每一列建立一个点，源点向行连边权为 $1$ 的边，列向汇点连边权为 $1$ 的边。\n\n- 对于每一个点，建立入点和出点，入点向出点连边权为 $1$ 的边，行 $A_i\\sim C_i$ 向入点连边权为 $1$ 的边，出点向列 $B_i\\sim D_i$ 连边权为 $1$ 的边。\n\n![](https://i.imgloc.com/2023/05/30/VtQDwL.png)\n\n因为流网络是单位网络，所以时间复杂度为 $O(n^3)$。($n,H,W$ 同阶)\n\n### 代码\n\n```\n#include <iostream>\n#include <cmath>\n#include <cstring>\n#include <algorithm>\n#include <cstdio>\n#include <queue>\n\nusing namespace std;\nconst int N=200100;\n#define inf 0x3f3f3f3f\n\nint n,m,k,idx=1,S,T,in1,in2,in3,in4,cnt;\nint to[N],nxt[N],head[N],w[N];\nint cur[N],d[N];\n\nqueue <int> q;\n\nvoid add(int u,int v,int c){\n    idx++;to[idx]=v;nxt[idx]=head[u];head[u]=idx;w[idx]=c;\n    idx++;to[idx]=u;nxt[idx]=head[v];head[v]=idx;w[idx]=0;\n}\n\nbool bfs(){\n    memset(d,-1,sizeof d);\n    while(!q.empty()) q.pop();\n    cur[S]=head[S];\n    q.push(S);d[S]=0;\n    while(!q.empty()){\n        int now=q.front();q.pop();\n        for(int i=head[now];i;i=nxt[i]){\n            int v=to[i];\n            if(~d[v]||!w[i]) continue;\n            d[v]=d[now]+1;\n            cur[v]=head[v];\n            if(v==T) return 1;\n            q.push(v);\n        }\n    }\n    return 0;\n}\n\nint dfs(int s,int lim){\n    if(s==T) return lim;\n    int flow=0;\n    for(int i=cur[s];i&&flow<lim;i=nxt[i]){\n        int v=to[i];cur[s]=i;\n        if(d[v]!=d[s]+1||!w[i]) continue;\n        int t=dfs(v,min(w[i],lim-flow));\n        if(!t) d[v]=-1;\n        w[i]-=t;w[i^1]+=t;flow+=t;\n    }\n    return flow;\n}\n\nint dinic(){\n    int ans=0,flow=0;\n    while(bfs()) while(flow=dfs(S,inf)) ans+=flow;\n    return ans;\n}\n\nint main(){\n    scanf(\"%d%d%d\",&n,&m,&k);\n    S=N-5;T=N-6;cnt=n+m+1;\n    for(int i=1;i<=n;i++) add(S,i,1);//源点->行\n    for(int i=n+1;i<=n+m;i++) add(i,T,1);//列->汇点\n    for(int i=1;i<=k;i++){\n        scanf(\"%d%d%d%d\",&in1,&in2,&in3,&in4);\n        for(int i=in1;i<=in3;i++) add(i,cnt,1);//行->入点\n        for(int i=n+in2;i<=n+in4;i++) add(cnt+1,i,1);//出点->列\n        add(cnt,cnt+1,1);//入点->出点\n        cnt+=2;\n    }\n    cout<<dinic()<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vnc486nv"
+  },
+  {
+   "lid": "fsu0yux9",
+   "title": "AT_abc205_f [ABC205F] Grid and Tokens 题解",
+   "category": 2,
+   "time": 1689245549,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "考虑每行一个点，每列一个点。源点 $S$ 向每行连边，每列向汇点 $T$ 连边，容量都是 $1$。\n\n对于每个棋子，新开两个点，一个是行对应的点 $x$，另一个是列对应的 $y$。\n\n发现其行可以在 $[A_i,C_i]$ 中任取，列可在 $[B_i,D_i]$ 中任取。对于 $j \\in [A_i,C_i]$，连 $j \\rightarrow x$，容量为 $1$。对于 $k \\in [B_i,D_i]$，连 $y \\rightarrow k$，容量为 $1$。\n\n此外在连一个 $x \\rightarrow y$，容量为 $1$。\n\n对于每一条流满的从源点到行的边，意味着存在点占据了这一行，由于连了 $x \\rightarrow y$，于是这条边必然会流向一个 $y$，从而流向一个列的点对答案产生最多 $1$ 的贡献。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 5e5 + 5;\n\nint hs, w, n;\nint S, T;\n\nint e[N], h[N], c[N], ne[N], idx, d[N], cur[N];\ninline void add(int u, int v, int w)\n{\n\te[idx] = v, ne[idx] = h[u], c[idx] = w, h[u] = idx++;\n\te[idx] = u, ne[idx] = h[v], c[idx] = 0, h[v] = idx++;\n}\n\ninline bool bfs()\n{\n\tfor (int i = 0; i <= T; i++) d[i] = cur[i] = -1;\n\tqueue<int> q;\n\tq.push(S);\n\td[S] = 0, cur[S] = h[S];\n\twhile (q.size())\n\t{\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tfor (int i = h[u]; ~i; i = ne[i])\n\t\t{\n\t\t\tint j = e[i];\n\t\t\tif (c[i] > 0 && d[j] == -1)\n\t\t\t{\n\t\t\t\td[j] = d[u] + 1;\n\t\t\t\tcur[j] = h[j];\n\t\t\t\tif (j == T) return 1;\n\t\t\t\tq.push(j);\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\ninline int dfs(int u, int lim)\n{\n\tif (u == T) return lim;\n\tint sum = 0;\n\tfor (int i = cur[u]; ~i && sum < lim; i = ne[i])\n\t{\n\t\tcur[u] = i;\n\t\tint j = e[i];\n\t\tif (c[i] > 0 && d[j] == d[u] + 1)\n\t\t{\n\t\t\tint w = dfs(j, min(c[i], lim - sum));\n\t\t\tif (!w) d[j] = -1;\n\t\t\tsum += w;\n\t\t\tc[i] -= w;\n\t\t\tc[i ^ 1] += w;\n\t\t}\n\t}\n\treturn sum;\n}\n\ninline int dinic()\n{\n\tint res = 0;\n\twhile (bfs())\n\t{\n\t\tint p;\n\t\twhile (p = dfs(S, INT_MAX)) res += p;\n\t}\n\treturn res;\n}\n\nint main()\n{\n\tmemset(h, -1, sizeof h);\n\tscanf(\"%d%d%d\", &hs, &w, &n);\n\tT = hs + w + 2 * n + 1;\n\tfor (int i = 1; i <= hs; i++) add(S, i, 1);\n\tfor (int i = 1; i <= w; i++) add(i + hs, T, 1);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tint u1 = hs + w + i, u2 = hs + w + i + n;\n\t\tint a, b, c, d;\n\t\tscanf(\"%d%d%d%d\", &a, &b, &c, &d);\n\t\tfor (int j = a; j <= c; j++)\n\t\t{\n\t\t\tadd(j, u1, 1);\n\t\t}\n\t\tadd(u1, u2, 1);\n\t\tfor (int j = b; j <= d; j++)\n\t\t{\n\t\t\tadd(u2, j + hs, 1);\n\t\t}\n\t}\n\tprintf(\"%d\\n\", dinic());\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fsu0yux9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc205_f",
+ "fetched_at": "2026-12-30T15:53:46+08:00",
+ "source": "luogu.com.cn"
+}

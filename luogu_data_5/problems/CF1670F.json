@@ -1,0 +1,216 @@
+{
+ "pid": "CF1670F",
+ "type": "CF",
+ "name": "Jee, You See?",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 346,
+ "totalAccepted": 155,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 1 5 1",
+   "13"
+  ],
+  [
+   "4 1 3 2",
+   "4"
+  ],
+  [
+   "2 1 100000 15629",
+   "49152"
+  ],
+  [
+   "100 56 89 66",
+   "981727503"
+  ]
+ ],
+ "content": {
+  "name": "Jee, You See?",
+  "background": null,
+  "description": "在为 ICPC 比赛训练时，队伍 \"Jee You See\" 遇到了一个非常基础的计数问题。在经历了多次“Wrong answer”后，他们最终决定放弃并关掉电脑。现在他们希望你能帮忙解决这个问题。\n\n给定四个整数 $n$、$l$、$r$ 和 $z$，请计算长度为 $n$ 的非负整数数组 $a$ 的个数，满足：\n\n- $l \\le a_1 + a_2 + \\ldots + a_n \\le r$；\n- $a_1 \\oplus a_2 \\oplus \\ldots \\oplus a_n = z$，其中 $\\oplus$ 表示[按位异或](https://en.wikipedia.org/wiki/Bitwise_operation#XOR)操作。\n\n由于答案可能很大，请输出答案对 $10^9+7$ 取模后的结果。",
+  "formatI": "一行包含四个整数 $n$、$l$、$r$、$z$（$1 \\le n \\le 1000$，$1 \\le l \\le r \\le 10^{18}$，$1 \\le z \\le 10^{18}$）。",
+  "formatO": "输出满足所有要求的数组 $a$ 的个数，对 $10^9+7$ 取模。",
+  "hint": "对于第一个样例，满足条件的数组有：\n\n- $[1, 0, 0]$；\n- $[0, 1, 0]$；\n- $[3, 2, 0]$；\n- $[2, 3, 0]$；\n- $[0, 0, 1]$；\n- $[1, 1, 1]$；\n- $[2, 2, 1]$；\n- $[3, 0, 2]$；\n- $[2, 1, 2]$；\n- $[1, 2, 2]$；\n- $[0, 3, 2]$；\n- $[2, 0, 3]$；\n- $[0, 2, 3]$。\n\n对于第二个样例，满足条件的数组有：\n\n- $[2, 0, 0, 0]$；\n- $[0, 2, 0, 0]$；\n- $[0, 0, 2, 0]$；\n- $[0, 0, 0, 2]$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "yhzxci5s",
+   "title": "CF1670F Jee, You See?题解",
+   "category": 2,
+   "time": 1664357937,
+   "upvote": 7,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 490694,
+    "name": "xulongkai"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF1670F)\n\n# 思路\n\n数据范围提示我们用数位 dp 解题。\n\n看到异或可以考虑枚举二进制位置。\n\n先考虑第一个约束。\n\n这题的难点在于处理进位和比较大小。\n\n从**低位到高位**枚举，但是可能会带进位，但是当前的二进制位比后面大不一定不会成为答案，因为更高位如果更大不会受低位小的影响。\n\n多加两维度，一个表示进位，一个表示枚举到当前位与上界是小于等于关系还是大于关系的布尔变量。\n\n\n第二个约束非常简单，再枚举二进制时根据 $z$ 的二进制位确定这一位一的个数即可。\n\n这样枚举多个数的每一位只用考虑有几个 $1$ 即可。\n\n**坑点：如果 $k$ 比当前范围还大那么就不可能对答案有贡献，因为加一定比异或大。**\n\n再配合数位 dp 一贯的前缀和策略，可以通过此题。\n\n# 代码\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#define int long long\nusing namespace std;\nconst int maxn=1010;\nconst int mod=1e9+7;\nint n,l,r,z,num[63],dp[63][1001][2],C[maxn][maxn],zz[63],zzlen,len;\nint read(){\n\tint x=0,flag=1;\n\tchar ch=getchar();\n\twhile(ch>'9'||ch<'0') flag=(ch=='-')?-1:1,ch=getchar();\n\twhile(ch>='0'&&ch<='9') x=(x<<1)+(x<<3)+(ch&15),ch=getchar();\n\treturn x*flag;\n}\nint dfs(int pos,int c,int b){\n\tif(pos>len){\n\t\tif(!c&&!b) return 1;\n\t\treturn 0;\n\t}\n\tif(~dp[pos][c][b]) return dp[pos][c][b];\n\tint ret=0;\n\tfor(int i=0;i<=n;i++){\n\t\tif((i&1)!=zz[pos]) continue;\n\t\tint now=(i+c)&1;\n\t\tbool bb=(now<num[pos])?0:(now==num[pos])?b:1;\n\t\tret=(ret+dfs(pos+1,(i+c)>>1ll,bb)%mod*C[n][i])%mod;\n\t}\n\treturn dp[pos][c][b]=ret;\n}\nint solve(int x){\n\tif(x<=0) return 0;\n\tif(x<z) return 0;\n\tlen=0;\n\twhile(x){\n\t\tnum[++len]=x&1,x>>=1;\n\t}\n\tmemset(dp,-1,sizeof(dp));\n\treturn dfs(1,0,0);\n}\nsigned main(){\n\tn=read(),l=read(),r=read(),z=read();\n\tC[0][0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tC[i][0]=1;\n\t\tfor(int j=1;j<=i;j++)\n\t\t\tC[i][j]=(C[i-1][j]+C[i-1][j-1])%mod;\n\t}\n\tint t=z;\n\twhile(t) zz[++zzlen]=t&1,t>>=1;\n\tprintf(\"%lld\",(solve(r)-solve(l-1)+mod)%mod); \n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yhzxci5s"
+  },
+  {
+   "lid": "gd1j9v02",
+   "title": "Jee, You See?",
+   "category": 2,
+   "time": 1765257142,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1467828,
+    "name": "alex21198"
+   },
+   "content": "[Jee, You See?](https://www.luogu.com.cn/problem/CF1670F)\n\n这一题可以用数位DP做。\n\n我们可以将问题拆成 $solve(r)-solve(l-1)$。\n\n那么问题就转化成了怎么求 $solve(r)$。\n\n我们可以使用记忆化搜索，我们定义 $f_{i,c,p}$ 表示计算到第 $i$ 位，进位为 $c$。\n\n$p$ 表示在这一位之前的数大不大于 $r$ 的这一位之前的数。例如， 二进制中 $100$ 要小于 $101$，所以 $p$ 为 $false$。\n\n我们可以从低位往高位搜索，在每一位枚举这一位上 $n$ 个数中有多少个1，还要用组合数学，比如说计算到第 $i$ 位，有 $j$ 个数这一位为 $1$，那么就乘上 \n$\n\\begin{pmatrix}\n  n\\\\\n  j\\\\\n\\end{pmatrix}\n$。\n::::info[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod = 1e9+7, N = 1e3+20;\nint n, f[60][2000][2];\nlong long l, r, z, C[N][N], lr;\nvoid init()\n{\n\tfor(int i = 0; i <= n; i++)\n\t{\n\t\tC[i][0] = C[i][i] = 1;\n\t\tfor(int j = 1; j < i; j++)\n\t\t\tC[i][j] = (C[i-1][j-1]+C[i-1][j])%mod;\n\t}\n}\nint ff(int i, int c, bool p)\n{\n\tif(i == 60)\n\t{\n\t\tif(c != 0 || p)\n\t\t\treturn 0;\n\t\treturn 1;\n\t}\n\tif(f[i][c][p] != -1)\n\t\treturn f[i][c][p];\n\tlong long pp = 1LL<<i;\n\tint sum = 0;\n\tfor(int j = z&pp?1:0; j <= n; j += 2)\n\t{\n\t\tint temp = j+c&1;\n\t\tif(temp == (lr&pp?1:0))\n\t\t\tsum = (sum+C[n][j]*ff(i+1, c+j>>1, p))%mod;\n\t\telse\n\t\t\tsum = (sum+C[n][j]*ff(i+1, c+j>>1, temp == 1))%mod;\n\t}\n\treturn f[i][c][p] = sum;\n}\nint main()\n{\n\tscanf(\"%d%lld%lld%lld\", &n, &l, &r, &z);\n\tinit();\n\tmemset(f, -1, sizeof f);\n\tlr = r;\n\tint ans = ff(0, 0, false);\n\tmemset(f, -1, sizeof f);\n\tlr = l-1;\n\tans = (ans-ff(0, 0, false)+mod)%mod;\n\tprintf(\"%d\", ans);\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gd1j9v02"
+  },
+  {
+   "lid": "1d6u067v",
+   "title": "题解：CF1670F Jee, You See?",
+   "category": 2,
+   "time": 1765170058,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 682402,
+    "name": "yangwenxiao1008"
+   },
+   "content": "题意十分简单，[problem](https://codeforces.com/problemset/problem/1670/F)\n\n根据异或的性质，我们发现，对于每一位来说，有奇数个 $1$ 的时候，异或值为 $1$，否则，异或值为 $0$。\n\n我们由这个性质想到可以用数位dp，我们定义$f_{i,j,k}$ 表示当前算到第 $i$ 位，从上一位进位到这一位的值为 $j$，当前压不压位，大于为 $1$，小于等于为 $0$。\n\n我们可以使用记忆化搜索来使得代码变的好写一些。从低位向高位搜索。枚举当前这一位我填了多少个 $1$，算出进位与压位情况，递归处理，记得搜索完了后，判断进位情况与压位情况，不能有进位，$k$ 值不能是 $1$。\n\n还有，因为我枚举了这一位我填了多少个 $1$，但我并不知道哪一位填的是 $1$，所以还要乘组合数。\n\n代码如下\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll mod=1e9+7;\nconst ll inf=1e18;\nconst ll N = 1e3+5;\nll l,r,z,n;\nll C[N][N],zz[63],zlen,len;\nll dp[63][1005][2];\nll num[63];\nll read(){\n\tll x=0,flag=1;\n\tchar ch=getchar();\n\twhile(ch>'9'||ch<'0') flag=(ch=='-')?-1:1,ch=getchar();\n\twhile(ch>='0'&&ch<='9') x=(x<<1ll)+(x<<3ll)+(ch&15),ch=getchar();\n\treturn x*flag;\n}\nll dfs(ll pos,ll cnt,ll b){\n\tif(pos>len){\n\t\tif(!cnt&&!b) return 1;\n\t\treturn 0;\n\t}\n\tif(~dp[pos][cnt][b]) return dp[pos][cnt][b];\n\tll ANS=0;\n\tfor(int i=0;i<=n;i++){\n\t\tif((i&1)!=zz[pos]) continue;\n\t\tll now_num=(i+cnt)&1;\n\t\tbool newb=0;\n\t\tif(now_num<num[pos]){\n\t\t\tnewb=0;\n\t\t}\n\t\telse if(now_num==num[pos]) newb=b;\n\t\telse newb=1;\n\t\tANS=(ANS+dfs(pos+1,(i+cnt)>>1ll,newb)%mod*C[n][i])%mod;\n\t}\n\treturn dp[pos][cnt][b]=ANS;\n}\nll ac(ll x){\n\tif(x<=0) return 0;\n\tif(x<z) return 0;\n\tlen=0;\n\twhile(x){\n\t\tnum[++len]=(x&1);\n\t\tx>>=1;\n\t}\n\tmemset(dp,-1,sizeof(dp));\n\treturn dfs(1,0,0);\n}\nint main(){\n\tn=read(),l=read(),r=read(),z=read();\n\tC[0][0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tC[i][0]=1;\n\t\tfor(int j=1;j<=i;j++){\n\t\t\tC[i][j]=(C[i-1][j]+C[i-1][j-1])%mod;\n\t\t}\n\t}\n\tll tmp=z;\n\twhile(tmp){\n\t\tzz[++zlen]=(tmp&1);\n\t\ttmp>>=1;\n\t}\n\tprintf(\"%lld\",(ac(r)-ac(l-1)+mod)%mod);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1d6u067v"
+  },
+  {
+   "lid": "f5b49och",
+   "title": "题解：CF1670F Jee, You See?",
+   "category": 2,
+   "time": 1758680918,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 775993,
+    "name": "codwarm"
+   },
+   "content": "# CF 1670F\n\nhttps://codeforces.com/problemset/problem/1670/F\n\n简洁的数位背包做法。\n\n*2400\n\n## 题意\n\n给定 $n,l,r,z$ ，问有多少长度为 $n$ 的 $a_i$，满足\n\n- $l \\le \\sum a_i \\le r$\n- $a_i$ 异或和为 $z$。\n\n$n \\le 1000,l,r,z\\le 10^{18}$\n\n## 做法\n\n首先可以转化为 $\\sum a_i \\le x$。\n\n发现对于每一位来说我们只关注这位上有多少个 $1$。\n\n然后可以转化为一个数位背包问题。\n\n第 $i$ 位需要填奇数/偶数个，填的数量小于等于 $n$，权值为 $2^i$。\n\n权值总和小于等于 $x$。\n\n从高往低做。\n\n令 $f_{i,j}$ 表示做到第 $i$ 位，当前可以填 $j$ 个 $1$。\n\n转移式子为 $f_{i,j} \\leftarrow f_{i-1,2(j-k)+x_{i-1}}\\times \\binom{n}{k}$。\n\n假设每一位都填 $n$ 个 $1$，第二维最高有效值计算为 $n+\\frac{n}{2} +\\frac{n}{4} + \\cdots = 2n$。\n\n时间复杂度 $O(n^2 \\log V)$。\n\n```cpp\nll c[N][N];// 组合数\nint solve(int n,ll x)\n{\n\tint m = n * 2;\n\tvct<vct<int> > f(65,vct<int>(m + 2));\n\tfill(all(f[0]),1);\n\tfor (int i = 1;i <= 60;i++)\n\t\tfor (int j = 0;j <= m;j++)\n\t\t\tfor (int k = 0;k <= j;k++)\n\t\t\t\tif ((k & 1) == (z>>(i-1)&1))\n\t\t\t\t{\n\t\t\t\t\tint t = 2 * (j -k);\n\t\t\t\t\tif (i >= 2) t += (x>>(i-2)&1);\n\t\t\t\t\tt = min(t,m);\n\t\t\t\t\tf[i][j] =\n\t\t\t\t\t(f[i][j]+1ll* f[i-1][t]*c[n][k]%mod)%mod;\n\t\t\t\t}\n\t\t\t\t\t\n\treturn f[60][(x>>59ll)&1ll];\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f5b49och"
+  },
+  {
+   "lid": "lnipt5nq",
+   "title": "BM 优化数位 DP 的另一例子",
+   "category": 2,
+   "time": 1751516996,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115864,
+    "name": "NaCly_Fish"
+   },
+   "content": "[前情提要](https://www.luogu.com.cn/article/p1hupz0x)：上一个使用 Bostan-Mori 算法来做数位 DP 的例子。\n\n首先「序列元素和在 $l$ 到 $r$ 之间」的条件，可以直接拆成「序列元素和不大于 $m$」。\n\n考虑对 $z$ 做二进制分解，即设 $c_i = \\lfloor z/2^i \\rfloor \\bmod 2$。这说明对于序列中的 $n$ 个元素，其二进制的 $2^i$ 这一位上 $1$ 的个数与 $c_i$ 的奇偶性相同。因此答案可以表示为\n\n$$[x^m]\\frac{1}{1-x}\\prod_{i \\geq 0}\\left( \\sum_{j=0}^n \\binom nj x^{2^ij}[j \\bmod 2 = c_i]\\right)$$\n这个式子理解起来也很简单，枚举 $i$ 代表了每个二进制位，而枚举 $j$ 是这一位上 $1$ 的个数。\n\n使用二项式定理化简一下，答案就是\n\n$$[x^m]\\frac{1}{1-x}\\prod_{i \\geq 0}\\frac 12\\left( (1+x^{2^i})^n+(-1)^{a_i}(1-x^{2^i})^n\\right)$$\n当然这个形式还是不容易处理，先设 $f_i(x)$ 为连乘中的每个多项式，考虑计算如下式子：\n\n$$\\begin{aligned}[x^m] \\frac{P(x)}{1-x}\\prod_{i \\geq 0} f_i(x) &=[x^m] \\frac{P(x) f_0(x)}{1-x}\\prod_{i \\geq 1} f_i(x)  \\\\ &=[x^m] \\frac{P(x)f_0(x)(1+x)}{1-x^2}\\prod_{i \\geq 1} f_i(x)\\end{aligned}$$\n这样就可以直接应用 Bostan-Mori 算法的思想了，设 $P(x)(1+x) f_0(x)=U_0(x^2)+x U_1(x^2)$，则只需要执行操作：\n\n- $P(x) \\leftarrow \\begin{cases}  U_0(x) \\ , \\ [2 \\mid m] \\\\ U_1(x) \\ , \\ \\text{otherwise}\\end{cases}$\n  \n- $m \\leftarrow \\lfloor m/2 \\rfloor$\n\n  \n- $f_i(x) \\leftarrow f_{i+1}(x) \\ , \\ \\text{for } i \\geq 0$\n\n初始显然有 $P(x)=1$，而终止条件为 $m=0$。若此时所有 $f_i(x)$ 的常数项都非零，那么答案就是 $P(0)$；否则答案为 $0$。\n\n若使用 FFT，时间复杂度可以做到 $\\Theta(n \\log n \\log r)$。\n\n参考代码：\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<cstring>\n#include<algorithm>\n#define ll long long\n#define p 1000000007\n#define N 4003\nusing namespace std;\n\ninline int power(int a,int t){\n    int res = 1;\n    while(t){\n        if(t&1) res = (ll)res*a%p;\n        a = (ll)a*a%p;\n        t >>= 1;\n    }\n    return res;\n}\n\nint fac[N],ifac[N];\n\nvoid init(int n){\n    fac[0] = ifac[0] = 1;\n    for(int i=1;i<=n;++i) fac[i] = (ll)fac[i-1]*i%p;\n    ifac[n] = power(fac[n],p-2);\n    for(int i=n-1;i;--i) ifac[i] = (ll)ifac[i+1]*(i+1)%p;\n}\n\ninline int binom(int n,int m){\n    return (ll)fac[n]*ifac[m]%p*ifac[n-m]%p;\n}\n\ninline void multiply(const int *f,const int *g,int n,int m,int *r){\n    static int h[N];\n    memset(h,0,(n+m+3)<<2);\n    for(int i=0;i<=n;++i)\n    for(int j=0;j<=m;++j)\n        h[i+j] = (h[i+j] + (ll)f[i]*g[j])%p;\n    memcpy(r,h,(n+m+3)<<2);\n}\n\nint solve(const int *c,int n,ll m){\n    static int P[N],f[N];\n    memset(P,0,sizeof(P));\n    int k = 0,i;\n    P[0] = 1;\n    for(i=0;m>0;++i){\n        for(int j=0;j<=n;++j)\n            f[j] = ((j&1)==c[i]) ? binom(n,j) : 0; \n        P[k+1] = 0;\n        for(int j=k+1;j;--j) \n            P[j] = (P[j]+P[j-1])%p;\n        ++k;\n        multiply(P,f,k,n,f);\n        for(int j=0;(j<<1)<=n+k;++j)\n            P[j] = f[(j<<1)|(m&1)];\n        k = (n+k)/2;\n        m >>= 1;\n    }\n    for(;i<=64;++i)\n        if(c[i]==1) return 0;\n    return P[0];\n}\n\nint n,d;\nll L,R,z;\nint c[64];\n\nint main(){\n    scanf(\"%d%lld%lld%lld\",&n,&L,&R,&z);\n    init(n+1);\n    while(z){\n        c[d++] = z&1;\n        z >>= 1;\n    }\n    int ans = (solve(c,n,R) - solve(c,n,L-1))%p;\n    printf(\"%d\",(ans+p)%p);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lnipt5nq"
+  },
+  {
+   "lid": "vayae49k",
+   "title": "Solution CF1670F",
+   "category": 2,
+   "time": 1660955563,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342487,
+    "name": "Frevotops"
+   },
+   "content": "## Solution [CF1670F](https://codeforces.com/contest/1670/problem/F) [*2400]\n\n### $\\text{Description}$\n\n给定 $n,l,r,z$，求出满足下列条件的数列 $a$（长度为 $n$）的数量：\n\n- $ l\\le a_1+a_2+\\ldots+a_n\\le r $ \n- $ a_1\\oplus a_2 \\oplus \\ldots\\oplus a_n=z $。\n\n$n \\le 10^3$，$l,r,z \\le 10^{18}$\n\n### $\\text{Analysis}$\n\n不难发现第二条限制最好考虑，就是 $a_i$ 按位考虑，每一位的 $1$ 的数量的奇偶性取决于 $z$ 的这一位。只是 $l,r$ 的限制不好考虑。\n\n根据数位 dp 的传统，拆成 $0 \\sim r$ 和 $0 \\sim l-1$ 两个区间更好求，一下我们只考虑 $r$ 的限制。\n\n不难发现，设当前这一位是第 $i$ 位（从低到高数），所以这一位的贡献一定是 $2^i$ 的倍数。于是我们可以只考虑 $r$ 中第 $i$ 位或更高位。\n\n设 $f(i,j)$ 表示分配到第 $i$ 位，$r$ 的**第 $i$ 位之后组成的数字剩下 $j$** 的方案数。 换言之，分配到第 $i$ 位，$r$ 剩下的值抹掉掉第 $i$ 位之前的位就是 $j$。\n\n这样还是有问题：$j$ 可能很大。但是我们不难观察得出，这一位的贡献最多只有 $n \\times 2^i$，这一位之后的总贡献不超过 $2n \\times 2^i$。所以当前的 $j$ 如果大于 $2n$，那么就安逸了——后面的限制都不用考虑了。\n\n自然，给刚才的状态加一维 $lim$ 表示现在是否已经脱离限制，问题就迎刃而解。具体的转移方程很简单，留给读者自行思考。\n\n### $\\text{Code}$\n\n```cpp\nll f[65][2][3005],n,l,r,z;\nll C[1005][1005];\nvoid init(){\n    C[0][0]=1;\n    for(ll i=1;i<=1e3;i++)\n        for(ll j=0;j<=i;j++){\n            C[i][j]=C[i-1][j];\n            if(j) C[i][j]=(C[i][j]+C[i-1][j-1])%mod;\n        }\n} // 预处理组合数\nll dfs(ll wei,ll lim,ll res,ll number){ // wei 是第几位；lim 是是否脱离限制；res 是上文所说的剩下的值；number 就是限制的数\n    if(wei==-1) return 1; // 所有位数处理完毕，返回 1\n    if(f[wei][lim][res]!=-1) return f[wei][lim][res]; // 记忆化搜索 \n    ll ans=0;\n    for(ll i=0;i<=n;i++){\n        if((i&1)==(bool)(z&(1ll<<wei))){ // 枚举这一位可以放多少个 1\n            ll now=i;\n            if(!lim && res>=now){ // 如果还没脱离限制，但是剩下的余量够用\n                ll newres=0, newlim=0;\n                if(wei) newres=(res-now)*2+(bool)(number&(1ll<<(wei-1))); // 减去这一位的贡献后，往后移了一位，注意加上下一位 r 的值\n                if(newres>=2048){\n                    newlim=1;\n                    newres=0;\n                } // 安逸了！为了方便把 res 设为 0，此时 res 已经不重要了\n                ans=(ans+C[n][i]*dfs(wei-1,newlim,newres,number)%mod)%mod; // 用到组合数，n 个数中选 i 个变成 1\n            }else if(lim) ans=(ans+C[n][i]*dfs(wei-1,1,0,number)%mod)%mod; // 本来就安逸了，随便选\n        }\n    }\n    return f[wei][lim][res]=ans;\n}\nll getAns(ll x){\n    if(x<0) return 0;\n    memset(f,-1,sizeof(f));\n    return dfs(62,0,x>>62ll,x);\n}\nvoid solve(){\n    n=read(),l=read(),r=read(),z=read();\n    printf(\"%lld\\n\", (getAns(r)-getAns(l-1)+mod)%mod);\n}\nint main(){\n    init();\n    ll T=1;\n    while(T--) solve();\n    return 0;\n}\n``",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vayae49k"
+  },
+  {
+   "lid": "smhhzan5",
+   "title": "CF1670F Jee, You See? 题解",
+   "category": 2,
+   "time": 1762931692,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 930325,
+    "name": "_Radon_"
+   },
+   "content": "首先将 $[l,r]$ 的问题转化为 $[1,x]$ 的问题，最后答案就是 $[1,r] - [1,l - 1]$。那么定义 $dp_{i,carry,cmp}$ 表示填了 $i$ 为，上一位进了 $carry$ 到这一位，$cmp = 0$ 表示小于对应的 $r_i$，$= 1$ 表示相等，$= 2$ 表示大于，其中填入的数为二进制。\n\n那么显然 $dp_{i,carry,cmp}$ 可以转移到 $dp_{i + 1,carry',cmp'}$，其中 $carry' = \\frac{carry + b}{2}$，$b$ 表示当前这个位置总共填了多少个 $1$，要求满足 $b$ 与 $z_i$ 的奇偶性相同。包括 $cmp'$ 也可以通过 $cmp$ 线性转移，直接做数位动态规划即可。注意因为转移的时候 $b$ 个 $1$ 可以随便放，所以还要 $\\times C(n,b)$，记得递推预处理组合数。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/smhhzan5"
+  },
+  {
+   "lid": "bibleeac",
+   "title": "[CF1670F] Jee, You See? 题解",
+   "category": 2,
+   "time": 1758940747,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 475432,
+    "name": "aeiouaoeiu"
+   },
+   "content": "考虑进行数位 dp，先将答案拆为 $\\text{solve}(r)-\\text{solve}(l-1)$，设 $f_{i,j,0/1}$ 表示考虑到第 $i$ 位，从低位上来 $j$ 个进位，压不压位时的方案数。\n\n枚举从 $i-1$ 上来多少个进位，再枚举第 $i$ 位有多少个 $1$，于是就确定了 $\\bigoplus a_i,\\sum a_i$ 的第 $i$ 位，以及会向更高位进位多少，再根据压不压位转移即可。\n\n时间复杂度：$\\mathcal{O}(n^2\\log V)$。\n\n::::info[code]\n```cpp\n#include<bits/stdc++.h>\n#define Mo(x) (x>=p?x-p:x)\n#define ups(x,y) (x=(x+y>=p)?(x+y-p):(x+y))\n#define mp make_pair\n#define pb emplace_back\n#define pob pop_back\nusing namespace std;\ntypedef long long ll;\ntypedef double db;\nconst ll maxn=1007,ee=1e18,p=1e9+7;\nll n,l,r,z,f[64][maxn][2],C[maxn][maxn];\nll solve(ll x){\n    memset(f,0,sizeof(f));\n    ll cx=x&1,cz=z&1,c,d;\n    for(ll i=cz;i<=n;i+=2){\n        ups(f[0][i>>1][0],C[n][i]);\n        if(cz<=cx) ups(f[0][i>>1][1],C[n][i]);\n    }\n    for(ll i=1;i<=63;i++){\n        cx=(x>>i)&1,cz=(z>>i)&1;\n        for(ll j=0;j<=n;j++)if(f[i-1][j][0]|f[i-1][j][1]){\n            for(ll k=cz;k<=n;k+=2){\n                c=(j+k)&1,d=(j+k)>>1;\n                ups(f[i][d][0],f[i-1][j][0]*C[n][k]%p);\n                if(c<cx) ups(f[i][d][1],f[i-1][j][0]*C[n][k]%p);\n                else if(c==cx) ups(f[i][d][1],f[i-1][j][1]*C[n][k]%p);\n            }\n        }\n    }\n    return f[63][0][1];\n}\nint main(void){\n    freopen(\"data.in\",\"r\",stdin);\n    freopen(\"data.out\",\"w\",stdout);\n    ios::sync_with_stdio(0),cin.tie(0);\n    cin>>n>>l>>r>>z;\n    for(ll i=0;i<=n;i++){\n        C[i][0]=1;\n        for(ll j=1;j<=i;j++) C[i][j]=Mo(C[i-1][j]+C[i-1][j-1]);\n    }\n    cout<<Mo(solve(r)-solve(l-1)+p)<<\"\\n\";\n    return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bibleeac"
+  },
+  {
+   "lid": "uv2cuugm",
+   "title": "题解：CF1670F Jee, You See?",
+   "category": 2,
+   "time": 1731670654,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 229008,
+    "name": "yshpdyt"
+   },
+   "content": "## 题意\n求长度为 $n$ 的序列数量，满足整个序列异或和为 $z$，序列和位于 $[l,r]$ 。\n## Sol\n对于序列和位于 $[l,r]$ 可以转化为 $[1,r]$ 减去 $[1,l-1]$ 的方案数。\n\n而异或和为 $z$ 则说明确定了每个二进制位填奇数个 $1$ 还是偶数个 $1$。\n\n于是我们可以从高到低记忆化搜索，记 $f(d,x)$ 为考虑到了第 $d$ 位，所有数的和不超过 $x$ 的方案数，边界情况为 $f(-1,x)=1$。\n\n\n$$f(d,x)\\leftarrow f(d-1,x-i2^d)\\times \\binom{n}{i}$$\n\n需要保证 $i$ 的奇偶性和 $z$ 的二进制第 $d$ 位相同且 $x-i2^d\\ge0$。 \n\n但是这么做肯定是会超时的，发现大部分时候 $x$ 非常大，以至于 $d$ 很小时可以随便填，于是当 $x+1\\ge n 2^{d+1}$ 时统一令 $x=-1$，可以大大减少状态数。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define N 200005\n#define endl \"\\n\" \n#define fi first\n#define se second\nusing namespace std;\nconst ll mod=1e9+7;\nconst ll inf=1e18;\nconst double eps=1e-6;\nll n,l,r,z;\nmap<pair<ll,ll>,ll>mp;\n\nnamespace math_permutation{\n    ll fpow(ll x,ll y){\n        ll res=1;\n        while(y){\n            if(y&1)res=res*x%mod;\n            y>>=1,x=x*x%mod;\n        }\n        return res;\n    }\n    ll fac[N],ifac[N],inv[N];\n    void work(ll r){\n        fac[0]=inv[1]=1;\n        for(int i=1;i<=r;i++)fac[i]=fac[i-1]*i%mod;\n        ifac[r]=fpow(fac[r],mod-2);\n        for(int i=r;i>0;i--){\n            ifac[i-1]=ifac[i]*i%mod;\n            inv[i]=fac[i-1]*ifac[i]%mod;\n        }\n    }\n    ll C(ll n,ll m){\n        if(n<0||n<m)return 0;\n        return fac[n]*ifac[m]%mod*ifac[n-m]%mod;\n    }\n}using namespace math_permutation;\n\nll dfs(ll d,ll x){\n    if(d==-1)return 1; \n    if(x/n>=(1ll<<(d+1))-1||x==-1)x=-1;\n    if(mp[{d,x}])return mp[{d,x}];\n    ll t=(z>>d)&1,now=0;\n    if(t){\n        if(x==-1){\n            for(int i=1;i<=n;i+=2)now=(now+dfs(d-1,-1)*C(n,i)%mod)%mod;\n            return mp[{d,x}]=now;\n        }   \n        for(int i=1;i<=n;i+=2){\n            if(x<(1ll<<d)*i)break;\n            now=(now+dfs(d-1,x-i*(1ll<<d))*C(n,i)%mod)%mod;\n        }\n    }else{\n        if(x==-1){\n            for(int i=0;i<=n;i+=2)now=(now+dfs(d-1,-1)*C(n,i)%mod)%mod;\n            return mp[{d,x}]=now;\n        }   \n        for(int i=0;i<=n;i+=2){\n            if(x<(1ll<<d)*i)break;\n            now=(now+dfs(d-1,x-i*(1ll<<d))*C(n,i)%mod)%mod;\n        }\n    }\n    return mp[{d,x}]=now;\n}\nint main(){\n    //freopen(\".in\",\"r\",stdin);\n    //freopen(\".out\",\"w\",stdout);\n    cin>>n>>l>>r>>z;\n    work(n);\n    ll res=dfs(60,r);\n    mp.clear();\n    cout<<(res-dfs(60,l-1)+mod)%mod;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uv2cuugm"
+  },
+  {
+   "lid": "krzli0k7",
+   "title": "CF1670F Jee, You See? 题解",
+   "category": 2,
+   "time": 1694183374,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 319214,
+    "name": "Iris_Aurora"
+   },
+   "content": "先看第二条限制，令 $G(l,r)$ 为 $l \\le \\sum_{i=1}^na_i \\le r $ 且 $a_1 \\oplus a_2 \\oplus ... \\oplus a_n=z $ 的方案数，考虑将 $ G(l,r) $ 表示成 $ G(0,r) $ 和 $ G(0,l-1) $ 的差。\n\n现在问题转为求出 $ G(0,x) $ 也就是 $ 0 \\le \\sum_{i=1}^na_i \\le x $ 且 $   a_1 \\oplus a_2 \\oplus ... \\oplus a_x=z $ 的方案数。\n\n先预处理组合数，令 $ len $ 为 $ x $ 化成二进制的位数，则 $x=(x_{len}x_{len-1}...x_1)_2,z=(z_{len}z_{len-1}...z_1)_2$，\n设状态 $f_{i,carry,comp}$ 表示从低往高填填了 $ i $ 位，后 $ i $ 位向前面进了 $ carry $ 位，$ comp $ 表示 $(x_ix_{i-1}...x_1)_2$ 和当前枚举到的数的大小关系，$ comp = 0,1,2 $ 分别表示 $ < $、$ = $、$ > $ 三种情况。\n\n那么怎么处理第三条限制呢，我们在每次转移的时候枚举第 $ i $ 位中填 $ 1 $ 的个数，设第 $ i $ 位填了 $ b $ 个，$ b $ 必须和 $ z_i $ 同奇偶，令 $ carry'= \\dfrac{carry + b}{2},now=carry+b $ 模 $ 2 $：\n\n若 $ comp = 0 $ 或 $ 1 $：$ f_{i,carry',comp}\\leftarrow (f_{i-1,carry,0} + f_{i-1,carry,1}) \\times C_n^b $。\n\n若 $ comp = 2 $：\n\n若 $ x_i $ 等于 $ now $，$f_{i,carry',comp}\\leftarrow f_{i-1,carry,2} \\times C_n^b $。\n\n若 $x_i $ 大于 $ now $，$f_{i,carry',comp}\\leftarrow f_{i-1,carry,0/1/2} \\times C_n^b $。  \n\n那么答案就是 $ f_{len,0,0} + f_{len,0,1} $。\n\n最后求出 $G(0,r)-G(0,l-1)$ 即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/krzli0k7"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1670F",
+ "fetched_at": "2026-12-30T15:29:48+08:00",
+ "source": "luogu.com.cn"
+}

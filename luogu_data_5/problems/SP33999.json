@@ -1,0 +1,61 @@
+{
+ "pid": "SP33999",
+ "type": "SP",
+ "name": "ADAFEAR - Ada and Primal Fear",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  204,
+  239
+ ],
+ "tagNames": [
+  "费用流",
+  "素数判断"
+ ],
+ "totalSubmit": 37,
+ "totalAccepted": 7,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "ADAFEAR - Ada and Primal Fear",
+  "background": "",
+  "description": "As you might already know, Ada the Ladybug is a farmer. She grows many vegetables. During past months, her crop was attacked by colony of parasites. Each vegetable was attacked by **A $ _{i} $**  parasites. Ada has only limited answer for this. She bought a few bottles with **Primal Fear**, which is a mixture agains parasites.\n\n**Primal Fear** works in following way: Each **Primal Fear** bottle has a power assigned to it (which is coincidentally a prime number). If it is applied to a vegetable with  **N**  parasites on it, either the **N** is divisible by its **power**, then the size of colony is reduced to **N/power**, or - if the size is not divisible - then it has no effect. Also, as soon as you apply mixture against a colony, the rest of colony will become immune agains **Primal Fear**.\n\nAda didn't know what to buy so she bought one bottle of every possible **power**. Can you find out the best strategy to fight agains parasites?",
+  "formatI": "The first line of input will contain **1 , the number of vegetable.**\n\nThe line will contain **N** numbers **1 , the size of colony on **i $ ^{th} $**  vegetable.**",
+  "formatO": "Print the minimum sum of sizes of colonies which could be achieved after applying **Primal Fear** optimally.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "35xan3db",
+   "title": "题解：SP33999 ADAFEAR - Ada and Primal Fear",
+   "category": 2,
+   "time": 1731920275,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 469388,
+    "name": "鳶一折纸"
+   },
+   "content": "比较一眼的费用流。\n\n- 源点向序列中的每个数连一条 $(1,0)$ 的边。\n- 序列中的每个数向它们的所有质因数和 $1$ 连一条 $(1,a_i/p)$ 的边。\n- 值域范围内的所有质数向汇点连一条 $(1,0)$ 的边。\n- $1$ 向汇点连一条 $(n,0)$ 的边。\n\n跑一遍费用流即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 2e3 + 10;\nnamespace MCMF\n{\n    const int MCN = 3010, MCE = 1e6 + 10;\n    struct node\n    {\n        int u, v, w, c, nex;\n    } e[MCE];\n    int cnt = 1, cost;\n    int dis[MCN], vis[MCN], ly[MCN], cur[MCN];\n    void addedge(int u, int v, int w, int c)\n    {\n        e[++cnt] = {u, v, w, c, ly[u]};\n        ly[u] = cnt;\n    }\n    void add(int u, int v, int w, int c) { addedge(u, v, w, c), addedge(v, u, 0, -c); }\n    bool spfa(int s, int t)\n    {\n        memset(dis, 127, sizeof(dis));\n        memcpy(cur, ly, sizeof(ly));\n        int minn = dis[s];\n        vis[s] = 1, dis[s] = 0;\n        queue<int> q;\n        q.push(s);\n        while (q.size())\n        {\n            int now = q.front();\n            q.pop();\n            vis[now] = 0;\n            for (int i = ly[now]; i; i = e[i].nex)\n            {\n                int to = e[i].v;\n                if (e[i].w && dis[to] > dis[now] + e[i].c)\n                {\n                    dis[to] = dis[now] + e[i].c;\n                    if (!vis[to])\n                        q.push(to), vis[to] = 1;\n                }\n            }\n        }\n        return dis[t] != minn;\n    }\n    int dinic(int now, int t, int flow)\n    {\n        if (now == t)\n            return flow;\n        vis[now] = 1;\n        int maxn = 0;\n        for (int &i = cur[now]; i && maxn < flow; i = e[i].nex)\n        {\n            int v = e[i].v;\n            if (!vis[v] && e[i].w && dis[v] == dis[now] + e[i].c)\n            {\n                int res = dinic(v, t, min(e[i].w, flow - maxn));\n                if (res)\n                    cost += res * e[i].c, e[i].w -= res, e[i ^ 1].w += res, maxn += res;\n            }\n        }\n        vis[now] = 0;\n        return maxn;\n    }\n    int mcmf(int s, int t)\n    {\n        int res = 0;\n        while (spfa(s, t))\n        {\n            int x = dinic(s, t, 1e9);\n            while (x)\n                res += x, x = dinic(s, t, 1e9);\n        }\n        return res;\n    }\n}\nusing namespace MCMF;\nnamespace prime\n{\n    bool visp[N];\n    int p[N >> 2];\n    void eulur(int n)\n    {\n        for (int i = 2; i <= n; ++i)\n        {\n            if (!visp[i])\n                p[++p[0]] = i;\n            for (int j = 1; j <= p[0] && i * p[j] <= n; ++j)\n            {\n                visp[i * p[j]] = 1;\n                if (i % p[j] == 0)\n                    break;\n            }\n        }\n    }\n}\nusing namespace prime;\nint n, S, T;\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin >> n, eulur(2000), S = p[0] + n + 2, T = S + 1;\n    for (int i = 1; i <= p[0]; ++i)\n        add(i + n + 1, T, 1, 0);\n    add(n + 1, T, n, 0);\n    for (int i = 1, a; i <= n; ++i)\n    {\n        cin >> a;\n        for (int j = 1; j <= p[0]; ++j)\n        {\n            if (a % p[j])\n                continue;\n            add(i, n + j + 1, 1, a / p[j]);\n        }\n        add(S, i, 1, 0), add(i, n + 1, 1, a);\n    }\n    (void)mcmf(S, T);\n    cout << cost << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/35xan3db"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP33999",
+ "fetched_at": "2026-12-30T15:42:59+08:00",
+ "source": "luogu.com.cn"
+}

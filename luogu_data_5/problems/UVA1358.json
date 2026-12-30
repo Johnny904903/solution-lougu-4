@@ -1,0 +1,71 @@
+{
+ "pid": "UVA1358",
+ "type": "UVA",
+ "name": "Generator",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 68,
+ "totalAccepted": 33,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Generator",
+  "background": "",
+  "description": "给定一个由大写字母组成的字符串$S$,\r\n我们可以用以下过程生成一个字符串$S_0$:\r\n\r\n1. 从前$n$个字母中随机选出一个字母拼接到$S_0$末尾;\r\n1. 当$S$是$S_0$的后缀时停止此过程.\r\n求最后生成的$S_0$的期望长度.",
+  "formatI": "输入的第一行是数据组数$T$($1\\le T\\le 10$);\r\n接下来每一组数据包含一行一个整数$n$($1\\le n \\le 26$)和一个字符串$S$($|s|\\le 12$),\r\n每组数据前面都有一个空行.",
+  "formatO": "对于第`i`组数据, 在第一行输出`Case i:`,\r\n第二行输出对于该组数据给定的$n$和$S$,\r\n$S_0$的期望长度.\r\n两组数据之间用一个空行分隔,\r\n**输出结尾不能有多余的空行**.\r\n## 输入输出样例\r\n输入:\r\n```\r\n5\r\n\r\n2 A\r\n\r\n2 ABA\r\n\r\n3 AAAAA\r\n\r\n26 ACMICPC\r\n\r\n26 ZJUZJU\r\n```\r\n输出:\r\n```\r\nCase 1:\r\n2\r\n\r\nCase 2:\r\n10\r\n\r\nCase 3:\r\n363\r\n\r\nCase 4:\r\n8031810176\r\n\r\nCase 5:\r\n308933352\r\n```",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "bfgo2pob",
+   "title": "ICPC 2005 hangzhou Generator （UVA1358）KMP + 期望DP / 高斯消元",
+   "category": 2,
+   "time": 1628078372,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 262605,
+    "name": "fanfansann"
+   },
+   "content": "\n**Problem**\n\n给定一个字符串S和字符集大小n。要求另生成一个字符串，它一开始为空，每次平均且独立地随机生成一个字符集中的字符添加到其末尾，生成出字串S时停下，求所生成字符串的长度的期望。\n\n**Solution**\n\n\n\n显然生成的字符串越来越长，每次由 $n$ 种字符选择，那么就有 $i^n$ 种方案数，杂乱无章的无从下手。所以从对答案的贡献角度出发，发现对于答案而言，有用的只有最后生成的字符串 $T$ 的后缀与模式串 $S$ 的匹配长度。因此很多杂乱的字符串实际上对于答案而言是同一种状态，即一共只有 $0\\sim L$ 种状态，表示两字符串匹配的长度。\n\n这样就有了清晰的状态，考虑状态如何转移即可。 \n\n红书《题目与解答》中倒推由于都是未知的需要使用高斯消元解方程组，比较麻烦，精度还不能得到保障。我们这里利用一个小技巧，直接正推。利用 KMP ，$O(n)$ 求出失配数组 $\\text{nex}_{i,j}$（当然要在失配的时候才能用）\n\n反过来设 `f[i]` 为从状态 $0$ 到状态 $i$ 期望次数，答案显然就是 `f[len]`\n\n则可以把原转移方程直接改写为：\n\n$$\nf[i] = \\frac{f[i+1]}{n}+\\frac{1}{n}\\sum_{j=0}^{n-1}{f[\\text{nex}[i + 'A\\  ']]} - 1\n$$\n就是 $f[i]$  由下一步匹配成功的 $f[i+1]$ 与未匹配成功的 $\\displaystyle \\sum_{j=0}^{n-1}{f[\\text{nex}[i + 'A\\  ']]}$ 减去一次期望操作转移而来。\n\n化简成正推的形式即：\n$$\nf[i+1] = (f[i] + 1)\\times n - \\sum_{j=0}^{n-1}{f[\\text{nex}[i + 'A\\  ']]}\n$$\n\n初始化 `f[0] = 0`，然后 $O(n)$ 正序递推即可。\n\n**Code**\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\nconst int N = 50;\n\nint n, m, k, t, ans, kcase, cases;\nint a[N];\nint nex[N];\nchar s[N];\nll f[N];\nint len;\n\nvoid get_nex(char* s)\n{ \n\tfor (int i = 2, j = 0; i <= len; ++ i) {\n\t\twhile(j != 0 && s[j + 1] != s[i])\n\t\t\tj = nex[j];\n\t\tif(s[j + 1] == s[i])\n\t\t\t++ j;\n\t\tnex[i] = j;\n\t}\n}\n\nvoid solve()\n{ \n\tscanf(\"%d%s\", &n, s + 1);\n\tlen = strlen(s + 1);\n\tget_nex(s);\n\tf[0] = 0;\n\tfor (int i =0; i <= len - 1; ++ i) {\n\t\tf[i + 1] = (f[i] + 1) * n;\n\t\tfor (int j = 0; j < n; ++ j) {\n\t\t\tif(s[i + 1] == 'A' + j) \n\t\t\t\tcontinue; \n\t\t\tint pos = i;\n\t\t\twhile(pos && s[pos + 1] != j + 'A')\n\t\t\t\tpos = nex[pos];\n\t\t\tif(s[pos + 1] == j + 'A')\n\t\t\t\t++ pos;\n\t\t\tf[i + 1] -= f[pos];\n\t\t}\n\t}\n\tprintf(\"%lld\\n\", f[len]);\n}\n\nint main()\n{\n\tscanf(\"%d\", &t); \n\twhile(t -- ) {\n\t\tprintf(\"Case %d:\\n\", ++ kcase);\n\t\tsolve();\n\t\tif(t)\n\t\t    puts(\"\");\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bfgo2pob"
+  },
+  {
+   "lid": "qk2lnabj",
+   "title": "UVA1358",
+   "category": 2,
+   "time": 1670741323,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 571229,
+    "name": "__stick"
+   },
+   "content": "## 题意\n\n给出一个字符串，每次随机生成一个字符，问这样生成出给定字符串所需要的期望长度是多少。\n\n## 思路\n\n知乎上有篇文章是讲这个问题的（找不到原文了，找到的可以评论区留言），这个问题是有线性方法的。\n\n考虑如下问题（下文假设字符集大小是 $26$），有一个字符串 $s$，无数个赌徒在赌博，每个赌徒初始有 $1$ 元，每分钟都会有一个赌徒带着一元钱进入，也会有一个新的字符产生，当前在场上的所有赌徒都会参与赌博，赌这个产生的字符是 $s_{k+1}$ ，$k$ 表示上次赌的位置，初始为 $0$ ，如果猜对了，拥有的钱翻 $26$ 倍，接着赌下一个字符是不是 $s$ 的下一个字符，猜错了则资产清零离场，直到有一个人猜出了完整字符，这个游戏结束。\n\n有人会问，这个问题和这个题有什么关系呢？\n\n我知道你很急，但是先别急，我们先分析完这个问题。\n\n当游戏结束的时候，场上还在的赌徒一定会有一个非常幸运的人，赌出了所有字符，假设这个赌徒的序号是 $N+1$，比如字符串 $\\text{ABACABBABA}$ 长度为 $10$，一个幸运的人赌完了整个字符串，那 $N$ 之前的赌徒已经输完了，$N+1$ 赌完了，$N+2$ 就会输个精光，只有 $N+8$ 猜对了 $3$ 个，$N+10$ 猜对了 $1$ 个，则场上的赌徒一共还有 $26^1+26^3+26^{10}$ 元。\n\n这个问题是一个公平赌博（期望收益为 $0$ ），所以赌徒的收益是鞅（我也不懂，知道就行），记第 $k$ 个赌徒在生成 $n$ 个字符后的收益为 $A_{n}^{(k)}$，所有赌徒的总收益就是：\n$$\nS_n=\\sum_{i=1}^{\\infty} A_n^{(k)}-1\n$$\n令 $T=N+|s|$，\n我们已经分析出来 $S_{T}=26^1+26^3+26^{10}-T$，则我们知道 $E(S_T)=0$ （因为这是公平博弈，可以不管鞅的概念）。则我们计算出来：\n\n$$\nE(T)=26^1+26^3+26^{10}\n$$\n所以 $E(T)$ 即为所求。\n\n\n文末补充一句，这里的公平赌博源于一个赌徒用 $x$ 去赌，有 $\\frac{1}{26}$ 的概率得到 $25x$ 收益 ，$\\frac{25}{26}$ 的概率得到 $-x$ 收益，所以期望收益是 $0$。这显然对每个赌徒的每次赌博成立。\n\n## code\n\n这里相信看了上面的例子都明白如何求了吧，就使用 kmp 求出 $nxt$ 数组，然后不断跳 $nxt$ 即可。\n\n可以通过预处理幂做到完全线性，不过没有必要。\n\n```cpp\nll ksm(ll a,ll p)\n{\n\tll ans=1;\n\tfor(;p;p>>=1,a=a*a)if(p&1)ans=ans*a;\n\treturn ans;\n}\nchar s[MAXN];\nint nxt[MAXN];\nsigned main()\n{\t\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tint T;\n\tcin>>T;\n\tfor(int I=1;I<=T;I++)\n\t{\n\t\tint n;\n\t\tcin>>n;\n\t\tcin>>(s+1);\n\t\tfor(int i=2,j=0;s[i];i++)\n\t\t{\n\t\t\twhile(j&&s[j+1]!=s[i])j=nxt[j];\n\t\t\tif(s[i]==s[j+1])j++;\n\t\t\tnxt[i]=j;\n\t\t}\n\t\tint u=strlen(s+1);\n\t\tll ans=0;\n\t\twhile(u)ans+=ksm(n,u),u=nxt[u];\n\t\tcout<<\"Case \"<<I<<\":\\n\"<<ans<<'\\n';\n\t\tif(I!=T)cout<<'\\n';\n\t}\n\treturn 0;\n} \n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qk2lnabj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1358",
+ "fetched_at": "2026-12-30T15:45:19+08:00",
+ "source": "luogu.com.cn"
+}

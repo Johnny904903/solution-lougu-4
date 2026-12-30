@@ -1,0 +1,204 @@
+{
+ "pid": "CF1168C",
+ "type": "CF",
+ "name": "And Reachability",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 538,
+ "totalAccepted": 247,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 3\n1 3 0 2 1\n1 3\n2 4\n1 4\n",
+   "Fou\nShi\nShi\n"
+  ]
+ ],
+ "content": {
+  "name": "And Reachability",
+  "background": "",
+  "description": "Toad Pimple 有一个整数数组 $a_1,\\dots,a_n$。  \n当 $x < y$ 且存在 $x = p_1 < \\dots < p_k = y$ 的数列 $p$ 满足 $a_{p_i} \\& a_{p_{i+1}} > 0$ 时，我们称 $y$ 是可从 $x$ 到达的。  \n其中 $\\&$ 表示按位与运算。\n\n现在给出 $q$ 组下标，请检查它们可否到达。",
+  "formatI": "第一行，两个整数 $n,q\\;(2 \\le n \\le 300\\,000,1 \\le q \\le 300\\,000)$，表示数组的长度和查询的个数。  \n第二行，$n$ 个整数 $a_1,\\dots,a_n\\;(0 \\le a_i \\le 300\\;000)$，表示给定的数组。  \n接下来 $q$ 行中，第 $i$ 行两个整数 $x_i,y_i\\;(1 \\le x_i < y_i \\le n)$，表示你需要检查 $y_i$ 是否可从 $x_i$ 到达。",
+  "formatO": "输出 $q$ 行。  \n对于每个询问，如果可到达，输出「Shi」，否则输出「Fou」。",
+  "hint": "第一个样例中，$a_3 = 0$，与其按位与结果总是 $0$，所以不可到达。  \n$a_2 \\& a_4 > 0$，所以 $4$ 可从 $2$ 到达。  \n并且从 $1$ 到达 $4$ 中，$p = [1,2,4]$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "mionxd1w",
+   "title": "题解 CF1168C 【And Reachability】",
+   "category": 2,
+   "time": 1560861023,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 54214,
+    "name": "wucstdio"
+   },
+   "content": "比赛的时候只想到了线段树的解法。\n\n首先让我们考虑答案可以怎么求。可以用如下的代码求出：\n\n```cpp\nvoid check(int x,int y)\n{\n    int ans=a[x];\n    for(int i=x+1;i<=y;i++)\n      if(a[i]&ans)ans|=a[i];\n    return ans&y;\n}\n```\n\n也就是说，我们可以从第$x+1$开始枚举到$y$，一路上遇到一个数按位与不是$0$就或起来。\n\n容易发现这个是满足可加性的。这也就启示我们可以用线段树来求。\n\n线段树中的每一个节点储存一个长度为19的数组，依次表示$2^k$从左边传进来，一路走完这个区间后到了右边会出来什么数字。\n\n合并的话可以直接枚举左边进来的是哪个数，然后直接放到右边做一个按位或：\n\n```cpp\n\nvoid pushup(int o)\n{\n    for(int i=0;i<19;i++)\n    {\n        tree[o].res[i]=tree[lson].res[i];\n        int v=tree[lson].res[i];\n        for(int j=0;j<19;j++)\n          if((1<<j)&v)tree[o].res[i]|=tree[rson].res[j];\n        tree[o].res[i]|=tree[rson].res[i];\n    }\n}\n```\n\n同理可以用这个来求出答案。\n\n注意的是pushup一次是$O(\\log^2)$的，更新答案是$O(\\log n)$的，这就导致这个算法初始化和查询的复杂度都是$O(n\\log^2 n)$，不过CF机子那么快300000两个$log$3s时限还是能爆过去的。\n\n下面是代码，注意空间：\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#define lson o<<1\n#define rson o<<1|1\n#define mid (l+r)/2\nusing namespace std;\nint n,m,a[300005];\nstruct Tree\n{\n    int res[19];\n}tree[1200005];\nvoid pushup(int o)\n{\n    for(int i=0;i<19;i++)\n    {\n        tree[o].res[i]=tree[lson].res[i];\n        int v=tree[lson].res[i];\n        for(int j=0;j<19;j++)\n          if((1<<j)&v)tree[o].res[i]|=tree[rson].res[j];\n        tree[o].res[i]|=tree[rson].res[i];\n    }\n}\nvoid build(int o,int l,int r)\n{\n    if(l==r)\n    {\n        for(int i=0;i<19;i++)\n          if((1<<i)&a[l])tree[o].res[i]=a[l];\n        return;\n    }\n    build(lson,l,mid);\n    build(rson,mid+1,r);\n    pushup(o);\n}\nint val;\nbool ask(int o,int l,int r,int from,int to,int y)\n{\n    if(val&y)return 1;\n    if(l>=from&&r<=to)\n    {\n        int x=0;\n        for(int i=0;i<19;i++)\n          if((1<<i)&val)x|=tree[o].res[i];\n        val|=x;\n        return val&y;\n    }\n    bool f=0;\n    if(from<=mid)f|=ask(lson,l,mid,from,to,y);\n    if(f)return 1;\n    if(to>mid)f|=ask(rson,mid+1,r,from,to,y);\n    return f;\n}\nint main()\n{\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=n;i++)scanf(\"%d\",&a[i]);\n    build(1,1,n);\n    while(m--)\n    {\n        int x,y;\n        scanf(\"%d%d\",&x,&y);\n        val=a[x];\n        if(ask(1,1,n,x+1,y-1,a[y]))printf(\"Shi\\n\");\n        else printf(\"Fou\\n\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mionxd1w"
+  },
+  {
+   "lid": "x92zlvh5",
+   "title": "CF1168C",
+   "category": 2,
+   "time": 1689066007,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 631576,
+    "name": "IsaacX"
+   },
+   "content": "# [And Reachability](https://www.luogu.com.cn/problem/CF1168C)\n## 推导\n看到按位与操作马上想到按位考虑。\n\n首先可以想到：如果 $a_i$ 和 $a_j$ 的 第 $k$ 位（二进制下）都为 $1$，则可以从 $a_i$ 到达 $a_j$，称 $a_i$ 可以通过 $k$ 到达 $a_j$。\n\n设 $f_{i,j}$ 表示编号小于 $i$ 中最大的第 $j$ 位为 $1$ 的点，则 $f_{i,j}$ 可以通过 $f_{i-1,j}$ 求出。\n\n那么如何处理两点能否到达呢？能到达不一定必须要有一位相同，还可以通过中间的某些点（中转站）中转一下。\n\n设 $dp_{i,j}$ 为编号小于 $i$ 中最大的第 $j$ 位为 $1$ 且可以到达 $a_i$ 的点，分两种情况讨论：\n\n- 需要中转站，设中转站为 $x$，设 $x$ 通过 $k$ 可以到达 $a_i$，从 $dp_{i,j}$ 可以到达 $x$。则 $x$ 和 $a_i$ 的第 $k$ 位都必须为 $1$。我们可以贪心地取 $x=f_{i,k}$，因为中转站离 $a_i$ 越近，中转站前面的点就会越多，选择也更多，所以一定更优（感性理解一下）。那么就有：\n$$dp_{i,j}=\\max(dp_{i,j},dp_{f_{i,k},j})$$\n- 不需要中转站。也就是说，中转站本身第 $j$ 位就是 $1$。此时：\n$$dp_{i,j}=\\max(dp_{i,j},f_{i,k})$$\n\n## 统计答案\n对于输入的 $l$ 和 $r$，枚举 $a_l$ 和 $a_r$ 的每一位。\n\n如果 $l$ 的第 $i$ 位为 $1$ 且 $dp_{r,i}\\ge l$，那么把 $dp_{r,i}$ 作为中转站可行\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,q,a[300005],f[300005][20],dp[300005][20];\nint main()\n{\n    scanf(\"%d%d\",&n,&q);\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d\",&a[i]);\n        for(int j=0;j<20;j++)\n        {\n            if((a[i-1]>>j)&1)\n                f[i][j]=i-1;//上一位\n            else\n                f[i][j]=f[i-1][j];\n        }\n    }\n    for(int i=1;i<=n;i++)\n    {\n        for(int j=0;j<20;j++)\n        {\n            for(int k=0;k<20;k++)\n            {\n                if(!((a[i]>>k)&1))//利用第k位连到i\n                    continue;\n                dp[i][j]=max(dp[i][j],dp[f[i][k]][j]);//中转\n                if((a[f[i][k]]>>j)&1)\n                    dp[i][j]=max(dp[i][j],f[i][k]);//不中转\n            }\n        }\n    }\n    while(q--)\n    {\n        int x,y,flag=0;\n        scanf(\"%d%d\",&x,&y);\n        for(int i=0;i<20;i++)\n        {\n            if(((a[x]>>i)&1)&&dp[y][i]>=x)//符合要求\n            {\n                flag=1;\n                break;\n            }\n        }\n        if(flag)\n            printf(\"Shi\\n\");\n        else\n            printf(\"Fou\\n\");\n    }\n}\n```\n希望本篇题解可以帮到大家！！！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x92zlvh5"
+  },
+  {
+   "lid": "dv89aek3",
+   "title": "CF1168C",
+   "category": 2,
+   "time": 1697463413,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 539280,
+    "name": "binbin_200811"
+   },
+   "content": "# CF1168C\n\n[题面及数据范围](https://www.luogu.com.cn/problem/CF1168C)\n\nPs：链接为洛谷 OJ。\n\n发现对于每一个 $i$ 只需求经过若干次转移使转移后第 $j$ 个二进制位为 $1$ 的最近位置 $k$。\n\n查询时，当 $k \\leq y$（$y$ 第 $j$ 位为 $1$）时便可以到达。（存在路径从 $x$ 到 $k$，只需要从 $k$ 到 $y$ 走一次即可）\n\n下文的位无特殊说明位均指二进制位。\n\n设 $f[i][j]$ 为 $i$ 经过转移使第 $j$ 位为 $1$ 的最近点，易得有如下转移方程：\n$$\nf[i][j]=\\min(f[i][j],f[k][j])\n$$\n\n要求 $i \\leq k$ 且 $a_i\\&a_k>0$。\n\n方程需要逆序转移即从 $n$ 到 $1$ 转移。\n\n时间复杂度 $O(n^2\\log_2n)$。\n\n考虑优化，发现 $i$ 的某一位到达的点可能有多个，但只需通过最近的一个进行转移。（最近的点已经转移到更远的点了）\n\n可以维护一个 $\\log_2n$ 的数组 $g$，$g[j]$ 表示当前第 $j$ 位相同，离 $i$ 最近的点。\n\n每次把 $a_i$ 中位为 $1$ 的第 $j$ 的 $g[j]$ 赋为 $i$ 即可。\n\n时间复杂度 $O(n\\log^2_2n)$。\n\n具体实现看代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int maxn=3e5+5;\n\nint n,q;\nint f[maxn][30],a[maxn],top[30];//top 为维护某位最近点的数组\n\nbool vis[maxn][30];//标记  i的第 j 位是否为 1\n\nint main()\n{\n    scanf(\"%d%d\",&n,&q);\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d\",&a[i]);\n        int tmp=a[i],ct=0;\n        while(tmp)\n        {\n            vis[i][ct]=tmp%2;\n            tmp/=2;\n            ct++;\n        }\n    }\n\n    memset(f,0x7f,sizeof(f));\n    for(int i=0;i<=20;i++) top[i]=n+1,f[n+1][i]=n+1;\n    for(int i=n;i;i--)\n    {\n        for(int j=20;j>=0;j--)\n        {\n            if(!vis[i][j]) continue;\n            f[i][j]=i;\n            int u=top[j];\n            for(int k=20;k>=0;k--) f[i][k]=min(f[i][k],f[u][k]);\n            top[j]=i;\n        }\n    }\n\n    while(q--)\n    {\n        int x,y;\n        bool flg=0;\n        scanf(\"%d%d\",&x,&y);\n        for(int i=0;i<=20;i++)\n        {\n            if(vis[y][i]&&f[x][i]<=y)\n            {\n                flg=1;\n                break;\n            }\n        }\n        if(flg) printf(\"Shi\\n\");\n        else printf(\"Fou\\n\");\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dv89aek3"
+  },
+  {
+   "lid": "rx1td58a",
+   "title": "CF1168C And Reachability 题解",
+   "category": 2,
+   "time": 1697444953,
+   "upvote": 1,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 501947,
+    "name": "DengDuck"
+   },
+   "content": "还是挺简单的。\n\n一次预处理记录第 $i$ 个数前面离其最近的第 $j$ 位为 $1$ 的数字的位置 $f_{i,j}$，这个是很好维护的，同时需要维护上一个。\n\n对于 $A_i$ 的第 $j$ 位为 $1$ 的情况，显然有 $f_{i,j}=i$。\n\n但是对于第 $j$ 位为 $0$ 的情况，我们显然要走多步，我们注意到走所有能走到的点，都可以由 $A_i$ 所有为 $1$ 的位 $j$ 的 $lst_{j}$ 走到，所以我们用所有的 $lst_j$ 尝试更新 $f_{i,j}$。\n\n之后就可以 $\\mathcal O(\\log n)$ 解决询问了，枚举 $x\\to y$ 的途径，如果存在 $x\\leq f_{y,i}$ 且 $x$ 的第 $i$ 位为 $1$，那么就说明有解。\n\n时间复杂度为 $\\mathcal O(n\\log^2n)$，可以进一步优化。\n\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\nusing namespace std;\nconst LL N=3e5+5;\nconst LL M=20;\nLL n,q,x,y,a[N],lst[M+5],f[N][M+5];\nint main()\n{\n\tscanf(\"%lld%lld\",&n,&q);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&a[i]);\n\t\tfor(int j=0;j<=M;j++)\n\t\t{\n\t\t\tif((a[i]>>j)&1)\n\t\t\t{\n\t\t\t\tif(lst[j])for(int k=0;k<=M;k++)f[i][k]=max(f[i][k],f[lst[j]][k]);\t\t\t\t\t\t\n\t\t\t\tf[i][j]=i,lst[j]=i;\n\t\t\t}\n\t\t}\n\t}\n\twhile(q--)\n\t{\n\t\tscanf(\"%lld%lld\",&x,&y);\n\t\tLL pd=0;\n\t\tfor(int i=0;i<=M;i++)\n\t\t{\n\t\t\tif((a[x]>>i)&1)\n\t\t\t{\n\t\t\t\tif(f[y][i]>=x)\n\t\t\t\t{\n\t\t\t\t\tpd=1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(pd)puts(\"Shi\");\n\t\telse puts(\"Fou\");\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rx1td58a"
+  },
+  {
+   "lid": "39mz9z37",
+   "title": "CF1168C",
+   "category": 2,
+   "time": 1697441845,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342244,
+    "name": "jamesharden666"
+   },
+   "content": "考虑从 $y$ 跳到 $x$，可能会有多个中转站使 $x$ 到达 $y$，但肯定是取最右边的那个，因为这样可以让更多的 $x$ 可行。\n\n所以设 $f_{i,j}$ 代表能到达 $i$ 且离 $i$ 最近，第 $j$ 位为 $1$ 的点。\n\n$lst_j$ 代表最近的第 $j$ 位为 $1$ 的点。\n\n每次读入 $a_i$ 时，都更新一下 $f$ 和 $lst$ 数组，考虑到枚举前面的 $a_i$ 会超时，\n\n所以枚举位数 $j$。\n\n$lst_j$ 相当于中转站，$f_{i,k}=\\max(f_{i,k},f_{lst_j,k})$。\n\n判断答案时，只要有一个位数 $i$，使得 $a_l$ 的第 $i$ 位为 $1$ 并且 $f_{r,i}\\ge l$，便可以到达。\n\n具体参考代码实现。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,q,a[300000+10],lst[20+10],f[300000+10][20+10];\nint read()\n{\n    int s=0,w=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9')\n    {\n        if(ch=='-')\n            w=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9')\n        s=s*10+(ch-'0'),ch=getchar();\n    return s*w;\n}\nint main()\n{\n    n=read(),q=read();\n    for(int i=1;i<=n;++i)\n    {\n        a[i]=read();\n        for(int j=0;j<=20;++j)\n            if((a[i]>>j)&1)\n            {\n                if(lst[j])\n                    for(int k=0;k<=20;++k)\n                        f[i][k]=max(f[i][k],f[lst[j]][k]);\n                f[i][j]=i;\n                lst[j]=i;\n            }\n    }\n    while(q--)\n    {\n        int l=read(),r=read();\n        bool flag=false;\n        for(int i=0;i<=20;++i)\n            if((a[l]>>i)&1)\n                if(f[r][i]>=l)\n                {\n                    flag=true;\n                    break;\n                }\n        if(flag)\n            puts(\"Shi\");\n        else\n            puts(\"Fou\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/39mz9z37"
+  },
+  {
+   "lid": "k9fn2w3c",
+   "title": "CF1168C",
+   "category": 2,
+   "time": 1662087991,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "比较显然的想法，如果我们可以找到一个 $a_i$ 的位是 $1$ 同时 $a_l$ 这一位也为 $1$，并且能从 $a_r$ 跳到这个位置上，那就是可以到达。\n\n设 $f_{i,j}$ 表示从 $i$ 这个位置，跳到第 $j$ 位为 $1$ 的最近的点，因为远的肯定没有近的贡献多。\n\n然后我们思考如何转移，可行的转移方法是 $f_{i,j}=f_{k,j}$ 并且满足 $a_i \\& a_k>0$，但是这样会 TLE，如何优化？\n\n可以发现，我们所需要的决策点，是 $a_i$ 为 $1$ 位，并且离他最近的这一位为 $1$ 的点，这样能保证他们两个按位与起来不会是 $0$。\n\n同时，需要知道的是这样做为什么是比较优的，考虑枚举前面的点，如果他和当前点按位与是不为 $0$，那么他一定会被另外的点转移，因为他没有哪一位比其他点有优势。\n\n所谓的有优势，就是他在其他点后面，并且他有着自己独特的一位。\n\n因此总时间复杂度是 $O(n \\log^2 n)$。\n\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\nconst int INF=3e5+5;\nint n,m,f[INF][25],a[INF],pre[INF];\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin>>n>>m;for (int i=1;i<=n;i++) cin>>a[i];\n\tfor (int i=1;i<=n;i++) {\n\t\tfor (int j=0;j<20;j++) {\n\t\t\tfor (int k=0;k<20;k++) {\n\t\t\t\tif ((a[i]>>k)&1) {\n\t\t\t\t\tif (f[pre[k]][j]) \n\t\t\t\t\t\tf[i][j]=max(f[i][j],f[pre[k]][j]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor (int j=0;j<20;j++) {\n\t\t\tif ((a[i]>>j)&1) {\n\t\t\t\tpre[j]=i;\n\t\t\t\tf[i][j]=max(f[i][j],i);\n\t\t\t}\n\t\t}\n//\t\tcout<<pre[1]<<\" ???\\n\";\n\t} \n//\tcout<<f[4][0]<<\" \"<<f[2][0]<<\" ?\\n\";\n\tfor (int i=1;i<=m;i++) {\n\t\tint l=0,r=0,fl=0;cin>>l>>r;\n\t\tfor (int j=0;j<20;j++) {\n\t\t\tif ((a[l]>>j)&1) {\n//\t\t\t\tcout<<r<<\" \"<<j<<\" \"<<a[l]<<\" \"<<f[r][j]<<\" ??\\n\";\n\t\t\t\tif (f[r][j]>=l && f[r][j]) fl=1;\n\t\t\t}\n\t\t}\n\t\tif (fl) cout<<\"Shi\\n\";\n\t\telse cout<<\"Fou\\n\";\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k9fn2w3c"
+  },
+  {
+   "lid": "yjfqtwmh",
+   "title": "题解 CF1168C 【And Reachability】",
+   "category": 2,
+   "time": 1593503091,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 53994,
+    "name": "81179332_"
+   },
+   "content": "按位考虑\n\n定义 $g_{i,j}$ 表示位置小于 $i$ 中第 $j$ 为为 $1$ 的最靠近 $i$ 的数的位置\n\n若 $p_k$ 为 $i$，则显然我们可以贪心选 $p_{k-1}=g_{i,j}$\n\n设 $f_{i,j}$ 为 $i$ 前面离 $i$ 最近的点的位置，使得这个数的第 $j$ 位是 $1$ 且这个数能转移到点 $i$\n\n询问的时候，我们枚举 $x$ 的每一个为 $1$ 的第 $j$ 位，若 $f_{y,j}\\ge x$，则可达，否则不可达\n\n```cpp\nconst int N = 300010;\nint n,q;\nbool c[N][22];\nint g[N][22],f[N][22];\nint main()\n{\n\tn = read(),q = read();\n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tint x = read();\n\t\tfor(int j = 1;j <= 20;j++)\n\t\t\tc[i][j] = (x & 1),x >>= 1;\n\t}\n\tfor(int j = 1;j <= 20;j++)\n\t\tfor(int i = 1;i <= n;i++)\n\t\t\tif(c[i - 1][j]) g[i][j] = i - 1;\n\t\t\telse g[i][j] = g[i - 1][j];\n\tfor(int i = 1;i <= n;i++)\n\t\tfor(int j = 1;j <= 20;j++)\n\t\t\tfor(int k = 1;k <= 20;k++) if(c[i][k])\n\t\t\t{\n\t\t\t\tint pre = g[i][k];\n\t\t\t\tf[i][j] = max(f[i][j],f[pre][j]);\n\t\t\t\tif(c[pre][j]) f[i][j] = max(f[i][j],pre);\n\t\t\t}\n\twhile(q--)\n\t{\n\t\tint x = read(),y = read();\n\t\tbool fl = 0;\n\t\tfor(int i = 1;i <= 20;i++) if(c[x][i] && f[y][i] >= x) fl = 1;\n\t\tputs(fl ? \"Shi\" : \"Fou\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yjfqtwmh"
+  },
+  {
+   "lid": "rkgoexlg",
+   "title": "题解 CF1168C 【And Reachability】",
+   "category": 2,
+   "time": 1560773508,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 124721,
+    "name": "Ynoi"
+   },
+   "content": "既然是有and操作，肯定要按位考虑\n\n定义 $g_{i,j}$为小于等于$i$中最大的数，且$a_{g_{i,j}}$二进制第$j$位是1。\n\n然后贪心可得每次可以这么操作 若$p_k = i$则$p_{k-1} = g_{i,j}$\n\n下一步，dp处理 $f_{i,j}$为$i$前面离$i$最近的点的编号使得这个点二进制第j位是1且这个点能够到达点i\n\n最后是统计\n\n对于询问l,r\n\n对于每一个l的为1的二进制(设为第j位)，如果$f_{r,j} >= l$\n\n则可以走 l -> $f_{r,j}$ -> r,则可达\n\n如果每一位都不符，则不可达\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define MAXN 300005\nint n,m;\nint f[MAXN][22];\nint g[MAXN][22];\nbool c[MAXN][22];\n\nvoid suan(int k,int x) {\n\tfor(int i = 1; i <= 20; i ++) {\n\t\tif(x&1) c[k][i] = 1;\n\t\tx >>= 1;\n\t}\n}\n\nvoid rd()\n{\n\tscanf(\"%d\",&n);\n\tcin >> m;\n\tfor(int i = 1; i <= n; i ++)\n\t{\n\t\tint x;\n\t\tscanf(\"%d\",&x);\n\t\tsuan(i,x);\t\n\t}\n}\n\nsigned main() {\n\trd();\n\tfor(int i = 1; i <= n; i ++) {\n\t\tfor(int j = 1; j <= 20; j ++) {\n\t\t\tif(c[i-1][j]) g[i][j] = i-1;\n\t\t\telse g[i][j] = g[i-1][j];\n\t\t} \n\t} \n\tfor(int i = 1; i <= n; i ++) {\n\t\tfor(int j = 1; j <= 20; j ++)  \n\t\t{\n\t\t\tfor(int k = 1; k <= 20; k ++)\n\t\t\tif(c[i][k]){\n\t\t\t\tint x = g[i][k];\n\t\t\t\tf[i][j] = max(f[i][j],f[x][j]);\n\t\t\t\tif(c[x][j]) f[i][j] = max(f[i][j],x);\n\t\t\t}\n\t\t}\n\t}\n\twhile(m --)\n\t{\n\t\tint l,r;\n\t\tscanf(\"%d%d\",&l,&r);\n\t\tint ans = 0;\n\t\tfor(int i = 1; i <= 20; i ++)\n\t\tif(c[l][i] && f[r][i] >= l) ans = 1;\n\t\tif(ans) printf(\"Shi\\n\");\n\t\telse printf(\"Fou\\n\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rkgoexlg"
+  },
+  {
+   "lid": "n54bqvna",
+   "title": "CF1168C And Reachability",
+   "category": 2,
+   "time": 1697444574,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 577492,
+    "name": "Tastoya"
+   },
+   "content": "#### 题目大意\n\n给定一个数列 $a$，我们称 $x$ 可以到达 $y$ 当且仅当：\n\n1. $x < y$；\n2. 存在一个数组 $p$，其中 $x=p_1 < p_2 \\dots < p_k = y$，并且对于任意 $1 \\leq i < k$，满足 $a_{p_i} \\operatorname{AND} a_{p_{i+1}} > 0$。\n\n现给出 $q$ 组下标，输出它们是否可以到达。\n\n#### 思路\n\n按位与操作可以按位考虑，$x$ 可以到达 $y$ 当且仅当 $x$ 与 $y$ 在二进制下某一位同时为 $1$ 或者 $x$ 与 $y$ 可以通过一些数中转到达。\n\n那么设 $f_{i,j}$ 表示 $1 \\sim i -1$ 位置第 $j$ 位上为 $1$ 的最靠后的位置，处理出这个用于后面的转移。\n\n设 $dp_{i,j}$ 表示第 $1 \\sim i-1$ 位置第 $j$ 位上为 $1$ 且能转移到 $a_i$ 的最靠后的位置，如果需要中转站，那么可以直接以 $f_{i,j}$ 为中转站转移，否则可以直接转移。\n\n#### Code\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 300500;\n\nint n,q;\n\nint a[N];\n\nint f[N][20],dp[N][20];\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\n\tcin >> n >> q;\n\tfor(int i = 1;i <= n; i++) {\n        cin >> a[i];\n\n        for(int j = 0;j < 20; j++) {\n            if((a[i - 1] >> j) & 1)\n                f[i][j] = i - 1;\n            else\n                f[i][j] = f[i - 1][j];\n        }\n    }\n\n    for(int i = 1;i <= n; i++) {\n        for(int j = 0;j < 20; j++) {\n            for(int k = 0;k < 20; k++) {\n                if(!((a[i] >> k) & 1)) \n                    continue;\n\n                dp[i][j] = max(dp[i][j],dp[f[i][k]][j]);\n\n                if((a[f[i][k]] >> j) & 1)\n                    dp[i][j] = max(dp[i][j],f[i][k]);\n            }\n        }\n    }\n\n\tfor(int i = 1,x,y;i <= q; i++) {\n\t\tcin >> x >> y;\n\n        bool flag = 0;\n\n        for(int j = 0;j < 20; j++) {\n            if(((a[x] >> j) & 1) && dp[y][j] >= x) {\n                flag = 1;\n                break;\n            }\n        }\n\n\t\tif(flag)\n\t\t\tcout << \"Shi\\n\";\n\t\telse\n\t\t\tcout << \"Fou\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n54bqvna"
+  },
+  {
+   "lid": "unc1jxpu",
+   "title": "CF1168C题解",
+   "category": 2,
+   "time": 1697442378,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 542567,
+    "name": "CyberPrisoner"
+   },
+   "content": "~~考试时做的，但是当时思路假飞了。~~\n\n看到这个题我第一反应是建图，对于所有 $i<j$，$a_i\\land a_j>0$，我们就建一条从 $i$ 到 $j$ 的边。最后会建出来一个 DAG，那么问题就转化成一个 DAG 上一个点能不能到另一个点，然而这个操作单次时间复杂度是 $O(n)$，然后就~~破防了~~换了个做法。\n\n对于每对 $x,y$，我们可以枚举 $a_y$ 在二进制下哪些位是 $1$ ，然后看一组合法的 $p$ 中 $x$ 后续中第一次出现这一位是哪个位置，比较它与 $y$ 的大小。\n具体的，我们令 $f_{i,j}$ 表示 $i$ 位置的后续（包括自己）第一次出现第 $j$ 位是在哪。然后就有转移式 \n$$f_{i,j}=\\min(f_{pos_k,j},f_{i,j})$$ \n其中 $pos_k$ 代表下一个第 $ k $ 位出现在哪里。\n\n _code_ \n ```\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e5+1000;\nint n,a[N];\nint f[N][30],q;\nint pos[30],b[N][30];\nint main(){\n//\tfreopen(\"and.in\",\"r\",stdin);\n//\tfreopen(\"and.out\",\"w\",stdout);\n\tcin>>n>>q;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tfor(int j=1;j<=30;j++){\n\t\t\tif(((1<<(j-1))&a[i])){\n\t\t\t\tb[i][j]=1;\n\t\t\t\tf[i][j]=i;\n\t\t\t}else f[i][j]=n+1;\n\t\t\t\n\t\t}\n\t}\n\tfor(int i=n;i>=1;i--){\n\t\tfor(int j=1;j<=30;j++){\n\t\t\tif(!b[i][j])continue;\n\t\t\tif(pos[j]){\n\t\t\t\tfor(int k=1;k<=30;k++){//找没有的  \n\t\t\t\t\tf[i][k]=min(f[i][k],f[pos[j]][k]);\n\t\t\t\t}\n\t\t\t}\n\t\t\tpos[j]=i;\n\t\t}\n\t}\n\tfor(int i=1,x,y;i<=q;i++){\n\t\tcin>>x>>y;\n\t\tbool flag=0;\n\t\tfor(int j=1;j<=30;j++){\n\t\t\tif(b[y][j]&&y>=f[x][j])flag=1; \n\t\t}\n\t\tif(flag==1)cout<<\"Shi\"<<endl;\n\t\telse cout<<\"Fou\"<<endl;\n\t}\n\t//if(system(\"fc and.ans and.out\")==1)cout<<\"WA\"<<endl;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/unc1jxpu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1168C",
+ "fetched_at": "2026-12-30T15:25:24+08:00",
+ "source": "luogu.com.cn"
+}

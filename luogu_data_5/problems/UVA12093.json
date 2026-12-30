@@ -1,0 +1,124 @@
+{
+ "pid": "UVA12093",
+ "type": "UVA",
+ "name": "保卫Zonk Protecting Zonk",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 224,
+ "totalAccepted": 105,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "5 30 50\n1 2\n2 3\n3 4\n4 5\n9 20 30\n1 2\n2 3\n3 4\n4 5\n4 8\n5 6\n5 7\n8 9\n6 100 500\n1 3\n2 3\n3 4\n4 5\n4 6\n0 0 0",
+   "50\n50\n200"
+  ]
+ ],
+ "content": {
+  "name": "保卫Zonk Protecting Zonk",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=242&page=show_problem&problem=3245\n\n[PDF](https://uva.onlinejudge.org/external/120/p12093.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12093/415e9dd659e3ba0eddc6bf7e23e2012d613aa682.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12093/ffe4ca5239fd484d027185150af4a062dd5e322d.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12093/5b9440694082b984b3f373c86e462d6998023c43.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "3ydpnl1x",
+   "title": "题解 UVA12093 【Protecting Zonk】",
+   "category": 2,
+   "time": 1531487148,
+   "upvote": 9,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 54160,
+    "name": "Prurite"
+   },
+   "content": "## 题目大意\n现有一棵树, 可以在每个节点上放装置 $A$ 或装置 $B$ , 其中装置 $A$ 可以看守与此节点相邻的所有边, 每个花费 $C_1$ ; 装置 $B$ 可以与此节点及与此节点相邻的点相邻的所有边, 每个花费 $C_2$ . ( 如: 对于图 `1--2--3--4` , 在 1 放一个 $B$ 可以看守边 1-2 , 2-3 ) 现要求所有边都被看守, 求最小总花费.\n\n## 分析与解\n\n### (细节很多的) 树形DP\n\n原题是一棵无根树, 显然, 将其转化为有根树更利于状态转移. 因为本题牵涉到 $B$ 装置这样可以跨 2 层的 ~~变态~~ 玩意儿, 我们需要细致地分情况讨论. 对于边 u-v ( u 是 v 的父亲) , 它无非被 v 的儿子或 u 的父亲处的 $B$ 覆盖, 或被 u 或 v 处的 $A$ 或 $B$ 覆盖. 因为转移比较麻烦, 我们就在转移时**只看对当前这个点 (及其邻边) 的影响**, 使问题更简单.\n\n### 状态的定义\n > 为简洁, `dp[1][v], dp[2][v]...` 写为 `dp[1,2][v]` .\n\n设 u 的儿子为 v , `dp[0,1,2,3][u]` 分别表示在节点 u 处:  \n(0) u 不安装装置, 其与儿子的连边全部被儿子覆盖;  \n(1) u 安装 $A$ 装置;  \n(2) u 安装 $B$ 装置;  \n(3) u 和 u 的儿子都不必安装装置, 其与儿子的连边全部被 u 的父亲覆盖.  \n需要注意的是当 u 有一个儿子安装了 $B$ 装置时, 效果等同于 u 安装了 $A$ 装置, 所以并入 (1) 状态进行计算.\n\n### 转移分析\n(0) 此时儿子需要安装 $A$ 或 $B$ , 即可以从 (1) (2) 状态转移;  \n(1) 此时儿子可以不安装, 安装A或安装B, 即可以从 (0) (1) (2) 转移;  \n**需要额外注意的一点是, 我们还需比较是拿一个儿子安装B划算还是在u安装A划算.**  \n(2) 同样可以从 (0) (1) (2) (3) 转移;  \n(3) 可以从 (0) (1) (2) 转移.\n\n### 转移方程\n```\ndp[0][u]=sum{ min( dp[1,2][v] ) };\ndp[1][u]=\nsum{ min( dp[0,1,2][v] ) }+min( C1, min( dp[2][v]-min( dp[0,1,2][v] ) )\ndp[2][u]=sum{ min( dp[0,1,2,3][v] ) }+C2;\ndp[3][u]=sum{ min( dp[0,1,2][v] ) };\n```\n\n边界及初始化:\n```\ndp[0,3][叶子]=0, dp[1,2][叶子]=C1,C2.\n```\n\n### 代码\n```cpp\n#include <cstdio>\n#include <cstring>\nusing namespace std;\n\nconst int MAXN=1e4+10, MAXM=MAXN, INF=1e9;\nstruct edge { int to, next; } e[MAXM<<1];\nint fe[MAXN], eid;\nint dp[4][MAXN];\nint n, C1, C2;\n\ninline void adde( int a, int b ) \n{\n\te[++eid]=(edge){ b, fe[a] }, fe[a]=eid;\n}\ninline int min( int a, int b )\n{\n\treturn a<b?a:b;\n}\ninline int min( int a, int b, int c )\n{\n\treturn min( min( a, b ), c );\n}\ninline int min( int a, int b, int c, int d )\n{\n\treturn min( min( a, b, c ), d );\n}\n\nvoid dfs( int now, int from );\n\nint main( )\n{\n\twhile ( ~scanf( \"%d %d %d\", &n, &C1, &C2 ) && n!=0 )\n\t{\n\t\tmemset( fe, 0, sizeof fe ), eid=0;\n\t\tfor ( int i=1; i<=n-1; i++ )\n\t\t{\n\t\t\tint a, b;\n\t\t\tscanf( \"%d %d\", &a, &b );\n\t\t\tadde( a, b ), adde( b, a );\n\t\t}\n\t\tdfs( 1, -1 );\n\t\tint ans=min( dp[0][1], dp[1][1], dp[2][1] );\n\t\tprintf( \"%d\\n\", ans );\n\t}\n\treturn 0;\n}\n\nvoid dfs( int u, int fa )\n{\n\tdp[0][u]=0, dp[1][u]=0, dp[2][u]=C2, dp[3][u]=0;\n\tint x=INF; // 单独考虑u的儿子安装B的情况\n\tfor ( int i=fe[u]; i!=0; i=e[i].next )\n\t{\n\t\tint v=e[i].to;\n\t\tif ( v==fa )\n\t\t\tcontinue;\n\t\tdfs( v, u );\n\t\tdp[0][u]+=min( dp[1][v], dp[2][v] );\n\t\tint m=min( dp[0][v], dp[1][v], dp[2][v] );\n\t\tdp[1][u]+=m;\n\t\tx=min( x, dp[2][v]-m ); // 考虑强制让一个儿子安装B对结果的影响\n\t\tdp[2][u]+=min( dp[0][v], dp[1][v], dp[2][v], dp[3][v] );\n\t\tdp[3][u]+=min( dp[0][v], dp[1][v], dp[2][v] );\n\t}\n\tdp[1][u]+=min( C1, x );\n\treturn;\n}\n```\n[提交记录](https://www.luogu.org/record/show?rid=8419121)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3ydpnl1x"
+  },
+  {
+   "lid": "j73k8u8e",
+   "title": "题解 UVA12093 【Protecting Zonk】",
+   "category": 2,
+   "time": 1531469764,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 94913,
+    "name": "gstdio"
+   },
+   "content": "说实话我第一眼看这个题是蒙的。。。。  \n但是我们可以发现  \n在儿子节点放一个B与自己放一个A对于父亲的影响是一样的  \n换句话说这两种情况在后效性上是等价的  \n并且他自己也可以被兄弟放B守  \n于是  \nf[x][0]表示x不放  \nf[x][1]表示放A（守上面一条边）  \nf[x][2]表示放B（守上面两条边）  \nf[x][3]表示儿子不放  \n然后  \nf[x][0]+=min(f[v][1],f[v][2])  \nf[x][1]+=min(f[v][0],min(f[v][1],f[v][2]))  \nf[x][2]+=min(min(f[v][3],f[v][0]),min(f[v][1],f[v][2]))  \nf[x][3]+=min(f[v][2],min(f[v][0],f[v][1]))  \nv是x的儿子  \n最后注意  \nf[x][1]=min(f[x][1],f[x][1]-t1+c)  (c=min(c,f[v][2]-min(f[v][0],min(f[v][1],f[v][2]))))  \n答案就是min(min(f[1][0],f[1][1]),f[1][2])  \n代码见下\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<iomanip>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\n#define N 10005\nint n,t1,t2,k,f[N][4],cnt,h[N];\nstruct node\n{\n\tint v,next;\n}e[N*2];\nvoid add(int x,int y){e[++cnt]=(node){y,h[x]};h[x]=cnt;}\nvoid dp(int x,int fa)\n{\n\tf[x][1]=t1;\n\tf[x][2]=t2;\n\tint c=0x7f7f7f7f;\n\tfor(int i=h[x];i;i=e[i].next)\n\t{\n\t\tint v=e[i].v;\n\t\tif(v==fa) continue;\n\t\tdp(v,x);\n\t\tf[x][0]+=min(f[v][1],f[v][2]); \n\t\tf[x][1]+=min(f[v][0],min(f[v][1],f[v][2]));\n\t\tf[x][2]+=min(min(f[v][3],f[v][0]),min(f[v][1],f[v][2])); \n\t\tf[x][3]+=min(f[v][2],min(f[v][0],f[v][1])); \n\t\tc=min(c,f[v][2]-min(f[v][0],min(f[v][1],f[v][2])));\n\t}\n\tf[x][1]=min(f[x][1],f[x][1]-t1+c);\n}\nint main()\n{\n\twhile(~scanf(\"%d%d%d\",&n,&t1,&t2)&&(n+t1+t2))\n\t{\n\t\tmemset(h,0,sizeof h);\n\t\tmemset(f,0,sizeof f);\n\t\tcnt=0;\n\t\tint x,y;\n\t\tfor(int i=1;i<n;++i)\n\t\t{\n\t\t\tscanf(\"%d%d\",&x,&y);\n\t\t\tadd(x,y);\n\t\t\tadd(y,x);\n\t\t}\n\t\tdp(1,1);\n\t\tprintf(\"%d\\n\",min(min(f[1][0],f[1][1]),f[1][2]));\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j73k8u8e"
+  },
+  {
+   "lid": "mnc7o38q",
+   "title": "题解 UVA12093 【保卫Zonk Protecting Zonk】",
+   "category": 2,
+   "time": 1609657087,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 65502,
+    "name": "Crab_Dave"
+   },
+   "content": "## UVA 12093 题解\n\n+ ### 题意\n\n  给出一棵无根树，现在要求你在树上选择一些节点放置A,B两种装置，A装置可以覆盖该节点周围的边（覆盖半径为1），B装置覆盖半径为2。A装置花费 $C_1$，B装置花费 $C_2$。求覆盖所有边的最少花费。\n\n+ ### 思路\n\n  如果去掉B的话，这题就是一个板子对吧（（\n\n  在那个板子里，我们设 $dp[u][0/1]$ 表示 $u$ 节点放或不放的最小花费。\n\n  那么我们改一下。\n\n  $dp[u][0]$ 表示 $u$ 为根的子树下被覆盖，向上没有覆盖。即该位置没有放置且子树已被覆盖。\n\n  $dp[u][1]$ 表示 $u$ 为根的子树下被覆盖，向上覆盖 $1$ 条边。即该位置放置A且子树已被覆盖。\n\n  $dp[u][2]$ 表示 $u$ 为根的子树下被覆盖，向上覆盖 $2$ 条边。即该位置放置B且子树已被覆盖。\n\n  $dp[u][3]$ 表示 $u$ 为根的所有儿子的子树下被覆盖。即该位置没有放置且儿子不放置也能被覆盖。\n\n  转移方程显然。见代码。\n\n+ ### 部分代码\n\n  ```cpp\n  void dfs(int u,int fa){//为了可读性又把压好行的代码展开了（\n  \tdp[u][0]=dp[u][3]=0;dp[u][1]=c1;dp[u][2]=c2;\n  \tint ma=0x3f3f3f3f,sum=0;\n      for(int i=0;i<g[u].size();i++){\n  \t\tint v=g[u][i];\n  \t\tif(v==fa)continue;\n  \t\tdfs(v,u);\n  \t\tint mt=min(min(dp[v][0],dp[v][1]),dp[v][2]);\n  \t\tdp[u][0]+=dp[v][1];\n  \t\tdp[u][1]+=mt;\n  \t\tdp[u][2]+=min(mt,dp[v][3]);//主要迷惑一点的就是这个地方了\n  \t\t//这里可能要画个图理解一下\n  \t\tdp[u][3]+=mt;\n  \t\tsum+=mt;\n  \t\tma=min(ma,dp[v][2]-mt);\n  \t}sum+=ma;\n  \tdp[u][1]=min(dp[u][1],sum);\n  }\n  ```\n\n  ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mnc7o38q"
+  },
+  {
+   "lid": "h1xd6dk2",
+   "title": "题解 UVA12093 【保卫Zonk Protecting Zonk】",
+   "category": 2,
+   "time": 1610110162,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 64373,
+    "name": "Li_Dicker"
+   },
+   "content": "### 题意\n\n给出一棵无根树，现在要求你在树上选择一些节点放置$A$,$B$两种装置，$A$装置可以覆盖该节点周围的边（覆盖半径为$1$），$B$装置覆盖半径为$2$。$A$装置花费 $C_1$，$B$装置花费 $C_2$。求覆盖所有边的最少花费。\n\n### 思路分析\n\n首先，我们能看出这是一道树形DP的魔改题。由于是无根树，我们可以选定$1$号节点为根。与一般的树形DP不同的是，这道题目多了一个覆盖范围为$2$的条件。那么我们考虑从普通的树形DP来改变转移和状态来思考。\n\n首先对于只有方案$A$的情况，我们令$dp[u][0/1]$表示是否在节点$u$上放置装置的最小花费。显然，我们可以将原来的“放置”更改为“放置装置$A$”和“放置装置$B$”。也就是$dp[u][0/1/2]$分别表示$u$点不放置装置或放置装置$A$或放置装置$B$。与魔改前的状态相同，此时的子树必须是全部被覆盖的状态。\n\n我们可以思考一下魔改之后的转移方程。首先转移到$dp[u][0]$的方程。我们要覆盖这个子树的所有边，并且这个点不覆盖任何的边，那么这个点的所有儿子一定会覆盖至少一条边。所以得到：$dp[u][0]=min(dp[v][1],dp[v][2])$。\n\n同理，如果这个点放上了装置$A$，那么他的儿子可以放置任何一种装置或者不放。得到转移方程$dp[u][1]=min(min(dp[v][0],dp[v][1]),dp[v][2])$。\n\n那么这时候我们就会遇到一个问题：如果这个点放置装置$B$会怎样？同放置装置$A$理，我们要思考它的儿子。但是这时候我们应该思考的是它儿子的儿子，因为在上面的情况中它的儿子必须被放置。所以我们定义另一个情况表示它和它的儿子都不放置装置并且除了这个点链接儿子的边之外，这个子树上的所有边都被覆盖。定义这种情况为$dp[u][3]$。得到$dp[u][2]=min(dp[v][0/1/2/3])$。\n\n所以关于$dp[u][3]$的转移，显而易见是从$dp[v][0/1/2]$转移过来了。\n\n但是这样会发现我们少考虑了一种情况：一个节点放置装置$A$和在他的一个子节点上放置装置$B$效果是一样的。所以我们记录一个值表示这个情况的差值，最后再答案上更新就行了\n\n### 参考代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,aa,bb;\nint head[100010],cnt=0;\nstruct ss{\n\tint to,next;\n}e[1000010];\ninline void add(int a,int b){\n\tcnt++;\n\te[cnt].to=b;\n\te[cnt].next=head[a];\n\thead[a]=cnt;\n}\nint dp[10010][10010];\nvoid dfs(int u,int f){\n\tdp[u][2]=bb;dp[u][1]=dp[u][3]=dp[u][0]=0;\n\tint cc=1e9;\n\tfor(int i=head[u];i!=0;i=e[i].next){\n\t\tif(e[i].to==f){\n\t\t\tcontinue;\n\t\t}\n\t\tdfs(e[i].to,u);\n\t\tint yy=min(min(dp[e[i].to][1],dp[e[i].to][0]),dp[e[i].to][2]);\n\t\tdp[u][0]+=min(dp[e[i].to][1],dp[e[i].to][2]);\n\t\tdp[u][1]+=yy;//转移\n\t\tcc=min(cc,dp[e[i].to][2]-yy);//记录一个节点放置装置$A$和在他的一个子节点上放置装置$B$的差值\n\t\tdp[u][2]+=min(yy,dp[e[i].to][3]);\n\t\tdp[u][3]+=yy;\n\t}\n\tdp[u][1]+=min(aa,cc);//把一个节点放置装置$A$和在他的一个子节点上放置装置$B$的差值更新到答案\n}\nint main(){\n\twhile(~scanf(\"%d%d%d\",&n,&aa,&bb)){\n\t\tif(n+aa+bb==0){\n\t\t\treturn 0;\n\t\t}\n\t\tmemset(dp,0,sizeof(dp));\n\t\tmemset(head,0,sizeof(head));cnt=0;\n\t\tfor(int i=1;i<n;i++){\n\t\t\tint a,b;\n\t\t\tscanf(\"%d%d\",&a,&b);\n\t\t\tadd(a,b);add(b,a);\n\t\t}//初始化输入的树\n\t\tdfs(1,-1);//DP\n\t\tprintf(\"%d\\n\",min(dp[1][0],min(dp[1][1],dp[1][2])));//找答案，因为三个情况都有可能是答案\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h1xd6dk2"
+  },
+  {
+   "lid": "961k3spi",
+   "title": "UVA12093 保卫Zonk Protecting Zonk 题解",
+   "category": 2,
+   "time": 1693121992,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 415773,
+    "name": "OIer_ACMer"
+   },
+   "content": "~~这颗星球保卫起来还真是件难事。~~\n\n------------\n注：本题思路较为简单，因此笔者不会过多赘述证明以及原理，望周知！\n\n------------\n## 大致思路：\n这道题真的明知道是到 DP，但是定义状态也难，转移也难，决策也难，本人太蒟蒻。这道题网上有一个用标准树 DP 写的写法，但本人主要是不会，难得写，因此就自创一种写法。\n\n对于这道题来说最难处理就是 b 的那个装置，如果是只有 a 的话，无疑就是一道非常垃圾的题，但是多了 b 这个条件，有点难处理，那么这道题的切入点在哪呢，我们可以分析到，**对于某一个节点来说如果它与它的父节点的某一条边如果是没有给覆盖到的，那么它的最少 $1$ 个子节点肯定是要选 b 的，那么我们根据这个就知道一点方向**。\n\n那么总体思路有可以根据之前分析的得到，对于某一个点都有 $3$ 种选择，根据这个当然是不够的，我们需要一点限制条件，就是刚才分析出来的，**如果当前边没有给覆盖那么肯定至少选一个 b**，所以我们抽象出的状态中，容易知道有当前是哪一个点，当前点选了什么，以及跟父节点的边的覆盖情况，当必须子节点选一个 b 时，**我们容易知道子节点与当前节点边的覆盖情况都是 $1$，当不用非得选择一个 b 时，我们下一个连边的状态还与当前节点和父节点的状态有关**，所以父节点的选择也要加入到状态中。\n\n\n\n------------\n## 代码如下：\n\n```c++\n#include <bits/stdc++.h>\n#define INF 0x3f3f3f3f\nusing namespace std;\ninline int read()\n{\n    register int x = 0, f = 1;\n    char ch = getchar();\n    while (ch < '0' || ch > '9')\n    {\n        if (ch == '-')\n        {\n            f = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9')\n    {\n        x = x * 10 + ch - '0';\n        ch = getchar();\n    }\n    return x * f;\n}\nconst int mod = 1000000007;\nconst int N = 1e5 + 5;\nint head[N];\nint cnt;\nint dp[N][5][5][5];\nint n;\nint c1, c2;\nstruct node\n{\n    int to;\n    int next;\n} edge[N * 2 + 5];\nint vis[N];\nvoid pre()\n{\n    memset(head, -1, sizeof(head));\n    memset(vis, 0, sizeof(vis));\n    cnt = 0;\n}\nvoid add(int u, int v)\n{\n    edge[cnt].to = v;\n    edge[cnt].next = head[u];\n    head[u] = cnt++;\n}\nint dfs(int now, int a, int b, int s, int fa)\n{\n    int &res = dp[now][a][b][s];\n    if (res != -1)\n    {\n        return res;\n    }\n    res = INF;\n    int nextc = (a != 0 || b == 2) ? 1 : 0;\n    int tmpres = 0;\n    for (int i = head[now]; ~i; i = edge[i].next)\n    {\n        int to = edge[i].to;\n        if (to == fa)\n        {\n            continue;\n        }\n        tmpres += min(dfs(to, 2, a, 1, now), min(dfs(to, 0, a, 1, now), dfs(to, 1, a, 1, now)));\n    }\n    for (int i = head[now]; ~i; i = edge[i].next)\n    {\n        int to = edge[i].to;\n        if (to == fa)\n        {\n            continue;\n        }\n        int tmp = min(dfs(to, 2, a, 1, now), min(dfs(to, 0, a, 1, now), dfs(to, 1, a, 1, now)));\n        res = min(res, tmpres - tmp + dfs(to, 2, a, 1, now));\n    }\n    if (s != 0)\n    {\n        int tmp = 0;\n        for (int i = head[now]; ~i; i = edge[i].next)\n        {\n            int to = edge[i].to;\n            if (to == fa)\n            {\n                continue;\n            }\n            tmp += min(dfs(to, 0, a, nextc, now), dfs(to, 1, a, 1, now));\n        }\n        res = min(res, tmp);\n    }\n    if (a == 1)\n    {\n        res += c1;\n    }\n    if (a == 2)\n    {\n        res += c2;\n    }\n    return res;\n}\nint ans[N];\nint main()\n{\n    while (114514)\n    {\n        n = read();\n        c1 = read();\n        c2 = read();\n        if (!n && !c1 && !c2)\n        {\n            break;\n        }\n        pre();\n        memset(dp, -1, sizeof(dp));\n        for (int i = 1; i < n; i++)\n        {\n            int a, b;\n            a = read();\n            b = read();\n            add(a, b);\n            add(b, a);\n        }\n        cout << min(dfs(1, 0, 0, 1, -1), min(dfs(1, 1, 0, 1, -1), dfs(1, 2, 0, 1, -1))) << endl;\n    }\n    return 0;\n}\n```\n\n[AC 记录](https://www.luogu.com.cn/record/122978995)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/961k3spi"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12093",
+ "fetched_at": "2026-12-30T15:44:45+08:00",
+ "source": "luogu.com.cn"
+}

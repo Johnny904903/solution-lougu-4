@@ -1,0 +1,72 @@
+{
+ "pid": "CF83C",
+ "type": "CF",
+ "name": "Track",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 36,
+ "totalAccepted": 9,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 3 2\nSba\nccc\naac\nccc\nabT\n",
+   "bcccc\n"
+  ],
+  [
+   "3 4 1\nSxyy\nyxxx\nyyyT\n",
+   "xxxx\n"
+  ],
+  [
+   "1 3 3\nTyS\n",
+   "y\n"
+  ],
+  [
+   "1 4 1\nSxyT\n",
+   "-1\n"
+  ]
+ ],
+ "content": {
+  "name": "Track",
+  "background": null,
+  "description": "你已经知道 Valery 最喜欢的运动是冬季两项。由于你的帮助，他已经学会了百发百中的射击技能，他在射击场上的表现无与伦比。但现在要完成一项更小的任务，他需要学会以最快的速度完成赛道。\n\n赛道地图用一个 $n×m$ 的矩形表示，被划分为若干个格子。每个格子都用一个小写拉丁字母表示（表示地形类型），除了起始格子（用大写字母 $S$ 标记）和终止格子（用大写字母 $T$ 标记）。从一个格子移动到相邻的格子需要 $1$ 分钟。我们可以忽略在格子内部移动所耗的时间。只能从一个格子移动到与其边相邻的格子，禁止越过地图边界。此外，路径还受到如下限制：在路径中经过的不同地形类型不能超过 $k$ 种（同一类型的格子可以无限次经过）。$S$、$T$ 所在的格子没有类型，因此不计入地形类型数量。但是 $S$ 必须正好经过一次——在路径开始，$T$ 也必须正好经过一次——在结尾。\n\n你的任务是找出一条从 $S$ 到 $T$ 的时间最短路径。在所有最短路径中，选择字典序最小的一条。判断路径的字典序时，仅考虑路径经过的地形类型所组成的序列。",
+  "formatI": "输入的第一行包含三个整数 $n$、$m$、$k$（$1 \\leq n,m \\leq 50,\\, n \\cdot m \\geq 2,\\, 1 \\leq k \\leq 4$）。接下来的 $n$ 行为地图描述。每行长度恰好为 $m$，由小写拉丁字母和字符 $S$、$T$ 组成。保证地图上恰好有一个 $S$ 和一个 $T$。\n\n预测试 12 是本题的最大数据之一。",
+  "formatO": "如果存在满足条件的路径，输出该路径的地形类型序列（不包括起点 $S$ 和终点 $T$）。否则输出 “-1”。\n\n注意，这个序列可能为空。这种情况出现在预测试中。你可以直接输出空行，也可以只输出一个换行符，两者都视为正确。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ljtu7tm9",
+   "title": "题解：CF83C Track",
+   "category": 2,
+   "time": 1720425688,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 474470,
+    "name": "wizard_Marshall"
+   },
+   "content": "## 题意\n\n有一个 $n$ 行 $m$ 列的矩阵，每个格子要么是起点，要么是终点，要么是某个小写字母。求出从起点到终点的最短路径，在此基础上输出字典序最小的路径。\n\n## 思路\n\n最短路板子。\n\n有一个走过的字符数不超过 $k$ 的限制。由于小写字母只有二十六个，可以用状压表示，每次判断二进制中 $1$ 的位数。但每个格子都维护状压是不太现实的。只能是在状态里用一个整数表示。\n\n然后凭直觉，我们肯定要在状态里维护一个字符串用来表示走过的路径。\n\n于是一个状态里有以下数据：坐标、状压表示的字符集以及走过的字符串。\n\n如果直接在网格图上跑 BFS，显然不能保证最优。于是将其换成优先队列存储，每次先判断字符串长度（即路径长度）然后再判断字符串的字典序。这样便能保证在第一次搜到终点的时候答案最小。\n\n然后我们还要避免状态的重复，即到了同一个格子，字符集也相同的这些状态。这些状态中有一个最优的可以继续搜下去，其他就不应继续。由于前面的条件，保证了这个最优的最先到达，因此在每个格子维护一个 `set`，用来存储已有的状态，防止多次搜到。每次判重即可。\n\n最后，我们发现如果按此状态搜索的话状态量过大（如网格都是同一个字符时），因此考虑剪枝。在同一个格子里，若后到状态的字符集被前面的状态包含，说明这个状态无论哪方面都不比之前优，没有必要继续。维护一个数组，记录这个格子上一个的（状压）字符集状态即可。\n\n## 代码\n\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\nstruct node{\n\tint x, y, c;\n\tstring s;\n\tbool operator < (const node & y) const{//优先队列比较条件，先比较字符串长度，再比较字典序\n\t\tif (s.size() != y.s.size()) {\n\t\t\treturn s.size() > y.s.size();\n\t\t}return s > y.s;\n\t}\n};\nchar s[55][55];\nset <int> dp[55][55];\nint lst[55][55];\nint xx[5] = {0, 0, 1, -1};\nint yy[5] = {1, -1, 0, 0};\nsigned main() {\n\tint n, m, k;\n\tcin >> n >> m >> k;\n\tint sx, sy;\n\tfor (int i = 1; i <= n; i++) {\n\t\tscanf(\"%s\", s[i] + 1);\n\t\tfor (int j = 1; j <= m; j++) {\n\t\t\tif (s[i][j] == 'S') {\n\t\t\t\tsx = i, sy = j;\n\t\t\t}\n\t\t}\n\t}\n\tpriority_queue <node> q;\n\t\n\tq.push((node){sx, sy, 0, \"\"});\n\twhile (!q.empty()) {\n\t\tnode f = q.top();q.pop();\n\t\tfor (int l = 0; l < 4; l++) {\n\t\t\tint nowx = f.x + xx[l];\n\t\t\tint nowy = f.y + yy[l];\n\t\t\tif (nowx < 1 || nowx > n || nowy < 1 || nowy > m) {\n\t\t\t\tcontinue;\n\t\t\t}if (s[nowx][nowy] == 'T') {//搜到了终点，此时状态最优\n\t\t\t\tcout << f.s;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tif (s[nowx][nowy] == 'S')continue;//不走回头路\n\t\t\tint nowc = f.c | (1 << (s[nowx][nowy] - 'a'));//当前状态\n\t\t\tif (__builtin_popcount(nowc) > k || dp[nowx][nowy].count(nowc)) {//如果字符个数>k，或者之前就搜到过（比之前的劣）\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (lst[nowx][nowy] && (lst[nowx][nowy] & nowc) == lst[nowx][nowy]) {//如上述，剪枝\n\t\t\t\tcontinue;\n\t\t\t}lst[nowx][nowy] = nowc;\n\t\t\tdp[nowx][nowy].insert(nowc);\n\t\t\tq.push((node){nowx, nowy, nowc, f.s + s[nowx][nowy]});\n\t\t}\n\t}cout << -1;//中途被k限制等\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ljtu7tm9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF83C",
+ "fetched_at": "2026-12-30T15:40:35+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,176 @@
+{
+ "pid": "CF353E",
+ "type": "CF",
+ "name": "Antichain",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 208,
+ "totalAccepted": 89,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "001\n",
+   "1\n"
+  ],
+  [
+   "110010\n",
+   "3\n"
+  ]
+ ],
+ "content": {
+  "name": "Antichain",
+  "background": null,
+  "description": "有一个 $n$ 个点（$n\\le10^6$）的 $0…n-1$ 标号的 DAG，有 $n$ 条连接 $i$ 和 $(i+1)\\bmod n$ 的有向边（方向是给定的，保证一定会构成一个 DAG），求最长反链。\n\n一个“反链”定义为一个点的集合，使得这个集合内任意两个点互相不能到达。",
+  "formatI": "一行一个长为 $n$ 的 01 串，若第 $i$ 位（$i\\in[0,n-1]$）是 $0$ 则表示 $i$ 向 $(i+1)\\bmod n$ 连边，否则 $(i+1)\\bmod n$ 向 $i$ 连边。",
+  "formatO": "一行一个整数，图的最长反链。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "yq2dx8vj",
+   "title": "题解：CF353E Antichain",
+   "category": 2,
+   "time": 1795681772,
+   "upvote": 11,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 1010537,
+    "name": "_sand_fish_"
+   },
+   "content": "不会 `dp`，交一发贪心。\n\n## 题意\n\n一个有向无环图，求一个最大的满足以下条件的点集 $S$：\n\n* 对于任意点对 $(u,v)$，$u$ 不可以到达 $v$，$v$ 也不能到达 $u$。\n\n## 思路\n\n由于同一条链上的两个点一定是可达的，考虑按有向边的方向连续段，把图拆成**若干条极长的有向链**。容易发现，同一条链上，最多只能选一个点，因为如果再选一个这条链上的点，这两个点一定是可达的。那么我们就想，既然每条链只能选一个点，那我选哪些点更优呢？\n\n先不考虑只有两个点的链，那么就有两种点：**端点**（在链两端的点）和**非端点**（在链中间的点）。\n\n如果我选了链的端点，由于图是一个 `DAG`，端点会被两条链共享。如果我选了这个点，两条因这个点相交的链，最多只会产生 $1$ 的贡献；但若我选了这条链的非端点，那么这条链的端点就不能选，这个端点连接的另一条链，就有可能多造成 $1$ 的贡献，肯定不会比选端点差。\n\n由此可见，在由至少三个点组成的链中，选中间的点一定是不劣于选端点的。中间的点选了之后，可以对答案造成影响的，就只剩下两个点组成的链了，遍历这些链统计答案即可。\n\n具体来讲，从任意一个由至少三个点组成的链上的点开始，遍历整个图。在刚刚选非端点的时候，我们标记这些链上的点，则图中没有被标记的点就是由两个点组成的链的端点。我们遇到没有标记的点就加入答案，并给左右两边的点标记。\n\n为什么是从链上的点出发呢？是为了避免这种情况：\n\n![图没了](https://cdn.luogu.com.cn/upload/image_hosting/8k3nqayc.webp)\n\n如果最后的图的一个局部长这样，当我从 $1$ 开始遍历，我就会选择 $1$，那么 $n$ 和 $2$ 都不能选。但其实，选 $n$ 和 $2$ 才是更优的。具体实现可以看代码。\n\n## 代码\n\n代码实现有点难看，打了一些注释以便食用。\n\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1000005;\nchar s[N];\n// in 和 out 表示入度和出度，便于遍历链。 \n// ok[u] 表示点 u 是否可选\nint n, in[N], out[N], ok[N];\n// id 便于处理环上的下标问题。 \nint id(int x) { if(x==0) return n; if(x==n+1) return 1; return x; }\n\nint main() {\n\tscanf(\"%s\", s+1);\n\tn = strlen(s+1);\n  // 求每个点的入度出度\n\tfor(int i=1; i<n; ++i) {\n\t\tif(s[i] == '1') {\n\t\t\t++out[i+1];\n\t\t\t++in[i];\n\t\t} else {\n\t\t\t++out[i];\n\t\t\t++in[i+1];\n\t\t}\n\t}\n\tif(s[n] == '1') {\n\t\t++out[1];\n\t\t++in[n];\n\t} else {\n\t\t++out[n];\n\t\t++in[1];\n\t}\n\tint cnt = 0;\n\tfor(int i=1; i<=n; ++i) {\n\t\tif(in[i] == out[i]) { // 链上的中间点，出度一定等于入度。\n\t\t\tif(in[id(i-1)] != out[id(i-1)]) { // 由于每条链只统计一次，这里计算第一个非端点。 \n\t\t\t\tok[i] = 1;\n\t\t\t\tok[id(i-1)] = 2; // 标记端点为不可选。 \n\t\t\t\t++cnt;\n\t\t\t} else {\n\t\t\t\tok[i] = 2; // 链上其它节点不可选。 \n\t\t\t}\n\t\t\tif(in[id(i+1)] != out[id(i+1)])\n\t\t\t\tok[id(i+1)] = 2;\n\t\t}\n\t}\n\t// 在链上找到一个点，从它出发。\n  // 初值赋为 n：如果整个图都由两个点的链组成，从 n 开始不影响。\n\tint st = n;\n\tfor(int i=1; i<=n; ++i) {\n\t\tif(ok[i] != 0) {\n\t\t\tst = i;\n\t\t\tbreak;\n\t\t}\n\t}\n\t// 从断点开始遍历链，并标记相邻节点不可选。 \n\tfor(int k=1; k<=n; ++k) {\n\t\tint i = st+k;\n\t\tif(i > n) i -= n;\n\t\tif(ok[i] == 0) {\n\t\t\tok[i] = 1;\n\t\t\t++cnt;\n\t\t\tok[id(i+1)] = 2;\n\t\t\tok[id(i-1)] = 2;\n\t\t}\n\t}\n\tprintf(\"%d\\n\", cnt);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yq2dx8vj"
+  },
+  {
+   "lid": "3110n2iw",
+   "title": "题解：CF353E Antichain",
+   "category": 2,
+   "time": 1795680783,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 2,
+   "author": {
+    "uid": 1811924,
+    "name": "__Ehe"
+   },
+   "content": "### 闲话\n\n模拟赛边界判挂了，有点伤心。\n\n感觉算是比较复杂的做法，但是挺容易理解的。\n\n### 正解思路：\n\n考虑已经选出所有点，判断任意两点间是否连通。\n\n发现只有相邻两点间会建边，所以只用判断选出的点中相邻两个点之间是否不联通即可（注意首尾也需要判断）。\n\n把 $01$ 方向的连边看作两点之间的颜色，两点之间不连通当且仅当它们之间的边权颜色不全相同。\n\n发现此时两点之间的颜色一定会出现 $10$ 或者 $01$ 的情况。\n\n只保留这些 $01$ 或者 $10$ 的边，思考最后出现的边集长什么样。\n\n如果首尾的颜色相同，第一个点应该出现在一个 $01$ 或者 $10$ 之后，最后一个点应该出现在末尾\n（或者第一个点出现在开头，最后一个点出现在末尾的 $01$ 或者 $10$ 之前）。\n\n反之如果不同，第一个点应该出现在第一条边之后，最后一个点应该出现在最后一条边之前。\n\n可以画图理解一下。\n\n发现这两种情况得到的点数都是边数除以二。\n\n考虑直接 `dp` 统计最长的满足条件的边数。\n\n因为与开头的边的颜色有关。\n\n所以记录三维 $dp[i][j][k]$ 为 $i$ 颜色开头，在第 $j$ 位前，且末尾为 $k$ 颜色的边集的最长长度。\n\n只需要限制每隔两条边之间颜色不同就行了。\n\n因为 $1001$ 也是合法的边集，所以要记录前面两条边是否判断完了，这里我用 $k=2$ 记录。\n\n依次分讨转移即可。\n\n有个边界是当 $i$ 作为开头时，第二条边可以跟第一条相同，因为第一条边可以和最后一条边匹配上，所以需要初始化 `dp[s[i]][i][2]=1`。\n\n这样统计出来可能边长度会出现奇数，因为可能通过这种情况取到 $k=2$ 的 `dp`。\n\n不过无所谓，可以直接边集长度除以二向下取整。\n\n有讲得不清楚的地方可以直接提出或者看代码自行理解。\n\n如有错误，请及时联系我修改。\n\n:::success[AC 代码]\n\n```cpp\n\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1e6+10;\nstring s;\nint dp[2][N][3];\nint main(){\n\tcin.tie(0)->ios::sync_with_stdio(false);\n\tcin>>s;\n\tint n=s.size();\n\ts=\" \"+s;\n\tmemset(dp,-0x3f,sizeof dp);\n\tfor(int i=1;i<=n;i++){\n\t\ts[i]-='0';\n\t\tdp[s[i]][i][s[i]]=1;\n\t\tdp[s[i]][i][2]=1;\n\t}\n\tfor(int i=2;i<=n;i++){\n\t\tfor(int j=0;j<=1;j++){\n\t\t\tdp[j][i][s[i]]=max({dp[j][i][s[i]],dp[j][i-1][2]+1});\n\t\t\tdp[j][i][!s[i]]=max(dp[j][i][!s[i]],dp[j][i-1][!s[i]]);\n\t\t\tdp[j][i][2]=max({dp[j][i][2],dp[j][i-1][!s[i]]+1,dp[j][i-1][2]});\n\t\t}\n\t}\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tans=max(ans,dp[1][i][0]/2);\n\t\tans=max(ans,dp[0][i][1]/2);\n\t\tans=max(ans,dp[0][i][2]/2);\n\t\tans=max(ans,dp[1][i][2]/2);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3110n2iw"
+  },
+  {
+   "lid": "2cwds751",
+   "title": "题解：CF353E Antichain",
+   "category": 2,
+   "time": 1768484953,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 708516,
+    "name": "AeeE5x"
+   },
+   "content": "## 前言\n\n提供一种更简单的解法，思路来自（隔壁）机房大佬 [block_in_mc](https://www.luogu.com.cn/user/555825)。\n\n所以我来水个社贡。\n\n## Description\n\n> 给定 $n$ 个点的 DAG，有 $n$ 条端点为 $i$ 和 $(i+1)\\bmod n$ 的有向边，输入一个 01 串规定每条边的方向，求图的最长反链长度。\n> \n> 一个“反链”定义为一个点的集合，使得这个集合内任意两个点互相不能到达。\n\n## Solution\n\n显然的，整张图可以看作一堆极长链的组合。\n\n我们对每条边所在的极长链染色。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/n1gkf7vm.png)\n\n一个显然的观察是，一个极长链的贡献不会超过 $1$。\n\n为了不影响前后的极长链，我们对每个长度大于等于 $2$ 的极长链均选择中间的节点贡献，即上图中的节点 $1$ 或节点 $2$。\n\n而对于一堆连续的长度为 $1$ 的极长链，不难发现能选择的点数为边数减一，且相邻的点不能同时选择。\n\n所以这部分的贡献显然是 $\\lfloor\\dfrac{len}{2}\\rfloor$。\n\n---\n\n接下来考虑几个 corner。\n\n- 所有极长链长度均为 $1$。\n- 只有一条长度为 $n$ 的极长链。\n\n前者特判掉，前者答案显然是 $\\dfrac{n}{2}$，此时 $n$ 必定为偶数；后者实现方式决定是否需要特判。\n\n## 细节\n\n由于是一个环，所以我们可以把串偏移，直到开头和结尾不同，且开头或结尾是一个极长链的开始或结束。\n\n## Code\n\n然后因为可能没人写这个做法，block_in_mc 大佬的实现一开始没有处理细节部分~~被我 hack 了~~，但是通过了 CF 的全部数据。\n\n顺便给出一组 hack：\n\n输入：\n```text\n011001\n```\n\n输出：\n```text\n3\n```\n\n:::info[代码]\n```cpp\n#include<bits/stdc++.h>\n#define inf 0x3f3f3f3f\n#define infll 0x3f3f3f3f3f3f3f3f\nusing namespace std;\n\nint flg[1000010];\n\nint main(){\n    cin.tie(0)->sync_with_stdio(false);\n    \n    string s,t;cin>>s;\n    int p=-1;\n    for(int i=0;i<(int)s.length();i++) if(s[i]==s[(i+1)%s.length()]&&(p==-1||p==i)) p=(i+1)%s.length();\n\n    if(p==-1) return cout<<(s.length()/2)<<\"\\n\",0;\n    \n    for(int i=p+1;i<(int)s.length();i++) t+=s[i];\n    for(int i=0;i<=p;i++) t+=s[i];\n\n    // cout<<t<<\"\\n\";\n    for(int i=0;i<(int)t.length();i++) if(t[(i==0?t.length()-1:i-1)]==t[i]||t[i]==t[(i+1)%t.length()]) flg[i]=t[i]-'0'+1;\n    \n    int cnt=0,ans=0;\n    for(int i=0;i<(int)t.length();i++){\n        if(!flg[i]) cnt++;\n        else ans+=cnt/2,cnt=0,ans+=(flg[i]!=flg[i+1]);\n    }\n    cout<<ans<<\"\\n\";\n\n    # ifdef TakanashiHoshino\n    cerr<<\"\\nUsed time: \"<<clock()*1.0/CLOCKS_PER_SEC<<\"s.\\n\";\n    # endif\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2cwds751"
+  },
+  {
+   "lid": "ftd95qj8",
+   "title": "题解：CF353E Antichain",
+   "category": 2,
+   "time": 1768523364,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 690160,
+    "name": "ask_silently"
+   },
+   "content": "感觉题解写法复杂了。\n\n## 思路\n\n我们可以讲连续相同方向的边所连的点写到一个集合中，例如样例 $2$ 中，集合即为 $123,345,65,61$，不难发现，若选择一个点 $x$，则 $x$ 所在所有集合的其他数均不能选。\n\n观察集合性质，发现相邻两个集合必然有一个公共点，同时每个集合长度 $\\ge 2$。发现若所有集合长度均 $\\ge 3$，我们可以选择集合中间的那个点，避免影响其他集合，从而使答案达到最大，即连续段个数。\n\n发现若集合长度为 $2$，无论如何都会影响到其他一个连续段，但是每两个相邻的长度为 $2$ 的连续段，可以选择其公共点，达到只影响这两个长度为 $2$ 的连续段，而不影响其他段。所以得到最长长度即为连续段段数减去长度为 $2$ 的集合所形成的连续段长度除以 $2$ 上取整。\n\n注意由于是环，所以开头和结尾的长度为 $2$ 的集合也算一个连续段。代码如下，比较好写。\n\n## ACcode\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define INT_MAX (int)(1e18)\n\nint n;\n\ninline int read(){\n\tint t=0,f=1;\n\tregister char c=getchar();\n\twhile(c<'0'||c>'9') f=(c=='-')?(-1):(f),c=getchar();\n\twhile(c>='0'&&c<='9') t=(t<<3)+(t<<1)+(c^48),c=getchar();\n\treturn t*f;\n}\n\nstring s;\n\nint calc(int x){\n\tif(x==-1) return s.size()-1;\n\tif(x==s.size()) return 0;\n\treturn x;\n}\n\nsigned main(){\n\tcin>>s;\n\tint cnt=1;\n\tfor(int i=1;i<s.size();i++) if(s[i]!=s[i-1]) cnt++;\n\tif(cnt>=2&&s[0]==s[s.size()-1]) cnt--;//计算集合个数\n\tint res=0,res1=0;\n\tbool flag=false;\n\tfor(int i=0;i<s.size();i++){\n\t\tif(s[calc(i-1)]==s[calc(i+1)]&&s[i]!=s[calc(i-1)]) res++;\n\t\t//res 即长度为 2 的集合形成的连续段长度 \n\t\telse{\n\t\t\tif(!flag) res1=res,res=0,flag=true;\n\t\t\telse cnt-=(res+1)/2,res=0;\n\t\t}\n\t}\n\tcnt-=(res+res1+1)/2;\n\tcout<<cnt<<\"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ftd95qj8"
+  },
+  {
+   "lid": "lpkzhpra",
+   "title": "题解 CF353E 【Antichain】",
+   "category": 2,
+   "time": 1558090143,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 125124,
+    "name": "ywy_c_asm"
+   },
+   "content": "首先有个比较显然的事实就是这个“环”一定被划分成类似这样的若干条极长的链：\n\n![](https://cdn.luogu.com.cn/upload/pic/58906.png)\n\n可以发现完全属于这些链上的点（入度和出度都是1），不同链上的点是独立的，并且，如果我们先选了一个链的端点，那么和他相邻的两条链上的点就都不能选，而先选一个完全在链上的点只会影响这条链，而一条链最多只能选一个点。那么我们先贪心的选完全在链上的点，再选链的端点即可。\n\n上代码~\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\nusing namespace std;\nnamespace ywy {\n\tchar str[2000001];\n\tunsigned char bv[2000001], indeg[2000001], outdeg[2000001];\n\tint n;\n\tvoid dfs(int pt) {\n\t    if (bv[pt])\n\t        return;\n\t    bv[pt] = 1;\n\t    if (str[pt] == '0')\n\t        dfs((pt + 1) % n);\n\t    if (str[(pt - 1 + n) % n] == '1')\n\t        dfs((pt - 1 + n) % n);\n\t}\n\tvoid efs(int pt) {\n\t    if (bv[pt])\n\t        return;\n\t    bv[pt] = 1;\n\t    if (str[pt] == '1')\n\t        efs((pt + 1) % n);\n\t    if (str[(pt - 1 + n) % n] == '0')\n\t        efs((pt - 1 + n) % n);\n\t}\n\tvoid ywymain() {\n\t    scanf(\"%s\", str);\n\t    n = strlen(str);\n\t    for (register int i = 0; i < n; i++) {\n\t        if (str[i] == '0')\n\t            indeg[(i + 1) % n]++, outdeg[i]++;\n\t        else\n\t            indeg[i]++, outdeg[(i + 1) % n]++;\n\t    }\n\t    int ans = 0;\n\t    for (register int i = 0; i < n; i++) {\n\t        if (bv[i])\n\t            continue;\n\t        if (indeg[i] && outdeg[i]) {\n\t            dfs(i);\n\t            bv[i] = 0;\n\t            efs(i);\n\t            ans++;\n\t        }\n\t    }\n\t    for (register int i = 0; i < n; i++) {\n\t        if (bv[i])\n\t            continue;\n\t        ans++;\n\t        dfs(i);\n\t        bv[i] = 0;\n\t        efs(i);\n\t    }\n\t    cout << ans << endl;\n\t}\n}\nint main() {\n    ywy::ywymain();\n    return (0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lpkzhpra"
+  },
+  {
+   "lid": "o0i6b2m3",
+   "title": "CF353E",
+   "category": 2,
+   "time": 1795956093,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1529225,
+    "name": "Big_Cake_awa"
+   },
+   "content": "这是蓝?\n\n首先容易这个 DAG 会把图分成若干个 $x_1\\leftarrow \\cdots \\leftarrow x_i \\rightarrow \\cdots \\rightarrow  x_k$ 样子的这种链。我们再分吧这种大链根据 $x_i$ 分开，变成小链。显然反链中的两个点不会在同一个小链中。\n\n那么贪心的，我们会避免去选小链的两端，于是对于长度 $\\ge3$ 的小链我们可以选择中间的节点加入到反链中，那么每一个这样的小链就会有 $1$ 的贡献。\n\n接着考虑长度 $=2$ 的小链。把 $\\ge 3$ 的小链删去后，会有若干个极长的 $x_1\\leftarrow x_2\\rightarrow x_3\\leftarrow x_4\\rightarrow x_5 \\leftarrow\\cdots\\rightarrow x_k$ 样子的东西，选 $x_1,x_k$ 会破坏 $\\ge3$ 的小链，于是不选；那么就只能选 $x_2,x_4,\\cdots$ 加入反链中了，于是长度为 $l$ 的这种东西的贡献为 $\\left\\lfloor\\frac{l}{2}\\right\\rfloor$。\n\n代码很好写。时间复杂度线性。\n\n:::success[AC code]\n```cpp\nconst int N = 1e6 + 8;\nint n;\nstring s;\nint ind[N];\nvector<int> vec;\nint main()\n{\n\tread(s);\n\tn = s.size();\n\trep(i, 0, n - 1) if(s[i] == '0') ind[(i + 1) % n]++; else ind[i]++;\n\trep(i, 0, n - 1) if(!ind[i]) {\n\t\tint now = i, cnt = 1;\n\t\twhile(s[(now + n - 1) % n] == '1') now = (now + n - 1) % n, cnt++;\n\t\tvec.pb(cnt);\n\t\tnow = i, cnt = 1;\n\t\twhile(s[now] == '0') now = (now + 1) % n, cnt++;\n\t\tvec.pb(cnt);\n\t}\n\tint lst = 0, ans = 0;\n\tfor(int len: vec) {\n\t\tif(len > 2) { ans += lst / 2 + 1, lst = 0; }\n\t\telse lst++;\n\t}\n\tans += lst / 2;\n\tprint(ans);\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o0i6b2m3"
+  },
+  {
+   "lid": "q7wfsqjl",
+   "title": "题解：CF353E Antichain",
+   "category": 2,
+   "time": 1733290758,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1013955,
+    "name": "LastDate"
+   },
+   "content": "首先特判掉所有边都指向一个方向最后形成一个大环的情况。剩下的情况都可以被剖成若干个长度 $\\ge 2$ 的链，其中链中的结点可以按照一个方向被到达。但是特殊的，链的顶端和底端的两个结点会被公用（被恰好两条链所包含）。于是考虑随便贪心，先贪心选不是顶端和底端的链的结点，再选是顶端和底端的链的结点，可以做到 $O(n)$ 通过该题。\n\n还有就是“反链”的定义是任意两个点都没有边相连，而**不是**距离不为 $1$。有个人虚空调试了 $40$ min 才发现。\n\n```cpp\nchar s[N];\nint a[N], vis[N];\nint Pre(int x, int mod) {\n    if (x == 1) return mod;\n    return x - 1;\n}\nint Nxt(int x, int mod) {\n    if (x == mod) return 1;\n    return x + 1;\n}\nint get(int x, int mod) {\n    if (x > mod) return x - mod;\n    return x;\n}\nvoid run() {\n    scanf(\"%s\", s + 1);\n    int n = strlen(s + 1);\n    if (count(s + 1, s + n + 1, s[1]) == n) {\n        cout << 1 << '\\n'; \n        return;\n    }\n    for (int i = 1; i <= n; ++i) s[i + n] = s[i];\n    vector<vector<int>> lnks;\n    int spos = 2e18;\n    for (int i = 2; i <= n + spos; ++i) if (s[i] != s[i - 1]) {\n        if (spos > 1e18) spos = i - 1;\n        vector<int> lnk = {get(i, n)}; int j;\n        for (j = i + 1; s[j] == s[j - 1]; ++j) lnk.eb(get(j, n));\n        lnk.eb(get(j, n)); lnks.eb(lnk); i = j - 1;\n    }\n    int cnt = 0;\n    for (int i = 0; i < lnks.size(); ++i) {\n        vector<int> &lnk = lnks[i];\n        if (lnk.size() > 2) ++cnt, vis[i] = 1;\n    }\n    lnks.eb(lnks[0]);\n    for (int i = 0; i < lnks.size() - 1; ++i) {\n        if (lnks[i].size() == 2 && lnks[i + 1].size() == 2) ++cnt, ++i;\n    }\n    cout << cnt << '\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q7wfsqjl"
+  },
+  {
+   "lid": "vy2w6bbe",
+   "title": "CF353E 解题报告（杂题选做）",
+   "category": 2,
+   "time": 1715588248,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 551100,
+    "name": "Hoks"
+   },
+   "content": "## 前言\nduel 到的题，和傻逼一样挂挂挂，一眼胡的思路被细节硬控了 $50$ 分钟。\n\n这个题细节挺多的，建议仔细手模。\n\n摘自 [杂题选做](https://www.luogu.com.cn/training/499842)。\n## 思路分析\n首先题目给定的即为一个大环，长度为 $n$。\n\n显然一个点只会有两条边包括这个点。\n\n那么我们就可以把这个环剖开成为一条条链，而这些链中链顶和链底被公用了。\n\n显然的是最优情况肯定是每条链中取出一个点。\n\n但是因为公用的原因，导致如果取了链顶/底就会同时覆盖掉两条链。\n\n贪心的选取，肯定先选非链顶/底的点，然后遍历链打标记。\n\n接着再考虑选取链顶/底的点，遍历链打标记即可。\n\n说起来是挺简单的，但是因为这个题的阴间连边方式，很容易写挂，只能说多手模吧。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e6+10,V=1e6,INF=0x3f3f3f3f3f3f3f3f,mod=998244353;\nint n,ans,in[N],ut[N],l[N],r[N],mp[N];char s[N];queue<int>q;\nnamespace Fast_IO\n{\n    static char buf[1000000],*paa=buf,*pd=buf,out[10000000];int length=0;\n    #define getchar() paa==pd&&(pd=(paa=buf)+fread(buf,1,1000000,stdin),paa==pd)?EOF:*paa++\n    inline int read()\n    {\n        int x(0),t(1);char fc(getchar());\n        while(!isdigit(fc)){if(fc=='-') t=-1;fc=getchar();}\n        while(isdigit(fc)) x=(x<<1)+(x<<3)+(fc^48),fc=getchar();\n        return x*t;\n    }\n    inline void flush(){fwrite(out,1,length,stdout);length=0;}\n    inline void put(char c){if(length==9999999) flush();out[length++]=c;}\n    inline void put(string s) { for(char c:s) put(c); }\n    inline void print(int x)\n    {\n        if(x<0) put('-'),x=-x;\n        if(x>9) print(x/10);\n        put(x%10+'0');\n    }\n    inline bool chk(char c) { return !(c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'); }\n    inline bool ck(char c) { return c!='\\n'&&c!='\\r'&&c!=-1&&c!=' '; }\n    inline void rd(char s[],int&n)\n    {\n        s[++n]=getchar();\n        while(chk(s[n])) s[n]=getchar();\n        while(ck(s[n])) s[++n]=getchar();\n        n--;\n    }\n}\nusing namespace Fast_IO;\ninline void dfs1(int u)\n{\n    if(mp[u]) return;mp[u]=1;\n    if(s[u]=='0') dfs1(r[u]);\n    if(s[l[u]]=='1') dfs1(l[u]);\n}\ninline void dfs2(int u)\n{\n    if(mp[u]) return;mp[u]=1;\n    if(s[u]=='1') dfs2(r[u]);\n    if(s[l[u]]=='0') dfs2(l[u]);\n}\nsigned main()\n{\n    rd(s,n);for(int i=1;i<=n;i++) l[i]=i-1,r[i]=i+1;l[1]=n;r[n]=1;//防写挂左右相邻\n    for(int i=1;i<=n;i++) if(s[i]=='0') ut[r[i]]++,in[i]++;else ut[i]++,in[r[i]]++;\n    for(int i=1;i<=n;i++)\n    {\n        if(mp[i]) continue;\n        if(in[i]&&ut[i]) dfs1(i),mp[i]=0,dfs2(i),ans++;\n    }\n    for(int i=1;i<=n;i++)\n    {\n        if(mp[i]) continue;\n        ans++,dfs1(i),mp[i]=0,dfs2(i);\n    }\n    print(ans);genshin:;flush();return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vy2w6bbe"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF353E",
+ "fetched_at": "2026-12-30T15:58:13+08:00",
+ "source": "luogu.com.cn"
+}

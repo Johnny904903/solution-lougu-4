@@ -1,0 +1,72 @@
+{
+ "pid": "AT_abc038_d",
+ "type": "AT",
+ "name": "[ABC038D] プレゼント",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 100,
+ "totalAccepted": 45,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n3 3\r\n1 1\r\n2 2",
+   "3"
+  ],
+  [
+   "2\r\n4 5\r\n4 3",
+   "1"
+  ],
+  [
+   "4\r\n2 5\r\n3 3\r\n4 5\r\n6 6",
+   "3"
+  ],
+  [
+   "5\r\n8 8\r\n5 3\r\n2 2\r\n4 2\r\n2 1",
+   "4"
+  ]
+ ],
+ "content": {
+  "name": "[ABC038D] プレゼント",
+  "background": null,
+  "description": "高桥君需要准备一份礼物。礼物的内容已经确定，现在只需要准备一个用来装礼物的盒子。高桥君可以使用 $N$ 个盒子，第 $i$ 个盒子的尺寸为高 $h_i$ cm × 宽 $w_i$ cm。\n\n高桥君认为，如果礼物能被装在更多层盒子里会更有趣，因此他打算尽可能多地将盒子套在一起，并把礼物放在最内层的盒子里。一个盒子只能被放入高和宽都严格大于它的盒子中。另外，每个盒子最多只能再套一个盒子。\n\n请你求出，最多可以将多少个盒子套在一起来装礼物。",
+  "formatI": "输入以如下格式从标准输入读入。\n\n> $N$  \n> $w_1$ $h_1$  \n> $w_2$ $h_2$  \n> $\\vdots$  \n> $w_N$ $h_N$",
+  "formatO": "请输出能用来包裹礼物的盒子的最大层数，输出一个整数。",
+  "hint": "## 限制条件\n\n- $1 \\leq N \\leq 10^5$\n- $1 \\leq h_i \\leq 10^5$\n- $1 \\leq w_i \\leq 10^5$\n\n## 部分得分\n\n- 如果能通过所有 $N \\leq 1,000$ 的测试用例，可以获得 $30$ 分。\n\n## 样例解释 1\n\n可以依次用第 $1$、$3$、$2$ 个盒子从外到内包裹礼物。\n\n## 样例解释 2\n\n注意，盒子不能旋转 $90$ 度。另外，不能将高或宽相等的盒子套在一起。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "xnr8m956",
+   "title": "题解 AT1903 【プレゼント】",
+   "category": 2,
+   "time": 1572506607,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 120905,
+    "name": "Сталин"
+   },
+   "content": "~~纪念一下这道有坑的题 调了几个小时~~\n\n~~感觉我的做法有点奇技淫巧的味道QAQ~~\n\n1. 先把盒子**按宽**排一遍序 然后记录下每个盒子**原来(读入时的)位置 在宽升序的情况下**排名第几(ys) \n\n因为后面还要**按长**排一遍序，两次排序后**只有p(原位置)可以记录且保持不变**\n\n2. 用**树状数组维护已找到答案最大值，下标是按宽排序处理后的数组(ys)** \n\n3. 按长再排一遍序 保证当前数组按长升序 寻找时 **先找回在按宽排序(ys)里面的排名 再在树状数组里找最大的继承**\n\n当然，还有很多细节(坑！！！)，都在代码里面啦\n\nUPD:其实这题就是最长（严格）上升子序列啦QAQ我撒了……\n\ncode:\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#define ri register int\n#include<queue>\nusing namespace std;\ninline int mymax(ri x,ri y){return x>y?x:y;}\ninline int mymin(ri x,ri y){return x<y?x:y;}\nstruct node\n{\n    int x,y,p;\n}a[110000];\n\nstruct myqueue\n{\n    int x,p,c;\n}stack[110000]; int top;\n\ninline bool cmp(node n1,node n2)\n{//注意符号 cmp是按长(输入的第一个)优先排序的 \n    if(n1.x==n2.x)return n1.y<n2.y;\n    return n1.x<n2.x;\n}\ninline bool mmp(node n1,node n2)\n{//按宽优先排序的 由于要避免宽度相等时重复计算，故此时第二优先字长按降序排 让先出现的排在后面，后出现的排在前面，就可以避免（y相同时）后出现的继承前面出现的\n    if(n1.y==n2.y)return n1.x>n2.x;\n    return n1.y<n2.y;\n}\nint n;\nint ys[110000];\n\nint f[110000];//树状数组 f[i]记录宽度<=a[i].x的盒子中最多能放几个盒子 \ninline int lowbit(ri x){return x&-x;}//树状数组 \n\ninline int ask(ri x)\n{\n    ri maxn=0,p=ys[ a[x].p ];\n    for(int i=p;i;i-=lowbit(i))maxn=mymax(maxn,f[i]);\n    return maxn;\n}\n\ninline void add(ri x,ri c)\n{\n    ri p=ys[ a[x].p ];\n    for(int i=p;i<=n;i+=lowbit(i))f[i]=mymax(f[i],c);\n}\n\nint main()\n{\n    scanf(\"%d\",&n);\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d%d\",&a[i].x,&a[i].y);\n        a[i].p=i;\n    }\n\n    sort(a+1,a+n+1,mmp);\n    for(int i=1;i<=n;i++)\n    {\n        ys[ a[i].p ]=i;\n    }\n\n    sort(a+1,a+n+1,cmp); int ans=0;\n    for(int i=1;i<=n;i++)\n    {\n        while( top && a[ stack[top].p ].x<a[i].x )//当有很多个长相等的箱子时，加入备选栈 因为长或宽相等都不能套进\n        {\n            add(stack[top].p,stack[top].c);\n            top--;\n        }\n        int c=ask(i)+1; ans=mymax(ans,c);\n        top++; stack[top].x=a[i].y; stack[top].p=i; stack[top].c=c;\n    }\n    printf(\"%d\\n\",ans);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xnr8m956"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc038_d",
+ "fetched_at": "2026-12-30T14:44:19+08:00",
+ "source": "luogu.com.cn"
+}

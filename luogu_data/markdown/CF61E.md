@@ -1,6 +1,6 @@
 # CF61E Enemy is weak
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：树状数组, 离散化, cdq 分治
 - 提供者：洛谷
 - 时间限制：5000 ms

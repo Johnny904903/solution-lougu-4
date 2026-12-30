@@ -1,6 +1,6 @@
 # AT_abc451_e [ABC451E] Tree Distance
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：生成树, 最近公共祖先 LCA
 - 提供者：洛谷
 - 时间限制：6000 ms

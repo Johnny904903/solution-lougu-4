@@ -1,0 +1,112 @@
+{
+ "pid": "CF772C",
+ "type": "CF",
+ "name": "Vulnerable Kerbals",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 243,
+ "totalAccepted": 118,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "0 5\n",
+   "5\n1 2 4 3 0\n"
+  ],
+  [
+   "3 10\n2 9 1\n",
+   "6\n3 9 2 9 8 0\n"
+  ]
+ ],
+ "content": {
+  "name": "Vulnerable Kerbals",
+  "background": null,
+  "description": "给出两个整数 $n, m$，在给出一个大小为 $n$ 的集合 $B$，且 $\\forall y \\in B$ 有 $0 \\leq y < m$。现要求构造一个序列 $A$，满足以下条件：\n\n- $\\forall x \\in A$ 有 $0 \\leq x < m$。\n- $\\forall i \\neq j, 1 \\leq i, j \\leq |A|$， 有 $\\prod \\limits _{k = 1}^{i}A_k \\not\\equiv \\prod \\limits _{k = 1}^{j}A_k \\pmod m$\n- $\\forall i, y, 1 \\leq i \\leq |A|, y \\in B$， 有 $\\prod \\limits _{k = 1}^{i}A_k \\not\\equiv y \\pmod m$\n\n在序列 $A$ 合法的条件下满足长度最大化，并给出一种构造方案。",
+  "formatI": "第一行两个整数 $n, m$。\n\n第二行（若 $n = 0$ 则没有）输入 $n$ 个整数，表示集合 $B$。",
+  "formatO": "第一行一个整数，表示序列 $A$ 的最大长度 $|A|$。\n\n第二行 $|A|$ 个整数，表示序列 $A$。",
+  "hint": "$0 \\leq n, m \\leq 2 \\times 10^5$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "i5w45c20",
+   "title": "题解 CF772C 【Vulnerable Kerbals】",
+   "category": 2,
+   "time": 1577002567,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 30036,
+    "name": "Soulist"
+   },
+   "content": "\n考虑固定前缀积，假设前缀积$\\% m$互不相同且不重复出现，则有对于第$i$个前缀积，假设其值为$a$，$i+1$为$b$则有第$i+1$个数为：$\\dfrac{b}{a}$\n\n然而由于$m$不是一个质数，这个式子在$\\% m$意义下总是没有意义的\n\n考虑欧几里得算法，我们有：$a\\times k\\% m=b$，即：$ak+mx=b(x<0)$，其中$k$为第 $i+1$ 位填入的数\n\n假设$gcd(a,m)$不整除$b$由裴蜀定理显然无解，否则存在一个方案填入一个数使得$a\\to b$\n\n于是对于一个数$a$，假设其与$m$不互质，则其可以前往任何一个数，否则假设其与$m$的$gcd$为$p$则其能前往且仅能前往$p$的倍数\n\n考虑暴力连边，假设 $a$ 能前往 $b$ 则我们连一条$a\\to b$的边，这样连边量为$O(n^2)$于是问题转化为：给定一张图，求其中不重复经过点的最长路，值得注意的是边权长度为$1$\n\n考虑$gcd$的性质，假设$gcd(a,m)=k$则有$a|k$\n\n考虑缩点，假设$e$个点$gcd(x,m)=w$则将其所至一点，显然这些点出边相同且彼此可达所以这样做不会影响正确性\n\n容易发现缩完点后所有的连边必然是从$gcd$小的连向大的，所以图是一张$DAG$，问题变成给定一张DAG求图上带权最长路\n\n显然可以dp了不是吗qwq，这样确定了前缀积之后，还原序列通过拓展欧几里得实现，整体复杂度$O(m\\log m)$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std ;\n#define Next( i, x ) for( register int i = head[x]; i; i = e[i].next )\n#define rep( i, s, t ) for( register int i = s; i <= t; ++ i )\n#define re register\n#define int long long\nint gi() {\n\tchar cc = getchar() ; int cn = 0, flus = 1 ;\n\twhile( cc < '0' || cc > '9' ) {  if( cc == '-' ) flus = - flus ; cc = getchar() ; }\n\twhile( cc >= '0' && cc <= '9' )  cn = cn * 10 + cc - '0', cc = getchar() ;\n\treturn cn * flus ;\n}\nconst int N = 2e5 + 5 ;\nint n, m, cnt, top, vis[N], s[N], w[N] ;\nint head[N], deg[N], a[N], dp[N], go[N] ; \nvector<int> f[N] ;\nstruct E {\n\tint to, next ; \n} e[N * 16] ;\nint gcd( int a, int b ) {\n\treturn ( a == 0 ) ? b : gcd( b % a, a ) ;\n}\nint ax, ay ; \nint exgcd( int a, int b ) {\n\tif( a == 0 ) {\n\t\tax = 0, ay = 1 ; return b ; \n\t}\n\tint k = exgcd( b % a, a ) ;\n\tint tx = ay - ( b / a ) * ax, ty = ax ;\n\tax = tx, ay = ty ; return k ; \n}\nvoid add( int x, int y ) {\n\te[++ cnt] = (E){ y, head[x] }, head[x] = cnt ;\n}\nqueue<int> q ; \nvoid dfs( int x ) {\n\tif( dp[x] ) return ; dp[x] = w[x] ; \n\tNext( i, x ) {\n\t\tint v = e[i].to ; dfs(v) ;\n\t\tif( dp[x] < dp[v] + w[x] ) dp[x] = dp[v] + w[x], go[x] = v ; \n\t}\n}\nsigned main()\n{\t\n\tn = gi(), m = gi() ; int x ; \n\trep( i, 1, n ) x = gi(), vis[x] = 1 ; \n\tfor( re int i = 1; i < m; ++ i ) {\n\t\tif( vis[i] ) continue ;\n\t\tint k = gcd( i, m ) ; f[k].push_back(i), ++ w[k] ; \n\t\tif( s[k] ) continue ; s[k] = 1 ; \n\t\tfor( re int j = 2 * k; j < m; j += k ) add( k, j ), ++ deg[j] ;\n\t}\n\tfor( re int i = 1; i < m; ++ i ) if( s[i] && !deg[i] ) q.push(i) ;\n\tint Id = 0, ans = 0 ;\n\twhile( !q.empty() ) {\n\t\tint u = q.front() ; q.pop() ; dfs(u) ;\n\t\tif( ans < u ) ans = dp[u], Id = u ;\n\t}\n\tfor( re int i = Id; i; i = go[i] )\n\tfor( re int j = 0; j < f[i].size(); ++ j ) a[++ top] = f[i][j] ; \n\tif( !vis[0] ) a[++ top] = 0 ; printf(\"%d\\n\", top ) ;\n\tif( top == 0 ) exit(0) ; printf(\"%d \", a[1] ) ;\n\tfor( re int i = 2; i <= top; ++ i ) {\n\t\tif( a[i] == 0 ) printf(\"%d\\n\", a[i] ) ;\n\t\telse {\n\t\t\tint k = exgcd( a[i - 1], m ), dx = m / k, tp = a[i] / k ; \n\t\t\twhile( ax < 0 ) ax += dx ; ax %= dx ; \n\t\t\tax = ax * tp, printf(\"%d \", ax % m ) ;\n\t\t}\n\t}\n\treturn 0 ;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i5w45c20"
+  },
+  {
+   "lid": "vx57t463",
+   "title": "CF772C Vulnerable Kerbals（数论+图论）",
+   "category": 2,
+   "time": 1605968989,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 224403,
+    "name": "木xx木大"
+   },
+   "content": "[CF772C Vulnerable Kerbals](https://www.luogu.com.cn/problem/CF772C)\n\n如果 $i$，$j$ 在前缀积中连续出现，则有 $ix\\mod m=j \\rightarrow  ix+my=j$。根据裴蜀定理，这个方程有解当且仅当 $gcd(i, m) | j$。将前缀积看作点，$i$，$j$ 之间有一条边当且仅当 $gcd(i, m) | j$。这样连出来的边个数是 $O(n^2)$ 级别的，显然过不去。\n\n容易发现两个值 $i$ , $j$ 若满足 $gcd (i, m) = gcd (j, m)$，则两个点在一个 SCC 中。我们把满足条件的 SCC 缩点，与$m$ 的 $gcd$ 相同的 $i$ 缩为一个点，可以用 vector 存有哪些数，那么整幅图变成了 DAG，一条边 $(i, j)$ 的连接方向是 $gcd(i, m) | gcd(j, m)$。题目变成求 DAG 的带权最长链（其中点权是 SCC 的大小），dp 的同时记一下路径即可。之后按照路径用 exgcd 还原每个点的值，复杂度 $O(m \\log m)$。\n\n具体实现时，并不需要把图建出来，只需要模拟 DAG 上 dp 的过程，用 $i$ 向 $i$ 的倍数 $j$ （$j|m$） 贡献即可。对于 $n$ 个不能出现的数，我们只需要在处理到它时直接 continue 即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=2e5+5;\nint n,m,w[N],vis[N],dp[N],pre[N],cnt;\nvector<int> g[N];\nll exgcd(ll &x,ll &y,ll a,ll b)\n{\n\tif(!b)\n\t{\n\t\tx=1,y=0;\n\t\treturn a;\n\t}\n\tll g=exgcd(x,y,b,a%b);\n\tll t=x;\n\tx=y;\n\ty=t-a/b*y;\n\treturn g;\n}\nll getans(ll a,ll b)\n{\n\tll x,y;\n\tll c=exgcd(x,y,a,m);\n\tll tmp=m/c;\n\tx=(x*b/c%tmp+tmp)%tmp;\n\treturn x;\n}\nint main()\n{\n\tll x,y;\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&x);\n\t\tvis[x]=1;\n\t}\n\tfor(int i=0;i<m;i++)\n\t\tif(!vis[i])g[exgcd(x,y,(ll)i,(ll)m)].push_back(i);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tif(m%i)continue;\n\t\tdp[i]+=g[i].size();\n\t\tfor(int j=i+i;j<=m;j+=i)\n\t\t{\n\t\t\tif(m%j)continue;\n\t\t\tif(dp[j]<=dp[i])\n\t\t\t{\n\t\t\t\tdp[j]=dp[i];\n\t\t\t\tpre[j]=i;\n\t\t\t}\n\t\t}\n\t}\n\tint now=m;\n\twhile(1)\n\t{\n\t\tfor(int i=0;i<(int)g[now].size();i++)\n\t\t\tw[cnt++]=g[now][i];\n\t\tif(now==1)break;\n\t\tnow=pre[now];\n\t}\n\tprintf(\"%d\\n\",cnt);\n\tprintf(\"%d \",w[cnt-1]);\n\tfor(int i=cnt-1;i;i--)\n\t\tprintf(\"%lld \",getans(w[i],w[i-1]));\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vx57t463"
+  },
+  {
+   "lid": "abyb231m",
+   "title": "题解 CF772C 【Vulnerable Kerbals】",
+   "category": 2,
+   "time": 1565539158,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "这是一道将数学和DP结合的很好的题目。\n\n如果目前的乘积为$a$，且我们能够选择一个数$x$，按照\n$$ax \\equiv b(\\text{mod } m)$$\n得到下一个数，那么我们就在$a$ 和$b$之间连一条有向边。\n\n如果\n$$\\exists x \\Rightarrow ax \\equiv b (\\text{mod } m)$$\n\n那么\n\n$$\\exists x,y \\Rightarrow ax-my=b$$\n利用[扩展欧几里得算法](https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm)\n我们可解出$a$和$b$.\n\n但是直接这样做是不能进行DP的，因为a)点数太多，b)有环，因此需要考虑如何消去图中的环。\n\n为了减少点的数量，首先我们证明一个引理。\n\n**引理**:对于不定方程\n$$ax+by=c$$\n，如果$d=\\gcd(a,b)\\mid c$，那么这个不定方程有整数解，否则，这个不定方程无整数解\n\n**证明**:假设$x,y\\in \\mathbf{Z}$，$\\because d\\mid a, d\\mid b, \\therefore d\\mid c$.因此若$d$不整除$c$，那么方程无解。\n\n否则，由贝祖定理知$\\exists s,t \\in \\mathbf{Z}$，使\n$$as+bt=d$$\n$\\because d \\mid c,\\therefore \\exists q\\Rightarrow c=dq.$\n\n因此\n\n$$a(sq)+b(tq)=c$$\n\n则$x=sq,y=tq$是一组解。证毕。\n\n因此，如果要这个不定方程有解，则必有$d=\\gcd(a,m) \\mid b$， 则\n$$d\\mid a, d\\mid b, d\\mid m$$\n因此，\n$$d\\mid b, d\\mid m$$\n因此，\n$$\\gcd(b,m)=d$$\n这就说明，在本题建图的意义下，\n$$\\gcd(i,m)\\Leftrightarrow\\gcd(j,m)$$\n利用这一点，我们就可以大幅度减少点的数量，而下面就是DAG上的最长路的模板了。\n\n需要注意的是，本题需要输出方案，因此在我的代码中使用了`std::vector`来记录方案，最后利用同余式和扩展欧几里得解出真正答案（实际上就是乘法逆元）。\n\n代码如下，注意第$46-49$行有减少点数的操作过程。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define pb push_back\n#define mp make_pair\nusing LL = long long;\nusing ULL = unsigned long long;\n#define lsh(i) (1 << (i))\n#define lshll(i) (1LL << (i))\n#define rep(i, n) for (int (i) = 0; (i) < n; (i)++)\n#define until(x) while (!x)\n#define int long long\n#define fail(s) assert(!s)\nconst int INF = 0x3f3f3f3f;\nconst int EPS = 1e-6;\nint m, n;\nconst int N = 200020;\nint lim[N];\nvector <int> G[N];\n#define from first\n#define to second\nint vis[N], dp[N], path[N];\nint exgcd(int a,int b, int &x, int &y)\n{\n    if (!b)\n    {\n        x = 1;\n        y = 0;\n        return a;\n    }\n    int d = exgcd(b, a % b, x, y);\n    int z = x; x = y; y = z - y * (a / b);\n    return d;\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);\n//\tfreopen(\"output.txt\", \"w\", stdout);\n\tcin >> n >> m;\n\tif (n){\n\t\trep(i, n) {\n\t\t\tint x;\n\t\t\tcin >> x;\n\t\t\tlim[x] = true;\n\t\t}\n\t}\n\trep(u, m) {\n\t\tif (lim[u])continue;\n\t\tG[__gcd(u, m)].pb(u);\n\t}\n\tif (lim[0])G[m].pb(0);\n\tmemset(dp, 0, sizeof(dp));\n\trep(i, m + 1) {\n\t\tif (i == 0)continue;\n\t\tif (!G[i].empty()) {\n\t\t\tdp[i] = 0;\n\t\t\tpath[i] = 0;\n\t\t\trep (j, i) {\n\t\t\t\tif (j == 0)continue;\n\t\t\t\tif (i % j == 0 && dp[j] > 0) {\n\t\t\t\t\tif (dp[j] > dp[i]) {\n\t\t\t\t\t\tdp[i] = dp[j];\n\t\t\t\t\t\tpath[i] = j;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tdp[i] += G[i].size();\n\t\t}\n\t}\n\tvector <int> ans;\n\tint x = m;\n\twhile (!G[x].empty()) {\n\t\tfor (auto y:G[x])ans.pb(y);\n\t\tx = path[x];\n\t}\n\treverse(ans.begin(), ans.end());\n\tif (lim[0])ans.pop_back();\n\tcout << ans.size() << endl;\n\tint cur = 1;\n\tfor (auto i:ans) {\n\t\tint x, y;\n\t//\tcur = i;\n\t\tint d = exgcd(cur, m, x, y);\n\t\tcout << ((x * i / d) % m + m) % m << ' ';\n\t\tcur = i;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/abyb231m"
+  },
+  {
+   "lid": "1mlyfvlx",
+   "title": "题解 CF772C 【Vulnerable Kerbals】",
+   "category": 2,
+   "time": 1548559850,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 67896,
+    "name": "#SUSPENDED#"
+   },
+   "content": "题意：给一个m,n，再给你一个m个数的集合让你构造一个序列满足以下的条件：\n\n1.这个序列的所有数都在0-m-1之间（含）\n\n2.这个数列的所有前缀积都不同\n\n3.所有的前缀积都不能出现在给你的集合中\n\n4.最大化这个序列的长度\n\n输出任意满足条件的序列。\n\n首先，如果，目前的乘积为a,乘上一个数x模m后为下一个数b\n即ax%m=b\n\n要使这个方程有解，需要满足gcd(a,m)=gcd(b,m)解x=b/a%m\n\n因为费马小定理要求m为质数，所以在本题中，逆元得这么求：\n\na^-1=a^(φ(m-1))\n\n我们可以对于任何a,b满足gcd(a,m)|gcd(b,m)连一条有向边，然后就可以将此问题转化成一张图的最长路问题\n\n但是最长路要求无环，但本题中有环，而且n<=2e5边数太多\n\n我们发现，所有所有gcd(x,m)相同的数，连得边都是一模一样的，因此，我们可以缩点，缩点时把集合中的数删掉，缩完点后，图就变成了一个DAG(有向无环图)，直接进行dp即可,dp时要开一个数组记录路径。\n\n（一道数论+图论题）\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=200005;\nint w[N],chk[N],d[N],path[N],res[N],k,n,cnt,phi;\nvector<int>g[N];\nint Pow(int a,int b)\n{\n\tint r=1;\n\twhile(b)\n\t{\n\t\tif(b&1)\n\t\t\tr=1ll*r*a%n;\n\t\ta=1ll*a*a%n;\n\t\tb>>=1;\n\t}\n\treturn r;\n}\nint Get(int a,int b)\n{\n\tint g=__gcd(a,b);\n\ta/=g;\n\tb/=g;\n\treturn 1ll*b*Pow(a,phi-1)%n;\n}\nint main()\n{\n\tscanf(\"%d%d\",&k,&n);\n\tphi=n;\n\tint tn=n;\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tif(tn%i==0)\n\t\t{\n\t\t\tphi=phi/i*(i-1);\n\t\t\twhile(tn%i==0)\n\t\t\t\ttn/=i;\n\t\t}\n\t}\n\tfor(int i=1;i<=k;i++)\n\t{\n\t\tint a;\n\t\tscanf(\"%d\",&a);\n\t\tchk[a]=1;\n\t}\n\tfor(int i=0;i<n;i++)\n\t\tif(!chk[i])\n\t\t\tg[__gcd(i,n)].push_back(i);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(n%i)\n\t\t\tcontinue;\n\t\td[i]+=g[i].size();\n\t\tfor(int j=i+i;j<=n;j+=i)\n\t\t{\n\t\t\tif(n%j)\n\t\t\t\tcontinue;\n\t\t\tif(d[j]<=d[i])\n\t\t\t{\n\t\t\t\td[j]=d[i];\n\t\t\t\tpath[j]=i;\n\t\t\t}\n\t\t}\n\t}\n\tint a=n;\n\twhile(1)\n\t{\n\t\tfor(int i=0;i<g[a].size();i++)\n\t\t\tw[cnt++]=g[a][i];\n\t\tif(a==1)\n\t\t\tbreak;\n\t\ta=path[a]; \n\t}\n\tprintf(\"%d\\n\",cnt);\n\tprintf(\"%d \",w[cnt-1]);\n\tfor(int i=cnt-1;i>0;i--)\n\t\tprintf(\"%d \",Get(w[i],w[i-1]));\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1mlyfvlx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF772C",
+ "fetched_at": "2026-12-30T15:39:58+08:00",
+ "source": "luogu.com.cn"
+}

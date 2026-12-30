@@ -1,0 +1,76 @@
+{
+ "pid": "SP10547",
+ "type": "SP",
+ "name": "DELIVER - Delivery Route",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 36,
+ "totalAccepted": 8,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   309
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "4\n2 2\n2 4\n2 1\n1 3",
+   "12"
+  ]
+ ],
+ "content": {
+  "name": "DELIVER - Delivery Route",
+  "background": "",
+  "description": "平面上有 $N$ 个点，其坐标均为整数，每个点被标上编号。一个人 $1$ 分钟可上下左右移动一个坐标单位。要求该人从第１点开始依次按编号访问第 $2$ 点、$3$ 点最后从第 $Ｎ$ 点回到第 $1$ 点，除第 $1$ 点外，每点只访问一次。求所需花的最少时间。",
+  "formatI": "- 第 $1$ 行 $1$ 个整数， $N$。\n\n- 第 $2$ 到 $N + 1$ 行， 每行 $2$ 个整数 $(x_i,y_i)$描述一个农场的坐标。",
+  "formatO": "- $1$ 行 $1$ 个整数， 完成行程的最小分钟数，无解请输出 $-1$。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kbhqlitq",
+   "title": "题解：SP10547 DELIVER - Delivery Route",
+   "category": 2,
+   "time": 1754700330,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 767155,
+    "name": "a_small_penguin"
+   },
+   "content": "### 思路\n\n这道题如果忽略顺序，就只是一道黄，但是这题要求必须按照 $1 \\to 2,2\\to3,3\\to4,\\cdots,n - 1\\to n,n \\to 1$。那该如何操作呢？\n\n此题可以和[P3632 \\[APIO2011\\] 寻路](https://www.luogu.com.cn/problem/P3632)一样运用类似的思\n路，建图跑最短路。\n\n先观察样例：![](https://cdn.luogu.com.cn/upload/image_hosting/kjlqumnz.png)\n\n由于在 $i \\to j$ 的过程中不能经过其他任何点，也就是说，最多只能在其他点的周围运动，所以可以想到，在每个点的上下左右四个方向各建一个虚点，如果虚点和原来的点重合就不建。\n\n也就是这样的：![](https://cdn.luogu.com.cn/upload/image_hosting/jqojztgr.png)\n\n再对虚点之间两两连边，但是要注意，如果连边必须是只有一个改变方向或没有改变方向，否则路径一定可以拆成数段路径拼接在一起。\n\n建完图后就是这样的：![](https://cdn.luogu.com.cn/upload/image_hosting/2m3bshny.png)\n\n再从每个虚点为起点跑最短路，或者直接跑一个 floyd，再枚举起点和终点相邻的虚点，再求出虚点之间的最短路径 $+2$，就是两点之间的最短路径了。当然，还要特判一下，如果两个点相邻就不用枚举，最短路就是 $1$。\n\n时间复杂度为：$O(m \\log n + n^2 \\log m + n + n \\log m + nm \\log n)$。\n\ncode：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define int long long\nconstexpr int fx[4] = {1, 0, -1, 0};\nconstexpr int fy[4] = {0, -1, 0, 1};\n\n\nint n;\nint x[109], y[109];\nint cnt;\nvector<int> g[509];\nint a[509], b[509];\nint d[509][509];\nvector<pair<int, int> > e[509];\nbitset<509> c[509];\nmap<pair<int, int>, int> p, q;\nvector<int> l[2000009];\nvector<int> r[2000009];\n\ninline void input() {\n    cin >> n;\n    for(int i = 1; i <= n; i++) {\n        cin >> x[i] >> y[i];\n        p[{x[i], y[i]}] = i;\n        l[x[i]].push_back(y[i]);\n        r[y[i]].push_back(x[i]);\n    }\n}\n\ninline void addd() {\n    for(int i = 1; i <= n; i++) {\n        for(int j = 0; j < 4; j++) {\n            int cx = x[i] + fx[j];\n            int cy = y[i] + fy[j];\n            if(!p.count({cx, cy})) {\n                if(!q.count({cx, cy})) {\n                    q[{cx, cy}] = ++cnt;\n                    a[cnt] = cx, b[cnt] = cy;\n                    g[i].push_back(cnt);\n                } else {\n                    g[i].push_back(q[{cx, cy}]);\n                }\n            }\n        }\n    }\n}\n\ninline bool check(int _a, int _b, int _c, int _d) {\n    if(p.count({_a, _b}) || p.count({_c, _d})) return 0;\n    if(_a == _c) {\n        if(!l[_a].size()) return 1;\n        return upper_bound(l[_a].begin(), l[_a].end(), _b) == upper_bound(l[_a].begin(), l[_a].end(), _d);\n    } else {\n        if(!r[_b].size()) return 1;\n        return upper_bound(r[_b].begin(), r[_b].end(), _a) == upper_bound(r[_b].begin(), r[_b].end(), _c);\n    }\n}\n\ninline void add(int _a, int _b, int _u, int _c, int _d, int _v) {\n    int cnt = abs(_b - _d) + abs(_a - _c);\n    if(_a == _c || _b == _d) {\n        if(check(_a, _b, _c, _d))e[_u].push_back({_v, cnt}), e[_v].push_back({_u, cnt});\n        return;\n    }\n    if((check(_a, _b, _a, _d) && check(_a, _d, _c, _d)) || (check(_a, _b, _c, _b) && check(_c, _b, _c, _d))) e[_u].push_back({_v, cnt}), e[_v].push_back({_u, cnt});\n}\n\ninline void addedge() {\n    for(int i = 1; i <= cnt; i++) {\n        for(int j = i + 1; j <= cnt; j++) {\n            add(a[i], b[i], i, a[j], b[j], j);\n        }\n    }\n}\n\ninline void dij(int s) {\n    d[s][s] = 0;\n    priority_queue<pair<int, int> > q;\n    q.push({0, s});\n    while(q.size()) {\n        int u = q.top().second;\n        q.pop();\n        if(c[u][s]) continue;\n        c[u][s] = 1;\n        for(auto to: e[u]) {\n            if(d[to.first][s] > d[u][s] + to.second) {\n                d[to.first][s] = d[u][s] + to.second;\n                q.push({-d[to.first][s], to.first});\n            }\n        }\n    }\n}\n\ninline void zdl() {\n    memset(d, 0x3f, sizeof(d));\n    for(int i = 1; i <= cnt; i++) {\n        dij(i);\n    }\n}\n\ninline int num(int a, int b) {\n    for(int i = 0; i < 4; i++) {\n        int cx = x[a] + fx[i];\n        int cy = y[a] + fy[i];\n        if(cx == x[b] && cy == y[b]) return 1;\n    }\n    return 0;\n}\n\ninline int sum(int x, int y) {\n    int z = num(x, y);\n    if(z) return z;\n    int minn = 0x3f3f3f3f3f3f3f3f;\n    for(auto u: g[x]) {\n        for(auto v:g[y]) {\n            minn = min(minn, 2 + d[u][v]);\n        }\n    }\n    if(minn == 0x3f3f3f3f3f3f3f3f) {\n        cout << -1 << \"\\n\";\n        exit(0);\n    }\n    return minn;\n} \n\ninline int ask() {\n    int ans = sum(1, n);\n    for(int i = 1; i < n; i++) {\n        ans += sum(i, i + 1);\n    }\n    return ans;\n}\n\nsigned main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n\n    input();\n    addd();\n    for(int i = 0; i <= 1e6 + 1; i++) {\n        if(l[i].size()) l[i].push_back(-1), l[i].push_back(1e6 + 9), sort(l[i].begin(), l[i].end());\n        if(r[i].size()) r[i].push_back(-1), r[i].push_back(1e6 + 9), sort(r[i].begin(), r[i].end());\n    }\n    addedge();\n    zdl();\n    cout << ask();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kbhqlitq"
+  },
+  {
+   "lid": "xpp3fv3x",
+   "title": "题解：SP10547 DELIVER - Delivery Route",
+   "category": 2,
+   "time": 1754707992,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1094030,
+    "name": "yr409892525"
+   },
+   "content": "## 题解：SP10547 DELIVER - Delivery Route\n如果没有每个点只能走一次的条件，则答案为曼哈顿距离。          \n\n但是每个点只能走一次，也就是说，两个点的最短路上有可能障碍。             \n\n所以就要绕道而行，最优情况就是贴着边走。            \n\n所以可以对每个点的四周建立虚点。          \n\n当两个点之间不能通过一次转折到达，则可以通过虚点连接。              \n\n两个点是否可以通过一次转折到达，说明路径为两条线段，判断中间是否有障碍即可。\n\n加上数据 $n \\le 100$，让我们想到了全源最短路，所以不妨跑 Floyd。                \n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing Pii = pair<int,int>;\n\nconst int kMaxN = 501, kD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};\n\nint _n, n, f[kMaxN][kMaxN], ans;\nPii a[kMaxN];\nset<Pii> s;\n\nbool C(int i, int j) {\n  bool b[2] = {0, 0};\n  for (int k = 0; k < _n; k++) {\n    if (k != i && k != j) {\n      b[0] |= a[k].first == a[i].first && min(a[i].second, a[j].second) <= a[k].second && a[k].second <= max(a[i].second, a[j].second);\n      b[1] |= a[k].first == a[j].first && min(a[i].second, a[j].second) <= a[k].second && a[k].second <= max(a[i].second, a[j].second);\n      b[0] |= a[k].second == a[j].second && min(a[i].first, a[j].first) <= a[k].first && a[k].first <= max(a[i].first, a[j].first);\n      b[1] |= a[k].second == a[i].second && min(a[i].first, a[j].first) <= a[k].first && a[k].first <= max(a[i].first, a[j].first);\n    }\n  }\n  return !b[0] || !b[1];\n}\n\nint main() {\n  cin.tie(0) -> sync_with_stdio(false);\n  cin >> _n;\n  for (int i = 0; i < _n; i++) {\n    cin >> a[i].first >> a[i].second;\n    s.insert(a[i]);\n  }\n  n = _n;\n  for (int i = 0; i < _n; i++) {\n    for (int j = 0; j < 4; j++) {\n      Pii k = {a[i].first + kD[j][0], a[i].second + kD[j][1]};\n      if (s.count(k) == 0) {\n        s.insert(k);\n        a[n++] = k;\n      } \n    }\n  }\n  for (int i = 0; i < n; i++) {\n    for (int j = 0; j < n; j++) {\n      f[i][j] = C(i, j) ? abs(a[i].first - a[j].first) + abs(a[i].second - a[j].second) : 1e9;\n    }\n  }\n  for (int k = _n; k < n; k++) {\n    for (int i = 0; i < n; i++) {\n      for (int j = 0; j < n; j++) {\n        f[i][j] = min(f[i][j], f[i][k] + f[k][j]);\n      }\n    }\n  }\n  for (int i = 0; i < _n; i++) {\n    ans += f[i][(i + 1) % _n];\n    if (ans > 1e9) {\n      cout << -1;\n      return 0;\n    }\n  }\n  cout << ans;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xpp3fv3x"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP10547",
+ "fetched_at": "2026-12-30T15:41:59+08:00",
+ "source": "luogu.com.cn"
+}

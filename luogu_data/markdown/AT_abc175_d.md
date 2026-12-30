@@ -1,6 +1,6 @@
 # AT_abc175_d [ABC175D] Moving Piece
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 置换, 前缀和
 - 提供者：洛谷
 - 时间限制：3000 ms

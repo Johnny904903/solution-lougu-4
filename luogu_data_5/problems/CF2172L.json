@@ -1,0 +1,210 @@
+{
+ "pid": "CF2172L",
+ "type": "CF",
+ "name": "Maximum Color Segment",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  139
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "背包 DP"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 4 3\nRRBRR",
+   "5"
+  ]
+ ],
+ "content": {
+  "name": "Maximum Color Segment",
+  "background": null,
+  "description": "给你一根长度为 $n$ 的绳子，每个单位长度都被涂成红色或黑色。绳子可用一个长度为 $n$ 的字符串表示，字符 R（红色）和 B（黑色）。还给你两个整数 $m$ 和 $k$。\n\n你可以最多进行 $m$ 次（也可以一次不做）如下操作：\n\n- 任选长度恰好为 $k$ 的一段连续子串。\n- 将子串内每个单位的颜色反转：R 变为 B，B 变为 R。\n\n例如，考虑绳子 RRRRBRRR，$k=4$。如果你选择第 $3$ 个到第 $6$ 个字符（RRRRBRRR），经过一次反转后，绳子变为 RRBBRBRR。\n\n定义“颜色段数”为：将绳子划分为若干连续的段，每段均由同一种颜色组成，且段数最少。例如，RRBRRRBB 的颜色段数为 $4$：RR、B、RRR、BB。\n\n你的任务是，在至多 $m$ 次操作后，求能够得到的颜色段数的最大值。\n\n$^{\\ast}$一个字符串 $t$ 是字符串 $s$ 的子串，当且仅当能通过从 $s$ 的首部和尾部分别删除若干（可以为零或全部）字符后得到 $t$。",
+  "formatI": "第一行包含三个整数 $n$、$m$ 和 $k$，分别表示绳子的长度、最多可操作次数和每次操作的反转区间长度。\n\n第二行包含一个长度为 $n$ 的，仅由 R 和 B 组成的字符串，表示初始的绳子内容。\n\n- $1 \\leq n \\leq 3000$\n- $0 \\leq m \\leq 3000$\n- $1 \\leq k \\leq n$",
+  "formatO": "输出一个整数，表示最多进行 $m$ 次操作后，绳子的最大颜色段数。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "qdqxm385",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1763863188,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 736801,
+    "name": "MspAInt"
+   },
+   "content": "换一种方式来表达答案。连续段数就是**相邻颜色不同的位置个数**，另外钦定 $1,0$ 两位置颜色不同。这启发我们尝试**邻项异或**，即令 $t_i=s_i\\oplus s_{i-1}$。答案为 $t$ 中 $1$ 的个数。\n\n那么对 $s$ 取反 $[i,i+k)$ 变成在 $t$ 上令 $t_{i},t_{i+k}$ 取反。仍然无法直接 dp。\n\n观察发现，只有 $i\\equiv j\\pmod k$ 时，两位置有关系。这启发我们**按 $k$ 的同余系分类**。\n\n对于一个 $i$，将所有满足 $j\\equiv i\\pmod k$ 的 $t_j$ 依次加入 $p$，现在你应该解决一个子问题：给出 01 序列 $\\{p_c\\}$，分别求出进行 $0\\sim\\min(c,m)$ 次相邻取反操作后，可以获得的最大 $1$ 个数。\n\n设 $f_{i,j,0/1}$ 表示只考虑前 $i$ 位，操作 $j$ 次，最后一位是 $0$ 或 $1$ 时，前 $i$ 位的最大 $1$ 个数。容易转移。注意在 $i=1$ 及 $n-k+1\\equiv i\\pmod k$ 时有特殊处理。\n\n然后，以背包的形式将 $f$ 统合起来。设 $g_{i,j}$ 表示前 $i$ 个同余系，总共操作 $j$ 次能得到的最大 $1$ 个数。容易转移。答案易得。\n\n稍加分析可知复杂度是 $\\Theta(\\frac{n^2}{k}+nm)$。\n\n:::success\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\n#define fi first\n#define se second\nusing namespace std;\n\nconst int N=3e3+10;\nint n,m,k,f[N][N][2],g[N][N],c,a[N],p[N],pre[N][N];\nchar str[N];\n\nvoid Max(int &x,int y){x=max(x,y);}\n\nsigned main(){\n    // freopen(\".in\",\"r\",stdin);\n    // freopen(\".out\",\"w\",stdout);\n    scanf(\"%d%d%d%s\",&n,&m,&k,str+1);\n    str[0]='?';\n    for(int i=1;i<=n;i++)a[i]=str[i]!=str[i-1];\n    memset(g,-0x3f,sizeof(g));\n    g[0][0]=0;\n    for(int i=1;i<=k;i++){\n        c=0;\n        for(int j=i;j<=n;j+=k)p[++c]=a[j];\n        for(int j=1;j<=c;j++)for(int s=0;s<=min(c,m);s++)f[j][s][0]=f[j][s][1]=-1e9;\n        f[c][0][p[c]]=p[c];\n        if((n-k+1)%k==i%k)f[c][1][p[c]^1]=p[c]^1;\n        for(int j=c;j>1;j--)\n            for(int s=0;s<=min(c,m);s++){\n                Max(f[j-1][s][p[j-1]],max(f[j][s][0],f[j][s][1])+p[j-1]);\n                if(p[j-1])Max(f[j-1][s+1][0],max(f[j][s][0]+1,f[j][s][1]-1));\n                else Max(f[j-1][s+1][1],max(f[j][s][0]+1,f[j][s][1]-1)+1);\n                \n            }\n        if(i==1){\n            for(int s=0;s<=min(c,m);s++)\n                f[1][s][0]++;\n        }\n        for(int j=0;j<=m;j++)\n            for(int s=0;s<=min({j,c,m});s++){\n                int h=g[i][j];\n                Max(g[i][j],g[i-1][j-s]+max(f[1][s][0],f[1][s][1]));\n                if(g[i][j]>h)pre[i][j]=s;\n            }\n    }\n    int ans=0;\n    for(int i=0;i<=m;i++)Max(ans,g[k][i]);\n    printf(\"%d\\n\",ans);\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qdqxm385"
+  },
+  {
+   "lid": "0g4hda0i",
+   "title": "CF2172L Maximum Color Segment 题解",
+   "category": 2,
+   "time": 1794364928,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1072502,
+    "name": "Zskioaert1106"
+   },
+   "content": "题目传送门：[CF2172L Maximum Color Segment](https://www.luogu.com.cn/problem/CF2172L)\n\n### 题意简述\n\n给出长度为 $n$ 的双色串，你可以进行至多 $m$ 次操作，每次操作可以选出一个长度恰好为 $k$ 的子串进行颜色反转，最大化其颜色段数。\n\n### 题目分析\n\n几个套路结论说是。首先极长段数等于邻项异或；其次奇偶项反转，等于统计邻项同色；然后做异或差分，等于统计 $0$ 的数量；操作转化为了 $i$ 和 $i+k$ 同时反转，于是最后将模 $k$ 的同余类拎出来，等于邻项同时反转。注意到 $0,n$ 所在的两个同余类是特殊的，对其分讨一下边界，然后做背包 DP。\n\n$f_{i,j,0/1}$ 表示前 $i$ 个点用了 $j$ 次操作，且第 $i$ 个点是 $0/1$ 的最大 $cnt_0$。\n\n记拎出来的同余类序列为 $b$，则有 $f_{i,j,b_i} \\leftarrow \\max(f_{i-1,j,0},f_{i-1,j,1})$，$f_{i,j,\\neg b_i} \\leftarrow \\max(f_{i-1,j-1,0}-1,f_{i-1,j-1,1}+1)$，然后 $f_{i,j,0}$ 加 $1$。\n\n最后再用一个分组背包把所有同余类整合起来，$g_i \\leftarrow g_{i-j} + \\max(f_{j,0},f_{j,1})$，取 $0 \\sim m$ 的最大值即可。\n\n卡紧枚举上界，时间复杂度 $O(n^2)$，空间复杂度 $O(n)$。认为 $m$ 不比 $n$ 大。\n\n### 代码实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconstexpr int N=3003;\nint n,m,k,tot,ans,f[N][2],g[N];\nbool a[N],b[N];\nvoid solve(){\n    for(int i=1;i<tot;i++){\n        for(int j=tot;j;j--)\n            f[j][b[i]]=max(f[j][0],f[j][1]),\n            f[j][!b[i]]=max(f[j-1][0]-1,f[j-1][1]+1);\n        f[0][b[i]]=max(f[0][0],f[0][1]);\n        for(int j=b[i];j<=tot;j++)f[j][0]++; // 避免初始为 1 时 f[0][0] 污染\n    }\n    for(int i=m;i>=0;i--)\n        for(int j=0;j<=min(i,tot);j++)\n            g[i]=max(g[i],g[i-j]+max(f[j][0],f[j][1]));\n}\nint main(){\n    cin>>n>>m>>k;\n    for(int i=0;i<n;i++){\n        char c;\n        cin>>c;\n        a[i]=(c=='B')^(i&1);\n    }\n    for(int i=n;--i;)a[i]^=a[i-1];\n    {\n        tot=0;\n        for(int i=k;i<n;i+=k)b[tot++]=a[i];\n        memset(f,-0x3f,(tot+1)*8),f[0][b[0]]=!b[0],f[1][!b[0]]=b[0];\n        if(tot)solve(); // 注意要判空\n    }\n    if(n%k){\n        tot=0;\n        for(int i=n-k;i>0;i-=k)b[tot++]=a[i];\n        memset(f,-0x3f,(tot+1)*8),f[0][b[0]]=!b[0],f[1][!b[0]]=b[0];\n        solve();\n    }\n    for(int now=1;now<k;now++)\n    if(now!=n%k){\n        tot=0;\n        for(int i=now;i<n;i+=k)b[tot++]=a[i];\n        memset(f,-0x3f,(tot+1)*8),f[0][b[0]]=!b[0];\n        solve();\n    }\n    for(int i=0;i<=m;i++)ans=max(ans,g[i]);\n    cout<<ans+1;\n    return 0;\n}\n```\n\n[AC 记录](https://codeforces.com/contest/2172/submission/398088717)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0g4hda0i"
+  },
+  {
+   "lid": "klbuilcv",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1772354011,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 844860,
+    "name": "CommandSR"
+   },
+   "content": "## Solution\n\n对于连续段数量问题，一个经典的转化是将连续段数量转化为 $s_i=s_{i-1}$ 的 $i$ 的数量。设 $c_i=s_i\\oplus s_{i-1}$，一次操作转化为 $c_i\\leftarrow c_i\\oplus 1,c_{i+k}\\leftarrow c_{i+k}\\oplus 1$。\n\n因为一次操作必须是长度为 $k$ 的区间，所以将 $\\bmod k$ 下的一个同余类放在一起 dp。设 $f_{i,j,0/1}$ 为考虑到 $i$，用了 $j$ 次操作，$c_i$ 是否被操作的最大价值。转移：\n\n- $f_{i,j,0}\\leftarrow f_{lst,j,u}+val_i$。\n- $i+k\\le n$ 时，$f_{i,j+1,1}\\leftarrow f_{lst,j,u}+val'_i$。\n- $i+k-1=n$ 时，$f_{i,j+1,0}\\leftarrow f_{lst,j,u}+val'_i$。\n\n时间复杂度 $O(nm)$。\n\n[提交记录](https://codeforces.com/contest/2172/submission/364926979)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/klbuilcv"
+  },
+  {
+   "lid": "7nuzjaqj",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1764231945,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1397028,
+    "name": "E_M_T"
+   },
+   "content": "这种类型的题都被出烂了吧。\n\n套路地考虑差分。\n\n问题变为钦定 $b_1=1$，$\\forall i\\in[2,n],b_i=[s_i\\not =s_{i-1}]$，答案为 $\\sum [b_i=1]$。一次操作即把 $b_i,b_{i+k}$ 同时取反。\n\n所以每个取模 $k$ 的剩余系是独立的，只考虑一个剩余系相当于每次把相邻的两个数取反。\n\n直接 dp 即可。设 $f_{i,j,0/1}$ 表示前 $i$ 个数，用 $j$ 次操作，第 $i$ 个数用/不用操作的最大 $1$ 数量。\n\n转移是简单的。复杂度 $O(nm)$。\n\n有一些小细节。\n\n```cpp\n#include<bits/stdc++.h>\n#define sd std::\n//#define int long long\n#define F(i,a,b) for(int i=(a);i<=(b);i++)\n#define ff(i,a,b) for(int i=(a);i>=(b);i--)\n#define me(x,y) memset(x,y,sizeof x)\n#define pii sd pair<int,int>\n#define X first\n#define Y second\n#define dbg(x) sd cout<<#x<<\":\"<<x<<\" \"\n#define dg(x) sd cout<<#x<<\":\"<<x<<\"\\n\"\n#define inf 1e8\nint read(){int w=1,c=0;char ch=getchar();for(;ch>'9'||ch<'0';ch=getchar()) if(ch=='-') w=-1;for(;ch>='0'&&ch<='9';ch=getchar()) c=(c<<3)+(c<<1)+ch-48;return w*c;}\nvoid printt(int x){if(x>9) printt(x/10);putchar(x%10+48);}\nvoid print(int x){if(x<0) putchar('-'),printt(-x);else printt(x);}\nvoid put(int x){print(x);putchar('\\n');}\nvoid printk(int x){print(x);putchar(' ');}\nconst int N=3010,P=1e9+7;\nint n,m,K;\nchar s[N];\nint f[2][N][N][2];\nsd vector<int> v[N];\nint sz[N];\nvoid solve()\n{\n\tn=read(),m=read(),K=read();\n\tscanf(\"%s\",s+1);\n\tif(n==1)\n\t{\n\t\tput(1);\n\t\treturn;\n\t}\n\tF(i,0,K-1) v[i].emplace_back(-1);\n\ts[0]='3';\n\tF(i,1,n+1)\n\t{\n\t\tv[i%K].emplace_back((s[i]!=s[i-1]));\n\t\tsz[i%K]++;\n\t}\n\tF(j,0,m) f[0][0][j][0]=0,f[0][0][j][1]=-inf;\n\tF(i,0,K-1)\n\t{\n\t\tif(i)\n\t\t{\n\t\t\tF(j,0,m)\n\t\t\t{\n\t\t\t\tf[i&1][0][j][0]=f[!(i&1)][sz[i-1]][j][0];\n\t\t\t\tf[i&1][0][j][1]=-inf;\n\t\t\t}\n\t\t}\n\t\tF(j,1,sz[i])\n\t\t{\n\t\t\tif(i==(1%K)&&j==1)\n\t\t\t{\n\t\t\t\tF(k,0,m)\n\t\t\t\t{\n\t\t\t\t\tf[i&1][j][k][0]=sd max(f[i&1][j-1][k][0],f[i&1][j-1][k][1])+1;\n\t\t\t\t\tif(k) f[i&1][j][k][1]=sd max(f[i&1][j-1][k-1][0],f[i&1][j-1][k-1][1])+1;\n\t\t\t\t\telse f[i&1][j][k][1]=-inf;\n\t\t\t\t}\n\t\t\t}\n\t\t\telse if(i==((n+1)%K)&&j==sz[i])//n+1\n\t\t\t{\n\t\t\t\tF(k,0,m)\n\t\t\t\t{\n\t\t\t\t\tf[i&1][j][k][0]=sd max(f[i&1][j-1][k][0],f[i&1][j-1][k][1]);\n\t\t\t\t\tif(k) f[i&1][j][k][1]=sd max(f[i&1][j-1][k-1][0],f[i&1][j-1][k-1][1]);\n\t\t\t\t\telse f[i&1][j][k][1]=-inf;\n\t\t\t\t}\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tF(k,0,m)\n\t\t\t\t{\n\t\t\t\t\tint v1=f[i&1][j-1][k][0]+(v[i][j]==1);\n\t\t\t\t\tint v2=f[i&1][j-1][k][1]+(v[i][j]==0);\n\t\t\t\t\tf[i&1][j][k][0]=sd max(v1,v2);\n\t\t\t\t\tif(k)\n\t\t\t\t\t{\n\t\t\t\t\t\tv1=f[i&1][j-1][k-1][0]+(v[i][j]==0);\n\t\t\t\t\t\tv2=f[i&1][j-1][k-1][1]+(v[i][j]==1);\n\t\t\t\t\t\tf[i&1][j][k][1]=sd max(v1,v2);\n\t\t\t\t\t}\n\t\t\t\t\telse f[i&1][j][k][1]=-inf;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=0;\n\tF(i,0,m) ans=sd max(ans,f[(K-1)&1][sz[K-1]][i][0]);\n\tput(ans);\n}\nint main()\n{\n// \tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n\tint T=1;\n\t// T=read();\t\n\twhile(T--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7nuzjaqj"
+  },
+  {
+   "lid": "r5pfyx2t",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1764223229,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 616733,
+    "name": "Lysra"
+   },
+   "content": "### Solution\n\n感觉不是很难，不懂为什么这么少人过。\n\n首先考虑经典差分转化，相邻两项分别异或起来得到新序列。\n\n那么原题中进行长为 $k$ 的翻转就变为了对于相隔 $k$ 的两点翻转，极长颜色段个数就是新序列中 $1$ 的个数。\n\n容易发现可以每个 $k$ 的同余系中的问题是独立的，分别拉出来做 $O(k)$ 次即可。\n\n那么问题就转变为了可以进行若干次翻转相邻两位的操作，求最多能得到多少个 $1$，直接令 $f_i$ 表示进行 $i$ 次操作能够新增加的 $1$ 的个数即可，转移以及优化都是平凡的。\n\n然后最后考虑把 $m$ 次操作分配个 $O(k)$ 个序列，使得总贡献最大，直接分组背包即可。\n\n但现在有个问题就是如果直接做，分组背包时间复杂度是 $O(km^2)$ 的，考虑优化。\n\n发现如果 $k$ 很大，那么每个小区间的长度就会减小，肯定使用不满 $m$ 次就能使所有数变为 $1$。\n\n我们贪心的想一下，怎样构造一个 $01$ 序列能够使全变为 $1$ 的操作数尽可能多，不难发现这个东西是与序列长度同阶的（可能要乘上一个常数）。\n\n所以我们只需要对于每个序列枚举到 $O(\\dfrac{n}{k})$ 次操作即可，时间复杂度 $O(nm)$。\n\n最后还要考虑一个小 corner case，就是原序列开头与结尾的翻转，可以单独一个数翻转，这时候会多出一条转移式，特判一下即可。\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define N 3005\nusing namespace std;\nint n,m,k,a[N],dp[3][N],f[N][N],g[N];\nint fl,tot,d[N],t,ans;\nchar ch,lst;\nvector<int>vt[N];\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin>>n>>m>>k,fl=n%k,t=min(m,3*(n/k+5));\n\tfor(int i=0;i<n;i++){\n\t\tcin>>ch;\n\t\tif(!i){lst=ch;continue;}\n\t\ta[i]=(lst!=ch),ans+=a[i],vt[i%k].push_back(a[i]),lst=ch;\n\t}\n\tfor(int id=0;id<k;id++){\n\t\ttot=0;\n\t\tfor(int i=0;i<vt[id].size();i++){\n\t\t\tif(!vt[id][i]) d[++tot]=i+1;\n\t\t}\n\t\tfor(int i=1;i<=t;i++)\n\t\t\tdp[0][i]=dp[1][i]=dp[2][i]=0;\n\t\tfor(int i=1;i<=tot;i++){\n\t\t\tfor(int j=t;j;j--){\n\t\t\t\tdp[0][j]=0;\n\t\t\t\tif(i>=2&&j>=d[i]-d[i-1])\n\t\t\t\t\tdp[0][j]=max(dp[0][j],dp[2][j-(d[i]-d[i-1])]+2);\n\t\t\t\tif(!id&&j>=d[i])\n\t\t\t\t\tdp[0][j]=max(dp[0][j],dp[1][j-d[i]]+1);\n\t\t\t\tif(id==fl&&j>=vt[id].size()-d[i]+1)\n\t\t\t\t\tdp[0][j]=max(dp[0][j],dp[1][j-(vt[id].size()-d[i]+1)]+1);\n\t\t\t}\n\t\t\tfor(int j=1;j<=t;j++)\n\t\t\t\tdp[2][j]=max(dp[2][j],dp[1][j]),\n\t\t\t\tdp[1][j]=max(dp[1][j],dp[0][j]);\n\t\t}\n\t\tfor(int i=1;i<=t;i++) f[id][i]=dp[0][i];\n\t}\n\tfor(int i=0;i<k;i++){\n\t\tfor(int j=m;j;j--){\n\t\t\tfor(int l=1;l<=t;l++){\n\t\t\t\tif(j>=l) g[j]=max(g[j],g[j-l]+f[i][l]);\n\t\t\t}\n\t\t}\n\t}\n\tcout<<g[m]+ans+1;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r5pfyx2t"
+  },
+  {
+   "lid": "rs7n3ku2",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1789215257,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 953149,
+    "name": "DoubleQLzn"
+   },
+   "content": "注意到区间操作只对端点有影响，内部可以视作没有被反转，因此一次操作可以被刻画为 $i,i+k-1$ 取反。\n\n难点在于我们需要同时考虑 $i$ 和 $i-1$。考虑异或差分，令 $b_i=s_i\\oplus s_{i+1}$，一次操作即为对 $b_i,b_{i+k}$ 取反。\n\n使用同余分类 dp，令 $f(i,j,k)$ 为考虑 $i,i-k,\\cdots$，$j$ 次操作，目前第 $i$ 位是否被取反。转移是平凡的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rs7n3ku2"
+  },
+  {
+   "lid": "d5ni428f",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1765620842,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 781428,
+    "name": "__yhz"
+   },
+   "content": "如果看出 dp 就很简单了。\n\n---\n记 $a_i=0/1$ 表示字符串的第 $i$ 和 $i-1$ 位是否相等 $(2\\le i\\le n)$，$a_1$ 可以为 $0$，也可以为 $1$。\n\n对于一次操作，就等价于将 $a_i\\gets a_i\\oplus1,\\ a_{i+k}\\gets a_{i+k}\\oplus1,\\ 1\\le i\\le n-i+1$，那么最终的颜色段数为 $1+\\sum\\limits_{i=2}^n a_i$。\n\n由于 $n,m\\le3000$，考虑 dp。\n\n如果依次从左到右考虑，那么就需要分别记录是否在 $i-1,i-2,\\dots,i-k$ 位置进行操作，就需要 $nm2^k$ 个状态。\n\n但是对于 $i\\not\\equiv j\\pmod k$，$i$ 和 $j$ 位置上的操作是互不影响的。于是我们可以按照 $\\bmod k$ 的顺序依次处理：$i=1,k+1,2k+1,\\dots,\\quad2,k+2,\\dots,\\quad3,k+3,\\dots\\quad\\dots$\n\n记 $f_{i,j,0/1}$ 表示考虑到 $a_i$，已经进行了 $j$ 次操作，$a_i$ 是否被修改，已考虑的数的 $a$ 之和的最大值。\n\n转移（记 $last$ 为前一个处理的位置）：\n- $f_{last,j,x}\\to f_{i,j,0}$\n- 若 $i+k\\le n$，$f_{last,j,x}\\to f_{i,j+1,1}$\n- 若 $i+k=n$，$f_{last,j,x}\\to f_{i,j+1,0}$（因为不会影响到下一个处理的位置）\n\n实现时注意一些细节（例如 $i=1$ 的情况），复杂度 $O(nm)$。\n:::info[代码]\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define F(i,l,r) for(ll i=l;i<=r;i++)\nusing namespace std;\nll n,m,q,c[3005],f[3005][3005][2];\nstring s;\nvoid upd(ll &x,ll y){x=max(x,y);}\nvoid out(ll x){\n\tif(x<0)cout<<\"- \";\n\telse cout<<x<<\" \";\n}\nint main(){\n\tcin>>n>>m>>q>>s;\n\ts=\" \"+s;\n\tF(i,2,n)if(s[i]!=s[i-1])c[i]=1;\n//\tcout<<\" \";\n//\tF(i,2,n)cout<<c[i];\n//\tcout<<\"\\n\";\n\tll las=0;\n\tmemset(f,-0x3f,sizeof f);\n\tF(i,0,m)f[0][i][0]=f[0][i][1]=0;\n\tF(o,1,q)for(ll i=o;i<=n;i+=q){\n\t\tF(j,0,m)F(k,0,1){\n\t\t\tll x=c[i]^k,g=f[las][j][k];\n\t\t\tupd(f[i][j][0],g+x);\n\t\t\tif(i+q-1==n)upd(f[i][j+1][0],g+(!x));\n\t\t\tif(i+q<=n)upd(f[i][j+1][1],g+(!x));\n\t\t}las=i;\n//\t\tcout<<i<<\"\\t\";\n//\t\tF(j,0,m)out(f[i][j][0]);\n//\t\tcout<<\"\\t\"; \n//\t\tF(j,0,m)out(f[i][j][1]);\n//\t\tcout<<\"\\n\";\n\t}cout<<max(f[las][m][0],f[las][m][1]);\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d5ni428f"
+  },
+  {
+   "lid": "d6w635ye",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1788333951,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1585174,
+    "name": "_cout_"
+   },
+   "content": "审核题解，管理员辛苦了。\n\n考虑区间反转不好做，经典 trick，考虑转成差分数组，这里我们将两种颜色分别改为零和一，则  $d_i=s_i \\oplus s_{i-1}$，于是操作转成了每次将 $s_l \\oplus 1,s_{l+k} \\oplus 1$。\n\n我们考虑将转移链列出，发现它们不相交，且一个链的数模 $k$ 都相等。\n\n然后对于每个链分别 $dp$ 之后用一个背包把贡献拼起来就行。\n\n注意当当前转移点的前一位为 $1$ 时需特判（因为 $s_1$ 值不能变），而且要把 $n+1$ 也扔到链上特判，因为可能操作到序列结尾。\n\n```cpp\n#include <bits/stdc++.h>\n#define N 3005\nusing namespace std;\nint dp[N][N][2],f[N][N],d[N];\nvector <int> l[N];\nsigned main()\n{\n\tint n,m,k;\n\tcin>>n>>m>>k;\n\tstring s;\n\tcin>>s;\n\ts=\"_\"+s;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(s[i]!=s[i-1])\n\t\t\td[i]=1;\n\t\telse\n\t\t\td[i]=0;\n\t}\n\tfor(int i=0;i<=k;i++)\n\t\tl[i].push_back(0);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tl[i%k].push_back(i);\n\t}\n\tl[(n+1)%k].push_back(n+1);\n\tfor(int i=1;i<=n+1;i++)\n\t{\n\t\tfor(int j=0;j<=m;j++)\n\t\t\tdp[i][j][0]=dp[i][j][1]=-3001;\n\t}\n\tfor(int op=0;op<k;op++)\n\t{\n\t\tint i=l[op][1];\n\t\tdp[i][0][d[i]]=d[i];\n\t\tfor(int o=2;o<l[op].size();o++)\n\t\t{\n\t\t\tfor(int q=0;q<=m;q++)\n\t\t\t{\n\t\t\t\tint i=l[op][o],j=l[op][o-1];\n\t\t\t\tif(d[i]==0)\n\t\t\t\t{\n\t\t\t\t\tif(op==1 && o==2 && i==n+1)\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[i][q][0]=max(dp[j][q][1],dp[j][q][0]);\n\t\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\t\tdp[i][q][1]=max(dp[j][q-1][1],dp[j][q-1][0]+1);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tif(op==1 && o==2)\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[i][q][0]=max(dp[j][q][1],dp[j][q][0]);\n\t\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\t\tdp[i][q][1]=max(dp[j][q-1][1],dp[j][q-1][0]+1)+1;\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tif(i==n+1)\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[i][q][0]=max(dp[j][q][1],dp[j][q][0]);\n\t\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\t\tdp[i][q][1]=max(dp[j][q-1][1]-1,dp[j][q-1][0]+1);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tdp[i][q][0]=max(dp[j][q][1],dp[j][q][0]);\n\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\tdp[i][q][1]=max(dp[j][q-1][1]-1,dp[j][q-1][0]+1)+1;\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tif(op==1 && o==2)\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[i][q][1]=max(dp[j][q][1],dp[j][q][0])+1;\n\t\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\t\tdp[i][q][0]=max(dp[j][q-1][1],dp[j][q-1][0]+1);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tdp[i][q][1]=max(dp[j][q][1],dp[j][q][0])+1;\n\t\t\t\t\tif(q!=0)\n\t\t\t\t\t\tdp[i][q][0]=max(dp[j][q-1][1]-1,dp[j][q-1][0]+1);\n\t\t\t\t}\n\t\t\t\t//cout<<i<<\" \"<<q<<\" \"<<dp[i][q][0]<<\" \"<<dp[i][q][1]<<endl;\n\t\t\t}\n\t\t}\n\t\tint o=l[op][l[op].size()-1];\n\t\t/*for(int q=0;q<=m;q++)\n\t\t{\n\t\t\tcout<<dp[o][q][0]<<\" \"<<dp[o][q][1]<<endl;\n\t\t}\n\t\tcout<<endl;*/\n\t\tfor(int j=0;j<=m;j++)\n\t\t{\n\t\t\tint sz=l[op].size();\n\t\t\tfor(int q=0;q<=min(j,sz);q++)\n\t\t\t{\n\t\t\t\tif(op==0)\n\t\t\t\t{\n\t\t\t\t\tif(q==j)\n\t\t\t\t\t\tf[op][j]=max(dp[o][q][0],dp[o][q][1]);\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tf[op][j]=max(f[op][j],f[op-1][j-q]+max(dp[o][q][0],dp[o][q][1]));\n\t\t\t\t}\n\t\t\t}\n\t\t\t\n\t\t}\n\t}\t\n\tint ans=0;\n\tfor(int j=0;j<=m;j++)\n\t\tans=max(ans,f[k-1][j]);\n\tcout<<ans;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d6w635ye"
+  },
+  {
+   "lid": "g1f1wpx3",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1764671692,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 675125,
+    "name": "one_last_kiss"
+   },
+   "content": "首先一眼动态规划，但是很难转移，我们需要转换。\n\n记 $s_i=a_{i-1}\\oplus a_i$，那么区间翻转就可以转换为把 $s_i$ 与 $s_{i+k}$ 取反。\n\n转换后还是不好直接做，容易发现 $i$ 与 $i+k$ 模 $k$ 是同余的，而 $k$ 是定值。\n\n所以我们根据模 $k$ 的余数分类，就转换成了取反相邻两数就 $dp_{i,j}$ 为前 $i$ 个数，$j$ 次操作，常规转移即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g1f1wpx3"
+  },
+  {
+   "lid": "wv2l7bv5",
+   "title": "题解：CF2172L Maximum Color Segment",
+   "category": 2,
+   "time": 1763952460,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 555825,
+    "name": "block_in_mc"
+   },
+   "content": "将字符串转化为 $01$ 序列 $a$，记 $f_i=a_{i-1}\\oplus a_i$，特别地，$f_1=1$，则连通段数即为 $f_i=1$ 的个数，对 $[i,i+k-1]$ 进行区间反转的影响则为 $f_i\\leftarrow f_i\\oplus 1$，$f_{i+k}\\leftarrow f_{i+k}\\oplus 1$。于是一次操作就转化为选择一个 $i$，将 $i$ 和 $i+k$ 反转，目标为最大化 $a$ 中 $1$ 的个数。\n\n但是有两个特殊情况：一个是 $f_1$ 总是计入贡献，一个是 $f_{n+1}$ 可能被操作成 $1$，但总不计入贡献。我们只需要在最开始枚举 $[1,k]$ 和 $[n-k+1,n]$ 两个区间各自是否被操作，对剩下的部分 $[2,n]$ 进行求解即可。\n\n注意到对于 $i_1,i_2$，如果 $i_1\\bmod k\\not= i_2\\bmod k$，二者就完全独立，没有任何影响。因此，我们按照 $i\\bmod k$ 的值将 $a$ 分为 $k$ 部分，一次操作就相当于选择其中一部分，对相邻两个数进行反转。\n\n于是考虑 DP。需要进行两次 DP，第一次对于每一部分求出进行 $i$ 次操作后最多有几个 $1$，第二次对上一次求出的 $k$ 个 DP 数组进行背包合并。\n\n对于第一次 DP，设 $dp_{i,j,0/1}$ 表示只考虑该部分前 $i$ 个数，使用 $j$ 次操作，$(i-1,i)$ 有没有被操作时最多有几个 $1$。转移时枚举是否操作 $(i,i+1)$ 即可。需要注意的是，一个长度为 $L$ 的部分最多进行 $L$ 次操作，因此第一次 DP 时间复杂度为 $O(\\sum L^2)\\le O(n^2)$。\n\n对于第二次 DP，设 $dp_{i,j}$ 表示考虑前 $i$ 部分，共使用 $j$ 次操作时最多有几个 $1$。转移时枚举分配給当前段几次操作，同样，一个长度为 $L$ 的部分最多分配 $L$ 次操作，因此第二次 DP 时间复杂度为 $O(kmL)=O(nm)$。\n\n实现时注意细节。\n\n::::info[AC 代码]\n[Submission](https://codeforces.com/contest/2172/submission/350427889)\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int INF = 0x3f3f3f3f;\ninline void cmax(int &p, int v) { if (v > p) p = v; }\nvector<int> calc1(int n, int m, vector<int> a) {\n\tvector<vector<pair<int, int>>> dp(n + 10, vector<pair<int, int>>(n + 10, {-INF, -INF}));\n\tvector<int> res(n + 10);\n\tdp[1][0].first = 0;\n\tfor (int i = 1; i <= n; i++) {\n\t\tfor (int j = 0; j <= n; j++) {\n\t\t\tif (i == n) {\n\t\t\t\tcmax(res[j], dp[i][j].first + (a[i] == 1));\n\t\t\t\tcmax(res[j], dp[i][j].second + (a[i] == 0));\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tcmax(dp[i + 1][j].first, dp[i][j].first + (a[i] == 1));\n\t\t\tcmax(dp[i + 1][j].first, dp[i][j].second + (a[i] == 0));\n\t\t\tif (j < n) cmax(dp[i + 1][j + 1].second, dp[i][j].first + (a[i] == 0));\n\t\t\tif (j < n) cmax(dp[i + 1][j + 1].second, dp[i][j].second + (a[i] == 1));\n\t\t}\n\t}\n\treturn res;\n}\nint calc2(int n, int m, int k, vector<int> a) {\n\tfor (int i = n; i >= 1; i--)\n\t\ta[i] = a[i] ^ a[i - 1];\n\tvector<vector<int>> spl(k + 10);\n\tfor (int i = 0; i < k; i++) spl[i].push_back(-1);\n\tfor (int i = 1; i <= n; i++)\n\t\tspl[i % k].push_back(a[i]);\n\tvector<vector<int>> dp(k + 10, vector<int>(m + 10, -INF));\n\tdp[0][0] = 0;\n\tfor (int i = 1; i <= k; i++) {\n\t\tint len = spl[i - 1].size() - 1;\n\t\tvector<int> res = calc1(len, m, spl[i - 1]);\n\t\tfor (int j = 0; j <= m; j++)\n\t\t\tfor (int l = 0; l <= len; l++)\n\t\t\t\tif (j + l <= m)\n\t\t\t\t\tcmax(dp[i][j + l], dp[i - 1][j] + res[l]);\n\t}\n\tint ans = 0;\n\tfor (int i = 0; i <= m; i++)\n\t\tans = max(ans, dp[k][i]);\n\treturn ans;\n}\nint main() {\n\tios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\tint n, m, k; string s;\n\tcin >> n >> m >> k >> s;\n\tvector<int> a(n + 10);\n\tfor (int i = 0; i < n; i++)\n\t\ta[i] = (s[i] == 'R');\n\tint ans1 = 0, ans2 = 0, ans3 = 0, ans4 = 0;\n\tans1 = calc2(n - 1, m, k, a) + 1;\n\tfor (int i = 0; i < k; i++) a[i] ^= 1;\n\tif (m >= 1) ans2 = calc2(n - 1, m - 1, k, a) + 1;\n\tfor (int i = n - k; i < n; i++) a[i] ^= 1;\n\tif (m >= 2) ans3 = calc2(n - 1, m - 2, k, a) + 1;\n\tfor (int i = 0; i < k; i++) a[i] ^= 1;\n\tif (m >= 1) ans4 = calc2(n - 1, m - 1, k, a) + 1;\n\tcout << max({ans1, ans2, ans3, ans4});\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wv2l7bv5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2172L",
+ "fetched_at": "2026-12-30T15:34:34+08:00",
+ "source": "luogu.com.cn"
+}

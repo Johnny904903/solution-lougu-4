@@ -1,0 +1,358 @@
+{
+ "pid": "CF208E",
+ "type": "CF",
+ "name": "Blood Cousins",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  43,
+  45,
+  55,
+  379
+ ],
+ "tagNames": [
+  "倍增",
+  "二分",
+  "树上启发式合并",
+  "线段树合并"
+ ],
+ "totalSubmit": 5065,
+ "totalAccepted": 2184,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\n0 1 1 0 4 4\n7\n1 1\n1 2\n2 1\n2 2\n4 1\n5 1\n6 1\n",
+   "0 0 1 0 0 1 1 \n"
+  ]
+ ],
+ "content": {
+  "name": "Blood Cousins",
+  "background": null,
+  "description": "有一个家族关系森林，描述了 $n$（$1\\leq n\\leq 10 ^ 5$）人的家庭关系，成员编号为 $1$ 到 $n$ 。\n\n如果 $a$ 是 $b$ 的父亲，那么称 $a$ 为 $b$ 的 $1$ 级祖先；如果 $b$ 有一个 $1$ 级祖先，$a$ 是 $b$ 的 $1$ 级祖先的 $k-1$ 级祖先，那么称 $a$ 为 $b$ 的 $k$ 级祖先。\n\n家庭关系保证是一棵森林，树中的每个人都至多有一个父母，且自己不会是自己的祖先。\n\n如果存在一个人 $z$ ，是两个人 $a$ 和 $b$（$a\\not=b$）共同的 $p$ 级祖先：那么称 $a$ 和 $b$ 为 $p$ 级表亲。\n\n$m$（$1\\leq m\\leq 10 ^ 5$）次询问，每次询问给出一对整数 $v$ 和 $p$，求编号为 $v$ 的人有多少个 $p$ 级表亲。",
+  "formatI": "第一个正整数 $n$ 表示家族里共有 $n$ 个人。\n\n接下来一行 $n$ 个数 $r_1, r_2, \\ldots, r_n$，表示 $r_i$ 是 $i$ 的父亲；如果 $r_i$ 为 $0$，那么 $i$ 就是根节点。\n\n第三行一个整数 $m$ 表示询问数量。\n\n接下来 $m$ 行，每行两个整数 $v_i$ 和 $p_i$，数字间用空格间隔；表示一组询问，即询问编号为 $v$ 的人有多少个 $p$ 级表亲。",
+  "formatO": "输出一行 $m$ 个数。对于每次询问，输出其答案。数字间用空格间隔。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "b4qo0tvn",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1628242870,
+   "upvote": 33,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 180242,
+    "name": "kradcigam"
+   },
+   "content": "无任何高级数据结构。\n\n本题分为两部分：\n\n1. 一部分是求出树上 $k$ 级祖先，直接倍增跳就可以。\n\n2. 另一部分是求出树上 $k$ 级子孙的数量，这一部分比较复杂。\n\n    首先一个点的 $k$ 级子孙的深度显然都是一样的，因为是在同一子树内，所以，如果我们把 $dep$ 为 $x$ 的点的 dfs 序从小到大存起来就会发现它们是连续的一段区间。\n\n    把它们存起来之后，问题就变成了统计一个单调递增的序列中数值在 $l\\sim r$ 内的数的个数。这个问题我们可以二分解决，我们可以二分出小于 $r$ 的数的最大的位置，求出可行答案的右端点，再二分出左端点就可以了。\n\n```cpp\n#include<bits/stdc++.h>\n#define log(a) cerr<<\"\\033[32m[DEBUG] \"<<#a<<'='<<(a)<<\" @ line \"<<__LINE__<<\"\\033[0m\"<<endl\n#define LL long long\n#define SZ(x) ((int)x.size()-1)\n#define ms(a,b) memset(a,b,sizeof a)\n#define F(i,a,b) for(int i=(a);i<=(b);++i)\n#define DF(i,a,b) for(int i=(a);i>=(b);--i)\nusing namespace std;\ninline int read(){char ch=getchar(); int w=1,c=0;\n\tfor(;!isdigit(ch);ch=getchar()) if (ch=='-') w=-1;\n\tfor(;isdigit(ch);ch=getchar()) c=(c<<1)+(c<<3)+(ch^48);\n\treturn w*c;\n}\ntemplate<typename T>inline void write(T x){\n    unsigned long long y=0;T l=0;\n    if(x<0)x=-x,putchar(45);\n    if(!x){putchar(48);return;}\n    while(x){y=y*10+x%10;x/=10;l++;}\n    while(l){putchar(y%10+48);y/=10;l--;}\n}\ntemplate<typename T>inline void writeln(T x){write(x);puts(\"\");}\ntemplate<typename T>inline void writes(T x){write(x);putchar(32);}\nconst int N=1e6+10;\nint fa[10][N],dep[N],cnt,l[N],r[N],h[N],a[N],t[N],tot,hd[N],nxt[N],to[N];\ninline void add(int x,int y){\n\tto[++tot]=y;\n\tnxt[tot]=hd[x];\n\thd[x]=tot;\n}\nvoid dfs(int x){\n\tl[x]=++cnt;\n\ta[x]=++h[dep[x]];\n\tfor(int i=hd[x];i;i=nxt[i])dfs(to[i]);\n\tr[x]=cnt;\n}\nsigned main(){\n\tint n=read();\n\tF(i,1,n){\n\t\tfa[0][i]=read();\n\t\tif(!fa[0][i]){\n\t\t\tdep[i]=1;\n\t\t\tcontinue;\n\t\t}\n\t\tadd(fa[0][i],i);\n\t\tdep[i]=dep[fa[0][i]]+1;\n\t\tF(j,1,9)fa[j][i]=fa[j-1][fa[j-1][fa[j-1][fa[j-1][i]]]];\n\t}\n\tF(i,1,n)\n\t\tif(!fa[0][i])dfs(i);\n\tF(i,2,n)h[i]+=h[i-1];\n\tF(i,1,n)t[h[dep[i]-1]+a[i]]=l[i];\n\tint q=read();\n\twhile(q--){\n\t\tint x=read(),k=read(),z=dep[x];\n\t\tDF(i,9,0){\n\t\t\tint z=(1<<(i<<1));\n\t\t\tif(k>=z)k-=z,x=fa[i][x];\n\t\t\tif(k>=z)k-=z,x=fa[i][x];\n\t\t\tif(k>=z)k-=z,x=fa[i][x];\n\t\t}\n\t\tint l=h[z-1],r=h[z]+1;\n\t\twhile(l+1<r){\n\t\t\tint mid=(l+r)>>1;\n\t\t\tif(mid<0)break;\n\t\t\tif(t[mid]<::l[x])l=mid;\n\t\t\telse r=mid;\n\t\t}\n\t\tint kl=l+1,kr=h[z]+1;\n\t\twhile(kl+1<kr){\n\t\t\tint kmid=(kl+kr)>>1;\n\t\t\tif(t[kmid]<=::r[x])kl=kmid;\n\t\t\telse kr=kmid;\n\t\t}\n\t\twrites(kl-l-1);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b4qo0tvn"
+  },
+  {
+   "lid": "ae2e2zoh",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1605706950,
+   "upvote": 30,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 109220,
+    "name": "Farkas_W"
+   },
+   "content": "$$\\text{关于本题}$$\n\n$\\quad$ $Dsu$ $on$ $Tree$模板题，没有做过的可以做做[CF600E Lomsat gelral](https://www.luogu.com.cn/problem/CF600E)，也是一道模板题，下面就简单讲讲树上启发式合并 ($DSU$ $on$ $Tree$)算法，如果有不懂的可以提出来。\n\n$\\quad$本题链接：[CF208E Blood Cousins](https://www.luogu.com.cn/problem/CF208E)\n\n### 思路：\n\n$\\quad$这题的思路几乎和[CF570D Tree Requests](https://www.luogu.com.cn/problem/CF570D)一样，只需要稍微修改一下，因为是找一个点与多少个点拥有共同的 $K$ 级祖先，那么我们就可以先把它的 $K$ 级祖先找出来(使用倍增)，然后在找这个点有几个 $K$ 级后代，或者用深度表示成 $dep_x+k$ ，注意这个图不是连通的，每次要清空数组。\n\n$$\\text{关于树上启发式合并(Lsu)前置知识}$$\n\n$\\quad$学这个之前需要对树上操作、 $dfs$ 序和轻重链剖分等知识有一定了解，最好已经掌握了树链剖分。\n\n$$\\text{算法思想}$$\n\n$\\quad$树上启发式合并 ($DSU$ $on$ $Tree$)，是一个在 $O(nlogn)$ 时间内解决许多树上问题的有力算法，对于某些树上离线问题可以速度大于等于大部分算法且更易于理解和实现。\n\n$\\quad$先想一下暴力算法，对于每一次询问都遍历整棵子树，然后统计答案，最后再清空cnt数组，最坏情况是时间复杂度为 $O(n^2)$ ，对于 $10^5$ 的数据肯定是过不去的。\n\n$\\quad$现在考虑优化算法，暴力算法跑得慢的原因就是多次遍历，多次清空数组，一个显然的优化就是将询问同一个子树的询问放在一起处理，但这样还是没有处理到关键，最坏情况时间复杂度还是 $O(n^2)$ ，考虑到询问 $x$ 节点时， $x$ 的子树对答案有贡献，所以可以不用清空数组，先统计 $x$ 的子树中的答案，再统计 $x$ 的答案，这样就需要提前处理好 $dfs$ 序。\n\n$\\quad$然后我们可以考虑一个优化，遍历到最后一个子树时是不用清空的，因为它不会产生对其他节点影响了，根据贪心的思想我们当然要把节点数最多的子树（即重儿子形成的子树）放在最后，之后我们就有了一个看似比较快的算法，先遍历所有的轻儿子节点形成的子树，统计答案但是不保留数据，然后遍历重儿子，统计答案并且保留数据，最后再遍历轻儿子以及父节点，合并重儿子统计过的答案。\n\n$\\quad$其实树上启发式合并的基本思路就是这样，可以看一下代码理解。\n\n```\nil int check(int x)//统计答案\n{\n  int num=0,ret=0;\n  for(re i=1;i<=n;i++)\n    {\n      if(cnt[i]==num){ret+=i;}\n      else if(cnt[i]>num){num=cnt[i],ret=i;}\n    }\n  return ret;\n}\nil void add(int x){cnt[col[x]]++;}//单点增加\nil void del(int x){cnt[col[x]]--;}//单点减少\nil void raise(int x){for(re i=seg[x];i<=seg[x]+size[x]-1;i++)add(rev[i]);}//增加x子树的贡献\nil void clear(int x){for(re i=seg[x];i<=seg[x]+size[x]-1;i++)del(rev[i]);}//清空x子树的贡献\nil void dfs1(int x,int fa)\n{\n  dep[x]=dep[fa]+1;father[x]=fa;//处理深度，父亲\n  seg[x]=++seg[0];rev[seg[x]]=x;size[x]=1;//子树大小，dfs序\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {\n      if(y==fa)continue;dfs1(y,x);\n      size[x]+=size[y];\n      if(size[y]>size[son[x]])son[x]=y;//重儿子\n    }\n}\nil void dfs2(int x,int flag)//flag表示是否为重儿子，1表示重儿子，0表示轻儿子\n{\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {\n      if(y==son[x]||y==father[x])continue;\n      dfs2(y,0);//先遍历轻儿子\n    }\n  if(son[x])dfs2(son[x],1);//再遍历重儿子\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {\n      if(y==son[x]||y==father[x])continue;\n      raise(y);//更新轻儿子的贡献\n    }add(x);//加上x结点本身的贡献\n  ans[x]=check(x);//更新答案\n  if(!flag)clear(x);//如果是轻儿子，就清空\n}\n```\n$\\quad$上面的只是模板的代码，此题的完整代码在下面。(附带注释)\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cmath>\n#include<algorithm>\n#include<queue>\nusing namespace std;\n#define re register int\n#define int long long\n#define LL long long\n#define il inline\n#define next nee\n#define inf 1e18\nil int read()\n{\n  int x=0,f=1;char ch=getchar();\n  while(!isdigit(ch)&&ch!='-')ch=getchar();\n  if(ch=='-')f=-1,ch=getchar();\n  while(isdigit(ch))x=(x<<1)+(x<<3)+ch-'0',ch=getchar();\n  return x*f;\n}\nil void print(int x)\n{\n  if(x<0)putchar('-'),x=-x;\n  if(x/10)print(x/10);\n  putchar(x%10+'0');\n}\nconst int N=1e5+5;\nint n,m,next[N],go[N],head[N],tot,father[N][20],ans[N],dep[N],son[N],seg[N],rev[N],size[N],cnt[N];\nstruct node{int k,id;};\nvector<node>q[N];\nil int Max(int x,int y){return x>y?x:y;}//求较大值\nil void Add(int x,int y)//链式前向新\n{next[++tot]=head[x];head[x]=tot;go[tot]=y;}\nil void add(int x){cnt[dep[x]]++;}//单点增加\nil void raise(int x){for(re i=seg[x];i<=seg[x]+size[x]-1;i++)add(rev[i]);}//算上x子树的贡献\nil void del(int x){cnt[dep[x]]=0;}//单点减少\nil void clear(int x){for(re i=seg[x];i<=seg[x]+size[x]-1;i++)del(rev[i]);}//清空x子树\nil void dfs1(int x,int fa)\n{\n  dep[x]=dep[fa]+1;size[x]=1;seg[x]=++seg[0];rev[seg[x]]=x;\n  for(re i=1;i<=18;i++)father[x][i]=father[father[x][i-1]][i-1];//倍增\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {\n      dfs1(y,x);size[x]+=size[y];\n      if(size[y]>size[son[x]])son[x]=y;\n    }\n}\nil void dfs2(int x,int flag)\n{\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {\n      if(y==son[x])continue;\n      dfs2(y,0);//先遍历轻儿子\n    }\n  if(son[x])dfs2(son[x],1);//再遍历重儿子\n  for(re i=head[x],y;i,y=go[i];i=next[i])\n    {if(y==son[x])continue;raise(y);}//更新轻儿子的贡献\n  add(x);//加上x结点本身的贡献\n  for(re i=0;i<q[x].size();i++)\n    ans[q[x][i].id]=cnt[dep[x]+q[x][i].k];//更新答案\n  if(!flag)clear(x);//如果是轻儿子，就清空\n}\nil int find_father(int x,int y)//找x的第y级祖先\n{\n  for(re i=18;i>=0;i--){if(y>=(1<<i))y-=(1<<i),x=father[x][i];}\n  return x;\n}\nsigned main()\n{\n  n=read();\n  for(re i=1,x;i<=n;i++)x=read(),father[i][0]=x,Add(x,i);\n  for(re i=1;i<=n;i++)if(father[i][0]==0)dfs1(i,0);//预处理，倍增数组、dfs序等树上信息\n  m=read();\n  for(re i=1,x,y,z;i<=m;i++){x=read(),y=read(),z=find_father(x,y);if(z)q[z].push_back((node){y,i});}\n  for(re i=1;i<=n;i++)if(father[i][0]==0)dfs2(i,0);//找每棵树的根节点，0表示轻儿子，这样不用手动清空数组\n  for(re i=1;i<=m;i++)print(Max(ans[i]-1,0)),putchar(' ');//注意输出要减一，要去除询问节点\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ae2e2zoh"
+  },
+  {
+   "lid": "z9wex37v",
+   "title": "CF208E 题解",
+   "category": 2,
+   "time": 1605603348,
+   "upvote": 19,
+   "replyCount": 12,
+   "favorCount": 0,
+   "author": {
+    "uid": 99623,
+    "name": "BlankAo"
+   },
+   "content": "**CF208E Blood Cousins** / **[原题链接](https://www.luogu.com.cn/problem/CF208E)** / **[更好阅读体验](https://www.cnblogs.com/BlankAo/p/13995154.html)**\n\n---\n\n这道题，我们可以考虑用 **线段树合并** 做。\n\n首先，我们把询问离线存储起来，并且用**倍增**算法求出每个询问中，每个点的 $K$ 辈祖先是谁。这样，题目就转化为了 “求某个点有多少个 $K$ 辈儿子” 了，询问可以用链表或者 vector 存。\n\n然后我们对于森林中的每一棵树分别考虑。假设某一个询问，转化后是求点 $A$ 的 $K$ 辈儿子数量，那我们只用求这棵树里有多少个点 $i$ 使得 $dep_A+K=dep_i$ 。因为只有 $A$ 的子树中才会出现合法的点 $i$ 。所以问题又转化为“某个点 $A$ 的子树中有多少个点 $i$ 使得 $dep_A+K=dep_i$ ”。\n\n所以我们可以进行 dfs ，给每一个点建立一个线段树，其中点 $o$ 上建立的线段树中，节点 $l \\sim r$ 代表点 $o$ 子树中 $dep$ 值为 $l \\sim r$ 的点有多少个。故每遍历到一个点 $o$，先将 $dep_o$ 插入线段树，然后与子树的线段树合并，最后依次查询它身上的询问。\n\n下面是代码：\n\n```c++\n#include<bits/stdc++.h>\n#define rep(i,x,y) for(int i=x;i<=y;i++)\n#define per(i,x,y) for(int i=x;i>=y;i--)\n#define mar(o) for(int E=fst[o];E;E=e[E].nxt)\n#define v e[E].to\n#define lsn tre[ tre[o].lv ]\n#define rsn tre[ tre[o].rv ]\nusing namespace std;\nconst int n7=101234,m7=201234,t7=4001234;\nstruct dino{int to,nxt;}e[m7];\nstruct elep{int l,r,lv,rv,val;}tre[t7];\nstruct galo{int o,ned;}qq[n7];\nint n,T,ecnt,fst[n7],cnt,dep[n7],fc[n7][22],ans[n7],rot[n7],rotc;\nvector <int> vec[n7];\n\nvoid edge(int sta,int edn){\n\tecnt++;\n\te[ecnt]=(dino){edn,fst[sta]};\n\tfst[sta]=ecnt;\n}\n\nvoid puhigh(int o){tre[o].val=lsn.val+rsn.val;}\n\nvoid updat(int o,int num){\n\tif(tre[o].l==tre[o].r){tre[o].val++;return;}\n\tint mid=(tre[o].l+tre[o].r)>>1;\n\tif(num<=mid){\n\t\tif(!tre[o].lv){\n\t\t\tcnt++,tre[o].lv=cnt;\n\t\t\ttre[cnt]=(elep){tre[o].l,mid};\n\t\t}\n\t\tupdat(tre[o].lv,num);\n\t}\n\tif(mid+1<=num){\n\t\tif(!tre[o].rv){\n\t\t\tcnt++,tre[o].rv=cnt;\n\t\t\ttre[cnt]=(elep){mid+1,tre[o].r};\n\t\t}\n\t\tupdat(tre[o].rv,num);\n\t}\n\tpuhigh(o);\n}\n\nint merge(int o1,int o2){\n\tif(!o2)return o1;\n\tif(!o1)return o2;\n\tif(tre[o1].l==tre[o1].r){tre[o1].val+=tre[o2].val;return o1;}\n\ttre[o1].lv=merge(tre[o1].lv,tre[o2].lv);\n\ttre[o1].rv=merge(tre[o1].rv,tre[o2].rv);\n\tpuhigh(o1);\n\treturn o1;\n}\n\nint query(int o,int num){\n\tif(!o)return 0;\n\tif(tre[o].l==tre[o].r)return tre[o].val;\n\tint mid=(tre[o].l+tre[o].r)>>1;\n\tif(num<=mid)  return query(tre[o].lv,num);\n\tif(mid+1<=num)return query(tre[o].rv,num);\n}\n\nvoid dfs2(int o){\n\tupdat(o,dep[o]);\n\tmar(o){\n\t\tif(dep[v]<dep[o])continue;\n\t\tdep[v]=dep[o]+1;\n\t\tdfs2(v);\n\t\tmerge(o,v);\n\t}\n\tint siz=vec[o].size()-1;\n\trep(i,0,siz)ans[ vec[o][i] ]=query(o,qq[ vec[o][i] ].ned)-1;\n}\n\nvoid dfs1(int o){\n\trep(i,1,17)fc[o][i]=fc[ fc[o][i-1] ][i-1];\n\tmar(o){\n\t\tif(dep[v])continue;\n\t\tfc[v][0]=o;\n\t\tdep[v]=dep[o]+1;\n\t\tdfs1(v);\n\t}\n}\n\nvoid fimd(int id){\n\tgalo z=qq[id];\n\tper(i,17,0){\n\t\tif((1<<i)>z.ned)continue;\n\t\tz.o=fc[z.o][i];\n\t\tz.ned=z.ned-(1<<i);\n\t}\n\tqq[id].o=z.o;\n\tqq[id].ned=qq[id].ned+dep[z.o];\n\tvec[z.o].push_back(id);\n}\n\nint main(){\n\tscanf(\"%d\",&n);\n\trep(i,1,n)tre[i]=(elep){1,100000};\n\tcnt=n;\n\trep(i,1,n){\n\t\tint x;scanf(\"%d\",&x);\n\t\tif(x)edge(x,i);\n\t\telse rotc++,rot[rotc]=i;\n\t}\n\trep(i,1,rotc){\n\t\tdep[ rot[i] ]=1,dfs1( rot[i] );\n\t}\n\tscanf(\"%d\",&T);\n\trep(i,1,T){\n\t\tscanf(\"%d%d\",&qq[i].o,&qq[i].ned);\n\t\tfimd(i);\n\t}\n\trep(i,1,rotc)dfs2( rot[i] );\n\trep(i,1,T)printf(\"%d \",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z9wex37v"
+  },
+  {
+   "lid": "qc3zqjf8",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1595865653,
+   "upvote": 14,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 151601,
+    "name": "Rusalka"
+   },
+   "content": "原题链接：[CF208E Blood Cousins](https://www.luogu.com.cn/problem/CF208E)\n\n## 题意简述\n\n- 给定 $n$ 个结点的森林，边权为 $1$；一共 $m$ 次询问，每次询问一个结点 $p$ 与多少个结点拥有共同的 $K$ 级祖先。\n\n- $1 \\le n, m \\le 10^5$\n\n## 思路与解答\n\n- 首先考虑求出询问中每个结点的 $K$ 级祖先，就可以将问题转化为对于一个结点 $u$，在它的子树中有多少个与它距离为 $K$ 的结点，其中 $u$ 是对应的 $p$ 的 $K$ 级祖先。\n\n- 每一次询问的答案就是上一步求出的答案减一（因为要去除 $p$）\n\n- 然后可以把这道题分成两部分：第一部分是求出 $K$ 级祖先，第二部分是对于上一步中的每一个 $K$ 级祖先求出答案。\n\n---\n\n- 首先来看第一部分\n\n- 这显然是一个经典的问题，运用长链剖分可以做到 $\\Theta(m)$ 的时间复杂度；但是你发现这题并没有卡掉带 $\\log$ 的做法，所以预处理一下，然后倍增跳祖先即可，时间复杂度 $\\Theta(m \\log n)$。\n\n- 这一部分就结束啦~\n\n---\n\n- 然后是第二部分\n\n- 发现这是一个子树中的统计问题，你需要统计子树中深度与 $p$ 相同的结点的数量，所以考虑 **dsu on tree**\n\n- 如果你不知道什么是 **dsu on tree**，可以学习一下[这个视频](https://www.bilibili.com/video/BV1JE411d7tD?from=search&seid=3893625750051302378)（不是广告QAQ），我就是从~~同学的讲课和~~这里学会的。\n\n- 考虑你需要维护什么信息，不妨~~按照套路~~开一个桶，记录当前结点的子树中深度为 $x$ 的点的数量。\n\n- 那么对于每一个询问，在遍历到 $K$ 级祖先时，~~按照惯例~~保留重儿子的贡献、暴力统计轻儿子的贡献，然后看看和当前询问的 $p$ 的深度相同的点有多少个（这东西已经开桶维护了），只要把这个数量减一就是答案了（好像刚才已经说过了）。\n\n- 这部分的复杂度就是 $\\Theta(n \\log n)$，所以总复杂度就是 $\\Theta(m \\log n + n \\log n)$\n\n## Code\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <cstring>\n#include <algorithm>\n#include <vector>\n\nusing namespace std;\n\nconst int MAXN = 100010;\n\nint n, m;\n\nstruct edge{\n\tint ne, to;\n}e[MAXN];\nint fir[MAXN], num = 0;\ninline void join(int a, int b)\n{\n\te[++num].ne = fir[a];\n\te[num].to = b;\n\tfir[a] = num;\n}\nint rt[MAXN], tot = 0;\n\nint siz[MAXN], son[MAXN], f[MAXN][24], dep[MAXN], lg[MAXN];\n\nvoid dfs1(int u)\n{\n\tsiz[u] = 1; dep[u] = dep[f[u][0]] + 1;\n\tfor(int i=1;i<=lg[dep[u]];i++)\n\t\tf[u][i] = f[f[u][i-1]][i-1];\n\tfor(int i=fir[u];i;i=e[i].ne)\n\t{\n\t\tint v = e[i].to;\n\t\tdfs1(v);\n\t\tsiz[u] += siz[v];\n\t\tif(siz[son[u]] < siz[v]) son[u] = v;\n\t}\n}\ninline int kthparent(int u, int k)\n{\n\tfor(int i=lg[dep[u]];i>=0;i--)\n\t\tif(dep[u] - dep[f[u][i]] <= k) k -= dep[u] - dep[f[u][i]], u = f[u][i];\n\treturn u;\n}\n\nstruct qrys{\n\tint x, k, pa, ans;\n}a[MAXN];\nvector<int> vp[MAXN];\n\nint cnt[MAXN], nowson = 0;\nvoid calc(int u, int val)\n{\n\tcnt[dep[u]] += val;\n\tfor(int i=fir[u];i;i=e[i].ne)\n\t{\n\t\tint v = e[i].to;\n\t\tif(v == nowson) continue;\n\t\tcalc(v, val);\n\t}\n}\n\nvoid dfs(int u, bool is)\n{\n\tfor(int i=fir[u];i;i=e[i].ne)\n\t{\n\t\tint v = e[i].to;\n\t\tif(v == son[u]) continue;\n\t\tdfs(v, 0);\n\t}\n\tif(son[u]) \n\t{\n\t\tdfs(son[u], 1);\n\t\tnowson = son[u];\n\t}\n\tcalc(u, 1);\n\tnowson = 0;\n\tfor(int i=0;i<vp[u].size();i++)\n\t\ta[vp[u][i]].ans = cnt[dep[a[vp[u][i]].x]]-1;\n\tif(!is) calc(u, -1);\n}\n\nint main()\n{\n\tscanf(\"%d\",&n);\n\tlg[0] = -1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&f[i][0]);\n\t\tif(f[i][0]) join(f[i][0], i);\n\t\telse rt[++tot] = i;\n\t\tlg[i] = lg[i>>1] + 1;\n\t}\n\tfor(int i=1;i<=tot;i++)\n\t\tdfs1(rt[i]);\n\tscanf(\"%d\",&m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%d%d\",&a[i].x,&a[i].k);\n\t\ta[i].pa = kthparent(a[i].x, a[i].k);\n\t\tvp[a[i].pa].push_back(i);\n\t}\n\tfor(int i=1;i<=tot;i++)\n\t\tdfs(rt[i], 0);\n\tfor(int i=1;i<=m;i++)\n\t\tprintf(\"%d%c\",a[i].ans,\" \\n\"[i==m]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qc3zqjf8"
+  },
+  {
+   "lid": "i2rp6oz2",
+   "title": "CF208E Blood Cousins 题解",
+   "category": 2,
+   "time": 1633334035,
+   "upvote": 8,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 366935,
+    "name": "KAMIYA_KINA"
+   },
+   "content": "## Tag\n\n主席树，树链（？）剖分。\n\n## Preface\n\n咋清一色的离线做法？这题在线不困难吧……\n\n## Description\n\n给一颗一共 $n$ 个节点的森林，$m$ 次询问，求多少个节点与第 $x$ 个节点的 $k$ 级祖先相同。\n\n$\\texttt{data range:} n\\leq 10^5$.\n\n## Solution\n\n首先很容易想到倍增的求出 $k$ 级祖先然后只处理 $k$ 级祖先的子树中有多少个与 $x$ 点相同深度的节点。\n\n那么根据树链剖分的性质，**一颗子树的 dfs 序是连续的**，那么将 dfs 序求出来之后就可以将树上问题转化为序列的区间问题了。\n\n想必上面的东西理解了之后后面的就很好想了，对于一个区间而言，我们只用求出这个区间有多少个权值为 $d_x$ 的点就可以了，这里的 $d_x$ 表示的是 $x$ 点的深度。\n\n~~还不带修改，什么算法都能过去吧。~~\n\n### 解法1\n\n用可持久权值线段树就可以很容易做到在线的询问了。（果然还是在线的算法更加优美啊）\n\n时间复杂度 $O(n\\lg n)$.\n\n### 解法2\n\n如果不会可持久权值线段树的同学可以把询问离线然后用莫队查询答案就可以了。\n\n时间复杂度 $O(n \\sqrt n)$.\n\n## Code\n\n这里我只放一下前一种做法的代码吧……\n\n```cpp\nconst int N = 1e5 + 1;\n\nstruct ChairManTree {\n    int ls[N << 5], rs[N << 5], su[N << 5], cnt = 0;\n    \n    void bld(int &x ,int lef, int rig) {\n        if(!x) x = ++cnt;\n        if(lef == rig) return ;\n        int mid = (lef + rig) >> 1;\n        bld(ls[x], lef, mid);\n        bld(rs[x], mid + 1, rig);\n        return ;\n    }\n    \n    void upd(int&x, int y, int lef, int rig, int k) {\n        if(!x) x = ++cnt;\n        if(lef == rig) return void(su[x] = su[y] + 1);\n        int mid = (lef + rig) >> 1;\n        if(k <= mid) rs[x] = rs[y], upd(ls[x] ,ls[y], lef, mid, k);\n        else ls[x] = ls[y], upd(rs[x], rs[y], mid + 1, rig, k);\n        return ;\n    }\n    \n    int qry(int u, int v, int lef, int rig, int k) {\n        if(lef == rig) return su[v] - su[u];\n        int mid = (lef + rig) >> 1;\n        if(k <= mid) return qry(ls[u], ls[v], lef, mid, k);\n        else return qry(rs[u], rs[v], mid + 1, rig, k);\n    }\n    \n} T;\n\nint rt[N], n, m, f[N][20], d[N], sz[N], tot;\nint id[N];\nvector<int> e[N], stk;\n\ninline void input() {\n    n = rd;\n    for(int i = 1; i <= n; i++) {\n        int fa = rd;\n        if(fa) e[fa].push_back(i);\n        else stk.push_back(i);\n    }\n    return ;\n}\n\nvoid dfs(const int u, const int pre) {\n    d[u] = d[pre] + 1, f[u][0] = pre, sz[u] = 1;\n    id[u] = ++tot, T.upd(rt[tot], rt[tot - 1], 1, n, d[u]);\n    for(int v : e[u]) {\n        dfs(v, u);\n        sz[u] += sz[v];\n    }\n    return ;\n}\n\ninline void init() {\n    T.bld(rt[0], 1, n);\n    for(int x : stk) dfs(x, 0);\n    for(int j = 1; j < 20; j++)\n    for(int i = 1; i <= n; i++)\n    f[i][j] = f[ f[i][j - 1] ][j - 1];\n    return ;\n}\n\ninline int Kfa(int x, int k) {\n    for(int i = 19; ~i; i--) \n    if(d[x] - d[f[x][i]] <= k)\n    k -= d[x] - d[f[x][i]], x = f[x][i];\n    return x;\n}\n\ninline void work() {\n    int m = rd;\n    while( m-- ) {\n        int x = rd, k = rd, fa = Kfa(x, k);\n        int lef = id[fa], rig = id[fa] + sz[fa] - 1;\n        if(fa == 0) cout << 0 << ' ';\n        else cout << T.qry(rt[lef], rt[rig], 1, n, d[x]) - 1 << ' ';\n    }\n    \n    return ;\n}\n\ninline void solve() {\n    input();\n    init();\n    work();\n    return ;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i2rp6oz2"
+  },
+  {
+   "lid": "zfwzgnue",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1605671378,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 120362,
+    "name": "Priori_Incantatem"
+   },
+   "content": "#### 题目大意\n\n给出一个 $n$ 个点构成的森林，有 $m$ 组询问  \n每次询问一个点 $x$ 与多少个点拥有共同的 $k$ 级祖先\n\n#### 题解\n\n我们稍微转化一下题意：  \n设 $y$ 为 $x$ 的树上 $k$ 级祖先，那么询问就变成了在 $y$ 的子树中有多少个点与 $y$ 的距离为 $k$。最后输出时需要减一\n\n首先，我们dfs求出每个点的深度  \n然后，给每一个点 $x$ 开一棵线段树，只需要支持单点修改和单点查询。位置 $i$ 记录 $x$ 子树中深度为 $i$ 的点的出现次数  \n最后询问时，直接查询 $y$ 的子树中跟 $x$ 深度相同的节点数（记得减一）  \n注意要特判 $x$ 没有 $k$ 级祖先的情况\n\n朴素复杂度 $\\operatorname{O}(n^2)$  \n线段树合并复杂度 $\\operatorname{O}(n\\log n)$\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<algorithm>\nusing namespace std;\nconst int Maxn=100000+10;\nconst int Maxm=5000000+10;\nconst int inf=0x3f3f3f3f;\nint root[Maxn],head[Maxn];\nint nxt[Maxn<<1],to[Maxn<<1];\nint f[Maxn][23],c[Maxn];\nint sum[Maxm],d[Maxn];\nint ls[Maxm],rs[Maxm];\nint n,m,edgecnt,idcnt,cnt;\ninline int read()\n{\n\tint s=0,w=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')w=-1;ch=getchar();}\n\twhile(ch>='0' && ch<='9')s=(s<<3)+(s<<1)+(ch^48),ch=getchar();\n\treturn s*w;\n}\ninline void add(int x,int y)\n{\n\t++edgecnt;\n\tnxt[edgecnt]=head[x];\n\tto[edgecnt]=y;\n\thead[x]=edgecnt;\n}\ninline void push_up(int x)\n{\n\tsum[x]=sum[ls[x]]+sum[rs[x]];\n}\ninline void modify(int &x,int l,int r,int pos,int v)\n{\n\tif(!x)x=++idcnt;\n\tif(l==r)\n\t{\n\t\tsum[x]+=v;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tif(pos<=mid)modify(ls[x],l,mid,pos,v);\n\telse modify(rs[x],mid+1,r,pos,v);\n\tpush_up(x);\n}\nint merge(int x,int y)\n{\n\tif(!x || !y)return x|y;\n\tint cur=++idcnt;\n\tsum[cur]=sum[x]+sum[y];\n\tls[cur]=merge(ls[x],ls[y]);\n\trs[cur]=merge(rs[x],rs[y]);\n\treturn cur;\n}\nint query(int x,int l,int r,int pos)\n{\n\tif(!x)return 0;\n\tif(l==r)return sum[x];\n\tint mid=(l+r)>>1;\n\tif(pos<=mid)return query(ls[x],l,mid,pos);\n\telse return query(rs[x],mid+1,r,pos);\n}\nvoid dfs(int x,int fa)\n{\n\tf[x][0]=fa,d[x]=d[fa]+1;\n\tfor(int i=1;i<=17;++i)\n\tf[x][i]=f[f[x][i-1]][i-1];\n\tfor(int i=head[x];i;i=nxt[i])\n\t{\n\t\tint y=to[i];\n\t\tif(y==fa)continue;\n\t\tdfs(y,x);\n\t\troot[x]=merge(root[x],root[y]);\n\t}\n\tmodify(root[x],1,n,d[x],1);\n}\nint find(int x,int k)\n{\n\tfor(int i=17;i>=0;--i)\n\tif(k & (1<<i))x=f[x][i];\n\treturn x;\n}\nint main()\n{\n//\tfreopen(\"in.txt\",\"r\",stdin);\n\tn=read();\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tint x=read();\n\t\tif(!x)c[++cnt]=i;\n\t\telse add(i,x),add(x,i);\n\t}\n\tfor(int i=1;i<=cnt;++i)\n\tdfs(c[i],0);\n\tm=read();\n\twhile(m--)\n\t{\n\t\tint x=read(),k=read();\n\t\tint pos=find(x,k);\n\t\tif(!pos)printf(\"0 \");\n\t\telse printf(\"%d \",query(root[pos],1,n,d[x])-1);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zfwzgnue"
+  },
+  {
+   "lid": "7ignx8us",
+   "title": "CF208E Blood Cousins（线段树合并）题解",
+   "category": 2,
+   "time": 1634612000,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 119264,
+    "name": "Alkaid_Star"
+   },
+   "content": "\nUpdated On 2021.10.20：修改了部分 $\\LaTeX$ 格式与代码。\n\n### 题目大意\n\n> 给你一片 $n$ 个点的森林，$m$ 次询问，每次询问一个点 $v_i$ 与多少个点拥有共同的 $p_i$ 级祖先。\n>\n> $1 \\le n,m \\le 10^5, 1 \\le v_i,p_i \\le n$。\n\n### 解题思路\n\n直接求一个节点的 $k$ 级兄弟肯定不好做，我们考虑把询问转化成一个祖先有多少个 $k$ 级儿子，只要求出 $k$ 级儿子个数再 $-1$ 就是答案了。\n\n因此我们先倍增预处理，然后每次读入询问，用倍增跳  $k$ 级祖先，把询问挂到祖先上。\n\n完成问题的转化后，我们直接以深度建立线段树合并维护每个深度的儿子出现几个，每次如果发现当前节点 $x$ 有被挂询问就单点查询深度为 $dep_x+k$ 的有几个。\n\n于是就做完......了？\n\n确实做完了，不过我们还可以优化！\n\n首先我们倍增求 $k$ 级祖先显然不太彳亍。时间复杂度问题倒是不大，但是空间复杂度 $O(n \\log⁡ n)$ 却是比较大的，考虑进行优化。我们知道 LCA 除了倍增也可以用**树剖**求。那我们考虑用树剖求 $k$ 级祖先。每次跳一条重链，就把 $k$ 减去这条重链的长度，也就是 $dfn_x-dfn_{top_x}$（这里不用 $+1$是因为我们这条重链之后跳的是 $fa_{top_x}$，具体细节还是写代码的时候结合样例琢磨亿下）。如果发现 $k$ 已经不到这条重链的长度了，我们直接返回这条重链上从下往上的第 $k$ 个点（具体细节还是自己定），因为**重链上的节点编号是连续**的。 时间复杂度显然是预处理 $O(n)$ ，单次处理 $O(\\log⁡ n)$ 的，空间复杂度大常数 $O(n)$。\n\n不过树剖的两遍 dfs 需要很多数组！我们可以使用**离线 dfs** 来整体 $O(n)$ 解决这个问题。只需要使用一个栈，维护从根节点到当前节点的路径，对于一个询问，直接在栈中找到栈顶向下的第 $k$ 个值即可。\n\n这也是一个冷门的套路，不过非常好用，而且只需要一个数组！\n\n然后考虑优化线段树合并，我们**按照 $siz$ 从大到小遍历孩子并合并，每次在合并线段树后把旧的线段树的无用节点回收**即可。这样可以把空间复杂度优化一些。\n\n### Code\n\n这里提供最朴实的倍增做法的代码，以及其他两种做法的部分代码。\n\n朴实做法：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=200005,LogN=20;\n\nbool St;\n\nstruct Edge{\n\tint vet,nxt;\n}e[N<<1];\n\nstruct Ques{\n\tint val,ord;\n};\n\nstruct Node{\n\tint lson,rson;\n\tint cnt;\n}tree[N*LogN];\n\nint n,m,edge=0,logN=0,head[N];\nint fa[N][LogN],dep[N];\nint ans[N],rt[N],cntNode=0;\nbool isrt[N];\nvector <Ques> q[N];\n\ninline int read(){\n\tint x=0,f=1; char ch=getchar();\n\twhile (!isdigit(ch)){ if (ch=='-') f=-1; ch=getchar(); }\n\twhile (isdigit(ch)){ x=x*10+ch-'0'; ch=getchar(); }\n\treturn x*f;\n}\n\ninline void addedge(int x,int y){\n\te[++edge].vet=y;\n\te[edge].nxt=head[x];\n\thead[x]=edge;\n}\n\ninline void dfs(int x,int fath){\n\tfa[x][0]=fath; dep[x]=dep[fath]+1;\n\tfor (int i=1;i<=logN;++i)\n\t\tfa[x][i]=fa[fa[x][i-1]][i-1];\n\tfor (int i=head[x];i;i=e[i].nxt){\n\t\tint v=e[i].vet;\n\t\tif (v==fath) continue;\n\t\tdfs(v,x);\n\t}\n}\n\ninline int jump(int x,int k){\n\tfor (int i=logN;i>=0;--i)\n\t\tif ((1<<i)<=k)\n\t\t\tk-=(1<<i),x=fa[x][i];\n\treturn x;\n}\n\n#define lid (tree[id].lson)\n#define rid (tree[id].rson)\n\ninline void pushup(int id){\n\ttree[id].cnt=tree[lid].cnt+tree[rid].cnt;\n}\n\ninline void Insert(int& id,int l,int r,int val){\n\tif (!id) id=++cntNode;\n\tif (l==r){\n\t\t// printf(\"Ins dep=%d\\n\",l);\n\t\t++tree[id].cnt;\n\t\treturn void();\n\t}\n\tint mid=(l+r)>>1;\n\tif (val<=mid) Insert(lid,l,mid,val);\n\telse Insert(rid,mid+1,r,val);\n\tpushup(id);\n}\n\ninline int Merge(int x,int y,int l,int r){\n\tif (!x) return y;\n\tif (!y) return x;\n\tif (l==r){\n\t\ttree[x].cnt+=tree[y].cnt;\n\t\treturn x;\n\t}\n\tint mid=(l+r)>>1;\n\ttree[x].lson=Merge(tree[x].lson,tree[y].lson,l,mid);\n\ttree[x].rson=Merge(tree[x].rson,tree[y].rson,mid+1,r);\n\tpushup(x);\n\treturn x;\n}\n\ninline int Query(int id,int l,int r,int val){\n\tif (!id) return 0;\n\tif (l>r) return 0;\n\tif (l==r){\n \t\t// printf(\"Qry dep=%d\\n\",l);\n\t\treturn tree[id].cnt;\n\t}\n\tint mid=(l+r)>>1;\n\tif (val<=mid) return Query(lid,l,mid,val);\n\telse return Query(rid,mid+1,r,val);\n}\n\ninline void Dfs(int x,int fath){\n\t// printf(\"x=%d fath=%d dep[x]=%d\\n\",x,fath,dep[x]);\n\trt[x]=++cntNode;\n\tInsert(rt[x],1,n+1,dep[x]);\n\tfor (int i=head[x];i;i=e[i].nxt){\n\t\tint v=e[i].vet;\n\t\tif (v==fath) continue;\n\t\tDfs(v,x);\n\t\trt[x]=Merge(rt[x],rt[v],1,n+1);\n\t}\n\tfor (auto it : q[x]){\n\t\tans[it.ord]=Query(rt[x],1,n+1,it.val);\n\t\t// printf(\"%d : Query(%d)\\n\",x,it.val);\n\t}\n}\n\nint main(){\n\t//freopen(\"CF208E.in\",\"r\",stdin);\n\t//freopen(\"CF208E.out\",\"w\",stdout);\n\tn=read(); logN=(int)(log2(n)+1);\n\tfor (int i=1;i<=n;++i){\n\t\tint x=read();\n\t\tif (x==0){ isrt[i]=true; continue; }\n\t\taddedge(x,i);\n\t\taddedge(i,x);\n\t}\n\tm=read();\n\tfor (int i=1;i<=n;++i)\n\t\tif (isrt[i]) dfs(i,0);\n\tfor (int i=1;i<=m;++i){\n\t\tint x=read(),y=read();\n\t\t// printf(\"jump(%d,%d)=%d\\n\",x,y,jump(x,y));\n\t\tint anc=jump(x,y);\n\t\tif (anc) q[anc].push_back((Ques){dep[x],i});\n\t}\n\tfor (int i=1;i<=n;++i)\n\t\tif (isrt[i]) Dfs(i,0);\n\tfor (int i=1;i<=m;++i)\n\t\tprintf(\"%d \",max(ans[i]-1,0));\n\tprintf(\"\\n\");\n\tbool Ed; cerr<<\"MemoryUsed:\"<<1.0*(&St-&Ed)/1024/1024<<endl;\n\treturn 0;\n}\n```\n\n树剖求 $k$ 级祖先：\n\n```cpp\nnamespace TCP{\n\n\tint son[N],newid[N],top[N],rev[N],timer=0;\n\t\n\tinline void dfs1(int x){\n\t\tson[x]=0;\n\t\tfor (int i=head[x];i;i=e[i].nxt){\n\t\t\tint v=e[i].vet;\n\t\t\tdfs1(v);\n\t\t\tif (siz[v]>siz[son[x]]) son[x]=v;\n\t\t}\n\t}\n\n\tinline void dfs2(int x,int tp){\n\t\ttop[x]=tp; newid[x]=++timer;\n\t\trev[timer]=x;\n\t\tif (son[x]) dfs2(son[x],tp);\n\t\tfor (int i=head[x];i;i=e[i].nxt){\n\t\t\tint v=e[i].vet;\n\t\t\tif ((v==fa[x]) || (v==son[x])) continue;\n\t\t\tdfs2(v,v);\n\t\t}\n\t}\n\n\tinline int jump(int x,int k){\n\t\tint len=0;\n\t\twhile (true){\n\t\t\tif (!x) return x;\n\t\t\tlen+=newid[x]-newid[top[x]];\n\t\t\t// printf(\"x=%d len=%d k=%d return %d\\n\",x,len,k,rev[newid[top[x]]+(len-k)]);\n\t\t\tif (len>=k) return rev[newid[top[x]]+(len-k)];\n\t\t\tx=fa[top[x]]; ++len;\n\t\t}\n\t}\n}\n```\n\n离线 dfs 求 $k$ 级祖先：\n\n```cpp\nnamespace k_fath{\n\tvoid dfss(int x){\n\t\tsta[++top]=x;\n\t\tfor (int i=Hed[x];i;i=Q[i].nxt){\n\t\t\tint k=Q[i].val,ord=Q[i].ord;\n\t\t\tint anc=(k>=top) ? (0) : (sta[top-k]);\n\t\t\tif (anc) addquery(anc,dep[x],Q[i].ord);\n\t\t}\n\t\tfor (int i=head[x];i;i=e[i].nxt)\n\t\t\tdfss(e[i].vet);\n\t\t--top;\n\t}\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7ignx8us"
+  },
+  {
+   "lid": "04v1jw0j",
+   "title": "CF208E Blood Cousins（题解）",
+   "category": 2,
+   "time": 1610159574,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 44805,
+    "name": "Leap_Frog"
+   },
+   "content": "### P.S.\n这里提供一个 DSU （不是并查集）的做法。  \n虽然好像被重剖吊打，不过好像适用性广？  \n### Problem.\n求一个点的子树中有多少个 dep 为给定值的节点。  \n（你直接找到询问的 K 级祖先，再把答案减一就好了。  \n~~不过如果您看到这个简化题意您应该已经切掉了~~\n### Solution.\n显然可以长剖，不过笔者已经基本忘光了。  \n所以笔者写了比长剖多只 log 的树上按秩合并。  \n如果你不会 DSU，安利一下笔者的[总结](https://www.luogu.com.cn/blog/daniu/chang-lian-pou-fen)  \n然后你就发现这题做完了（（（  \n比模板还模板的 DSU（（（  \n注意一些细节，已经标在代码中了。（可以 Ctrl+F Mark  \n如果看不懂还有注释，用的倍增求 K 级祖先。  \n### Coding.\n```cpp\n//愿你和你重要的人能够重逢！\n#include<bits/stdc++.h>\nusing namespace std;typedef long long ll;\ntemplate<typename T>inline void read(T &x)\n{\n\tx=0;char c=getchar(),f=0;\n\tfor(;c<'0'||c>'9';c=getchar()) if(!(c^45)) f=1;\n\tfor(;c>='0'&&c<='9';c=getchar()) x=(x<<1)+(x<<3)+(c^48);\n\tf?x=-x,1:1;\n}\nstruct edge{int to,nxt;}e[200005];int et,head[100005],f[100005][20],dep[100005],dfn[100005],dt;\nint Q,n,T[100005],rs[100005],sz[100005],sn[100005];vector<pair<int,int> >p[100005];char avd[100005];\ninline void adde(int x,int y) {e[++et]=(edge){y,head[x]},head[x]=et;}\ninline void dfs0(int x,int fa)\n{//初始化，预处理倍增数组/深度/每个结点的重儿子\n\tf[x][0]=fa,dep[x]=dep[fa]+1,sz[x]=1,dfn[x]=++dt;\n\tfor(int i=1;i<20;i++) f[x][i]=f[f[x][i-1]][i-1];\n\tfor(int i=head[x];i;i=e[i].nxt)\n\t{\n\t\tdfs0(e[i].to,x),sz[x]+=sz[e[i].to];\n\t\tif(sz[e[i].to]>=sz[sn[x]]) sn[x]=e[i].to;\n\t}\n}\ninline int getk(int x,int k) {for(int i=0;i<20;i++) if((k>>i)&1) x=f[x][i];return x;}\n//求 K 级祖先（反正总复杂度一直log，就不写 O(n) 了（（（\ninline void baoli(int x,int tg) {T[dep[x]]+=tg;for(int i=head[x];i;i=e[i].nxt) if(!avd[e[i].to]) baoli(e[i].to,tg);}\n//暴力加上/减去贡献，对于轻儿子的暴力\ninline void dfs1(int x,char isw)//is weight son?\n{\n\tfor(int i=head[x];i;i=e[i].nxt) if(e[i].to!=sn[x]) dfs1(e[i].to,0);\n\tif(sn[x]) dfs1(sn[x],1),avd[sn[x]]=1;else;baoli(x,1),avd[sn[x]]=0;\n\t//重儿子的直接继承信息\n\t//printf(\"%d : \",x);for(int i=1;i<=n;i++) printf(\"%d%c\",T[i],i==n?'\\n':' ');\n\tfor(int i=0;i<(int)p[x].size();i++) rs[p[x][i].second]=T[p[x][i].first+dep[x]]-1;\n\t//Mark 1，答案需要减一，因为自己显然不是自己的堂弟（\n\tif(!isw) baoli(x,-1);//如果是轻儿子，需要撤销贡献\n}\nint main()\n{\n\t//我直接把全部点的标号++，这样1号节点是一个虚节点，不代表任何人\n\tread(n),++n;for(int i=2,x;i<=n;i++) read(x),adde(++x,i);\n\tdfs0(1,0),read(Q);for(int i=1,x,l;i<=Q;i++)\n\t{\n\t\tread(x),read(l);int fp=getk(++x,l);\n\t\tif(fp>1) p[fp].push_back(make_pair(l,i));\n\t\t//Mark 2，如果是虚节点，那它的答案也必须为0\n\t}\n\tdfs1(1,0);for(int i=1;i<=Q;i++) printf(\"%d%c\",rs[i],i==Q?'\\n':' ');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04v1jw0j"
+  },
+  {
+   "lid": "fxtb4n3f",
+   "title": "题解 CF208E",
+   "category": 2,
+   "time": 1601737008,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 55707,
+    "name": "gxy001"
+   },
+   "content": "这题的在线做法好少啊，我来贡献个可持久化线段树的题解吧。\n\n## 前置知识\n- [可持久化数组](https://www.luogu.com.cn/problem/P3919)；\n- [树上 k 级祖先](https://www.luogu.com.cn/problem/P5903)，不用会长链剖分的解法，这题倍增够用了；\n- 获得一棵树的 dfs 序。\n\n## 进入正题\n拿到森林后，我们先通过一遍 dfs 处理出倍增数组并得到 dfs 序，在 dfs 序上建立主席树，主席树内存每个点的深度。\n\ndfs 序的性质：一颗子树的 dfs 序连续。\n\n通过这个性质，在我们找到 k 级祖先后，我们可以将原问题转化为，在一棵子树内，有多少点深度与询问点相同。显然，主席树完全可以胜任，懒得写主席树的可以写分块，也能过。\n\n## 代码\n思路讲的很清楚了，上代码：\n```cpp\n#include<cstdio>\nint n,m,rt[100010],head[100010],to[200010],nxt[200010],cnt,dfn[100010],rk[100010],f[100010][22],d[100010],bel[100010],sz[100010];\nvoid add(int const &x,int const &y){\n\tto[++cnt]=y,nxt[cnt]=head[x],head[x]=cnt;\n}\nvoid dfs(int const &x,int const &fa){\n\tbel[x]=bel[fa],dfn[x]=++cnt,sz[x]=1,d[x]=d[fa]+1,f[x][0]=fa,rk[cnt]=x;\n\tfor(int i=1;i<=20;i++)f[x][i]=f[f[x][i-1]][i-1];\n\tfor(int i=head[x];i;i=nxt[i])\n\t\tif(to[i]!=fa)\n\t\t\tdfs(to[i],x),sz[x]+=sz[to[i]];\n}\nstruct node{\n\tint v,ls,rs;\n}tr[4000010];\ninline void clone(int &x){tr[++cnt]=tr[x],x=cnt;}\nvoid update(int const &p,int &x,int const &l=1,int const &r=n){\n\tclone(x);\n\ttr[x].v++;\n\tif(l==r) return;\n\tint mid=(l+r)>>1;\n\tif(p<=mid) update(p,tr[x].ls,l,mid);\n\telse update(p,tr[x].rs,mid+1,r);\n}\nint query(int const &p,int const &x1,int const &x2,int const &l=1,int const &r=n){\n\tif(l==r) return tr[x1].v-tr[x2].v;\n\tint mid=(l+r)>>1;\n\tif(p<=mid) return query(p,tr[x1].ls,tr[x2].ls,l,mid);\n\telse return query(p,tr[x1].rs,tr[x2].rs,mid+1,r);\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1,x;i<=n;i++)scanf(\"%d\",&x),add(x,i);\n\tcnt=0;\n\tfor(int i=1;i<=n;i++)if(!bel[i])bel[0]=i,dfs(i,0);\n\tbel[0]=cnt=0;\n\tfor(int i=1;i<=n;i++)update(d[rk[i]],rt[i]=rt[i-1]);\n\tscanf(\"%d\",&m);\n\twhile(m--){\n\t\tint x,k,p;\n\t\tscanf(\"%d%d\",&x,&k);\n\t\tif(d[x]<=k){printf(\"0 \");continue;}\n\t\tp=d[x];\n\t\tfor(int i=20;~i;i--)\n\t\t\tif(d[f[x][i]]>=p-k)\n\t\t\t\tx=f[x][i];\n\t\tprintf(\"%d \",query(p,rt[dfn[x]+sz[x]-1],rt[dfn[x]-1])-1);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fxtb4n3f"
+  },
+  {
+   "lid": "t1odejkw",
+   "title": "题解：CF208E Blood Cousins",
+   "category": 2,
+   "time": 1783336219,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1238483,
+    "name": "__biu_biu_biu__"
+   },
+   "content": "## 一、题意\n给你一个森林，$q$ 个询问，每次给你 $x,k$，问你 $x$ 的 $k$ 级祖先有多少个不包含 $x$ 本身的 $k$ 级儿子。\n\n## 二、题解\n\n很容易找到 $x$ 的 $k$ 级祖先 $y$，可以倍增求解，所以问题变成了如何求 $y$ 的子树内有多少个 $k$ 级儿子。\n \n我们可以求出 $y$ 的深度 $d_y$，问题变成了求 $y$ 的子树内有多少个深度为 $d_y+k$  的儿子。\n\n看到子树我们可以用 `dfn` 序转换成序列问题，所以问题变成了求 $[l_y,r_y]$ 范围内有多少个值为 $d_y+k$ 的数的个数。\n\n发现原问题等于 $[1,r_y]$ 中值为 $d_y+k$ 的减去 $[1,l_y-1]$ 中值为 $d_y+k$ 的，考虑扫描线。用数组统计深度为 $x$ 的节点个数 $g_x$，然后统计答案即可。\n\n注意要删掉 $x$ 本身的贡献！\n\n:::info[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 5e5 + 5;\nint a[N], n, m, Q, root[N], fa[N][25], b[N], l[N], r[N], dfn[N], dep[N], dfnclock;\nstruct query {\n    int x, c, k, id;\n} c[N];\nvector<int> v[N];\nint ans[N], mp[N];\nbool fg[N];\n\nvoid dfs(int x) {\n    b[++m] = dep[x];\n    l[x] = r[x] = dfn[x] = ++dfnclock;\n    for(int i = 0; i < v[x].size(); i++) {\n        int to = v[x][i];\n        dfs(to);\n        l[x] = min(l[x], l[to]);\n        r[x] = max(r[x], r[to]);\n    }\n}\n\nbool cmp(query x, query y) {\n    return x.x < y.x;\n}\n\nint main() {\n    cin >> n;\n    for(int i = 1; i <= n; i++) {\n        cin >> fa[i][0];\n        dep[i] = dep[fa[i][0]] + 1;\n        if(fa[i][0]) v[fa[i][0]].push_back(i);\n    }\n    for(int i = 1; i <= 22; i++) {\n        for(int j = 1; j <= n; j++) {\n            fa[j][i] = fa[fa[j][i - 1]][i - 1];\n        }\n    }\n    for(int i = 1; i <= n; i++) {\n        if(!dfn[i]) {\n            dfs(i);\n        }\n    }\n    int q;\n    cin >> q;\n    for(int i = 1; i <= q; i++) {\n        int x, k;\n        cin >> x >> k;\n        if(k == 0) {\n            fg[i] = 0; \n            continue;\n        }\n        for(int j = 22; j >= 0; j--) {\n            if((k >> j) & 1) {\n                x = fa[x][j];\n            }\n        }\n        if(x) {\n            fg[i] = true;\n            c[++Q] = {r[x], dep[x] + k, 1, i};\n            c[++Q] = {l[x] - 1, dep[x] + k, -1, i};\n        }\n    }\n    sort(c + 1, c + Q + 1, cmp);\n    int j = 1;\n    for(int i = 1; i <= Q; i++) {\n        while(j <= n && j <= c[i].x) {\n            mp[b[j]]++;\n            j++;\n        }\n        ans[c[i].id] += c[i].k * mp[c[i].c];\n    }\n    for(int i = 1; i <= q; i++) {\n        cout << (fg[i] ? ans[i] - 1 : 0) << ' ';\n    }\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t1odejkw"
+  },
+  {
+   "lid": "mk8ruu7b",
+   "title": "CF208E Blood Cousins 长剖做法",
+   "category": 2,
+   "time": 1779115745,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 827076,
+    "name": "WegestGao"
+   },
+   "content": "转了一圈题解圈没发现长链剖分的做法，写个题解就当巩固了。\n\n没有做过长链剖分可以先去做一下模板题，[树上 K 级祖先](https://www.luogu.com.cn/problem/P5903)。\n\n首先，对问题进行简单的转化，我们只需要得到 $f_{u,k}$（表示以 $u$ 为根的子树中的第 $i$ 行节点个数，其中第 $0$ 行是 $u$ 自身，既 $f_{u,0}=1$），再用给定的 $x$ 通过 $u \\gets \\operatorname{fa}(x,k)$ 得到 $u$ 即可。\n\n对于后一部分，根据模板题我们可以得出单次 $\\mathcal{O}(1)$ 查询。\n\n对于前一部分，我们试图找出 $u$ 与 $v$ 的依赖关系。考虑到对于任何一个叶子节点 $u$，其 $i$ 可用范围只有 $0$，其父亲 $g$（$u$ 是长儿子）的 $i$ 的可用范围为 $0,1$，那么我们发现 $f_{g,i}$ 与 $f_{u,i-1}$ 完全等价，值是一模一样的。于是乎，我们发现，$f_{u,i}= \\sum_{v \\in \\operatorname{son}(u)} f_{v,i-1}$。对于长链而言，实际上就有 $f_{u,i}=f_{v,i-1}$。\n\n由于任何一个叶子节点都可以看作一个点，其它的点都可以看作当前点与其它点、最终到叶子节点拼接而成，那么整个空间的规模不会超过全部 $n$ 个节点，就是 $\\mathcal{O}(n)$。考虑使用一个数组 $F$ 对 $f_{u,i}$ 进行映射。假设我们按照长链剖分后的遍历顺序标记 $\\operatorname{dfn}(u)$，那么显然一条长链上的 $\\operatorname{dfn}$ 是连续的。又根据 $f_{u,i}=f_{v,i-1}$ 的规则，我们推断可以使用 $\\operatorname{dfn}$ 作为 $F$ 数组下标衡量标准。具体地，令 $F_{\\operatorname{dfn}(u)} \\gets f_{u,0}$，前提是 $u$ 为长链链顶。那么依次推导 $F_{\\operatorname{dfn}(u)+1} \\gets f_{u,1} = f_{\\operatorname{Lson}(u),0}$。故对于一条以 $u$ 为链顶的长链，我们有映射 $F_{\\operatorname{dfn}(u)+i} \\gets f_{u,i}$，满足 ${i \\in [0,L(u)-1]}$。\n\n在数据上维护长链我们现在可以做到了，那么现在要处理合并问题。不难发现长链上的信息从长儿子转移过来时已经不用改变，接下来只需要从短儿子合并就行了。在 $f$ 上就是简单的加和，但在 $F$ 呢？设当前需要转移的短儿子为 $v$，当前节点为 $u$，我们需要保证对于每一个 $f_{u,i} \\gets f_{u,i} + f_{v,i-1}$，实际上只要对于该 $v$ 枚举以 $v$ 为链顶的长链长度以内的每个 $i$，加到对应的 $u$ 的长链即可。那么我们最终得到的信息，就相当于是将每个以 $u$ 为根的子树上的信息合并到了 $u$ 所在的长链而已。想要访问对应信息直接前往对应的 $\\operatorname{dfn}(u)+k$ 即可。当然，由于可能会出现查询端并非链顶的情况，这就需要我们去将所有 $Q$ 个查询离线记录下来，在点得到的时候进行信息获取。\n\n分析时间复杂度。实际上，每个点都会被分到一个长链。在运行过程中，我们会先向长儿子递归，然后再向短儿子递归，发现复杂度主要集中在合并上。合并的过程实际上是对于每一个短儿子 $v$ 的长链进行加和的过程。考虑到一个以 $v$ 为链顶的长链只会被加一次和（因为合并到 $u$ 所在长链后要的信息已经维护好了），那么这一部分的复杂度就是 $\\mathcal{O}(n)$。\n\n切记，这一部分在处理的时候千万不能将所有的短儿子得到以后在长链上做合并。这种情况在最坏情况下，对于每个长链上的每个点都会进行向下到底的操作，那么仅仅这条长度为 $L$ 的长链就要操作 $\\frac{L(L+1)}{2}$ 级别，那么时间复杂度就会来到 $\\mathcal{O}(n^2)$。\n\n整体复杂度 $\\mathcal{O}(n \\log n)$，$\\log$ 主要在父亲倍增处理上。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e5;\nint n,fa[N+5][20],Q;\nint dep[N+5],len[N+5],son[N+5],dfn[N+5],top[N+5],idx,F[N+5],high[N+5],up[N+5],dn[N+5],ans[N+5];\nvector<int> g[N+5];\nvector<pair<int,int>> q[N+5];\nvoid dfs1(int u) {\n    dep[u]=dep[fa[u][0]]+1,len[u]=1;\n    for(int v:g[u]) {\n        dfs1(v);\n        if(len[son[u]]<len[v]) son[u]=v;\n    }\n    len[u]=len[son[u]]+1;\n    return ;\n}\nvoid dfs2(int u,int t) {\n    top[u]=t,dfn[u]=++idx;\n    if(son[u]) dfs2(son[u],t);\n    for(int v:g[u]) {\n        if(v==son[u]) continue;\n        dfs2(v,v);\n    }\n    return ;\n}\nvoid setF(int u,int i,int x) {\n    F[dfn[u]+i]=x;\n    return ;\n}\nint getF(int u,int i) {\n    return F[dfn[u]+i];\n}\nvoid dfs3(int u) {\n    setF(u,0,1);\n    if(son[u]) dfs3(son[u]);\n    for(int v:g[u]) {\n        if(v==son[u]) continue;\n        dfs3(v);\n        for(int i=0;i<len[v];i++)\n            setF(u,i+1,getF(u,i+1)+getF(v,i));\n    }\n    for(auto [k,id]:q[u]) ans[id]=getF(u,k)-1;\n    return ;\n}\nint query(int x,int k) {\n    if(k==0) return x;\n    x=fa[x][high[k]];\n    k-=(1<<high[k]);\n    k-=dep[x]-dep[top[x]];\n    x=top[x];\n    if(k>0) return up[dfn[x]+k];\n    else return dn[dfn[x]-k];\n}\nsigned main() {\n    cin>>n;\n    for(int i=1;i<=n;i++) {\n        cin>>fa[i][0];\n        if(fa[i][0]) g[fa[i][0]].push_back(i);\n    }\n    high[0]=-1;\n    for(int i=1;i<=n;i++) high[i]=high[i>>1]+1;\n    for(int j=1;j<=19;j++)\n        for(int i=1;i<=n;i++)\n            fa[i][j]=fa[fa[i][j-1]][j-1];\n    for(int i=1;i<=n;i++) {\n        if(fa[i][0]) continue;\n        dfs1(i);\n        dfs2(i,i);\n    }\n    for(int i=1;i<=n;i++)\n        if(top[i]==i)\n            for(int j=0,f=i,v=i;j<len[i];j++,f=fa[f][0],v=son[v])\n                up[dfn[i]+j]=f,dn[dfn[i]+j]=v;\n    cin>>Q;\n    for(int i=1;i<=Q;i++) {\n        int x,k;\n        cin>>x>>k;\n        if(k>=dep[x]) continue;\n        q[query(x,k)].push_back({k,i});\n    }\n    for(int i=1;i<=n;i++) {\n        if(fa[i][0]) continue;\n        dfs3(i);\n    }\n    for(int i=1;i<=Q;i++) cout<<ans[i]<<\" \";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mk8ruu7b"
+  },
+  {
+   "lid": "jy6g9htl",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1599487455,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123802,
+    "name": "chihik"
+   },
+   "content": "和 $u$ 拥有共同的 $k$ 级祖先的点数就是 $u$ 的 $k$ 级祖先的 $k$ 级儿子的数量 $-1$.\n\n再转换一下就是以 $u$ 的 $k$ 级祖先为根的子树内深度为 $dep_u+k$ 的点的个数$-1$。\n\n然后用 $cnt_d$ 表示深度为 $d$ 的点数，直接 $\\text{dsu~on~tree}$ 即可。\n\n```cpp\n#include <cstdio>\n#include <vector>\n#include <iostream>\nusing namespace std;\n\nconst int MAXN = 1e5 , MAXK = 20;\nint n , m , col[ MAXN + 5 ];\nstruct Query{ int id , dep; };\nvector< Query > Qry[ MAXN + 5 ];\nvector< int > Graph[ MAXN + 5 ];\n\nint dep[ MAXN + 5 ] , Size[ MAXN + 5 ] , Son[ MAXN + 5 ];\nint Anc[ MAXN + 5 ][ MAXK + 5 ];\nvoid dfs1( int u , int fa ) {\n\tdep[ u ] = dep[ fa ] + 1 , Size[ u ] = 1;\n\tAnc[ u ][ 0 ] = fa;\n\tfor( int i = 1 ; i <= MAXK ; i ++ ) Anc[ u ][ i ] = Anc[ Anc[ u ][ i - 1 ] ][ i - 1 ];\n\tfor( int i = 0 ; i < Graph[ u ].size() ; i ++ ) {\n\t\tint v = Graph[ u ][ i ];\n\t\tif( v == fa ) continue;\n\t\tdfs1( v , u ); Size[ u ] += Size[ v ];\n\t\tif( Size[ Son[ u ] ] < Size[ v ] ) Son[ u ] = v;\n\t}\n}\n\nint Cnt[ MAXN + 5 ];\nint Ans[ MAXN + 5 ] , Sonu;\nvoid Count( int u , int fa , int val ) {\n\tCnt[ dep[ u ] ] += val;\n\t\n\tfor( int i = 0 ; i < Graph[ u ].size() ; i ++ ) {\n\t\tint v = Graph[ u ][ i ];\n\t\tif( v == fa || v == Sonu ) continue;\n\t\tCount( v , u , val );\n\t} \n}\nbool vis[ MAXN + 5 ];\nvoid dfs2( int u , int fa , bool is_hs ) {\n\tvis[ u ] = 1;\n\tfor( int i = 0 ; i < Graph[ u ].size() ; i ++ ) {\n\t\tint v = Graph[ u ][ i ];\n\t\tif( v == fa || v == Son[ u ] ) continue;\n\t\tdfs2( v , u , 0 );\n\t}\n\tif( Son[ u ] ) dfs2( Son[ u ] , u , 1 );\n\tSonu = Son[ u ]; Count( u , fa , 1 ); Sonu = 0;\n\tfor( int i = 0 ; i < Qry[ u ].size() ; i ++ ) Ans[ Qry[ u ][ i ].id ] = Cnt[ dep[ u ] + Qry[ u ][ i ].dep ] - 1;\n\tif( !is_hs ) Count( u , fa , -1 );\n}\n\nint main( ) {\n\tscanf(\"%d\",&n);\n\tfor( int i = 1 , fa ; i <= n ; i ++ ) {\n\t\tscanf(\"%d\",&fa);\n\t\tGraph[ fa ].push_back( i );\n\t}\n\t\n\tfor( int i = 1 ; i <= n ; i ++ )\n\t\tif( !dep[ i ] ) dfs1( i , 0 );\n\t\n\tscanf(\"%d\",&m);\n\tfor( int i = 1 , rt , k ; i <= m ; i ++ ) {\n\t\tscanf(\"%d %d\",&rt,&k);\n\t\tfor( int i = 0 ; i <= MAXK ; i ++ ) if( ( k >> i ) & 1 ) rt = Anc[ rt ][ i ];\n\t\tQry[ rt ].push_back( { i , k } );\n\t}\n\t\n\tfor( int i = 1 ; i <= n ; i ++ )\n\t\tif( !vis[ i ] ) dfs2( i , 0 , 0 );\n\t\n\tfor( int i = 1 ; i <= m ; i ++ )\n\t\tprintf(\"%d \", Ans[ i ] );\n\treturn 0;\n} \n```\n\n再说说这道题的加强版 [P5384 [Cnoi2019]雪松果树](https://www.luogu.com.cn/problem/P5384)。\n\n出题人卡了空间，正常写法只有 40 pts。\n\n首先倍增数组太占空间，考虑离线求出 $k$ 级祖先。\n\n$\\text{dfs}$ 时可以用栈维护根到当前节点的路径上的点。\n\n那么它的 $k$ 级祖先就应该是栈中的第 $k+1$ 个元素。\n\n~~然后你就多得了 4 pts 了。~~\n\n将 $\\text{vector}$ 改成链表，再卡卡常就可以过了。\n\n~~虽然正解是长链剖分~~\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jy6g9htl"
+  },
+  {
+   "lid": "2y2jglw5",
+   "title": "CF208E Blood Cousins",
+   "category": 2,
+   "time": 1590588664,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 91534,
+    "name": "TEoS"
+   },
+   "content": "一个奇奇怪怪的复杂度很垃圾的线段树合并解法\n\n本文同步发表在[我的blog](https://www.cnblogs.com/TEoS/p/12977020.html)\n\n------------\n\n\n通过分析可以发现，要找$x$的$k$辈兄弟，只需要找到$x$的$k$辈祖先，然后查找以该祖先为根的子树中和$x$深度相同的节点个数$-1$即可。也就是说，询问只与深度有关，与具体是哪个节点无关。\n\n具体怎么实现呢？想到dfs处理，显然在遍历过$x$后会回溯到$x$的$k$辈祖先，因此有一个想法，就是在回溯到$x$的$k$辈祖先时执行查询对应的查询就可以了，这样是一个离线的做法。目前的问题就是，如何能在$x$的$k$辈祖先时执行查询。\n\n有一个做法就是提前处理出$x$的祖先，然后把询问插入到$x$的$k$辈祖先处，等到回溯到的时候进行查询；另一种就是一种比较奇奇怪怪的做法，利用大根堆维护询问，把祖先节点的深度作为关键字，当遍历到一个节点时，处理深度相同的询问。具体询问用线段树合并就可以处理了。\n\n还有一个可以优化的地方，如果有祖先节点和查询节点的深度都相同的询问，答案相同，不需要重复查询。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<queue>\nusing namespace std;\nconst int N=1e5+100;\nstruct Seg\n{\n\tint lson,rson,sum;\n\t#define lson(i) t[i].lson\n\t#define rson(i) t[i].rson\n\t#define sum(i) t[i].sum\n}t[5000000];\nstruct Que\n{\n\tint fa,son,id;//祖先深度，查询节点深度，询问编号\n};\nint n,m,tot,cnt;\nint head[N],ver[N],Next[N];\nint r[N],ans[N];\nbool v[N];\npriority_queue<Que> q;//维护询问\nvector<pair<int,int> > query[N];//存储询问\nbool operator<(const Que &a,const Que &b)\n{\n\treturn a.fa==b.fa?a.son<b.son:a.fa<b.fa;//注意是小于号\n}//大根堆\nvoid add(int x,int y)\n{\n\tver[++tot]=y,Next[tot]=head[x],head[x]=tot;\n}\nint merge(int x,int y)\n{\n\tif(!x)\n\t\treturn y;\n\tif(!y)\n\t\treturn x;\n\tsum(x)+=sum(y);\n\tlson(x)=merge(lson(x),lson(y));\n\trson(x)=merge(rson(x),rson(y));\n\treturn x;\n}//线段树合并\nint ask(int &p,int l,int r,int k)\n{\n\tif(!p)\n\t\tp=++cnt;\n\tif(l==r)\n\t\treturn sum(p);\n\tint mid=(l+r)>>1;\n\tif(k<=mid)\n\t\treturn ask(lson(p),l,mid,k);\n\telse\n\t\treturn ask(rson(p),mid+1,r,k);\n}//查询\nvoid change(int &p,int l,int r,int k)\n{\n\tif(!p)\n\t\tp=++cnt;\n\tif(l==r)\n\t{\n\t\tsum(p)++;\n\t\treturn ;\n\t}\n\tint mid=(l+r)>>1;\n\tif(k<=mid)\n\t\tchange(lson(p),l,mid,k);\n\telse\n\t\tchange(rson(p),mid+1,r,k);\n}//修改\nvoid solve(int x,int d)\n{\n\tv[x]=1;//访问数组\n\tfor(int i=head[x];i;i=Next[i])\n\t{\n\t\tint y=ver[i];\n\t\tsolve(y,d+1);\n\t\tr[x]=merge(r[x],r[y]);//子节点合并\n\t}\n\twhile(q.size() && q.top().fa==d)//处理深度相同的询问\n\t{\n\t\tint y=q.top().son,id=q.top().id;q.pop();\n\t\tans[id]=ask(r[x],1,1e5,y)-1;//查询\n\t\twhile(q.size() && q.top().fa==d && q.top().son==y)\n\t\t{\n\t\t\tans[q.top().id]=ans[id];\n\t\t\tq.pop();\n\t\t}//询问等价不用重复查询\n\t}\n\tchange(r[x],1,1e5,d);//修改\n\tfor(int i=0;i<query[x].size();i++)\n\t\tif(d-query[x][i].first>0)//保证询问合法\n\t\t{\n\t\t\tQue now;\n\t\t\tnow.fa=d-query[x][i].first;\n\t\t\tnow.son=d;\n\t\t\tnow.id=query[x][i].second;\n\t\t\tq.push(now);\n\t\t}//将询问插入大根堆\n}\nint main()\n{\n\tscanf(\"%d\",&n);cnt=n;\n\tfor(int i=1,x;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&x);r[i]=i;\n\t\tif(x)\n\t\t\tadd(x,i);\n\t}\n\tscanf(\"%d\",&m);\n\tfor(int i=1,x,y;i<=m;i++)\n\t{\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tquery[x].push_back(make_pair(y,i));//插入询问\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tif(!v[i])\n\t\t\tsolve(i,1);\n\tfor(int i=1;i<=m;i++)\n\t\tprintf(\"%d \",ans[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2y2jglw5"
+  },
+  {
+   "lid": "1sl2raif",
+   "title": "【CF208E】Blood Cousins",
+   "category": 2,
+   "time": 1540472464,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 32878,
+    "name": "foreverlasting"
+   },
+   "content": "[题面](https://www.luogu.org/problemnew/show/CF208E)\n\ndsu on tree.\n\n对于每一个询问，直接倍增求出它的第$k$级的祖先。然后遍历一遍森林，只要统计深度相同的点的个数就好了。\n\ncode:\n```\n//2018.10.25 by ljz\n#include<bits/stdc++.h>\nusing namespace std;\n#define res register int\n#define LL long long\n#define inf 0x3f3f3f3f\n#define eps 1e-15\ninline int read(){\n    res s=0;\n    bool w=0;\n    char ch=getchar();\n    while(ch<'0'||ch>'9'){if(ch=='-')w=1;ch=getchar();}\n    while(ch>='0'&&ch<='9')s=s*10+ch-'0',ch=getchar();\n    return w?-s:s;\n}\ninline void _swap(res &x,res &y){\n    x^=y^=x^=y;\n}\ninline int _abs(const res &x){\n    return x>0?x:-x;\n}\ninline int _max(const res &x,const res &y){\n    return x>y?x:y;\n}\ninline int _min(const res &x,const res &y){\n    return x<y?x:y;\n}\nconst int N=1e5+10;\nnamespace MAIN{\n\tint n;\n\tint rt[N],rtx;\n\tstruct E{\n\t\tint next,to;\n\t\tE() {}\n\t\tE(res next,res to):next(next),to(to) {}\n\t}edge[N];\n\tint head[N],cnt;\n\tinline void addedge(const res &u,const res &v){\n\t\tedge[++cnt]=E(head[u],v),head[u]=cnt;\n\t}\n\tint dep[N],F[N][21],siz[N],fa[N],son[N];\n\tvoid Dfs(const res &x,const res &fax,const res &depx){\n\t\tdep[x]=depx,fa[x]=fax,F[x][0]=fax,siz[x]=1;\n\t\tfor(res i=1;i<=20;i++)F[x][i]=F[F[x][i-1]][i-1];\n\t\tfor(res i=head[x];~i;i=edge[i].next){\n\t\t\tres tox=edge[i].to;\n\t\t\tif(tox==fax)continue;\n\t\t\tDfs(tox,x,depx+1);\n\t\t\tsiz[x]+=siz[tox];\n\t\t\tif(siz[son[x]]<siz[tox])son[x]=tox;\n\t\t}\n\t}\n\ttypedef pair<int,int> Pair;\n#define mp make_pair\t\n#define fi first\n#define se second\n\tvector<Pair> vec[N];\n#define pb push_back\t\n\tint m;\n\tint tot[N],ans[N];\n\tbool vis[N];\n\tvoid update(const res &x,const res &va){\n\t\ttot[dep[x]]+=va;\n\t\tfor(res i=head[x];~i;i=edge[i].next){\n\t\t\tres tox=edge[i].to;\n\t\t\tif(tox==fa[x]||vis[tox])continue;\n\t\t\tupdate(tox,va);\n\t\t}\n\t}\n\tvoid dfs(const res &x,const res &flag){\n\t\tfor(res i=head[x];~i;i=edge[i].next){\n\t\t\tres tox=edge[i].to;\n\t\t\tif(tox==fa[x]||tox==son[x])continue;\n\t\t\tdfs(tox,0);\n\t\t}\n\t\tif(son[x])dfs(son[x],1),vis[son[x]]=1;\n\t\tupdate(x,1);for(res i=0,siz=vec[x].size();i<siz;i++)ans[vec[x][i].fi]=tot[vec[x][i].se]-1;vis[son[x]]=0;\n\t\tif(!flag)update(x,-1);\n\t}\n\tinline void MAIN(){\n\t\tmemset(head,-1,sizeof(head));\n\t\tn=read();\n\t\tfor(res i=1;i<=n;i++){\n\t\t\tres fa=read();\n\t\t\tif(!fa)rt[++rtx]=i;\n\t\t\telse addedge(fa,i);\n\t\t}\n\t\tfor(res i=1;i<=rtx;i++)Dfs(rt[i],0,1);\n\t\tm=read();\n\t\tfor(res t=1;t<=m;t++){\n\t\t\tres x=read(),k=read(),d=dep[x];\n\t\t\tfor(res i=20;~i;i--)if(k&(1<<i))x=F[x][i];\n\t\t\tvec[x].pb(mp(t,d));\n\t\t}\n\t\tfor(res i=1;i<=rtx;i++)dfs(rt[i],0);\n\t\tfor(res i=1;i<=m;i++)printf(\"%d \",ans[i]);\n\t}\n}\nint main(){\n    MAIN::MAIN();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1sl2raif"
+  },
+  {
+   "lid": "pumip1cn",
+   "title": "CF208E Blood Cousin 题解",
+   "category": 2,
+   "time": 1630405016,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 413147,
+    "name": "feicheng"
+   },
+   "content": "## Description\n\n给定含有 $n$ 个点的森林，$m$ 次询问，每次询问包含两个参数 $v,p$，求有多少个节点与节点 $v$ 含有相同的 $p$ 级祖先。\n\n$1\\le n\\le 10^5$\n\n## Solution\n\n看到线段树合并的题解那么少，就来补一篇吧。\n\n### 前置知识\n\n- 线段树合并\n\n### 解法\n\n我们考虑将问题转换一下：首先对于每个询问，求出其 $p$ 级祖先，记作点 $u$，问题实际上转化为了点 $u$ 的 $p$ 级子孙数量。\n\n然后考虑点 $c$ 若能成为 $u$ 的 $p$ 级子孙，$c$ 实际上要满足如下两个条件：\n\n-  在 $u$ 的子树内\n- $\\operatorname{dep}_c=\\operatorname{dep}_u+p$ \n\n于是问题转化为 $u$ 子树内有多少个点满足 $\\operatorname{dep}_c=\\operatorname{dep}_u+p$ ，考虑使用线段树合并解决该问题。\n\n对询问离线，挂在每个点上（这个过程可以用 `vector` ），这里指的是求出了 $p$ 级祖先之后的询问。\n\n使用动态开点权值线段树，设节点 $x$ 的区间为 $[l,r]$，则节点 $x$ 维护当前有多少个点满足 $\\operatorname{dep}$ 在 $[l,r]$ 之间。\n\n进行一次 dfs，首先添加点 $u$ 的信息，然后再将其子树的线段树与其进行合并，最后对挂在该点的询问进行查询即可。\n\n时间复杂度：$\\mathcal O(n\\log n)$。 \n\n## Code \n\n```cpp\nconstexpr int N = 1e5 + 5 ;\n\nint n,tot,m;\nint fa[N][20],dep[N],ans[N],head[N],to[N << 1],nxt[N << 1],srt[N],rt[N]; \n\nstd::vector<std::pair<int,int> > q[N] ;\n//first k,second id\n\ninline void add(int u,int v) {\n    static int cnt = 0 ;\n\n    to[++cnt] = v,nxt[cnt] = head[u],head[u] = cnt ;\n}\n\nvoid dfs1(int x,int f) {\n    dep[x] = dep[f] + 1,fa[x][0] = f ;\n\n    for (int i = 1; i < 20; ++i) \n        fa[x][i] = fa[fa[x][i - 1]][i - 1] ;\n\n    for (int i = head[x]; i; i = nxt[i]) \n        if (int v = to[i]; v != f) \n            dfs1(v,x);\n}\n\ninline int jump(int x,int k) {\n    for (int i = 19; ~i; --i)\n        if (k & (1 << i)) \n            x = fa[x][i] ;\n        \n    return x ;\n}\n\nnamespace seg {\n\n#define mid ((l + r) >> 1)\n\nconstexpr int MAX_NODE = N << 5 ;\n\nint cnt = 0 ;\nint ls[MAX_NODE],rs[MAX_NODE],sum[MAX_NODE] ;\n\nvoid check(int x,int l,int r) {\n    if (!x) \n        return ;\n    \n    //std::cout << \"sum \" << l << \"~\"  << r << \" = \" <<  sum[x] << '\\n' ;\n    check(ls[x],l,mid),check(rs[x],mid + 1,r) ; \n}\n\ninline void pushup(int x) {\n    sum[x] = sum[ls[x]] + sum[rs[x]] ;\n}\n\ninline void change(int &x,int l,int r,int pos) {\n    x = !x ? ++cnt : x ;\n\n    if (l == r) \n        return ++sum[x],void() ;\n    \n    if (pos <= mid) \n        change(ls[x],l,mid,pos) ;\n    else \n        change(rs[x],mid + 1,r,pos) ;\n    \n    pushup(x) ;\n}\n\nint merge(int x,int y,int l,int r) {\n    if (!x || !y) \n        return x | y ;\n\n    if (l == r) \n        return sum[x] += sum[y],x ;\n    \n    return ls[x] = merge(ls[x],ls[y],l,mid),rs[x] = merge(rs[x],rs[y],mid + 1,r),pushup(x),x ;\n}\n\nint query(int x,int l,int r,int pos) {\n    if (l == r) \n        return sum[x] ;\n    \n    if (pos <= mid) \n        return query(ls[x],l,mid,pos) ;\n    else \n        return query(rs[x],mid + 1,r,pos) ;\n}\n\n\n\n}\n\nvoid dfs2(int x) {\n    seg::change(srt[x],1,n,dep[x]) ;\n    \n    //std::cout << \"x = \" << x << '\\n' ;\n    //seg::check(srt[x],1,n) ;\n    \n    for (int i = head[x]; i; i = nxt[i]) \n        if (int v = to[i]; v != fa[x][0]) \n            dfs2(v),srt[x] = seg::merge(srt[x],srt[v],1,n);\n     \n    for (auto it : q[x]) \n        ans[it.second] = seg::query(srt[x],1,n,it.first) - 1;\n}\n\nint main(int argc, const char **argv) {\n#ifdef helios\n    freopen(\"std.in\", \"r\", stdin);\n    freopen(\"std.ans\", \"w\", stdout);\n#endif\n    std::ios::sync_with_stdio(false), std::cin.tie(nullptr), std::cout.tie(nullptr);\n    in(n) ;\n\n    for (int i = 1,x; i <= n; ++i) {\n        in(x) ;\n\n        if (x) \n            add(x,i),add(i,x) ;\n        else \n            rt[++tot] = i ;\n    }\n\n    for (int i = 1; i <= tot; ++i) \n        dep[rt[i]] = 1,dfs1(rt[i],0) ; \n\n    in(m) ;\n\n    for (int i = 1,x,k; i <= m; ++i) {\n        in(x,k) ;\n\n        int ac = jump(x,k) ;\n\n        if (ac == 0) {\n            ans[i] = 0 ;\n            continue ;\n        }\n\n        q[ac].push_back(std::make_pair(k + dep[ac],i)) ;\n    }\n\n    for (int i = 1; i <= tot; ++i) \n        dfs2(rt[i]) ;\n\n    for (int i = 1; i <= m; ++i) \n        out(' ',ans[i]) ;\n\n    seg::check(srt[1],1,n) ;\n\n    std::cerr << \"This program costs \" << clock() << \" ms\" ;\n    return 0 ;\n}\n```\n\n对代码有疑问可以私信我。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pumip1cn"
+  },
+  {
+   "lid": "x13z3nkp",
+   "title": "题解 CF208E Blood Cousins",
+   "category": 2,
+   "time": 1629197796,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 339846,
+    "name": "RuntimeErr"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF208E)\n\n给你一片森林，每次询问一个点与多少个点拥有共同的 $k$ 级祖先。\n\n首先我们来转化一下题意，我们可以将询问变为询问一个点的 $k$ 级祖先所在子树内离该祖先距离为 $k$ 的结点个数，最后将答案减一。\n\n到这里就可以用 dsu on tree 求解了，我们将询问中的点倍增求 $k$ 级祖先，将询问离线下来就可以了。\n\n### Code：\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<algorithm>\n#include<vector>\nusing namespace std;\ntemplate <typename T>\ninline void read(T& r) {\n\tr=0;bool w=0; \n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9') w=ch=='-'?1:0,ch=getchar();\n\twhile(ch>='0'&&ch<='9') r=(r<<3)+(r<<1)+(ch^48), ch=getchar();\n\tr=w?-r:r;\t\n}\n\nconst int N=1e5+10;\n\nint n,m,fa[N],cnt[N];\nvector<int>e[N];\nint anc[N][20],size[N],son[N],dep[N],flag;\nstruct node{\n\tint id,kth;\n\tnode(int i,int k):id(i),kth(k){}\n};\nvector<node>q[N];int ans[N];\n\nvoid dfs1(int u,int fa){\n\tdep[u]=dep[fa]+1,anc[u][0]=fa;size[u]=1;\n\tfor(int i=1;i<=17;++i)anc[u][i]=anc[anc[u][i-1]][i-1];\n\tfor(int v:e[u]){\n\t\tdfs1(v,u);\n\t\tsize[u]+=size[v];\n\t\tif(size[v]>size[son[u]])son[u]=v;\n\t}\n}\nvoid calc(int u,int rtdep,bool type){\n\ttype?++cnt[dep[u]]:cnt[dep[u]]=0;\n\tfor(int v:e[u])if(v^flag)calc(v,rtdep,type);\n}\nvoid dfs2(int u,bool keep){\n\tfor(int v:e[u])if(v^son[u])dfs2(v,0);\n\tif(son[u])dfs2(son[u],1);\n\tflag=son[u];calc(u,dep[u],1);flag=0;\n\tfor(node qwq:q[u])ans[qwq.id]=cnt[dep[u]+qwq.kth];\n\tif(!keep)calc(u,dep[u],0);\n}\nint getkth(int u,int k){\n\tfor(int i=17;~i;--i)if((1<<i)<=k)u=anc[u][i],k-=1<<i;\n\treturn u;\n}\n\nint main(){\n\t#ifdef LOCAL\n\t\tfreopen(\"std.in\",\"r\",stdin);\n\t\tfreopen(\"my.out\",\"w\",stdout);\n\t#endif\n\tread(n);\n\tfor(int i=1,x;i<=n;++i){\n\t\tread(x);fa[i]=x;\n\t\tif(x)e[x].push_back(i);\n\t}\n\tfor(int i=1;i<=n;++i)if(!fa[i])dfs1(i,0);\n\tread(m);\n\tfor(int i=1,u,k;i<=m;++i){\n\t\tread(u),read(k);\n\t\tq[getkth(u,k)].push_back(node(i,k));\n\t}\n\tfor(int i=1;i<=n;++i)if(!fa[i])dfs2(i,0);\n\tfor(int i=1;i<=m;++i)printf(\"%d \",max(ans[i]-1,0));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x13z3nkp"
+  },
+  {
+   "lid": "42w4hfvk",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1599485843,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 132533,
+    "name": "FutaRimeWoawaSete"
+   },
+   "content": "个人感觉这道题还是有点稍难的。  \n主要是往离线这方面想……  \n首先我们发现这道题直接查询很难处理，于是刚开始我就卡在怎么查询，然后想了一会儿……  \n不久就发现当我们知道一个点知道它距祖先的距离不久可以算出来他要查询的祖先节点是谁了吗？  \n于是这道题就变得简单起来了。  \n开一个 $cnt[x]$ 数组记录一下在当前 $DFS$ 查询中深度为 $x$ 的节点有多少个。  \n$add$函数就没什么好参考的了：  \n```cpp\nvoid Add(int x,int val)\n{\n\tcnt[dep[x]] += val;\n\tfor(int e = head[x] ; e ; e = edge[e].next)\n\t{\n\t\tint to = edge[e].to;\n\t\tif(to == Son) continue;\n\t\tAdd(to , val);\n\t}\n}\n```\n $dfs1$ 就在中间跑一下倍增LCA，其余的也是板子。  \n因为之前的工作都做好了， $dfs2$ 也可以直接跑。  \n所以这道题只要离线把每个询问~~爬树~~处理一下即可，也不是特别恶心。  \n由于原图是森林，我们就顺便预处理一波所有的 $root$ 就可以了。(找 $fa 为 0 的点$ )  \n于是这道题就完了……  \n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<cmath>\n#include<vector>\nusing namespace std;\nconst int Len = 1e5 + 5;\nint n,m,head[Len],cnts,cnt[Len << 2],dep[Len],siz[Len],son[Len],dp[Len][30],Son,ans[Len];\nbool vis[Len];\nvector<int> root;\nstruct node\n{\n\tint next,to;\n}edge[Len << 1];\nvoid add(int from,int to)\n{\n\tedge[++ cnts].to = to;\n\tedge[cnts].next = head[from];\n\thead[from] = cnts;\n}\nstruct Node\n{\n\tint depth,idx;\n};\nvector<Node> G[Len];\nvoid Add(int x,int val)\n{\n\tcnt[dep[x]] += val;\n\tfor(int e = head[x] ; e ; e = edge[e].next)\n\t{\n\t\tint to = edge[e].to;\n\t\tif(to == Son) continue;\n\t\tAdd(to , val);\n\t}\n}\nvoid dfs1(int x,int f)\n{\n\tdep[x] = dep[f] + 1;\n\tsiz[x] = 1;\n\tdp[x][0] =  f;\n\tvis[x] = true;\n\tint maxson = -1;\n\tfor(int i = 1 ; (1 << i) <= dep[x] ; i ++) dp[x][i] = dp[dp[x][i - 1]][i - 1];\n\tfor(int e = head[x] ; e ; e = edge[e].next)\n\t{\n\t\tint to = edge[e].to;\n\t\tdfs1(to , x);\n\t\tsiz[x] += siz[to];\n\t\tif(maxson < siz[to]) maxson = siz[to] , son[x] = to;\n\t}\n}\nint Find(int x,int k)//爬树 \n{\n\tfor(int i = 20 ; i >= 0 ; i --) if((1 << i) <= k) k -= (1 << i) , x = dp[x][i];\n\treturn x;\n}\nvoid dfs2(int x,int f,int opt)\n{\n\tfor(int e = head[x] ; e ; e = edge[e].next)\n\t{\n\t\tint to = edge[e].to;\n\t\tif(to == son[x]) continue;\n\t\tdfs2(to , x , 0);\n\t}\t\n\tif(son[x]) dfs2(son[x] , x , 1) , Son = son[x];\n\tAdd(x , 1) , Son = 0;\n\tfor(int e = 0 ; e < G[x].size() ; e ++) ans[G[x][e].idx] = cnt[dep[x] + G[x][e].depth] - 1;\n\tif(!opt) Add(x , -1);\n} \nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i = 1 ; i <= n ; i ++)\n\t{\n\t\tint x;\n\t\tscanf(\"%d\",&x);\n\t\tif(x == 0) root.push_back(i);\n\t\telse add(x , i);\n\t}\n\tfor(int i = 0 ; i < root.size() ; i ++) dfs1(root[i] , 0);\n\tscanf(\"%d\",&m);\n\tfor(int i = 1 ; i <= m ; i ++)\n\t{\n\t\tint x,y;\n\t\tscanf(\"%d %d\",&x,&y);\n\t\tint Fa = Find(x , y);\n\t\tif(Fa == 0) ans[i] = 0;\n\t\telse \n\t\t{\n\t\t\tNode opt;\n\t\t\topt.depth = y , opt.idx = i;\n\t\t\tG[Fa].push_back(opt);\n\t\t}\n\t}\n\tfor(int i = 0 ; i < root.size() ; i ++) dfs2(root[i] , 0 , 0);\n\tfor(int i = 1 ; i <= m ; i ++) printf(\"%d \",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/42w4hfvk"
+  },
+  {
+   "lid": "uii78xyb",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1578466244,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 48265,
+    "name": "decoqwq"
+   },
+   "content": "题意：给定一个 $n$ 个点的森林，每次询问与点 $x$ 有同一个 $k$ 级祖先的点个数\n\n将询问离线，对于每个询问，显然可以转化为 $x$ 的 $k$ 级祖先的子树中深度与 $x$ 相同的点个数，统计子树内答案显然可以树上启发式合并，加上一开始跳祖先时的倍增，时间复杂度 $O(nlogn)$，空间复杂度 $O(nlogn)$\n\n```cpp\n/*  Never Island  */\n/*deco loves Chino*/\n#include <bits/stdc++.h>\nusing namespace std;\nint n,f[100010][20],dep[100010],vis[100010],lg2[100010],q;\nvector<int> vc[100010],Q[100010],ans[100010];\nint belong[100010],top[100010],sum[100010],siz[100010],son[100010];\nvoid dfs(int u)\n{\n\tsiz[u]=1;\n\tfor(int i=0;i<vc[u].size();i++)\n\t{\n\t\tint v=vc[u][i];\n\t\tdep[v]=dep[u]+1;\n\t\tdfs(v);\n\t\tsiz[u]+=siz[v];\n\t\tif(siz[v]>siz[son[u]])\n\t\t{\n\t\t\tson[u]=v;\n\t\t}\n\t}\n}\nvoid calc(int u,int fa,int c)\n{\n\tsum[dep[u]]+=c;\n\tfor(int i=0;i<vc[u].size();i++)\n\t{\n\t\tint v=vc[u][i];\n\t\tif(vis[v])\n\t\t{\n\t\t\tcontinue; \n\t\t} \n\t\tcalc(v,u,c);\n\t}\n}\n/*启发式合并*/\nvoid gans(int u,int fa,int keep)\n{\n\tfor(int i=0;i<vc[u].size();i++)\n\t{\n\t\tint v=vc[u][i];\n\t\tif(v==son[u])\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tgans(v,u,0);//do not keep the answer\n\t}\n\tif(son[u])\n\t{\n\t\tgans(son[u],u,1);\n\t\tvis[son[u]]=1;\n\t}\n\tcalc(u,fa,1);\n\tif(son[u])\n\t{\n\t\tvis[son[u]]=0;\n\t}\n\tfor(int i=0;i<Q[u].size();i++)\n\t{\n\t\tans[u].push_back(sum[Q[u][i]]);\n\t}\n\tif(!keep)\n\t{\n\t\tcalc(u,fa,-1);//clear\n\t}\n}\nint main()\n{\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&f[i][0]);\n\t\tvc[f[i][0]].push_back(i);\n\t}\n\tfor(int i=1;i<=18;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tf[j][i]=f[f[j][i-1]][i-1];\n\t\t}\n\t}\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tlg2[i]=lg2[i>>1]+1;\n\t}\n\tdfs(0);\n\tcin>>q;\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tif(y>=dep[x])\n\t\t{\n\t\t\tbelong[i]=0;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint qwq=dep[x];\n\t\t\twhile(y)\n\t\t\t{\n\t\t\t\tx=f[x][lg2[y]];\n\t\t\t\ty-=(1<<lg2[y]);\n\t\t\t}\n\t\t\tQ[x].push_back(qwq);\n\t\t\tbelong[i]=x;\n\t\t}\n\t}\n\tgans(0,-1,1);\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tif(belong[i]==0)\n\t\t{\n\t\t\tcout<<0<<\" \";\n\t\t\tcontinue;\n\t\t}\n\t\tcout<<ans[belong[i]][top[belong[i]]++]-1<<\" \";\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uii78xyb"
+  },
+  {
+   "lid": "bm8y48mv",
+   "title": "题解 CF208E 【Blood Cousins】",
+   "category": 2,
+   "time": 1572496418,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 36532,
+    "name": "localhost"
+   },
+   "content": "倍增找$k$级祖先+~~dsu on tree~~静态链分治\n\n设当前节点为$x$\n\n如果$d_x < k$,那么答案当然为$0$\n可以找到第$k$级祖先，然后在$k$级祖先上添加一组询问(求它子树中深度为$d_x$的节点数)\n\n因为这个还算上了$x$本身，所以把结果-1就是答案了\n\n统计区间中各个深度的点有多少个就直接$tot[d_x]+=(1\\text{或}-1)$就可以了\n\n\n上代码：\n```cpp\n#include<bits/stdc++.h>\n#pragma GCC optimize(3)\n#define il inline\n#define rg register\n#define Fur(i,x,y) for(register int i=x;i<=y;++i)\n#define fl(i,x) for(register int i=head[x],to;to=e[i].to,i;i=e[i].nxt)\n#define clr(x,y) memset(x,y,sizeof(x))\n#define fin(s) freopen(s\".in\",\"r\",stdin)\n#define l2(n) ((int)(log2(n)))\nnamespace IO{const char* ln=\"\\n\";const int str=1<<20;struct IN{char buf[str],*s,*t;bool _;IN():s(buf),t(buf),_(0){}il char gc(){return s==t&&((t=(s=buf)+fread(buf,1,str,stdin))==s)?EOF:(*s++);}template<typename T>IN&operator>>(T&x){if(_)return *this;char c=gc();bool ff=0;while(c!=EOF&&(c<'0'||c>'9'))ff^=(c=='-'),c=gc();if(c==EOF){_=1;return *this;}x=0;while(c!=EOF&&'0'<=c&&c<='9')x=(x<<3)+(x<<1)+c-48,c=gc();if(c==EOF)_=1;if(ff)x=-x;return *this;}}in;struct OUT{char buf[str],*s,*t;OUT():s(buf),t(buf+str){}~OUT(){fwrite(buf,1,s-buf,stdout);}void pt(char c){(s==t)?(fwrite(s=buf,1,str,stdout),*s++=c):(*s++=c);}OUT&operator<<(const char*s){while(*s)pt(*s++);return *this;}template<typename T>OUT&operator<<(T x){if(!x)return pt('0'),*this;if(x<0)pt('-'),x=-x;char a[30],t=0;while(x)a[t++]=x%10,x/=10;while(t--)pt(a[t]+'0');return *this;}}out;}using namespace IO;\n#define N 100011\nint n,m,cnt=0,head[N],CNT=0,HEAD[N],tt=0,RT[N];\nstruct edge{\n    int to,nxt;\n}e[N],E[N];\nil void add(int x,int y){\n    e[++cnt].to=y;e[cnt].nxt=head[x];head[x]=cnt;\n}\nil void pb(int x,int y){\n    E[++CNT].to=y;E[CNT].nxt=HEAD[x];HEAD[x]=CNT;\n}\nint f[17][N],d[N],siz[N],son[N],T[N],L[N],R[N],dfn=0;\nil void dfs(int x){\n    siz[x]=1;T[L[x]=++dfn]=x;\n    fl(i,x){\n        f[0][to]=x;d[to]=d[x]+1;\n        dfs(to);siz[x]+=siz[to];\n        if(siz[to]>siz[son[x]])son[x]=to;\n    }\n    R[x]=dfn;\n}\nil void st(){\n    int k=l2(n);\n    Fur(j,1,k)\n        Fur(i,1,n)\n        if(~f[j-1][i])f[j][i]=f[j-1][f[j-1][i]];\n}\nil int get(int x,int k){\n    int t=0;\n    while(k){\n        if(k&1){\n            x=f[t][x];\n            if(!(~x))return -1;\n        }\n        k>>=1;++t;\n    }\n    return x;\n}\nstruct que{int d,id;}q[N];\nint ANS[N];\nint tot[N];\nil void Add(int x,int v){\n    tot[d[x]]+=v;\n}\nil void upd(int x,int v){\n    Fur(i,L[x],R[x])Add(T[i],v);\n}\nil void sol(int x){\n    fl(i,x)if(to!=son[x]){\n        sol(to);\n        upd(to,-1);\n    }\n    if(son[x])sol(son[x]);\n    Add(x,1);\n    fl(i,x)if(to!=son[x])upd(to,1);\n    for(register int i=HEAD[x],to;to=E[i].to,i;i=E[i].nxt)ANS[q[to].id]=tot[q[to].d]-1;\n}\nint main(){\n    in>>n;\n    register int x,k;\n    Fur(i,1,n){\n        in>>x;\n        if(!x)RT[++RT[0]]=i;\n        else add(x,i);\n    }\n    clr(f,-1);\n    Fur(i,1,RT[0])dfs(RT[i]);\n    st();\n    in>>m;\n    Fur(i,1,m){\n        in>>x>>k;\n        if(d[x]>=k)q[++tt]=que{d[x],i},pb(get(x,k),tt);\n        else ANS[i]=0;\n    }\n    Fur(i,1,RT[0])sol(RT[i]),upd(RT[i],-1);\n    Fur(i,1,m)out<<ANS[i]<<\" \";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bm8y48mv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF208E",
+ "fetched_at": "2026-12-30T15:33:53+08:00",
+ "source": "luogu.com.cn"
+}

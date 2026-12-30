@@ -1,6 +1,6 @@
 # AT_abc487_d [ABC487D] Two stamps
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：模拟, Ad-hoc
 - 提供者：洛谷
 - 时间限制：2000 ms

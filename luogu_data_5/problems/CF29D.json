@@ -1,0 +1,292 @@
+{
+ "pid": "CF29D",
+ "type": "CF",
+ "name": "Ant on the Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 534,
+ "totalAccepted": 244,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 2\n2 3\n3\n",
+   "1 2 3 2 1 "
+  ],
+  [
+   "6\n1 2\n1 3\n2 4\n4 5\n4 6\n5 6 3\n",
+   "1 2 4 5 4 6 4 2 1 3 1 "
+  ],
+  [
+   "6\n1 2\n1 3\n2 4\n4 5\n4 6\n5 3 6\n",
+   "-1\n"
+  ]
+ ],
+ "content": {
+  "name": "Ant on the Tree",
+  "background": null,
+  "description": "无环的连通无向图被称为树。树是一类不仅对人类，而且对蚂蚁也很有趣的图。\n\n有一只蚂蚁站在某棵树的根节点上。它看到树中有 $n$ 个顶点，这些顶点被 $n-1$ 条边连接，使得任意两个顶点之间都存在一条路径。叶子是除根节点外，与正好一个其它顶点相连的顶点。\n\n这只蚂蚁希望遍历树中的每一个顶点，并返回到根节点，要求每条边经过两次。此外，它还希望按照特定顺序访问所有叶子。你的任务是找出蚂蚁可能的行走路线。",
+  "formatI": "第一行包含一个整数 $n$（$3 \\leq n \\leq 300$），表示树中的顶点数。接下来的 $n-1$ 行描述了树中的边。每条边用两个整数表示——表示该边连接的两个顶点的编号。每条边都可以双向通过。顶点编号从 $1$ 开始。树的根节点编号为 $1$。最后一行包含 $k$ 个整数，其中 $k$ 为树中叶子的数量。这些数字描述蚂蚁需要按照的叶子访问顺序。保证每个叶子在序列中恰好出现一次。",
+  "formatO": "如果不存在满足条件的行走路线，输出 $-1$。否则，输出 $2n-1$ 个整数，依次表示蚂蚁每次抵达的顶点编号。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ldiqjfz0",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1785491971,
+   "upvote": 10,
+   "replyCount": 9,
+   "favorCount": 1,
+   "author": {
+    "uid": 1676730,
+    "name": "ZBXAPCY"
+   },
+   "content": "提供一种 $O(n)$ 解法。\n\n我们**观察**题目，发现题目就是给定一棵树，想让我们从树根开始，按顺序遍历每个叶子节点，最后回到树根，并且使得每条边刚好经过两次。如果有解，则输出走过的路径，否则输出 $-1$。\n\n题目的关键约束是：每条边刚好**经过两次**。这使得我们要算的两点间的路径一定是**最短路径**。\n\n为什么呢？因为一条边最少也得经过两次：一次向下访问子树节点，一次向上跳出子树回溯。这也让我们得出了判断无解的方法：如果有任意一条边访问了超过两次。\n\n既然是最短路径，搭配 LCA 就可以求出来，这里我们使用**暴力跳** LCA，可以做到复杂度 $O(n)$，因为这样预处理是 $O(n)$ 的 DFS，暴力跳的时候，每跳一次都会为路径增加 $O(1)$ 的长度，而因为每条边访问两次，路径长度一定是 $O(n)$ 量级的。所以，总的复杂度就是 $O(n)$。\n\n**代码实现**：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 305;\nint n, fa[N], dep[N];\nvector<int> e[N], ans;\nvoid dfs(int x) {\n    dep[x] = dep[fa[x]] + 1;\n    for (int& v : e[x]) {\n        if (v != fa[x]) {\n            fa[v] = x;\n            dfs(v);\n        }\n    }\n}//预处理出 dep、fa 等信息。\nvoid print(vector<int> v) {\n    for (int& x : v) {\n        cout << x << ' ';\n    }\n    putchar('\\n');\n}//打印路径。\nvoid dsth(int u, int v) {\n    vector<int> ua = {u}, va = {v};\n    while (dep[u] > dep[v]) u = fa[u], ua.push_back(u);\n    while (dep[v] > dep[u]) v = fa[v], va.push_back(v);\n    while (u != v) {\n        u = fa[u], ua.push_back(u);\n        v = fa[v], va.push_back(v);\n    }\n    ans.insert(ans.end(), ua.begin(), ua.end());\n    reverse(va.begin(), va.end()); //想想为什么要翻转？\n    ans.insert(ans.end(), va.begin() + 1, va.end());//两条路径都包含了 lca，所以这里去掉开头。\n}//暴力跳并记录路径。\nvoid ep() { if (ans.size() > 2 * n - 1) {puts(\"-1\"); exit(0);} }\n//判断无解的函数，这里的点数大于 2n-1 等价于边数大于2n-2。\nint main () {\n    cin >> n;\n    for (int i = 1; i < n; i++) {\n        int u, v; cin >> u >> v;\n        e[u].push_back(v); e[v].push_back(u);\n    }\n    dfs(1);\n    int now, lst = 1;\n    while (cin >> now) {\n        dsth(lst, now);\n        ans.pop_back();//这里去掉末尾节点是因为当前的 now，会和下一轮循环的 lst 重复。\n        lst = now;\n        ep();\n    }\n    dsth(lst, 1); //最后要回到 1。\n    ep();\n    print(ans);\n    return 0;\n}\n```\n\n朴素的算法应用得当，也可以爆发出远超其他算法的威力。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ldiqjfz0"
+  },
+  {
+   "lid": "5dbo25iz",
+   "title": "题解 CF29D 【Ant on the Tree】",
+   "category": 2,
+   "time": 1584710234,
+   "upvote": 12,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "> 题目大意：给定一棵 $n$ 个节点的树，$1$ 为根节点。设其有 $k$ 个叶节点，给定一个叶节点的排列 $c_1,c_2,\\cdots,c_k$，求路径 $1\\to c_1\\to c_2\\to\\cdots\\to c_k\\to 1$ 是否经过树上每条边 $2$ 次。是则输出路径，否则输出 $-1$。\n\n$n$ 只有 $300$，连最无脑的 $n^3$ 暴力和无脑 $n^2$ 暴力都能过。但既然要追求效率，那就贯彻到底咯（\n\n---\n\n判断是否满足题目的要求可以树上差分，时间复杂度 $O(n\\log n)$。\n\n判断后暴力输出路径即可。因为每条边只会经过两次，所以点数是 $O(n)$ 级别的。输出路径时注意边界判断。\n\n总时间复杂度 $O(n\\log n)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define ll long long\n#define pii pair <int,int>\n#define fi first\n#define se second\n#define pb push_back\n#define all(x) x.begin(),x.end()\n#define sortv(x) sort(all(x))\n#define rev(x) reverse(all(x))\n#define mem(x,v) memset(x,v,sizeof(x))\n\nchar buf[1<<21],*p1=buf,*p2=buf,obuf[1<<23],*O=obuf;\n\n#ifdef __WIN64\n\t#define gc getchar()\n#else\n\t#define gc (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<20,stdin),p1==p2)?EOF:*p1++)\n#endif\n#define pc(x) (*O++=x)\n#define flush() fwrite(obuf,O-obuf,1,stdout)\n\ninline int read(){\n\tint x=0,sign=0; char s=getchar();\n\twhile(!isdigit(s))sign|=s=='-',s=getchar();\n\twhile(isdigit(s))x=(x<<1)+(x<<3)+(s-'0'),s=getchar();\n\treturn sign?-x:x;\n}\nvoid print(int x){\n\tif(x>9)print(x/10);\n\tpc(x%10+'0');\n}\n\nconst int N=305;\nint n,fa[N][9],dep[N],c[N],l[N],leaf;\nvector <int> e[N];\nvoid dfs(int id,int f,int d){\n\tfa[id][0]=f,dep[id]=d;\n\tint isl=1;\n\tfor(auto to:e[id])if(to!=f)dfs(to,id,d+1),isl=0;\n\tleaf+=isl;\n}\nint LCA(int x,int y){\n\tif(dep[x]<dep[y])swap(x,y);\n\tfor(int i=8;~i;i--)if(dep[fa[x][i]]>=dep[y])x=fa[x][i];\n\tif(x==y)return x;\n\tfor(int i=8;~i;i--)if(fa[x][i]!=fa[y][i])x=fa[x][i],y=fa[y][i];\n\treturn fa[x][0];\n}\nvoid check(int id,int f){\n\tfor(auto to:e[id])if(to!=f)check(to,id),c[id]+=c[to];\n\tif(id>1&&c[id]!=2)puts(\"-1\"),exit(0);\n}\nvoid move(int from,int to){\n\tint rev=0;\n\tif(dep[from]<dep[to])swap(from,to),rev=1;\n\tvector <int> p;\n\twhile(from!=to){\n\t\tp.pb(rev?from:fa[from][0]);\n\t\tfrom=fa[from][0];\n\t}\n\tif(rev)rev(p);\n\tfor(auto it:p)cout<<it<<\" \";\n}\nint main(){\n\tcin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\te[u].push_back(v);\n\t\te[v].push_back(u); \n\t}\n\tdfs(1,0,1);\n\tfor(int i=1;i<9;i++)for(int j=1;j<=n;j++)fa[j][i]=fa[fa[j][i-1]][i-1];\n\tl[0]=l[leaf+1]=1;\n\tfor(int i=1;i<=leaf+1;i++){\n\t\tif(i<=leaf)cin>>l[i],c[l[i]]+=2;\n\t\tc[LCA(l[i-1],l[i])]-=2;\n\t}\n\tcheck(1,0);\n\tcout<<\"1 \";\n\tfor(int i=1;i<=leaf+1;i++){\n\t\tint d=LCA(l[i-1],l[i]);\n\t\tmove(l[i-1],d),move(d,l[i]);\n\t}\n    return 0;\n}\n```\n\n可能有 $O(n)$ 的解法，~~太菜了想不出来。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5dbo25iz"
+  },
+  {
+   "lid": "6wah6p95",
+   "title": "CodeForces 29D - Ant on the Tree",
+   "category": 2,
+   "time": 1550300931,
+   "upvote": 11,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": ">### [洛谷题目页面传送门](https://www.luogu.org/problemnew/show/CF29D) & [CodeForces题目页面传送门](https://www.codeforces.com/contest/29/problem/D)\n\n>题意见洛谷里的翻译。\n\n## 这题有$3$种解法，但只有$1$种是正解~~（这不是废话嘛）~~。\n---\n### 方法$1$：最近公共祖先LCA（正解）\n真的把它当作一棵树来做。使用父亲表示法，记录每个节点的父亲。可是输入中只能告诉你谁和谁连，并没有说谁是谁的父亲，这该怎么办呢？~~其实很简单，只~~需要通过根是$1$这个信息，先把$1$的父亲设成自己，把所有$1$的邻居$i$的父亲都设成$1$，然后再对$i$进行如下操作：把所有$i$的“还没有父亲”的邻居$j$的父亲都设成$i$，然后对$j$进行如下操作：把所有$j$的“还没有父亲”的邻居$k$的父亲都设成$j$，然后对$k$进行如下操作……这样就做出来一棵树。我们还需要一个二维`bool`数组，在$\\operatorname{O}\\left(n^2\\right)$时间内预处理出对于任意一对节点与叶子节点（也就是说第一维是任意节点，第二维是叶子节点）$(x,y)$，$x$是不是$y$的祖先。设叶子节点集合为$l$，然后从$1$走到$l_1$、从$l_1$走到$l_2$、……、从$l_{n-1}$走到$l_n$、从$l_n$走到$1$。对于每一次走，从起点一直向上走，一直走到是终点的祖先为止（相当于走到原起点和终点的最近公共祖先（LCA）），再向下走到终点，把经过的点都压入答案序列。最后如果答案序列的大小不是$2n-1$就输出$-1$，否则输出答案就可以了。\n\n下面是AC代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nvector<int> nei[301]/*邻接表*/,ans/*答案序列*/;\nint f[301];//父亲\nbool ance[301][301];//[1]是否是[2]的祖先\nvoid mktre(int x){//对x进行如下操作：\n    for(int i=0;i<nei[x].size();i++)//将所有x的\n        if(!f[nei[x][i]])/*“孤儿”邻居*/f[nei[x][i]]=x/*收养*/,mktre(nei[x][i])/*并对它进行如下操作……*/;\n}\nvoid go(int st,int ed){//从st走到ed\n    while(!ance[st][ed])st=f[st],ans.push_back(st);//往上走到是ed的祖先为止\n    vector<int> rev;\n    while(st!=ed)rev.push_back(ed),ed=f[ed];//本应向下走，但用的是父亲表示法，只能向上走\n    for(int i=rev.size()-1;i>=0;i--)ans.push_back(rev[i]);//倒过来压入答案序列\n}\nint main(){\n    int n/*节点数*/,i;scanf(\"%d\",&n);\n    for(i=1;i<n;i++){\n        int x,y;scanf(\"%d%d\",&x,&y);\n        nei[x].push_back(y);nei[y].push_back(x);\n    }\n    f[1]=1;/*1的父亲是自己*/mktre(1);//先对1进行操作\n    int x=1,y;ance[1][1]=true;\n    ans.push_back(1);//因为1没有机会压入答案序列，只好特殊招待\n    while(~scanf(\"%d\",&y)){\n        int z=y;while(z!=1)ance[z][y]=true,z=f[z];ance[1][y]=true;//预处理ance\n        go(x,y);x=y;//从l[i]走到l[i+1]\n    }\n    go(x,1);\n    if(ans.size()>(n<<1)-1)return !printf(\"-1\");//大小不是2n-1\n    for(i=0;i<ans.size();i++)printf(\"%d \",ans[i]);//输出答案\n    return 0;\n}\n```\n这种方法的时间复杂度是$\\mathrm{O}\\left(n^2\\right)$。因为做树的时间是边数，$\\mathrm{O}(n)$；走一次的时间是$\\mathrm{O}(n)$，走$n$次$\\mathrm{O}\\left(n^2\\right)$。对于$300$的水数据，简直再容易不过了！\n\n---\n### 方法$2$：暴搜\n不把这张图当作树来看，而当作图。走的时候，从起点~~毫无方向感地~~搜遍全图直到搜到终点为止。走的函数里要再加一个参数，表示走过来的节点，避免再回去，造成死循环。\n\n下面是AC代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nvector<int> nei[301]/*邻接表*/,ans/*答案序列*/;\nbool dfs(int st/*起点*/,int ed/*终点*/,int prv/*走过来的，避免死循环*/){//暴搜\n\tif(st==ed)return true;//到达了，带回这个喜讯\n\tfor(int i=0;i<nei[st].size();i++)//枚举邻居\n\t\tif(nei[st][i]!=prv&&dfs(nei[st][i],ed,st)){//如果不是走过来的，那看看能不能搜到终点\n\t\t\tans.push_back(nei[st][i]);//此时已经搜到了，压入答案序列\n\t\t\treturn true;//搜到了，返回\n\t\t}\n\treturn false;//没搜到\n}\nint main(){\n\tint i,n/*节点数*/;scanf(\"%d\",&n);\n\tfor(i=1;i<n;i++){\n\t\tint x,y;scanf(\"%d%d\",&x,&y);\n\t\tnei[x].push_back(y);nei[y].push_back(x);\n\t}\n\tint x=1,y;\n\twhile(~scanf(\"%d\",&y))dfs(y,x,0),x=y;//从l[i]开始暴搜l[i+1]，因为dfs中是回溯时压入答案序列的，是反的，所以起点和终点也要反过来，反反得正\n\tdfs(1,x,0);\n\tans.push_back(1);//因为1没有机会压入答案序列，只好特殊招待\n\tif(ans.size()>(n<<1)-1)return !printf(\"-1\");\n\tfor(i=0;i<ans.size();i++)printf(\"%d \",ans[i]);\n\treturn 0;\n}\n```\n暴搜中枚举邻居，每个邻居都可能将整个图遍历一遍，$\\mathrm{O}\\left(n^2\\right)$，最多有$n$次暴搜，所以整个时间复杂度是$\n\\mathrm{O}\\left(n^3\\right)$。~~这时间复杂度是在欺负出题人的数据范围吗？~~\n\n---\n### 方法$3$：Floyd指路\n聪明的读者也许~~一定~~没想到，这题还可以用Floyd吧！先用Floyd算出任意两点的最短路（邻居距离为$1$），然后在走的时候，就有方向~~、不盲目、不彷徨、自信~~了，~~很显然，~~走能够缩短与终点的距离的邻居呗！在这里，Floyd起到了指路的作用。\n\n下面是AC代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define inf 0x3f3f3f3f//设成INT_MAX相加时会爆int\nint dis[301][301]/*最短距离*/,n/*节点数*/;\nvector<int> ans;//答案序列\nvoid go(int st,int ed){//从st走到ed\n\tif(st==ed)return;//到达，返回\n\tfor(int i=1;/*一定有能走的点，所以不需要终止条件*/;i++)//枚举每个点\n\t\tif(dis[st][i]==1/*是邻居*/&&dis[i][ed]<dis[st][ed]/*能缩短距离*/){//走\n\t\t\tans.push_back(i);//压入答案序列\n\t\t\tgo(i,ed);//走一步\n\t\t\treturn;//能走的点只有一个，找到了就算成功了，不再找了\n\t\t}\n}\nint main(){\n\tint i,j;scanf(\"%d\",&n);\n\tfor(i=1;i<=n;i++)for(j=1;j<=n;j++)dis[i][j]=i==j?0:inf;//初始化dis\n\tfor(i=1;i<n;i++){\n\t\tint x,y;scanf(\"%d%d\",&x,&y);\n\t\tdis[x][y]=dis[y][x]=1;//邻居的距离为1\n\t}\n\t//Floyd\n\tfor(int k=1;k<=n;k++)for(i=1;i<=n;i++)for(j=1;j<=n;j++)\n\t\tdis[i][j]=min(dis[i][j],dis[i][k]+dis[k][j]);\n//\tfor(i=1;i<=n;i++){for(j=1;j<=n;j++)printf(\"dis[%d][%d]=%d\\t\",i,j,dis[i][j]);puts(\"\");}\n\tint x=1,y;\n\tans.push_back(1);//因为1没有机会压入答案序列，只好特殊招待\n\twhile(~scanf(\"%d\",&y))go(x,y),x=y;//从l[i]走到l[i+1]\n\tgo(x,1);\n\tif(ans.size()>(n<<1)-1)return !printf(\"-1\");\n\tfor(i=0;i<ans.size();i++)printf(\"%d \",ans[i]);\n\treturn 0;\n}\n```\n虽然有方向了，但也要为此付出代价——奇慢无比的Floyd。所以时间复杂度还是$\\mathrm{O}\\left(n^3\\right)$。~~题目被虐了，出题人好可怜~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6wah6p95"
+  },
+  {
+   "lid": "t7d6xhsp",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1785464233,
+   "upvote": 5,
+   "replyCount": 5,
+   "favorCount": 1,
+   "author": {
+    "uid": 1155764,
+    "name": "ouxiyao"
+   },
+   "content": "[洛谷传送门](https://www.luogu.com.cn/problem/CF29D) [CF 传送门](https://codeforces.com/problemset/problem/29/D)\\\n很有意思的一道题。~~一开始脑抽以为树是二叉树直接钦定叶子数为 $n \\div 2$ 上取整结果 WA 了。~~\\\n由题意得叶子节点是有一个访问顺序的。访问叶子节点要有顺序，那么对于每个节点访问其子树也有一定顺序。至于子树的访问顺序，由每个子树下访问顺序最靠前的叶子决定。这个可以递归返回时更新，用 $n$ 个 `set` 维护：第 $i$ 个 `set` 存储结点 $i$ 的所有子树的遍历顺序。\\\n因为每条边只能经过 $2$ 次，所以某个子树内部的所有叶子按优先级排序后优先级在全局优先级中必定连续。所以遍历时用一个变量标记遍历到底几个节点了，如果根据优先级遍历子树时出现跳级的情况直接判无解。\\\nAC 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint id[333];\nstruct node{\n\tint x;\n\tnode(){}\n\tnode(int xx):x(xx){}\n\tbool operator<(node u)const{return id[x]<id[u.x];}//根据优先级排序。\n};\nset<node>s[333];//存遍历顺序\nvector<int>v[333];//存边\nvoid DFSinit(int fa,int u){//预处理遍历顺序。\n\tfor(auto it:v[u]){\n\t\tif(it==fa)continue;\n\t\tDFSinit(u,it);\n\t\ts[u].insert(node(it));//插入子树并排序。\n\t}\n\tif(v[u].size()!=1)id[u] = id[(*s[u].begin()).x];//计算优先级：set 中越靠前的节点优先级越大。\n}\nint nowid = 1;//标记目前遍历到底几个叶子。（nowid暂未遍历）\nqueue<int>ans;//答案队列\nvoid DFS(int fa,int u){\n\tans.push(u);//第一次进来，入队。\n\tif(s[u].empty()){//遍历到一个叶子。\n\t\tnowid++;\n\t\treturn ;\n\t}\n\tfor(auto it:s[u]){\n\t\tif(id[it.x]>nowid){//出现跳级，无解。\n\t\t\tcout<<-1;\n\t\t\texit(0);\n\t\t}\n\t\tDFS(u,it.x);\n\t\tans.push(u);//返回也算经过。\n\t}\n}\nsigned main(){\n\tcin.tie(0)->sync_with_stdio(0);\n\tcout.tie(0);\n\tint n;\n\tcin>>n;\n\tfor(int i = 1;i<n;i++){\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tv[x].push_back(y);\n\t\tv[y].push_back(x);\n\t}\n\tint k = 0,x;\n\twhile(cin>>x)id[x] = ++k;//读叶子。\n\tDFSinit(0,1);//预处理\n\tDFS(0,1);//求答案\n\twhile(!ans.empty()){//输出\n\t\tcout<<ans.front()<<' ';\n\t\tans.pop();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t7d6xhsp"
+  },
+  {
+   "lid": "07amlf5s",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1785464234,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 1145420,
+    "name": "longyitongxue"
+   },
+   "content": "可以暴搜。我们按顺序逐个处理需要到访的叶子，每次从上一个访问的叶子结点（如果是第一个处理的叶子那么上一个访问的节点就是根）尝试搜到这个叶子，一旦访问成功，我们回溯就把我们的路径丢进答案数组里。最后，不要忘记回到根节点，手动补上根节点闭合整条路线。\n\n如果答案数组的长度不等于 $2n-1$，不合法，输出 $-1$；否则就依次输出我们的答案数组。\n\n::::success[[Code](https://codeforces.com/contest/29/submission/384937052)]\n```cpp line-numbers\n#include<bits/stdc++.h>\nusing namespace std;\nvector<int> e[505];\nbitset<505> vis;\nvector<int> lj;\nbool dfs(int u,int t,int fa){\n    if(u==t)return 1;\n    for(auto v:e[u]){\n        if(v!=fa&&dfs(v,t,u)){\n            lj.push_back(v);\n            return 1;\n        }\n    }\n    return 0;\n}\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr),cout.tie(nullptr),cerr.tie(nullptr),clog.tie(nullptr);\n    int n;\n    cin>>n;\n    for(int i=1;i<n;i++){\n        int u,v;\n        cin>>u>>v;\n        e[u].push_back(v);\n        e[v].push_back(u);\n    }\n    int x=1,y;\n    while(cin>>y){\n        bool f=dfs(y,x,0);\n        x=y;\n    }\n    bool f=dfs(1,x,0);\n    lj.push_back(1);\n    if(lj.size()!=(n<<1)-1){\n        cout<<-1;\n        return 0;\n    }\n    for(auto it:lj){\n        cout<<it<<' ';\n    }\n    return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/07amlf5s"
+  },
+  {
+   "lid": "0ycduwvc",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1722949928,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 374769,
+    "name": "pengwin"
+   },
+   "content": "就很莫名其妙，怎么题解区这么多 lca 的，更有甚者说 lca 是这道题最优且唯一的正确解法。我：？？？？？\n\n这道题是一道好题，做法有 $O(n^3)$ 的 floyd，$O(n^2)$ 的 lca。本文介绍一个 $O(n \\log n)$ 的贪心解法，具体地，用两遍 dfs 来实现。\n\n这道题，不难发现，就是我们对子树进行重新排序，然后输出这个每个节点子树拍完序后的树的 dfs 序列。换句话说，我们只需要确定到每一个分叉应该先往哪个方向走。\n\n于是不难想到对每个叶子结点进行编号，按序列中的出现顺序从小到大。我们只需要对每个节点按照其叶子节点的子树的编号最小的叶子节点的编号进行排序。\n\n这件事我们进行一次 dfs 解决，样例 2 处理完大致长这样：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/gxrcaf5z.png)\n\n然后就好做了，每一个分叉我们都知道要往什么方向走，于是只需要按照规定顺序遍历一遍并存答案就行。存完答案记得再遍历一遍看叶子节点出现的顺序是否正确，如果错误那么就无解。\n\n最后时间复杂度为 $O(n \\log n)$。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int INF=1e9+7;\nconst int maxn=305;\nint n,val[maxn];\nvector<int> mp[maxn],ans,tar;\nbool cmp(int first, int second) {\n    return val[first]<val[second];\n}\nvoid dfs1(int id, int _fa) {\n    for(auto it:mp[id]) {\n        if(it!=_fa) {\n            dfs1(it,id);\n            val[id]=min(val[id],val[it]);\n        }\n    }\n}\nvoid dfs2(int id, int _fa) {\n    ans.push_back(id);\n    for(auto it:mp[id]) {\n        if(it!=_fa) {\n            dfs2(it,id);\n            ans.push_back(id);\n        }\n    }\n}\nint main() {\n    cin>>n;\n    for(int i=1;i<=n;i++) {\n        val[i]=INF;\n    }\n    for(int i=1;i<n;i++) {\n        int u,v;\n        cin>>u>>v;\n        mp[u].push_back(v);\n        mp[v].push_back(u);\n    }\n    int tmp,id=1;\n    while(cin>>tmp) {\n        tar.push_back(tmp);\n        val[tmp]=id;\n        id++;\n    }\n    dfs1(1,1);\n//    for(int i=1;i<=n;i++) {\n//        cout<<val[i]<<\" \";\n//    }\n//    cout<<endl;\n    for(int i=1;i<=n;i++) {\n        sort(mp[i].begin(),mp[i].end(),cmp);\n//        for(auto it:mp[i]) {\n//            cout<<it<<\" \";\n//        }\n//        cout<<endl;\n    }\n    dfs2(1,1);\n    int pos=0;\n    for(auto it:tar) {\n        while(ans[pos]!=it) {\n            pos++;\n            if(pos>=ans.size()) {\n                cout<<-1<<endl;\n                return 0;\n            }\n        }\n    }\n    for(auto it:ans) {\n        cout<<it<<\" \";\n    }\n    cout<<endl;\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ycduwvc"
+  },
+  {
+   "lid": "gtjnq69u",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1789637722,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 566353,
+    "name": "ShanLing"
+   },
+   "content": "[更差的阅读体验](https://www.cnblogs.com/shanliing/p/23015165)\n\n题目链接：[洛谷](https://www.luogu.com.cn/problem/CF29D) [Codeforces](https://codeforces.com/problemset/problem/29/D)\n\n---\n\n## 思路\n\n题目要求每条边只能经过两次，且要遍历每一个节点，那么行走路线就必须是欧拉序。\n\n先考虑叶子顺序的限制。设依次要访问的叶子为 $p_1,p_2\\dots p_k$，则遍历顺序一定是先从根走到 $p_1$，回溯到 $lca(p_1,p_2)$，再从 $lca(p_1,p_2)$ 走到 $p_2$……依此类推。考虑模拟这一过程，按顺序从每个叶子开始跳父亲，给经过的点打标记，直到跳到根或之前打过标记的点，则在合法情况下第一个打标记的点一定是 $lca(p_{i-1},p_i)$，把经过的点倒序插入一个数组后面，全部操作完后这个数组就是路线对应的 DFS 序。\n\n再考虑通过 DFS 序还原出欧拉序，或判断不合法。直接按照 DFS 序去搜索就可以，DFS 序的下一项是当前点的儿子就往下搜，否则回溯，在途中记录欧拉序。然而直接判某个点是不是一个点的儿子需要排序或 set 之类的东西，~~其导致的 $O(n\\log n)$ 复杂度在 $n=300$ 的情况下太慢了~~，因此可以换个角度，判 DFS 序的下一项的父亲是不是当前点。\n\n最后，如果搜索完了还没有遍历完 DFS 序就不合法，否则答案就是得到的欧拉序。\n\n再分析时间复杂度。搜索的复杂度不用说；跳父亲因为跳到打过标记的点就停了，每个点只会被访问一次，所以总时间复杂度是 $O(n)$。\n\n## 代码\n\n~~~cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define pii pair<int,int>\n#define ll long long\nconst int N=305,P=1e9+7;\n\nint n,fa[N],d[N],vis[N],k;\nvector<int> a[N],ans;\n\nvoid dfs1(int x)\n{\n    for(int y:a[x])\n        if(y!=fa[x])\n        {\n            fa[y]=x;\n            dfs1(y);\n        }\n}\n\nvoid dfs2(int x)\n{\n    ans.push_back(x);\n    while(k<=n&&fa[d[k]]==x)\n    {\n        int y=d[k++];\n        dfs2(y);\n        ans.push_back(x);\n    }\n}\n\nsigned main()\n{\n    scanf(\"%d\",&n);\n    for(int i=1;i<n;i++)\n    {\n        int x,y;\n        scanf(\"%d%d\",&x,&y);\n        a[x].push_back(y);\n        a[y].push_back(x);\n    }\n    dfs1(1);\n    int cnt=0;\n    for(int i=2;i<=n;i++)\n        if(a[i].size()==1)\n            cnt++;\n    while(cnt--)\n    {\n        int x;\n        scanf(\"%d\",&x);\n        stack<int> st;\n        while(x&&!vis[x])\n        {\n            vis[x]=1;\n            st.push(x);\n            x=fa[x];\n        }\n        while(st.size())\n        {\n            d[++k]=st.top();\n            st.pop();\n        }\n    }\n    k=2;\n    dfs2(1);\n    if(k<=n)\n        printf(\"-1\");\n    else\n        for(int x:ans)\n            printf(\"%d \",x);\n    return 0;\n}\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gtjnq69u"
+  },
+  {
+   "lid": "3xum08qz",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1785413251,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 690669,
+    "name": "Beacon_wolf"
+   },
+   "content": "在树中，任意两个节点之间有且仅有一条简单路径。\n\n假设叶子顺序为：$S = (s_1, s_2, \\dots, s_k)$，其中 $k$ 是叶子节点的数量。那么蚂蚁的行走路线一定是：$1 \\rightarrow s_1 \\rightarrow s_2 \\rightarrow \\cdots \\rightarrow s_k \\rightarrow 1$，因为蚂蚁必须按照给定顺序访问叶子从 $s_i$ 到 $s_{i+1}$，树上只有唯一一条路径从 $s_k$ 回到根 $1$，也只有唯一一条路径。所以整个路线被唯一确定了。\n\n那么如何求树上两点路径呢？要求 $u$ 到 $v$ 的路径，可以先求出 $u$ 和 $v$ 的最近公共祖先 $w$，然后从 $u$ 走到 $w$，再从 $w$ 走到 $v$。\n\n[AC Code](https://codeforces.com/contest/29/submission/384870024)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3xum08qz"
+  },
+  {
+   "lid": "44g5p1m2",
+   "title": "CF29D 题解",
+   "category": 2,
+   "time": 1697032557,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 305854,
+    "name": "Drind"
+   },
+   "content": "感觉大家都用的是很高端的做法，这里提供一种空间复杂度和时间复杂度都是 $O(\\frac{n^2}{w})$ 的做法。\n\n\n首先我们每个点开一个 bitset 来存他以及他的子树里有多少种点，用一次深度优先搜索可以预处理这个问题。然后我们每次贪心地往下走到那个有这次我们要找的点的位置即可。\n\n实现见代码。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e6+10;\n\nstruct node{\n\tint to,nxt;\n}edge[N*2]; int head[N],cnt;\nvoid add(int u,int v){\n\tedge[++cnt].to=v;\n\tedge[cnt].nxt=head[u];\n\thead[u]=cnt;\n}\nvoid adde(int u,int v){\n\tadd(u,v); add(v,u);\n}\n\nqueue<int>q;\nint dir[N],p;\nint tot;\n\nbitset<310>tmp[310];\n\nvoid dfs1(int u,int fa){\n\ttmp[u][u]=1;\n\tfor(int i=head[u];i;i=edge[i].nxt){\n\t\tint v=edge[i].to; if(v==fa) continue;\n\t\tdfs1(v,u); tmp[u]|=tmp[v];//和预处理子树大小类似\n\t}\n\tif(tmp[u].count()==1) tot++;\n}\n\nint root;\n\nvoid dfs2(int u,int fa,int rep){\n\tq.push(u);\n\tif(dir[p]==u){//如果找到了就往下找第下一个\n\t\tp++; \n\t}\n\tfor(int i=head[u];i;i=edge[i].nxt){\n\t\tint v=edge[i].to; if(v==fa) continue;\n\t\tif(tmp[v][dir[p]]==1) dfs2(v,u,rep);//往有下一个的地方走去\n\t\tif(rep!=p){\n\t\t\trep=p; dfs2(u,fa,rep); return;//注意如果我们找到一个了之后，再找下一个点可能是在我们这个子树里已经遍历过的节点里的，所以需要重启一次循环。\n\t\t}\n\t}\n}\n\ninline void fake_main(){\n\tint n; cin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v; cin>>u>>v;\n\t\tadde(u,v);\n\t} \n\tdfs1(1,0);\n\tfor(int i=1;i<=tot;i++) cin>>dir[i]; p=1;\n\tdfs2(1,0,p);\n\tif(p>tot&&q.size()==2*n-1){//注意这么做可能会把一些应该返回-1的情况找出解，所以需要特判，这个特判可以扔到dfs当做剪枝跑的快一点，但是这道题n<=300没有必要了\n\t\twhile(!q.empty()){\n\t\t\tcout<<q.front()<<\" \"; q.pop();\n\t\t} \n\t}else cout<<\"-1\\n\";\n}\n\nsigned main(){\n\tios::sync_with_stdio(false);\n\tint t; t=1;\n\twhile(t--) fake_main();\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/44g5p1m2"
+  },
+  {
+   "lid": "wb8ha29t",
+   "title": "CF29D Ant on the Tree 题解",
+   "category": 2,
+   "time": 1666751316,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342873,
+    "name": "有趣的问题"
+   },
+   "content": "翻了一下题解区，似乎没有跟我一样的做法？这里提供一种不用 LCA，复杂度同样为 $O(n\\log n)$ 的做法。\n\n### 解题思路\n\n因为我们对叶子节点的遍历顺序有一定要求，我们考虑要走到叶子节点一定会走到他的所有祖先。\n\n于是我们可以 DFS 一遍整棵树，给每个节点一个优先级。叶子节点的优先级就是遍历到他的顺序，其他节点的优先级则是它子树内所有叶节点优先级的最小值。特别地，对于没有规定遍历顺序的叶子结点，我们可以直接把它的优先级设为 $n$。\n\n然后我们再 DFS 一遍，这次 DFS 的顺序就是我们要的答案。DFS 的过程中遵循两个原则：\n\n1. 一旦遍历到某个节点，就要把该节点的子树遍历完。\n\n2. 每次按优先级的顺序遍历一个节点的儿子。\n\n在 DFS 的同时，我们记录一下当前经过叶节点的序是否与题目要求相符，不相符则说明无解。\n\n### 丑陋的代码\n\n```\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,cnt,lst[305],xu[305],tmp,now=1,wt[305];\nstruct edge{\n\tint f,t,lst;\n\tedge(int f=0,int t=0,int lst=0):\n\t\tf(f),t(t),lst(lst){};\n}e[605];\nvoid add(int u,int v){\n\te[++cnt]=edge(u,v,lst[u]);lst[u]=cnt;\n\te[++cnt]=edge(v,u,lst[v]);lst[v]=cnt;\n}\nint dfs(int u,int f){\n\tint ret=n+1;\n\tif(xu[u])ret=xu[u];\n\tfor(int i=lst[u];i;i=e[i].lst){\n\t\tint v=e[i].t;\n\t\tif(v==f)continue;\n\t\tret=min(ret,dfs(v,u));\n\t}\n\twt[u]=ret;\n\treturn ret;\n}\nvector<int> ans;\nstruct node{\n\tint id;\n\tbool operator<(node b)const{\n\t\treturn wt[id]<wt[b.id];\n\t}\n};\nbool dfs2(int u,int f){\n\tans.push_back(u);\n\tif(xu[u]&&xu[u]!=now)return 0;\n\tif(xu[u])now++;\n\tvector<node> son;\n\tfor(int i=lst[u];i;i=e[i].lst){\n\t\tint v=e[i].t;\n\t\tif(v==f)continue;\n\t\tson.push_back((node){v});\n\t}\n\tsort(son.begin(),son.end());\n\tbool ret=1;\n\tfor(int i=0;i<son.size();i++){\n\t\tret&=dfs2(son[i].id,u);\n\t\tans.push_back(u);\n\t}\n\treturn ret;\n}\nsigned main(){\n\tcin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tadd(u,v);\n\t}\n\tint now;\n\twhile(cin>>now){\n\t\txu[now]=++tmp;\n\t}\n\tdfs(1,0);\n\tif(!dfs2(1,0))puts(\"-1\");\n\telse{\n\t\tfor(int i=0;i<ans.size();i++)cout<<ans[i]<<' ';\n\t}\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wb8ha29t"
+  },
+  {
+   "lid": "s2o0usc7",
+   "title": "CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1661356141,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 461366,
+    "name": "#SUSPENDED#"
+   },
+   "content": "翻译自己去看[原文翻译](https://www.luogu.com.cn/problem/CF29D)，我认为没有必要在此画蛇添足。\n\n思路就是先从根节点一路找到第一个叶子节点，然后往上找，找到能与第二个叶子节点重合的地方，接着继续往下，重复这个操作直到结束。\n\n大概是这个样子的？~~我实在找不到比图片表达更为清晰的方式了。~~\n\n下面是样例 $2$ 的解释。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/k1mzv4un.png)\n\n最后判断是否每条边都走过了 $2$ 次，如果为否就输出 $-1$，否则输出答案。\n\n于是这就是我们的思路。总体往上面找是 $O(n)$，往下也是 $O(n)$，最多有 $n$ 个叶子，于是最坏时间复杂度就是 $O(n ^ 2)$，可以通过本题。\n\n听说这题 LCA 才是正解，但是因为作者菜的可怜，最好也只能想出 $O(n ^ 2)$ 的解法，至于 $O(n ^ 3)$ 的暴搜？我觉得对于一道蓝题不太合适，不过也不是不行。\n\n这题代码比较难写，一定要注意，**一不小心你就会写出臃肿的代码，就像我一样**。\n\n我的代码里对于答案的输出，前面乱搞了一下（fix 函数），不知道具体该怎么改，猜测是在 go 函数里出锅了。\n\n以下是本人的 AC 代码。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> g[500];\nvector<int> t[500];\nint deg[500] = {0};\n\nbool find(vector<int> &path, int fa, int u, int tar) {\n\tif (u == tar) return true;\n\tfor (int i = 0; i < g[u].size(); i++) \n\t\tif (fa != g[u][i]) {\n\t\t\tpath.push_back(i);\n\t\t\tif (find(path, u, g[u][i], tar)) return true;\n\t\t\tpath.pop_back();\n\t\t}\n\treturn false;\n}\n\nvoid go(vector<int> &ans, vector<int> &p1, vector<int> &p2) {\n\tint u = 1, _u;\n\tint i = 0, j;\n\twhile (i < min(p1.size(), p2.size()) && p1[i] == p2[i]) {\n\t\tu = g[u][p1[i]];\n\t\ti++;\n\t}\n\tvector<int> v;\n\tfor (j = i, _u = u; j < p1.size(); j++) {\n\t\tv.push_back(_u);\n\t\tt[_u][p1[j]]++;\n\t\t_u = g[_u][p1[j]];\n\t}\n\tfor (int i = v.size() - 1; i >= 0; i--) ans.push_back(v[i]);\n\tv.clear();\n\tfor (j = i, _u = u; j < p2.size(); j++) {\n\t\tv.push_back(_u);\n\t\tt[_u][p2[j]]++;\n\t\t_u = g[_u][p2[j]];\n\t}\n\tv.push_back(_u);\n\tfor (int i = 0; i < v.size(); i++) ans.push_back(v[i]);\n}\n\nvoid tryno(int fa, int u) {\n\tfor (int i = 0; i < g[u].size(); i++)\n\t\tif (fa != g[u][i]) {\n\t\t\tif (t[u][i] != 2) {\n\t\t\t\tcout << -1 << endl;\n\t\t\t\texit(0);\n\t\t\t}\n\t\t\ttryno(u, g[u][i]);\n\t\t}\n}\n\nvoid fix(vector<int> &v) {\n\tvector<int> vv = {v[0]};\n\tfor (int i = 1; i < v.size(); i++)\n\t\tif (v[i - 1] != v[i])\n\t\t\tvv.push_back(v[i]);\n\tv = vv;\n}\n\nint main() {\n\tint n;\n\tcin >> n;\n\tdeg[1] = 1;\n\tfor (int i = 1; i < n; i++) {\n\t\tint u, v;\n\t\tcin >> u >> v;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t\tdeg[u]++;\n\t\tdeg[v]++;\n\t}\n\tint k = count(deg + 1, deg + 1 + n, 1);\n\tvector<vector<int> > p(k + 2, vector<int>());\n\tfor (int i = 1; i <= k; i++) {\n\t\tint temp;\n\t\tcin >> temp;\n\t\tfind(p[i], 0, 1, temp);\n\t}\n\tvector<int> ans;\n\tfor (int i = 1; i <= n; i++)\n\t\tt[i] = vector<int>(g[i].size(), 0);\n\tfor (int i = 1; i <= k + 1; i++)\n\t\tgo(ans, p[i - 1], p[i]);\n\ttryno(0, 1);\n\tfix(ans);\n\tfor (int i = 0; i < ans.size(); i++) cout << ans[i] << \" \";\n\tcout << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s2o0usc7"
+  },
+  {
+   "lid": "1hfbyete",
+   "title": "Ant on the Tree",
+   "category": 2,
+   "time": 1626064685,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 380019,
+    "name": "DolorisX"
+   },
+   "content": "# 一道有意思的 LCA ~~水~~题\n\n- **[洛谷题目页面传送门](https://www.luogu.com.cn/problem/CF29D) & [CodeForces题目页面传送门](https://codeforces.com/contest/29/problem/D)**\n\n---\n\n- 先建立一个 $from$ 数组，记录各点的父亲；\n- 搜索整棵树：记录各节点的深度存放在 $d$ 数组中，记录每条边走过的次数存放在 $vis$ 数组中；\n- 对于遍历顺序从先到后连续的两叶节点 $x$ ， $y$ ，蚂蚁先走到 $x$ ，再走至 $x$ ， $y$ 的 LCA ，再走至 $y$ ；\n- 再枚举每一条边，若有一条边走过的次数不是两次，则输出 $-1$ ，否则输出答案。\n\n---\n\n### 如何求两个节点 $x$ , $y$ 的 LCA ：\n1. 让深度更大的节点 $x$ 向上走，直到 $x$ 与 $y$ 深度相等；\n2. 如果 $x$ 与 $y$ 不相等，那么 $x$ 与 $y$ 一同向上走；\n3. **当 $x$ 与 $y$ 相等时**，当前它们的位置就是原先两个节点的 LCA 。\n___\n\n#### AC代码:\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nvector<int> nodes[305],ans;\nint from[305],leaf[305],d[305],vis[305][305],cnt;\nvoid work(int u,int depth)\n{\n\tint i,v;\n\td[u]=depth;\n\tif(nodes[u].size()==1&&u!=1)\n\t{\n\t\tcnt++;\n\t\treturn;\n\t}\n\tfor(i=0;i<nodes[u].size();i++)\n\t{\n\t\tv=nodes[u][i];\n\t\tif(v==from[u])continue;\n\t\tfrom[v]=u;\n\t\twork(v,depth+1);\n\t}\n\treturn;\n}\nint lca(int u,int v)\n{\n\tif(d[u]>d[v])swap(u,v);\n\tint delta=d[v]-d[u];\n\twhile(delta--)v=from[v];\n\twhile(u!=v)u=from[u],v=from[v];\n\treturn u;\n}\nvoid go1(int goal,int u)\n{\n\tif(u==goal)return;\n\tvis[u][from[u]]++;\n\tgo1(goal,from[u]);\n\tans.push_back(u);\n\treturn;\n}\nvoid go2(int u,int goal)\n{\n\tif(u==goal)return;\n\tvis[u][from[u]]++;\n\tans.push_back(from[u]);\n\tgo2(from[u],goal);\n\treturn;\n}\nint main()\n{\n\tint n,i,j,u,v;\n\tscanf(\"%d\",&n);\n\tfor(i=1;i<n;i++)\n\t{\n\t\tscanf(\"%d %d\",&u,&v);\n\t\tnodes[u].push_back(v);\n\t\tnodes[v].push_back(u);\n\t}\n\twork(1,1);\n\tfor(i=1;i<=cnt;i++)scanf(\"%d\",&leaf[i]);\n\tans.push_back(1);\n\tgo1(1,leaf[1]);\n\tfor(i=2;i<=cnt;i++)\n\t{\n\t\tgo2(leaf[i-1],lca(leaf[i-1],leaf[i]));\n\t\tgo1(lca(leaf[i-1],leaf[i]),leaf[i]);\n\t}\n\tgo2(leaf[cnt],1);\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tfor(j=1;j<=n;j++)\n\t\t{\n\t\t\tif((from[i]==j||from[j]==i)&&vis[i][j]+vis[j][i]!=2)\n\t\t\t{\n\t\t\t\tprintf(\"-1\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor(i=0;i<ans.size();i++)printf(\"%d \",ans[i]);\n\treturn 0;\n}\n```\n---\n\n附上[AC记录](https://www.luogu.com.cn/record/52743964)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1hfbyete"
+  },
+  {
+   "lid": "9471msvm",
+   "title": "题解 CF29D 【Ant on the Tree】",
+   "category": 2,
+   "time": 1532661618,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 21710,
+    "name": "这有一只匿"
+   },
+   "content": "~~N只有300，看起来就可以乱搞，只要不玩过头了就应该不会炸~~\n\n下面是乱搞做法\n\n先dfs一遍找到每个点的父亲和叶子节点个数。\n\n然后对每个叶子节点，向自己的父亲遍历，开一个数组h[i][j]表示第i节点的子树中是否有j节点，有就为1，否则为0。\n\n接下来再dfs一次，按题目给的叶子节点的顺序遍历，就是走到一个点，看当前要走的叶子节点是否在它的子树内。而当你回溯到一个点时判断你现在要走的叶子节点是否被更新过了，如果更新过了，就再把这个点重新遍历，以防出现虽然现在要去的叶子节点是在这个点的子树内，但因为在找上一个叶子节点时已经遍历过了导致的漏了。\n\n在遍历时记录遍历顺序，如果记录的遍历顺序中的数的个数不等于2*n-1，就输出-1，否则输出遍历顺序。\n\n语文不好，可能没解释清楚，看不懂的欢迎私聊\n\n乱搞代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<cmath>\n#define re register int \nusing namespace std;\nchar ss[1<<17],*A=ss,*B=ss;\ninline char gc(){if(A==B){B=(A=ss)+fread(ss,1,1<<17,stdin);if(A==B)return EOF;}return *A++;}\ntemplate <class T>inline void read(T & x){\n\tre y=1;char c;while(c=gc(),c<48||c>57)if(c=='-')y=-1;x=(c^48);\n\twhile(c=gc(),47<c&&c<58)x=(x<<1)+(x<<3)+(c^48);x*=y;\n}\nconst int MAX=310;\nint n,fi[MAX],cnt,ans[MAX*10],top,fa[MAX],h[MAX][MAX],a[MAX],k,t;\nstruct hehe{\n\tint nx,nd;\n}e[MAX*2];\nvoid add(int a,int b)\n{\n\te[++cnt]=(hehe){fi[a],b},fi[a]=cnt;\n}\nvoid dfs_1(int x,int fat)\n{\n\tint flag=0;\n//\tif(e[fi[x]].nd==fat)k++;\n\tfor(int v=fi[x];v;v=e[v].nx)\n\tif(e[v].nd!=fat)\n\t{\n\t\tflag=1;\n\t\tfa[e[v].nd]=x;\n\t\tdfs_1(e[v].nd,x);\n\t}\n\tif(flag==0)k++;\n}\nvoid dfs(int x)\n{\n\tif(x==a[t]){t++;return ;}\n\tfor(int v=fi[x];v;v=e[v].nx)\n\tif(e[v].nd!=fa[x])\n\t{\n\t\tint last=t;\n\t\tif(h[e[v].nd][a[t]]==1)\n\t\t{ans[++top]=e[v].nd;dfs(e[v].nd);ans[++top]=x;}\n\t\tif(last!=t&&h[x][a[t]]==1)\n\t\t{\n\t\t\tdfs(x);break;\n\t\t}\n\t}\n}\nint main()\n{\n\tread(n);\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tint a,b;\n\t\tread(a),read(b);\n\t\tadd(a,b);add(b,a);\n\t}\n\tdfs_1(1,1);\n\tfor(int i=1;i<=k;i++)\n\t{\n\tread(a[i]);\n\tint ff=a[i];\n\th[a[i]][a[i]]=1;\n\twhile(ff)\n\t{\n\t\th[fa[ff]][a[i]]=1;\n\t\tff=fa[ff];\t\n\t}\n\t}\n\tans[++top]=1;t=1;\n\tdfs(1);\n\tif(top==2*n-1)\n\tfor(int i=1;i<=top;i++)cout<<ans[i]<<\" \";\n\telse cout<<-1;\n\treturn 0;\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9471msvm"
+  },
+  {
+   "lid": "ijqgl01h",
+   "title": "题解：CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1722774446,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 673727,
+    "name": "unordered_yao"
+   },
+   "content": "## 思路\n1. 我们要按照题目询问顺序输出路径，那么怎样才能找到正确的路径，这是个难点。\n2. 我们可以通过 floyd 来找这个路径。如果当前点到目标点的距离大于下一个点到目标点的距离，我们可以通过这个点继续寻找下一点，递归的终点即可。\n3. 怎样判非法询问呢？如果有 $n$ 个点，因为所有遍历到的最后一个点只会遍历一次，题目要求每条边要遍历两次，从而得到规律，所以答案中存的路径经过的点的个数大于 $2\\times n - 1$ 那么就是非法情况。\n4. 注意，递归到最后一个点时，别忘了再从最后一个询问的点递归返回根节点！\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n;\nint dist[330][330];\nint ans[330*330],idx;\nvoid deal(int x,int y){\n    if(x==y) return;\n    for(int i=1;;i++){\n        if(dist[x][i]==1&&dist[i][y]<dist[x][y]){\n            ans[idx++] = i;\n            deal(i,y);\n            return;\n        }\n    }\n}\nint main(){\n    read(n);\n    memset(dist,0x3f,sizeof dist);\n    for(int i=1;i<=n;i++) dist[i][i]=0;\n    for(int i=0;i<n-1;i++){\n        int a,b;\n        read(a,b);\n        dist[a][b]=dist[b][a]=1;\n    }\n    for(int k=1;k<=n;k++)\n        for(int i=1;i<=n;i++)\n            for(int j=1;j<=n;j++)\n                if(dist[i][j] > dist[i][k]+dist[k][j])\n                    dist[i][j] = dist[i][k]+dist[k][j];\n    \n    int x=1,y;\n    ans[idx++]=1;\n    while(cin >> y) deal(x,y),x=y;\n    deal(x,1);\n    if(idx>2*n-1) write(-1),exit(0);\n    for(int i=0;i<idx;i++) write(ans[i]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ijqgl01h"
+  },
+  {
+   "lid": "4aatvq1o",
+   "title": "题解 CF29D Ant on the Tree",
+   "category": 2,
+   "time": 1636187302,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 223559,
+    "name": "XL4453"
+   },
+   "content": "\n### 解题思路：\n\nLCA 简单题。\n\n首先遍历一遍处理出父子节点关系，然后预处理倍增，准备做倍增 LCA。\n\n然后每一次从一个叶子结点移动到 LCA，再从 LCA 移动到下一个叶子结点，这里可以直接往上跳，最后翻转一下。同时记录走过的序列。一旦序列长度超过了 $2n-1$，那么一定无解（注意这里在中途判断比较方便，否则数组要开好大，还有可能 RE）。\n\n到最后判断一下总长度是不是 $2n-1$ 的，如果是，那么一定可行，反之一定不可行。\n\n---\n\n其实这是一个结论，但其他题解好像都没有给出证明，这里提一下（其实是显然的）。\n\n直接证明需要分可行和不可行的充分性和必要性，很烦，考虑证明 $2n-1$ 是可能走过的最少的一种点的数目，这样直接就能得出结论。\n\n考虑模拟遍历的过程，当任意一个非根节点被遍历的时候，其被加入搜索栈是这个点连向根节点的边会被经过一次，然后回溯的时候也会经过一次，也就是说这个节点一旦被经过就一定有这个节点的父亲边被经过至少两次。\n\n由于题目中说每一个叶子结点都会被经过，所以一定有每一个节点被经过至少一次，所以至少有 $2n-2$ 条边被经过，所以一定有 $2n-1$ 个点（每两个输出点之间经过了一条边），这样就证明完了。\n\n---\n\n注意 next 是保留字。\n\n---\n### 代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,x,y,head[1005],next_[1005],num[1005],tot,k;\nint fa[1005][30],ord[1005],deep[1005],cnt,ans[3005];\nvoid swap(int &a,int &b){a^=b;b^=a;a^=b;}\nvoid add(int x,int y){\n\tnext_[++tot]=head[x];head[x]=tot;num[tot]=y;\n}\nvoid dfs(int now,int fath,int dep){\n\tint cnt=0;\n\tfa[now][0]=fath;\n\tdeep[now]=dep;\n\tfor(int i=head[now];i;i=next_[i])\n\tif(num[i]!=fath)\n\tdfs(num[i],now,dep+1),cnt++;\n\tif(cnt==0)k++;\n}\nint LCA(int a,int b){\n\tif(deep[a]<deep[b])swap(a,b);\n\tfor(int i=20;i>=0;i--)\n\tif(deep[fa[a][i]]>deep[b])\n\ta=fa[a][i];\n\tif(deep[a]>deep[b])a=fa[a][0];\n\tif(a==b)return a;\n\tfor(int i=20;i>=0;i--)\n\tif(fa[a][i]!=fa[b][i]){\n\t\ta=fa[a][i];\n\t\tb=fa[b][i];\n\t}\n\treturn fa[a][0];\n}\nvoid Swap(int f,int t){\n\tfor(int i=f;i<=(f+t+1)/2-1;i++)\n\tswap(ans[i],ans[t+f-i]);\n}\nvoid go_(int now,int pos){\n\tint lca=LCA(now,pos);\n\twhile(now!=lca){\n\t\tnow=fa[now][0];\n\t\tans[++cnt]=now;\n\t}\n\tint CNT=cnt;\n\tif(cnt>2*n-1){\n\t\tprintf(\"-1\\n\");\n\t\texit(0);\n\t}\n\twhile(pos!=lca){\n\t\tans[++cnt]=pos;\n\t\tpos=fa[pos][0];\n\t}\n\tSwap(CNT+1,cnt);\n}\n\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n-1;i++){\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tadd(x,y);add(y,x);\n\t}\n\tdfs(1,1,1);\n\t\n\tfor(int i=1;i<=20;i++)\n\tfor(int j=1;j<=n;j++)\n\tfa[j][i]=fa[fa[j][i-1]][i-1];\t\n\t\n\tfor(int i=1;i<=k;i++)\n\tscanf(\"%d\",&ord[i]);\n\t\n\tans[cnt=1]=1;\n\tord[0]=1;\n\tfor(int i=1;i<=k;i++)\n\tgo_(ord[i-1],ord[i]);\n\tgo_(ord[k],1);\n\t\n\tif(cnt!=2*n-1){\n\t\tprintf(\"-1\\n\");\n\t\treturn 0;\n\t}\n\tfor(int i=1;i<=cnt;i++)\n\tprintf(\"%d \",ans[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4aatvq1o"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF29D",
+ "fetched_at": "2026-12-30T15:36:08+08:00",
+ "source": "luogu.com.cn"
+}

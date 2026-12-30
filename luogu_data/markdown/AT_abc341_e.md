@@ -1,6 +1,6 @@
 # AT_abc341_e [ABC341E] Alternating String
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：线段树
 - 提供者：洛谷
 - 时间限制：3000 ms

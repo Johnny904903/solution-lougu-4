@@ -1,0 +1,308 @@
+{
+ "pid": "CF396C",
+ "type": "CF",
+ "name": "On Changing Tree",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  53,
+  254,
+  287
+ ],
+ "tagNames": [
+  "树状数组",
+  "前缀和",
+  "栈"
+ ],
+ "totalSubmit": 701,
+ "totalAccepted": 228,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 1\n3\n1 1 2 1\n2 1\n2 2\n",
+   "2\n1\n"
+  ]
+ ],
+ "content": {
+  "name": "On Changing Tree",
+  "background": null,
+  "description": "给定一棵有根树，包含 $n$ 个编号为 $1$ 到 $n$ 的顶点。树的根为顶点 $1$。\n\n初始时，每个顶点上的数字均为 $0$。接下来有 $q$ 次操作，每次操作有两种类型：\n\n- 操作格式为：$1\\ v\\ x\\ k$。对于该操作，需要对顶点 $v$ 上的数字加上 $x$；对于距离 $v$ 为 $1$ 的所有后代顶点，加上 $x-k$；对于距离 $v$ 为 $i$ 的所有后代顶点，加上 $x-i \\cdot k$。两个顶点之间的距离指的是它们之间最短路径的边数。\n- 操作格式为：$2\\ v$。对于该操作，询问顶点 $v$ 上当前的数字，输出该数字对 $1000000007$ 取模后的结果。\n\n请你依次处理所有操作。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 3 \\cdot 10^5$），表示树的顶点数量。第二行包含 $n-1$ 个整数 $p_2, p_3, \\ldots, p_n$（$1 \\leq p_i < i$），其中 $p_i$ 表示顶点 $i$ 的父节点编号。\n\n第三行包含一个整数 $q$（$1 \\leq q \\leq 3 \\cdot 10^5$），表示操作次数。接下来 $q$ 行，每行一个操作。每行的第一个数为 $type$，表示操作类型。若 $type=1$，后接三个整数 $v, x, k$（$1 \\leq v \\leq n$，$0 \\leq x < 10^9+7$，$0 \\leq k < 10^9+7$）。若 $type=2$，后接一个整数 $v$（$1 \\leq v \\leq n$），表示询问顶点 $v$ 的当前值。",
+  "formatO": "对于每个第二类型的操作，输出一行一个整数，表示该顶点当前的数字对 $1000000007$ 取模后的值。",
+  "hint": "有关有根树的介绍可以参考：http://en.wikipedia.org/wiki/Tree\\_(graph\\_theory)。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ermqv080",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1537403113,
+   "upvote": 9,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 47111,
+    "name": "nekko"
+   },
+   "content": "~~这不是套路题么……为什么是紫牌啊……~~\n\n设$dep_u$表示$u$的深度\n\n如果对于$u$为根的子树执行操作$2$，既对于每一个子树中的节点$v$，那么新增加的值为\n\n$$x-dis_{u,v}k=x-(dep_v-dep_u)k=(-dep_vk)+(x-dep_uk)$$\n\n对于后边的那一项相当于一个子树整体加一个常数，树状数组维护一下就行了\n\n对于前面那项，发现$dep_v$是关于$v$的固有属性，换句话说，$\\sum -dep_vk_i=-dep_v\\sum k_i$，也就是说直接维护子树的$k$之和就行了\n\n于是写俩树状数组就可以做了\n\n``` cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 3e5 + 10, mod = 1e9 + 7;\n\nint n, l[N], r[N];\nvector<int> g[N];\n\nstruct BIT {\n\tll sum[N];\n\tvoid addsig(int x, ll y) {\n\t\tfor( ; x <= n ; x += x & -x)\n\t\t\t(sum[x] += y) %= mod;\n\t}\n\tvoid add(int l, int r, ll s) {\n\t\taddsig(l, s), addsig(r + 1, -s);\n\t}\n\tll ask(int x) {\n\t\tll r = 0;\n\t\tfor( ; x ; x -= x & -x)\n\t\t\t(r += sum[x]) %= mod;\n\t\treturn r;\n\t}\n} a, b;\n\nint dep[N];\nvoid dfs(int u) {\n\tstatic int tot = 0;\n\tl[u] = ++ tot;\n\tfor(int v: g[u])\n\t\tdep[v] = dep[u] + 1, dfs(v);\n\tr[u] = tot;\n}\n\nint main() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 2, fa ; i <= n ; ++ i)\n\t\tscanf(\"%d\", &fa), g[fa].push_back(i);\n\tdfs(1);\n\tint q; scanf(\"%d\", &q);\n\tfor(int i = 1, op, v, x, k ; i <= q ; ++ i) {\n\t\tscanf(\"%d\", &op);\n\t\tif(op == 1) {\n\t\t\tscanf(\"%d%d%d\", &v, &x, &k);\n\t\t\ta.add(l[v], r[v], k % mod);\n\t\t\tb.add(l[v], r[v], (x + 1ll * dep[v] * k % mod) % mod);\n\t\t} else {\n\t\t\tscanf(\"%d\", &v);\n\t\t\tll qa = a.ask(l[v]);\n\t\t\tll qb = b.ask(l[v]);\n\t\t\tll ans = (1ll * -dep[v] * qa % mod + qb) % mod;\n\t\t\tans = (ans % mod + mod) % mod;\n\t\t\tprintf(\"%lld\\n\", ans);\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ermqv080"
+  },
+  {
+   "lid": "x6s76nhf",
+   "title": "CF396C题解",
+   "category": 2,
+   "time": 1657629167,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 401583,
+    "name": "N2MENT"
+   },
+   "content": "#### CF396C题解\n\n[原题链接](https://www.luogu.com.cn/problem/CF396C)\n\n\n#### 思路：\n\n由于子树里不同深度的节点权值不同，所以用线段树直接维护的难度比较高。但容易注意到：进行加操作时，相邻深度之间增加权值的差是 **一样** 的，而且询问操作居然 **只有单点查询** ，非常容易想到一个常用的技巧： **差分** 。\n\n------------\n\n\n定义 $f(x)$ 为 $x$ 和 $root$ 路径上的所有节点的权值和，$v$ 为树中的节点，$u$ 为 $v$ 子树中的节点（$u$ 与 $v$ 不同）。\n\n\n#### 修改操作：\n\n\n我们令每个节点记录它与它父亲的差，$v$ 原本的值等于 $f(v)$。进行修改操作时，给 $v$ 的权值加 $x$，此时 $f(v)$ 增加了 $x$，同时 $f(u)$ 也增加了 $x$。再让所有的 $u$ 减去 $k$，$f(u)$ 的值全部都减去 $dis(u,v)\\cdot k$，这样所有的值都按照题意进行了改变。我们使用线段树维护信息，一次单点修改 $v$ 加 $x$，一次区间修改 $u$ 减 $k$，复杂度为 $O(\\log_2n)$\n \n```cpp\nvoid Update(ll v, ll x, ll k) {\n    sgt.Update(1, 1, n, id[v], id[v] + siz[v] - 1, -k);//给整个子树-k\n    sgt.Update(1, 1, n, id[v], id[v], k + x);//加回v原有的k同时加上x\n    return;\n}\n```\n\n\n#### 查询操作：\n\n这是最容易的部分，只需要求 $f(v)$ 即可。直接向上暴力跳，均摊的复杂度似乎还可以接受，但假如毒瘤出题人让树变成一根链，复杂度便会退化到 $O(n\\log_2n)$。改用树链剖分维护，复杂度 $O(\\log_2^2n)$。\n\n```cpp\nll Query(ll x) {\n    ll res = 0;\n    while (top[x] != 1) {\n        res = (res + sgt.Query(1, 1, n, id[top[x]], id[x]) + mod) % mod;\n        x = fa[top[x]];\n    }\n    res = (res + sgt.Query(1, 1, n, 1, id[x]) + mod) % mod;\n    return res;\n}\n```\n\n\n\n------------\n\n以下是 AC 代码，复杂度介于 $O(q\\log_2n)$ 到 $O(q\\log_2^2n)$ 之间。测试点最长用了 $1.6s$（为什么常数这么大），但是还是可以 AC。\n\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define lc (k << 1)\n#define rc (k << 1 | 1)\nconst ll mod = 1000000007;\nconst ll maxn = 3e5 + 10;\n//建线段树维护差分的和\nclass SegTree {\npublic:\n    ll tr[maxn << 2];\n    ll lazy[maxn << 2];\n    SegTree() {\n        memset(tr, 0, sizeof(tr));\n        memset(lazy, 0, sizeof(lazy));\n    }\n    void TagUpdate(ll k, ll l, ll r) {\n        ll mid = (l + r) >> 1;\n        tr[lc] = (tr[lc] + lazy[k] * ((mid - l + 1 + mod) % mod) + mod) % mod;\n        tr[rc] = (tr[rc] + lazy[k] * ((r - mid + mod) % mod) + mod) % mod;\n        lazy[lc] += lazy[k];\n        lazy[rc] += lazy[k];\n        lazy[k] = 0;\n        return;\n    }\n    void FatherUpdate(ll k) {\n        tr[k] = tr[lc] + tr[rc];\n        return;\n    }\n    void Update(ll k, ll l, ll r, ll L, ll R, ll val) {\n        if (L <= l && r <= R) {\n            tr[k] = (tr[k] + (r - l + 1) * val + mod) % mod;\n            lazy[k] = (lazy[k] + val + mod) % mod;\n            return;\n        }\n        TagUpdate(k, l, r);\n        ll mid = (l + r) >> 1;\n        if (L <= mid)\n            Update(lc, l, mid, L, R, val);\n        if (R > mid)\n            Update(rc, mid + 1, r, L, R, val);\n        FatherUpdate(k);\n        return;\n    }\n    ll Query(ll k, ll l, ll r, ll L, ll R) {\n        if (L <= l && r <= R) {\n            return tr[k];\n        }\n        TagUpdate(k, l, r);\n        ll mid = (l + r) >> 1, res = 0;\n        if (L <= mid)\n            res = (res + Query(lc, l, mid, L, R) + mod) % mod;\n        if (R > mid)\n            res = (res + Query(rc, mid + 1, r, L, R) + mod) % mod;\n        return res;\n    }\n} sgt;\nvector<ll> G[maxn];\nll n, q;\nll top[maxn], dep[maxn], siz[maxn], son[maxn], fa[maxn], id[maxn], re[maxn], cnt;\n//树剖\nvoid Dfs1(ll u, ll f) {\n    dep[u] = dep[f] + 1;\n    siz[u] = 1;\n    fa[u] = f;\n    for (auto v : G[u]) {\n        if (v == f)\n            continue;\n        Dfs1(v, u);\n        siz[u] += siz[v];\n        if (!son[u] || siz[v] > siz[son[u]])\n            son[u] = v;\n    }\n    return;\n}\nvoid Dfs2(ll u, ll tp) {\n    top[u] = tp;\n    id[u] = ++cnt;\n    re[cnt] = u;\n    if (son[u])\n        Dfs2(son[u], tp);\n    for (auto v : G[u]) {\n        if (v == fa[u] || v == son[u])\n            continue;\n        Dfs2(v, v);\n    }\n    return;\n}\nvoid Update(ll v, ll x, ll k) {\n    sgt.Update(1, 1, n, id[v], id[v] + siz[v] - 1, -k);\n    sgt.Update(1, 1, n, id[v], id[v], k + x);\n    return;\n}\nll Query(ll x) {\n    ll res = 0;\n    while (top[x] != 1) {\n        res = (res + sgt.Query(1, 1, n, id[top[x]], id[x]) + mod) % mod;\n        x = fa[top[x]];\n    }\n    res = (res + sgt.Query(1, 1, n, 1, id[x]) + mod) % mod;\n    return res;\n}\nvoid Init() {\n    scanf(\"%lld\", &n);\n    for (ll i = 2; i <= n; i++) {\n        ll f;\n        scanf(\"%lld\", &f);\n        G[i].push_back(f);\n        G[f].push_back(i);\n    }\n    Dfs1(1, 1);\n    Dfs2(1, 1);\n    scanf(\"%lld\", &q);\n    return;\n}\nvoid Solve() {\n    for (ll i = 1; i <= q; i++) {\n        ll v, x, k, opt;\n        scanf(\"%lld\", &opt);\n        if (opt == 1) {\n            scanf(\"%lld%lld%lld\", &v, &x, &k);\n            Update(v, x, k);\n        } else {\n            scanf(\"%lld\", &v);\n            ll ans = Query(v);\n            while (ans < 0) ans += mod;\n            printf(\"%lld\\n\", ans);\n        }\n    }\n    return;\n}\nint main() {\n    // freopen(\"data.in\", \"r\", stdin);\n    // freopen(\"ans.out\", \"w\", stdout);\n    Init();\n    Solve();\n    return 0;\n}\n```\n\n附赠造数据机一个\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define N 10\n#define Q 100\nint main() {\n    freopen(\"data.in\", \"w\", stdout);\n    srand(time(NULL));\n    int n = N, q = Q;\n    printf(\"%d\\n\", n);\n    for (int i = 2; i <= n; i++) {\n        int f = rand() % (i - 1) + 1;\n        printf(\"%d \", f);\n    }\n    printf(\"\\n%d\\n\", q);\n    for (int i = 1; i <= q; i++) {\n        int opt = rand() % 2 + 1;\n        printf(\"%d \", opt);\n        if (opt == 1) {\n            printf(\"%d %d %d\\n\", rand() % n + 1, rand() % 100, rand() % 100);\n        } else {\n            printf(\"%d\\n\", rand() % n + 1);\n        }\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x6s76nhf"
+  },
+  {
+   "lid": "yahn6oiy",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1569217864,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 60075,
+    "name": "pzc2004"
+   },
+   "content": "[题目传送门](https://www.luogu.org/problem/CF396C)\n\n~~没有树链剖分的题解？那我写一个~~\n\n大致思路：把每次的修改分为两部分，一部分是给v节点和它的子树上的所有节点加上一个x，另一部分是给v节点和它的所有子树上的节点减去一个$k*(dep_u-dep_v)$（u表示当前节点，dep表示深度），然后我们发现可以开两颗线段树，每次操作就将第二颗线段树上的v节点和它的所有子树上的节点都加上一个$x+k*dep_v$，再将第一颗线段树上的v节点和它的所有子树上的节点都加上一个k，最后查询时就输出该节点的第二颗线段树上的节点的值减去第一颗线段树上的节点的值乘上该节点的深度即可，具体实现看代码，~~然而直到最后我才发现其实不需要写树链剖分。~~\n\n代码（~~也就144行~~）：\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long P=1000000007; \nconst long long N=300001;\nlong long n,m,head[N],dep[N],fa[N],top[N],son[N],size[N],id[N],cnt1,cnt2,a1,a2,a3;\nstruct sb1\n{\n\tlong long a,b;\n}e[N<<1];\nstruct sb2\n{\n\tlong long s,la;\n}tre[N<<2],tre2[N<<2];//tre同题目描述中的第一棵线段树，tre2同描述中的第二棵线段树\nvoid add(long long a,long long b)//链式前向星存边\n{\n\te[++cnt1]=sb1{head[a],b};\n\thead[a]=cnt1;\n}\nvoid dfs1(long long x,long long y)//树链剖分模板\n{\n\tdep[x]=dep[y]+1;\n\tfa[x]=y;\n\tsize[x]=1;\n\tlong long k=-1;\n\tfor(long long i=head[x];i;i=e[i].a)\n\t{\n\t\tif(e[i].b!=y)\n\t\t{\n\t\t\tdfs1(e[i].b,x);\n\t\t\tsize[x]+=size[e[i].b];\n\t\t\tif(size[e[i].b]>k)\n\t\t\t{\n\t\t\t\tk=size[e[i].b];\n\t\t\t\tson[x]=e[i].b;\n\t\t\t}\n\t\t}\n\t}\n}\nvoid dfs2(long long x,long long y)\n{\n\tid[x]=++cnt2;\n\ttop[x]=y;\n\tif(!son[x])return;\n\tdfs2(son[x],y);\n\tfor(long long i=head[x];i;i=e[i].a)\n\t{\n\t\tif(e[i].b!=fa[x] && e[i].b!=son[x])dfs2(e[i].b,e[i].b);\n\t}\n}\nvoid pushdown(long long p,long long l,long long r)//线段树模板\n{\n\tif(tre[p].la==0)return;\n\tlong long mid=(l+r)>>1;\n\ttre[p<<1].s=(tre[p<<1].s+tre[p].la*(mid-l+1))%P;\n\ttre[p<<1|1].s=(tre[p<<1|1].s+tre[p].la*(r-mid))%P;\n\ttre[p<<1].la=(tre[p<<1].la+tre[p].la)%P;\n\ttre[p<<1|1].la=(tre[p<<1|1].la+tre[p].la)%P;\n\ttre[p].la=0;\n}\nvoid add(long long p,long long l,long long r)\n{\n\tif(l>=a1 && r<=a2){tre[p].s=(tre[p].s+(r-l+1)*a3%P)%P;tre[p].la+=a3;return;}\n\tpushdown(p,l,r);\n\tlong long mid=(l+r)>>1;\n\tif(mid>=a1)add(p<<1,l,mid); \n\tif(mid<a2)add(p<<1|1,mid+1,r);\n\ttre[p].s=(tre[p<<1].s+tre[p<<1|1].s)%P;\n}\nlong long query(long long p,long long l,long long r)\n{\n\tif(l>=a1 && r<=a2)return tre[p].s;\n\tpushdown(p,l,r);\n\tlong long mid=(l+r)>>1,ans=0;\n\tif(mid>=a1)ans=(ans+query(p<<1,l,mid))%P; \n\tif(mid<a2)ans=(ans+query(p<<1|1,mid+1,r))%P;\n\treturn ans; \n}\nvoid pushdown2(long long p,long long l,long long r)\n{\n\tif(tre2[p].la==0)return;\n\tlong long mid=(l+r)>>1;\n\ttre2[p<<1].s=(tre2[p<<1].s+tre2[p].la*(mid-l+1))%P;\n\ttre2[p<<1|1].s=(tre2[p<<1|1].s+tre2[p].la*(r-mid))%P;\n\ttre2[p<<1].la=(tre2[p<<1].la+tre2[p].la)%P;\n\ttre2[p<<1|1].la=(tre2[p<<1|1].la+tre2[p].la)%P;\n\ttre2[p].la=0;\n}\nvoid add2(long long p,long long l,long long r)\n{\n\tif(l>=a1 && r<=a2){tre2[p].s=(tre2[p].s+(r-l+1)*a3%P)%P;tre2[p].la+=a3;return;}\n\tpushdown2(p,l,r);\n\tlong long mid=(l+r)>>1;\n\tif(mid>=a1)add2(p<<1,l,mid); \n\tif(mid<a2)add2(p<<1|1,mid+1,r);\n\ttre2[p].s=(tre2[p<<1].s+tre2[p<<1|1].s)%P;\n}\nlong long query2(long long p,long long l,long long r)\n{\n\tif(l>=a1 && r<=a2)return tre2[p].s;\n\tpushdown2(p,l,r);\n\tlong long mid=(l+r)>>1,ans=0;\n\tif(mid>=a1)ans=(ans+query2(p<<1,l,mid))%P; \n\tif(mid<a2)ans=(ans+query2(p<<1|1,mid+1,r))%P;\n\treturn ans; \n}\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(long long i=2;i<=n;i++)\n\t{\n\t\tlong long b;\n\t\tscanf(\"%lld\",&b);\n\t\tadd(i,b);\n\t\tadd(b,i);\n\t}\n\tdfs1(1,0);\n\tdfs2(1,1);\n\tscanf(\"%lld\",&m);\n\twhile(m--)\n\t{\n\t\tlong long k;\n\t\tscanf(\"%lld\",&k);\n\t\tif(k==1)\n\t\t{\n\t\t\tlong long a,b,c;\n\t\t\tscanf(\"%lld%lld%lld\",&a,&b,&c);\n\t\t\ta1=id[a],a2=id[a]+size[a]-1,a3=b+c*dep[a];//操作\n\t\t\tadd2(1,1,n+1);\n\t\t\ta1=id[a],a2=id[a]+size[a]-1,a3=-c;//操作\n\t\t\tadd(1,1,n+1);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tlong long a,ans=0;\n\t\t\tscanf(\"%lld\",&a);\n\t\t\ta1=id[a],a2=id[a];//计算答案\n\t\t\tans+=query2(1,1,n+1);\n\t\t\ta1=id[a],a2=id[a];\n\t\t\tans+=query(1,1,n+1)*dep[a];\n\t\t\tans%=P;\n\t\t\tprintf(\"%lld\\n\",(ans+P)%P);//防止出现负数\n\t\t}\n\t}\n}\n```\n![](https://www.luogu.org/images/congratulation.png)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yahn6oiy"
+  },
+  {
+   "lid": "3xbdu5v0",
+   "title": "CF396C On Changing Tree 题解",
+   "category": 2,
+   "time": 1703690405,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 678877,
+    "name": "Pengzt"
+   },
+   "content": "[cnblogs](https://www.cnblogs.com/Pengzt/p/17931672.html)\n\n[CF396C](https://www.luogu.com.cn/problem/CF396C)\n\n考虑将贡献表示出来：$\\forall v\\in \\text{subtree}_u$，$v$ 会加上 $x - (dep_v - dep_u)k$，然后发现这个东西可以维护整棵子树，即把 $x,dep_u\\times k$ 和 $dep_v\\times k$ 分开计算，然后 $dep_v$ 可以最后再管，就变为子树加，单点和了。用树状数组维护 dfs 序即可。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define TIME 1e3 * clock() / CLOCKS_PER_SEC\n#define L(i, j, k) for(int i = (j); i <= (k); ++i)\n#define R(i, j, k) for(int i = (j); i >= (k); --i)\n#define ll long long\n#define eb emplace_back\nconst int mod = 1e9 + 7;\nint n, m;\nint dn, dfn[300010], sz[300010], dep[300010];\nvector<int> e[300010];\nstruct BIT {\n\tint v[300010];\n\tvoid add(int x, int y) {\n\t\tfor(; x <= n; x += x & -x) v[x] = (v[x] + y) % mod;\n\t}\n\tint ask(int x) {\n\t\tint res = 0;\n\t\tfor(; x; x -= x & -x) res = (res + v[x]) % mod;\n\t\treturn res;\n\t}\n\tvoid upd(int l, int r, int v) { add(l, v), add(r + 1, -v); };\n} t1, t2;\nvoid dfs(int x) {\n\tdfn[x] = ++dn, sz[x] = 1;\n\tfor(int y : e[x]) dep[y] = dep[x] + 1, dfs(y), sz[x] += sz[y];\n}\nint main(){\n\tios :: sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\tcin >> n;\n\tL(i, 2, n) {\n\t\tint x; cin >> x;\n\t\te[x].eb(i);\n\t}\n\tdfs(1);\n\tcin >> m;\n\tL(_, 1, m) {\n\t\tint opt, v; cin >> opt >> v;\n\t\tif(opt == 1) {\n\t\t\tint x, k; cin >> x >> k;\n\t\t\tint l = dfn[v], r = dfn[v] + sz[v] - 1;\n\t\t\tt1.upd(l, r, k), t2.upd(l, r, (dep[v] * 1ll * k + x) % mod);\n\t\t} else {\n\t\t\tcout << (t2.ask(dfn[v]) - t1.ask(dfn[v]) * 1ll * dep[v] % mod + 2 * mod) % mod << \"\\n\";\n\t\t}\n\t}\n\tcerr << TIME << \"ms\\n\";\n\treturn 0;\n}\n```\n\n接下来的部分没有代码。\n\n这个方法可以扩展到全局操作。\n\n对深度操作在根的时候是很方便的，考虑转化到根，这里可以采用对边赋值然后求树上前缀和的方法，但这里不需要对其兄弟产生贡献，所以没有必要转换到根。\n\n具体地，令 $u$ 为当前节点，给 $u$ 子树内的边都减去 $k$，然后给 $(u,fa_u)$ 这条边的权值加上 $x$ 即可。所以这里需要树链剖分，且需支持区间加，区间和。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3xbdu5v0"
+  },
+  {
+   "lid": "mrysj9we",
+   "title": "CF396C On Changing Tree",
+   "category": 2,
+   "time": 1657884340,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 196631,
+    "name": "xuzz"
+   },
+   "content": "树上问题一般用**树链剖分**,但是这题不涉及链上操作，所以只需要```dfs序```。设子树根节点为 $u$，节点个数为 $size_u$， $u$ 的dfs序为 $dfn_u$,改变子树只需改变 $(dfn_u,dfn_u+size_u-1)$ 的节点，区间修改单点查询可以用线段树或树状数组，~~奈何本人太菜，不会树状数组~~下面来介绍线段树的做法。\n\n题目的修改操作难以用单一懒标记维护，且无法合并，所以可以将操作拆分成加上 $x+deep_u \\times k$ 和减 $deep_v \\times k$，标记 $x+deep_u \\times k$ 和 $k$，查询时将前一个标记减去后一个标记乘 $deep_v$，这样就可以合并标记，用线段树维护。\n\n最后附上代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define mod 1000000007\n#define N 300010\nusing namespace std;\nvoid read(int &o) {\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9') {\n\t\tif(ch=='-') f=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9') {\n\t\tx=(x<<1)+(x<<3)+(ch^48);\n\t\tch=getchar();\n\t}\n\to=x*f;\n\treturn;\n}\nint n,id[N],m,size[N],deep[N],fa[N];\nvector<int> a[N];\nstruct obj {\n\tint l,r,lan1,lan2;\n} tree[N<<4];\nint cnt=0;\nvoid dfs(int x) {\n\tid[x]=++cnt;\n\tdeep[cnt]=deep[id[fa[x]]]+1;\n\tsize[x]=1;\n\tfor(int i=0; i<a[x].size(); i++) {\n\t\tdfs(a[x][i]);\n\t\tsize[x]+=size[a[x][i]];\n\t}\n\treturn;\n}\nvoid build(int u,int l,int r) {\n\ttree[u].l=l,tree[u].r=r;\n\tif(l>=r) return;\n\tint mid=(l+r)>>1;\n\tbuild(u<<1,l,mid),build(u<<1|1,mid+1,r);\n}\nvoid pushdown(int u) {\n\ttree[u<<1].lan1=(tree[u<<1].lan1+tree[u].lan1)%mod;\n\ttree[u<<1].lan2=(tree[u<<1].lan2+tree[u].lan2)%mod;\n\ttree[u<<1|1].lan1=(tree[u<<1|1].lan1+tree[u].lan1)%mod;\n\ttree[u<<1|1].lan2=(tree[u<<1|1].lan2+tree[u].lan2)%mod;\n\ttree[u].lan1=0;\n\ttree[u].lan2=0;\n\treturn;\n}\nvoid update(int u,int l,int r,int x,int k) {\n\tif(tree[u].l>=l&&r>=tree[u].r) {\n\t\ttree[u].lan1+=x;\n\t\ttree[u].lan1%=mod;\n\t\ttree[u].lan2+=k;\n\t\ttree[u].lan2%=mod;\n\t\treturn;\n\t}\n\tint mid=(tree[u].l+tree[u].r)>>1;\n\tif(l<=mid) update(u<<1,l,r,x,k);\n\tif(r>mid) update(u<<1|1,l,r,x,k);\n\treturn;\n}\nint querry(int u,int x) {\n\tif(tree[u].l>=tree[u].r) {\n\t\treturn (tree[u].lan1-tree[u].lan2*deep[tree[u].l]+mod)%mod;\n\t}\n\tpushdown(u);\n\tint mid=(tree[u].l+tree[u].r)>>1;\n\tif(x<=mid) return querry(u<<1,x);\n\telse return querry(u<<1|1,x);\n}\nsigned main() {\n\tread(n);\n\tfor(int i=2; i<=n; i++) {\n\t\tint x;\n\t\tread(x);\n\t\tfa[i]=x;\n\t\ta[x].push_back(i);\n\t}\n\tdfs(1);\n\tbuild(1,1,n);\n\tread(m);\n\twhile(m--) {\n\t\tint opt;\n\t\tread(opt);\n\t\tif(opt==1) {\n\t\t\tint x,v,k;\n\t\t\tread(v),read(x),read(k);\n\t\t\tx=(x+deep[id[v]]*k)%mod;\n\t\t\tupdate(1,id[v],id[v]+size[v]-1,x,k);\n\t\t} else {\n\t\t\tint x;\n\t\t\tread(x);\n\t\t\tprintf(\"%lld\\n\",(querry(1,id[x])%mod+mod)%mod); \n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mrysj9we"
+  },
+  {
+   "lid": "u3c2wmdh",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1537516331,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 56384,
+    "name": "shadowice1984"
+   },
+   "content": "~~普通树据结构题，树状数组随便搞搞就行了~~\n\n_____________________\n\n一句话题意：给定一棵以1为根的树,初始时每个点的点权全部是0,支持两种操作\n\n操作1，给节点$u$加上$x$,对于$u$子树中所有节点，如果它和$u$的距离为$i$那么这个点被加上$x-ik$,$x$和$k$均为输入的参数\n\n操作2:询问节点u的点权\n\n_______________________\n\n## 本题题解\n\n发现询问异常的简单，所以我们考虑贡献\n\n考虑在一个时刻t，我们询问了节点$v$的点权\n\n那么什么样的修改会对这个询问产生贡献呢？\n\n第一这个修改发生的时刻$t'$必须小于$t$\n\n第二就是这个修改的$u$必须在这个点到1的路径上，否则显然影响不到这个点\n\n那么此时v的点权又是多少呢?\n\n应该是\n\n$$\\sum_{i}x_{i}-dis(u_{i},v)k_{i}$$\n\n简单的把dis拆一下\n\n$$\\sum_{i}x_{i}-(dep_{v}-dep_{u_{i}})k_{i}$$\n\n然后简单的拆一下Σ\n\n$$(\\sum_{i}x_{i}+dep_{u_{i}}k_{i})-(dep_{v}\\sum_{i}k_{i})$$\n\n换句话说要我们查询的东西是所有满足以下条件修改的$x+dep_{u}k$的和以及$k$的和\n\n1.这个修改的$t$小于我们询问的$t$\n\n2.这个修改的点$u$在$1-v$的路径上\n\n\n那么第二个条件相当的好解决，我们在树上dfs,将u压栈的时候就将和u有关的修改都插入某数据结构里，将u弹栈的时候就将和u有关的修改全部从数据结构中删除，这样的话当我们dfs到v的时候数据结构中留下的修改就全部在1~v的路径上了\n\n还剩下第一个限制条件，发现只是一个修改的t小于询问t的关系，这个东西就相当的好解决了,我们将询问离线用一个树状数组维护一下，到时候查两发前缀和就行了\n\n具体点来讲就是开两个树状数组，当我们插入一个询问的时候·在这个询问的$t$的位置单点加上$x+dep_{u}k$，在另一个树状数组上单点加$k$,删除的时候就换成减法就可以了\n\n回答一个询问的时候在树状数组上查两发前缀和然后套个式子减一下就可以了~\n\n上代码~\n\n```C\n#include<cstdio>\n#include<algorithm>\n#include<vector>\nusing namespace std;const int N=3*1e5+10;typedef long long ll;const ll mod=1e9+7;\nint n;int m;\nstruct data{ll x;ll k;int t;};vector <data> ve[N];vector <int> qr[N];\nstruct treearray//树状数组 \n{\n    ll ta[N];\n    inline void c(int x,ll t){for(;x<=m;x+=x&(-x))(ta[x]+=t)%=mod;}\n    inline ll q(int x){ll r=0;for(;x;x-=x&(-x))(r+=ta[x])%=mod;return r;}\n}ta1,ta2;int v[N];int x[N];int ct;int al[N];ll ans[N];\ninline void add(int u,int V){v[++ct]=V;x[ct]=al[u];al[u]=ct;}\ninline void dfs(int u,int dep)//dfs \n{\n    for(vector <data>::iterator it=ve[u].begin();it!=ve[u].end();++it)//插入 \n        ta1.c(it->t,(it->x+dep*it->k)%mod),ta2.c(it->t,it->k);\n    for(vector <int>::iterator it=qr[u].begin();it!=qr[u].end();++it)//回答 \n        ans[*it]=(ta1.q(*it)+mod-ta2.q(*it)*dep%mod)%mod;\n    for(int i=al[u];i;i=x[i])dfs(v[i],dep+1);//dfs \n    for(vector <data>::iterator it=ve[u].begin();it!=ve[u].end();++it)//删除 \n        ta1.c(it->t,mod-(it->x+dep*it->k)%mod),ta2.c(it->t,mod-it->k);\n}\nint main()\n{\n    scanf(\"%d\",&n);for(int i=2,f;i<=n;i++)scanf(\"%d\",&f),add(f,i);scanf(\"%d\",&m);\n    for(int i=1;i<=m;i++)ans[i]=-1;\n    for(int i=1,t,u,x,k;i<=m;i++)//离线 \n    {\n        scanf(\"%d%d\",&t,&u);\n        if(t==1)scanf(\"%d%d\",&x,&k),ve[u].push_back((data){x,k,i});\n        else qr[u].push_back(i);\n    }dfs(1,0);//输出答案 \n    for(int i=1;i<=m;i++)if(ans[i]!=-1)printf(\"%I64d\\n\",ans[i]);return 0;//拜拜程序~ \n}\n\n\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u3c2wmdh"
+  },
+  {
+   "lid": "0lkbhc40",
+   "title": "【好像挺简单的】CF396C",
+   "category": 2,
+   "time": 1704108304,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 761125,
+    "name": "RainRecall"
+   },
+   "content": "这个操作它每次给 $u$ 的子树中的节点 $v$ 增加 $x-dis_{u,v}k$（其中 $dis_{u,v}$ 表示 $u$ 到 $v$ 的距离）。设 $dep_u$ 表示 $u$ 的深度，我们可以推一下式子：\n\n$x-dis_{u,v}k=x-k(dep_v-dep_u)=x-dep_vk+dep_uk=(x+dep_uk)-dep_vk$。\n\n你会发现前面这个 $x+dep_uk$ 和 $v$ 一点关系也没有，于是我们就想到可以分两个部分维护。\n\n前面这个 $x+dep_uk$ 很好维护，每次直接给子树加上这个值就可以了。\n\n后面这个 $-dep_vk$ 也很好维护，$dep_v$ 是固定的，你只需要维护 $k$ 之和，到时候乘上 $-dep_v$ 就行。\n\n然后观察你需要做的操作，子树加，单点查。又因为子树加可以通过 dfs 序转化为区间加，所以这就是一个差分加树状数组的板子，因为你维护了两个部分，所以要两个树状数组。\n\n时间复杂度 $O(q \\log n)$。\n\n### AC code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define N 300005 \nconst int mod=1e9+7;\nusing namespace std;\nint n,m,cnt,L[N],R[N],dep[N];\nvector<int>e[N];\nint read(){\n\tchar c=getchar();int ans=0;\n\twhile(!isdigit(c))c=getchar();\n\twhile(isdigit(c))ans=ans*10+c-'0',c=getchar();\n\treturn ans;\n} \nvoid dfs(int u,int fa){\n\tL[u]=++cnt;dep[u]=dep[fa]+1;\n\tfor(int i=0;i<e[u].size();++i){\n\t\tint v=e[u][i];dfs(v,u);\n\t}\n\tR[u]=cnt;\n}\nstruct BIT{\n\tint c[N]; \n\tvoid add(int x,int k){\n\t\twhile(x<=n){\n\t\t\tc[x]=(c[x]+k)%mod;x+=x&-x;\n\t\t}\n\t}\n\tvoid upd(int l,int r,int k){\n\t\tadd(l,k);add(r+1,-k);\n\t}\n\tint ask(int x){\n\t\tint ans=0;\n\t\twhile(x){\n\t\t\tans=(ans+c[x])%mod;x-=x&-x;\n\t\t}\n\t\treturn ans;\n\t}\n}a,b;\nsigned main(){\n\tn=read();\n\tfor(int i=2;i<=n;++i){\n\t\tint u=read();e[u].push_back(i);\n\t}\n\tdfs(1,0);\n\tm=read();\n\twhile(m--){\n\t\tint op,v,x,k;\n\t\top=read();v=read();\n\t\tif(op==1){\n\t\t\tx=read();k=read();\n\t\t\ta.upd(L[v],R[v],(x+dep[v]*k)%mod);\n\t\t\tb.upd(L[v],R[v],k%mod);\n\t\t}\n\t\telse printf(\"%lld\\n\",((a.ask(L[v])-b.ask(L[v])*dep[v]%mod)%mod+mod)%mod);\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0lkbhc40"
+  },
+  {
+   "lid": "rihe4pil",
+   "title": "CF396C On Changing Tree 题解",
+   "category": 2,
+   "time": 1703473285,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 761137,
+    "name": "Double_Light"
+   },
+   "content": "### CF396C On Changing Tree 题解\n\n考虑使用树状数组来维护。\n\n先用链式前向星来建图（或 `vector`），然后将这棵树转化为可以用树状数组维护的数列。显然对于每一个修改操作，都会修改以当前节点为根的子树。如果让这一棵子树所有节点在数列中的下标连续，那么很容易用差分转化为单点修改。\n\n一颗树的每棵子树转化为一段连续区间。显然可以用 `dfs` 序来遍历。同时可以求出以 $x$ 号节点为根的子树映射到数列中区间左右端点的下标。\n\n随后考虑使用两个树状数组，一个维护层数乘上 $k$ 然后加 $x$，即子树对应区间的区间修改。但是由于维护层数乘 $k$ 则多加上了所以是多加上了 $v$ 节点的深度与 $k$ 的积这么多（因为 $v$ 号节点本应该不乘上 $k$，而在第一个树状数组中，乘上了 $dep_v$ 个 $k$），于是第二个树状数组在对应区域加上 $k$，查询时乘上 $v$ 节点的深度就是第一个树状数组多加的部分，减掉即可。\n\n代码：\n\n```cpp\n#include<iostream>\n#include<map>\n#include<cmath>\n#define int long long\nusing namespace std;\nint n,m,a[300005],d[300005],cnt;\nint num,head[300005];\nint opt,p,q,u,v,s;\nint l[300005],r[300005];\nconst int mod=1e9+7;\nmap<int,int>ma,ma2;\nstruct edge{\n\tint u,v,nxt;\n}e[600005];\nvoid add(int u,int v){//链式前向星建图\n\te[++num]={u,v,head[u]};\n\thead[u]=num;\n}\nint read(){//加快读，否则常数大可能就会 TLE\n\tchar c=getchar();int ans=0;\n\twhile(!isdigit(c))c=getchar();\n\twhile(isdigit(c))ans=ans*10+c-'0',c=getchar();\n\treturn ans;\n} \nstruct tree{\n\tint c[300005];\n\tint lowbit(int x){\n\t\treturn x&-x;\n\t}\n\tvoid update(int x,int v){//单点修改\n\t\twhile(x<=n){\n\t\t\tc[x]+=v;\n\t\t\tc[x]%=mod;\n\t\t\tx+=lowbit(x);\n\t\t}\n\t}\n\tint query(int x){//单点查询\n\t\tint now=x,ans=0;\n\t\twhile(now){\n\t\t\tans+=c[now]%mod;\n\t\t\tans%=mod;\n\t\t\tnow-=lowbit(now);\n\t\t}\n\t\treturn ans;\n\t}\n}tr1,tr2; //上文提到的两个树状数组\n\nvoid dfs(int x,int deep,int fa){\n\td[x]=deep;\n\tma[x]=++cnt;ma2[cnt]=x;\n\tl[x]=cnt;//l[x]表示以x号节点为根的子树映射到数列中区间左端点的下标\n\tfor(int i=head[x];i;i=e[i].nxt){\n\t\tif(e[i].v==fa)continue;\n\t\tdfs(e[i].v,deep+1,x);\n\t}\n\tr[x]=cnt;//r[x]就是右端点的下标\n}\nsigned main(){\n\tn=read();\n\tfor(int i=2;i<=n;i++){\n\t\tu=read();\n\t\tadd(i,u);add(u,i);\n\t}\n\tm=read();\n\tdfs(1,1,0);\n\twhile(m--){\n\t\topt=read();\n\t\tif(opt==1){\n\t\t\tp=read();q=read();s=read();\n\t\t\ttr1.update(l[p],(q+d[p]*s)%mod);//差分\n\t\t\ttr1.update(r[p]+1,-(q+d[p]*s)%mod);\n\t\t\ttr2.update(l[p],s%mod);\n\t\t\ttr2.update(r[p]+1,-s%mod);\n\t\t}\n\t\tif(opt==2){\n\t\t\tp=read();\n\t\t\tprintf(\"%lld\\n\",((tr1.query(l[p])-tr2.query(l[p])*d[p]%mod)%mod+mod)%mod);//少取模会爆long long\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rihe4pil"
+  },
+  {
+   "lid": "cvfa6ozl",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1584017736,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 48265,
+    "name": "decoqwq"
+   },
+   "content": "树剖题8.jpg(反正一眼是这个思路\n\n考虑修改操作，深度越大要增加的值越少，每增加1深度增加的值减少 $k$ ，考虑差分，在修改的点 $v$ 处加上值 $x$，之后在它的子树中所有除了它的点全部加上 $-k$，查询的时候因为要满足“增加1深度就减少 $k$”这个条件，那么显然就是查询 $1-x$ 的链上的数字和，所以树链剖分维护子树加链查询即可\n\n时间复杂度 $\\Theta(q\\log ^2n)$\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int mod=1e9+7;\nvector<int> vc[300010];\nint fa[300010],in[300010],out[300010],siz[300010];\nint top[300010],son[300010],dep[300010];\nint sum[1200010],addv[1200010],n,q,cnt;\nvoid dfs1(int u)\n{\n\tsiz[u]=1;\n\tfor(auto v:vc[u])\n\t{\n\t\tdep[v]=dep[u]+1;\n\t\tdfs1(v);\n\t\tsiz[u]+=siz[v];\n\t\tif(siz[v]>siz[son[u]])\n\t\t{\n\t\t\tson[u]=v;\n\t\t}\n\t}\n}\nvoid dfs2(int u,int tp)\n{\n\ttop[u]=tp;\n\tin[u]=++cnt;\n\tif(son[u])\n\t{\n\t\tdfs2(son[u],tp);\n\t}\n\tfor(auto v:vc[u])\n\t{\n\t\tif(v==son[u])\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tdfs2(v,v);\n\t}\n\tout[u]=cnt;\n}\nvoid pushdown(int o,int lf,int rg)\n{\n\tif(addv[o])\n\t{\n\t\taddv[o<<1]+=addv[o];\n\t\taddv[o<<1]%=mod;\n\t\taddv[o<<1|1]+=addv[o];\n\t\taddv[o<<1|1]%=mod;\n\t\tint mid=(lf+rg)>>1;\n\t\tsum[o<<1]=(sum[o<<1]+addv[o]*(mid-lf+1)%mod)%mod;\n\t\tsum[o<<1|1]=(sum[o<<1|1]+addv[o]*(rg-mid)%mod)%mod;\n\t\taddv[o]=0;\n\t}\n}\nvoid modify(int o,int lf,int rg,int l,int r,int x)\n{\n\tif(l<=lf&&rg<=r)\n\t{\n\t\tsum[o]+=(rg-lf+1)*x;\n\t\taddv[o]+=x;\n\t\treturn ;\n\t}\n\tint mid=(lf+rg)>>1;\n\tpushdown(o,lf,rg);\n\tif(l<=mid)\n\t{\n\t\tmodify(o<<1,lf,mid,l,r,x);\n\t}\n\tif(mid<r)\n\t{\n\t\tmodify(o<<1|1,mid+1,rg,l,r,x);\n\t}\n\tsum[o]=sum[o<<1]+sum[o<<1|1];\n}\nint query(int o,int lf,int rg,int l,int r)\n{\n\tif(l<=lf&&rg<=r)\n\t{\n\t\treturn sum[o];\n\t}\n\tpushdown(o,lf,rg);\n\tint ans=0,mid=(lf+rg)>>1;\n\tif(l<=mid)\n\t{\n\t\tans=(ans+query(o<<1,lf,mid,l,r))%mod;\n\t}\n\tif(mid<r)\n\t{\n\t\tans=(ans+query(o<<1|1,mid+1,rg,l,r))%mod;\n\t}\n\treturn ans;\n}\nint qpath(int x,int y)\n{\n\tint ans=0;\n\twhile(top[x]!=top[y])\n\t{\n\t\tif(dep[top[x]]<dep[top[y]])\n\t\t{\n\t\t\tswap(x,y);\n\t\t}\n\t\tans=(ans+query(1,1,n,in[top[x]],in[x])+mod)%mod;\n\t\tx=fa[top[x]];\n\t}\n\tif(dep[x]<dep[y])\n\t{\n\t\tswap(x,y);\n\t}\n\tans=(ans%mod+query(1,1,n,in[y],in[x])%mod+mod)%mod;\n\treturn (ans+mod)%mod;\n}\nsigned main()\n{\n\tcin>>n;\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&fa[i]);\n\t\tvc[fa[i]].push_back(i);\n\t}\n\tdfs1(1);\n\tdfs2(1,1); \n\tcin>>q;\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tint opt,x,y,z;\n\t\tscanf(\"%lld%lld\",&opt,&x);\n\t\tif(opt==1)\n\t\t{\n\t\t\tscanf(\"%lld%lld\",&y,&z);\n\t\t\tmodify(1,1,n,in[x],in[x],y);\n\t\t\tmodify(1,1,n,in[x]+1,out[x],-z);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tcout<<qpath(1,x)<<\"\\n\";\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cvfa6ozl"
+  },
+  {
+   "lid": "6kbav2f5",
+   "title": "题解：CF396C On Changing Tree",
+   "category": 2,
+   "time": 1711321413,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 688191,
+    "name": "lbmzxhb"
+   },
+   "content": "[题目链接](/problem/CF396C)  \n树剖模板，但有一点思维难度  \n感觉不至于紫题，降不降无所谓~~毕竟多一道紫题有啥不好的~~\n\n# 思路：\n\n一眼差分。  \n对于操作一，就是将点 $v$ 增加 $x$，而对其子树节点减去 $k$，  \n而对于操作二，求的就是点 $v$ 到根节点所有权值的和，  \n用普通树剖模板改一改就能过了。\n\n# Code:\n\n代码应该算较为易懂的吧（\n\n```cpp\n#include <iostream>\n#define int long long\n#define lx (x<<1)\n#define rx (x<<1|1) \nusing namespace std;\nconst int N(3e5 + 5), p(1e9 + 7);\nint n, q, tre[N << 2], laz[N << 2];\n//以下树剖模板\nvoid pushup(int x) {tre[x] = tre[lx] + tre[rx];}\nvoid pushdown(int x, int l, int r) {\n\tint mid((l + r) >> 1);\n\tif (laz[x]) {\n\t\t(laz[lx] += laz[x]) %= p; (laz[rx] += laz[x]) %= p;\n\t\t(tre[lx] += laz[x] * (mid - l + 1)) %= p; (tre[rx] += laz[x] * (r - mid)) %= p;\n\t\tlaz[x] = 0;\n\t}\n} \nvoid radd(int L, int R, int v, int x = 1, int l = 1, int r = n) {\n\tif (L > R) swap(L, R);//L可能比R大\n\tif (L <= l && r <= R) {(laz[x] += v) %= p, (tre[x] += v * (r - l + 1)) %= p; return;}\n\tint mid((l + r) >> 1); pushdown(x, l, r);\n\tif (L <= mid) radd(L, R, v, lx, l, mid);\n\tif (mid < R) radd(L, R, v, rx, mid + 1, r);\n\tpushup(x);\n}\nint rget(int L, int R, int x = 1, int l = 1, int r = n) {\n\tif (L > R) swap(L, R);//和radd()的一样特判\n\tif (L <= l && r <= R) return tre[x];\n\tint mid((l + r) >> 1), res(0); pushdown(x, l, r);\n\tif (L <= mid) res += rget(L, R, lx, l, mid);\n\tif (mid < R) res += rget(L, R, rx, mid + 1, r);\n\tpushup(x); return res;\n}\nint fa[N], son[N], dep[N], sz[N], dfn[N], top[N], tid;\nint e[N << 1], ne[N << 1], to[N << 1], eid;\nvoid add(int x, int y) {to[++eid] = y; ne[eid] = e[x]; e[x] = eid;}\nvoid dfs1(int u, int f) {\n\tsz[u] = 1;\n\tfor (int i = e[u], v = to[e[u]]; i; v = to[i = ne[i]]) if (v != f) {\n\t\tfa[v] = u; dep[v] = dep[u] + 1; dfs1(v, u); sz[u] += sz[v];\n\t\tif (sz[v] > sz[son[u]]) son[u] = v;\n\t}\n}\nvoid dfs2(int u, int tp) {\n\ttop[u] = tp; dfn[u] = ++tid;\n\tif (!son[u]) return; dfs2(son[u], tp);\n\tfor (int i = e[u], v = to[e[u]]; i; v = to[i = ne[i]]) if (v != fa[u] && v != son[u]) dfs2(v, v);\n}\ninline int upd(int x) {return (x % p + p) % p;}//能处理负数的取模\nvoid tadd(int x, int v) {//给以x为根的所有子节点减去-v\n  if (sz[x] > 1) radd(dfn[x] + 1, dfn[x] + sz[x] - 1, -v);//x大小=1时没有除x以外的子节点，要特判\n}\nint tget(int x, int y) {//求x--y链上的权值和\n\tint res(0);\n\twhile (top[x] != top[y]) res += rget(dfn[x], dfn[top[x]]), x = fa[top[x]];\n\treturn upd(res + rget(dfn[x], dfn[y]));\n}\n//以上树剖模板\nsigned main() {\n\tcin.tie(0),cout.tie(0)->sync_with_stdio(0); //不加快读过不了\n\tcin >> n;\n\tfor (int i = 2, v; i <= n; i++) cin >> v, add(v, i), add(i, v);\n\tdfs1(1, -1); dfs2(1, 1);\n\tcin >> q;\n\twhile (q--) {\n\t\tint op, v, x, k;\n\t\tcin >> op >> v; if (op == 1) cin >> x >> k;\n\t\tif (op == 1) radd(dfn[v], dfn[v], x), tadd(v, k);\n\t\telse cout << tget(v, 1) << '\\n';\n\t}\n}\n```\n\n[cf提交记录](https://codeforces.com/contest/396/submission/253143911)  \n[洛谷提交记录](/record/152594552)  \n~~点个赞再走罢~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6kbav2f5"
+  },
+  {
+   "lid": "42jbta6y",
+   "title": "题解：CF396C On Changing Tree",
+   "category": 2,
+   "time": 1711362853,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754153,
+    "name": "gdf_yhm"
+   },
+   "content": "[CF396C](https://www.luogu.com.cn/problem/CF396C)\n\n### 思路\n\n对于一个点维护 $b_i=a_i-a_{fa_i}$。对于操作一，等价于 $b_u$ 加 $x$，$u$ 的子树不含 $u$ 的每个点和父亲的差都减 $k$。对于操作二，等价于从根到 $u$ 路径上的 $b_x$ 的和。同 [P3178](https://www.luogu.com.cn/problem/P3178)，子树加，路径查，树剖加线段树。\n\n### code\n\n```cpp\nint n,q;\nint head[maxn],tot;\nstruct nd{\n\tint nxt,to;\n}e[maxn];\nvoid add(int u,int v){e[++tot]={head[u],v};head[u]=tot;}\nint fa[maxn],siz[maxn],son[maxn],dep[maxn];\nvoid dfs(int u){\n\tsiz[u]=1;dep[u]=dep[fa[u]]+1;\n\tfor(int i=head[u];i;i=e[i].nxt){\n\t\tint v=e[i].to;if(v==fa[u])continue;\n\t\tfa[v]=u;dfs(v);siz[u]+=siz[v];\n\t\tif(siz[v]>=siz[son[u]])son[u]=v;\n\t}\n}\nint dfn[maxn],idx,tp[maxn];\nvoid dfs1(int u,int lst){\n\tdfn[u]=++idx;tp[u]=lst;\n\tif(!son[u])return ;\n\tdfs1(son[u],lst);\n\tfor(int i=head[u];i;i=e[i].nxt){\n\t\tint v=e[i].to;if(v==fa[u]||v==son[u])continue;\n\t\tdfs1(v,v);\n\t}\n}\nint tree[maxn<<2],tag[maxn<<2];\n#define mid (l+r>>1)\n#define ls nd<<1\n#define rs nd<<1|1\nvoid push(int nd,int l,int r){\n\tif(tag[nd]){\n\t\t(tree[ls]+=1ll*(mid-l+1)*tag[nd]%mod)%=mod;(tag[ls]+=tag[nd])%=mod;\n\t\t(tree[rs]+=1ll*(r-mid)*tag[nd]%mod)%=mod;(tag[rs]+=tag[nd])%=mod;\n\t\ttag[nd]=0;\n\t}\n}\nvoid updata(int nd,int l,int r,int ql,int qr,int w){\n\tif(ql>qr)return ;\n\tif(l>=ql&&r<=qr){\n\t\t(tree[nd]+=1ll*(r-l+1)*w%mod)%=mod;(tag[nd]+=w)%=mod;\n\t\treturn ;\n\t}\n\tpush(nd,l,r);\n\tif(ql<=mid)updata(ls,l,mid,ql,qr,w);\n\tif(qr>mid)updata(rs,mid+1,r,ql,qr,w);\n\ttree[nd]=(tree[ls]+tree[rs])%mod;\n}\nint query(int nd,int l,int r,int ql,int qr){\n\tif(l>=ql&&r<=qr)return tree[nd];\n\tpush(nd,l,r);\n\tif(qr<=mid)return query(ls,l,mid,ql,qr);\n\tif(ql>mid)return query(rs,mid+1,r,ql,qr);\n\treturn (query(ls,l,mid,ql,qr)+query(rs,mid+1,r,ql,qr))%mod;\n}\nint que(int u){\n\tint res=0;\n\twhile(u){\n\t\t(res+=query(1,1,n,dfn[tp[u]],dfn[u]))%=mod;\n\t\tu=fa[tp[u]];\n\t}\n\treturn res;\n}\nvoid work(){\n\tn=read();\n\tfor(int i=2;i<=n;i++){int p=read();add(p,i);}\n\tdfs(1),dfs1(1,1); \n\tq=read();\n\twhile(q--){\n\t\tint op=read();\n\t\tif(op==1){\n\t\t\tint u=read(),x=read(),k=read();\n\t\t\tupdata(1,1,n,dfn[u]+1,dfn[u]+siz[u]-1,mod-k);\n\t\t\tupdata(1,1,n,dfn[u],dfn[u],x);\n\t\t}\n\t\telse{\n\t\t\tint u=read();\n\t\t\tprintf(\"%d\\n\",que(u));\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/42jbta6y"
+  },
+  {
+   "lid": "zkr6ol17",
+   "title": "CF396C On Changing Tree 题解",
+   "category": 2,
+   "time": 1693667044,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 513054,
+    "name": "CRTL_xzh2009"
+   },
+   "content": "采用线段树或树状数组可解决此题。\n\n众所周知：树的 DFS 序，会将同一子树的结点，排列在一起成为一个连续的区间。\n\n那么 $v$ 子树上的结点增加值 $x-(d_{i}-d_{v}) \\times k$，其实就是在 DFS 序上的区间修改，困难的是每个结点增加的值不一样。\n\n考虑对 $i$ 点增加的值 $x-(d_{i}-d_{v}) \\times k$ 变形为 $x+d_{v} \\times k-d_{i} \\times k$。减号左边 $x+d_{v} \\times k$ 这一部分每个结点增加的值都是一样的；减号右边 $d_{i} \\times k$，不同的结点深度不同，那我们就只累加 $k$ 就好了，由于输出时是单点查询，所有针对查询的结点在乘上 $d_{i}$ 即可。\n\n好了，我需要两个线段树 $t_{1}$ 和 $t_{2}$，维护区间加，单点查询。\n\n$t_{1}$ 中维护区间加 $x+d_{v} \\times k$，$t_{2}$ 中维护区间加 $k$。\n\n查询时用 $t_{1}$ 查询的结果减去 $t_{2}$ 查询的结果乘 $d_{i}$ 即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define N 300005\n#define LL long long\n#define mod 1000000007\n#define LS u<<1\n#define RS u<<1|1\nint h[N],ecnt;\nstruct Edge\n{\nint v,p;\n}e[N];\nvoid AddEdge(int u,int v)\n{\n\te[++ecnt].p=h[u]; \n\th[u]=ecnt;\n\te[ecnt].v=v;\n}\nint clk,L[N],R[N],d[N];\nvoid DFS(int u,int dep)\n{\n\td[u]=dep; L[u]=++clk;\n\tfor(int i=h[u];i;i=e[i].p)\n\t\tDFS(e[i].v,dep+1);\n\tR[u]=clk;\n}\nstruct Tree\n{\n\tint lz[N<<2];\n\tvoid PushDown(int u,int l,int r)\n\t{\n\t\tif(l==r || !lz[u])\n\t\t    return;\n\t\tlz[LS]=(lz[LS]+lz[u])%mod;\n\t\tlz[RS]=(lz[RS]+lz[u])%mod;\n\t\tlz[u]=0;\n\t}\n\tvoid UpDate(int L,int R,int x,int u,int l,int r)\n\t{\n\t\tif(L<=l && r<=R)\n\t\t{\n\t\t\tlz[u]=(lz[u]+x)%mod;\n\t\t\treturn;\n\t\t}\n\t\tPushDown(u,l,r);\n\t\tint m=l+r>>1;\n\t\tif(L<=m)\n\t\t    UpDate(L,R,x,LS,l,m);\n\t\tif(m<R) \n\t\t    UpDate(L,R,x,RS,m+1,r);\n\t}\n\tint Query(int L,int u,int l,int r)\n\t{\n\t\tif(l==r)\n\t\t    return lz[u];\n\t\tPushDown(u,l,r);\n\t\tint m=l+r>>1;\n\t\tif(L<=m)\n\t\t    return Query(L,LS,l,m);\n\t\telse \n\t\t    return Query(L,RS,m+1,r);\n\t}\n}t1,t2;\nint n;\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=2,f;i<=n;++i)\n\t{\n\t\tscanf(\"%d\",&f);\n\t\tAddEdge(f,i);\n\t}\n\tDFS(1,1);\n\tint q; \n\tscanf(\"%d\",&q);\n\twhile(q--)\n\t{\n\t\tint op,v,x,k;\n\t\tscanf(\"%d\",&op);\n\t\tif(op==1)\n\t\t{\n\t\t\tscanf(\"%d%d%d\",&v,&x,&k);\n\t\t\tt1.UpDate(L[v],R[v],(x+1ll*d[v]*k)%mod,1,1,n);\n\t\t\tt2.UpDate(L[v],R[v],k,1,1,n);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tscanf(\"%d\",&v);\n\t\t\tLL ans=t1.Query(L[v],1,1,n);\n\t\t\tans=(ans-1LL*d[v]*t2.Query(L[v],1,1,n));\n\t\t\tans=(ans%mod+mod)%mod;\n\t\t\tprintf(\"%lld\\n\",ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zkr6ol17"
+  },
+  {
+   "lid": "m0xfndfv",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1605856477,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 163516,
+    "name": "Strelitzia"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF396C)\n\n---\n\n没有什么思维难度的方法，一个线段树，没有树剖。\n\n由于是对 $\\mathrm{v}$ 的子树，所以深度都比 $\\mathrm{v}$ 大。\n\n维护区间深度，区间长度，啊，这的 $k$ 是线段树下标。\n\n一个区间的修改，就是 $dep_v \\times len_k \\times K - sum_k \\times x$。\n\n然后三个 $\\operatorname{tag}$ 维护 $k,x,dep_v\\times x$ 就是了。 \n\n```cpp\n#include <map>\n#include <queue>\n#include <cmath>\n#include <cstdio>\n#include <cctype>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\n\nchar buf[1 << 23],*p1 = buf,*p2 = buf,obuf[1 << 23],*O = obuf;\n#define getchar() (p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++)\n#define putchar(x) *O ++ = x\n\ntemplate<typename T>void read(T &x) {\n\tx = 0;T f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) {if (ch == '-') f = -1;ch = getchar();}\n\twhile (isdigit(ch)) {x = (x << 3) + (x << 1) + ch - '0';ch = getchar();}\n\tx *= f;\n}\nint read() {\n\tint x = 0, f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) {if (ch == '-') f = -1;ch = getchar();}\n\twhile (isdigit(ch)) {x = (x << 3) + (x << 1) + ch - '0';ch = getchar();}\n\treturn x *= f;\n}\ntemplate<typename T>void print(T x) {\n\tif (x < 0) putchar('-'),x = -x;\n\tif (x > 9) print(x / 10);\n\tputchar(x % 10 + '0');\n}\n\ntemplate<typename T>T Abs(T x) {return x < 0 ? -x : x;}\ntemplate<typename T>T Min(T x,T y) {return x < y ? x : y;}\ntemplate<typename T>T Max(T x,T y) {return x > y ? x : y;}\ntemplate<typename T>void Swap(T &x,T &y) {T z = x;x = y;y = z;}\n\nconst int N = 3e5 + 5;\nconst int MOD = 1e9 + 7;\n\nint nxt[N],ver[N],head[N],tot;\nvoid addEdge(int u,int v) {nxt[++ tot] = head[u];ver[tot] = v;head[u] = tot;}\n\nint n,m,tim;\nint dfn[N],dep[N],sz[N],s[N];\nint t[N << 2],tag[N << 2],lazy[N << 2],lazytag[N << 2],sum[N << 2],len[N << 2];\n\nvoid dfs(int u,int pre) {\n\tsz[u] = 1;\n\tdfn[u] = ++ tim;\n\tdep[u] = dep[pre] + 1;\n\ts[tim] = s[tim - 1] + dep[u];\n\tfor (int e = head[u] ; e ; e = nxt[e]) {\n\t\tint v = ver[e];\n\t\tif (v == pre) continue;\n\t\tdfs(v,u);\n\t\tsz[u] += sz[v];\n\t}\n}\n\nvoid build(int l,int r,int k) {\n\tsum[k] = s[r] - s[l - 1];\n\tlen[k] = r - l + 1;\n\tif (l == r) {\n\t\tt[k] = lazytag[k] = lazy[k] = tag[k] = 0;\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(l,mid,k << 1);\n\tbuild(mid + 1,r,k << 1 | 1);\n}\n\nvoid pushdown(int k) {\n\ttag[k << 1] = (tag[k << 1] + tag[k]) % MOD;\n\ttag[k << 1 | 1] = (tag[k << 1 | 1] + tag[k]) % MOD;\n\tlazy[k << 1] = (lazy[k << 1] + lazy[k]) % MOD;\n\tlazy[k << 1 | 1] = (lazy[k << 1 | 1] + lazy[k]) % MOD;\n\tlazytag[k << 1] = (lazytag[k << 1] + lazytag[k]) % MOD;\n\tlazytag[k << 1 | 1] = (lazytag[k << 1 | 1] + lazytag[k]) % MOD;\n\tt[k << 1] = (t[k << 1] - 1ll * sum[k << 1] * lazy[k] + 1ll * len[k << 1] * tag[k] + 1ll * len[k << 1] * lazytag[k]) % MOD;\n\tt[k << 1 | 1] = (t[k << 1 | 1] - 1ll * sum[k << 1 | 1] * lazy[k] + 1ll * len[k << 1 | 1] * tag[k] + 1ll * len[k << 1 | 1] * lazytag[k]) % MOD;\n\ttag[k] = lazytag[k] = lazy[k] = 0;\n}\n\nvoid update(int l,int r,int L,int R,int k,int d,int z,int y) {\n\tif (L <= l && r <= R) {\n\t\tt[k] = (t[k] - (sum[k] - 1ll * d * len[k]) % MOD * z % MOD + 1ll * len[k] * y) % MOD;\n\t\ttag[k] = (tag[k] + 1ll * d * z % MOD) % MOD;\n\t\tlazy[k] = (lazy[k] + z) % MOD;\n\t\tlazytag[k] = (lazytag[k] + y) % MOD;\n\t\treturn;\n\t}\n\tpushdown(k);\n\tint mid = l + r >> 1;\n\tif (L <= mid) update(l,mid,L,R,k << 1,d,z,y);\n\tif (R >  mid) update(mid + 1,r,L,R,k << 1 | 1,d,z,y);\n\tt[k] = (t[k << 1] + t[k << 1 | 1]) % MOD;\n}\n\nint query(int l,int r,int x,int k) {\n\tif (l == r) return t[k];\n\tpushdown(k);\n\tint mid = l + r >> 1;\n\tif (x <= mid) return query(l,mid,x,k << 1);\n\tif (x >  mid) return query(mid + 1,r,x,k << 1 | 1);\n}\n\nint main () {\n\tread(n);\n\tfor (int i = 2 ; i <= n ; ++ i)\n\t\taddEdge(read(),i);\n\tdfs(1,0);\n\tread(m);\n\tbuild(1,n,1);\n\tint op,v,x,k;\n\tfor (int i = 1 ; i <= m ; ++ i) {\n\t\tread(op);\n\t\tif (op == 1) {\n\t\t\tread(v);read(x);read(k);\n\t\t\tupdate(1,n,dfn[v],dfn[v] + sz[v] - 1,1,dep[v],k,x);\n\t\t}\n\t\telse {\n\t\t\tread(v);\n\t\t\tprint((query(1,n,dfn[v],1) % MOD + MOD) % MOD),putchar('\\n');\n\t\t}\n\t}\n\tfwrite(obuf,O - obuf,1,stdout);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m0xfndfv"
+  },
+  {
+   "lid": "mz6cko81",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1605705665,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 103023,
+    "name": "Cylete"
+   },
+   "content": "要求支持修改子树和查询权值\n\n无脑上树剖\n\n对于每次修改操作\n\n我们令$newval = val + deep[x] * k$\n\n其中$x$为节点，$val$为加的权值，$k$就是题意中的$k$\n\n遇到一个节点$y$，我们就把他的权值加上$newval - k * deep[y]$\n\n这样转换后线段树支持加操作就容易维护了\n\n```cpp\n#define int long long\n#define next kkksc03\n#define mid ((l+r)>>1)\n#define lson (o<<1)\n#define rson (o<<1|1)\n#define R register\n#define PP pair<int, int>\n#define mp(x, y) make_pair(x, y)\n\n#define size dedede//cf\n\nconst int P = 1e9 + 7;\nconst int N = 3e5 + 10;\n\nint n, m;\n\nint cut, head[N], ver[N << 1], next[N << 1];\ninline void add(int x, int y)\n{\n\tver[++cut] = y; next[cut] = head[x]; head[x] = cut;\n}\n\nint deep[N], f[N], size[N], son[N], id[N], tot, dede[N];\ninline void dfs1(int x, int fa)\n{\n\tdeep[x] = deep[fa] + 1;\n\tf[x] = fa;\n\tsize[x] = 1;\n\tfor(R int i = head[x]; i; i = next[i])\n\t{\n\t\tint y = ver[i];\n\t\tif(y == fa) continue;\n\t\tdfs1(y, x);\n\t\tsize[x] += size[y];\n\t\tif(size[y] > size[son[x]]) son[x] = y;\n\t}\n}\n\ninline void dfs2(int x, int mtop)\n{\n\tid[x] = ++tot;\n\tdede[tot] = x;\n\tif(!son[x]) return;\n\tdfs2(son[x], mtop);\n\tfor(R int i = head[x]; i; i = next[i])\n\t{\n\t\tint y = ver[i];\n\t\tif(y == son[x] || y == f[x]) continue;\n\t\tdfs2(y, y);\n\t}\n}\n\nPP tree[N << 2];\nint ans[N];\n\ninline void pushdown(int o, int l1, int r1, int l2, int r2)\n{\n\tif(tree[o].first == 0 && tree[o].second == 0) return;\n\tif(l1 == r1) ans[l1] = ((ans[l1] + tree[o].first - tree[o].second * deep[dede[l1]]) % P + P) % P;\n\telse tree[lson].first = ((tree[lson].first + tree[o].first) % P + P) % P, tree[lson].second = ((tree[lson].second + tree[o].second) % P + P) % P;\n\tif(l2 == r2) ans[l2] = ((ans[l2] + tree[o].first - tree[o].second * deep[dede[l2]]) % P + P) % P;\n\telse tree[rson].first = ((tree[rson].first + tree[o].first) % P + P) % P, tree[rson].second = ((tree[rson].second + tree[o].second) % P + P) % P;\n\ttree[o].first = 0;\n\ttree[o].second = 0;\n}\n\ninline void update(int o, int l, int r, int ql, int qr, PP val)\n{\n\tif(ql <= l && r <= qr)\n\t{\n\t\tif(l == r) ans[l] = ((ans[l] + val.first - deep[dede[l]] * val.second) % P + P) % P;\n\t\telse tree[o].first = ((tree[o].first + val.first) % P + P) % P, tree[o].second = ((tree[o].second + val.second) % P + P) % P;\n\t\treturn;\n\t}\n\tpushdown(o, l, mid, mid + 1, r);\n\tif(ql <= mid) update(lson, l, mid, ql, qr, val);\n\tif(qr > mid) update(rson, mid + 1, r, ql, qr, val);\n}\n\ninline int query(int o, int l, int r, int pos)\n{\n\tif(l == r) return ans[l];\n\tpushdown(o, l, mid, mid + 1, r);\n\tif(pos <= mid) return query(lson, l, mid, pos);\n\telse return query(rson, mid + 1, r, pos);\n}\n\nsigned main()\n{\n\tinto();\n\tread(n);\n\tfor(R int i = 2, x; i <= n; i++) read(x), add(x, i), add(i, x);\n\tdfs1(1, 0);\n\tdfs2(1, 1);\n\tread(m);\n\twhile(m--)\n\t{\n\t\tR int opt, x, value, k;\n\t\tread(opt); read(x);\n\t\tif(opt == 1)\n\t\t{\n\t\t\tread(value); read(k);\n\t\t\tupdate(1, 1, n, id[x], id[x] + size[x] - 1, mp((value + deep[x] * k) % P, k));\n\t\t}\n\t\telse writeln(query(1, 1, n, id[x]));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mz6cko81"
+  },
+  {
+   "lid": "067hxkw1",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1584756701,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 124781,
+    "name": "Rorschachindark"
+   },
+   "content": "# On Changing Tree\n[题目传送门](https://www.luogu.com.cn/problem/CF396C)\n## 思路1:树状数组\n我们考虑对于点$v$算出它的值那么就是:\n\n$$\\sum_{t=1}^{i-1} (x_t-dis[u_t,v]\\times k_t)$$\n\n$$=\\sum_{t=1}^{i-1} (x_t-(deep[v]-deep[u_t])\\times k_t)$$\n\n$$=\\sum_{t=1}^{i-1} (x_t+deep[u_t]\\times k_t)-deep[v]\\times \\sum_{t=1}^{i-1} k_t$$\n\n但是我们发现这个东西需要满足$u_t$在$1\\to v$的路径上，怎么办呢？很简单，我们可以利用$dfs$的特性解决即可，然后这个东西直接用两个树状数组维护即可。\n\n因为一个操作会加入删除各一次，所以总时间复杂度为$\\Theta(m\\log m+n)$。\n## $\\text {Code}$\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define Int register int\n#define mod 1000000007\n#define int long long\n#define MAXN 300005\n\nint n,m;\n\nstruct edge\n{\n\tint v,nxt;\n}e[MAXN];\n\nint top = 1;\nint head[MAXN];\n\nvoid Add_Edge (int u,int v)\n{\n\te[++ top] = edge {v,head[u]};\n\thead[u] = top; \n}\n\nclass Bit_tree\n{\n\tprivate:\n\t\tint bit[MAXN];\n\t\tint lowbit (int x){return x & (-x);}\n\tpublic:\n\t\tvoid update (int pos,int x){for (Int i = pos;i <= m;i += lowbit (i)) (bit[i] += x) %= mod;}\n\t\tint query (int pos){int ans = 0;for (Int i = pos;i;i -= lowbit (i)) (ans += bit[i]) %= mod;return ans;}\n}Tree1,Tree2;\n\nstruct Node\n{\n\tint x,k,Index;//x,k,时间 \n};\n\nvector <int> Que[MAXN];\nvector <Node> Ins[MAXN];\n\nint Ans[MAXN];\n\nvoid dfs (int u,int dep)\n{\n\tfor (vector <Node>::iterator it = Ins[u].begin();it != Ins[u].end();++ it)\n\t\tTree1.update (it -> Index,(it -> x + dep * it -> k % mod) % mod),\n\t\tTree2.update (it -> Index,it -> k % mod);\n\tfor (vector <int>::iterator it = Que[u].begin();it != Que[u].end();++ it)\n\t\tAns[*it] = (Tree1.query (*it) + mod - dep * Tree2.query (*it) % mod) % mod;\n\tfor (Int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint v = e[i].v;\n\t\tdfs (v,dep + 1);\n\t}\n\tfor (vector <Node>::iterator it = Ins[u].begin();it != Ins[u].end();++ it)\n\t\tTree1.update (it -> Index,mod - (it -> x + dep * it -> k % mod) % mod),\n\t\tTree2.update (it -> Index,mod - it -> k % mod);\n}\n\nint read ()\n{\n\tint x = 0;char c = getchar();int f = 1;\n\twhile (c < '0' || c > '9'){if (c == '-') f = -f;c = getchar();}\n\twhile (c >= '0' && c <= '9'){x = (x << 3) + (x << 1) + c - '0';c = getchar();}\n\treturn x * f;\n}\n\nvoid write (int x)\n{\n\tif (x < 0){x = -x;putchar ('-');}\n\tif (x > 9) write (x / 10);\n\tputchar (x % 10 + '0');\n}\n\nsigned main()\n{\n\tn = read ();\n\tfor (Int i = 2;i <= n;++ i)\n\t{\n\t\tint fa = read ();\n\t\tAdd_Edge (fa,i);\n\t}\n\tm = read ();\n\tfor (Int i = 1,x,k;i <= m;++ i)\n\t{\n\t\tAns[i] = -1;\n\t\tint type = read (),u = read ();\n\t\tif (type == 1) x = read (),k = read (),Ins[u].push_back(Node {x,k,i});\n\t\telse Que[u].push_back (i);\n\t}\n\tdfs (1,1);\n\tfor (Int i = 1;i <= m;++ i) if (Ans[i] != -1) write (Ans[i]),putchar ('\\n');\n\treturn 0;\n}\n```\n## 思路2:线段树\n其实很套路，我们发现这个东西是给子树内加上一个等差数列（不是很严谨，大家意会一下），跟[这道题](https://www.luogu.com.cn/problem/P4243)有些相似。\n\n于是就十分套路了。我们直接用线段树维护一个差分数组，每次操作就相当于给$u$节点加上$x$,给子树内其他节点加上$-k$。\n\n查询操作就相当于询问$1\\to u$的路径和。\n\n时间复杂度为$\\Theta(m\\log ^2n+n)$。\n## $\\text {Code}$\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define Int register int\n#define mod 1000000007\n#define int long long\n#define MAXN 300005\n\nint n,m;\n\nstruct edge\n{\n\tint v,nxt;\n}e[MAXN];\n\nint toop = 1;\nint head[MAXN];\n\nvoid Add_Edge (int u,int v)\n{\n\te[++ toop] = edge {v,head[u]};\n\thead[u] = toop;\n}\n\nint Index;\nint par[MAXN],dep[MAXN],son[MAXN],top[MAXN],dfn[MAXN],size[MAXN];\n\nvoid dfs1 (int u,int fa)\n{\n\tpar[u] = fa,size[u] = 1,dep[u] = dep[fa] + 1;\n\tfor (Int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint v = e[i].v;\n\t\tdfs1 (v,u);\n\t\tsize[u] += size[v];\n\t\tif (size[v] > size[son[u]]) son[u] = v;\n\t}\n}\n\nvoid dfs2 (int u,int Top)\n{\n\ttop[u] = Top;\n\tdfn[u] = ++ Index;\n\tif (son[u]) dfs2 (son[u],Top);\n\tfor (Int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint v = e[i].v;\n\t\tif (v == son[u]) continue;\n\t\tdfs2 (v,v);\n\t}\n}\n\nstruct node\n{\n\tint l,r,sum,lazy;\n}tree[MAXN << 2];\n\nvoid Pushup (int i)\n{\n\ttree[i].sum = tree[i << 1].sum + tree[i << 1 | 1].sum;\n}\n\nvoid Pushdown (int i)\n{\n\tif (!tree[i].lazy) return ;\n\t(tree[i << 1].sum += (tree[i << 1].r - tree[i << 1].l + 1) * tree[i].lazy % mod) %= mod;\n\t(tree[i << 1 | 1].sum += (tree[i << 1 | 1].r - tree[i << 1 | 1].l + 1) * tree[i].lazy % mod) %= mod;\n\t(tree[i << 1].lazy += tree[i].lazy) %= mod,(tree[i << 1 | 1].lazy += tree[i].lazy) %= mod;\n\ttree[i].lazy = 0;\n}\n\nvoid build (int i,int l,int r)\n{\n\ttree[i].l = l,tree[i].r = r;\n\tif (l == r) return ;\n\tint mid = (l + r) >> 1;\n\tbuild (i << 1,l,mid);\n\tbuild (i << 1 | 1,mid + 1,r); \n}\n\nvoid update (int i,int l,int r,int val)\n{\n\tif (tree[i].l > r || l > tree[i].r) return ;\n\tif (tree[i].l >= l && tree[i].r <= r) return (tree[i].sum += val * (tree[i].r - tree[i].l + 1)) %= mod,(tree[i].lazy += val) %= mod,void ();\n\tPushdown (i);\n\tupdate (i << 1,l,r,val);\n\tupdate (i << 1 | 1,l,r,val);\n\tPushup (i);\n}\n\nint query (int i,int l,int r)\n{\n\tif (tree[i].l > r || l > tree[i].r) return 0;\n\tif (tree[i].l >= l && tree[i].r <= r) return tree[i].sum;\n\tPushdown (i);\n\treturn (query (i << 1,l,r) + query (i << 1 | 1,l,r)) % mod;\n}\n\nint Tree_query (int u,int v)\n{\n\tint Ans = 0;\n\twhile (top[u] ^ top[v])\n\t{\n\t\tif (dep[top[u]] < dep[top[v]]) swap (u,v);\n\t\tAns = (Ans + query (1,dfn[top[u]],dfn[u]));\n\t\tu = par[top[u]];\n\t}\n\tif (dep[u] > dep[v]) swap (u,v);\n\tAns = (Ans + query (1,dfn[u],dfn[v])) % mod;\n\treturn (Ans % mod + mod) % mod;\n}\n\nint read ()\n{\n\tint x = 0;char c = getchar();int f = 1;\n\twhile (c < '0' || c > '9'){if (c == '-') f = -f;c = getchar();}\n\twhile (c >= '0' && c <= '9'){x = (x << 3) + (x << 1) + c - '0';c = getchar();}\n\treturn x * f;\n}\n\nvoid write (int x)\n{\n\tif (x < 0){x = -x;putchar ('-');}\n\tif (x > 9) write (x / 10);\n\tputchar (x % 10 + '0');\n}\n\nsigned main()\n{\n\tn = read ();\n\tfor (Int i = 2;i <= n;++ i)\n\t{\n\t\tint fa = read ();\n\t\tAdd_Edge (fa,i);\n\t}\n\tdfs1 (1,0);\n\tdfs2 (1,1);\n\tbuild (1,1,n);\n\tm = read ();\n\tfor (Int i = 1;i <= m;++ i)\n\t{\n\t\tint type = read (),u = read (),x,k;\n\t\tif (type == 1) x = read (),k = read (),update (1,dfn[u],dfn[u],x),update (1,dfn[u] + 1,dfn[u] + size[u] - 1,mod - k);\n\t\telse write (Tree_query (1,u)),putchar ('\\n'); \n\t}\n\treturn 0;\n}\n```\n## 后记\n可以来体会一下离线和在线的时间差距:\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/zkspurtm.png)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/067hxkw1"
+  },
+  {
+   "lid": "nvm9zo18",
+   "title": "题解 CF396C 【On Changing Tree】",
+   "category": 2,
+   "time": 1533895933,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 41781,
+    "name": "bztMinamoto"
+   },
+   "content": "打广告->[这里](https://www.cnblogs.com/bztMinamoto/p/9456692.html)\n\n话说真没想到这题竟然这么简单……死活都想不出来……\n\n先dfs预处理出每一个节点的dfs序，以及子树代表的区间$ls$和$rs$，以及每一个点的深度$dep$\n\n假设先$add(ls[v],x+dep[v]*k),add(rs[v]+1,-x-dep[v]*k)$，然后用树状数组维护前缀和，树状数组设为$c1$\n\n可以发现，$v$这个点多加去了$dep[v]*k$，要减掉。同理可得，$v$的所有子树都要减掉$dep[j]*k$（$j$为$v$的子节点）\n\n可以证明以上这么乱搞之后每一个点的值都加上了正确的数\n\n乱证：$j$节点经过这一操作后加上了$dep[v]*k-dep[j]*k=k*(dep[j]-dep[v])=k*dis[v,j]$\n\n然后证明每一个节点都加上了正确的数值\n\n那么只要再开一个树状数组维护前缀$k$就可以了\n\n查询的答案就是$sum(ls[v],c1)-sum(ls[v],c2)*dep[v]$\n```\n//minamoto\n#include<iostream>\n#include<cstdio>\n#define ll long long\nusing namespace std;\n#define getc() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int read(){\n    #define num ch-'0'\n    char ch;bool flag=0;int res;\n    while(!isdigit(ch=getc()))\n    (ch=='-')&&(flag=true);\n    for(res=num;isdigit(ch=getc());res=res*10+num);\n    (flag)&&(res=-res);\n    #undef num\n    return res;\n}\nchar sr[1<<21],z[20];int C=-1,Z;\ninline void Ot(){fwrite(sr,1,C+1,stdout),C=-1;}\ninline void print(ll x){\n    if(C>1<<20)Ot();if(x<0)sr[++C]=45,x=-x;\n    while(z[++Z]=x%10+48,x/=10);\n    while(sr[++C]=z[Z],--Z);sr[++C]='\\n';\n}\nconst int N=300005,mod=1e9+7;\nint ver[N],head[N],Next[N],dep[N];\nint ls[N],rs[N];\nll c[2][N];\nint n,tot,q,cnt;\ninline void add(int x,ll val,int k){\n    for(int i=x;i<=n;i+=i&(-i))\n    (c[k][i]+=val)%=mod;\n}\ninline ll sum(int x){\n    ll a=0,b=0;\n    for(int i=ls[x];i;i-=i&(-i)){\n        a+=c[0][i],b+=c[1][i];\n    }\n    return ((a-b*dep[x])%mod+mod)%mod;\n}\nvoid dfs(int u,int fa){\n    ls[u]=++cnt;\n    dep[u]=dep[fa]+1;\n    for(int i=head[u];i;i=Next[i]) dfs(ver[i],u);\n    rs[u]=cnt;\n}\nint main(){\n    //freopen(\"testdata.in\",\"r\",stdin);\n    n=read();\n    for(int i=2;i<=n;++i){\n        int fa=read();\n        ver[++tot]=i,Next[tot]=head[fa],head[fa]=tot;\n    }\n    dfs(1,0);\n    q=read();\n    while(q--){\n        int opt=read(),v=read();\n        if(opt&2) print(sum(v));\n        else{\n            ll x=read(),k=read();\n            add(ls[v],x+dep[v]*k,0);\n            add(rs[v]+1,-x-dep[v]*k,0);\n            add(ls[v],k,1);\n            add(rs[v]+1,-k,1);\n        }\n    }\n    Ot();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nvm9zo18"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF396C",
+ "fetched_at": "2026-12-30T15:58:20+08:00",
+ "source": "luogu.com.cn"
+}

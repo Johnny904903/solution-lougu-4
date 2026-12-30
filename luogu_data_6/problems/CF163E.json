@@ -1,0 +1,424 @@
+{
+ "pid": "CF163E",
+ "type": "CF",
+ "name": "e-Government",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  2,
+  42,
+  53,
+  301,
+  330
+ ],
+ "tagNames": [
+  "字符串",
+  "线段树",
+  "树状数组",
+  "AC 自动机",
+  "差分"
+ ],
+ "totalSubmit": 2547,
+ "totalAccepted": 832,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7 3\na\naa\nab\n?aaab\n-2\n?aaab\n-3\n?aaab\n+2\n?aabbaa\n",
+   "6\n4\n3\n6\n"
+  ]
+ ],
+ "content": {
+  "name": "e-Government",
+  "background": null,
+  "description": "来自 Embezzland 的最强的程序员齐聚一堂，为开发项目“电子政![]()府”的一部分——一个自动收集、分析新闻数据的统计系统而竞争。\n\n所有的 $k$ 个市民都有可能成为 Embezzland 政![]()府的成员。市民的名字分别为 $a_1,a_2,\\cdots,a_k$。所有的名字都是不同的。初始时所有 $k$ 个市民都是政![]()府的成员。系统需要支持以下操作：\n- 让市民 $a_i$ 加入政![]()府。\n- 让市民 $a_i$ 退出政![]()府。\n- 给出一段报纸上的文本，计算其政治相关性。具体地，对每一名当前在政![]()府中的市民，统计他的名字作为文本的子串出现了多少次。文本的政治相关性是所有政![]()府成员名字出现次数的和。\n\n你要实现这个系统。",
+  "formatI": "第一行两个整数 $n,k(1\\le n,k\\le 10^5)$，$n$ 为接下来的询问个数。\\\n接下来 $k$ 行，每行一个由小写字母构成的字符串 $a_i$。\\\n接下来 $n$ 行，每行一个询问。前两类操作分别以 `+`、`-` 开头，后面无空格地紧跟着一个整数 $i$，表示操作市民的编号；第三类操作以 `?` 开头，后面无空格地紧跟着一个小写字母构成的字符串，表示询问文本。\n\n保证所有输入的字符串——名字和文本均由小写字母组成且非空。所有名字长度和 $\\le 10^6$，所有询问文本长度和 $\\le 10^6$。\n\n有的操作会让你把一个已经在政![]()府中的市民加入政![]()府，或让你把一个不在政![]()府中的市民移除政![]()府。请忽略这些操作。",
+  "formatO": "对于每个询问，输出一行一个整数表示答案。",
+  "hint": "By @[chenxi2009](/user/1020063)",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 23,
+ "solutions_fetched": 23,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "yh0h1snt",
+   "title": "【题解】CF163E e-Government",
+   "category": 2,
+   "time": 1625311560,
+   "upvote": 32,
+   "replyCount": 10,
+   "favorCount": 0,
+   "author": {
+    "uid": 232349,
+    "name": "nkwhale"
+   },
+   "content": "~~先打广告~~：[更好的阅读体验！](https://www.cnblogs.com/whale-at-cola/p/solution-cf163e.html)\n\n### 题意\n\n[题目传送门](https://www.luogu.com.cn/problem/CF163E)\n\n题目要求在一个可修改的字符串集中进行多模匹配，添加和删除的字符串在一开始给出。\n\n### 思路过程\n\n看到多模匹配，首先想到 AC 自动机，但是这道题目会删除原有字符串，所以考虑在 AC 自动机模板的多模匹配上进行修改。\n\nAC 自动机（普通）：建一棵 Trie，在每个字符串结尾节点标记 $end$ 为 $1$，建 fail 树和 Trie 图，建 fail 树时沿树枝边下传 $end$ 节点数，在 Trie 图上跑节点，累加跑到节点的 $end$ 为答案。\n\n那此题要怎么做呢？\n\n不难发现，一个节点的 $end$ 为在它自身结尾的字符串数加上它在 fail 树上的祖先节点结尾的字符串树。\n\n所以，删去一个字符串就是找到它尾部字符所对应的节点，然后将 fail 树中此节点的子树上的每个点（也就是每个以此节点为祖先的节点）的 $end$ 值 $-1$。\n\n换句话说，删除和添加操作就是在一颗树上每次找一个节点，将它子树中所有点的权值加 $1$ 或减 $1$。\n\n同理，询问操作就是在树上询问一个节点的权。\n\n在预处理出这棵树的 dfs 序后，操作就可以了区间修改、单点查询的裸线段树/树状数组维护。\n\n因为~~写得更少~~常数小，我选的树状数组。\n\n### code\n```cpp\n#include<cstdio>\n#include<queue>\nusing std::queue;\n#define re register\n#define fr(k) for(re int k=0;k<26;k++)\n\nconst int N=1e6+9;\nint t,cnt,tot,tr[N][26],fail[N],id[N],xl[N],xr[N],h[N],v[N],ne[N];\nchar s[N];\nbool del[N];\n\nstruct BIT{\n\tint f[N],n;\n\tinline void add(int p,int q,int k){\n\t\tfor(;p<=n;p+=(p&-p)) f[p]+=k;\n\t\tfor(;q<=n;q+=(q&-q)) f[q]-=k;\n\t}\n\tinline int ask(int x){int res=0;for(;x;x^=(x&-x)) res+=f[x];return res;}\n}bit;\n\ninline void addedge(int x,int y){v[++t]=y,ne[t]=h[x],h[x]=t;}\ninline void adds(int k){\n\tint x=0,i=0,p;\n\tscanf(\"%s\",s+1);\n\twhile(s[++i]) p=s[i]-'a',x=tr[x][p]?tr[x][p]:(tr[x][p]=++tot);\n\tid[k]=x;\n}\ninline void buildfail(){\n\tint x;queue<int> q;\n\tfr(k) if(tr[0][k]) addedge(0,tr[0][k]),q.push(tr[0][k]);\n\twhile(!q.empty()){\n\t\tx=q.front(),q.pop();\n\t\tfr(k)\n\t\t\tif(tr[x][k]) fail[tr[x][k]]=tr[fail[x]][k],addedge(fail[tr[x][k]],tr[x][k]),q.push(tr[x][k]);\n\t\t\telse tr[x][k]=tr[fail[x]][k];\n\t}\n}\nvoid dfs(int x){\n\txl[x]=++cnt;\n\tfor(re int i=h[x];i;i=ne[i]) dfs(v[i]);\n\txr[x]=cnt+1;\t\n}\ninline int query(){\n\tint x=0,i=0,ans=0;\n\twhile(s[++i])\n\t\tx=tr[x][s[i]-'a'],ans+=bit.ask(xl[x]);\n\treturn ans;\n}\n\nint main(){\n\tint q,n;scanf(\"%d%d\",&q,&n);\n\tfor(re int i=1;i<=n;i++) adds(i);\n\tbuildfail(),dfs(0);bit.n=cnt;\n\tfor(re int i=1;i<=n;i++) bit.add(xl[id[i]],xr[id[i]],1);\n\tfor(re int i=1,x,j;i<=q;i++){\n\t\tscanf(\"%s\",s);\n\t\tif(s[0]=='?'){printf(\"%d\\n\",query());continue;}\n\t\tj=0,x=0;\n\t\twhile(s[++j]) x=(x<<3)+(x<<1)+(s[j]^48);\n\t\tif(s[0]=='-'){if(!del[x]) del[x]=1,bit.add(xl[id[x]],xr[id[x]],-1);}\n\t\telse {if(del[x])  del[x]=0,bit.add(xl[id[x]],xr[id[x]],1);}\n\t}\n\treturn 0;\n}\n\n```\n\n球点个赞，谢谢！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yh0h1snt"
+  },
+  {
+   "lid": "bgcjpbls",
+   "title": "三步教会你用暴力吊打正解",
+   "category": 2,
+   "time": 1713755596,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 883464,
+    "name": "Sin_Watt"
+   },
+   "content": "## 典型例题\n\n### 第一步，写一份足够暴力的代码\n\n比较套路，容易想到可以先建 ACAM，再在 fail 树上单点修改，链查。咱们直接暴力跳 fail。\n\n```cpp\ninline void query()\n{\n\tstring s;\n\trd(s);\n\t\n\tint rt = 0, ans = 0;\n\t\n\tfor (size_t i = 0; i < s.size(); ++ i)\n\t{\n\t\trt = son[rt][s[i] - 'a'];\n\t\tfor (int j = rt; j; j = fai[j])\n\t\t\tans += cnt[j];\n\t}\n\twr(ans, '\\n');\n}\n```\n\n显然 $O(n^2)$。\n\n### 第二步，去掉没用的部分\n\n如果一个位置不是任何模式串的结尾，那它永远也不会对答案有贡献。于是在建完 ACAM 后，咱们可以对 fail 树做点手脚，让它在向上跳的时候跳过没有贡献的节点。\n\n```cpp\n// cnt[i] 表示在i处结尾的字符串数\ninline void build()\n{\n\t...\n\t正常建 ACAM\n\t...\n\t\n\tfor (int i = 1; i <= idx; ++ i)\n\t{\n\t\t// 这里好像可以用if？\n\t\twhile (cnt[fai[i]] == 0 && fai[i] != 0)\n\t\t\tfai[i] = fai[fai[i]];\n\t}\n}\n```\n\n这样子，fail 树的深度就低了。用如下的模式串才能达到最大深度 $O(\\sqrt{n})$。\n\n```\na\naa\naaa\naaaa\n...\n```\n\n所以总复杂度就变成了 $O(n\\sqrt{n})$。但由于本题数据达到了 ${10}^6$，所以还无法通过。\n\n### 第三步，避免重复的计算\n\n在同一次询问中，fail 树上任意一点到根的链和是固定的。那么果断记忆化。为了方便，这里用递归的形式。\n\n```cpp\n// 上次更新时的时间\nint m_v[N];\n// 当前时间\nint &m_q = m_v[0];\n// 记录的值\nlong long m_r[N];\n\n// 求从 u 到根的和\nint to_rt(int rt)\n{\n\tif (m_v[rt] != m_q)\n\t{\n\t\tm_v[rt] = m_q;\n\t\tm_r[rt] = cnt[rt] + to_rt(fai[rt]);\n\t}\n\treturn m_r[rt];\n}\n\ninline void query()\n{\n\tstring s;\n\trd(s);\n\t\n\t-- m_q;\n\t\n\tint rt = 0;\n\tlong long ans = 0;\n\t\n\tfor (size_t i = 0; i < s.size(); ++ i)\n\t{\n\t\trt = son[rt][s[i] - 'a'];\n\t\tans += to_rt(rt);\n\t}\n\twr(ans, '\\n');\n}\n```\n\n复杂度抽象，咱这个蒟蒻不会分析。期待路过 dalao 为咱解惑。也期待 hack。\n\n### 最后\n\n到现在你就会发现，一些构造的数据卡不到你，那些随机的数据仍然表现优秀，你甚至还可以继续简单的优化。\n\n**最优解**咱就暂时收下了。[提交记录](https://codeforces.com/problemset/submission/163/257676968)。\n\n随堂检测： [CF1437G](https://www.luogu.com.cn/problem/CF1437G)。\n\n能力提升： [CF587F](https://www.luogu.com.cn/problem/CF587F)。\n\n_优化暴力的美妙，在于咱只需略微出手，就能省下你永远也用不完的时间。_",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bgcjpbls"
+  },
+  {
+   "lid": "6oo3wzkf",
+   "title": "CF163E e-Government",
+   "category": 2,
+   "time": 1626823886,
+   "upvote": 10,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "> ### VII. [CF163E e-Government](https://www.luogu.com.cn/problem/CF163E)\n> \n> 选自 [ACAM 乱做](https://www.cnblogs.com/alex-wei/p/ACAM.html) 题 7。\n\n好久没写 ACAM，都快忘掉了。\n\n显然，对于这类字符串匹配问题，我们最好的选择是 ~~SAM~~ ACAM。当然这题应该也可以用广义 SAM 来做，就是把所有询问的字符串和原来的字符串全部拿过来搞一个广义 SAM，修改就类似 ACAM 用 fail 树的 dfs 序 + BIT 维护一下即可。\n\n~~一不小心直接讲完了。~~\n\n首先对字符串集合 $S$ 建出 ACAM $T_S$。考虑用查询的字符串 $t$ 在 $T_S$ 上面跳。根据 ACAM 的实际意义，假设当前通过字符 $t_i$ 跳到了节点 $p$，那么在 fail 树上从 $p$ 到根节点这一整条路径上的所有节点都表示以 $t_i$ 结尾且与 $t_{1\\sim i}$ 的后缀匹配的 $S$ 的所有前缀的**全新的一次出现**。对于 $S$ 的每个字符串记录它在 $T_s$ 的末节点，这样就是单点修改 + 链和，可以用树链剖分维护。\n\n但是，因为**链的顶端是根节点**，所以有一个经典的**单点修改 + 链和 转 子树修改 + 单点查询**的经典套路：对于每次单点修改，将其影响扩大至该点的整个子树，那么每次链和查询只需要求链底这一点的值即可。显然，后者可以 dfs 序 + BIT 轻松维护。时间复杂度 $\\mathcal{O}(m\\log m)$，其中 $m$ 是字典大小。\n\n两个注意点：\n\n- 多次重复添加算一次，删除也是。\n- BIT 循环上界不是 $n$ 而是 ACAM 节点个数。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N=1e6+5;\n\nint n,k,buc[N];\nint node,ed[N],son[N][26],fa[N];\nvector <int> e[N];\nvoid ins(string s,int id){\n\tint p=0;\n\tfor(char it:s){\n\t\tif(!son[p][it-'a'])son[p][it-'a']=++node;\n\t\tp=son[p][it-'a'];\n\t} ed[id]=p;\n}\nvoid build(){\n\tqueue <int> q;\n\tfor(int i=0;i<26;i++)if(son[0][i])q.push(son[0][i]);\n\twhile(!q.empty()){\n\t\tint t=q.front(); q.pop();\n\t\tfor(int i=0;i<26;i++)\n\t\t\tif(son[t][i])fa[son[t][i]]=son[fa[t]][i],q.push(son[t][i]);\n\t\t\telse son[t][i]=son[fa[t]][i];\n\t\te[fa[t]].push_back(t);\n\t}\n}\n\nint dnum,dfn[N],sz[N],c[N];\nvoid add(int x,int v){while(x<=node)c[x]+=v,x+=x&-x;}\nint query(int x){int s=0; while(x)s+=c[x],x-=x&-x; return s;}\nvoid dfs(int id){\n\tdfn[id]=dnum++,sz[id]=1;\n\tfor(int it:e[id])dfs(it),sz[id]+=sz[it]; \n}\n\nint main(){\n\tcin>>n>>k;\n\tfor(int i=1;i<=k;i++){\n\t\tstring s; cin>>s,ins(s,i);\n\t}\n\tbuild(),dfs(0);\n\tfor(int i=1;i<=k;i++){\n\t\tint id=ed[i];\n\t\tadd(dfn[id],1);\n\t\tadd(dfn[id]+sz[id],-1);\n\t\tbuc[i]=1;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tchar c; cin>>c;\n\t\tif(c=='?'){\n\t\t\tstring s; cin>>s;\n\t\t\tlong long p=0,ans=0;\n\t\t\tfor(char it:s){\n\t\t\t\tp=son[p][it-'a'];\n\t\t\t\tans+=query(dfn[p]);\n\t\t\t}\n\t\t\tcout<<ans<<endl;\n\t\t}\n\t\telse if(c=='-'){\n\t\t\tint id; cin>>id;\n\t\t\tif(!buc[id])continue;\n\t\t\tbuc[id]=0;\n\t\t\tid=ed[id];\n\t\t\tadd(dfn[id],-1);\n\t\t\tadd(dfn[id]+sz[id],1);\n\t\t}\n\t\telse if(c=='+'){\n\t\t\tint id; cin>>id;\n\t\t\tif(buc[id])continue;\n\t\t\tbuc[id]=1;\n\t\t\tid=ed[id];\n\t\t\tadd(dfn[id],1);\n\t\t\tadd(dfn[id]+sz[id],-1);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6oo3wzkf"
+  },
+  {
+   "lid": "w2795rmf",
+   "title": "题解 CF163E 【e-Government】",
+   "category": 2,
+   "time": 1595755495,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 118365,
+    "name": "George1123"
+   },
+   "content": "到蒟蒻温暖的博客园里看 $\\to$ [$\\tt George1123$](https://www.cnblogs.com/Wendigo/p/13381049.html)\n\n---\n## 题面\n\n> [CF163E e-Government](https://www.luogu.com.cn/problem/CF163E)\n\n> 给 $n$ 个字符串 $s_i$ 和 $q$ 个询问，刚开始字符串都服役。每次操作将集合中的一个字符串设为退役或服役，或查询与文本串 $S_i$ 的匹配的服役字符串总次数。\n\n> 数据范围：$1\\le n,q\\le 10^5$，$1\\le \\sum|s_i|,\\sum|S_i|\\le 10^6$。\n\n---\n## 蒟蒻语\n\n这是个AC自动机的套路题，但是毕竟套路巧妙而且不得不学，所以蒟蒻写一篇题解。\n\n---\n## 蒟蒻解\n\n当这题的字符串不退役时，这就是AC自动机的模板。\n\n回忆一下蒟蒻们是怎么做的：先建一棵Trie树，在有字符串终止节点的位置 $tag=1$。然后考虑到包含一个字符串必然包含一个字符串的后缀，建立 $fail$ 链成为AC自动机，$fail$ 链连接节点成为 $parent$ 树，重算一个节点的 $tag$ 为它在 $parent$ 树上到根节点的路径上的节点的 $tag$ 之和。每次匹配的时候，在AC自动机上跑一遍文本串，累计一下 $tag$ 即可。\n\n让一个字符串退役，就相当于将该字符串在Trie树上的终止节点 $p$ 的 $tag=1$ 变成 $tag=0$。建AC自动机重算 $tag$ 的时候，每个在 $parent$ 树上到根节点的路径上包含 $p$ 的节点的 $tag$ 都会减 $1$。**容易发现 $tag$ 减了 $1$ 的节点，正好就是 $parent$ 树上 $p$ 的子树。**\n\n这时候就可以做了，巨佬可以写个树链剖分或LinkCutTree。但是考虑到这题只需要操作子树，不需要操作链，所以可以不写轻重链剖分，求每个节点的 $dfs$ 序及其子树的 $dfs$ 序区间即可。区间修改、单点查询可以用差分加树状数组。\n\n当然这题有很多细节，而且代码很长，估计能写写调调好久……看蒟蒻代码吧。\n\n---\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n//Start\ntypedef long long ll;\ntypedef double db;\n#define mp(a,b) make_pair(a,b)\n#define x first\n#define y second\n#define be(a) a.begin()\n#define en(a) a.end()\n#define sz(a) int((a).size())\n#define pb(a) push_back(a)\nconst int inf=0x3f3f3f3f;\nconst ll INF=0x3f3f3f3f3f3f3f3f;\n\n//Data\nconst int N=1e5,M=1e6+1;\nint n,at[N];\nbool vis[N];\n\n//FenwickTree\nint c[M+2];\nvoid add(int x,int v){\n\tfor(int i=x+1;i<M+2;i+=i&-i) c[i]+=v;\n}\nint sum(int x){\n\tint res=0;\n\tfor(int i=x+1;i>=1;i-=i&-i) res+=c[i];\n\treturn res;\n}\n\n//ACAM\nint cnt=1,ch[M][26];\nvoid insert(int x,string&s){\n\tint p=0;\n\tfor(int i=0;i<sz(s);i++){\n\t\tint c=s[i]-'a';\n\t\tif(!~ch[p][c]) ch[p][c]=cnt++;\n\t\tp=ch[p][c];\n\t}\n\tat[x]=p; //记录第x个字符串的终止节点，方便查找dfs序\n}\nint fa[M],ind,ld[M],rd[M];//[ld,rd)是自动机节点的子树dfs序区间，ld正好是该节点的dfs序\nvector<int> e[M];\nvoid Dfs(int p){\n\tld[p]=ind++;\n\tfor(int v:e[p]) Dfs(v);\n\trd[p]=ind;\n}\nvoid build(){\n\tqueue<int> q;\n\tfor(int c=0;c<26;c++)\n\t\tif(~ch[0][c]){\n\t\t\tfa[ch[0][c]]=0;\n\t\t\te[0].pb(ch[0][c]); //加边建parent树\n\t\t\t// cout<<0<<\"->\"<<ch[0][c]<<'\\n';\n\t\t\tq.push(ch[0][c]); \n\t\t} else ch[0][c]=0;\n\twhile(sz(q)){\n\t\tint p=q.front(); q.pop();\n\t\tfor(int c=0;c<26;c++)\n\t\t\tif(~ch[p][c]){\n\t\t\t\tfa[ch[p][c]]=ch[fa[p]][c];\n\t\t\t\te[fa[ch[p][c]]].pb(ch[p][c]); //加边建parent树\n\t\t\t\t// cout<<fa[ch[p][c]]<<\"->\"<<ch[p][c]<<'\\n';\n\t\t\t\tq.push(ch[p][c]);\n\t\t\t} else ch[p][c]=ch[fa[p]][c];\n\t}\n\tDfs(0);\n}\n\n//Main\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tint T; cin>>T>>n;\n\tfor(int p=0;p<M;p++){\n\t\tfa[p]=-1;\n\t\tfor(int c=0;c<26;c++) ch[p][c]=-1;\n\t}\n\tfor(int i=0;i<n;i++){\n\t\tstring s; cin>>s;\n\t\tinsert(i,s);\n\t}\n\tbuild();\n\tfor(int i=0;i<n;i++) //刚开始字符串都服役\n\t\tvis[i]=1,add(ld[at[i]],1),add(rd[at[i]],-1);\n\twhile(T--){\n\t\tchar c;\tcin>>c;\n\t\tif(c=='+'){\n\t\t\tint i; cin>>i,--i;\n\t\t\tif(vis[i]) continue;\n\t\t\tvis[i]=1,add(ld[at[i]],1),add(rd[at[i]],-1);\n\t\t} else if(c=='-'){\n\t\t\tint i; cin>>i,--i;\n\t\t\tif(!vis[i]) continue;\n\t\t\tvis[i]=0,add(ld[at[i]],-1),add(rd[at[i]],1);\n\t\t} else if(c=='?'){\n\t\t\tstring s; cin>>s;\n\t\t\tint res=0,p=0;\n\t\t\tfor(int i=0;i<sz(s);i++){\n\t\t\t\tint c=s[i]-'a';\n\t\t\t\tp=ch[p][c],res+=sum(ld[p]);\n\t\t\t}\n\t\t\tcout<<res<<'\\n';\n\t\t}\n\t}\n\treturn 0;\n}\n```\n---\n**祝大家学习愉快！**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w2795rmf"
+  },
+  {
+   "lid": "t9mtaiib",
+   "title": "CF163E 解题报告",
+   "category": 2,
+   "time": 1709538041,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551100,
+    "name": "Hoks"
+   },
+   "content": "## 前言\n最近刚好重新复习~~学习~~了下 ACAM，写了下 [P2414 [NOI2011] 阿狸的打字机](https://www.luogu.com.cn/problem/P2414)。\n\n感觉如果写完上面那题，应该就能独立切下这题了吧。\n\n写完这两题，对于 ACAM 的理解估计会更深刻吧。\n## 思路分析\n多模匹配次数问题，很自然的想到 ACAM，问题便成了如何处理修改。\n\n类比上面那题，先建出 fail 树，然后考虑下如何处理加入和删除。\n\n先考虑下正常的 ACAM，就是建出 fail 树后把点权下传给子树中每个点，统计时就是在 trie 图上跑累加点权。\n\n那么不难发现，当我们加入/删除一个字符串的时候，就是把他的 fail 的子树点权 $+1/-1$。\n\n子树修改，果断选择~~树链剖分~~树状数组！（树剖魔怔人是这样的。）\n\n因为只有子树修改，所以 dfs 给 dfn 序跑出来后就成了区间修改，单点查，显然树状数组常数小~~代码短~~。\n\nTips：如果你 `#define int long long` 就会和我一样全 MLE。\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=1000010,INF=0x3f3f3f3f3f3f3f3f;\nint n,m,q,cntt,dfn[N],ed[N],a[N],id[N];char s[N];vector<int>e[N];\nstruct BIT//binary_indexed_tree\n{\n    int c[N],n;BIT(){memset(c,0,sizeof c);}\n    inline void modify(int x,int v){for(;x<=n;x+=x&-x) c[x]+=v;}\n    inline int query(int x){int res=0;for(;x;x-=x&-x) res+=c[x];return res;}\n    inline void mdf(int l,int r,int v){modify(l,v),modify(r+1,-v);}\n}tt;\ninline void add(int u,int v){e[u].emplace_back(v);}\nstruct ACAM\n{\n\tstruct node{int nxt,ed,v[26];}t[N];int tot=0;\n\tinline void insert(char s[],int n,int j)\n\t{\n\t\tint u=0;\n\t\tfor(int i=1;i<=n;i++){if(!t[u].v[s[i]-'a']) t[u].v[s[i]-'a']=++tot;u=t[u].v[s[i]-'a'];}\n\t\tid[j]=u;\n\t}\n\tinline void build()\n\t{\n\t\tqueue<int>q;\n\t\tfor(int i=0;i<26;i++) if(t[0].v[i]) add(0,t[0].v[i]),t[t[0].v[i]].nxt=0,q.push(t[0].v[i]);\n\t\twhile(!q.empty())\n\t\t{\n\t\t\tint u=q.front();q.pop();\n\t\t\tfor(int i=0;i<26;i++)\n\t\t\t\tif(t[u].v[i]) t[t[u].v[i]].nxt=t[t[u].nxt].v[i],add(t[t[u].v[i]].nxt,t[u].v[i]),q.push(t[u].v[i]);\n\t\t\t\telse t[u].v[i]=t[t[u].nxt].v[i];\n\t\t}\n\t}\n\tinline int query(char s[],int n)\n\t{\n\t\tint u=0,res=0;\n\t\tfor(int i=1;i<=n;i++) u=t[u].v[s[i]-'a'],res+=tt.query(dfn[u]);\n\t\treturn res;\n\t}\n}ac;\nnamespace Fast_IO\n{\n    static char buf[1000000],*paa=buf,*pd=buf;\n    #define getchar() paa==pd&&(pd=(paa=buf)+fread(buf,1,1000000,stdin),paa==pd)?EOF:*paa++\n    inline int read()\n    {\n        int x(0),t(1);char fc(getchar());\n        while(!isdigit(fc)){if(fc=='-') t=-1;fc=getchar();}\n        while(isdigit(fc)) x=(x<<1)+(x<<3)+(fc^48),fc=getchar();\n        return x*t;\n    }\n    inline void print(int x)\n    {\n        if(x<0) putchar('-'),x=-x;\n        if(x>9) print(x/10);\n        putchar(x%10+'0');\n    }\n}\nusing namespace Fast_IO;\nnamespace KMP\n{\n\tinline bool chk(char c) { return !(c>='a'&&c<='z'||c=='?'||c=='-'||c=='+'); }\n\tinline bool ck(char c) { return c!='\\n'&&c!='\\r'&&c!=-1; }\n\tinline void rd(char s[],int&n)\n\t{\n\t\ts[++n]=getchar();\n\t\twhile(chk(s[n])) s[n]=getchar();\n\t\twhile(ck(s[n])) s[++n]=getchar();\n\t\tn--;\n\t}\n}\nusing namespace KMP;\nvoid dfs(int u){dfn[u]=++cntt;for(auto v:e[u]) dfs(v);ed[u]=cntt;}\nsigned main()\n{\n\tq=read(),n=read();for(int i=1;i<=n;i++) m=0,rd(s,m),ac.insert(s,m,i);\n\tac.build();dfs(0);tt.n=cntt;\n\tfor(int i=1;i<=n;i++) tt.mdf(dfn[id[i]],ed[id[i]],1);\n\tfor(int i=1,x,j;i<=q;i++)\n\t{\n\t\tm=0,rd(s,m);x=0,j=2;\n\t\tif(s[1]=='?'){print(ac.query(s,m));puts(\"\");continue;}\n\t\twhile(j<=m) x=(x<<3)+(x<<1)+(s[j]^48),j++;\n\t\tif(s[1]=='-'){if(!a[x]) a[x]=1,tt.mdf(dfn[id[x]],ed[id[x]],-1);}\n\t\telse{if(a[x]) a[x]=0,tt.mdf(dfn[id[x]],ed[id[x]],1);}\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t9mtaiib"
+  },
+  {
+   "lid": "meof4uk9",
+   "title": "题解：CF163E e-Government",
+   "category": 2,
+   "time": 1745754134,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 667558,
+    "name": "xAlec"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/Tomori0505/p/18850291)\n\n### Statement 解析\n\n给了字符串集合 $\\{S\\}$，有 $N$ 次操作，另有与字符串集合 $\\{S\\}$ 相同的 $\\{T\\}$，每次给出一种操作：\n\n- 选择编号为 $i$ 的字符串加入 $\\{T\\}$，已存在于 $\\{T\\}$ 中不执行。\n- 从 $\\{T\\}$ 中删除编号为 $i$ 的字符串吗，不存在于 $\\{T\\}$ 中不执行。\n- 询问，给定一个字符串 $S'$，求当前集合 $\\{T\\}$ 中每个串在 $S'$ 中的出现次数之和。\n\n### Solution\n\n看来是比较典的 AC 自动机的题目。\n\n首先我们摸出一个 trick：求子串可以枚举前缀然后考虑这段前缀的后缀。\n\n那么我们对集合 $\\{T\\}$ 建 AC 自动机，那么当我们从根往下走的时候就是在枚举前缀（因为是 trie 树），然后处理 $fail$ 指针，根据 $fail$ 的含义：指向当前前缀的最长后缀的尾，我们可以通过跳 $fail$ 得到这段前缀的后缀，每个点都有且仅有一个 $fail$ 指针，那么从 $fail_u \\to u$ 建边得到的就是一棵外向树（有向且从根指向叶子），原本我们想要的是从 $u$ 跳 $fail_u$ 假设最后跳到 $v$，那么在新建出来的树上 $v$ 在 $u$ 子树内且从 $fail_u$ 到 $u$ 子树内任意结点都是一种可行匹配，那么这就是个子树和问题。\n\n但是这道题带删带修，其实再摸出一个 trick：子树内 dfn 连续，所以可以在 dfn 上子树加一或者减一然后上传区间和，暴力单点查统计，线段树或者树状数组维护都可。\n\n### Code\n```cpp\n#include <bits/stdc++.h>\n//#define int long long\n#define son(rt,x) Amt[rt].son[x]\n#define fail(rt) Amt[rt].fail\n#define lson(rt) (rt << 1)\n#define rson(rt) (rt << 1 | 1)\n#define len(rt) (Sgt[rt].r - Sgt[rt].l + 1)\n\nusing namespace std;\nconst int MAXN = 1e6 + 10;\n\nint N, K, cnt, ind, idx;\nint tail[MAXN], low[MAXN], dfn[MAXN], head[MAXN];\nbool tag[MAXN];\nstring Style, Text;\n\nstruct Graphon {\n\tint to, nxt;\n} E[MAXN];\n\nstruct AutoMaton {\n\tint son[26];\n\tint fail;\n} Amt[MAXN];\n\nstruct Sgton {\n\tint l, r, sum, lazy;\n} Sgt[MAXN << 2];\n\ninline void Addedge (int u, int v) { E[idx].to = v, E[idx].nxt = head[u], head[u] = idx++; }\n\ninline void InsertString (int ID) {\n\tint len = Style.length(), now = 0;\n\tfor (int i = 0; i < len; i ++) {\n\t\tint chVal = Style[i] - 'a';\n\t\tif (!son(now, chVal))\n\t\t\tson(now, chVal) = ++cnt;\n\t\tnow = son(now, chVal);\n\t}\n\ttail[ID] = now;\n}\n\ninline void GetFailPointer() {\n\tqueue<int> q;\n\tfor (int i = 0; i < 26; i ++) {\n\t\tif (son(0, i)) {\n\t\t\tq.emplace(son(0, i));\n\t\t\tAddedge (0, son(0, i));\n\t\t}\n\t}\n\twhile (!q.empty()) {\n\t\tint now = q.front(); q.pop();\n\t\tfor (int i = 0; i < 26; i ++) {\n\t\t\tif (!son(now, i))\n\t\t\t\tson(now, i) = son(fail(now), i);\n\t\t\telse {\n\t\t\t\tfail(son(now, i)) = son(fail(now), i);\n\t\t\t\tq.emplace (son(now, i));\n\t\t\t\tAddedge (fail(son(now, i)), son(now, i));\n\t\t\t}\n\t\t}\n\t}\n}\n\nvoid dfs (int from) {\n\tdfn[from] = ++ind;\n\tfor (int i = head[from]; ~i; i = E[i].nxt) dfs (E[i].to);\n\tlow[from] = ind;\n}\n\nvoid Build (int l, int r, int rt) {\n\tSgt[rt].l = l, Sgt[rt].r = r;\n\tif (l == r) return;\n\tint mid = (l + r) >> 1;\n\tBuild (l, mid, lson(rt));\n\tBuild (mid + 1, r, rson(rt));\n}\n\ninline void pushdown (int rt) {\n\tif (Sgt[rt].lazy) {\n\t\tSgt[lson(rt)].lazy += Sgt[rt].lazy;\n\t\tSgt[rson(rt)].lazy += Sgt[rt].lazy;\n\t\tSgt[lson(rt)].sum += len(lson(rt)) * Sgt[rt].lazy;\n\t\tSgt[rson(rt)].sum += len(rson(rt)) * Sgt[rt].lazy;\n\t\tSgt[rt].lazy = 0;\n\t}\n}\n\nvoid Modify (int ql, int qr, int rt, int val) {\n\tint l = Sgt[rt].l, r = Sgt[rt].r;\n\tif (ql <= l && qr >= r) {\n\t\tSgt[rt].lazy += val;\n\t\tSgt[rt].sum += len(rt) * val;\n\t\treturn;\n\t}\n\tint mid = (l + r) >> 1;\n\tpushdown(rt);\n\tif (ql <= mid)\n\t\tModify (ql, qr, lson(rt), val);\n\tif (qr > mid)\n\t\tModify (ql, qr, rson(rt), val);\n\tSgt[rt].sum = Sgt[lson(rt)].sum + Sgt[rson(rt)].sum;\n}\n\nint query (int ql, int qr, int rt) {\n\tint l = Sgt[rt].l, r = Sgt[rt].r;\n\tif (ql <= l && qr >= r)\n\t\treturn Sgt[rt].sum;\n\tint mid = (l + r) >> 1, res = 0;\n\tpushdown(rt);\n\tif (ql <= mid)\n\t\tres += query (ql, qr, lson(rt));\n\tif (qr > mid)\n\t\tres += query (ql, qr, rson(rt));\n\treturn res;\n}\n\ninline int queryAns (string str) {\n\tint len = str.length(), now = 0, res = 0;\n\tfor (int i = 1; i < len; i ++) {\n\t\tint chVal = str[i] - 'a';\n\t\tnow = son(now, chVal);\n\t\tres += query (dfn[now], dfn[now], 1);\n\t}\n\treturn res;\n}\n\ninline int chgStr (string str) {\n\tint len = str.length(), res = 0;\n\tfor (int i = 1; i < len; i ++)\n\t\tres = res * 10 + str[i] - '0';\n\treturn res;\n}\n\nsigned main() {\n\tios_base::sync_with_stdio (false);\n\tcin.tie (nullptr), cout.tie (nullptr);\n\tcin >> N >> K, cnt = ind = idx = 0;\n\tmemset (head, -1, sizeof head);\n\tfor (int i = 1; i <= K; i ++) \n\t\tcin >> Style, InsertString(i);\n\tGetFailPointer(), dfs(0), Build (1, ind, 1);\n\tfor (int i = 1; i <= K; i ++)\n\t\ttag[i] = true, Modify (dfn[tail[i]], low[tail[i]], 1, 1);\n\tfor (int i = 1; i <= N; i ++) {\n\t\tcin >> Text;\n\t\tif (Text[0] == '+') {\n\t\t\tint strVal = chgStr(Text);\n//\t\t\tcout << strVal << \"\\n\";\n\t\t\tif (!tag[strVal])\n\t\t\t\ttag[strVal] = true, Modify (dfn[tail[strVal]], low[tail[strVal]], 1, 1);\n\t\t} else if (Text[0] == '-') {\n\t\t\tint strVal = chgStr(Text);\n//\t\t\tcout << strVal << \"\\n\";\n\t\t\tif (tag[strVal])\n\t\t\t\ttag[strVal] = false, Modify (dfn[tail[strVal]], low[tail[strVal]], 1, -1);\n\t\t} else {\n\t\t\tcout << queryAns(Text) << \"\\n\";\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/meof4uk9"
+  },
+  {
+   "lid": "mgbxwrvj",
+   "title": "CF163E e-Government 题解",
+   "category": 2,
+   "time": 1718201827,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 477821,
+    "name": "toolong114514"
+   },
+   "content": "# CF163E e-Government 题解\n## 题面大意\n[传送门。](https://www.luogu.com.cn/problem/CF163E)\n## 解题思路\n~~比较毒瘤的数据结构拼字符串。~~\n\n忽略添加和删除操作的话，这就是一个裸的 AC 自动机。\n\n不会 AC 自动机的可以先看这道[模板题](https://www.luogu.com.cn/problem/P5357)。\n\n注意到只要求所有模式串匹配的答案，所以从贡献的角度推导。\n\n考虑从 AC 自动机的本质操作分析：\n\n记一个字符串被插入字典树后，在代表它的节点中，最深的那个为关键点。\n\n在匹配的时候，我们通过跳 fail 来查找字典树上能匹配上的点，然后往上跳 fail 计算答案。这个操作相当于从 fail 树上的一个点跳到编号为 $0$ 的根。\n\n在模板题中，这么做会超时。有一种优化思路，是预处理每个节点（包括其本身）**跳 fail 能找到的关键点（即模式串完全匹配成功）数量**，在某个点匹配成功时，直接加上预处理的值。\n\n是否可以通过维护 fail 树上所有节点跳到根节点路径上的关键点数量呢？\n\n事实上完全可以。\n\n当某个模式串被删去后，只“抹去”关键点，让关键点变为普通点。\n\n因为我们的贡献都在 fail 树上**某个节点跳到根节点的路径上**，所以“抹去”关键点只会对**关键点及其子树的节点的贡献产生影响**。只需要批量对子树的每个点贡献减去 $1$ 即可。\n\n增加操作同理。\n\n每次匹配成功，加贡献的时候，现场查询并加入答案。\n\n我们只需要一个数据结构，支持树上的子树修改，单点查询，就能做完这题。\n\n考虑将 fail 树按 dfs 序拍成一个序列，于是转化为区间修改，单点查询。考虑用线段树维护。\n\n~~如果你想搬树剖板子过来我也不好说什么。~~\n\n但是，此题的空间限制很毒瘤，线段树可能过不了，所以把原问题转化为差分数组上的单点修改，区间询问前缀和，用树状数组处理。\n\n总的时间复杂度约为 $O(n\\log n)$，可以通过本题。\n\n虽然空间复杂度是 $O(n)$ 的，但是要注意合理分配空间使用！\n## 参考代码\n```cpp\n#include<iostream>\n#include<cstring>\n#include<queue>\nusing namespace std;\nconst int N=1e6+10;\nint lowbit(int x){\n\treturn x&(-x);\n}\nstruct sb{\n\tint to,nxt;\n}edge[2*N];\nint head[N];\nint ntt;\nvoid add(int u,int v){\n\tedge[++ntt]={v,head[u]};\n\thead[u]=ntt;\n}\nbool is_end[N];\nint dfn[N],conb[N],in[N],out[N];\nint tmr;\nvoid dfs(int x,int last,int ttt){\n\tif(is_end[x]) ttt++;\n\tdfn[x]=++tmr;\n\tin[x]=tmr;\n\tconb[tmr]=ttt;\n\tfor(int i=head[x];i!=-1;i=edge[i].nxt){\n\t\tif(edge[i].to==last) continue;\n\t\tdfs(edge[i].to,x,ttt);\n\t}\n\tout[x]=tmr;\n}\nstruct node{\n\tint son[26];\n}trie[N];\nint cnt;\nint fail[N];\nchar str[N];\nint ins(int &pos,int sp,int len){\n\tint fa=0,now=trie[0].son[str[0]-'a'];\n\twhile(true){\n\t\tsp++;\n\t\tif(!now) now=++cnt;\n\t\ttrie[fa].son[str[sp]-'a']=now;\n\t\tif(sp==len-1) return now;\n\t\tfa=now;\n\t\tnow=trie[now].son[str[sp+1]-'a'];\n\t}\n}\nqueue<int> q;\nint a[N];\nbool exi[N];\nint trans[N];\nint root;\nvoid upd(int x,int v){\n\twhile(x<=tmr){\n\t\ta[x]+=v;\n\t\tx+=lowbit(x);\n\t}\n}\nint ask(int x){\n\tint tmp=0;\n\twhile(x>0){\n\t\ttmp+=a[x];\n\t\tx-=lowbit(x);\n\t}\n\treturn tmp;\n}\nvoid build_fail(){\n\twhile(!q.empty()) q.pop();\n\tfor(int i=0;i<26;i++){\n\t\tif(trie[0].son[i]) q.push(trie[0].son[i]);\n\t}\n\twhile(!q.empty()){\n\t\tint now=q.front();\n\t\tq.pop();\n\t\tfor(int i=0;i<26;i++){\n\t\t\tif(!trie[now].son[i]) continue;\n\t\t\tint j=fail[now];\n\t\t\twhile(j!=0&&!trie[j].son[i]){\n\t\t\t\tj=fail[j];\n\t\t\t}\n\t\t\tfail[trie[now].son[i]]=trie[j].son[i];\n\t\t\tq.push(trie[now].son[i]);\n\t\t}\n\t}\n\tfor(int i=1;i<=cnt;i++){\n\t\tadd(i,fail[i]);\n\t\tadd(fail[i],i);\n\t}\n\tdfs(0,-1,0);\n\tfor(int i=1;i<=tmr;i++){\n\t\tupd(i,conb[i]-conb[i-1]);\n\t}\n}\nint vst[N]; \nchar s[N];\nint n,k,ml;\nint comp(){\n\tint tt=0,zyhlqr=0;\n\tfor(int i=0;i<ml;i++){\n\t\twhile(tt&&!trie[tt].son[s[i]-'a']) tt=fail[tt];\n\t\ttt=trie[tt].son[s[i]-'a'];\n\t\tzyhlqr+=ask(in[tt]);\t\t\n\t}\n\treturn zyhlqr;\n}\nchar xh[N];\nint main(){\n\tmemset(head,-1,sizeof(head));\n\tios::sync_with_stdio(false);\n\tcin>>n>>k;\n\tfor(int i=1;i<=k;i++){\n\t\tcin>>str;\n\t\ttrans[i]=ins(root,-1,strlen(str));\n\t\tis_end[trans[i]]=true;\n\t\texi[i]=true;\n\t}\n\tbuild_fail();\n\twhile(n--){\n\t\tcin>>xh;\n\t\tint tlen=strlen(xh);\n\t\tif(xh[0]=='?'){\n\t\t\tml=0;\n\t\t\tfor(int i=1;i<tlen;i++){\n\t\t\t\ts[ml++]=xh[i];\n\t\t\t}\n\t\t\tcout<<comp()<<'\\n';\n\t\t}else if(xh[0]=='+'){\n\t\t\tint num=0;\n\t\t\tfor(int i=1;i<tlen;i++){\n\t\t\t\tnum*=10;\n\t\t\t\tnum+=xh[i]-'0';\n\t\t\t}\n\t\t\tif(exi[num]) continue;\n\t\t\texi[num]=true;\n\t\t\tupd(in[trans[num]],1);\n\t\t\tupd(out[trans[num]]+1,-1);\n\t\t}else{\n\t\t\tint num=0;\n\t\t\tfor(int i=1;i<tlen;i++){\n\t\t\t\tnum*=10;\n\t\t\t\tnum+=xh[i]-'0';\n\t\t\t}\n\t\t\tif(!exi[num]) continue;\n\t\t\texi[num]=false;\n\t\t\tupd(in[trans[num]],-1);\n\t\t\tupd(out[trans[num]]+1,1);\n\t\t}\n\t}\n\treturn 0;\n} \n```\n[本代码可以通过 CF 的评测。](https://www.luogu.com.cn/record/161984903)\n\nWritten by [toolong114514](https://www.luogu.com/user/477821) on 2024/6/13.",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mgbxwrvj"
+  },
+  {
+   "lid": "yylzbkvi",
+   "title": "题解 CF163E 【e-Government】",
+   "category": 2,
+   "time": 1612447485,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 99623,
+    "name": "BlankAo"
+   },
+   "content": "$\\Large\\natural$ **CF163E e-Government \\ [原题链接](https://www.luogu.com.cn/problem/CF163E) \\ [更好阅读体验](https://www.cnblogs.com/BlankAo/p/14375198.html)**\n\n## 解法\n\n这种题算是比较套路的了，我们看见这种多字符串匹配，会想到**AC自动机**。\n\n如果不会**AC自动机**的可以看看 [我的博客](https://www.cnblogs.com/BlankAo/p/14373027.html) ，希望能给您带来帮助。\n\n那么如果我们对于所有字典树节点连边 $i-fail_i$（根节点没有 $fail$，不连边），那么就得到了一棵 **Fail树**。\n\n那么，如果一号点为根节点，那所有 $fail$ 直接或间接指向 $i$ 号点的节点，都在 $i$ 的子树中。\n\n所以查询字符串 $X$ 在字符串 $Y$ 中出现几次，等价于建出 **Trie** 和 **Fail树** 后，在 **Fail树中** 以 “$X$的结束节点”（设为 $i$） 为根的子树中有多少个 $Y$ 包含的节点。\n\n不理解可以看这解释：比如 $j$ 号点是 $Y$ 所包含的，是 $Y$ 的第 $id$ 个节点，那么代表在 $Y$ 查询时，$j$ 跑 $fail$ 可以跑出 $X$，所以 $X$ 是 $Y$ 中 $1\\sim id$ 这个子串的后缀。 \n\n先想想只有询问怎么做：\n\n设询问的字符串为 $T$，则显然有这样一个方法：让 $T$ 在 **Trie** 上跑，经过的点对于的 **Fail树节点**权值加一。设一个字符串在 **Trie** 的结尾节点为 $G$，然后我们查询集合 $S$ 中每个字符串的 $G$ ，对应的 **Fail树节点** ，的子树和（可能有点绕）。最后我们再把那些加一的点再减一，复原原来的树。\n\n然而这样时间显然会炸。\n\n但是，给 $T$ 的路径赋值，然后查询每个 $G$ 的子树权值 **等价于** 给 $G$ 的子树赋值，然后查询 $T$ 的路径权值。\n\n所以我们一开始给每个 $G$ 的子树加一，询问时 $T$ 在 **Trie** 上跑，每跑到一个节点，就加上这个节点对应的 **Fail树** 节点的权值。这个操作的复杂度是 $O(|T|)$ 的。\n\n这样修改操作也迎刃而解，增加字符串 $A$ 就给 $G_A$ 子树加一，删除就减一。\n\n最后一个问题：怎么样给一个节点的子树加减？只需要在树的 **DFS序** 上操作即可。因为一个点的子树在 **DFS序** 上是连续的，所以我们只用**区间加值（给子树加减）、单点询问（ $T$ 在 Trie 跑时查询）**就行了，显然套分块模板即可。\n\n## 代码\n\n```c++\n#include<bits/stdc++.h>\n#define rep(i,x,y) for(int i=x;i<=y;++i)\n#define mar(o) for(int E=fst[o];E;E=e[E].nxt)\n#define v e[E].to\n#define kwei(x) ((x-1)/B+1)\n#define kl(x) ((x-1)*B+1)\n#define kr(x) (x*B)\nusing namespace std;\nconst int n7=1012345;\nstruct dino{int to,nxt;}e[n7];\nint n,T,B,ecnt,fst[n7],a[n7],blo[n7],cnt=1,tre[n7][26],fail[n7];\nint ned[n7],head,tail,que[n7],t,L[n7],R[n7];\nchar cr[n7];bool exi[n7];\n\nint rd(){\n   int shu=0;char ch=getchar();\n   while(!isdigit(ch))ch=getchar();\n   while(isdigit(ch))shu=(shu<<1)+(shu<<3)+(ch^48),ch=getchar();\n   return shu;\n}\n\nvoid edge(int sta,int edn){\n\tecnt++;\n\te[ecnt]=(dino){edn,fst[sta]};\n\tfst[sta]=ecnt;\n}\n\nvoid insert(int z){\n\tint len=strlen(cr+1),now=1;\n\trep(i,1,len){\n\t\tint ch=cr[i]-'a';\n\t\tif(!tre[now][ch]){\n\t\t\tcnt++,tre[now][ch]=cnt;\n\t\t}\n\t\tnow=tre[now][ch];\n\t}\n\tned[z]=now;\n}\n\nvoid Gfail(){\n\thead=1,tail=1,que[1]=1;\n\trep(i,0,25)tre[0][i]=1;\n\twhile(head<=tail){\n\t\tint now=que[head];\n\t\trep(i,0,25){\n\t\t\tint edn=tre[ fail[now] ][i];\n\t\t\tif(tre[now][i]){\n\t\t\t\tfail[ tre[now][i] ]=edn;\n\t\t\t\tedge(edn,tre[now][i]);\n\t\t\t\ttail++,que[tail]=tre[now][i];\n\t\t\t}\n\t\t\telse tre[now][i]=edn;\n\t\t}\n\t\thead++;\n\t}\n}\n\nvoid dfs(int o){\n\tt++,L[o]=t;\n\tmar(o)dfs(v);\n\tR[o]=t;\n}\n\nvoid updat(int l,int r,int val){\n\tif( kwei(l)==kwei(r) ){\n\t\trep(i,l,r)a[i]+=val;\n\t\treturn;\n\t}\n\trep(i,l,kr( kwei(l) ))a[i]+=val;\n\trep(i,kl( kwei(r) ),r)a[i]+=val;\n\trep(i,kwei(l)+1,kwei(r)-1)blo[i]+=val;\n}\n\nint Tquery(int z){\n\treturn a[z]+blo[ kwei(z) ];\n}\n\nint query(){\n\tint len=strlen(cr+1),now=1,tot=0;\n\trep(i,1,len){\n\t\tnow=tre[now][ cr[i]-'a' ];\n\t\ttot+=Tquery( L[now] );\n\t} \n\treturn tot;\n}\n\nint main(){\n\tT=rd(),n=rd();\n\trep(i,1,n)scanf(\"%s\",cr+1),insert(i);\n\tGfail(),dfs(1);\n\tB=sqrt(cnt*2);//事实证明，块长这样设会玄学地更快，直接卡到最优解1st\n\trep(i,1,n)exi[ ned[i] ]=1,updat(L[ ned[i] ],R[ ned[i] ],1);\n\twhile(T--){\n\t\tchar sys=getchar();\n\t\twhile(sys!='-'&&sys!='+'&&sys!='?')sys=getchar();\n\t\tif(sys=='+'){\n\t\t\tint z=ned[ rd() ];\n\t\t\tif(!exi[z])updat(L[z],R[z],1),exi[z]=1;\n\t\t}\n\t\tif(sys=='-'){\n\t\t\tint z=ned[ rd() ];\n\t\t\tif(exi[z])updat(L[z],R[z],-1),exi[z]=0;\n\t\t}\n\t\tif(sys=='?'){\n\t\t\tscanf(\"%s\",cr+1);\n\t\t\tprintf(\"%d\\n\",query());\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yylzbkvi"
+  },
+  {
+   "lid": "lsh839vt",
+   "title": "题解：CF163E e-Government",
+   "category": 2,
+   "time": 1745925619,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 429102,
+    "name": "YL_LiLuo_SK"
+   },
+   "content": "很板的一道题，所以看题解的应该是 AC 自动机萌新，所以这里针对萌新稍微讲一下吧。我们如果把它的范围缩小的话，你就会有非常多的方法，对应不同的时间复杂度解这道题，所以我们需要在里面寻找一个适合这道题的解法。发现有很多询问，但是询问串长的总和不超过 $10^6$，所以我们考虑时间复杂度应该是与每次询问的串长挂钩，不应与模式串长挂钩。众所周知，一个模式串终端只会对 fail 树上它的子树产生贡献，我们在询问时时间复杂度不能挂钩到模式串，所以考虑不应拿用匹配串得到的每一个点去扫模式串终端，应将模式串端点的贡献提前加入子树中，这样的话发现时间复杂度非常正确。\n\n于是我们提前在 fail 树上跑 dfs 序，用树状数组维护区间修改和单点查询，对于减操作，让它将子树每个节点 $-1$ 就好了，对于加操作同理，查询时就直接在匹配时加上当前端点的权值就行了。**小心``MLE``**\n\n***Code***\n\n\n```cpp\n#include<bits/stdc++.h>\n#define pb push_back\n#define pii pair<int,int>\n#define fs first\n#define sc second\n#define il inline\n#define re register\n#define lowbit(x) (x&-x)\nusing namespace std;\nint read()\n{\n\tre int x=0;\n\tre int ff=1;\n\tre char c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')\n\t\t\tff=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9'){\n\t\tx=x*10+c-'0';\n\t\tc=getchar();\n\t}\n\treturn x*ff;\n}\nconst int N=1e6+6;\nstruct ACAM{\n\tint son[26],fail;\n\tint & operator [] (int x)\n\t{\n\t\treturn son[x];\n\t}\n};\nACAM tree[N];\nstruct edge{\n\tint v,next;\n};\nedge e[N];\nint n,m,q,tr[N],l[N],r[N],k,head[N],vis[N],b[N],top,cnt;\nchar a[N];\nvoid add(int u,int v)\n{\n\te[++k].v=v;\n\te[k].next=head[u];\n\thead[u]=k;\n\treturn;\n}\nvoid get_fail()\n{\n\tqueue<int> q;\n\tfor(int i=0;i<26;i++)\n\t\tif(tree[0][i])\n\t\t\tq.push(tree[0][i]);\n\twhile(!q.empty()){\n\t\tint u=q.front();\n\t\tq.pop();\n\t\tadd(tree[u].fail,u);\n\t\tfor(int i=0;i<26;i++)\n\t\t\tif(tree[u][i]){\n\t\t\t\ttree[tree[u][i]].fail=tree[tree[u].fail][i];\n\t\t\t\tq.push(tree[u][i]);\n\t\t\t}\n\t\t\telse\n\t\t\t\ttree[u][i]=tree[tree[u].fail][i];\n\t}\n\treturn;\n}\nvoid dfs_dfn(int u)\n{\n\tl[u]=++cnt;\n\tfor(int i=head[u];i;i=e[i].next)\n\t\tdfs_dfn(e[i].v);\n\tr[u]=cnt;\n\treturn;\n}\nvoid updata(int x,int z)\n{\n\tfor(int i=x;i<=cnt;i+=lowbit(i))\n\t\ttr[i]+=z;\n\treturn;\n}\nint query(int x)\n{\n\tint awa=0;\n\tfor(int i=x;i;i-=lowbit(i))\n\t\tawa+=tr[i];\n\treturn awa;\n}\nsigned main()\n{\n\tn=read();\n\tq=read();\n\tfor(int i=1;i<=q;i++){\n\t\tcin>>a+1;\n\t\tm=strlen(a+1);\n\t\tint u=0;\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tif(!tree[u][a[j]-'a'])\n\t\t\t\ttree[u][a[j]-'a']=++top;\n\t\t\tu=tree[u][a[j]-'a'];\n\t\t}\n\t\tb[i]=u;\n\t\tvis[i]=1;\n\t}\n\tget_fail();\n\tdfs_dfn(0);\n\tfor(int i=1;i<=q;i++)\n\t\tupdata(l[b[i]],1),updata(r[b[i]]+1,-1);\n\twhile(n--){\n\t\tchar opt;\n\t\tcin>>opt;\n\t\tif(opt=='-'){\n\t\t\tint x=read();\n\t\t\tif(vis[x]){\n\t\t\t\tvis[x]=0;\n\t\t\t\tupdata(l[b[x]],-1);\n\t\t\t\tupdata(r[b[x]]+1,1);\n\t\t\t}\n\t\t}\n\t\telse if(opt=='+'){\n\t\t\tint x=read();\n\t\t\tif(!vis[x]){\n\t\t\t\tvis[x]=1;\n\t\t\t\tupdata(l[b[x]],1);\n\t\t\t\tupdata(r[b[x]]+1,-1);\n\t\t\t}\n\t\t}\n\t\telse{\n\t\t\tcin>>a+1;\n\t\t\tm=strlen(a+1);\n\t\t\tint u=0,awa=0;\n\t\t\tfor(int i=1;i<=m;i++){\n\t\t\t\tu=tree[u][a[i]-'a'];\n\t\t\t\tawa+=query(l[u]);\n\t\t\t}\n\t\t\tprintf(\"%d\\n\",awa);\n\t\t}\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lsh839vt"
+  },
+  {
+   "lid": "rys2o1m5",
+   "title": "CF163E e-Government 题解",
+   "category": 2,
+   "time": 1724333320,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF163E)\n\n# 前置知识\n\n[AC 自动机](https://oi-wiki.org//string/ac-automaton/) | [树状数组](https://oi-wiki.org/ds/fenwick/) \n\n# 解法\n\n一次性将所有模式串加入 AC 自动机，然后处理加入和删除，考虑单次操作对答案的贡献。\n\n因为模式串 $T$ 在文本串 $S$ 中出现的次数之和等价于 $T$ 在 $S$ 的所有前缀中作为后缀出现的次数之和。这就很和 $fail$ 树上跳到根节点的性质相符。\n\n加入/删除分别对应末尾标记 $ed$ 的 $+1/-1$。\t\n\n单点修改加一个点到根节点这条链的区间查询可以转化为子树修改加单点查询。\n\n转成 DFS 序后树状数组维护即可。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define ull unsigned long long\n#define sort stable_sort \n#define endl '\\n'\nstruct node\n{\n\tint nxt,to;\n}e[1000010];\nint head[1000010],dfn[1000010],out[1000010],del[1000010],tot=0,cnt=0;\nchar s[1000010];\nvoid add(int u,int v)\n{\n\tcnt++;\n\te[cnt].nxt=head[u];\n\te[cnt].to=v;\n\thead[u]=cnt;\n}\nstruct BIT\n{\n\tint c[1000010];\n\tint lowbit(int x)\n\t{\n\t\treturn x&(-x);\n\t}\n\tvoid add(int n,int x,int val)\n\t{\n\t\tfor(int i=x;i<=n;i+=lowbit(i))\n\t\t{\n\t\t\tc[i]+=val;\n\t\t}\n\t}\n\tvoid update(int n,int l,int r,int val)\n\t{\n\t\tadd(n,l,val);\n\t\tadd(n,r+1,-val);\n\t}\n\tint getsum(int x)\n\t{\n\t\tint ans=0;\n\t\tfor(int i=x;i>=1;i-=lowbit(i))\n\t\t{\n\t\t\tans+=c[i];\n\t\t}\n\t\treturn ans;\n\t}\n}B;\nstruct ACM\n{\n\tint ed[1000010],fail[1000010],rt_sum;\n\tstruct trie\n\t{\n\t\tint ch[27];\n\t}tree[1000010];\n\tint val(char x)\n\t{\n\t\treturn x-'a'+1;\n\t}\n\tvoid insert(char s[],int len,int id)\n\t{\n\t\tint x=0;\n\t\tfor(int i=1;i<=len;i++)\n\t\t{\n\t\t\tif(tree[x].ch[val(s[i])]==0)\n\t\t\t{\n\t\t\t\trt_sum++;\n\t\t\t\ttree[x].ch[val(s[i])]=rt_sum;\n\t\t\t}\n\t\t\tx=tree[x].ch[val(s[i])];\n\t\t}\n\t\ted[id]=x;\n\t}\n\tvoid build()\n\t{\n\t\tqueue<int>q;\n\t\tfor(int i=1;i<=26;i++)\n\t\t{\n\t\t\tif(tree[0].ch[i]!=0)\n\t\t\t{\n\t\t\t\tfail[tree[0].ch[i]]=0;\n\t\t\t\tadd(0,tree[0].ch[i]);\n\t\t\t\tq.push(tree[0].ch[i]);\n\t\t\t}\n\t\t}\n\t\twhile(q.empty()==0)\n\t\t{\n\t\t\tint x=q.front();\n\t\t\tq.pop();\n\t\t\tfor(int i=1;i<=26;i++)\n\t\t\t{\n\t\t\t\tif(tree[x].ch[i]==0)\n\t\t\t\t{\n\t\t\t\t\ttree[x].ch[i]=tree[fail[x]].ch[i];\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tfail[tree[x].ch[i]]=tree[fail[x]].ch[i];\n\t\t\t\t\tadd(fail[tree[x].ch[i]],tree[x].ch[i]);\n\t\t\t\t\tq.push(tree[x].ch[i]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\t\n\t}\n\tint query(char s[],int len)\n\t{\n\t\tint x=0,ans=0;\n\t\tfor(int i=1;i<=len;i++)\n\t\t{\n\t\t\tx=tree[x].ch[val(s[i])];\n\t\t\tans+=B.getsum(dfn[x]);\n\t\t}\n\t\treturn ans;\n\t}\n}A;\nvoid dfs(int x)\n{\n\ttot++;\n\tdfn[x]=tot;\n\tfor(int i=head[x];i!=0;i=e[i].nxt)\n\t{\n\t\tdfs(e[i].to);\n\t}\n\tout[x]=tot;\n}\nint main()\n{\n\tint q,n,x,i;\n\tchar pd;\n\tcin>>q>>n;\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tcin>>(s+1);\n\t\tA.insert(s,strlen(s+1),i);\n\t}\n\tA.build();\n\tdfs(0);\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tB.update(tot,dfn[A.ed[i]],out[A.ed[i]],1);\n\t}\n\tfor(i=1;i<=q;i++)\n\t{\n\t\tcin>>pd;\n\t\tif(pd=='?')\n\t\t{\n\t\t\tcin>>(s+1);\n\t\t\tcout<<A.query(s,strlen(s+1))<<endl;\n\t\t}\n\t\tif(pd=='+')\n\t\t{\n\t\t\tcin>>x;\n\t\t\tif(del[x]==1)\n\t\t\t{\n\t\t\t\tdel[x]=0;\n\t\t\t\tB.update(tot,dfn[A.ed[x]],out[A.ed[x]],1);\n\t\t\t}\n\t\t}\n\t\tif(pd=='-')\n\t\t{\n\t\t\tcin>>x;\n\t\t\tif(del[x]==0)\n\t\t\t{\n\t\t\t\tdel[x]=1;\n\t\t\t\tB.update(tot,dfn[A.ed[x]],out[A.ed[x]],-1);\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rys2o1m5"
+  },
+  {
+   "lid": "hmlk5mlz",
+   "title": "题解：CF163E e-Government",
+   "category": 2,
+   "time": 1734536961,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 502949,
+    "name": "Mirasycle"
+   },
+   "content": "很套路的典题。\n\n多模式串考虑建立 ACAM。\n\n考虑如果刻画一个串 $x$（集合中的串）在另一个串 $y$（询问串）中是否出现/出现次数。我们用 $y$ 在自动机上跑匹配，$x$ 在 $y$ 中出现是在 $y$ 中某次到达（匹配过程中经过的节点，该状态为 $y$ 的一个前缀）的状态跳 fail 可以跳到 $x$。也就是 $y$ 中的某个状态在 $x$ 的子树中，如果从最后的匹配来看，该位置也是匹配的末尾点。\n\n于是问题就很简单了，我们反向考虑贡献，对于每个 $x$ 都对其子树 $+1$，这样子我们把 $y$ 一路经过节点的权值累加就是最后的答案了。\n\n考虑从集合中的删减，本质也就是子树的加减动态修改，BIT 维护即可。\n\n时间复杂度 $O(n\\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hmlk5mlz"
+  },
+  {
+   "lid": "ys2grv6y",
+   "title": "CF163E e-Government",
+   "category": 2,
+   "time": 1693703003,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 750067,
+    "name": "ForgotDream_CHN"
+   },
+   "content": "[在我的博客园中查看](https://www.cnblogs.com/forgot-dream/p/17674583.html)\n\n> 给定 $k$ 个字符串 $t$，一个字符串集合 $S$ 与 $n$ 次操作，初始时 $S$ 为空。操作有三个类型：\n> \n> 1. 将指定编号的字符串加入 $S$ 中；\n> 2. 将指定编号的字符串从 $S$ 中删除；\n> 3. 给定字符串 $s$，询问 $S$ 中所有字符串在 $s$ 中的匹配次数之和。\n> \n> $n, k \\le 10^5$，$\\sum \\left|t\\right| \\le 10^6$，$\\sum \\left|s\\right| \\le 10^6$。\n\n首先看到多模式匹配那肯定是优先想到 AC 自动机的。我们先考虑如果问题是给定一个字符串集合 $S$ 与一个字符串 $s$，问 $S$ 中所有字符串在 $s$ 中的匹配次数之和该怎么做。\n\n很简单对吧，我们对字典树上的每一个节点都赋一个 $val$ 值，表示匹配到当前节点的匹配次数之和。初始化终止节点的 $val$ 为 $1$，其他的为 $0$，然后我们容易发现 $val_i = val_i + val_{nxt_i}$，其中 $nxt$ 表示失配指针，然后询问就很简单了，直接遍历整个 $s$ 并同时维护当前走到了哪个节点，然后累加所经过的 $val$ 即可。\n\n再考虑 AC 自动机中加入或删除字符串的本质：\n\n![这是一个 AC 自动机](https://s1.ax1x.com/2023/09/03/pPDk7b6.png)\n\n上图是由 $\\texttt{he}$、$\\texttt{hi}$、$\\texttt{his}$ 与 $\\texttt{she}$ 构建出的 AC 自动机，其中蓝色节点表示终止节点，红色边表示失配指针，节点中的数字代表 $val$ 值。\n\n我们考虑删去 $\\texttt{he}$ 这个字符串：\n\n![这是删去 he 的 AC 自动机](https://s1.ax1x.com/2023/09/03/pPDkbVK.png)\n\n虚线代表被删除的部分，绿色代表 $val$ 发生了变化的节点。\n\n没看出来吗？再来一个！我们考虑删去 $\\texttt{hi}$ 这个字符串：\n\n![这是删去 hi 的 AC 自动机](https://s1.ax1x.com/2023/09/03/pPDkL5D.png)\n\n我们发现，当删除一个字符串时，不仅会影响到当前字符串终止节点的 $val$ 会减少 $1$，失配指针连向当前字符串终止节点的所有节点的 $val$ 也会减少。加入字符串是同理的。\n\n那么我们此时就有一个 $\\mathcal{O}\\left(n\\sum\\left|t\\right| + \\sum \\left|s\\right|\\right)$ 的做法了。在每次加入或删除字符串时就暴力的找出所有需要修改的节点，询问就直接按上边的方法询问就可以了。\n\n但这显然是不够的，我们需要更优的做法。我们考虑去掉字典树上的边，来观察一下失配指针：\n\n![这是 AC 自动机的失配指针](https://s1.ax1x.com/2023/09/03/pPDkXPe.png)\n\n可以发现，除去初始节点的失配指针由自身转移到自身之外，失配指针天然构成一个树形结构。我们还可以看出，每次字符串修改所影响的节点全部都位于当前字符串终止节点的子树中！\n\n那么现在就好做了。看到子树修改，我们自然会联想到将树用 DFS 序拍平然后转化为序列修改再用线段树等结构维护。但是本题是区间修改单点查询，可以转化为差分序列然后用树状数组来做（而且线段树被卡空间了），那么这样就可以做到时间复杂度 $\\mathcal{O}\\left(n\\log\\sum\\left|t\\right| + \\sum \\left|s\\right|\\right)$。\n\n[代码很好写。](https://codeforces.com/contest/163/submission/221423877)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ys2grv6y"
+  },
+  {
+   "lid": "bx0a4zm3",
+   "title": "题解CF163E e-Government",
+   "category": 2,
+   "time": 1614864535,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 130387,
+    "name": "_Anchor"
+   },
+   "content": "# Problem\n\n[CF163E e-Government（AC 自动机+ BIT + dfn 序 + LCA + 序列上差分）](https://www.luogu.com.cn/problem/CF163E)\n\n这么多东西搞在一起其实也没有很难。。\n\n其实我们可以发现，题目就是让我们求每一个串作为某个串的子串出现次数之和。（好像更难理解了。）\n\n看一下样例就知道了。\n\n```cpp\ninput：\n1 3\na\naa\nab\n?aaab\n\noutput：\n6\n```\n\n$6=3+2+1$ ，题意就是这个。\n\n# Solution\n\n那对应到 AC 自动机上面去，就是相当于询问一个串的每个前缀对应节点，Fail 树中从这个点到根节点路径上的 $Endpos$ 标记之和。\n\n同时还带修，支持把某个点的 $Endpos$ 标记减一和加一。\n\n暴力做当然是可以的，直接树剖或者 LCT 对着链上和一顿操作即可，但是这样做很麻烦（AC 自动机套个 LCT 就显得很烦了。。虽然码量也不算特别大。）\n\n那么根据树上差分的思想，其实我们可以把原题从：\n\n单点修改，链上查询。\n\n变成：子树区间修改，单点查询。\n\n然后我们再利用序列差分变成：单点修改，子树区间查询。\n\n具体来说就是利用序列差分，先打一下 dfn 序，然后树状数组维护这两个操作即可。\n\n# Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntemplate <typename T>\ninline void read(T &x){\n    x=0;char ch=getchar();bool f=false;\n    while(!isdigit(ch)){if(ch=='-'){f=true;}ch=getchar();}\n    while(isdigit(ch)){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}\n    x=f?-x:x;\n    return ;\n}\ntemplate <typename T>\ninline void write(T x){\n    if(x<0) putchar('-'),x=-x;\n    if(x>9) write(x/10);\n    putchar(x%10^48);\n    return ;\n}\nconst int N=1e6+5;\n#define ll long long\nint n,m;\nint Q;\nchar str[N];\n\nint ch[N][26],val[N],fail[N],rev[N],tot,root;\nint nex[N],head[N],to[N],idx;\nint dep[N],siz[N],son[N],top[N],fa[N],dfn[N],cnt;\nint c[N];\nbool cmp(const int &x,const int &y){return dfn[x]<dfn[y];}\nvoid Insert(string str,int id){\n\tint len=str.size(),p=root;\n\tfor(int i=0;i<len;i++){\n\t\tint c=str[i]-'a';\n\t\tif(!ch[p][c]) ch[p][c]=++tot;\n\t\tp=ch[p][c];\n\t}\n\trev[id]=p;\n\treturn ;\n}\nvoid Modify(int x,int v){\n\tif(!x) return ;\n\tfor(;x<=cnt;x+=(x&(-x))) c[x]+=v;\n\treturn ;\n}\nint Ask(int x){\n\tint res=0;\n\tfor(;x>0;x-=(x&(-x))) res+=c[x];\n\treturn res;\n}\nvoid add(int u,int v){\n\tnex[++idx]=head[u];\n\tto[idx]=v;\n\tfa[v]=u;\n\thead[u]=idx;\n\treturn ;\n}\nvoid dfs1(int x,int f){\n\tsiz[x]=1,dep[x]=dep[f]+1,fa[x]=f;\n\tfor(int i=head[x];i;i=nex[i]){\n\t\tint y=to[i];\n\t\tdfs1(y,x);\n\t\tsiz[x]+=siz[y];\n\t\tif(siz[y]>siz[son[x]]||!son[x]) son[x]=y;\n\t}\n\treturn ;\n}\nvoid dfs2(int x){\n\tif(x==son[fa[x]]) top[x]=top[fa[x]];\n\telse top[x]=x;\n\tdfn[x]=++cnt;\n\tif(son[x]) dfs2(son[x]);\n\tfor(int i=head[x];i;i=nex[i]){\n\t\tint y=to[i];\n\t\tif(y==son[x]) continue;\n\t\tdfs2(y);\n\t}\n\treturn ;\n}\nvoid Build(){\n\tqueue<int> q;\t\n\tfor(int i=0;i<26;i++) if(ch[root][i]) q.push(ch[root][i]);\n\twhile(!q.empty()){\n\t\tint p=q.front();q.pop();\n\t\tfor(int i=0;i<26;i++){\n\t\t\tif(ch[p][i]) fail[ch[p][i]]=ch[fail[p]][i],q.push(ch[p][i]);\n\t\t\telse ch[p][i]=ch[fail[p]][i];\n\t\t}\n\t}\n\treturn ;\n}\nint QueryLca(int x,int y){while(top[x]!=top[y]){if(dep[top[x]]<dep[top[y]]){swap(x,y);}x=fa[top[x]];}return dep[x]<dep[y]?x:y;}\nvoid ADD(){\n\tfor(int i=1;i<=tot;i++) add(fail[i],i);\n\treturn ;\n}\nvoid Into(int x,int tag){\n\tModify(dfn[x],tag),Modify(dfn[x]+siz[x],-tag);\n\treturn ;\n}\nint Query(char *str){\n\tint len=strlen(str),p=root,res=0;\n\tfor(int i=0;i<len;i++) p=ch[p][str[i]-'a'],res+=Ask(dfn[p]);\n\treturn res;\n}\nstring S[N];\nbool vis[N];\nint main(){\n\tread(Q),read(n);\n\tfor(int i=1;i<=n;i++) cin>>S[i],Insert(S[i],i);\n\tBuild();ADD();\n\tdfs1(0,0);dfs2(0);\n\tfor(int i=1;i<=n;i++) Into(rev[i],1),vis[i]=true;\n    while(Q--){\n        char op;int x;op=getchar();\n        while(op!='-'&&op!='+'&&op!='?') op=getchar();\n        if(op=='-'){\n        \tread(x);\n        \tif(!vis[x]) continue;\n        \tvis[x]=false;\n\t\t\tInto(rev[x],-1);\n        }\n        else if(op=='+'){\n        \tread(x);\n        \tif(vis[x]) continue;\n        \tvis[x]=true;\n\t\t\tInto(rev[x],1);\n        }\n        else if(op=='?') scanf(\"%s\",str),printf(\"%d\\n\",Query(str));\n    }\n\treturn 0;\n} \n```\n\n# Ex（延伸）\n\n总的来说，这道题厉害的是那个题意的转化，也就是相当于反其道而行，其实我们这里的变化（尤其是从第一步到第二步），就是一个查询和修改的变换，有时候查询好统计，修改不好改，有时候修改方便，查询却又不利，这个时候我们就要学会变通。\n\n再比如，一道题修改某些东西，我们会先考虑怎么去维护这个修改，但实际上我们也可以考虑每次修改对答案的影响。\n\n所以，我们要做到的就是平衡，想问题要角度多一些。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bx0a4zm3"
+  },
+  {
+   "lid": "l6nuqrmc",
+   "title": "[CF163E]e-Goverment",
+   "category": 2,
+   "time": 1589868194,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123809,
+    "name": "crashed"
+   },
+   "content": "# 题目\n&emsp;&emsp;[点这里](https://www.luogu.com.cn/problem/CF163E)看题目。  \n# 分析\n&emsp;&emsp;首先，我们不需要真的从 AC 自动机中把串删掉。由于我们计算贡献和，我们只需要在 AC 自动机上，把已经删除的串的贡献抹掉就可以了。  \n&emsp;&emsp;接着考虑询问。这是一个很基础的问题，一般我们会在 AC 自动机上面处理出每个状态的贡献和，并且将询问的字符串在 AC 自动机上面跑一跑，答案就是经过的状态的贡献和的贡献和。  \n&emsp;&emsp;现在贡献是动态的，我们的贡献和也变成了动态的。不过，由于贡献和本质上就是 **fail 树上到根的路径的贡献和** ，因此我们可以对 fail 树进行树链剖分，修改就是单点修改，查询就查询到根的贡献和。这样就可以用 BIT 来维护一下区间和。  \n&emsp;&emsp;另一种更简单的方法是，在一个点上改贡献的时候，**有且仅有其子树内的点会被影响**，因此我们用 BIT 维护差分，每次修改就是将子树内的贡献 +1 ，查询就直接查询。这样做就少了一个$\\log_2n$。    \n&emsp;&emsp;这两种方法体现了两种不同的思想——**统计贡献**和**维护贡献**；两者需要具体问题具体分析再选择使用。  \n# 代码\n```cpp\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\n#define Tour( c ) for( int c = 0 ; c < 26 ; c ++ )\n#define up( x ) ( x += ( x & ( -x ) ) )\n#define down( x ) ( x -= ( x & ( -x ) ) )\n\ntypedef long long LL;\n\nconst int MAXN = 1e5 + 5, MAXL = 1e6 + 5;\n\ntemplate<typename _T>\nvoid read( _T &x )\n{\n\tx = 0;char s = getchar();int f = 1;\n\twhile( s > '9' || s < '0' ){if( s == '-' ) f = -1; s = getchar();}\n\twhile( s >= '0' && s <= '9' ){x = ( x << 3 ) + ( x << 1 ) + ( s - '0' ), s = getchar();}\n\tx *= f;\n}\n\ntemplate<typename _T>\nvoid write( _T x )\n{\n\tif( x < 0 ){ putchar( '-' ); x = ( ~ x ) + 1; }\n\tif( 9 < x ){ write( x / 10 ); }\n\tputchar( x % 10 + '0' );\n}\n\nstruct edge\n{\n\tint to, nxt;\n}Graph[MAXL << 1];\n\nLL BIT[MAXL];\nint head[MAXL], pos[MAXL], siz[MAXL];\nint ch[MAXL][26], fail[MAXL], q[MAXL];\nint ed[MAXN];\nint N, K, tot, cnt, ID;\nchar S[MAXL];\nbool inside[MAXN];\n\nvoid update( int x, const int v ) { for( ; x <= ID ; up( x ) ) BIT[x] += v; }\nLL getSum( int x ) { LL ret = 0; for( ; x ; down( x ) ) ret += BIT[x]; return ret; }\nvoid update( const int x ) { if( ! inside[x] ) inside[x] = true, update( pos[ed[x]], 1 ), update( pos[ed[x]] + siz[ed[x]], -1 ); }\nvoid remove( const int x ) { if( inside[x] ) inside[x] = false, update( pos[ed[x]], -1 ), update( pos[ed[x]] + siz[ed[x]], 1 ); }\n\nvoid addEdge( const int from, const int to )\n{\n\tGraph[++ cnt].to = to, Graph[cnt].nxt = head[from];\n\thead[from] = cnt;\n}\n\nvoid insert( const int rnk )\n{\n\tint p = 0, id;\n\tfor( int i = 1 ; S[i] ; i ++ )\n\t{\n\t\tid = S[i] - 'a';\n\t\tif( ! ch[p][id] ) ch[p][id] = ++ tot;\n\t\tp = ch[p][id];\n\t}\n\ted[rnk] = p;\n}\n\nvoid init()\n{\n\tint h = 1, t = 0, u, v;\n\tTour( i ) if( ch[0][i] ) q[++ t] = ch[0][i];\n\twhile( h <= t )\n\t{\n\t\tu = q[h ++];\n\t\tTour( i )\n\t\t{\n\t\t\tif( v = ch[u][i] ) fail[v] = ch[fail[u]][i], q[++ t] = v;\n\t\t\telse ch[u][i] = ch[fail[u]][i];\n\t\t}\n\t\taddEdge( fail[u], u );\n\t}\n}\n\nvoid DFS( const int u )\n{\n\tsiz[u] = 1, pos[u] = ++ ID;\n\tfor( int i = head[u], v ; i ; i = Graph[i].nxt )\n\t\tDFS( v = Graph[i].to ), siz[u] += siz[v];\n}\n\nint main()\n{\n\tLL ans; int id, p;\n\tread( N ), read( K );\n\tfor( int i = 1 ; i <= K ; i ++ ) scanf( \"%s\", S + 1 ), insert( i );\n\tinit(); \n\tDFS( 0 );\n\tfor( int i = 1 ; i <= K ; i ++ ) update( i );\n\twhile( N -- )\n\t{\n\t\tscanf( \"%s\", S );\n\t\tif( S[0] == '?' )\n\t\t{\n\t\t\tans = p = 0;\n\t\t\tfor( int i = 1 ; S[i] ; i ++ )\n\t\t\t\tp = ch[p][S[i] - 'a'],\n\t\t\t\tans += getSum( pos[p] );\n\t\t\twrite( ans ), putchar( '\\n' );\n\t\t}\n\t\telse if( S[0] == '+' ) sscanf( S + 1, \"%d\", &id ), update( id );\n\t\telse sscanf( S + 1, \"%d\", &id ), remove( id );\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l6nuqrmc"
+  },
+  {
+   "lid": "6mkz98sm",
+   "title": "题解 CF163E 【e-Government】",
+   "category": 2,
+   "time": 1579010839,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 15295,
+    "name": "hehelego"
+   },
+   "content": "也许可以二进制分组?或者对时间分块之类的东西,直接维护$S$中字符串构造的AC自动机,或许搞个sam on trie也行?...没有仔细想...搞个传统做法吧.  \n\n---\n\n考虑AC自动机匹配过程,我们首先把AC自动机这个NFA转化成一个DFA,也就是去掉fail这个状态转移...具体做法很简单,BFS的时候就可以做好了,对于不存在的转移$tr(q,c)$,在$q$处加一个$c$,应当转移到$tr(fail(q),c)$,按照fail树上的深度排序进行转移的话fail(q)的所有转移都已经计算好了,所以可以$O(1)$计算出这个$tr$...具体看程序吧,感觉挺正常的.  \n\n从$qs$(也许程序里面叫root)代表空串的状态开始,文本串下一个字符为$c$则转移到$tr(q,c)$,对于任意$tr(qs,S)=q$的字符串$S$,显然$fail(q),fail(fail(q))\\dots fail^k(q),qs$都在$S$中出现了.于是我们构造自动机的时候记录一下根链上出现的接受状态数量,转移后加上这个东西就可以做匹配了.  \n\n大概看一下贡献的形式,一个接受状态对子走到树内的文本串有贡献,而文本串的一个前缀的贡献是根链上所有接受状态数量.(对说得就是一回事...)\n\n\n---\n\n好了回顾完了,回到本题,考虑文本串$T$匹配过程中到达的状态依次是$(q_0=qs,q_1,q_2\\dots q_r)$,$ans=\\sum_{i=1}^m([i\\in S]\\sum_{i=0}^r [q_i\\in subtree(tr(qs,T_i)])$\n其中$T$是模式串,而$S$是当前有效的模式串.   \n\n\n我们可以标记所有有效模式串在自动机上对应的状态,匹配文本串,统计到达状态$q$时根链上有效模式串对应状态数量...于是问题转化为树上单点加,根链和,可以HLD+SGT写出美好的$O(nlog^2n)$(我也不知道n在这个题里面是啥233).  \n\n不过这个人物太特殊了,用HLD这种通用工具并不能达到最优,下面我们扯一扯如何优化到$O(nlogn)$\n\n---\n\n\n\n答案形式大概是$\\sum_u [l_u\\leq l_x\\leq r_u](dep_x-dep_u+1)$的形式,其中$u$是枚举有效模式串对应状态在fail树上的位置.x是当前模式串前缀走到了自动机上的状态$x$.(画个图就知道了qwq...)  \n\n我们进行拆分,拆成$\\sum -dep_u$与$\\sum dep_x+1$两部分...我们呢先考虑后面那部分怎么算,可以这么想,$l_u\\leq x$,$x\\leq r_u$,我们走到$l$的时候加上$u$的贡献,走到$r_u+1$的时候扣掉$u$的贡献即可,于是问题变成了单点加,前缀和,用BIT可以解决它.  \n\n前一部分呢?是一样的呢.btw,这个想法似乎可以用于解决BIT维护区间加,区间和.  \n\n\n----\n\n\n整理一下思路,建所有模式串的AC自动机,转化成DFA方便匹配.  \n维护当前有效的模式串集合,匹配文本串.  贡献统计在$x\\geq l_u$时加上$u$的贡献,$x\\gt r_u$时扣掉贡献就可以正确统计,于是贡献计算是单点加,前缀和BIT维护它.得到优秀的1log做法.  \n\n\n\n---\n\n\n```cpp\n#include <bits/stdc++.h>\nconst int N=100000+10;\nconst int M=1000000+10;\nstruct T{\n\tint tr[26],fail;\n\tT(){ fail=0;\n\t\tfor(int i=0;i<26;i++) tr[i]=0;\n\t}\n}t[M];\nint n,m,cnt,root,at[N],in[N];\nint ins(const char *s){\n\tint p=root,j=0;\n\tfor(int i=0;s[i];i++){ j=s[i]-'a';\n\t\tif(t[p].tr[j]==0) t[p].tr[j]=++cnt;\n\t\tp=t[p].tr[j];\n\t}\n \treturn p;\n}\nstd::vector<int> son[M];\nint l[M],r[M],idx,dep[M];\nvoid dfs(int u){\n\tl[u]=++idx;\n\tfor(int v:son[u]) dfs(v);\n\tr[u]=idx;\n}\ntypedef long long Int;\nInt bit[2][M];\ninline int lowbit(int x){ return x&(-x); }\nvoid add(int k,int x,int y){ while(x<=idx){ bit[k][x]+=y; x+=lowbit(x); } }\nInt qry(int k,int x){ Int s=0; while(x){ s+=bit[k][x]; x^=lowbit(x); } return s; }\ninline void ins(int x){\n// 这就是上面说的搞成左端点加入,右端点扣除.\n\tadd(0,l[x],-dep[x]); add(0,r[x]+1,dep[x]);\n\tadd(1,l[x],1); add(1,r[x]+1,-1);\n}\ninline void del(int x){\n\tadd(0,l[x],dep[x]); add(0,r[x]+1,-dep[x]);\n\tadd(1,l[x],-1); add(1,r[x]+1,1);\n}\ninline Int get(int x){ return qry(0,l[x])+(dep[x]+1)*qry(1,l[x]); }\n\n\nint q[M],ql,qr;\nvoid init(){ ql=qr=0;\n\tfor(int i=0;i<26;i++){\n\t\tint &v=t[root].tr[i];\n\t\tif(v){ t[v].fail=root; q[qr++]=v; }\n\t\telse v=root;\n\t}\n\twhile(ql<qr){\n\t\tint u=q[ql++];\n\t\tfor(int i=0;i<26;i++){\n\t\t\tint &v=t[u].tr[i];\n\t\t\tif(v){\n\t\t\t\tt[v].fail=t[t[u].fail].tr[i];\n\t\t\t\tq[qr++]=v;\n\t\t\t}else v=t[t[u].fail].tr[i];\n            // 这个else就是把NFA转化成DFA的关键了qwq,\n            // 在u处,没有i的转移,会失配走fail,\n            // 我们的处理可以这么理解,提前走了fail树找到了可以继续匹配的状态.\n\t\t}\n\t}\n\tfor(int i=1;i<=cnt;i++) son[t[i].fail].push_back(i);\n\tdfs(root);\n\tfor(int i=1;i<=cnt;i++){ son[i].clear(); son[i].shrink_to_fit(); }\n}\n\nchar str[M];\nint main(){\n\tscanf(\"%d%d\",&n,&m); root=++cnt;\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%s\",str); at[i]=ins(str);\n\t} init(); idx++;\n\n\tfor(int i=1;i<=m;i++){ int j=at[i]; in[i]=1; ins(j); }\n\n\tInt ans=0; while(n--){\n\t\tchar op=getchar();\n\t\twhile(op!='?'&&op!='-'&&op!='+') op=getchar();\n\t\tif(op=='?'){\n\t\t\tscanf(\"%s\",str); ans=0;\n            // 就暴力匹配...\n\t\t\tfor(int i=0,q=root;str[i];i++) ans+=get(q=t[q].tr[str[i]-'a']);\n\t\t\tprintf(\"%.0f\\n\",double(ans));\n\t\t}\n\t\tif(op=='+'){\n\t\t\tint id=0; scanf(\"%d\",&id);\n\t\t\tif(in[id]==0){ in[id]=1; ins(at[id]); }\n\t\t}\n\t\tif(op=='-'){\n\t\t\tint id=0; scanf(\"%d\",&id);\n\t\t\tif(in[id]==1){ in[id]=0; del(at[id]); }\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n\n\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6mkz98sm"
+  },
+  {
+   "lid": "almsb8sn",
+   "title": "题解 【CF163E 】e-Government",
+   "category": 2,
+   "time": 1555543305,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 35178,
+    "name": "asuldb"
+   },
+   "content": "[题目](https://www.luogu.org/problemnew/show/CF163E)\n\n两个$log$的树状数组套树剖？\n\n我们对于给出的$n$个模式串建立$AC$自动机，之后对于每一个询问串直接丢上去匹配\n\n如果这里是暴力的话，我们直接一路跳$fail$累加作为结束位置还没有被删除的点就好了\n\n我们考虑一个快点的方式，树剖\n\n把$fail$树建出来，直接在上面树剖维护就好了\n\n由于只是单点修改，我们树状数组就好了\n\n尽管是两个$log$，但毕竟树剖和树状数组都是出了名的小常数，还是能跑过$1e6$的\n\n代码\n\n```cpp\n#include<cstdio>\n#include<queue>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#define re register\n#define lb(x) ((x)&(-x))\n#define LL long long\n#define max(a,b) ((a)>(b)?(a):(b))\n#define min(a,b) ((a)<(b)?(a):(b))\nconst int maxn=1e6+5;\nstruct E{int v,nxt;}e[maxn];\nint n,m,cnt,__,num;\nchar S[maxn];\nint c[maxn],dfn[maxn],sum[maxn],top[maxn],head[maxn];\nint son[maxn][26],fa[maxn],pos[maxn],val[maxn],s[maxn];\ninline void add_edge(int x,int y) {\n\te[++num].v=y;e[num].nxt=head[x];head[x]=num;\n}\ninline void ins(int o) {\n\tscanf(\"%s\",S+1);int len=strlen(S+1);\n\tint now=0;\n\tfor(re int i=1;i<=len;i++) {\n\t\tif(!son[now][S[i]-'a']) son[now][S[i]-'a']=++cnt;\n\t\tnow=son[now][S[i]-'a'];\n\t}\n\tpos[o]=now;\n}\nvoid dfs1(int x) {\n\tint maxx=-1;s[x]=-1,sum[x]=1;\n\tfor(re int i=head[x];i;i=e[i].nxt) {\n\t\tdfs1(e[i].v);\n\t\tsum[x]+=sum[e[i].v];\n\t\tif(sum[e[i].v]>maxx) maxx=sum[e[i].v],s[x]=e[i].v;\n\t}\n}\nvoid dfs2(int x,int topf) {\n\ttop[x]=topf,dfn[x]=++__;\n\tif(s[x]==-1) return;\n\tdfs2(s[x],topf);\n\tfor(re int i=head[x];i;i=e[i].nxt)\n\tif(s[x]!=e[i].v) dfs2(e[i].v,e[i].v); \n}\ninline void Build() {\n\tstd::queue<int> q;\n\tfor(re int i=0;i<26;i++) if(son[0][i]) q.push(son[0][i]);\n\twhile(!q.empty()) {\n\t\tint k=q.front();q.pop();\n\t\tfor(re int i=0;i<26;i++)\n\t\tif(son[k][i]) fa[son[k][i]]=son[fa[k]][i],q.push(son[k][i]);\n\t\t\telse son[k][i]=son[fa[k]][i];\n\t}\n}\ninline void add(int x,int v) {for(re int i=x;i<=cnt;i+=lb(i)) c[i]+=v;}\ninline int ask(int x) {\n\tint now=0;\n\tfor(re int i=x;i;i-=lb(i)) now+=c[i];\n\treturn now;\n}\ninline int query(int l,int r) {return ask(r)-ask(l-1);}\ninline int Query(int x) {\n\tint tot=0;\n\twhile(top[x]) {\n\t\ttot+=query(dfn[top[x]],dfn[x]);\n\t\tx=fa[top[x]];\n\t}\n\ttot+=query(dfn[0],dfn[x]);\n\treturn tot;\n}\nint main() {\n\tscanf(\"%d%d\",&m,&n);\n\tfor(re int i=1;i<=n;i++) ins(i);\n\tBuild();\n\tfor(re int i=1;i<=cnt;i++) add_edge(fa[i],i);\n\tdfs1(0);dfs2(0,0);cnt++;\n\tfor(re int i=1;i<=n;i++) val[i]=1,add(dfn[pos[i]],1);\n\twhile(m--) {\n\t\tscanf(\"%s\",S);int len=strlen(S);\n\t\tif(S[0]=='+') {\n\t\t\tint x=0;\n\t\t\tfor(re int i=1;i<len;i++) x=(x<<3)+(x<<1)+S[i]-48;\n\t\t\tif(val[x]) continue;\n\t\t\tadd(dfn[pos[x]],1);val[x]=1;\n\t\t}\n\t\tif(S[0]=='-') {\n\t\t\tint x=0;\n\t\t\tfor(re int i=1;i<len;i++) x=(x<<3)+(x<<1)+S[i]-48;\n\t\t\tif(!val[x]) continue;\n\t\t\tadd(dfn[pos[x]],-1);val[x]=0;\n\t\t}\n\t\tif(S[0]=='?') {\n\t\t\tint now=0;int ans=0;\n\t\t\tfor(re int i=1;i<len;i++) {\n\t\t\t\tnow=son[now][S[i]-'a'];\n\t\t\t\tans+=Query(now);\n\t\t\t}\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/almsb8sn"
+  },
+  {
+   "lid": "15zl4cvx",
+   "title": "题解 CF163E 【e-Government】",
+   "category": 2,
+   "time": 1554403331,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 64366,
+    "name": "ddwqwq"
+   },
+   "content": "夜中不能寐，起坐写题解qwq\n  \n首先看到这是字符串题，还是字符串匹配。于是想到AC自动机。。。然而我觉得它会TLE（？），于是考虑后缀数组。。  \n\n做法：  \n1.把所有字符串，包括模板串和查询串，连在一起，中间用奇怪字符隔开（套路qwq）  \n2.对于每个模板串，在后缀数组上二分lcp找到可以匹配它的后缀所在的区间（也是套路qwq）  \n3.维护一个树状数组，按顺序枚举每一个操作。对于‘+’，把相应模板串对应的可匹配区间加1；对于‘-’，把相应模板串对应的可匹配区间减1；对于‘？’，枚举相应查询串在后缀数组中对应的每一个位置，把它们在树状数组中的值加起来，这就是该询问的答案  \n4.没了QwQ  \n\n时间复杂度：O(nlogn)，非常正确qwq",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15zl4cvx"
+  },
+  {
+   "lid": "effjge4o",
+   "title": "题解 CF163E 【e-Government】",
+   "category": 2,
+   "time": 1541497823,
+   "upvote": 4,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 76045,
+    "name": "影辰"
+   },
+   "content": "这道题看完后就觉得是一道AC自动机的题目\n\n第一步，先把所有匹配串插入一颗AC自动机里面\n\n按照AC自动机的计算方法~~（如果不知道，去看一下AC自动机的题解）~~我们每走到一个节点，就要把ans加上是这个节点代表的字符串的后缀中单词的数量\n\n所以，很自然的可以想到插入这个匹配串就是把这个点的权值加一删除则减一\n\n然后经过思考，发现这样子是不对的\n\n例如字符串aba和ba，你插入ba这个字符串，显然aba处的权值也要加一\n\n如果一个一个节点地跳过去，时间复杂度是O(不能过)\n\n怎么办？\n\n如果我们吧fail指针反过来，建成一颗fail树，那么插入一个字符串就相当于把这棵子树所有节点的权值+1\n\n那么就可以使用线段树或者树状数组在log时间内维护\n\n那么时间复杂度是O(l*logl)\n\ntips:建议手动开O2~~可能是我常数太大了~~\n\n附上代码：\n\n```cpp\n#pragma GCC optimize (3)\n#include<bits/stdc++.h>\n#define now c[o].e[k]\n#define go(x) for(int i=head[x];i;i=edge[i].nxt)\nusing namespace std;\nconst int sz=1e6+527;\nint n,m;\nint l,sum,ans;\nint T,cnt,o,rt,k,tot;\nint last[sz],b[sz],f[sz];\nint dfn[sz],r[sz],head[sz];\nchar s[sz];\nstruct wxp{\n    int e[26],fail;\n}c[sz];\nstruct Edge{\n    int v,nxt;\n}edge[sz<<1];\nvoid add(int x,int sum){\n    while(x<=tot){\n        f[x]+=sum;\n        x+=x&(-x);\n    }\n}\nint query(int x){\n    int ret=0;\n    while(x){\n        ret+=f[x];\n        x-=x&-x;\n    }\n    return ret;\n}\nvoid make_edge(int u,int v){\n    edge[++cnt]=(Edge){v,head[u]};\n    head[u]=cnt;\n}\nvoid insert(char s[],int num){\n    l=strlen(s);\n    o=rt;\n    for(int i=0;i<l;i++){\n        k=s[i]-'a';\n        if(!now) now=++tot;\n        o=now;\n    }\n    last[num]=o;\n}\nvoid build(){\n    int j;\n    queue<int>q;\n    o=rt;\n    for(k=0;k<26;k++) \n    if(now){\n        make_edge(rt,now);\n        c[now].fail=rt;\n        q.push(now);\n    }else now=rt;\n    while(q.empty()==0){\n        o=q.front();\n        q.pop();\n        for(k=0;k<26;k++){\n            if(now){\n                c[now].fail=c[c[o].fail].e[k]?c[c[o].fail].e[k]:rt;\n                make_edge(c[now].fail,now);\n                q.push(now);\n            }\n            else now=c[c[o].fail].e[k]?c[c[o].fail].e[k]:rt;\n        }\n    }\n}\nvoid dfs(int x){\n    dfn[x]=++T;\n    go(x) dfs(edge[i].v);\n    r[x]=T;\n}\nint main(){\n    rt=++tot;\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=m;i++){\n        scanf(\"%s\",s);\n        insert(s,i);\n    }\n    build();\n    dfs(rt);\n    for(int i=1;i<=m;i++){\n        add(dfn[last[i]],1);\n        add(r[last[i]]+1,-1);\n        b[i]=1;\n    }\n    while(n--){\n        scanf(\"%s\",s);\n        l=strlen(s);\n        if(s[0]=='+'){\n            sum=0;\n            for(int i=1;i<l;i++) sum=sum*10+s[i]-'0';\n            if(b[sum]) continue;\n            add(dfn[last[sum]],1);\n            add(r[last[sum]]+1,-1);\n            b[sum]=1;\n        }\n        else if(s[0]=='-'){\n            sum=0;\n            for(int i=1;i<l;i++) sum=sum*10+s[i]-'0';\n            if(b[sum]==0) continue;\n            add(dfn[last[sum]],-1);\n            add(r[last[sum]]+1,1);\n            b[sum]=0;\n        }\n        else{\n            ans=0;\n            o=rt;\n            for(int i=1;i<l;i++){\n                k=s[i]-'a';\n                ans+=query(dfn[o=now]);\n            }\n            printf(\"%d\\n\",ans);\n        }\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/effjge4o"
+  },
+  {
+   "lid": "xf0vrzdz",
+   "title": "CF163E e-Government 月亮好闪，拜谢月亮",
+   "category": 2,
+   "time": 1722439109,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551861,
+    "name": "strcmp"
+   },
+   "content": "ZROI 2024 暑假集训 B 班字符串 T4。\n\n比较基础的 AC 自动机练习题。\n\n不要被它的加入和删除骗到，我们每次只会加入或者删除一个固定集合的字符串，这告诉我们直接对这个集合的字符串建立一个 ACAM。\n\n先不管那个插入和删除。查询 ACAM 中的字符串在给定字符串中出现次数和，是比较经典的问题。具体的对于每个 ACAM 中的字符串的结束结点，它的 fail 子树代表这个字符串前面接了一些奇♀怪的字符，文本串的前缀能进入到它的 fail 子树的话就能存在一个贡献。\n\n因此对于在集合中的字符串，它的 fail 子树整体加一，然后对于文本串，暴力枚举它的前缀，然后查询它前缀代表结点在多少个结点的子树中。\n\n用个树状数组 dfs 序就轻松做到了。\n\n至于那个插入和删除，我们发现插入就让它的 fail 子树整体加一，删除整体减一就做完了。不需要改变 ACAM 的结构。\n\n于是时间复杂度 $\\Theta(\\sum |s| \\log)$，可以通过。\n\n```cpp\n// LUOGU_RID: 169793755\n#include <bits/stdc++.h>\n#define rep(i, a, b) for(int i = a; i <= b; i++)\n#define mp make_pair\nusing namespace std;\ntypedef long long int ll;\nusing pii = pair<int, int>;\nconstexpr int maxn = 1e6 + 10, mod = 1e9 + 7, i3 = 333333336; ll c[maxn];\nint t[maxn][26], f[maxn], tot = 0, id[maxn], dfn[maxn], siz[maxn], dct, k; vector<int> g[maxn];\ninline void add(int x, int d) { while (x <= dct) c[x] += d, x += x & -x; }\ninline ll sum(int x) { ll s = 0; while (x) s += c[x], x -= x & -x; return s; }\ninline void ins(char* s, int p) {\n\tint m = strlen(s + 1), u = 0;\n\trep(i, 1, m) {\n\t\tif (!t[u][s[i] - 'a']) t[u][s[i] - 'a'] = ++tot;\n\t\tu = t[u][s[i] - 'a'];\n\t}\n\tid[p] = u;\n}\nint q[maxn], hd = 1, tl = 0, n, del[maxn]; char s[maxn];\ninline void build() {\n\trep(i, 0, 25) if (t[0][i]) q[++tl] = t[0][i];\n\twhile (hd <= tl) {\n\t\tint u = q[hd++];\n\t\trep(i, 0, 25) {\n\t\t\tint v = t[u][i];\n\t\t\tif (v) f[v] = t[f[u]][i], q[++tl] = v;\n\t\t\telse t[u][i] = t[f[u]][i];\n\t\t}\n\t}\n\trep(i, 1, tot) g[f[i]].push_back(i);\n}\nvoid dfs(int u) {\n\tdfn[u] = ++dct; siz[u] = 1;\n\tfor (auto v : g[u]) dfs(v), siz[u] += siz[v];\n}\nvoid qry() {\n\tll ans = 0; int x = 0, len = strlen(s + 1);\n\tfor (int i = 1; i <= len; i++) x = t[x][s[i] - 'a'], ans += sum(dfn[x]);\n\tprintf(\"%lld\\n\", ans);\n}\ninline void Ad(int l, int r, int x) { add(l, x); add(r + 1, -x); }\nint main() {\n\tscanf(\"%d%d\", &n, &k);\n\trep(i, 1, k) scanf(\"%s\", s + 1), ins(s, i); build(); dfs(0);\n\trep(i, 1, k) Ad(dfn[id[i]], dfn[id[i]] + siz[id[i]] - 1 , 1);\n\tfor (int i = 1, x; i <= n; i++) {\n\t\tscanf(\"%s\", s);\n\t\tif (s[0] == '?') qry();\n\t\telse {\n\t\t\tint len = strlen(s + 1); int x = 0; \n\t\t\tfor (int j = 1; j <= len; j++) x = x * 10 + s[j] - '0'; x = id[x];\n\t\t\tif (s[0] == '+' && del[x]) del[x] = 0, Ad(dfn[x], dfn[x] + siz[x] - 1, 1);\n\t\t\telse if (s[0] == '-' && !del[x]) del[x] = 1, Ad(dfn[x], dfn[x] + siz[x] - 1, -1);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xf0vrzdz"
+  },
+  {
+   "lid": "2fchgnwg",
+   "title": "题解 CF163E",
+   "category": 2,
+   "time": 1701840408,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "对所有 $s$ 建出 AC 自动机。对于一个出现的 $s$，在它的终止节点处权值加一，根据 fail 指针的定义，它在 fail 树上的子树都出现了 $s$，所以添加和删除操作就转化为了 fail 树上的子树加。\n\n求答案也是一样，把待求串扔进 AC 自动机，累加每个结点的值，这就是 fail 树上的单点查询。\n\n子树加，单点查询可以用树状数组来维护。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing pii = pair<int, int>;\n\n#ifdef ONLINE_JUDGE\n#define debug(...) 0\n#else\n#define debug(...) fprintf(stderr, __VA_ARGS__), fflush(stderr)\n#endif\n\nconst int N = 1e6 + 5;\n\nint tr[N][26], idx, fail[N];\n\nvector<int> g[N];\n\nunordered_map<string, int> ed;\n\nvoid insert(string s) {\n    int p = 0;\n    for (auto c: s) {\n        if (!tr[p][c - 'a']) tr[p][c - 'a'] = ++idx;\n        p = tr[p][c - 'a'];\n    }\n    ed[s] = p;\n}\n\nvoid build() {\n    queue<int> q;\n    for (int i = 0; i < 26; i++) if (tr[0][i]) q.push(tr[0][i]);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        g[fail[u]].emplace_back(u);\n        for (int i = 0; i < 26; i++)\n            if (tr[u][i]) {\n                fail[tr[u][i]] = tr[fail[u]][i];\n                q.push(tr[u][i]);\n            } else\n                tr[u][i] = tr[fail[u]][i];\n    }\n}\n\nint dfn[N], siz[N], tim;\n\nvoid dfs(int u) {\n    dfn[u] = ++tim;\n    siz[u] = 1;\n    for (auto v: g[u])\n        dfs(v), siz[u] += siz[v];\n}\n\nint bit[N];\nvoid add(int i, int v) {for (; i <= tim; i += i & -i) bit[i] += v;}\nint query(int i) {int res = 0; for (; i; i -= i & -i) res += bit[i]; return res;}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int q, n;\n    cin >> q >> n;\n    vector<string> str(n);\n    unordered_map<string, bool> vis;\n    for (auto &s: str) {\n        cin >> s;\n        insert(s);\n        vis[s] = 1;\n    }\n    build();\n    dfs(0);\n    for (auto s: str) add(dfn[ed[s]], 1), add(dfn[ed[s]] + siz[ed[s]], -1);\n    while (q--) {\n        char op;\n        cin >> op;\n        string s;\n        cin >> s;\n        if (op != '?') {\n            stringstream ss;\n            ss << s;\n            int id;\n            ss >> id;\n            s = str[id - 1];\n        }\n        if (op == '+' && !vis[s]) add(dfn[ed[s]], 1), add(dfn[ed[s]] + siz[ed[s]], -1), vis[s] = 1;\n        if (op == '-' && vis[s]) add(dfn[ed[s]], -1), add(dfn[ed[s]] + siz[ed[s]], 1), vis[s] = 0;\n        if (op == '?') {\n            int p = 0;\n            ll ans = 0;\n            for (auto c: s) p = tr[p][c - 'a'], ans += query(dfn[p]);\n            cout << ans << \"\\n\";\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2fchgnwg"
+  },
+  {
+   "lid": "de2zqzr5",
+   "title": "『题解』CF163E e-Government",
+   "category": 2,
+   "time": 1691189813,
+   "upvote": 0,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 360332,
+    "name": "iCostalymh"
+   },
+   "content": "## 前言\n\n推一下我的[博客](https://www.cnblogs.com/Chronologika/p/17607113.html)先~\n\n一道比较基础的 AC 自动机题（我也是因为这个题才学了 AC 自动机）。这边建议没学过 AC 自动机的先去学一下。我太菜了，没有现成的博客提供给大家（悲）。\n\n校内模拟赛也考到了这个题，不过自己人挺善良的给了不少部分分，我当时还很菜（虽然现在也是），就糊了一个 KMP 骗了 50pts。 不过 CF 上好像卡的挺死的，就不能这么瞎搞了（怕）。\n\n## 简要分析\n\n看到多模式匹配便显然想到了 AC 自动机，这题只不过就是比普通的 AC 自动机板子多了添加和删除操作。观察数据范围可得，我们能增加的复杂度最多不能超过 $\\log$ 级别。\n\n我们知道，AC 自动机的所有 fail 边的反向边可构成一棵树（fail 树是一颗外向树），证明也很好理解：因为在所有的 fail 正向边中，所有的点的出度 $\\le 1$，所以 fail 反向边就是入度 $\\le 1$。\n\n并且对于 fail 树来说，以 $0$ 号节点为根的每一棵子树的字母集大小只有 $1$。如果实在理解不了，就自己多举几个例子手模一下就知道了。\n\n对于添加和删除，我们肯定不能真的添加删除，最先想到的肯定是打标记，对于不会打标记的建议先做一下 [P3796 【模板】AC 自动机（加强版）](https://www.luogu.com.cn/problem/P3796 \"P3796 【模板】AC 自动机（加强版）\")。\n\n想明白一个问题，当一个字符串出现的时候，那么它的后缀一定出现。那么 fail 树的作用就出现了，想想在建立 fail 数组的时候是从某个字符串的结尾指向其后缀，**那么 fail 树就是从后缀指向某个字符串的结尾**，（我太菜了，需要手模一下才会）发现这东西其实是个区间修改。那么我们设一个数组 $c$，令 $c[i]$ 表示以 $i$ 为后缀的模式串在母串出现的次数，维护的话就先差分一下再用树状数组单点修改即可。正确性显然。\n\n题说完了，就奉上我（自认为）美丽的代码吧~\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int maxn(1e6 + 3), maxn2(1e5 + 3);\n\nint n, len, m, opt, a;\nchar str[maxn];\nbool vis[maxn];\n\nnamespace AC_AUTOMATON {\n    int trie[maxn][26], cnt, ed[maxn], fail[maxn], rnk[maxn2];\n    int head[maxn], nxt[maxn], ver[maxn], tot;\n    queue<int> q;\n    int in[maxn], out[maxn], num;\n\n    class AC_automaton {\n    \n    public:\n        inline void add(int x, int y) {\n            ver[++tot] = y, nxt[tot] = head[x], head[x] = tot;\n        }\n\n        inline void insert(char* s, int k) {\n            int p(0);\n            len = strlen(s);\n            for (int i = 0; i < len; ++i) {\n                if (!trie[p][s[i] - 97]) trie[p][s[i] - 97] = ++cnt;\n                p = trie[p][s[i] - 97];\n            }\n            ++ed[p];\n            rnk[k] = p;\n        }\n\n        void getFail() {\n            fail[0] = 0;\n            for (int i = 0; i < 26; ++i) {\n                if (trie[0][i]) {\n                    q.push(trie[0][i]);\n                    fail[trie[0][i]] = 0;\n                    add(0, trie[0][i]);\n                }\n            }\n\n            while (q.size()) {\n                int u = q.front(); q.pop();\n                for (int i = 0; i < 26; ++i) {\n                    if (trie[u][i]) {\n                        q.push(trie[u][i]);\n                        fail[trie[u][i]] = trie[fail[u]][i];\n                        add(fail[trie[u][i]], trie[u][i]);\n                    }\n                    else trie[u][i] = trie[fail[u]][i];\n                }\n            }\n        }\n\n        void dfs(int x) {\n            in[x] = ++num;\n            for (int i = head[x]; ~i; i = nxt[i]) {\n                dfs(ver[i]);\n            }\n            out[x] = num;\n        }\n    } AC;\n}\n\nusing namespace AC_AUTOMATON;\n\nnamespace BINARY_INDEXED_TREE {\n    int c[maxn];\n\n    class Binary_Indexed_Tree {\n    \n    public:\n        inline int lowbit(int x) { return x & -x; }\n\n        inline void add(int x, int k) {\n            for (; x <= cnt + 1; x += lowbit(x)) { c[x] += k; }\n        }\n\n        inline int ask(int x) {\n            int res(0);\n            for (; x; x -= lowbit(x)) { res += c[x]; }\n            return res;\n        }\n\n        int query(char* s) {\n            int res(0), p(0);\n            len = strlen(s);\n            for (int i = 1; i < len; ++i) {\n                p = trie[p][s[i] - 97];\n                res += ask(in[p]);\n            }\n            return res;\n        }\n    } BIT;\n}\n\nusing namespace BINARY_INDEXED_TREE;\n\nint main() {\n    memset(head, 0xff, sizeof(head));\n\n    scanf(\"%d%d\", &m, &n);\n    for (int i = 1; i <= n; ++i) {\n        scanf(\"%s\", str);\n        AC.insert(str, i);\n    }\n\n    AC.getFail();\n    AC.dfs(0);\n\n    for (int i = 1; i <= n; ++i) {\n        BIT.add(in[rnk[i]], 1);\n        BIT.add(out[rnk[i]] + 1, -1);\n    }\n\n    for (int i = 1; i <= m; ++i) {\n        scanf(\"%s\", str);\n        len = strlen(str);\n        a = 0;\n        for (int i = 1; i < len; ++i) {\n            if (str[0] == '+' || str[0] == '-') a = (a << 1) + (a << 3) + (str[i] & 15); \n        }\n        if (str[0] == '?') {\n            printf(\"%d\\n\", BIT.query(str));\n        } else if (str[0] == '+') {\n            if (vis[a] == true) {\n                vis[a] = false;\n                BIT.add(in[rnk[a]], 1);\n                BIT.add(out[rnk[a]] + 1, -1);\n            }\n        } else {\n            if (vis[a] == false) {\n                vis[a] = true;\n                BIT.add(in[rnk[a]], -1);\n                BIT.add(out[rnk[a]] + 1, 1);\n            }\n        }\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/de2zqzr5"
+  },
+  {
+   "lid": "g5r8gail",
+   "title": "CF163E e-Government",
+   "category": 2,
+   "time": 1636261321,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 257146,
+    "name": "orz_z"
+   },
+   "content": "好久没写 `AC` 自动机了，来一发套线段树的题解吧。\n\n### 题目大意\n\n给定包含 $k$ 个字符串的集合 $S$，有 $n$ 个操作，操作有三种类型：\n\n* 以 `？` 开头的操作为询问操作，询问当前字符串集S中的每一个字符串匹配询问字符串的次数之和；\n\n* 以 `+` 开头的操作为添加操作，表示将编号为 $i$ 的字符串加入到集合中；\n\n* 以 `-` 开头的操作为删除操作，表示将编号为 $i$ 的字符串从集合中删除。\n\n注意当编号为i的字符串已经在集合中时，允许存在添加编号为 $i$ 的字符串，删除亦然。\n\n### 解题思路\n\n读题，发现题目是要求多模式串匹配数总和。\n\n需要用到一个结论：这个模式串一定会被这个模式串末尾位置在 `fail` 树上的子树代表的字符串匹配到。\n\n由于所有字符串都已经给出，那么先建好 `fail` 树，标记上每个串的结尾。\n\n故添加一个字符串，只需要在这个串的结尾在 `fail` 树上的子树标记都加 $1$，删除则减 $1$。\n\n标记用线段树维护即可。\n\n对于询问，将他放在 `fail` 树上跑，并累加标记即可。\n\n具体请看代码。\n\n\n### CODE\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ninline int read()\n{\n    int x = 0, f = 1;\n    char c = getchar();\n    while (c < '0' || c > '9')\n    {\n        if (c == '-')\n            f = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9')\n    {\n        x = x * 10 + c - '0';\n        c = getchar();\n    }\n    return x * f;\n}\n\nint n, m;\n\nchar str[1000007];\n\nint cnt, id[100007], tr[1000007][26], fail[1000007];\n\nint tot, head[1000007], to[1000007], nxt[1000007];\n\nint cnt_node, L[1000007], R[1000007];\n\nint del[100007];\n\nvoid add(int u, int v)\n{\n    to[++tot] = v;\n    nxt[tot] = head[u];\n    head[u] = tot;\n}\n\nvoid insert(int x)\n{\n    scanf(\"%s\", str);\n    int len = strlen(str);\n    int p = 0;\n    for (int i = 0; i < len; ++i)\n    {\n        int v = str[i] - 'a';\n        if (!tr[p][v])\n            tr[p][v] = ++cnt;\n        p = tr[p][v];\n    }\n    id[x] = p;\n}\n\nvoid get_fail()\n{\n    queue<int> q;\n    for (int i = 0; i < 26; ++i)\n        if (tr[0][i])\n        {\n            fail[tr[0][i]] = 0;\n            q.push(tr[0][i]);\n        }\n    while (!q.empty())\n    {\n        int u = q.front();\n        q.pop();\n        for (int i = 0; i < 26; ++i)\n        {\n            if (tr[u][i])\n            {\n                fail[tr[u][i]] = tr[fail[u]][i];\n                q.push(tr[u][i]);\n            }\n            else\n            {\n                tr[u][i] = tr[fail[u]][i];\n            }\n        }\n    }\n    for (int i = 1; i <= cnt; ++i)\n        add(fail[i], i);\n}\n\nvoid dfs(int u, int fa)\n{\n    L[u] = ++cnt_node;\n    for (int i = head[u]; i; i = nxt[i])\n    {\n        int v = to[i];\n        if (v == fa)\n            continue;\n        dfs(v, u);\n    }\n    R[u] = cnt_node;\n}\n\nint t[1000007 << 2], lazy[1000007 << 2];\n\nvoid push_down(int o, int l, int r)\n{\n    if (lazy[o])\n    {\n        int mid = (l + r) >> 1;\n        t[o << 1] += (mid - l + 1) * lazy[o];\n        t[o << 1 | 1] += (r - mid) * lazy[o];\n        lazy[o << 1] += lazy[o];\n        lazy[o << 1 | 1] += lazy[o];\n        lazy[o] = 0;\n    }\n}\n\nvoid update(int o, int l, int r, int L, int R, int k)\n{\n    if (L <= l && r <= R)\n    {\n        t[o] += (r - l + 1) * k;\n        lazy[o] += k;\n        return;\n    }\n    int mid = (l + r) >> 1;\n    push_down(o, l, r);\n    if (L <= mid)\n        update(o << 1, l, mid, L, R, k);\n    if (R > mid)\n        update(o << 1 | 1, mid + 1, r, L, R, k);\n    t[o] = t[o << 1] + t[o << 1 | 1];\n}\n\nint query(int o, int l, int r, int L, int R)\n{\n    if (L <= l && r <= R)\n    {\n        return t[o];\n    }\n    int mid = (l + r) >> 1;\n    int res = 0;\n    push_down(o, l, r);\n    if (L <= mid)\n        res += query(o << 1, l, mid, L, R);\n    if (R > mid)\n        res += query(o << 1 | 1, mid + 1, r, L, R);\n    t[o] = t[o << 1] + t[o << 1 | 1];\n    return res;\n}\n\nint Query()\n{\n    int x = 0, i = 0, ans = 0;\n    for (int i = 1, len = strlen(str); i < len; ++i)\n        x = tr[x][str[i] - 'a'], ans += query(1, 1, cnt, 1, L[id[x]]);\n    return ans;\n}\n\nsigned main()\n{\n    m = read(), n = read();\n    for (int i = 1; i <= n; ++i)\n        insert(i);\n    get_fail();\n    dfs(0, -1);\n    cnt++;\n    for (int i = 1; i <= n; ++i)\n        update(1, 1, cnt, L[id[i]], R[id[i]], 1);\n    while (m--)\n    {\n        char opt;\n        int x = 0;\n        cin >> opt;\n        if (opt == '?')\n        {\n            int ans = 0;\n            scanf(\"%s\", str);\n            // printf(\"%s\\n\", str);\n            for (int i = 0, len = strlen(str); i < len; ++i)\n            {\n                x = tr[x][str[i] - 'a'];\n                if (x)\n                {\n                    ans += query(1, 1, cnt, L[x], L[x]);\n                }\n            }\n            printf(\"%d\\n\", ans);\n            continue;\n        }\n        if (opt == '-')\n        {\n            cin >> x;\n            if (!del[x])\n                del[x] = 1, update(1, 1, cnt, L[id[x]], R[id[x]], -1);\n        }\n        else\n        {\n            cin >> x;\n            if (del[x])\n                del[x] = 0, update(1, 1, cnt, L[id[x]], R[id[x]], 1);\n        }\n    }\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g5r8gail"
+  },
+  {
+   "lid": "wznfffka",
+   "title": "题解-CF163E",
+   "category": 2,
+   "time": 1632809186,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 368107,
+    "name": "xfrvq"
+   },
+   "content": "[$\\texttt{CF163E e-Government}$](https://www.luogu.com.cn/problem/CF163E)\n\n[$\\texttt{Read in my CnBlogs}$](https://www.cnblogs.com/zeno6174/p/solution-cf163e.html)\n\n## 分析\n\n读题，发现题目是要求多模式串匹配数总和。但是还有附加条件：一部分串的贡献是不算进去的。\n\n做一做 [AC 自动机二次加强版](https://www.luogu.com.cn/problem/P5357)，里面也是多模式串匹配，但是由于时限很短，需要用到一个结论：**一个模式串的答案等于这个串末尾的位置用 $\\textit{\\textbf{fail}}$ 连边后 $\\textit{\\textbf{p}}$ 的子树 $\\textit{\\textbf{siz}}$ 和**。\n\n那么我们就有了一个想法：事先 $\\texttt{build } fail$，算出子树 $siz$，拿到文本串就直接一位一位遍历计算当前位置的答案。\n\n## 实现\n\n现在的问题：\n\n+ 子树修改\n+ 单点查询\n\n考虑计算 $dfn$ 序，把子树表示为一段区间。\n\n+ $l$：搜到这个点时的 $dfn$，\n+ $r$：离开这个点时的 $dfn+1$。\n\n那么 $i$ 的子树就应该是左闭右开区间 $[l_i,r_i)$。\n\n那么不难想到套个树状数组处理区间修改单点查询。\n\n注意 $dfn$ 的计算需要用 $fail_i\\to i$ 连边就好了。\n\n## Code\n\n```cpp\n#include<stdio.h>\n#include<string.h>\n#include<vector>\n#include<queue>\n\ninline int read(){\n    register int x = 0;\n    register char c = getchar();\n    for(;c < '0' || c > '9';c = getchar());\n    for(;c >= '0' && c <= '9';c = getchar())\n        x = x * 10 + (c ^ '0');\n    return x;\n}\n#define rint register int\n\nconst int maxn = 1e5 + 1;\nconst int maxm = 1e6 + 1;\n\nnamespace AC{\n\tint C[maxm][26],E[maxn],cnt = 0;\n\tint fail[maxm];\n\tstd::queue<int> q;\n\tstd::vector<int> G[maxm];\n\tvoid insert(char *s,rint x){\n\t\trint p = 0,l = strlen(s);\n\t\tfor(rint i = 0;i < l;++i){\n\t\t\trint j = s[i] - 'a';\n\t\t\tif(!C[p][j]) C[p][j] = ++cnt;\n\t\t\tp = C[p][j];\n\t\t}\n\t\tE[x] = p;\n\t}\n\tvoid build(){\n\t\tfor(rint i = 0;i < 26;++i)\n\t\t\tif(C[0][i]){\n\t\t\t\tfail[C[0][i]] = 0;\n\t\t\t\tG[0].push_back(C[0][i]);\n\t\t\t\tq.push(C[0][i]);\n\t\t\t}\n\t\twhile(!q.empty()){\n\t\t\trint u = q.front();\n\t\t\tq.pop();\n\t\t\tfor(rint i = 0;i < 26;++i){\n\t\t\t\trint &v = C[u][i],f = C[fail[u]][i];\n\t\t\t\tif(v) fail[v] = f,G[f].push_back(v),q.push(v);\n\t\t\t\telse v = f;\n\t\t\t}\n\t\t}\n\t} \n\tint l[maxm],r[maxm],dfn = 0;\n\tvoid dfs(rint u){\n\t\tl[u] = dfn++;\n\t\tfor(rint v : G[u]) dfs(v);\n\t\tr[u] = dfn;\n\t}\n}\n\nnamespace BIT{\n\tint T[maxm];\n\tvoid add(rint p,rint x){for(++p;p < maxm;p += (p & -p)) T[p] += x;}\n\tvoid upd(rint l,rint r,rint x){add(l,x);add(r,-x);}\n\tint qry(rint p){rint R = 0;for(++p;p;p -= (p & -p)) R += T[p];return R;}\n}\n\nusing namespace AC;\nusing namespace BIT;\n\nchar s[maxm],t[maxm];\nbool inset[maxn];\nsigned main(){\n\tint n,m;\n\tscanf(\"%d%d\",&m,&n);\n\tfor(int i = 1;i <= n;++i){\n\t\tscanf(\"%s\",s);\n\t\tinsert(s,i);\n\t}\n\tbuild();\n\tdfs(0);\n\tfor(int i = 1;i <= n;++i){\n\t\tinset[i] = true;\n\t\tupd(l[E[i]],r[E[i]],1);\n\t}\n\twhile(m--){\n\t\tchar opt;\n\t\tscanf(\"\\n%c\",&opt);\n\t\tif(opt == '+'){\n\t\t\trint x;\n\t\t\tscanf(\"%d\",&x);\n\t\t\tif(inset[x]) continue;\n\t\t\tinset[x] = true;\n\t\t\tupd(l[E[x]],r[E[x]],1);\n\t\t} else if(opt == '-'){\n\t\t\trint x;\n\t\t\tscanf(\"%d\",&x);\n\t\t\tif(!inset[x]) continue;\n\t\t\tinset[x] = false;\n\t\t\tupd(l[E[x]],r[E[x]],-1);\n\t\t} else {\n\t\t\tscanf(\"%s\",t);\n\t\t\trint ln = strlen(t),p = 0,ans = 0;\n\t\t\tfor(int i = 0;i < ln;++i){\n\t\t\t\trint j = t[i] - 'a';\n\t\t\t\tp = C[p][j];\n\t\t\t\tans += qry(l[p]);\n\t\t\t}\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wznfffka"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF163E",
+ "fetched_at": "2026-12-30T15:56:41+08:00",
+ "source": "luogu.com.cn"
+}

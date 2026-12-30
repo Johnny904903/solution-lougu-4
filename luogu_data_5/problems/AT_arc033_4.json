@@ -1,0 +1,80 @@
+{
+ "pid": "AT_arc033_4",
+ "type": "AT",
+ "name": "[ARC033D] 見たことのない多項式",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 74,
+ "totalAccepted": 38,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [
+  [
+   "2\r\n1 3 7\r\n3",
+   "13"
+  ],
+  [
+   "5\r\n4 16 106 484 1624 4384\r\n1000000000",
+   "999984471"
+  ]
+ ],
+ "content": {
+  "name": "[ARC033D] 見たことのない多項式",
+  "background": "",
+  "description": "高桥君有一个未知的 $N$ 次多项式 $P(x)$，只知道 $P(x)$在$x=0,1,2,3\\cdots N$ 时的值。高桥君希望知道当 $x=T$ 时，多项式的值。结果对 $10^9+7$ 取模。",
+  "formatI": "输入数据共三行。\n\n第一行一个 $N$ 表示多项式次数。\n\n第二行 $N+1$ 个数顺次表示 $P(x)$ 在 $0\\sim N$ 处的值 $A_i$。\n\n第三行一个数 $T$，表示询问。",
+  "formatO": "共一行一个数，表示 $P(T)$ 在 $\\bmod\\ 10^9+7$ 意义下的答案。",
+  "hint": "对于 $40 \\%$ 的数据，满足 $N \\leq 100$。\n\n对于 $80 \\%$ 的数据，满足 $N \\leq 3000$。\n\n对于全部 $100 \\%$ 的数据，$1 \\leq N \\leq 10^5$, $0 \\leq A_i \\leq 10^9+6$, $T \\leq 10^9$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "crib1dy9",
+   "title": "题解 AT1184 【見たことのない多項式】",
+   "category": 2,
+   "time": 1604286799,
+   "upvote": 8,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 68265,
+    "name": "whx1003"
+   },
+   "content": "这题数据其实可以加强到 $5\\times10^6$ 甚至 $10^7$……\n\n考虑使用牛顿级数将 $P(x)$ 展开：\n\n$$\n\\begin{aligned}\nP(x)= & \\sum_{k\\leq n}c_k\\binom xk=\\sum_{k\\leq n}\\binom xk\\sum_{t}(-1)^{k-t}\\binom kt P(t)\\\\\n= & \\sum_{t\\leq n}P(t)\\sum_{t\\leq k\\leq n}\\binom xk(-1)^{k-t}\\binom kt\\\\\n = & \\sum_{t\\leq n}P(t)\\binom xt\\sum_{t\\leq k\\leq n}\\binom {x-t}{k-t}(-1)^{k-t}\n\\end{aligned}\n$$\n\n使用交错和：\n$$\n\\begin{aligned}\n= & \\sum_{t\\leq n}P(t)\\binom xt\\sum_{k\\leq n-t}\\binom{x-t}k(-1)^k\\\\\n= & \\sum_{t\\leq n}P(t)\\binom xt\\binom{n-x}{n-t}\\\\\n\\end{aligned}\n$$\n\n然后使用上指标反转：\n$$\n\\begin{aligned}\n= & \\sum_{t\\leq n}P(t)\\binom xt\\binom{x-t-1}{n-t}(-1)^{n-t}\\\\\n\\end{aligned}\n$$\n\n拆成下降幂形式：\n$$\n\\begin{aligned}\n= & \\sum_{t\\leq n}(-1)^{n-t}P(t)\\frac{x^{\\underline{n+1}}}{t!(n-t)!(x-t)}\n\\end{aligned}\n$$\n这个东西是可以 $\\mathcal{O}(n)$ 预处理一个前缀积和后缀积来做的。\n\n```cpp\n#include<cstdio>\n\ntypedef long long ll;\nconst int maxn = 1E+5 + 5;\nconst ll mod = 1E+9 + 7;\n\nint n;\nll p[maxn], x;\nll pre[maxn], suf[maxn];\nll Fac[maxn], Inv[maxn];\n\ninline ll sig(int x) { return x & 1 ? -1 : 1; }\nll fsp(ll a, ll b, ll mod = mod, ll res = 1) {\n\tfor(a %= mod; b; a = a * a % mod, b >>= 1)\n\t\t(b & 1) && (res = res * a % mod);\n\treturn res;\n}\n\nint main() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 0; i <= n; ++i)\n\t\tscanf(\"%lld\", &p[i]);\n\tscanf(\"%lld\", &x);\n\n\tif(x <= n) return printf(\"%lld\", p[x]), 0;\n\t\n\tFac[0] = 1;\n\tfor(int i = 1; i <= n; ++i)\n\t\tFac[i] = Fac[i - 1] * i % mod;\n\tInv[n] = fsp(Fac[n], mod - 2);\n\tfor(int i = n; i >= 1; --i)\n\t\tInv[i - 1] = Inv[i] * i % mod;\n\t\n\tpre[0] = 1, suf[n] = 1;\n\tfor(int i = 1; i <= n; ++i) {\n\t\tpre[i] = pre[i - 1] * (x - i + 1) % mod;\n\t\tsuf[n - i] = suf[n - i + 1] * (x - n + i - 1) % mod;\n\t}\n\t\n\tll ans = 0;\n\tfor(int i = 0; i <= n; ++i)\n\t\t(ans += Inv[i] * Inv[n - i] % mod * pre[i] % mod * suf[i] % mod * sig(n - i) * p[i]) %= mod;\n\tprintf(\"%lld\\n\", (ans + mod) % mod);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/crib1dy9"
+  },
+  {
+   "lid": "6wahq14k",
+   "title": "题解 AT1184 【見たことのない多項式】",
+   "category": 2,
+   "time": 1548766122,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 28313,
+    "name": "皎月半洒花"
+   },
+   "content": "题意大概就是给出连续的一段$x_0$和$y_0$，算出多项式$F(x)$在一个特定值$x_0'$时的值。\n\n我们注意到$40 \\%$的数据可以直接高消，列出$n+1$个方程。\n\n同时，我们还可以用朴素的拉格朗日插值法插出$80pts$的好成绩。\n\n而对于$100 \\%$的数据，$n$是$1e5$级别的，所以考虑预处理出一些东西。\n\n我们观察拉格朗日插值公式的一般形式：$$F(x) = \\sum \\limits _{i=0}^{N} y_i \\cdot \\prod \\limits_{i \\neq j} \\frac{x -x_j}{x_i-x_j}$$\n\n我们发现首先分子可以$O(n)$预处理，而分母由于$x_j$是连续的，所以$\\rm{\\prod \\limits _{i \\neq j} x_i  - x_j}= fac(i) \\cdot fac(N-i) \\cdot evenmark(N-i)$，其中$fac$表示求阶乘，$\\rm{evenmark}$是符号函数，当$N-i$是偶数时返回$1$，否则返回$-1$。\n\n于是我们就可以得出一个式子：\n\n$$F(x) = \\sum \\limits_{i=0}^{N}{y_i \\cdot}\\frac{\\frac{Pre}{x-i}}{fac(i) \\cdot fac(N-i) \\cdot evenmark(N-i)}$$其中$\\frac{Pre}{x-i}$的缘由可以参考我的代码。\n\n取模啥的就小费马搞一搞即可，最终复杂度$\\Theta(n \\log n)$\n\n```cpp\ninline LL expow(LL A, LL B){\n\tLL res = 1 ;\n\twhile (B){\n\t\tif (B & 1) (res *= A) %= Mod ; \n\t\tB >>= 1, (A *= A) %= Mod ;\n\t}\n\treturn res % Mod ;\n}\ninline LL get_symbol(LL x){ return (!x ? 1 : Mod - 1) ; }\nint main(){\n\tcin >> N ; Fac[0] = qwq = 1 ;\n\tfor (i = 0 ; i <= N ; ++ i)\n\t\tscanf(\"%lld\", &base[i]), (Fac[i + 1] = Fac[i] * (i + 1)) %= Mod ;\n\tcin >> T ; Ans = 0 ;\n\tif (T <= N) return printf(\"%lld\\n\", base[T]) ;\n\tfor (i = 0 ; i <= N ; ++ i) (qwq *= (T - i + Mod)) %= Mod ;\n\tfor (i = 0 ; i <= N ; ++ i){\n\t\tM = (N - i) & 1, _qwq = qwq * expow((T - i), Mod - 2) % Mod ;\n\t\tt = expow(Fac[i] * Fac[N - i] % Mod, Mod - 2) % Mod ; \n\t\tt = t * (get_symbol(M) * _qwq % Mod) % Mod, t = (t * base[i]) % Mod ;\n\t\t(Ans += t)  %= Mod ;\n//\t\tcout << Ans << endl ;\n\t}\n\tprintf(\"%lld\\n\", Ans) ; return 0 ;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6wahq14k"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc033_4",
+ "fetched_at": "2026-12-30T15:20:58+08:00",
+ "source": "luogu.com.cn"
+}

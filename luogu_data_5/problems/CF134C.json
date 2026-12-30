@@ -1,0 +1,100 @@
+{
+ "pid": "CF134C",
+ "type": "CF",
+ "name": "Swaps",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 107,
+ "totalAccepted": 45,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 8\n2 2 2 2\n",
+   "Yes\n4\n4 3\n4 2\n1 3\n1 2\n"
+  ],
+  [
+   "6 12\n1 1 2 2 3 3\n",
+   "Yes\n6\n6 5\n6 4\n6 3\n5 4\n5 3\n2 1\n"
+  ],
+  [
+   "5 5\n0 0 0 0 5\n",
+   "No\n"
+  ]
+ ],
+ "content": {
+  "name": "Swaps",
+  "background": null,
+  "description": "有 $n$ 个玩家围坐在一张圆桌旁。他们总共有 $s$ 张 $n$ 种颜色的牌。最初，第 $i$ 个人只拥有第 $i$ 种颜色的牌。玩家可以按照以下规则交换手中的牌：\n\n- 玩家在交换时，只能给出自己颜色的牌；\n- 玩家不能接受自己已经拥有颜色的牌（特别地，无论自己是否已经把本色牌全部送出，都不能再收回本色牌）；\n- 每次交换时，两个人互相交换各自的一张牌（每人各给出一张，收回一张）。\n\n所有 $n$ 个玩家的目标是：每个人都要把自己最初拥有的所有本色牌全部送出去（即所有本色牌都不在自己手中）。你的任务是判断是否存在一种交换顺序可以实现目标。如果可以，请输出所有的交换过程。",
+  "formatI": "第一行包含两个整数 $n$（$1 \\leq n \\leq 200000$）和 $s$（$1 \\leq s \\leq 200000$）。第二行包含 $n$ 个数，第 $i$ 个数表示第 $i$ 个玩家在游戏开始时拥有的牌数。可能有玩家一开始没有任何牌。",
+  "formatO": "如果不存在满足条件的交换顺序，第一行输出 \"No\"。否则，第一行输出 \"Yes\"。接下来输出一个整数 $k$，表示交换的次数。之后的 $k$ 行，每行输出一对玩家编号，表示这两位玩家进行了一次交换。交换的顺序和编号顺序可以任意。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "xrjt9qpb",
+   "title": "CF134C题解",
+   "category": 2,
+   "time": 1632115500,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 448502,
+    "name": "cyber_coder"
+   },
+   "content": "## 题意理解：\n每个人都要与 $a_i$ 个人交换手牌，为了达到这一目的，我们必须要保证，对于为个人，要有**足够多的人能与之交换手牌**。\n\n只有手里还握有自己原有的牌的人才能与别人交换手牌。\n\n那么我们要做的就是尽量保证**有原有手牌**的人最多即可。\n\n问题转化成了怎么让有原有手牌的人最多。\n\n显然，**贪心地**让原有手牌最多的人与原有手牌次多的 $a_i$ 个人交换即可，这样能尽可能多得保留更多有原有手牌得人。\n\n由于每次交换完成之后，每个人的原有手牌数量会发生变化，因此优先队列（大根堆）非常适合这个工作，再一看牌的数量  $2e^5$ 完全没问题。\n\n这个题还有一个坑就是注意 $a_i=0$ 这种特殊情况，要加入特判过滤掉。\n\n## 上代码:\n\n```cpp\nusing namespace std;\nint n,t;\nstruct node//因为答案要我们输出人员之间的交换记录，要用结构体存储人员编号\n{\n    int i;\n    int val;\n    bool operator<(node b) const\n    {\n        return val<b.val;\n    }\n};\nnode cache[200005];\npair<int,int> ans[200005];\npriority_queue<node , vector<node> > q;\nint main()\n{\n    cin.sync_with_stdio(false);//能大大加快输入速度\n    cin >> n >> t;\n    for(int i=1;i<=n;i++)\n    {\n        int tmp;\n        cin >> tmp;\n        if(tmp)q.push(node{i,tmp});//注意0不应该被加入优先队列，我在第45个测试点wa一次就是因为这个\n    }\n    int num=0;\n    while(!q.empty())\n    {\n        node a=q.top();\n        q.pop();\n        if(a.val>(int)q.size())//如果手中自己颜色排数最多的那个人的排数比剩下的人的都多，不可能交换完成\n        {\n            cout << \"No\" ;\n            return 0;\n        }\n        for(int i=1;i<=a.val;i++)//贪心策略：与自己颜色手牌最多的人交换，每个人交换一个排\n        {\n            cache[i]=q.top();//先把这些人暂存起来\n            cache[i].val--;\n            ans[++num].first=a.i;//记录交换情况，这就是答案\n            ans[num].second=cache[i].i;\n            q.pop();\n        }\n        for(int i=1;i<=a.val;i++)\n        {\n            if(cache[i].val) q.push(cache[i]);//注意，交换完之后，还有手牌的人重新入列\n        }\n    }\n    cout << \"Yes\" << endl << num << endl;//答案输出\n    for(int i=1;i<=num;i++)\n    {\n        cout << ans[i].first << \" \" << ans[i].second << endl;\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xrjt9qpb"
+  },
+  {
+   "lid": "pca2ymwi",
+   "title": "题解 CF134C 【Swaps】",
+   "category": 2,
+   "time": 1607688443,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 170886,
+    "name": "CASSINI_Thx"
+   },
+   "content": "# Solution CF134C Swaps\n[题目传送门]: https://www.luogu.com.cn/problem/CF134C\n\n#### 前置芝士：\n\n1. bfs搜索\n2. 结构体\n3. 优先队列\n4. *pair(可会可不会，不强求)\n\n#### 题目翻译：\n\n$n$个人围成一圈按照给定规则交换所持卡牌。如若存在一种换法，使交换后没有人手上有自己的初始卡牌，就输出$Yes$，并输出换牌步骤，否则输出$No$。\n\n#### 分析：\n\n首先，我们可以通过分析题意，判断一些无需计算可以直接输出$No$的情况：\n1.由于每个人最多只可以有某颜色卡牌一张，因而一旦有人初始卡牌数量大于等于总人数，就可以直接判断无解。\n2.由于每次交换时都是两张牌同时发生变化，且任何人无法拿到自己的初始卡牌，因而但凡卡牌数为奇数，也可以直接判断无解。\n\n接着我们就可以用~~暴力~~朴素的bfs搜索进行模拟，模拟整个交换过程。我们每次都选择当前未交换卡牌最多的人进行交换，这个部分用优先队列就可以很完美地实现。因为交换时总是两张卡牌一组，我们可以用stl中的pair来实现，当然不会也没有关系，也可以自定义一个结构体来实现，效果是一样的。~~只是既然都已经做到这道题了，遇见即是缘，dalao您真不考虑学一点新东西么qwq。~~至于换牌的步骤，我们同样可以用pair或结构体实现，详见代码。\n\n为同时展示结构体和pair的用法，本蒻码的code中各用了一个，各位可以根据需要食用。\n\n#### Code\n\n又到了我们喜闻乐见的code环节了呢。\n\n码风不好，见谅。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\t//避免见祖宗神器,但使用后int main应改为signed main \n#define re register int\t//一点常数小优化,但其实并没有什么用,可忽略 \nusing namespace std;\nconst int N=200010;\nint n,s; //意义如题 \nint tot=1; //表示步骤总数 \nbool flag=1;\nstruct ty\n{\n\tint val,id;\t\n    bool operator<(ty a)const\t//结构体实现优先队列\n    {\n        return val<a.val;\n    } \n}st,en,num[N];\npriority_queue<ty> q;\t//定义优先队列\ntypedef pair<int,int>cards; //定义pair的类型 \ncards ans[N]; \ninline int qr() //快读板子,此题非必要\n{\n\tint a=0,f=1;\n\tchar ch=getchar();\n\twhile(!isdigit(ch))\n\t{\n\t\tif(ch=='-') f=-1;\n\t\tch=getchar();\n\t}\n\twhile(isdigit(ch))\n\t{\n\t\ta=(a<<1)+(a<<3)+(ch^48);\n\t\tch=getchar();\n\t}\n\treturn a*f;\n}\ninline void putout(int a) //快输板子,此题非必要\n{\n\tif(a<0)\n\t{\n\t\ta=~(a-1);\n\t\tputchar('-');\n\t}\n\tif(a>9) putout(a/10);\n\tputchar(a%10+48);\n}\nvoid pre() //预处理读入和直接判断无解的情况 \n{\n\t\tn=qr(),s=qr();\n\tif(s&1) //违反规律2\n\t{\n\t\tputs(\"No\");\n\t\texit(0);\n\t}\n\tfor(re i=1;i<=n;i++)\n\t{\n\t\tint a=qr();\n        if(a>=n) flag=0; //如果卡牌数量大于等于总人数,修改标记 \n        st.val=a;\n\t\tst.id=i;\n        if(st.val>0) q.push(st); \n\t}\n\tif(!flag) //违反规律1 \n    {\n\t\tputs(\"No\");\n\t\texit(0);\n    }\n} \nvoid write() //判断与输出 \n{\n\tif(!flag)\n    {\n    \tputs(\"No\");\n        exit(0);\n    }\n    puts(\"Yes\");\n    printf(\"%lld\\n\",s/2);\n    for(re i=1;i<=tot;++i)\n\t\tprintf(\"%lld %lld\\n\",ans[i].first,ans[i].second);\n} \nsigned main()\n{\n\tpre();\n    while(q.size())\n    {\n        st=q.top();\n        q.pop();\n        if(q.size()<st.val) //队列的中最大卡牌数大于总人数,修改标记 \n        {\n            flag=0;\n            break;\n        }\n        for(re j=0;j<st.val;j++) //交换ing \n        {\n            en=q.top();\n            q.pop();\n            num[j].id=en.id;\n            num[j].val=en.val;\n            num[j].val--;\n            ans[tot].first=st.id; //记录换牌方案 \n            ans[tot++].second=num[j].id;\n        }\n        for(re j=0;j<st.val;++j)\n            if(num[j].val>0) q.push(num[j]); //未交换则入队\n    }\n    write();\n\treturn 0;\n}\n```\n\n完结撒花花~ 希望大家能有所收获。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pca2ymwi"
+  },
+  {
+   "lid": "10rsq1vj",
+   "title": "题解：CF134C Swaps",
+   "category": 2,
+   "time": 1777471558,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1280919,
+    "name": "uou203"
+   },
+   "content": "由于不能把非自己颜色的牌再送出去，所以题意可以理解为：每次操作两人一起弃掉手里的一张牌，问最后能不能把 $s$ 张牌全部弃掉。\n\n因此，如果 $s$ 为奇数，显然不可行。\n\n贪心，每次与牌多的进行操作，使用优先队列维护当前牌数最多的人。\n\n```cpp\n#include  <bits/stdc++.h>\n#define PII pair<int,int>\n#define x first\n#define y second\nusing namespace std;\n\nint n,s;\nstruct Player{\n\tint val,idx;\n\tbool operator <(Player a)const{\n\t\treturn val<a.val;\n\t}\n};\n\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\t\n\tcin >> n >> s;\n\t\n\tpriority_queue<Player> pq;\n\tfor(int i=1;i<=n;i++){\n\t\tint a;\n\t\tcin >> a;\n\t\tif(a) pq.push({a,i});\n\t}\n\t\n\tif(s&1){\n\t\tcout << \"No\\n\";\n\t\treturn 0;\n\t}\n\t\n\tvector<PII> res;\n\twhile(pq.size()){\n\t\tPlayer u=pq.top();\n\t\tpq.pop();\n\t\tint cnt=u.val;\n\t\tif((int)pq.size()<cnt){\n\t\t\tcout << \"No\\n\";\n\t\t\treturn 0;\n\t\t}\n\t\tvector<Player> tmp;\n\t\tfor(int i=1;i<=cnt;i++){\n\t\t\tPlayer v=pq.top();\n\t\t\tpq.pop();\n\t\t\tres.push_back({u.idx,v.idx});\n\t\t\tv.val--;\n\t\t\tif(v.val) tmp.push_back(v);\n\t\t}\n\t\tfor(Player v:tmp) pq.push(v);\n\t}\n\t\n\tcout << \"Yes\\n\";\n\tcout << res.size() << \"\\n\";\n\tfor(auto i:res) cout << i.x << \" \" << i.y << \"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/10rsq1vj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF134C",
+ "fetched_at": "2026-12-30T15:27:03+08:00",
+ "source": "luogu.com.cn"
+}

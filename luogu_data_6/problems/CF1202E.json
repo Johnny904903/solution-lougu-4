@@ -1,0 +1,300 @@
+{
+ "pid": "CF1202E",
+ "type": "CF",
+ "name": "You Are Given Some Strings...",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  2,
+  3,
+  235,
+  301,
+  371
+ ],
+ "tagNames": [
+  "字符串",
+  "动态规划 DP",
+  "哈希 hashing",
+  "AC 自动机",
+  "根号分治"
+ ],
+ "totalSubmit": 1545,
+ "totalAccepted": 677,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "aaabacaa\n2\na\naa\n",
+   "5\n"
+  ],
+  [
+   "aaabacaa\n4\na\na\na\nb\n",
+   "33\n"
+  ]
+ ],
+ "content": {
+  "name": null,
+  "background": null,
+  "description": "给你一个字符串 $t$ 和 $n$ 个字符串 $s_1,s_2,\\cdots,s_n$。所有字符串均由小写英文字母组成。\n\n令 $f(t,s)$ 表示字符串 $s$ 作为子串在 $t$ 中的出现次数。例如，$f(\\text{aaabacaa},\\text{aa})=3$，$f(\\text{ababa},\\text{aba})=2$。\n\n计算 $\\sum\\limits_{i=1}^n\\sum\\limits_{j=1}^n f(t,s_i+s_j)$。$s_i+s_j$ 表示 $s_j$ 拼接在 $s_i$ 之后形成的字符串。",
+  "formatI": "第一行一个字符串 $t(1\\le \\vert t\\vert\\le 2\\times 10^5)$。\\\n第二行一个整数 $n(1\\le n\\le 2\\times 10^5)$。\\\n接下来 $n$ 行，每行一个字符串 $s_i(1\\le \\vert s_i\\vert \\le 2\\times 10^5)$。\n\n保证 $\\sum\\limits_{i=1}^n \\vert s_i\\vert\\le 2\\times 10^5$。",
+  "formatO": "输出一行一个整数表示答案。",
+  "hint": "By @[chenxi2009](/user/1020063)",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "iz17zcwe",
+   "title": "题解 CF1202E 【You Are Given Some Strings...】",
+   "category": 2,
+   "time": 1587218184,
+   "upvote": 19,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 73142,
+    "name": "万弘"
+   },
+   "content": "洛谷的$L^AT_EX$可能挂，请在[My blog](https://oierwanhong.cc/2020/04/18/CF1202E/)查看\n\n## CF1202E\n\n题意：给一个串$T$和$n$个串$s_i$.定义$f(T,s)$表示$s$在$T$中的出现次数。\n\n求$\\sum_{i=1}^n\\sum_{j=1}^nf(T,s_i+s_j)$. 数据范围：$|T|,\\sum_{i=1}|s_i|\\le 2\\times 10^5$\n\n<!--more-->\n\n解：考虑枚举划分点$x$，该点及之前为$s_i$,该点之后为$s_j$,统计一下$s_i,s_j$的数量$f1(x),f2(x+1)$然后乘法原理相乘即可。\n\n具体如何统计？该问题等价于，给一个文本串和一些模式串，要对文本串的每个前缀求出有多少模式串是他的后缀（后面那个只要把串反转就好）\n文本串长度至多2e5,模式串长度和至多2e5.  \n对模式串建AC自动机，考虑fail指针指向的是根到当前串的最长后缀。而所求等价于为模式串的后缀的数量，因此通过fail求和即可。\n\n时间复杂度为线性。\n```\n#define MAXN 400011\nstruct ACAM\n{\n    ll t[MAXN][26],val[MAXN],fail[MAXN],vis[MAXN];//val[u]表示点根到u的串的为模式串的后缀数量\n    ll cnt=0;\n    void insert(char* a,ll n)\n    {\n        ll u=0;\n        for(ll i=1;i<=n;++i)\n        {\n            ll &v=t[u][a[i]-'a'];\n            if(!v)v=++cnt;\n            u=v;\n        }\n        ++val[u];\n    }\n    void build()//建AC自动机并求val\n    {\n        std::queue<ll>q;\n        for(ll i=0;i<26;++i)\n            if(t[0][i])q.push(t[0][i]);\n        while(!q.empty())\n        {\n            ll u=q.front();q.pop();\n            for(ll i=0;i<26;++i)\n            {\n                ll &v=t[u][i];\n                if(v)fail[v]=t[fail[u]][i],val[v]+=val[fail[v]],q.push(v);\n                else v=t[fail[u]][i];\n            }\n        }\n    }\n    void Query(char* a,ll n,ll f[])//求f\n    {\n        for(ll i=0;i<=cnt;++i)vis[i]=0;\n        ll u=0;\n        for(ll i=1;i<=n;++i)\n        {\n            u=t[u][a[i]-'a'];\n            f[i]=val[u];\n        }\n    }\n}ac,Rac;//ac自动机和反串的ac自动机\nll f1[MAXN],f2[MAXN];\nchar a[MAXN],b[MAXN];\nint main()\n{\n    scanf(\"%s\",a+1);\n    ll n=read(),la=strlen(a+1);\n    while(n--)\n    {\n        scanf(\"%s\",b+1);\n        ll lb=strlen(b+1);\n        ac.insert(b,lb);//插入ac自动机\n        std::reverse(b+1,b+lb+1);Rac.insert(b,lb);\n    }\n    ac.build();Rac.build();\n    ac.Query(a,la,f1);std::reverse(a+1,a+la+1);Rac.Query(a,la,f2);\n    ll ans=0;\n    for(ll i=1;i<=la;++i)\n\t{\n\t\tans+=f1[i]*f2[la-i];//注意这里的f2没有反转，如果反转了就应该是f1[i]*f2[i+1]\n\t}\n    printf(\"%lld\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iz17zcwe"
+  },
+  {
+   "lid": "dfjeh3rq",
+   "title": "题解 CF1202E 【You Are Given Some Strings...】",
+   "category": 2,
+   "time": 1633590051,
+   "upvote": 13,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 150843,
+    "name": "唐一文"
+   },
+   "content": "首先记 $f_i$ 为以 $i$ 开头的字符串个数，$g_i$ 为以 $i$ 结尾的字符串个数，那么答案为 $\\sum_{i=1}^{|t|}g_if_{i+1}$。，考虑如何计算 $f_i$ 和 $g_i$。\n\n根号分治。记一个阈值 $B$，长度大于 $B$ 的串不超过 $\\dfrac{\\sum|s|}{B}$ 个，直接暴力跑匹配，将匹配上的字符串开头的 $f_i$ 和结尾的 $g_i$ 加一。\n\n然后枚举 $t$ 中长度为 $1\\sim B$ 的子串，对每个子串统计出所有长度不大于 $B$ 的串中与其相同的个数，将该子串开头的 $f_i$ 和结尾的 $g_i$ 加上个数。\n\n可以用一些字符串算法优化匹配和找相同字符串的过程，复杂度为 $O(\\dfrac{\\sum|s|}{B}|t|+B|t|)$，当 $B=\\sqrt{\\sum|s|}$ 时最优。\n\n这里用的是哈希。不过这题把单哈希几个常见的模数卡掉了，所以用了双哈希。\n\n[Code](https://www.luogu.com.cn/paste/7mn3mza5)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dfjeh3rq"
+  },
+  {
+   "lid": "n3fcg40y",
+   "title": "题解 CF1202E You Are Given Some Strings...",
+   "category": 2,
+   "time": 1614994219,
+   "upvote": 9,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "> [CF1202E You Are Given Some Strings... 题目传送门](https://www.luogu.com.cn/problem/CF1202E)。\n\n> 题意简述：给出 $t$ 与 $s_{1,2,\\cdots,n}$。求对于所有 $i,j\\in[1,n]$，$s_i+s_j$ 在 $t$ 中出现次数之和。\n\n[在我的 cnblogs 内查看](https://www.cnblogs.com/alex-wei/p/CF1202E.html)。\n\n---\n\n如果只有 $s_i$ 那么显然是 ACAM 的板子题，对每个位置 $p$ 记录它的前缀的所有后缀能与多少 $s_i$ 相等，即为 $a_p$（即有多少 $i$ 满足 $t[p-|s_i|+1:p]=s_i$。实际上就是该位置前缀 $t[1:p]$ 在 ACAM 上跑到的位置在 fail 树上与根的路径上有多少 $s_i$ 的终止节点）。如果再加上 $s_j$，就要求一个位置的后缀有多少与 $s_j$ 相等的前缀，即为 $b_p$。那么可以建 $s$ 所有反串的 ACAM，再用 $t$ 的反串上去跑即可。根据乘法原理，答案为 $\\sum a_ib_{i+1}$。\n\n时间复杂度为字符总长度乘以字符集大小。\n\n```cpp\n/*\n\tPowered by C++11.\n\tAuthor : Alex_Wei.\n*/\n\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define ll long long\n#define all(x) x.begin(),x.end()\n#define rev(x) reverse(all(x))\n\nconst int N=2e5+5;\nconst int S=26;\n\nstruct ACAM{\n\tint cnt,f[N],son[N][S],ed[N];\n\tvoid ins(string s){\n\t\tint p=0;\n\t\tfor(char it:s){\n\t\t\tif(!son[p][it-'a'])son[p][it-'a']=++cnt;\n\t\t\tp=son[p][it-'a'];\n\t\t} ed[p]++;\n\t} void build(){\n\t\tqueue <int> q;\n\t\tfor(int i=0;i<26;i++)if(son[0][i])q.push(son[0][i]);\n\t\twhile(!q.empty()){\n\t\t\tint t=q.front(); q.pop();\n\t\t\tfor(int i=0;i<26;i++)\n\t\t\t\tif(son[t][i])f[son[t][i]]=son[f[t]][i],q.push(son[t][i]);\n\t\t\t\telse son[t][i]=son[f[t]][i];\n\t\t\ted[t]+=ed[f[t]];\n\t\t}\n\t}\n}a,b;\n\nll n,ans,s[N];\nstring t;\n\nint main(){\n\tcin>>t>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tstring s; cin>>s;\n\t\ta.ins(s),rev(s),b.ins(s);\n\t} a.build(),b.build();\n\tfor(int i=1,p=0;i<=t.size();i++)\n\t\tp=a.son[p][t[i-1]-'a'],s[i]=a.ed[p];\n\tfor(int i=t.size(),p=0;i;i--)\n\t\tp=b.son[p][t[i-1]-'a'],ans+=s[i-1]*b.ed[p];\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n3fcg40y"
+  },
+  {
+   "lid": "gpzgkxzq",
+   "title": "CF1202E",
+   "category": 2,
+   "time": 1673055920,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "诶我就不用 AC 自动机，我就不用 SA，我就要哈希！！\n\n当然问题还要稍微转换一下，直接暴力做不太现实。\n\n看到这种总长度的有限制的一般就可以进行根号分治了。\n\n先不管题目里面要求的东西。\n\n这里的 $|s|$ 表示字符串 $s$ 的长度。\n\n首先，对于 $|s_i| \\ge B$ 的，暴力在 $t$ 上面匹配，匹配过程可以用哈希实现，复杂度是 $O(\\dfrac{\\sum |s_i|}{B} \\times |t|)$ 的。\n\n然后对于小的，可以枚举 $t$ 和小的字符串长度，开个哈希表记下来匹配即可，复杂度 $O(|t| \\times B)$，由于长度均同阶，所以 $B$ 取 $300$ 左右就可以，当然由于哈希表常数原因，块长可以调小，这是次要的。\n\n然后由于 `__int128` 会被卡常，所以直接双模哈希，自然溢出配合单模哈希，这样就能通过这个题了。\n\n哈希表内部能存点东西，所以不用担心哈希表里面找错了元素。\n\n设 $b_i$ 为 $t_i$ 开头和 $s_i$ 匹配的数量。\n\n然后我们对于 $[l,r]$ 能匹配 $b_l$ 个字符串之后，他对于答案的贡献就是 $b_l \\times b_{r+1}$ 了。\n\n然后就可以过掉这道题了，稍微有点小卡常。\n\n缺省源删了，要看完整代码的可以去 CF 上搜 fzx。\n\n```cpp\n#include <bits/stdc++.h>\n#define int unsigned long long\n#define pb push_back\nusing namespace std;\nconst int B=85;\nconst int INF=2e5+5;\nconst int base=233;\nconst int base1=191;\nconst int Mod=1e9+7;\nstring s1;\nint n,ba[INF],hash1[INF],b[INF],ans,q,vis2[INF],vis3[INF],ba1[INF],hash2[INF];\nstring s3[INF];\nint mul(long long a,long long b,long long mod) {\n    long long d=(long double)a/mod*b;\n    long long ans=(unsigned long long)a*b-(unsigned long long)d*mod;\n    return (ans+mod)%mod;\n}\nconst int Mod3=3000017;\nstruct hash2{\n\tvector <int> h2[Mod3+6],h3[Mod3+6];\n\tvoid ins(int x) {\n\t\tint xx=x%Mod3,len=h2[xx].size();\n\t\tfor (int i=0;i<len;i++) \n\t\t\tif (h2[xx][i]==x) {h3[xx][i]++;return ;}\n\t\th2[xx].pb(x);\n\t\th3[xx].pb(1);\n\t}\n\tint query(int x) {\n\t\tint xx=x%Mod3,len=h2[xx].size();\n\t\tfor (int i=0;i<len;i++) \n\t\t\tif (h2[xx][i]==x) return h3[xx][i];\n\t\treturn -1;\n\t}\n}HH;\n//unordered_map <int,int> Map; // 等会在说 \nint Get(int l,int r) {\n\treturn (hash1[r]-hash1[l-1]*ba[r-l+1]);\n}\nint Get2(int l,int r) {\n    return (hash2[r]-hash2[l-1]*ba1[r-l+1]%Mod+Mod)%Mod;\n}\nsigned main()\n{\n    // freopen(\"data.in\",\"r\",stdin);\n\tcin>>s1>>q;\n\tint n=s1.size();\n\ts1=\" \"+s1;\n\tba[0]=1;ba1[0]=1;\n\tfor (int i=1;i<=n;i++) ba[i]=ba[i-1]*base;\n    for (int i=1;i<=n;i++) ba1[i]=ba1[i-1]*base1%Mod;\n\tfor (int i=1;i<=n;i++)\n\t\thash1[i]=hash1[i-1]*base+s1[i],\n        hash2[i]=hash2[i-1]*base1%Mod+s1[i],hash2[i]%=Mod;\n\t\n\tfor (int i=1;i<=q;i++) {\n\t\tstring s2;cin>>s2;s3[i]=s2;\n\t\tif (s2.size()>B) {\n\t\t\tint H=0,H1=0;\n\t\t\tfor (char x:s2)\n\t\t\t\tH=(H*base+x);\n            for (char x:s2)\n\t\t\t\tH1=(H1*base1%Mod+x)%Mod;\n\t\t\tvis2[i]=H;vis3[i]=H1;\n\t\t\tfor (int j=1;j<=n;j++) {\n\t\t\t\tint r=j+s2.size()-1;\n\t\t\t\tif (r>n) break;\n\t\t\t\tif (Get(j,r)==H && Get2(j,r)==H1) b[j]++;\n\t\t\t}\n\t\t}\n\t\telse {\n\t\t\tint H=0;\n\t\t\tfor (char x:s2)\n\t\t\t\tH=(H*base+x);\n//\t\t\tMap[H]++;\n\t\t\tHH.ins(H);\n\t\t}\n\t}\n\t\n\tfor (int i=n;i;i--) {\n\t\tfor (int j=1;j<=B;j++) {\n\t\t\tif (i+j-1>n) continue;\n\t\t\tint xx=Get(i,i+j-1);\n\t\t\tint qq=HH.query(xx);\n\t\t\tif (qq!=-1) \n\t\t\t\tb[i]+=qq,ans+=qq*b[i+j];\n\t\t}\n\t}\n\t\n\tfor (int i=1;i<=q;i++) {\n\t\tif (s3[i].size()>B) {\n\t\t\tint H=vis2[i],H1=vis3[i];\n\t\t\tfor (int j=1;j<=n;j++) {\n\t\t\t\tint r=j+s3[i].size()-1;\n\t\t\t\tif (r>n) break;\n\t\t\t\tif (Get(j,r)==H && Get2(j,r)==H1) ans+=b[r+1];\n\t\t\t}\n\t\t}\n\t}\n\tcout<<ans<<\"\\n\";\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gpzgkxzq"
+  },
+  {
+   "lid": "7v73d0nk",
+   "title": "CF1202E",
+   "category": 2,
+   "time": 1622464288,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 115779,
+    "name": "极寒神冰"
+   },
+   "content": "由于直接计算每一对$s_i+s_j$的出现次数并不好做，考虑枚举它们分割的位置（$s_i$结束$s_j$开始处）来计算总数。\n\n因此任何在分割处结束的$s_i$都可以与从这里开始的$s_j$配对。\n\n所以说我们只需要对每一个后缀计算从这里开始的字符串$s_i$的数量，以及对每一个前缀计算从这里结束的字符串$s_i$的数量。计算前缀可以通过反转$t$和所有的$s_i$转化为计算后缀。\n\n所以我们需要对于每个位置$pos$计算从$pos$开始或结束的字符串个数。个人的做法是SAM，但官方题解有一种有趣的根号分治做法。\n\n先确定一个阙值$MAG$。然后将字符串分为长或短两类：若$|s_i|\\leq MAG$就当做短的，否则当做长的。显然不会有超过$\\frac{\\sum|s_i|}{MAG}$个长字符串。对于这些长字符串可以用Z函数或者前缀函数找到它的所有出现。这部分的时间复杂度为$O(\\frac{\\sum |s_i|}{MAG}+\\sum |s_i|)$。\n\n然后对于短的字符串考虑直接建一棵Trie。这棵Trie将会有$O\\left(\\sum |s_i| \\right)$个点，但是最大深度为$MAG$。所以可以对于每个$pos$向下移动遍历Trie，同时计算出现次数，这只使用了$s[pos\\ldots (pos+MAG)]$这部分子串。所以这部分的时间复杂度为$O(|t|\\cdot MAG)$。\n\n所以当$MAG=\\sqrt{\\sum |s_i|}$时，总时间复杂度为$O\\left(\\sum |s_i|+|t|\\sqrt{\\sum |s_i|} \\right)$。这没有使用任何字符串数据结构。\n\n\n\n然后讲一下线性时间复杂度的SAM做法。\n\n对于$t$和$\\operatorname{reverse}(t)$建出SAM，然后对于每个$s_i$和$\\operatorname{reverse}(s_i)$在SAM上跑一遍，并对于它的结束位置的整个子树打个标记。最后直接计算每个位置存在的字符串数量就可以得到答案。\n\n```cpp\nstring str;\nint t[222222];\n\nint n,lent;\nstruct SAM\n{\n    struct node\n    {\n        int len,nxt,son[26];\n    }a[444444];\n    int ans[444444],edp[444444],cnt[444444];\n    int lst,tn;\n    vector<int>e[444444];\n    inline void init_SAM()\n    {\n        tn=lst=1; \n    }\n    void extend_SAM(int c)\n    {\n        int cur=++tn,p=lst;\n        a[cur].len=a[p].len+1;edp[cur]=a[p].len;\n        for(;p&&!a[p].son[c];p=a[p].nxt) a[p].son[c]=cur;\n        if(!p) a[cur].nxt=1;\n        else\n        {\n            int v=a[p].son[c];\n            if(a[v].len==a[p].len+1) a[cur].nxt=v;\n            else\n            {\n                int x=++tn;a[x]=a[v];\n                a[x].len=a[p].len+1;edp[x]=-1;\n                for(;p&&a[p].son[c]==v;p=a[p].nxt)a[p].son[c]=x;\n                a[cur].nxt=a[v].nxt=x;\n            }\n        } \n        lst=cur;\n    }\n    void solve(const string &s)\n    {\n        int p=1,len=(int)s.size(),x;\n        R(i,0,len-1) \n        {\n            x=s[i]-'a';\n            if(!a[p].son[x]) return;\n            p=a[p].son[x];\n        }\n        ++cnt[p];\n    }\n    void dfs(int u)\n    {\n        \n        if(~edp[u]) ans[edp[u]]=cnt[u];\n        for(int v:e[u]) cnt[v]+=cnt[u],dfs(v);\n    }\n    void mian()\n    {\n        R(i,2,tn) e[a[i].nxt].pb(i);\n        dfs(1);\n    }\n}SAM1,SAM2;\n\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    SAM1.init_SAM(),SAM2.init_SAM();\n    cin>>str>>n;lent=str.size();\n    R(i,0,lent-1) t[i]=str[i]-'a';\n    R(i,0,lent-1) SAM1.extend_SAM(t[i]);\n    L(i,0,lent-1) SAM2.extend_SAM(t[i]);    \n    R(i,1,n)\n    {\n        cin>>str;\n        SAM1.solve(str);\n        reverse(str.begin(),str.end());\n        SAM2.solve(str);\n    }\n    SAM1.mian();\n    SAM2.mian();\n    ll ans=0;\n    R(i,0,lent-2) ans+=1ll*SAM1.ans[i]*SAM2.ans[lent-i-2];\n    cout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7v73d0nk"
+  },
+  {
+   "lid": "x9kagdgi",
+   "title": "题解 CF1202E 【You Are Given Some Strings...】",
+   "category": 2,
+   "time": 1616067326,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 132424,
+    "name": "良心WA题人"
+   },
+   "content": "# 原题连接\n\n[洛谷的](https://www.luogu.com.cn/problem/CF1202E)\n\n[CF的](http://codeforces.com/problemset/problem/1202/E)\n\n[VJ的](https://vjudge.net/problem/CodeForces-1202E)\n\n# 问题描述\n给定出一大堆字符串，要求任意两个字符串拼在一起在 t 串中出现的个数之和。有多任意呢？只要满足这两个字符串都是这一大堆的字符串中的就行（拼起来一样的两组算两个，同一个字符串也可以拼起来）。\n\n~~说实话，我这概括的描述比洛谷的描述还多~~\n\n# 解决问题\n看到一大堆字符串要匹配，二话不说，先看漏要两个字符串拼在一起的条件，跑一遍 AC 自动机。那么两个字符串拼到一起呢？反着跑一遍再接上不就行了嘛。怎么接上呢？记录正着匹配和反着匹配在 i 结束匹配的数量，那就是小学数学——乘法原理了。注意，这个题要用优化的 AC 自动机，否则你就 TLE 了。\n\n# 丑陋代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int NN=2e5+4;\nstring s[NN];\nint ne[NN][2],st[NN][30][2],sum[NN][2],res[NN][2],idx[2],len;\nvoid insert(string x,int k)\n{\n\tint len=x.size(),u=0;\n\tfor(int i=0;i<len;i++)\n\t{\n\t\tif(!st[u][x[i]-'a'][k])\n\t\t\tst[u][x[i]-'a'][k]=++idx[k];\n\t\tu=st[u][x[i]-'a'][k];\n\t}\n\tsum[u][k]++;\n}\nvoid before_ACAM()\n{\n\tqueue<int>q;\n\tfor(int k=0;k<2;k++)\n\t{\n\t\tfor(int i=0;i<26;i++)\n\t\t\tif(st[0][i][k])\n\t\t\t\tq.push(st[0][i][k]);\n\t\twhile(q.size())\n\t\t{\n\t\t\tint t=q.front();\n\t\t\tq.pop();\n\t\t\tfor(int i=0;i<26;i++)\n\t\t\t{\n\t\t\t\tint u=st[t][i][k];\n\t\t\t\tif(u)\n\t\t\t\t{\n\t\t\t\t\tne[u][k]=st[ne[t][k]][i][k];\n\t\t\t\t\tsum[u][k]+=sum[ne[u][k]][k];\n\t\t\t\t\tq.push(u);\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t\tst[t][i][k]=st[ne[t][k]][i][k];\n\t\t\t}\n\t\t}\n\t}\n}\nvoid ACAM(string t,int k)\n{\n\tint u=0;\n\tfor(int i=0;i<len;i++)\n\t{\n\t\tu=st[u][t[i]-'a'][k];\n\t\tres[i][k]=sum[u][k];\n\t}\n}\nint main()\n{\n\tstring t;\n\tint n;\n\tcin>>t>>n;\n\tlen=t.size();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>s[i];\n\t\tinsert(s[i],0);\n\t\treverse(s[i].begin(),s[i].end());\n\t\tinsert(s[i],1);\n\t}\n\tbefore_ACAM();\n\tACAM(t,0);\n\treverse(t.begin(),t.end());\n\tACAM(t,1);\n\tlong long ans=0;\n\tfor(int i=0;i<len-1;i++)\n\t\tans+=1ll*res[i][0]*res[len-i-2][1];\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x9kagdgi"
+  },
+  {
+   "lid": "fehavv7p",
+   "title": "题解 CF1202E",
+   "category": 2,
+   "time": 1701754341,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "考虑在 $t$ 上枚举 $s_i + s_j$ 的分割点 $x$，求出有多少个 $s$ 是 $t_{1,x}$ 的后缀，记为 $f_x$，再求出有多少个 $s$ 是 $t_{x + 1, |t|}$ 的前缀，记为 $g_x$，根据乘法原理，最终的答案就是 $\\sum\\limits_{i = 1}^{|t| - 1} f_i \\cdot g_{i + 1}$。\n\n考虑怎么求出 $f$ 和 $g$。不妨建出所有 $s$ 的 AC 自动机，思考匹配的过程。$t$ 在 AC 自动机上跑，相当于不断地舍去一些前缀，使得根到当前这个节点（记为 $p$）的字符串能够匹配到新的这个字符。\n\n也就是说，根到 $p$ 这个字符串就是当前枚举的 $t$ 的前缀的最长的一个后缀。根据 fail 指针的性质，$p$ 的 fail 所在的那个字符串也一定出现在了这个后缀上，可能造成贡献。\n\n所以最终的做法就是，每插入一个字符串，在终止节点处记录出现次数。构建 AC 自动机时，累加 fail 处的出现次数。\n\n上面说的是 $f$ 的求法，$g$ 的话只要把字符串全部反转过来做就行了。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing pii = pair<int, int>;\n\n#ifdef ONLINE_JUDGE\n#define debug(...) 0\n#else\n#define debug(...) fprintf(stderr, __VA_ARGS__), fflush(stderr)\n#endif\n\nconst int N = 2e5 + 5;\n\nint tr[N][26], idx, fail[N], cnt[N];\n\nvoid insert(string s) {\n    int p = 0;\n    for (auto c: s) {\n        if (!tr[p][c - 'a']) tr[p][c - 'a'] = ++idx;\n        p = tr[p][c - 'a'];\n    }\n    cnt[p]++;\n}\n\nvoid build() {\n    queue<int> q;\n    for (int i = 0; i < 26; i++) if (tr[0][i]) q.push(tr[0][i]);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int i = 0; i < 26; i++)\n            if (tr[u][i]) {\n                fail[tr[u][i]] = tr[fail[u]][i];\n                cnt[tr[u][i]] += cnt[fail[tr[u][i]]];\n                q.push(tr[u][i]);\n            } else\n                tr[u][i] = tr[fail[u]][i];\n    }\n}\n\nint f[N], g[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string t;\n    cin >> t;\n    int n;\n    cin >> n;\n    vector<string> s(n);\n    for (auto &str: s) cin >> str, insert(str);\n    build();\n    int p = 0;\n    for (int i = 0; i < t.size(); i++) {\n        p = tr[p][t[i] - 'a'];\n        f[i] = cnt[p];\n    }\n    for (auto &str: s) reverse(str.begin(), str.end());\n    memset(tr, 0, sizeof tr);\n    memset(fail, 0, sizeof fail);\n    memset(cnt, 0, sizeof cnt);\n    idx = 0;\n    for (auto str: s) insert(str);\n    build();\n    p = 0;\n    for (int i = t.size() - 1; ~i; i--) {\n        p = tr[p][t[i] - 'a'];\n        g[i] = cnt[p];\n    }\n    ll ans = 0;\n    for (int i = 0; i < t.size() - 1; i++)\n        ans += 1ll * f[i] * g[i + 1];\n    cout << ans << \"\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fehavv7p"
+  },
+  {
+   "lid": "pst4rs07",
+   "title": "CF1202E You Are Given Some Strings... 题解",
+   "category": 2,
+   "time": 1703069861,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 377760,
+    "name": "Reunite"
+   },
+   "content": "## 一\n---\n\n对着式子硬想很久无果，考虑经典拆贡献：枚举断点。\n\n假如我们能够统计出，在文本串中 $[1,i]$ 且以 $i$ 结尾能匹配的所有模式串个数为 $s1_i$，$(i,m]$ 且以 $i+1$ 开头能匹配的所有模式串个数为 $s2_{i+1}$，那么答案显然为 $\\sum\\limits_{i=1}^{m-1} s1_i\\cdot s2_{i+1}$。简单乘法原理即可解释。\n\n因为求出 $s2$ 与求出 $s1$ 本质相同，这里我们只讨论如何求得 $s1$。根据套路，我们讲所有模式串建成 ACAM，顺便构建出 fail 树，在所有模式串结尾的地方打上标记。在 ACAM 上跑文本串，假设当前我们处理到了文本串的第 $i$ 个位置，目前跑到了 ACAM 上的 $u$ 节点，那么此时我们不断在 fail 树上跳父边，一直到根的所有节点的标记之和就是 $s1_i$ 的值。换句话说，$s1_i$ 就是从根到 $u$ 的祖孙链上的权值和。\n\n因为是静态的，所以根本不需要数据结构，也不需要真正建出 fail 树，在建 ACAM 的同时顺便记录标记的前缀和即可，BFS 建自动机的顺序也保证了正确性。\n\n$s2$ 的求法与 $s1$ 相同，具体地，只需要把所有串的反串重新做一遍即可。\n\n## 二\n---\n\n时间复杂度为 $O(|t|+n+|s||\\sum|)$。瓶颈在建 ACAM。\n\n```cpp\n\nint n,m;\nchar c[200005];\nchar t[200005];\nint s1[200005];\nint s2[200005];\n\nstruct ACAM{\n\tint tot;\n\tint cnt[200005];\n\tint son[200005][26];\n\tint fail[200005];\n\tvector <int> g[200005];\n\t\n\tinline void insert(){\n\t\tint len=strlen(t+1),u=0;\n\t\tfor(int i=1;i<=len;i++){\n\t\t\tif(!son[u][t[i]-'a']) son[u][t[i]-'a']=++tot;\n\t\t\tu=son[u][t[i]-'a'];\n\t\t}\n\t\tcnt[u]++;\n\t\treturn ;\n\t}\n\t\n\tinline void build(int s[]){\n\t\tqueue <int> q;\n\t\tfor(int i=0;i<26;i++)\n\t\t\tif(son[0][i]) q.push(son[0][i]);\n\t\twhile(!q.empty()){\n\t\t\tint u=q.front();\n\t\t\tq.pop();\n\t\t\tfor(int i=0;i<26;i++){\n\t\t\t\tint v=son[u][i];\n\t\t\t\tif(!v) son[u][i]=son[fail[u]][i];\n\t\t\t\telse fail[v]=son[fail[u]][i],q.push(v),cnt[v]+=cnt[fail[v]];\n\t\t\t}\n\t\t}\n\t\tint u=0;\n\t\tfor(int i=1;i<=m;i++) u=son[u][c[i]-'a'],s[i]=cnt[u];\n\n\t\treturn ;\n\t}\n\n}a1,a2;\n\nint main(){\n\tscanf(\"%s\",c+1);\n\tm=strlen(c+1);\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%s\",t+1);\n\t\tint len=strlen(t+1);\n\t\ta1.insert();\n\t\treverse(t+1,t+1+len);\n\t\ta2.insert();\n\t}\n\ta1.build(s1);\n\treverse(c+1,c+1+m);\n\ta2.build(s2);\n\tll ans=0;\n\tfor(int i=1;i<=m;i++) ans+=1ll*s1[i]*s2[m-i];\n\tprintf(\"%lld\\n\",ans);\n\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pst4rs07"
+  },
+  {
+   "lid": "hudoy4qz",
+   "title": "You Are Given Some Strings  题解",
+   "category": 2,
+   "time": 1687235773,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 774862,
+    "name": "Pwtking"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/CF1202E)\n\n考虑在文本串上枚举每一个中间点作为 $s_i$ 和 $s_j$ 的分界点，所以 $s_i$ 就是文本串分界点左边（以下简称左文本串）的后缀，$s_j$ 就是文本串分界点右边（以下简称右文本串）的前缀。若将 ACAM 上的某个节点设为 $a$，它的 fail 节点设为 $b$，则根到 $b$ 所代表的字符串一定是根到 $a$ 所代表的字符串的后缀，所以我们可以在从左到右进行文本串查询操作的时候，把每个开始向上跳 fail 指针的起点作为分界点，那么这个点能向上跳到的终止结点的个数就是以该起点为结尾的后缀个数。\n\n处理出每个分界点情况下的 $s_i$ 个数之后，因为我们接下来要求的是前缀，所以我们再反向建一次 ACAM，再和求后缀的流程一样再跑一次即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hudoy4qz"
+  },
+  {
+   "lid": "42ye5if1",
+   "title": "CF1202E 题解",
+   "category": 2,
+   "time": 1661090380,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 117771,
+    "name": "intel_core"
+   },
+   "content": "如果直接求和，$s_i+s_j$ 的组合有 $O(n^2)$ 种，直接硬干极为困难。\n\n运用算两次的想法，转而考虑 $s_i,s_j$ 之间的分割位置 $k$。\n\n转化之后，只需统计多少个模板串是 $t_1t_2\\cdots t_k$ 的后缀及多少个模板串是 $t_{k+1}t_{k+2}\\cdots t_n$ 的前缀即可。\n\n设 $f_k$ 表示是 $t_1t_2\\cdots t_k$ 的后缀的模板串的个数。\n\n对模板串建 $\\text{AC}$ 自动机，找到当前自动机上对应的节点；一直沿着 $\\text{fail}$ 指针跳，此时 $f_k$ 为所有跳到的节点上以这些节点结尾的模板串的个数。\n\n前缀和后缀的统计方法是一样的，把文本串和模板串翻转一下就可以了。\n\n最后把每个位置的贡献加一下就好了，复杂度 $O(26n)$。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/42ye5if1"
+  },
+  {
+   "lid": "4pqb1i1p",
+   "title": "题解 CF1202E 【You Are Given Some Strings...】",
+   "category": 2,
+   "time": 1565346709,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 122822,
+    "name": "pipiispig"
+   },
+   "content": "题很有趣呢，其实也很简单，把模式串和匹配串正着跑一边Ac automaton再用他们的反串跑一次，然后一边求fail指针一边计数，最后匹配一次以及乘法原理就可以ac了；\n```\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <queue>\nusing namespace std;\nconst int N = 2 * 1e5 + 10;\nchar s[N], t[N];\nint trie[N][26][2], tot[2], size[N][2];\ninline void insert(char *a, int len, bool k) {\n    int p = 0;\n    for (int i = 0; i < len; i++) {\n        int c = a[i] - 'a';\n        if (!trie[p][c][k])\n            trie[p][c][k] = ++tot[k];\n        p = trie[p][c][k];\n    }\n    size[p][k]++;\n}\nint fail[N][2], num[N][2];\ninline void bfs() { \n\tqueue<int> q;\n    for (int k = 0; k <= 1; k++) {\n        for (int i = 0; i < 26; i++)\n            if (trie[0][i][k])\n                q.push(trie[0][i][k]);\n        while (!q.empty()) {\n            int x = q.front();\n            q.pop();\n            for (int i = 0; i < 26; i++) {\n                int v = trie[x][i][k];\n                if (v) {\n                    fail[v][k] = trie[fail[x][k]][i][k];\n                    size[v][k] += size[fail[v][k]][k];\n                    q.push(v);\n                } else\n                    trie[x][i][k] = trie[fail[x][k]][i][k];\n            }\n        }\n    }\n}\ninline void cale(char *a, int len, int k) {\n    int p = 0;\n    for (int i = 0; i < len; i++) {\n        p = trie[p][a[i] - 'a'][k];\n        num[i][k] = size[p][k];\n    }\n}\nint n;\nlong long ans;\nint main() {\n    scanf(\"%s\", &s);\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%s\", &t);\n        int len = strlen(t);\n        insert(t, len, 1);\n        reverse(t, t + len);\n        insert(t, len, 0);\n    }\n    bfs();\n    int len = strlen(s);\n    cale(s, len, 1);\n    reverse(s, s + len);\n    cale(s, len, 0);\n    for (int i = 0; i < len; i++) ans += (long long)(num[i][1]) * num[len - i - 2][0];\n    printf(\"%lld\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4pqb1i1p"
+  },
+  {
+   "lid": "zfm99qy9",
+   "title": "题解 CF1202E 【You Are Given Some Strings...】",
+   "category": 2,
+   "time": 1565333697,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 154957,
+    "name": "qiyue7"
+   },
+   "content": "难度一般的字符串题目...   看到这种两串拼接的题目一般情况下会先考虑是否能通过对原序列进行dp或计算得到答案，那么这题答案还是比较显然的，即枚举每个切分点两端的标记点的个数乘起来加和就可以得到答案了\n\n每个前缀的标记点个数即为其fail指针上所有的标记点数量的和，SAM正向递推预处理一下，然后正反各做一遍预处理再乘起来就是答案。\n\n\nAC代码：\n\n```java\nimport java.math.BigInteger;\nimport java.util.*;\nimport java.io.*;\n\npublic class Main {\n    static String pp[];\n    static String s;\n    static long prefix[], suffix[];\n    static int n;\n    static void solve(long res[])\n    {\n        SAM1 sam=new SAM1();\n        sam.init(410000,26);\n        for(int i=0;i<s.length();++i)\n        sam.insert(s.charAt(i) - 'a');\n        sam.topo();\n        SAM_node k = sam.root;\n        for (int i = 1; i <= n; ++i)\n        {\n            k = sam.root;\n            for (int j=0;j<pp[i].length();++j)\n            if (k!=null)\n                k = k.next[pp[i].charAt(j) - 'a'];\n            if (k!=null)\n                k.times++;\n            StringBuilder sp=new StringBuilder(pp[i]);\n            sp.reverse();\n            pp[i]=sp.toString();\n        }\n        int cnt = sam.cur;\n        for (int i = 1; i < cnt; ++i)\n            sam.pool[i].times += sam.pool[i].pre.times;\n        k = sam.root;\n        for (int i = 0; i < s.length(); ++i)\n        {\n            k = k.next[s.charAt(i) - 'a'];\n            res[i + 1] = k.times;\n        }\n    }\n    public static InputReader in = new InputReader(System.in);\n    public static PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out));\n    public static void main(String[] args)\n    {\n        prefix=new long[210000];\n        suffix=new long[210000];\n        long suffix2[]=new long[210000];\n        Arrays.fill(suffix2,0);\n        Arrays.fill(prefix,0);\n        Arrays.fill(suffix,0);\n        pp=new String[210000];\n        s=in.next();\n        n=in.nextInt();\n        for(int i=1;i<=n;++i)\n            pp[i]=in.next();\n        solve(prefix);\n        StringBuilder sp=new StringBuilder(s);\n        sp.reverse();\n        s=sp.toString();\n        solve(suffix);\n\n        for (int i = 1; i <= s.length(); ++i)\n            suffix2[i]=suffix[s.length()-i+1];\n        long ans = 0;\n        for (int i = 1; i < s.length(); ++i)\n            ans += prefix[i] * suffix2[i + 1];\n        out.println(ans);\n        out.flush();\n        out.close();\n    }\n}\nclass SAM_node\n{\n    SAM_node pre,next[];\n    int step;\n    long times;\n    SAM_node(int sigma)\n    {\n        times=0;\n        next=new SAM_node[sigma];\n        step=0;\n        pre=null;\n    }\n}\nclass SAM1\n{\n    SAM_node SAM_pool[],root,last;\n    int d[];\n    SAM_node pool[];\n    int cur;\n    int sigma;\n    void topo() {\n        // 求出parent树的拓扑序\n        int cnt = cur;\n        int maxVal = 0;\n        Arrays.fill(d, 0);\n        for (int i = 1; i < cnt; i++) {\n            maxVal = Math.max(maxVal, SAM_pool[i].step);\n            d[SAM_pool[i].step]++;\n        }\n        for (int i = 1; i <= maxVal; i++)\n            d[i] += d[i - 1];\n        for (int i = 1; i < cnt; i++)\n            pool[d[SAM_pool[i].step]--] = SAM_pool[i];\n        pool[0] = root;\n    }\n    void init(int a,int b)\n    {\n        d=new int[a];\n        pool=new SAM_node[a];\n        SAM_pool=new SAM_node[a];\n        SAM_pool[0]=new SAM_node(b);\n        sigma=b;\n        root=last=SAM_pool[0];\n        cur=1;\n    }\n    void insert(int w)\n    {\n        SAM_node p=last;\n        SAM_pool[cur]=new SAM_node(sigma);\n        SAM_node np=SAM_pool[cur];\n        last=np;\n        cur++;\n        np.step=p.step+1;\n        while (p!=null && p.next[w]==null)\n        {\n            p.next[w]=np;\n            p = p.pre;\n        }\n        if(p==null)\n        {\n            np.pre=root;\n        }\n        else\n        {\n            SAM_node q=p.next[w];\n            if(p.step+1==q.step)\n                np.pre=q;\n            else {\n                SAM_node nq = SAM_pool[cur++] = new SAM_node(sigma);\n                nq.next = Arrays.copyOf(q.next, sigma);\n                nq.step = p.step + 1;\n                nq.pre = q.pre;\n                q.pre = nq;\n                np.pre = nq;\n                while (p != null && p.next[w]==(q)) {\n                    p.next[w] = nq;\n                    p = p.pre;\n                }\n            }\n        }\n    }\n}\nclass InputReader{\n    private final static int BUF_SZ = 65536;\n    BufferedReader in;\n    StringTokenizer tokenizer;\n    public InputReader(InputStream in) {\n        super();\n        this.in = new BufferedReader(new InputStreamReader(in),BUF_SZ);\n        tokenizer = new StringTokenizer(\"\");\n    }\n    public boolean hasNext() {  //处理EOF\n        while (tokenizer == null || !tokenizer.hasMoreTokens()) {\n            try {\n                String line = in.readLine();\n                if(line == null) return false;\n                tokenizer = new StringTokenizer(line);\n            } catch (IOException e) {\n                throw new RuntimeException(e);\n            }\n        }\n        return true;\n    }\n    public String next() {\n        while (!tokenizer.hasMoreTokens()) {\n            try {\n                tokenizer = new StringTokenizer(in.readLine());\n            } catch (IOException e) {\n                throw new RuntimeException(e);\n            }\n        }\n        return tokenizer.nextToken();\n    }\n    public int nextInt() {\n        return Integer.parseInt(next());\n    }\n    public long nextLong()\n    {\n        return Long.parseLong(next());\n    }\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zfm99qy9"
+  },
+  {
+   "lid": "0hn6k4q1",
+   "title": "CF1202E题解",
+   "category": 2,
+   "time": 1669968179,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 223560,
+    "name": "_HL_"
+   },
+   "content": "似乎题解区还没这个做法\n\n首先有个蛮经典的性质 对于互不相同的 $T_1\\dots T_n$ 在 $S$ 中的出现位置量级是 $O(|S|\\sqrt{\\sum T_i})$ 的\n\n证明的话 考虑 $T$ 与 $S[1,i]$ 的后缀的相同情况 \n\n由于 $T$ 中串不同 所以匹配长度只能是 $1,2,3,\\dots i$ 总和是平方量级的 所以只能有 $T$ 总长根号量级\n\n所以总共的匹配次数是每个前缀的后缀与 $T$ 匹配成功的次数和 是 $|S|\\sqrt{\\sum |T_i|}$ 的\n\n回到这道题 我们考虑如果知道每个串 $T_i$ 在 $S$ 中所有出现位置后如何解决此问题\n\n我们记录一个数组 给每个串所有出现开头位置都 $+1$ 然后进行查询 每个串查所有出现开头位置减去 $|T_i|$ 的位置的值加到答案中即可 思路有点像点分治的处理过程\n\n实现上可以用AC自动机 把所有 $T_i$ 插进AC自动机 顺便完成了去重 记录一个 nxt 数组 处理 fail 树上上一个是完整串的位置 然后让 $S$ 在自动机上跑 跳所有 nxt 统计答案即可\n\n总复杂度是 AC自动机的常规复杂度和 $O(|S|\\sqrt{\\sum |T_i|})$ 的\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define ll long long\n#define int ll\n#define pii pair<int,int>\n#define fi first\n#define se second\n#define mk make_pair\n#define pb emplace_back\nconst int N=2e5+7;\nint a[N],ANS;\nstruct AC\n{\n\tsigned d[N][26],tot,fail[N],len[N],nxt[N];\n\tint v[N];\n\tvoid ins(string &s,int n)\n\t{\n\t\tint x=0;\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tint c=s[i]-'a';\n\t\t\tif(!d[x][c])d[x][c]=++tot;\n\t\t\tx=d[x][c];\n\t\t}\n\t\tv[x]++,len[x]=n;\n\t}\n\tvoid build()\n\t{\n\t\tqueue<int>q;\n\t\tfor(auto y:d[0])if(y)q.push(y);\n\t\twhile(!q.empty())\n\t\t{\n\t\t\tint x=q.front();\n\t\t\tq.pop();\n\t\t\tnxt[x]=v[x]?x:nxt[fail[x]];\n\t\t\tfor(int i=0;i<26;i++)\n\t\t\t{\n\t\t\t\tif(d[x][i])fail[d[x][i]]=d[fail[x]][i],q.push(d[x][i]);\n\t\t\t\telse d[x][i]=d[fail[x]][i];\n\t\t\t}\n\t\t}\n\t}\n\tvoid solve(string &s,int n)\n\t{\n\t\tfor(int i=1,x=0;i<=n;i++)\n\t\t{\n\t\t\tint c=s[i]-'a';\n\t\t\tx=d[x][c];\n\t\t\tint y=nxt[x];\n\t\t\twhile(y)\n\t\t\t{\n\t\t\t\ta[i]+=v[y];\n\t\t\t\ty=nxt[fail[y]];\n\t\t\t}\n\t\t}\n\t\tfor(int i=1,x=0;i<=n;i++)\n\t\t{\n\t\t\tint c=s[i]-'a';\n\t\t\tx=d[x][c];\n\t\t\tint y=nxt[x];\n\t\t\twhile(y)\n\t\t\t{\n\t\t\t\tANS+=a[i-len[y]]*v[y];\n\t\t\t\ty=nxt[fail[y]];\n\t\t\t}\n\t\t}\n\t}\n}ac;\ninline int lth(string &s)\n{\n\ts=' '+s;\n\treturn s.size()-1;\n}\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tstring s;\n\tcin>>s;\n\tint n;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tstring s;\n\t\tcin>>s;\n\t\tac.ins(s,lth(s));\n\t}\n\tac.build();\n\tac.solve(s,lth(s));\n\tcout<<ANS;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0hn6k4q1"
+  },
+  {
+   "lid": "qmlbmyky",
+   "title": "CF1202E You Are Given Some Strings... 题解",
+   "category": 2,
+   "time": 1666949071,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 488734,
+    "name": "wrzSama"
+   },
+   "content": "## 题意\n\n给定 $1$ 个字符串 $t$ $(1 \\le \\lvert t \\rvert\\le 2 \\times 10^5$)，和 $n$ $(1 \\le n \\le 2 \\times 10^5)$ 个字符串 $s_1,s_2,\\cdots,s_n$，保证 $\\sum\\limits_{i=1}^n \\lvert s_i \\rvert\\le 2 \\times 10^5$。请计算 $\\sum\\limits_{i=1}^n \\sum\\limits_{j=1}^n f(t,s_i+s_j)$，其中 $f(t,s_i+s_j)$ 表示字符串 $s_i+s_j$ 在字符串 $t$ 中的出现次数，$s_i+s_j$ 表示将 $s_j$ 拼在 $s_i$ 的后面。\n\n## 思路\n\n我们可以考虑枚举字符串 $t$ 的每个位置作为 $s_i+s_j$ 中的断点，若这个位置为 $i$，那么对答案的贡献就是以 $i$ 为结尾的 $s$ 的数量乘上以 $i+1$ 为开头的 $s$ 的数量。计算以 $i$ 为结尾的 $s$ 的数量，我们可以对所有的 $s$ 建 $1$ 个 AC 自动机，并统记 $s$ 作为后缀在 AC 自动机上每个节点代表的字符串中的出现次数，再在 AC 自动机上跑一遍 $t$ 就能求出答案。计算以 $i+1$ 为开头的 $s$ 的数量，我们可以把 $t$ 和所有的 $s$ 反转，同理建 AC 自动机跑一遍也能求出。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define re register\n#define ll long long\nusing namespace std;\ninline int read()\n{\n\tint res=0;\n\tbool op=0;\n\tchar ch=getchar();\n\twhile(!isdigit(ch))\n\t{\n\t\top|=ch=='-';\n\t\tch=getchar();\n\t}\n\twhile(isdigit(ch))\n\t{\n\t\tres=(res<<3)+(res<<1)+(ch^48);\n\t\tch=getchar();\n\t}\n\treturn op?-res:res;\n}\ninline void write(ll x)\n{\n\tif(x<0)\n\t{\n\t\tputchar('-');\n\t\tx=-x;\n\t}\n\tif(x>9) write(x/10);\n\tputchar(x%10^48);\n}\nint n,tr[200005][26],tot,fail[200005];\nll c[200005],sum[200005],ans;\nvector<int>g[200005];\nstring t,s[200005];\ninline void insert(int x)\n{\n\tint o=0;\n\tfor(re int i=0;i<s[x].size();++i)\n\t{\n\t\tif(!tr[o][s[x][i]-'a']) tr[o][s[x][i]-'a']=++tot;\n\t\to=tr[o][s[x][i]-'a'];\n\t}\n\t++c[o];\n}\ninline void build()\n{\n\tqueue<int>q;\n\tfor(re int i=0;i<26;++i) if(tr[0][i]) q.push(tr[0][i]);\n\twhile(q.size())\n\t{\n\t\tint u=q.front();\n\t\tq.pop();\n\t\tg[fail[u]].push_back(u);\n\t\tfor(re int i=0;i<26;++i)\n\t\t{\n\t\t\tif(tr[u][i])\n\t\t\t{\n\t\t\t\tfail[tr[u][i]]=tr[fail[u]][i];\n\t\t\t\tq.push(tr[u][i]);\n\t\t\t}\n\t\t\telse tr[u][i]=tr[fail[u]][i];\n\t\t}\n\t}\n}\ninline void dfs(int u)\n{\n\tfor(re int i=0;i<g[u].size();++i)\n\t{\n\t\tint v=g[u][i];\n\t\tc[v]+=c[u];\n\t\tdfs(v);\n\t}\n}\ninline void query()\n{\n\tint o=0;\n\tfor(re int i=1;i<=t.size();++i)\n\t{\n\t\to=tr[o][t[i-1]-'a'];\n\t\tsum[i]=c[o];\n\t}\n}\nint main()\n{\n\tcin>>t;\n\tn=read();\n\tfor(re int i=1;i<=n;++i)\n\t{\n\t\tcin>>s[i];\n\t\tinsert(i);\n\t}\n\tbuild();\n\tdfs(0);\n\tquery();\n\tfor(re int i=0;i<=tot;++i)\n\t{\n\t\tc[i]=fail[i]=0;\n\t\tg[i].clear();\n\t\tfor(re int j=0;j<26;++j) tr[i][j]=0;\n\t}\n\ttot=0;\n\tfor(re int i=1;i<=n;++i)\n\t{\n\t\treverse(s[i].begin(),s[i].end());\n\t\tinsert(i);\n\t}\n\tbuild();\n\tdfs(0);\n\treverse(t.begin(),t.end());\n\tint o=0;\n\tfor(re int i=1;i<t.size();++i)\n\t{\n\t\to=tr[o][t[i-1]-'a'];\n\t\tans+=c[o]*sum[t.size()-i];\n\t}\n\twrite(ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qmlbmyky"
+  },
+  {
+   "lid": "sj2nc1mm",
+   "title": "E. You Are Given Some Strings...",
+   "category": 2,
+   "time": 1614324023,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 299810,
+    "name": "issue_is_fw"
+   },
+   "content": "[LINK](https://www.luogu.com.cn/problem/CF1202E)\n\n---\n\n考虑把所有串建立$ACAM$\n\n那么其实问题等价于\n\n计算$t$串的每个前缀中,有多少后缀匹配多少$s_i+s_j$的形式\n\n**于是现在我们单独对每一个前缀来计算答案**\n\n我们预处理一个$ok[x]$表示节点$x$能通过$fail$边转移到多少个单词\n\n那么设$x_1,x_2$都是串$t$的前缀节点,$|x_1|,|x_2|$分别表示这两个前缀的长度\n\n$x_2$通过跳$fail$变能到一个长度为$k$的单词,且满足$|x_2|-k=|x_1|$\n\n那么答案自然可以加上$ok[x_1]$\n\n于是有代码[LINK](https://paste.ubuntu.com/p/zVVxwh57Rg/)\n\n---\n\n不难发现这样暴力跳$fail$,是不合理的,$2*10^5$个$'a'$就会被卡死了\n\n设$t$串的某个前缀节点是$x$,不妨考虑$ok[x]$被计算多少次\n\n$ok[x]$被计算的次数,就是$[x+1,|t|]$所有前缀被匹配的次数\n\n前缀是算不了的,$ACAM$只能计算后缀....\n\n所以我们再把$t$的反串也插入$ACAM$,那么反串的后缀就是正串的前缀嘛!!\n\n同时注意,$t$的正串和反串需要分别建立自动机,因为反串自动机插入的字符串也必须是反的\n\n因为匹配的时候是在拿反串匹配\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 4e5+10;\nint n,ID[maxn];\nchar t[maxn],s[maxn],ft[maxn];\nstruct ACAM\n{\n\tint ok[maxn],fail[maxn],zi[maxn][26],id;\n\tvoid insert(char a[],int val)\n\t{\n\t\tint len = strlen( a+1 ), now = 0;\n\t\tfor(int i=1;i<=len;i++)\n\t\t{\n\t\t\tif( !zi[now][a[i]-'a'] )\tzi[now][a[i]-'a'] = ++id;\n\t\t\tnow = zi[now][a[i]-'a']; \n\t\t}\n\t\tok[now]+=val;\n\t}\n\tvoid get_fail()\n\t{\n\t\tqueue<int>q;\n\t\tfor(int i=0;i<=25;i++)\n\t\t\tif( zi[0][i] )\tq.push( zi[0][i] );\n\t\twhile( !q.empty() )\n\t\t{\n\t\t\tint u = q.front(); q.pop();\n\t\t\tok[u] += ok[fail[u]];\n\t\t\tfor(int i=0;i<=25;i++)\n\t\t\t{\n\t\t\t\tif( zi[u][i] )\tfail[zi[u][i]] = zi[fail[u]][i],q.push( zi[u][i] );\n\t\t\t\telse\tzi[u][i] = zi[fail[u]][i];\n\t\t\t}\n\t\t}\n\t}\n}T1,T2;\nsigned main()\n{\n\tscanf(\"%s\",t+1 ); \n\tint l = strlen( t+1 ); for(int i=1;i<=l;i++)\tft[i] = t[l-i+1]; \n\tT1.insert( t,0 );  T2.insert( ft,0 );\n\tcin >> n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%s\",s+1 ),T1.insert( s,1 );\n\t\treverse(s+1,s+1+strlen(s+1) ); T2.insert( s,1 );\n\t}\n\tT1.get_fail(); T2.get_fail();\n\t\n\tint now = 0, len = strlen( t+1 ), ans = 0;\n\tfor(int i=1;i<=len;i++) { now = T2.zi[now][ft[i]-'a'];\tID[i] = now; }//保存反串的所有下标 \n\tnow = 0;\n\tfor(int i=1;i<=len-1;i++)\n\t{\n\t\tnow = T1.zi[now][t[i]-'a'];\n\t\tans += T1.ok[now]*T2.ok[ID[len-i]];\n\t}\n\tcout << ans;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sj2nc1mm"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1202E",
+ "fetched_at": "2026-12-30T15:55:51+08:00",
+ "source": "luogu.com.cn"
+}

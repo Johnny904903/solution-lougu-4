@@ -1,6 +1,6 @@
 # AT_arc154_c [ARC154C] Roller
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学
 - 提供者：洛谷
 - 时间限制：2000 ms

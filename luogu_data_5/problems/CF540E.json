@@ -1,0 +1,182 @@
+{
+ "pid": "CF540E",
+ "type": "CF",
+ "name": "Infinite Inversions",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  53,
+  78
+ ],
+ "tagNames": [
+  "树状数组",
+  "离散化"
+ ],
+ "totalSubmit": 467,
+ "totalAccepted": 205,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2\n4 2\n1 4\n",
+   "4\n"
+  ],
+  [
+   "3\n1 6\n3 4\n2 5\n",
+   "15\n"
+  ]
+ ],
+ "content": {
+  "name": "Infinite Inversions",
+  "background": null,
+  "description": "有一个按升序排列的无限正整数序列 $p = \\{1, 2, 3, \\dots\\}$。我们对该序列进行了 $n$ 次交换操作。一次 $swap(a, b)$ 操作表示交换序列中第 $a$ 个和第 $b$ 个位置上的元素。你的任务是计算最终序列中逆序对的数量，即满足 $i < j$ 且 $p_i > p_j$ 的索引对 $(i, j)$ 的个数。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 10^{5}$），表示执行了多少次交换操作。\n\n接下来的 $n$ 行，每行包含两个整数 $a_i$ 和 $b_i$（$1 \\leq a_i, b_i \\leq 10^{9}$，$a_i \\ne b_i$），表示一次交换操作的两个位置参数。",
+  "formatO": "输出一个整数，表示最终序列中的逆序对数量。",
+  "hint": "在第一个样例中，序列的变化如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF540E/c911e52ddf33371777464860f326e25b9c055886.png)\n\n其中，共有 4 个逆序对，分别是 $(1,4)$、$(2,3)$、$(2,4)$ 和 $(3,4)$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "biof4bkp",
+   "title": "CF540E 题解",
+   "category": 2,
+   "time": 1694677246,
+   "upvote": 8,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 416192,
+    "name": "kbzcz"
+   },
+   "content": "~~csp初赛前三天还在刷水题~~\n\n---\n### 思路\n\n显然，题目是要求求交换过后的数列的逆序对个数。\n\n考虑朴素求逆序对，用的权值树状数组。但这题的数据范围是 $1\\le x_i,y_i\\le 2^{31}-1$，所以必须要离散化，但是离散化后就求不到那些**并没有被交换的数对答案的贡献**，所以我们考虑把被交换的数和没被交换的数分开计算。\n\n\n------------\n\n被操作过的数之间的逆序对个数显然离散化+树状数组就可以求了，所以这题的难点是求没被交换过的数和被交换过的数之间的逆序对个数。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/wnyb9hb0.png)\n\n假设一个数往前交换，红色圈是一个数的原来位置和所有交换完成后的位置。可以发现，因为中间的数并没有被交换过，所以不会产生逆序对，只有交换后的数会对中间**没被交换的每一个数**都产生一个逆序对，因为那个数的值比中间的都大，且在他们前面。    \n\n往后交换同理。\n\n综上，我们先把每个数离散化，并记录原来的位置和交换完后的位置。用树状数组求交换过的数的逆序对，再用一个循环求每个数到他原来位置之间没被交换的数的个数，并累加到答案中。\n\n---\n\n## 代码\n\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst int N=2e5+5;\nstruct node {\n\tint x,y;\n}a[N];\nint n;\nLL ans;\nint pos[N];\nint c[N];\nvector<int> ls;\nint val(int x) {return lower_bound(ls.begin(),ls.end(),x)-ls.begin()+1;}\nvoid lsnum() {\n\tsort(ls.begin(),ls.end());\n\tls.erase(unique(ls.begin(),ls.end()),ls.end());\n\tfor(int i=1;i<=n;i++) {\n\t\ta[i].x=val(a[i].x);\n\t\ta[i].y=val(a[i].y);\n\t}\n}\nint lowbit(int k){return k&-k;}\nvoid add(int x,int k) {\n\twhile(x<=2*n) {\n\t\tc[x]+=k;\n\t\tx+=lowbit(x);\n\t}\n}\nint query(int x) {\n\tint sum=0;\n\twhile(x) {\n\t\tsum+=c[x];\n\t\tx-=lowbit(x);\n\t}\n\treturn sum;\n}\nint main() {\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++) {\n\t\tscanf(\"%d%d\",&a[i].x,&a[i].y);\n\t\tls.push_back(a[i].x);\n\t\tls.push_back(a[i].y);\n\t}\n\tlsnum();\n\tfor(int i=0;i<ls.size();i++) pos[i+1]=ls[i];\n\tfor(int i=1;i<=n;i++) swap(pos[a[i].x],pos[a[i].y]);\n\tfor(int i=0;i<ls.size();i++) {\n\t\tint x=pos[i+1],y=ls[i];\n\t\tans+=abs(y-x)-abs(val(x)-(i+1));//求没被交换的数的贡献\n\t}\n\tfor(int i=ls.size();i>=1;i--) {\n\t\tans+=query(val(pos[i])-1);\n\t\tadd(val(pos[i]),1);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n\n---\n~~再水篇题解~~\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/biof4bkp"
+  },
+  {
+   "lid": "m5tmz099",
+   "title": "CF540E 题解",
+   "category": 2,
+   "time": 1694679169,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 654546,
+    "name": "qczrz6v4nhp6u"
+   },
+   "content": "双倍经验：P2448。\n\n### Solution\n\n注意到原序列中有很多形如 $u,u+1,\\cdots,v$ 的段（即这些段没有被操作），而这些部分内部并不会产生逆序对，我们从这入手考虑。\n\n设上述段对应的区间是 $[l,r]$，则一个容易注意到的性质是：如果存在 $p,q$ 满足 $l\\le q\\le r$ 且 $(p,q)$ 是逆序对，那么 $\\forall l\\le i\\le r,(p,i)$ 是逆序对。\n\n证明注意到 $p<l$ 且 $a_p>r$ 即可。对于 $(q,p)$ 是逆序对的情况也有类似的结论成立。\n\n由以上的结论，$[l,r]$ 内的数在计算逆序对时并没有本质不同。我们可以把每段 $[l,r]$ 缩成任意一个 $[u,v]$ 内的数来计算逆序对，计算贡献时乘上 $(r-l+1)$ 即可。\n\n缩完后的序列只有 $O(k)$ 个数，直接正常求逆序对即可。时间复杂度 $O(k\\log k)$。\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define Tp template<typename T>\n#define Ts template<typename T,typename... _T>\nusing namespace std;\nusing ll=long long;\nusing ull=unsigned long long;\nchar buf[1<<20],*p1=buf,*p2=buf;\n#define getchar() (p1==p2&&(p2=buf+fread(p1=buf,1,1<<20,stdin),p1==p2)?EOF:*p1++)\nTp inline void read(T& x){\n    x=0;char c=getchar();bool f=0;\n    for(;c<48||c>57;c=getchar())c=='-'&&(f=1);\n    for(;c>47&&c<58;c=getchar())x=(x<<1)+(x<<3)+(c^48);\n    f&&(x=-x);\n}\nTs inline void read(T& x,_T&... y){read(x),read(y...);}\nTp inline void assign(T *a,int n,T b){while(n--)*a++=b;}\nTp inline void copy(T *a,T *b,int n){while(n--)*a++=*b++;}\nTp inline void ckmin(T &a,T b){b<a&&(a=b);}\nTp inline void ckmax(T &a,T b){a<b&&(a=b);}\nconst int N=1e5+5;\nint n,a[N],b[N],va[N],vb[N],p[N<<1];\nint num[N<<1],len;\nint c[N<<2];\nvoid add(int x,int k){\n\tx=(len<<1)-x;\n\tfor(;x<(len<<1);x+=x&-x)\n\t\tc[x]+=k;\n}\nint ask(int x){\n\tx=(len<<1)-x;\n\tint res=0;\n\tfor(;x;x-=x&-x)\n\t\tres+=c[x];\n\treturn res;\n}\nint val(int x){return lower_bound(num+1,num+len+1,x)-num;}\nint main(){\n\tread(n);\n\tfor(int i=1;i<=n;i++){\n\t\tread(a[i],b[i]);\n\t\tnum[++len]=a[i];\n\t\tnum[++len]=b[i];\n\t}\n\tsort(num+1,num+len+1);\n\tlen=unique(num+1,num+len+1)-num-1;\n\tfor(int i=1;i<=n;i++){\n\t\tva[i]=val(a[i]);\n\t\tvb[i]=val(b[i]);\n\t\tp[va[i]]=(va[i]<<1)-1;\n\t\tp[vb[i]]=(vb[i]<<1)-1;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tswap(p[va[i]],p[vb[i]]);\n\tll ans=0;\n\tfor(int i=1;i<=len;i++){\n\t\tans+=ask(p[i]);\n\t\tadd(p[i],1);\n\t\tif(i<len){\n\t\t\tans+=ask(i<<1)*(num[i+1]-num[i]-1ll);\n\t\t\tadd(i<<1,num[i+1]-num[i]-1);\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m5tmz099"
+  },
+  {
+   "lid": "be4b31yt",
+   "title": "CF540E Infinite Inversions题解",
+   "category": 2,
+   "time": 1694944396,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 632208,
+    "name": "__Star_Sky"
+   },
+   "content": "双倍经验：P2448\n\n## 题意简述\n\n给定一个数列 $1,2,3\\dots n$ 和 $k$ 次操作，每次操作交换数列中下标为 $x$ 和 $y$ 的数。求最终数列中有多少个逆序对。其中 $n,x,y\\le2^{31}-1,k\\le10^5 $。\n\n## 前置知识\n树状数组，离散化\n\n## Solution\n\n显然可以用树状数组求逆序对。但是难点在于原数列中可能有很多元素没有被交换过，要考虑怎么计算它们的贡献。\n\n注意到操作数 $k\\le10^5$，因此最多只有 $2\\times10^5$ 个数被交换了。这样，最多会产生 $2\\times10^5-1$ 个区间，处于这些区间之间的数都没有被交换过。设区间 $[l,r]$ 中的所有元素都没有被交换过，显然这些数两两之间都不可能产生逆序对，因此考虑用任意一个 $x\\in[l,r]$ 代替这些数，并将 $x$ 的权值设为 $r-l+1$ 。对于交换过的数，权值设为 $1$ 即可。这样一来，我们就得到了一个新的序列，这个序列仅有不超过 $4\\times10^5-1$ 个数，离散化之后就可以使用权值树状数组来求逆序对了。注意对于每个 $x$ 统计贡献时要乘上 $x$ 的权值。\n\n时间复杂度 $O(k \\log{k})$。\n\n## Code\n```\n#include<bits/stdc++.h>\n#define int long long\n#define lowbit(x) x&-x\n#define INF 0x7fffffff\nusing namespace std;\nconst int N=1e6+10;\nstruct node{int x,y;}t[N];\nint n;\nint a[N],b[N],c[N];\nvoid add(int x,int k) {while(x<=n) c[x]+=k,x+=lowbit(x);}\nint get_sum(int x) {int res=0;while(x>=1) res+=c[x],x-=lowbit(x);return res;}\nint s[N],siz[N];//siz[x]表示x的权值\nsigned main()\n{\n\tint k;\n\tscanf(\"%lld\",&k);\n\tfor(int i=1;i<=k;i++) \n\t\tscanf(\"%lld%lld\",&t[i].x,&t[i].y),\n\t\ta[i*2-1]=t[i].x,a[i*2]=t[i].y;\n\tmemcpy(b,a,sizeof(b));\n\tsort(b+1,b+2*k+1);\n\tn=unique(b+1,b+2*k+1)-b-1;\n\tfor(int i=1;i<=n;i++) a[i*2-1]=b[i];\n\tn=n*2-1;\n\tfor(int i=1;i<=n;i++) \n\t{\n\t\tif(i&1) continue;\n\t\tif(a[i+1]==a[i-1]+1) a[i]=INF;\n\t\telse a[i]=a[i-1]+1,s[i]=a[i+1]-a[i-1]-1;\n\t}\n\tmemcpy(b,a,sizeof(b));\n\tsort(a+1,a+n+1);\n\tint tmp=n;\n\twhile(a[n]==INF) n--;\n\tfor(int i=1;i<=tmp;i++)\n\t{\n\t\tif(b[i]==INF) continue;\n\t\tint idx=lower_bound(a+1,a+n+1,b[i])-a;\n\t\tsiz[idx]=s[i];\n\t}\n\tfor(int i=1;i<=n;i++) if(!siz[i]) siz[i]=1;\n\tmemcpy(b,a,sizeof(b));\n\tfor(int i=1;i<=k;i++)\n\t{\n\t\tint idx=lower_bound(b+1,b+n+1,t[i].x)-b;\n\t\tint idy=lower_bound(b+1,b+n+1,t[i].y)-b;\n\t\tswap(a[idx],a[idy]);\n\t}\n\tint ans=0;\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tint idx=lower_bound(b+1,b+n+1,a[i])-b;\n\t\tans+=siz[i]*get_sum(idx-1);\n\t\tadd(idx,siz[i]);\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/be4b31yt"
+  },
+  {
+   "lid": "o8gfeltv",
+   "title": "CF540E  Infinite Inversions 题解",
+   "category": 2,
+   "time": 1692879563,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 848391,
+    "name": "fantastic_dream"
+   },
+   "content": "#### 写在题解前的疑问\n笔者在普通 `cin` 下跑出 405 ms，关掉同步后只用了 109 ms，按题目的输入量我觉得不应该差距这么大。具体见：[我的记录](https://www.luogu.com.cn/record/list?pid=CF540E&user=848391)。欢迎各位大佬说明。\n\n------------\n### 解答\n我们很容易发现交换后，被交换的最小数前面与最大数后面的数不会对答案产生贡献。那考虑在被换数中间的数，发现一段在中间的数，若对答案有贡献，那么对于被交换数要么贡献为 $0$，要么贡献一定为该段的长度。那么这些数便可以看成一个数，然后便可以求答案。\n\n简单来说，就是求“带权值”的逆序对。离散化后，对于每一段中间没有被交换的数，可以用该段的第一个数当作该段的代表，以该段的长度为该代表的权值，然后就能简单地跑逆序对了，由于这里每个（段）数都有权值，用树状数组比较方便。\n\n由于被交换的数最多只有 $2\\times n$ 个，那么段数最多也就只有 $3\\times n$ 段，所以离散化后把值域压缩后可以轻松通过本题，时间复杂度省去常数为 $O(n\\log n)$。\n\n### Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int ma=400005;\nint k,a1[ma],a2[ma],sz[ma],id[ma],t[ma],tr[ma],n=0,dy[ma];//id 为每段数的代表，t 为权值，dy 为离散化后的排名  \nint lb(int x){return x&(-x);}\nvoid upd(int pos,int x){while(pos<=n)\ttr[pos]+=x,pos+=lb(pos);}\nint que(int pos){\n\tint ans=0;\n\twhile(pos)\tans+=tr[pos],pos-=lb(pos);\n\treturn ans;\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin>>k;\n\tfor(int i=1;i<=k;i++){\n\t\tcin>>a1[i]>>a2[i];\n\t\tsz[i]=a1[i],sz[k+i]=a2[i];\n\t}\t\n\tsort(sz+1,sz+1+2*k);\n\tint len=unique(sz+1,sz+1+2*k)-sz-1;//离散化 \n\tfor(int i=1;i<=len;i++){\n\t\tid[++n]=sz[i];t[n]=1;\n\t\tif(sz[i+1]-sz[i]>1){\n\t\t\tid[++n]=sz[i]+1;\n\t\t\tt[n]=sz[i+1]-sz[i]-1;\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)\tdy[i]=i;//由于 id 数组有序，可以直接确定 \n\tfor(int i=1;i<=k;i++){\n\t\tint p1=lower_bound(id+1,id+n+1,a1[i])-id,p2=lower_bound(id+1,id+n+1,a2[i])-id;\n\t\tswap(dy[p1],dy[p2]),swap(t[p1],t[p2]);\n\t}\n\tlong long ans=0;//注意数据范围 \n\tfor(int i=n;i>=1;i--){\n//\t\tcout<<dy[i]<<' '<<t[i]<<'\\n';\n\t\tans+=1ll*que(dy[i]-1)*t[i];\n\t\tupd(dy[i],t[i]);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```\n讲的不是很清楚，望多指正捏。另附：[题目传送门](https://www.luogu.com.cn/problem/CF540E)，[数据比较水的双倍经验](https://www.luogu.com.cn/problem/P2448)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o8gfeltv"
+  },
+  {
+   "lid": "21owj4n4",
+   "title": "CF540E",
+   "category": 2,
+   "time": 1700118933,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 609565,
+    "name": "Cryn_Frog195"
+   },
+   "content": "~~说一下：把这题评紫的人也是懂算法的~~\n# 题意\n你有一个无限长的 $a_i = i$ 的数列，交换若干位置，然后问你最终有过少个逆序对。\n# 求逆序对的树状数组操作\n对于完整的数列，我们可以将其离散化，然后用树状数组倒序操作，每次统计 $< a_i$ 的位置之和，再在 $a_i$ 相应位置 $+1$，然后你就过了。\n# 回到此题\n操作两个位置 $\\le 10^9$，序列无限长，不保证原来的方式可以过了，因为处理不了完整的序列，现在怎么办？\n## 大致思路\n因为操作不超过 $10^5$，我们可以只取操作过的数放在一起，然后同上处理即可。\n## 其他的怎么办\n交换操作后，最前面操作之前或最后面操作之后的数显然不会影响答案，只需要考虑新构成的数列相邻两个下表的原本中间的数。\n当后面有 $x$ 个数小于中间的所有数，则前面也会有 $x$ 个数大于其中所有的数，同时，因为相应子序列是连续的，前后没有原本穿插在中间的数。\n我们可以将这几段子序列统一处理，这样就不影响复杂度了。\n# 时间复杂度\n我们至多处理 $2 \\times n$ 个特殊位置和 $2 \\times n - 1$ 个特殊位置中间的子序列。用树状数组处理是 $\\operatorname{O}(n\\log n)$ 的。另外离散化也是 $\\operatorname{O}(n\\log n)$ 的，故而整体是 $\\operatorname{O}(n\\log n)$ 的，因为 $n \\le 10 ^ 5$，故而可过。\n# 代码\n\n```\n#include<cstdio>\n#include<map>\n#include<algorithm>\nusing namespace std;\nint BIT[200009],n,sz,art[200009],bk[200009],cnt,a[100009],b[100009],ctr[200009];\nmap<int,int>mp;\n//树状数组\nvoid add(int pl,int val){\n\tfor(int i = pl; i <= sz; i += i & (-i)){\n\t\t//printf(\"%d\\n\",i);\n\t\tBIT[i] += val; \n\t}\n}\nint query(int pl){\n\tint ans = 0;\n\tfor(int i = pl; i > 0; i -= i & (-i)){\n\t\tans += BIT[i]; \n\t}\n\treturn ans;\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i = 1; i <= n; i ++){\n\t\tscanf(\"%d %d\",&a[i],&b[i]);\n\t\tart[++cnt] = a[i];\n\t\tart[++cnt] = b[i];\n\t}\n\t//离散化\n\tsort(art + 1,art + cnt + 1);\n\tfor(int i = 1; i <= cnt; i ++){\n\t\tif(i != 0 && art[i] == art[i - 1])\n\t\t\tcontinue;\n\t\tmp[art[i]] = ++ sz;\n\t\tbk[sz] = art[i];\n\t\tctr[sz] = sz;\n\t}\n\t//交换\n\tfor(int i = 1; i <= n; i ++){\n\t\tswap(ctr[mp[a[i]]],ctr[mp[b[i]]]);\n\t}\n\t//正式的树状数组统计\n\tlong long ans = 0;\n\tfor(int i = sz; i >= 1; i --){\n\t\tif(i != sz){\n\t\t\tans += 2ll * (bk[i + 1] - bk[i] - 1) * query(i);\n\t\t}\n\t\tans += query(ctr[i] - 1);\n\t\tadd(ctr[i],1);\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/21owj4n4"
+  },
+  {
+   "lid": "wmj87pt0",
+   "title": "CF540E 题解",
+   "category": 2,
+   "time": 1699884079,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 430999,
+    "name": "cjrqwq"
+   },
+   "content": "### 思路\n\n虽然值域很大，但是 $n$ 不大。看个样例：\n```\n2\n3 8\n5 10\n```\n将点交换后，会发现对于 $x<2$ 或 $x>10$ 的数，不会产生逆序对。\n\n同时，对于 $6,7$， 会发现产生的逆序对是一样的。运用整体思想，把它们看成一个点，称为“区间点”。\n\n对于需要修改的点，我们也看成一个点，至多有 $2\\times 10^5$ 个点，构成 $2\\times 10^5-1$ 个区间点。所以数组记得开到 $4\\times 10^5$。\n\n因为求逆序对只在意数的相对大小，所以将每个点离散化。对于区间点，选其中的任意值离散化都相同。\n\n**注意：一个区间点实际上有区间点的长度个。**\n\n然后对所有的点求逆序对即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long \nconst int N = 5e5+10;\nint n,m;\nstruct BIT{\n    int c[N],t[N];\n    int tg,len=N;\n    void clear() {tg++;}\n    void init(int l) {len=l;}\n    #define lowbit(x) ((x)&-(x))\n    void upd(int x,int k) {for(;x<=len;x+=lowbit(x)) if(tg==t[x]) c[x]+=k; else c[x]=k, t[x]=tg;}\n    int s(int x) {int p=0;for(;x;x-=lowbit(x)) if(tg==t[x]) p+=c[x]; return p;}\n}c;\nint p[N],cnt,x[N],y[N];\nint a[N],t[N],rk[N];\nsigned main() {\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) {\n\t\tcin>>x[i]>>y[i];\n\t\tp[++cnt]=x[i],p[++cnt]=y[i];\n\t}\n\tsort(p+1,p+cnt+1);\n\tcnt=unique(p+1,p+cnt+1)-(p+1);\n\tint cc=1;\n\ta[cc]=p[1],t[cc]=1;\n\tfor(int i=2;i<=cnt;i++) {\n\t\tif(p[i]-p[i-1]>1) {\n\t\t\ta[++cc]=p[i-1]+1;\n\t\t\tt[cc]=p[i]-p[i-1]-1;\n\t\t}\n\t\ta[++cc]=p[i],t[cc]=1;\n\t}\n\t#define xb(i) (lower_bound(a+1,a+cc+1,i)-a)\n\tfor(int i=1;i<=cc;i++) {\n\t\trk[i]=i;\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tint xx=xb(x[i]),yy=xb(y[i]);\n\t\tswap(t[xx],t[yy]);\n\t\tswap(rk[xx],rk[yy]);\n\t}\n\tc.init(cc);\n\tint ans=0;\n\tfor(int i=cc;i>=1;i--) {\n\t\tans+=c.s(rk[i]-1)*t[i];\n\t\tc.upd(rk[i],t[i]);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wmj87pt0"
+  },
+  {
+   "lid": "es0zgh4d",
+   "title": "CF540E Infinite Inversions 题解",
+   "category": 2,
+   "time": 1693132529,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 371511,
+    "name": "RainPPR"
+   },
+   "content": "## 简要分析\n\n求逆序对，但是元素很多（$\\le 10^9$），由于题目给出的 $n$ 却比较小，所以我们可以从 $n$ 入手：\n\n显而易见，$10^9$ 的元素中最多只会有 $2 \\times 10^5$ 个被交换（不会重复交换一个元素），而剩下的大量数据如果都储存下来，是没有意义的。\n\n我们可以将没有参与交换的元素中，连续的部分看成一个整体，这里就用到了离散化的思想，将这些元素合并以后，剩下的元素就可以 $O(n \\log n)$ 求逆序对了。\n\n## 逆序对\n\n逆序对怎么求，这里我们可以用树状数组求。由于这个不是模板题，不再解释。（~~都是紫题了还要讲逆序对？~~）\n\n但是在这道题中，一部分元素是包含多个元素的，怎么办？\n\n这就可以用到权值逆序对：我们在查找的过程中，现在发现了一个现在数组中的一对逆序对 $p_i > p_j$（$i < j$），$p_i$ 包含 $t_i$ 个元素，$p_j$ 包含 $t_j$ 个元素。因为只有连续的区间才会被合并，所以 $p_i$ 包含的所有元素都大于 $p_j$ 中的任意元素。\n\n因此，$p_i$ 和 $p_j$ 对答案的贡献为 $t_i \\times t_j$。\n\n## 细节和易错点\n\n1. 数组别开的太小，开到 $2 \\times 10^5$ 是会 RE 的，我开到了 $4 \\times 10^5$。\n\n2. $10^5$ 级别的数据，不开 `long long` 怎么行？\n\n## 代码\n\n（由于我大量使用了 STL，所以效率并不太高 ~~懒 呵呵~~）\n\n```cpp\n#include <bits/stdc++.h>\n\n#define int long long\n\n#define rr read()\n\nusing namespace std;\n\nconst int N = 4e5 + 10;\n\n// 快读\n\ninline int read()\n{\n    int num = 0, flag = 1;\n    char ch = getchar();\n    for (; !isdigit(ch); ch = getchar())\n        if (ch == '-')\n            flag = -1;\n    for (; isdigit(ch); ch = getchar())\n        num = (num << 3) + (num << 1) + ch - '0';\n    return num * flag;\n}\n\n// 存放元素\n\nstruct node\n{\n    int x, y;\n    node()\n    {\n        x = y = 0;\n    }\n    node(int _x, int _y)\n    {\n        x = _x, y = _y;\n    }\n    bool operator<(const node &t) const\n    {\n        return x < t.x;\n    }\n};\n\nvector<node> q;\nvector<node> a;\n\nset<node> uq;\nset<node> ad;\n\nunordered_map<int, int> to;\n\n// 树状数组\n\nint s[N];\n\ninline int lobit(int x)\n{\n    return x & -x;\n}\n\nvoid upd(int x, int t)\n{\n    for (; x < N; x += lobit(x))\n        s[x] += t;\n}\n\nint que(int x)\n{\n    int res = 0;\n    for (; x; x -= lobit(x))\n        res += s[x];\n    return res;\n}\n\nsigned main()\n{\n    int m = rr;\n    for (int i = 0; i < m; ++i)\n        q.push_back({rr, rr}), uq.emplace(q[i].x, 1), uq.emplace(q[i].y, 1);\n\n    // 去重和合并\n\n    set<node>::iterator _a = uq.begin(), _b(_a);\n    for (++_b; _b != uq.end(); ++_a, ++_b)\n        if (_a->x < _b->x - 1)\n            ad.emplace(_b->x - 1, _b->x - _a->x - 1);\n    uq.insert(ad.begin(), ad.end());\n\n    int n = 0;\n    for (node i : uq)\n        to[i.x] = n++, a.push_back({n, i.y});\n\n    // 进行交换操作\n\n    for (int i = 0; i < m; ++i)\n        swap(a[to[q[i].x]], a[to[q[i].y]]);\n\n    // 求逆序对\n\n    int ans = 0;\n    for (int i = n - 1; i >= 0; --i)\n    {\n        ans += que(a[i].x - 1) * a[i].y;\n        upd(a[i].x, a[i].y);\n    }\n\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/es0zgh4d"
+  },
+  {
+   "lid": "r8e5ciby",
+   "title": "题解 CF540E 【Infinite Inversions】",
+   "category": 2,
+   "time": 1625059107,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240812,
+    "name": "45dino"
+   },
+   "content": "$n$ 次交换后，大多数数位都没有发生改变，只有 $2n$ 个发生改变，用 map 将其依次记录。\n\n这些发生改变的位被设为“特殊位”。\n\n由于非特殊位与非特殊位之间不会有逆序对关系，所以一对逆序对要不然是两个特殊位之间，要不然是一个特殊位和一个非特殊位。\n\n两个特殊位之间的逆序对相当好找，离散化后用树状数组统计，复杂度为 $\\Theta (n \\log_2 n)$。\n\n对于一个特殊位 $a_i=j(i\\neq j)$，要找 $a_k=k$ 的个数，满足 $i<k<j$ 或 $j<k<i$，且 $k$ 不能是特殊位。\n\n因为 $a_i=j$ 是特殊位，所以第 $j$ 位也是特殊位。问题变成了求 $(i,j)$ 之间有多少个非特殊位。设 $i$ 是第 $x$ 个特殊位，$j$ 是第 $y$ 个特殊位，就应该有 $|i-j-x+y|$ 个特殊位。\n\n参考代码：\n```cpp\n#pragma GCC optimize(\"Ofast\")\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nvoid fileio(const string &s)\n{\n\tfreopen((s+\".in\").c_str(),\"r\",stdin);\n\tfreopen((s+\".out\").c_str(),\"w\",stdout);\n}\ninline int read()\n{\n\tint x=0;\n\tbool flag=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9')\n\t{\n\t\tif(c=='-')\n\t\t\tflag=0;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9')\n\t{\n\t\tx=(x<<1)+(x<<3)+c-'0';\n\t\tc=getchar();\n\t}\n\treturn (flag?x:~(x-1));\n}\nint n,c,ans,t[400001];\nmap<int,int> mp,cnt;\nint lowbit(int x)\n{\n\treturn x&(-x);\n}\nvoid add(int x)\n{\n\tfor(;x<=2*n;x+=lowbit(x))\n\t\tt[x]+=1;\n}\nint query(int x)\n{\n\tint ans=0;\n\tfor(;x;x-=lowbit(x))\n\t\tans+=t[x];\n\treturn ans;\n}\nsigned main()\n{\n\tn=read();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x=read(),y=read();\n\t\tif(!mp[x])\n\t\t\tmp[x]=x;\n\t\tif(!mp[y])\n\t\t\tmp[y]=y;\n\t\tswap(mp[x],mp[y]);\n\t}\n\tfor(auto i:mp)\n\t{\n\t\tint x=i.first;\n\t\tcnt[x]=++c;\n\t}\n\tfor(auto i:mp)\n\t{\n\t\tint x=i.first,y=i.second;\n\t\tans+=abs(x-y-cnt[x]+cnt[y]);\n\t\tans+=cnt[x]-query(cnt[y])-1;\n\t\tadd(cnt[y]);\n\t}\n\tcout<<ans<<endl;\n\treturn 0;\n}\n``",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r8e5ciby"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF540E",
+ "fetched_at": "2026-12-30T15:38:09+08:00",
+ "source": "luogu.com.cn"
+}

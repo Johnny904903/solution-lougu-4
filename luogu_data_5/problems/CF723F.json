@@ -1,0 +1,160 @@
+{
+ "pid": "CF723F",
+ "type": "CF",
+ "name": "st-Spanning Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 635,
+ "totalAccepted": 221,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n1 2\n2 3\n3 1\n1 2 1 1\n",
+   "Yes\n3 2\n1 3\n"
+  ],
+  [
+   "7 8\n7 4\n1 3\n5 4\n5 7\n3 2\n2 4\n6 1\n1 2\n6 4 1 4\n",
+   "Yes\n1 3\n5 7\n3 2\n7 4\n2 4\n6 1\n"
+  ]
+ ],
+ "content": {
+  "name": "st-Spanning Tree",
+  "background": null,
+  "description": "给定一个包含 $n$ 个顶点和 $m$ 条边的无向连通图。图中不存在自环和重边。\n\n同时，给定两个不同的顶点 $s$ 和 $t$，以及两个值 $d_s$ 和 $d_t$。你的任务是：在该图中构造一棵生成树（注意图是无权的），使得顶点 $s$ 的度数不超过 $d_s$，顶点 $t$ 的度数不超过 $d_t$，或者判断不存在这样的生成树。\n\n图 $G$ 的生成树是其一个包含所有顶点且是树的子图。换句话说，它是一个连通且包含 $n-1$ 条边的子图，可以通过从 $G$ 中删除部分边得到。\n\n顶点的度数指与该顶点相连的边的条数。",
+  "formatI": "输入的第一行为两个整数 $n$ 和 $m$（$2 \\le n \\le 200000$，$1 \\le m \\le \\min(400000, n \\cdot (n-1) / 2)$），表示图中顶点和边的数量。\n\n接下来的 $m$ 行，每行包含两个整数 $u$ 和 $v$（$1 \\le u, v \\le n$，$u \\ne v$），表示一条连接 $u$ 和 $v$ 的无向边。保证图中无自环、无重边，且图是连通的。\n\n最后一行为四个整数 $s$、$t$、$d_s$、$d_t$（$1 \\le s, t \\le n$，$s \\ne t$，$1 \\le d_s, d_t \\le n-1$）。",
+  "formatO": "如果不存在满足条件的生成树，输出一行 “No”。\n\n否则，第一行输出 “Yes”。接下来的 $n-1$ 行，每行输出两个整数，表示生成树中的一条边。每条边只能输出一次，顺序不限，边的两端顺序也不限。\n\n如果有多组解，输出任意一组均可。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "dwt7315f",
+   "title": "题解 CF723F 【st-Spanning Tree】",
+   "category": 2,
+   "time": 1595425916,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 138041,
+    "name": "cyh_toby"
+   },
+   "content": "题目链接：[CF723F 【st-Spanning Tree】](https://www.luogu.com.cn/problem/CF723F)\n\n# 分析\n\n考虑先把 $s$ 和 $t$ 点隔离开，找一遍连通块。\n\n找的时候分别记录一下这个连通块是否能到达 $s$ 和 $t$ 。\n\n由于原图联通，不存在既不与 $s$ 联通，也不与 $t$ 联通的连通块。那么连通块有两种：\n\n- 只与 $s$ 和 $t$ 中一个相连。对于这种连通块，这条连接的边是必须选入生成树的。（如果有多条边，选一条即可，下同。）\n\n- 与 $s$ 和 $t$ 都相连。如果当前 $s$ 和 $t$ 还不连通，那么把这两条边都选入生成树；否则，只选择一条。\n\n需要注意到，我们应该先处理第一种连通块，然后再做第二种。否则可能会把有解误判为无解。\n\n如果处理完上述两种连通块，$s$ 和 $t$ 都仍然没有连通，根据**原图是联通的**，它们之间必定存在至少一条边，那么加入这条边即可。\n\n在过程中，只要有必须加边而度数不满足的时候，则判定无解。\n\n# 源码\n\n代码有亿点乱，有亿点长。\n\n```cpp\nconst int N = 2e5+5, M = 4e5+5;\n\nint n, m, s, t;\nint ds, dt, b = 0;\nint g[N], v[2*M], nxt[2*M], tot = 1;\nint vis[N], es1[M], et1[M], idx1, es2[M], et2[M], idx2;\nint e[M], cnt, flag = 1;\n\ninline void add(int x, int y) {\n\tv[++tot] = y, nxt[tot] = g[x], g[x] = tot;\n}\n\nvoid dfs(int u, int &e1, int &e2) {\n\tvis[u] = 1;\n\tfor (int i = g[u]; i; i = nxt[i]) {\n\t\tint y = v[i];\n\t\tif (vis[y]) continue;\n\t\tif (y == s) {\n\t\t\te1 = i;\n\t\t\tcontinue;\n\t\t}\n\t\tif (y == t) {\n\t\t\te2 = i;\n\t\t\tcontinue;\n\t\t}\n\t\te[++cnt] = i;\n\t\tdfs(y, e1, e2);\n\t}\n}\n\nint main()\n{\n\tscanf(\"%d%d\", &n, &m);\n\tfor (int i = 1; i <= m; i++) {\n\t\tint x, y;\n\t\tscanf(\"%d%d\", &x, &y);\n\t\tadd(x, y), add(y, x);\n\t}\n\tscanf(\"%d%d%d%d\", &s, &t, &ds, &dt);\n\t\n\tfor (int i = 1; i <= n; i++) {\n\t\tif (vis[i] || i == s || i == t) continue;\n\t\tint e1 = 0, e2 = 0;\n\t\tdfs(i, e1, e2);\n\t\tif (e1 && e2) {\n\t\t\tidx2++;\n\t\t\tes2[idx2] = e1, et2[idx2] = e2;\n\t\t}\n\t\telse {\n\t\t\tidx1++;\n\t\t\tes1[idx1] = e1, et1[idx1] = e2;\n\t\t}\n\t}\n\t\n\tfor (int i = 1; i <= idx1; i++) {\n\t\tif (es1[i]) {\n\t\t\tif (!ds) {\n\t\t\t\tflag = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tds--;\n\t\t\te[++cnt] = es1[i];\n\t\t}\n\t\telse {\n\t\t\tif (!dt) {\n\t\t\t\tflag = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tdt--;\n\t\t\te[++cnt] = et1[i];\n\t\t}\n\t}\n\t\n\tif (!flag) {\n\t\tprintf(\"No\\n\");\n\t\treturn 0;\n\t}\n\t\n\tfor (int i = 1; i <= idx2; i++) {\n\t\tif (!b) {\n\t\t\tif (!ds || !dt) {\n\t\t\t\tflag = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tds--, dt--, b = 1;\n\t\t\te[++cnt] = es2[i];\n\t\t\te[++cnt] = et2[i];\n\t\t\tcontinue;\n\t\t}\n\t\t\n\t\tif (ds) {\n\t\t\tds--;\n\t\t\te[++cnt] = es2[i];\n\t\t}\n\t\telse {\n\t\t\tif (!dt) {\n\t\t\t\tflag = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tdt--;\n\t\t\te[++cnt] = et2[i];\n\t\t}\n\t}\n\t\n\tif (!b) {\n\t\tif (!ds || !dt) {\n\t\t\tflag = 0;\n\t\t}\n\t\telse {\n\t\t\tds--, dt--, b = 1;\n\t\t\te[++cnt] = -1;\n\t\t}\n\t}\n\t\n\tif (!flag) {\n\t\tprintf(\"No\\n\");\n\t}\n\telse {\n\t\tprintf(\"Yes\\n\");\n\t\tfor (int i = 1; i <= cnt; i++)\n\t\t\tif (e[i] == -1)\n\t\t\t\tprintf(\"%d %d\\n\", s, t);\n\t\t\telse\n\t\t\t\tprintf(\"%d %d\\n\", v[e[i]], v[e[i]^1]);\n\t}\n\t\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dwt7315f"
+  },
+  {
+   "lid": "4zpexvqt",
+   "title": "题解 CF723F 【st-Spanning Tree】",
+   "category": 2,
+   "time": 1564143407,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 219458,
+    "name": "YCE__22"
+   },
+   "content": "1、首先我们可以将边分成两类：\n\n①有s或者t作为一点的边：这类边的加入要有一定的条件。\n\n②没有s或者t作为一点的边：这类边的加入不会影响结果，没有限定的条件，所以我们可以将其权值设定为0.\n\n所以问题我们可以转化为给边设定权值的问题。剩余部分只要跑最小生成树贪心算法维护结果是否合法即可。\n\n\n\n2、那么我们的问题关键点就在于如何设定类型①的边的权值。\n\n接下来我们引入贪心思维，然后将问题再分成三类：\n\n①ds>dt.那么我们肯定优先加入只有s点的边，然后次优先加入只有t的边，最后再加入既有s又有t的边。\n\n过程 kruskal算法贪心加并查集维护即可。如果最终s点的度和t点的度都满足要求即为结果。\n\n②ds<dt.那么我们肯定优先加入只有t点的边，然后次优先加入只有s的边，最后再加入既有s又有t的边。\n\n③ds==dt.那么我们跑两遍即可，第一遍优先加入只有s点的边，然后次优先加入只有t的边，最后再加入既有s又有t的边。第二遍反过去，优先加入只有t点的边，然后次优先加入只有s的边，最后再加入既有s又有t的边。\n```cpp\n#include<stdio.h>\n#include<string.h>\n#include<algorithm>\nusing namespace std;\nstruct node\n{\n    int x,y,w,use;\n}a[550000];\nint f[550000];\nint cmp(node a,node b)\n{\n    return a.w<b.w;\n}\nint find(int a)\n{\n    int r=a;\n    while(f[r]!=r)\n    r=f[r];\n    int i=a;\n    int j;\n    while(i!=r)\n    {\n        j=f[i];\n        f[i]=r;\n        i=j;\n    }\n    return r;\n}\nvoid merge(int a,int b)\n{\n    int A,B;\n    A=find(a);\n    B=find(b);\n    if(A!=B)\n    f[B]=A;\n}\nint main()\n{\n    int n,m;\n    while(~scanf(\"%d%d\",&n,&m))\n    {\n        int s,t,ds,dt;\n        for(int i=1;i<=n;i++)f[i]=i;\n        for(int i=0;i<m;i++)scanf(\"%d%d\",&a[i].x,&a[i].y);\n        scanf(\"%d%d%d%d\",&s,&t,&ds,&dt);\n        int vals,valt;\n        if(ds>dt)vals=1,valt=2;\n        else vals=2,valt=1;\n        for(int i=0;i<m;i++)\n        {\n            a[i].use=0;\n            if(a[i].x==s||a[i].y==s)a[i].w=vals;\n            if(a[i].x==t||a[i].y==t)a[i].w=valt;\n        }\n        int cnt=0;\n        sort(a,a+m,cmp);\n        int dds=0,ddt=0;\n        for(int i=0;i<m;i++)\n        {\n            if(a[i].w==0)\n            {\n                if(find(a[i].x)!=find(a[i].y))\n                {\n                    cnt++;\n                    a[i].use=1;\n                    merge(a[i].x,a[i].y);\n                }\n            }\n            else\n            {\n                if(find(a[i].x)!=find(a[i].y))\n                {\n                    if(a[i].x==s||a[i].y==s)\n                    {\n                        if(dds==ds)continue;\n                        dds++;\n                    }\n                    if(a[i].x==t||a[i].y==t)\n                    {\n                        if(ddt==dt)continue;\n                        ddt++;\n                    }\n                    cnt++;\n                    a[i].use=1;\n                    merge(a[i].x,a[i].y);\n                }\n            }\n        }\n        if(dds<=ds&&ddt<=dt&&cnt==n-1)\n        {\n            printf(\"Yes\\n\");\n            for(int i=0;i<m;i++)\n            {\n                if(a[i].use==1)\n                printf(\"%d %d\\n\",a[i].x,a[i].y);\n            }\n        }\n        else //如果不行再反向跑一遍。\n        {\n            for(int i=1;i<=n;i++)f[i]=i;\n            int vals,valt;\n            if(ds>=dt)vals=1,valt=2;\n            else vals=2,valt=1;\n            for(int i=0;i<m;i++)\n            {\n                a[i].use=0;\n                if(a[i].x==s||a[i].y==s)a[i].w=vals;\n                if(a[i].x==t||a[i].y==t)a[i].w=valt;\n            }\n            int cnt=0;\n            sort(a,a+m,cmp);\n            int dds=0,ddt=0;\n            for(int i=0;i<m;i++)\n            {\n                if(a[i].w==0)\n                {\n                    if(find(a[i].x)!=find(a[i].y))\n                    {\n                        cnt++;\n                        a[i].use=1;\n                        merge(a[i].x,a[i].y);\n                    }\n                }\n                else\n                {\n                    if(find(a[i].x)!=find(a[i].y))\n                    {\n                        if(a[i].x==s||a[i].y==s)\n                        {\n                            if(dds==ds)continue;\n                            dds++;\n                        }\n                        if(a[i].x==t||a[i].y==t)\n                        {\n                            if(ddt==dt)continue;\n                            ddt++;\n                        }\n                        cnt++;\n                        a[i].use=1;\n                        merge(a[i].x,a[i].y);\n                    }\n                }\n            }\n            if(dds<=ds&&ddt<=dt&&cnt==n-1)\n            {\n                printf(\"Yes\\n\");\n                for(int i=0;i<m;i++)\n                {\n                    if(a[i].use==1)\n                    printf(\"%d %d\\n\",a[i].x,a[i].y);\n                }\n            }\n            else\n            {\n                printf(\"No\\n\");\n            }\n        }\n    }\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4zpexvqt"
+  },
+  {
+   "lid": "gwz5jj07",
+   "title": "CF723F st-Spanning Tree 题解",
+   "category": 2,
+   "time": 1701440284,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544571,
+    "name": "Locix_Elaina_Celome"
+   },
+   "content": "# [CF723F st-Spanning Tree](https://www.luogu.com.cn/problem/CF723F) 题解\n## 题意\n给定一个 $n$ 个点 $m$ 条边的无向简单联通图。给定 $s$ 和 $t$，求一棵生成树，使得 $s$ 和 $t$ 的度数不超过 $ds$ 和 $dt$。若有解，输出“Yes”和方案，若无解，输出“No”。\n## 题解\n\n这个题可以用神奇的最小生成树做，但是我自己胡了一个神秘的线性做法。跑得很快，直接拿下最优解。\n\n我们这里成 $s$ 和 $t$ 两个点为“关键点”。\n\n发现不和关键点相邻的边都是可以乱选的，所以我们把整张图在不经过关键点的情况下分割成若干个连通块。连通块内部 dfs 树乱跑。因为每一个连通块是极大的，所以这时连通块之间肯定没有连边。\n\n我们发现每个连通块要么只和一个关键点相邻，要么连接了两个关键点。\n\n大概就是这个样子：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/l7jcy2ib.png?x-oss-process=image/resize,m_lfit,h_170,w_225)\n\n因为要构成一棵联通的生成树，所以只和一个点相邻的点（图中的 1267）强制和关键点连一条边。\n\n对于剩下的点，选一个和关键点连接。注意要保证关键点的出度。\n\n这时候发现整张图被分成了 $S$、$T$ 两个部分，我们要想办法连接起来。\n\n使用 $S-T$ 这条边？明显是不优的，因为这样会在左右各花费一个度。如果我们选择一个关键点，向其没有连边的一个中间的点连一条边，就联通了，且只花费了一个出度。注意一种特殊情况，当中间没有点，只能用 $S$ 和 $T$ 直接连边。\n\n如果发现无法在保证关键点的出度的情况下构造解，则无解。\n\n## 代码\n\n细节很多，容易写挂。\n\n```cpp\nusing namespace std;\n#include<bits/stdc++.h>\n//#include<cstdio>\n//#include<cstring>\n//#include<string>\n//#include<iostream>\n//#include<utility>\n//#include<algorithm>\n#define MAX(x,y) (x<y?y:x)\n#define MIN(x,y) (x<y?x:y)\n#define ABS(x) (x<0?-x:x)\n#define lb(x) ((x)&(-(x)))\n#define N 1000005\n#define LL long long\n#define LD long double\n//#define int LL\n//#define double LD\n#define P 1000000007\n#ifdef _WIN32\n#define getchar _getchar_nolock\n#define putchar _putchar_nolock\n#elif _WINDOWS_\n#define getchar _getchar_nolock\n#define putchar _putchar_nolock\n#else\n#define getchar getchar_unlocked\n#define putchar putchar_unlocked\n#endif\nconstexpr double EPS=(1e-9);\n#ifdef int\nconstexpr int INF=1211081101201201140;\n#else\nconstexpr int INF=1145141919;\n#endif\ntemplate<typename T>T Max(T x,T y){return MAX(x,y);}\ntemplate<typename T>T Min(T x,T y){return MIN(x,y);}\ntemplate<typename T>T Abs(T x){return ABS(x);}\ntemplate<typename T>void Swap(T&x,T&y){x^=y^=x^=y;}\ntemplate<typename T>T Gcd(T x,T y){while(y^=x^=y^=x%=y);return x;}\ntemplate<typename T>\nT qp(T a,T b){T sum=1;\nwhile(b){if(b&1)sum=(sum*a)%P;a=(a*a)%P;b>>=1;}return sum;}\ntemplate<typename T>\nvoid read(T&x){\nx=0;char c=getchar();/*T fl=1;*/\nwhile(c<'0'||c>'9'){/*if(c == '-')fl=-1;*/c=getchar();}\nwhile('/'<c&&c<':'){x=(x<<3)+(x<<1)+c-'0';c=getchar();}/*x*=fl;*/}\ntemplate<typename T>\nvoid write(T x){if(x<0){x=-x;putchar('-');}\nif(x>9){write(x/10);}putchar(x%10|48);}\nint t[N],las[N],fir[N],num;\nvoid add(int u,int v){\nt[++num]=v;las[num]=fir[u];fir[u]=num;\nt[++num]=u;las[num]=fir[v];fir[v]=num;}\nint fx,fy;\nint dx,dy;\nint n,m;\nint col[N];\nint cid;\nqueue<pair<int,int> > q;\nvoid dfs(int u){\n\tcol[u]=cid;\n\tfor(int i=fir[u];i;i=las[i]){\n\t\tif(col[t[i]])continue;\n\t\tq.push({u,t[i]});\n\t\tdfs(t[i]);\n\t}\n}\nint fl[N][2];\nint vis[N][2];\nint vvis[N];\n#undef int\nint main(){\n//#define int LL\n\tread(n);\n\tread(m);\n\tfor(int i=1,x,y;i<=m;i++)\n\t\tread(x),read(y),add(x,y);\n\tread(fx),read(fy);\n\tread(dx),read(dy);\n\tcol[fx]=++cid;\n\tcol[fy]=++cid;\n\tfor(int i=1;i<=n;i++)if(i!=fx&&i!=fy&&!col[i])++cid,dfs(i);\n\tfor(int u=1;u<=n;u++){\n\t\tif(u==fx||u==fy)continue;\n\t\tfor(int i=fir[u];i;i=las[i]){\n\t\t\tif(t[i]==fx)fl[col[u]][0]=1;\n\t\t\tif(t[i]==fy)fl[col[u]][1]=1;\n\t\t}\n\t}\n\tint cnt=cid-2;\n\tfor(int u=3;u<=cid;u++){\n\t\tif(fl[u][0]==1&&fl[u][1]==0)dx--,cnt--,vis[u][0]=vis[u][1]=-1;\n\t\tif(fl[u][0]==0&&fl[u][1]==1)dy--,cnt--,vis[u][0]=vis[u][1]=-1;\n\t}\n\tif(cnt==0&&dx>=1&&dy>=1){\n\t\tfor(int i=fir[fx];i;i=las[i]){\n\t\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\t\tif(vis[col[t[i]]][0]<0){\n\t\t\t\tif(!vvis[col[t[i]]])q.push({fx,t[i]});\n\t\t\t\tvvis[col[t[i]]]=1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t}\n\t\tfor(int i=fir[fy];i;i=las[i]){\n\t\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\t\tif(vis[col[t[i]]][0]<0){\n\t\t\t\tif(!vvis[col[t[i]]])q.push({fy,t[i]});\n\t\t\t\tvvis[col[t[i]]]=1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t}\n\t\tputs(\"Yes\");\n\t\twhile(!q.empty()){\n\t\t\twrite(q.front().first);\n\t\t\tputchar(' ');\n\t\t\twrite(q.front().second);\n\t\t\tputs(\"\");\n\t\t\tq.pop();\n\t\t}\n\t\twrite(fx);\n\t\tputchar(' ');\n\t\twrite(fy);\n\t\treturn 0;\n\t}\n\tfor(int i=fir[fx];i&&dx;i=las[i]){\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0){\n\t\t\tif(!vvis[col[t[i]]])q.push({fx,t[i]});\n\t\t\tvvis[col[t[i]]]=1;\n\t\t}\n\t}\n\tfor(int i=fir[fy];i&&dy;i=las[i]){\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0){\n\t\t\tif(!vvis[col[t[i]]])q.push({fy,t[i]});\n\t\t\tvvis[col[t[i]]]=1;\n\t\t}\n\t}\n\tfor(int i=fir[fx];i&&dx;i=las[i]){\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0){\n\t\t\tif(!vvis[col[t[i]]])q.push({fx,t[i]});\n\t\t\tvvis[col[t[i]]]=1;\n\t\t\tcontinue;\n\t\t}\n\t\tif(vis[col[t[i]]][0]==1||vis[col[t[i]]][1]==1)continue;\n\t\tdx--;\n\t\tq.push({fx,t[i]});\n\t\tvis[col[t[i]]][0]=1;\n\t}\n\tfor(int i=fir[fy];i&&dy;i=las[i]){\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0){\n\t\t\tif(!vvis[col[t[i]]])q.push({fy,t[i]});\n\t\t\tvvis[col[t[i]]]=1;\n\t\t\tcontinue;\n\t\t}\n\t\tif(vis[col[t[i]]][0]==1||vis[col[t[i]]][1]==1)continue;\n\t\tdy--;\n\t\tq.push({fy,t[i]});\n\t\tvis[col[t[i]]][1]=1;\n\t}\n\tint fl=0;\n\tfor(int i=fir[fx];i&&dx;i=las[i]){\n\t\tif(fl)break;\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0)continue;\n\t\tif(vis[col[t[i]]][1])q.push({fx,t[i]}),fl=1,dx--;\n\t}\n\tfor(int i=fir[fy];i&&dy;i=las[i]){\n\t\tif(fl)break;\n\t\tif(t[i]==fx||t[i]==fy)continue;\n\t\tif(vis[col[t[i]]][0]<0)continue;\n\t\tif(vis[col[t[i]]][0])q.push({fy,t[i]}),fl=1,dy--;\n\t}\n\tif((int)q.size()==n-1&&dx>=0&&dy>=0){\n\t\tputs(\"Yes\");\n\t\twhile(!q.empty()){\n\t\t\twrite(q.front().first);\n\t\t\tputchar(' ');\n\t\t\twrite(q.front().second);\n\t\t\tputs(\"\");\n\t\t\tq.pop();\n\t\t} \n\t\treturn 0;\n\t}\n\tputs(\"No\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gwz5jj07"
+  },
+  {
+   "lid": "p11ergnm",
+   "title": "CF723F st-Spanning Tree 题解",
+   "category": 2,
+   "time": 1674951715,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 615290,
+    "name": "LKY928261"
+   },
+   "content": "将边分为三类：\r\n\r\n1. 不与 $s$ 和 $t$ 相连；\r\n2. 只与 $s$ 和 $t$ 中的任意一个相连；\r\n3. 连接 $s$ 和 $t$。\r\n\r\n对于第一类边，加入时不会对结果产生影响，可以任意加入，且越多越好。\r\n\r\n对于第二和第三类边，加入时均会占用 $d_s$ 和/或 $d_t$ 的剩余容量，且第三类边会同时占用。\r\n\r\n考虑对边加权，使每条边的边权等于其连接的两个点中的 $s$ 和 $t$ 的数量（即，第一类边边权为 $0$，第二类边为 $1$，第三类边为 $2$）。\r\n\r\n接下来再跑 Kruskal，就可以做到优先加入第一类边，然后第二类，再是第三类。加边过程中同时维护 $d_s$ 和 $d_t$，若加入后无法满足则跳过这条边。最后再判定加入边数是否为 $n-1$。\r\n\r\n[代码](https://codeforces.com/problemset/submission/723/190987337)\r\n\r\n然而这样贪心会 WA on 68。\r\n\r\n以下是第 68 组数据：\r\n\r\n```\r\n5 5\r\n1 3\r\n1 4\r\n1 5\r\n2 3\r\n2 4\r\n1 2 2 2\r\n```\r\n\r\n上述代码错判了无解。\r\n\r\n观察数据，因为每条边都属于第二类边，上述代码会直接按读入顺序进行加边，导致结点 3,4 被占用，结点 2 只连出一条边，结点 1 却连出了 3 条。\r\n\r\n但是，不难发现，只需要换一个读入顺序就不会出错。\r\n\r\n于是，在加上 ``random_shuffle`` 之后，我们通过了此题。\r\n\r\n[代码](https://codeforces.com/problemset/submission/723/190988287)\r\n\r\n~~（这就是这道简单题能评 2300 的原因？）~~\r\n\r\n咳咳，上面的只是一种基于随机化的乱搞而已，请勿模仿。下面来说说正解。\r\n\r\n一开始的错误代码错在了加边的顺序。我们对加边权的策略进行一点调整：对于所有与点 $s$ 直接相连的边，将其边权加上 1；对于所有与点 $t$ 直接相连的边，将其边权加上 2。这样就保证了只与点 $s$ 相连的边会比所有只与 $t$ 相连的边更早尝试加入。\r\n\r\n将加边策略反过来，就可以保证只与点 $t$ 相连的边会比所有只与 $s$ 相连的边更早尝试加入。\r\n\r\n跑两遍 Kruskal 即可。\r\n\r\n代码不难，在原来的基础上改改就行，此处不作展示。~~（因为我懒得写了）~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p11ergnm"
+  },
+  {
+   "lid": "qwo15ojk",
+   "title": "题解 CF723F 【st-Spanning Tree】",
+   "category": 2,
+   "time": 1572410973,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 41165,
+    "name": "Starlight_Glimmer"
+   },
+   "content": "首先，可以把边分成两类：\n一类是端点含s或t的，另一类是和s,t没有任何关系的。\n第二类边可以随便乱连，而第一类边不可以。\n\n\n所以，就先把第二类边乱连，随便连，反正没有边权连就是了，用一个并查集，相当于搞一个生成树森林出来，这样我们就有了很多很多块集合（相当于被缩成一个点，要注意细节）和s,t两个点。\n\n\n集合中只与s,t的其中一个点有边的，只能连那个边，否则就不联通了。一边连一边判断s,t的度数，如果超过了就判定无解。\n\n\n集合中和s,t都有边相连的，选一个和s,t都连一条边，这样可以使s,t联通的同时尽量最小化度数。（s,t直接相连，度数各增加1，某一个集合再和s,t中的一个相连，s,t中的一个度数会增加1）\n\n\n剩下的和s,t都有边相连的集合，随便连s,t都可以。（如果一个点的度数被连完了，就连另外那个）\n\n\n最后，如果没有和s,t都有边相连的集合，那么此时s,t还没有被连起来，那么还要在s,t之间直接连一条边。\n\n\n注意还要判断它是不是一棵生成树的形态（边数为n-1）\n\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<iomanip>\n#include<algorithm>\n#include<vector>\n#include<queue>\nusing namespace std;\n#define ll long long\n#define N 200005\nint n,m,s,t,ds,dt;\nvector<int>G[N];\nvector<pair<int,int> >ans;\nint f[N];//并查集\nint ls[N],lt[N];//编号为i的集合通过ls[i]/lt[i]和s/t相连 \ninline int rd()\n{\n\tint f=1,x=0;char c=getchar();\n\twhile(c<'0'||'9'<c){if(c=='-')f=-f;c=getchar();}\n\twhile('0'<=c&&c<='9') x=(x<<3)+(x<<1)+(c^48),c=getchar();\n\treturn f*x;\n}\nint Find(int x)\n{\n\tif(f[x]==x) return x;\n\treturn f[x]=Find(f[x]);\n}\nbool Union(int u,int v)\n{\n\tint x=Find(u),y=Find(v);\n\tif(x==y) return false;\n\tif(x<y) f[y]=x;\n\telse f[x]=y;\n\treturn true; \n}\nvoid Init()\n{\n\tfor(int i=1;i<=n;i++)\n\t\tf[i]=i;\n} \nint main()\n{\n\tn=rd(),m=rd();\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint u=rd(),v=rd();\n\t\tG[u].push_back(v);\n\t\tG[v].push_back(u);\n\t}\n\ts=rd(),t=rd(),ds=rd(),dt=rd();\n\tInit();\n\t//乱连不含s,t的边 \n\tfor(int u=1;u<=n;u++)\n\t{\n\t\tif(u==s||u==t) continue;\n\t\tfor(int i=0;i<G[u].size();i++)\n\t\t{\n\t\t\tint v=G[u][i];\n\t\t\tif(v==s||v==t) continue;\n\t\t\tif(Union(u,v)) ans.push_back(make_pair(u,v));\n\t\t}\n\t}\n\t//处理集合的哪些边和s,t相连的情况 \n\tfor(int i=0;i<G[s].size();i++)\n\t\tif(G[s][i]!=t)\n\t\t{\n\t\t\tint x=Find(G[s][i]);\n\t\t\tls[x]=G[s][i];\n\t\t}\n\tfor(int i=0;i<G[t].size();i++)\n\t\tif(G[t][i]!=s)\n\t\t{\n\t\t\tint x=Find(G[t][i]);\n\t\t\tlt[x]=G[t][i];\n\t\t}\n\t//处理只和s,t中的一个相连的集合 \n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(ls[i]&&!lt[i])\n\t\t{\n\t\t\tds--;\n\t\t\tUnion(s,i);\n\t\t\tans.push_back(make_pair(s,ls[i]));\n\t\t}\n\t\telse if(!ls[i]&&lt[i])\n\t\t{\n\t\t\tdt--;\n\t\t\tUnion(t,i);\n\t\t\tans.push_back(make_pair(t,lt[i]));\n\t\t}\n\t\tif(ds<0||dt<0)\n\t\t{\n\t\t\tputs(\"No\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\t//处理和s,t都相连的集合 第一个会和s,t都连 s,t连通之后就只会连一个 \n\tfor(int i=1;i<=n;i++)\n\t\tif(ls[i]&&lt[i])\n\t\t{\n\t\t\tif(ds&&Union(s,i))\n\t\t\t{/*短路运算符 Union不能写在前面 或者也可以用find()判断 Union写在里面*/\n\t\t\t\tds--;\n\t\t\t\tans.push_back(make_pair(s,ls[i]));\n\t\t\t}\n\t\t\tif(dt&&Union(t,i))\n\t\t\t{\n\t\t\t\tdt--;\n\t\t\t\tans.push_back(make_pair(t,lt[i]));\n\t\t\t}\n\t\t\tif(Find(s)!=Find(i)||Find(t)!=Find(i)) //说明前面没有办法连 度数都用完了 \n\t\t\t{\n\t\t\t\tputs(\"No\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\tif(Find(s)!=Find(t))//s,t还没有连通\n\t{\n\t\tbool f=0;\n\t\tfor(int i=0;i<G[s].size();i++)\n\t\t\tif(G[s][i]==t)\n\t\t\t{\n\t\t\t\tf=1;\n\t\t\t\tbreak;\n\t\t\t}\n\t\tif(ds&&dt&&f)\n\t\t\tans.push_back(make_pair(s,t));\n\t\tif(!f)\n\t\t{\n\t\t\tputs(\"No\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\tif(ans.size()!=n-1)\n\t{//满足是一棵生成树 \n\t\tputs(\"No\");\n\t\treturn 0;\n\t}\n\tputs(\"Yes\");\n\tfor(int i=0;i<ans.size();i++)\n\t\tprintf(\"%d %d\\n\",ans[i].first,ans[i].second);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qwo15ojk"
+  },
+  {
+   "lid": "vqk9cqsj",
+   "title": "神秘细节题",
+   "category": 2,
+   "time": 1759905756,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 815094,
+    "name": "lrb828281"
+   },
+   "content": "~~思考 5min，写题 40min，条题 20min 也是无敌了~~\n\n考虑除掉 $s,t$ 后的图。对于每一个连通分量内部随便选边，否则分三种：\n\n1. 连 $s$ 不连 $t$：将这个连通分量和 $s$ 随便连一条边\n2. 连 $t$ 不连 $s$：将这个连通分量和 $t$ 随便连一条边\n3. 两个都连：此时前两种情况已经处理完，设 $s,t$ 剩余的度数为 $d_s',d_t'$，只需考虑剩下连通分量个数是否 $\\ge d_s'+d_t'+1$（注意 $s,t$ 之间也要连通）\n\n但是此时还有一个问题：你可能没有满足第三种情况的边但是有 $s,t$ 之间的边，此时特判掉即可。\n\ncode:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,f[200005],g[200005],h[200005],u[400005],v[400005],s,t,ds,dt;\nvector<pair<int,int> >ans;\nvector<int>ss,tt;\nbool st;\nint fa(int x){\n\tif(x==f[x])return x;\n\tf[x]=fa(f[x]);\n\treturn f[x];\n}\nvoid merge(int x,int y){\n\tf[fa(x)]=fa(y);\n}\nbool S[200005],T[200005];\nint SnotT,TnotS,ST;\nvoid solve(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)f[i]=i;\n\tfor(int i=1;i<=m;i++)cin>>u[i]>>v[i];\n\tcin>>s>>t>>ds>>dt;\n\tif(s>t){\n\t\tswap(s,t);\n\t\tswap(ds,dt);\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tif(u[i]>v[i])swap(u[i],v[i]);\n\t\tif(u[i]==s||v[i]==s){\n\t\t\tif(v[i]==t)st=1;\n\t\t\telse if(u[i]==s)ss.push_back(v[i]);\n\t\t\telse ss.push_back(u[i]);\n\t\t}\n\t\telse if(u[i]==t||v[i]==t){\n\t\t\tif(v[i]==t)tt.push_back(u[i]);\n\t\t\telse tt.push_back(v[i]);\n\t\t}\n\t\telse{\n\t\t\tif(fa(u[i])!=fa(v[i])){\n\t\t\t\tmerge(u[i],v[i]);\n\t\t\t\tans.push_back({u[i],v[i]});\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=0;i<ss.size();i++)S[fa(ss[i])]=1,g[fa(ss[i])]=ss[i];\n\tfor(int i=0;i<tt.size();i++)T[fa(tt[i])]=1,h[fa(tt[i])]=tt[i];\n\tfor(int i=1;i<=n;i++){\n\t\tif(i==s||i==t)continue;\n\t\tif(S[i]&&T[i])ST++;\n\t\telse if(S[i])SnotT++;\n\t\telse if(T[i])TnotS++;\n\t\telse if(fa(i)==i){\n\t\t\tcout<<\"No\";\n\t\t\treturn;\n\t\t}\n\t}\n\tif(st&&(ds>SnotT)&&(dt>TnotS)&&(!ST)){\n\t\tif(ST+SnotT+TnotS>ds+dt)return cout<<\"No\",void();\n\t\telse{\n\t\t\tans.push_back({s,t});\n\t\t\tds--,dt--;\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(S[i]&&(!T[i]))ans.push_back({s,g[i]}),ds--;\n\t\t\t\tif(T[i]&&(!S[i]))ans.push_back({t,h[i]}),dt--;\n\t\t\t}\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(S[i]&&T[i]){\n\t\t\t\t\tif(ds)ans.push_back({s,g[i]}),ds--;\n\t\t\t\t\telse ans.push_back({t,h[i]}),dt--;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\telse{\n\t\tif(SnotT>=ds||TnotS>=dt||ST==0||ST+SnotT+TnotS>=ds+dt)return cout<<\"No\",void();\n\t\telse{\n\t\t\tbool flg=0;\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(S[i]&&(!T[i]))ans.push_back({s,g[i]}),ds--;\n\t\t\t\tif(T[i]&&(!S[i]))ans.push_back({t,h[i]}),dt--;\n\t\t\t}\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(S[i]&&T[i]){\n\t\t\t\t\tif(ds)ans.push_back({s,g[i]}),ds--;\n\t\t\t\t\telse ans.push_back({t,h[i]}),dt--;\n\t\t\t\t\tif(!flg)ans.push_back({t,h[i]}),dt--;\n\t\t\t\t\tflg=1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout<<\"Yes\\n\";\n\tfor(int i=0;i<ans.size();i++)cout<<ans[i].first<<\" \"<<ans[i].second<<'\\n';\n\treturn;\n}\nint main(){\n\tint T=1;while(T--)solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vqk9cqsj"
+  },
+  {
+   "lid": "phmkvgdb",
+   "title": "Solution to CF723F",
+   "category": 2,
+   "time": 1692192084,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 289944,
+    "name": "Na2PtCl6"
+   },
+   "content": "看到题目和 Spanning Tree 有关，就觉得应该往并查集、连通块的方向想，然后再往下推就是考虑因为一个端点是 $s$ 或 $t$ 的边会受到限制，所以先禁用这些边跑一遍，把目前的极大连通块求出来，并找到这些连通块中能与 $s$，能与 $t$ 连边的节点，分别记为该连通块关于 $s$ 的代表性节点，关于 $t$ 的代表性节点。这个时候，我们就已经得到了一部分的答案，即极大连通块内部的边。\n\n第二步，我们考虑把只能到达 $s$ 和 $t$ 二者之一的连通块优先与 $s$ 或 $t$ 连上，原因显然。答案就是那些代表性节点到 $s$ 或 $t$ 的边。\n\n第三步，如果没有 $s$ 和 $t$ 都能到达的连通块，那么 $s$ 和 $t$ 之间就必须连一条边；如果存在 $s$ 和 $t$ 都能到达的连通块，那么先就用一个连通块来连接 $s$ 和 $t$ 所在连通块（因为这样做是比绝对不会比直接连接 $s$ 和 $t$ 更差的），然后就用 $s$ 和 $t$ 随便连向剩余的连通块，反正都是等价的。 \n\n怎么判无解呢？第一步中，我们可以在处理代表性节点的时候顺便判一下联通性；第三步中，我们可以知道数据中的 $ds$ 和 $dt$ 够不够我们连。根据这两个判无解就足够了\n\nCODE:（放在题解区应该算短的）\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=400004;\nchar t_nei[maxn],s_nei[maxn];\nint n,m,s,t,ds,dt,cntcon,u[maxn],v[maxn],fir[maxn],rep1[maxn],rep2[maxn],dsu[maxn];\nbitset < maxn > to_s,to_t,inter;\ndeque< int > con,blk[maxn];\nvector< pair<int,int> > ans;\n\nint find(int k){ return dsu[k]==k?k:dsu[k]=find(dsu[k]);}\n\nvoid output(){\n\tfor(pair<int,int> i:ans)\n\t\tprintf(\"%d %d\\n\",i.first,i.second);\n}\n\nint main(){\n\tscanf(\"%d %d\",&n,&m);\n\tcntcon=n;\n\tfor(int i=1;i<=n;i++)\n\t\tdsu[i]=i;\n\tfor(int i=1;i<=m;i++)\n\t\tscanf(\"%d %d\",&u[i],&v[i]);\n\tscanf(\"%d %d %d %d\",&s,&t,&ds,&dt);\n\tfor(int i=1;i<=m;i++){\n\t\tif(u[i]==s||v[i]==s||u[i]==t||v[i]==t)\n\t\t\tcontinue;\n\t\tfir[i]=1;\n\t\tint fu=find(u[i]),fv=find(v[i]);\n\t\tdsu[fu]=fv;\n\t\tif(fu!=fv)\n\t\tans.push_back(make_pair(u[i],v[i]));\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tif(fir[i])\n\t\t\tcontinue;\n\t\tif(u[i]==s||v[i]==s){\n\t\t\tif(u[i]!=s)\n\t\t\t\tswap(u[i],v[i]);\n\t\t\ts_nei[v[i]]=1;\n\t\t\tto_s[find(v[i])]=1;\n\t\t}\n\t\tif(u[i]==t||v[i]==t){\n\t\t\tif(u[i]!=t)\n\t\t\t\tswap(u[i],v[i]);\n\t\t\tt_nei[v[i]]=1;\n\t\t\tto_t[find(v[i])]=1;\n\t\t}\n\t}\n\tinter=to_s&to_t;\n\tfor(int i=1;i<=m;i++){\n\t\tif(fir[i])\n\t\t\tcontinue;\n\t\tint fv=find(v[i]);\n\t\tif(u[i]==s&&!inter[fv]&&fv!=s&&v[i]!=t){\n\t\t\tdsu[fv]=s;\n\t\t\tans.push_back(make_pair(s,v[i]));\n\t\t\t--ds;\n\t\t}\n\t\tif(u[i]==t&&!inter[fv]&&fv!=t&&v[i]!=s){\n\t\t\tdsu[fv]=t;\n\t\t\tans.push_back(make_pair(t,v[i]));\n\t\t\t--dt;\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tint fi=find(i);\n\t\tif(fi!=s&&fi!=t){\n\t\t\tblk[fi].push_back(i);\n\t\t\tcon.push_back(fi);\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j:blk[i]){\n\t\t\tif(t_nei[j])\n\t\t\t\trep1[i]=j;\n\t\t\tif(s_nei[j])\n\t\t\t\trep2[i]=j;\n\t\t}\n\t\tif((rep1[i]==0||rep2[i]==0)&&blk[i].size()){\n\t\t\tputs(\"No\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\tsort(con.begin(),con.end());\n\tint sz=unique(con.begin(),con.end())-con.begin();\n\twhile(con.size()>sz)\n\t\tcon.pop_back();\n\tif(sz==0&&ds&&dt&&to_t[s]==1){\n\t\tputs(\"Yes\");\n\t\tans.push_back(make_pair(s,t));\n\t\toutput();\n\t\treturn 0;\n\t}\n\tif(sz<ds+dt&&ds&&dt){\n\t\tchar fresh=1;\n\t\tputs(\"Yes\");\n\t\twhile(!con.empty()){\n\t\t\tint rc1=rep1[con.front()],rc2=rep2[con.front()];\n\t\t\tif(fresh){\n\t\t\t\t--ds,--dt;\n\t\t\t\tans.push_back(make_pair(s,rc2));\n\t\t\t\tans.push_back(make_pair(t,rc1));\n\t\t\t\tfresh=0;\n\t\t\t\tcon.pop_front();\n\t\t\t\tcontinue;\t\n\t\t\t}\n\t\t\tif(ds){\n\t\t\t\t--ds;\n\t\t\t\tans.push_back(make_pair(s,rc2));\n\t\t\t\tcon.pop_front();\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(dt){\n\t\t\t\t--dt;\n\t\t\t\tans.push_back(make_pair(t,rc1));\n\t\t\t\tcon.pop_front();\n\t\t\t}\n\t\t}\n\t\toutput();\n\t\treturn 0;\n\t}\n\tputs(\"No\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/phmkvgdb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF723F",
+ "fetched_at": "2026-12-30T15:39:33+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,248 @@
+{
+ "pid": "CF1039C",
+ "type": "CF",
+ "name": "Network Safety",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  47,
+  111,
+  266
+ ],
+ "tagNames": [
+  "并查集",
+  "枚举",
+  "概率论"
+ ],
+ "totalSubmit": 264,
+ "totalAccepted": 114,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4 4 2\n0 1 0 1\n1 2\n2 3\n3 4\n4 1\n",
+   "50\n"
+  ],
+  [
+   "4 5 3\n7 1 7 2\n1 2\n2 3\n3 4\n4 1\n2 4\n",
+   "96\n"
+  ]
+ ],
+ "content": {
+  "name": "Network Safety",
+  "background": null,
+  "description": "题意：\n\n给你一个有 $n$ 点个和 $m$ 条边的图，第 $i$ 个点的权值为 $c_i$，点权的范围在 $0$ 到 $2^k-1$ 之间。\n\n定义图为安全的条件对于所有的边都保证 $c_l\\neq c_r$。\n\n请你求出对于任意的 $x$，集合 $s$ 中所有点的点权 $\\operatorname{xor} x$ 后图仍然安全，这样的 $x, s$ 的组合的数量。\n\n答案对于 $10^9+7$ 取模。\n\n保证一开始给出的图是安全的。",
+  "formatI": "第一行一共三个整数 $n,m,k$。\n\n第二行一共 $n$ 个整数 $c_i$。\n\n接下来的 $m$ 行每行两个整数 $l,r$，表示 $l$ 和 $r$ 之间有边。",
+  "formatO": "一共一个整数，表示答案。",
+  "hint": "- $n\\leq 5\\times 10^5$。\n- $m\\leq \\min(\\frac{n(n+1)}{2},5\\times 10^5)$。\n- $k\\leq 60$。\n- $c_i\\leq 2^k - 1$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "314qo50k",
+   "title": "题解 CF1039C 【Network Safety】",
+   "category": 2,
+   "time": 1537324004,
+   "upvote": 10,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 27884,
+    "name": "zhaotiensn"
+   },
+   "content": "显然对于所有边是否安全都没有关系的$x$，所能提供的贡献一定是$2^n$。显然这种情况对于每一个点都可以取或不取。\n\n如果$x=c_l\\quad xor \\quad c_r$,那么$l$和$r$要么都选，要么都不选。那么我们可以把$l$和$r$看做一个点来处理，把它们变成一个联通块。这样的话贡献应该是$2^{size}$，$size$表示联通块的数量。\n\n因为一共有$m$条边，所以最多有$m$个$x$对于边的状态有影响，可以考虑枚举$m$条边，计算出$x$，对于每一个$x$改变点的状态。\n\n然后因为每一条边只会被改变一次，所以最多可以改变$m$次，时间复杂度为$O(m)$。\n\n代码：\n```\n#include <algorithm>\n#include <iostream>\n#include <cstdio>\n\n#define ll long long\n#define Max 500005\n\nusing namespace std;\n\ninline char gc(){\n    static char buf[100000],*p1=buf,*p2=buf;\n    return p1==p2&&(p2=(p1=buf)+fread(buf,1,100000,stdin),p1==p2)?EOF:*p1++;\n}\n#define gc getchar\ninline ll read(){\n    ll x=0;char ch=gc();bool positive=1;\n    for(;!isdigit(ch);ch=gc())if(ch=='-')positive=0;\n    for(;isdigit(ch);ch=gc())x=x*10+ch-'0';\n    return positive?x:-x;\n}\n\ninline void write(ll x){\n    if(x<0)x=-x,putchar('-');\n    if(x>9)write(x/10);putchar(x%10+'0');\n}\n\ninline void writeln(ll x){\n    write(x);puts(\"\");\n}//无用的快读快输\n\nstruct Node{\n    ll l,r,num;\n    inline bool operator<(const Node&x)const{\n        return num<x.num;\n    }\n}e[Max];//存边\n\nconst ll mod=1e9+7;\n\nll n,m,k,s,cnt,ans,sum,size,a[Max],fa[Max];\n\ninline ll find(ll x){//直接并查集维护联通块状态\n    return fa[x]==x?x:fa[x]=find(fa[x]);\n}\n\ninline ll pow(ll x,ll y){\n    ll ans=1;\n    while(y){\n        if(y&1)ans=ans*x%mod;\n        x=x*x%mod;\n        y>>=1;\n    }\n    return ans;\n}\n\nint main(){\n    n=read();m=read();k=read();\n    for(ll i=1;i<=n;i++)a[i]=read();\n    for(ll i=1;i<=m;i++){\n        e[i].l=read();e[i].r=read();\n        e[i].num=a[e[i].l]^a[e[i].r];\n    }\n    sort(e+1,e+m+1);\n    for(ll i=1;i<=n;i++)fa[i]=i;\n    s=1;\n    for(ll i=2;i<=m;i++){//枚举x\n        if(e[i].num!=e[i-1].num){\n            cnt++;\n            sum=n;//初始化\n            for(ll j=s;j<i;j++){\n                if(find(e[j].l)!=find(e[j].r)){\n                    sum--;//改变联通块数量\n                    fa[find(e[j].l)]=find(e[j].r);\n                }\n            }\n            ans=(ans+pow(2ll,sum))%mod;//统计答案\n            for(ll j=s;j<i;j++){//直接还原\n                fa[e[j].l]=e[j].l;\n                fa[e[j].r]=e[j].r;\n            }\n            s=i;\n        }\n    }\n    sum=n;\n    cnt++;\n    for(ll i=s;i<=m;i++){\n        if(find(e[i].l)!=find(e[i].r)){\n            sum--;\n            fa[find(e[i].l)]=find(e[i].r);\n        }\n    }\n    ans=((ans+pow(2ll,sum))%mod+(pow(2ll,k)-cnt+mod)%mod*pow(2ll,n)%mod)%mod;//统计答案\n    writeln(ans);\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/314qo50k"
+  },
+  {
+   "lid": "1zar5kir",
+   "title": "题解 CF1039C 【Network Safety】",
+   "category": 2,
+   "time": 1548924641,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 34663,
+    "name": "redegg"
+   },
+   "content": "设大写字母为点的编号，小写字母为对应大写字母点的值。\n\n如果我框选了$A,B$两点，那么$A,B$两点无论感染了什么病毒，都不会破坏图的安全性（因为一开始图就是安全的，而两个不同数异或同一个数后也一定不同）。\n\n那么现在破坏图的安全性只有一种可能，我选了$A$，没选$B$，而$a \\oplus x=b$。\n\n并且，由于异或的性质，我们可以直接算出$x$，$x=a\\oplus b$。\n\n对于一条边，我们知道了要让图不安全就是只选两端点中的一个并且病毒是两端点的异或值。\n\n那么在病毒为$x=a\\oplus b$时，我一定得选$AB$两点，所以我们可以把AB看做一个点。\n\n我们合并点后$k$个点，这$k$点之间的异或值都不等于$x$了，我们可以有$2^k$个选法。\n\n如何合并点并且求出合并后点的数量呢？用并查集，每次合并就是点数$-1$。\n\n一切就很简单了，我们只需要得到一条边两端的异或值，然后就知道它会受到哪个病毒的影响了。\n\n由于$n$很大，所以我们用$map$来存储。\n\n具体看代码：\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\n\nlong long mod=1e9+7;\n\nint n,m,k;\nlong long b[500005];\n\nlong long ans;\n\nmap<long long,int> a;\nmap<long long,int> g[500005];\n\nlong long fast(long long x,int v)\n{\n    long long an=1;\n    while(v)\n    {\n        if(v%2)\n            an=(an*x)%mod;\n        x=(x*x)%mod;\n        v/=2;\n    }\n    return an;\n}\n\nint findfa(int x,long long key)\n{\n    if(g[x][key]==x)\n        return x;\n    return g[x][key]=findfa(g[x][key],key);\n}\n\nint main()\n{\n    scanf(\"%d%d%d\",&n,&m,&k);\n    ans=(fast(2,k)*fast(2,n))%mod;\n    for(int i=1;i<=n;i++)\n        scanf(\"%lld\",&b[i]);\n    for(int i=1;i<=m;i++)\n    {\n        int x,y;\n        scanf(\"%d%d\",&x,&y);\n        long long key=b[x]^b[y];\n        if(g[x][key]==0)\n            g[x][key]=x;\n        if(g[y][key]==0)\n            g[y][key]=y;\n        if(findfa(x,key)==findfa(y,key))continue;\n        else\n            g[findfa(x,key)][key]=g[findfa(y,key)][key];\n        ans=((ans-fast(2,n-a[key]))%mod+mod)%mod;\n        a[key]++;\n        ans=(ans+fast(2,n-a[key]))%mod;\n    }\n    printf(\"%lld\",ans%mod);\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1zar5kir"
+  },
+  {
+   "lid": "ecw3935c",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1741442055,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 1,
+   "author": {
+    "uid": 757647,
+    "name": "#SUSPENDED#"
+   },
+   "content": "[更好的阅读体验（隐藏评论区）？](https://www.luogu.me/paste/fcnii3rf)\n## 题目摘要\n给一张带点权的图（网络结构），和一个整数 $k(k\\isin[0,60])$。  \n如果这张图是\"安全\"的，当且仅当每条边连接的两个点点权互不相同。\n对于 $\\forall x(x\\isin[0,2^k-1])$，选出一个由点构成的集合 $s$，使得将 $s$ 中的所有点的点权全部 $\\oplus x$ 后，图仍然\"安全\"。找出这样的 $x\\& s$ 对的数量。  \n上文中，$\\oplus$ 代表[二进制异或运算](https://blog.csdn.net/2302_78926002/article/details/143086369)，而 $\\&$ 并不代表二进制与运算，而是单纯的凑对关系。\n## 前置知识\n- 二进制异或运算的一些性质（这个后面会说到，这里就不贴链接了）\n- [并查集](https://blog.dotcpp.com/a/76623)\n- [快速幂](https://cloud.tencent.com/developer/article/2382608)\n## 正题开始\n既然提到了\"异或\"和边，我们可以先看看它们之间拥有什么样的关系。  \n设边连结了点 $u$ 和 $v$，点权为 $c_u$ 和 $c_v$：  \n如果 $a=c_u\\oplus c_v$，则\n- $a\\oplus c_u=c_v$\n- $a\\oplus c_v=c_u$\n\n当题中 $x$ 取 $a$ 时，如果 $u$ 选 $v$ 不选，或者 $v$ 选 $u$ 不选，都会导致修改后的 $u,v$ 点权相同。  \n而剩下的情况，并不会导致最终两点点权相同（可自行证明）。  \n于是我们在 $x$ 取 $c_u\\oplus c_v$ 时合并两点即可。  \n\"合并操作\"的实现方法可以使用并查集来维护。\n## 实现方法\n考虑如何统计答案。  \n我们设 $S$ 为执行到这一步时，连通块的大小。  \n在没有出现上述情况的条件下，每个点每个 $x$ 都可以选或不选，答案为 $2^{n+k}$。  \n每次合并节点后，将答案减去 $2^{n-S}$ 后，合并联通块。  \n然后将答案加上 $2^{n-S}$。  \n算幂用快速幂即可。\n## 时间复杂度\n- 输入点权：$\\Theta(n)$。\n- 遍历边：$\\Theta(m)$。\n- 快速幂：$\\Theta(\\text{log}_2n)$。\n- 并查集：$\\Theta(\\alpha(n))$，其中 $\\alpha()$ 为[反阿克曼函数](https://baike.baidu.com/item/%E9%98%BF%E5%85%8B%E6%9B%BC%E5%87%BD%E6%95%B0?fromModule=lemma_search-box)。\n- 总时间复杂度：$\\Theta (n+m(\\text{log}_2 n+\\alpha(n)))$。\n## 空间复杂度\n- 点权：$\\Theta(n)$。\n- 并查集：虽然每个点都有很多种合并需要的权值，但是边数不超过 $m$ 条，所有可能的合并权值也只有 $m$ 种，总空间复杂度为 $\\Theta(m)$ 。为了达到上述效果，我们可以使用查询及赋值只需要 $\\Theta(1)$ 时间复杂度的[无序映射](https://blog.csdn.net/scm06111/article/details/142319330)。\n- 总空间复杂度：$\\Theta(n+m)$。\n## 代码\n码风不良，dalao 们不喜勿喷。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define EOL '\\n'\n\nconst int mod = 1e9 + 7;\n\nint n, m, k;\nlong long w[500010];\nunordered_map<long long, int> cnt, top[500010];\nlong long ans;\n\nint Find(int u, long long key)\n{\n\tif (u == top[u][key])\n\t{\n\t\treturn u;\n\t}\n\treturn top[u][key] = Find(top[u][key], key);\n}\n\nlong long qpow(long long bas, long long t)\n{\n\tlong long ret = 1, mul = bas;\n\twhile (t)\n\t{\n\t\tif (t & 1)\n\t\t{\n\t\t\tret *= mul;\n\t\t\tret %= mod;\n\t\t}\n\t\tmul *= mul;\n\t\tmul %= mod;\n\t\tt >>= 1;\n\t}\n\treturn ret;\n}\n\nint main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(NULL);\n\tcout.tie(NULL);\n\tcin >> n >> m >> k;\n\tfor (int i = 1; i <= n; ++i)\n\t{\n\t\tcin >> w[i];\n\t}\n\tans = qpow(2, n + k);\n\tfor (int i = 1; i <= m; ++i)\n\t{\n\t\tint u, v;\n\t\tcin >> u >> v;\n\t\tlong long x = w[u] ^ w[v];\n\t\tif (!top[u].count(x))\n\t\t{\n\t\t\ttop[u][x] = u;\n\t\t}\n\t\tif (!top[v].count(x))\n\t\t{\n\t\t\ttop[v][x] = v;\n\t\t}\n\t\tif (Find(u, x) == Find(v, x))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\ttop[Find(v, x)][x] = Find(u, x);\n\t\tans = ((ans - qpow(2, n - cnt[x])) % mod + mod) % mod;\n\t\t++cnt[x];\n\t\tans = (ans + qpow(2, n - cnt[x])) % mod;\n\t}\n\tcout << ans << EOL;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ecw3935c"
+  },
+  {
+   "lid": "6ezyk5us",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1793091330,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1418967,
+    "name": "Tomwsc"
+   },
+   "content": "简单题。\n\n考虑到异或的性质，如果两个数 $(x, y)$ 满足 $x\\neq y$，则 $x\\oplus k\\neq y\\oplus k$。所以我们不需要管端点都被修改的边。\n\n考虑只有一个端点被修改的边。其满足 $x\\oplus k=y$，所以 $k=x\\oplus y$。注意到有效的 $x\\oplus y$ 只有 $\\mathcal O(m)$ 个，直接全部处理出来即可。\n\n枚举这些 $k=x\\oplus y$，发现这些边 $(x, y)$ 满足 $x$ 和 $y$ 只能同时修改或者不动。因此把 $x\\oplus y=k$ 的边用并查集合并一下，每个连通块只有两个方案：一个是全部修改，另一个便是全部都不修改。这样方案数是好算的。\n\n考虑值域中不属于 $k$ 的值，发现它们是没有任何限制的，因此方案数都是 $2^n$。\n\n我代码实现中用了排序，精细实现应该可以做到线性。\n\n::::success[Code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\nusing ld = long double;\nusing ull = unsigned long long;\nusing uint = unsigned int;\nusing i128 = __int128;\n\nusing PII = pair<int, int>;\nusing PLL = pair<ll, ll>;\n\n#define fi first\n#define se second\n\n#define rep(i, j, k) for (int i = (j); i < (k); i++)\n#define rrep(i, j, k) for (int i = (j); i > (k); i--)\n#define _rep(i, j, k, l) for (int i = (j); i < k; i += l)\n#define _rrep(i, j, k, l) for (int i = (j); i > k; i -= l)\n#define __rep(i, j, k) for (int i = (j); i <= (k); i++)\n#define __rrep(i, j, k) for (int i = (j); i >= (k); i--)\n#define ___rep(i, j, k, l) for (int i = (j); i <= k; i += l)\n#define ___rrep(i, j, k, l) for (int i = (j); i >= k; i -= l) \n\nconstexpr ll inf = (1ll << 62);\nconstexpr int N = 5e5 + 10, P = 1e9 + 7;\n\ntemplate <typename T> void chkmax(T& a, T b) { a = max(a, b); }\ntemplate <typename T> void chkmin(T& a, T b) { a = min(a, b); }\n\nstruct DSU {\n\tint n;\n\tvector<int> fa, sz;\n\n\tDSU(int _n) : n(_n) {\n\t\tfa.resize(_n);\n\t\tsz.resize(_n);\n\t\tfor (int i = 0; i < _n; i++) {\n\t\t\tfa[i] = i;\n\t\t\tsz[i] = 1;\n\t\t}\n\t}\n\n\tint find(int x) {\n\t\treturn fa[x] == x ? x : fa[x] = find(fa[x]);\n\t}\n\n\tvoid merge(int u, int v) {\n\t\tint x = find(u), y = find(v);\n\t\tif (x == y) {\n\t\t\treturn;\n\t\t}\n\t\tif (sz[x] > sz[y]) {\n\t\t\tswap(x, y);\n\t\t}\n\t\tfa[x] = y;\n\t\tsz[y] += sz[x];\n\t}\n\n\tint size(int x) {\n\t\treturn sz[find(x)];\n\t}\n\n\tvoid reset() {\n\t\tfor (int i = 0; i < n; i++) {\n\t\t\tfa[i] = i;\n\t\t\tsz[i] = 1;\n\t\t}\n\t}\n};\n\nint n, m, k;\nll c[N];\nstruct Edge {\n\tint u, v;\n\tll w;\n};\nvector<Edge> edge;\n\nll qpow(ll base, ll x) {\n\tll res = 1;\n\twhile (x) {\n\t\tif (x & 1) res = res * base % P;\n\t\tbase = base * base % P;\n\t\tx >>= 1;\n\t}\n\treturn res;\n}\n\nvoid solve() {\n\tcin >> n >> m >> k;\n\tvector<ll> b;\n\t__rep(i, 1, n) {\n\t\tcin >> c[i];\n\t}\n\trep(i, 0, m) {\n\t\tint u, v;\n\t\tcin >> u >> v;\n\t\tedge.push_back({u, v, c[u] ^ c[v]});\n\t\tb.push_back(c[u] ^ c[v]);\n\t}\n\tsort(b.begin(), b.end());\n\tb.erase(unique(b.begin(), b.end()), b.end());\n\tll ans = 0;\n\tvector<vector<PII>> E(b.size());\n\tfor (auto &[u, v, w] : edge) {\n\t\tw = lower_bound(b.begin(), b.end(), w) - b.begin();\n\t\tE[w].push_back({u, v});\n\t}\n\tDSU dsu(n + 1);\n\trep(i, 0, b.size()) {\n\t\tint cnt = 0;\n\t\tfor (auto [u, v] : E[i]) {\n\t\t\tcnt += (dsu.find(u) != dsu.find(v));\n\t\t\tdsu.merge(u, v);\n\t\t}\n\t\tll cur = qpow(2ll, n);\n\t\t(cur *= qpow(qpow(2ll, P - 2), cnt)) %= P;\n\t\t(ans += cur) %= P;\n\t\tfor (auto [u, v] : E[i]) {\n\t\t\tdsu.fa[u] = u;\n\t\t\tdsu.fa[v] = v;\n\t\t\tdsu.sz[u] = dsu.sz[v] = 1;\n\t\t}\n\t}\n\tll least = ((1ll << k) - b.size()) % P * qpow(2ll, n) % P;\n\t(ans += least) %= P;\n\tcout << ans << \"\\n\";\n}\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tint t = 1;\n\t// cin >> t;\n\twhile (t--) {\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6ezyk5us"
+  },
+  {
+   "lid": "ofgmg1ev",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1787298742,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1218495,
+    "name": "YZren"
+   },
+   "content": "# [Network Safety](https://codeforces.com/problemset/problem/1039/C)\n\n## 思路\n\n- 感觉挺好想的（~~只要把题读对~~），显然两个相连的数只要不异或上他们的异或和就不会使图变得不安全，所以考虑将每条边设一个边权（他们的异或和），因为这条边只会在 $x$ 等于边权时产生影响，这个影响就是两个端点必须一同选或不选，也就是说在这种边权连的边中的联通块就是一个整体选或不选。\n\n- 考虑的这里，这个题就很简单了，先离散化下边权，将边权相同的边放在一起，联通块问题使用并查集即可，为了不每次都全部清空，就将这种边权的端点单独存一下就好了，每种边权的方案数显然是 $2^{cnt}$ 的，其中 $cnt$ 是联通块个数。\n\n- 剩下没有出现过的边权每个点就可以随便选了，单个的答案是 $2^n$。\n\n- 注意一下取模 $2^k$ 要取模后再乘其他数，蚌埠住了。\n\n::::success[Code]\n```cpp\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\n#define int long long\n#define pii std::pair<int,int>\n#define f(i,j,k) for(int i=j;i<=k;i++)\n#define F(i,j,k) for(int i=j;i>=k;i--)\nnamespace quick{\n#define tp template<typename Type>\n\tnamespace in{\n\t\tinline char getc(){\n\t\t\tstatic char buf[1<<23],*p1=buf,*p2=buf;\n\t\t\treturn p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++;\n\t\t}\n\t\tinline int read(char *s){\n\t\t\t*s=getc();\n\t\t\twhile(isspace(*s)){*s=getc();if(*s==EOF) return 0;}\n\t\t\twhile(!isspace(*s)&&*s!=EOF){s++;*s=getc();}\n\t\t\t*s='\\0'; return 1;\n\t\t}\n\t\ttp inline int read(Type &x){\n\t\t\tx=0;bool k=false;char c=getc();\n\t\t\twhile(!isdigit(c)){k|=(c=='-');c=getc();if(c==EOF) return 0;}\n\t\t\twhile(isdigit(c)){x=(x<<1)+(x<<3)+(c^48);c=getc();}\n\t\t\tx*=(k?-1:1); return 1;\n\t\t}\n\t\ttemplate <typename Type,typename... Args>\n\t\tinline int read(Type &t,Args &...args){\n\t\t\tint res=0;\n\t\t\tres+=read(t);res+=read(args...);\n\t\t\treturn res;\n\t\t}\n\t}\n\tusing in::read;\n\tnamespace out{\n\t\tchar buf[1<<23];int p1=-1;const int p2=(1<<23)-1;\n\t\tinline void flush() {\n\t\t\tfwrite(buf,1,p1+1,stdout);\n\t\t\tp1=-1;\n\t\t}\n\t\tinline void putc(const char &c){\n\t\t\tif(p1==p2) flush();\n\t\t\tbuf[++p1]=c;\n\t\t}\n\t\tinline void write(char *s){\n\t\t\twhile(*s!='\\0') putc(*s),s++;\n\t\t}\n\t\ttp inline void write(Type x){\n\t\t\tstatic char buf[30];int p=-1;\n\t\t\tif(x<0) {putc('-');x=-x;}\n\t\t\tif(x==0) putc('0');\n\t\t\telse for(;x;x/=10) buf[++p]=x%10+48;\n\t\t\tfor(;p!=-1;p--) putc(buf[p]);\n\t\t}\n\t\tinline void write(char c) {putc(c);}\n\t\ttemplate <typename Type,typename... Args>\n\t\tinline void write(Type t,Args ...args){\n\t\t\twrite(t);write(args...);\n\t\t}\n\t}\n\tusing out::write;\n\tusing out::flush;\n\ttp inline Type max(const Type a,const Type b){\n\t\tif(a<b) return b;\n\t\treturn a;\n\t}\n\ttp inline Type min(const Type a,const Type b){\n\t\tif(a<b) return a;\n\t\treturn b;\n\t}\n\ttp inline Type abs(const Type a){\n\t\treturn a>=0?a:-a;\n\t}\n#undef tp\n}\nusing namespace quick;\nconst int maxn=5e5+10,mod=1e9+7;\nint n,m,k,c[maxn],pos[maxn],tot,ans,fa[maxn];\nstd::set<int> set[maxn];\nstd::vector<int> vec[maxn];\ninline int find(int x){return fa[x]==x?x:fa[x]=find(fa[x]);}\nstruct node{\n\tint u,v,val;\n} edge[maxn];\ninline int ksm(int x,int y){\n\tint res=1;\n\twhile(y){\n\t\tif(y&1) (res*=x)%=mod;\n\t\t(x*=x)%=mod; y>>=1;\n\t}\n\treturn res;\n}\ninline void work(){\n\tread(n,m,k); f(i,1,n) read(c[i]);\n\tf(i,1,m) read(edge[i].u,edge[i].v),pos[++tot]=edge[i].val=c[edge[i].u]^c[edge[i].v];\n\tstd::stable_sort(pos+1,pos+1+tot);\n\ttot=std::unique(pos+1,pos+1+tot)-pos-1;\n\tf(i,1,m) edge[i].val=std::lower_bound(pos+1,pos+1+tot,edge[i].val)-pos,set[edge[i].val].insert(edge[i].u),set[edge[i].val].insert(edge[i].v),vec[edge[i].val].push_back(i);\n\tf(i,1,tot){\n\t\tfor(auto y:set[i]) fa[y]=y;\n\t\tint cnt=n;\n\t\tfor(auto id:vec[i]){\n\t\t\tint fu=find(edge[id].u),fv=find(edge[id].v);\n\t\t\tif(fu==fv) continue;\n\t\t\tcnt--; fa[fu]=fv;\n\t\t}\n\t\t(ans+=ksm(2,cnt))%=mod;\n\t}\n\t(ans+=((1ll<<k)-tot)%mod*ksm(2,n)%mod)%=mod;\n\twrite(ans);\n}\nsigned main(){work();flush();return !!!!!(\"YZren\");}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ofgmg1ev"
+  },
+  {
+   "lid": "5qsw2ndd",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1787307354,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1159944,
+    "name": "__YiChaQAQ__o_O"
+   },
+   "content": "首先我们发现一个性质，对于任意一对 $l$ 和 $r$，设 $v=c_l \\oplus c_r$，则当 $c_l$ 或 $c_r$ 只有一个异或 $v$ 时，则这个图是不安全的。\n\n所以如果 $l$ 和 $r$ 连边时，对于 $v=c_l\\oplus c_r$，集合 $s$ 里面应当同时包含 $l$ 和 $r$，或同时不包含 $l$ 和 $r$。\n\n定义答案为 $ans$。\n\n首先我们可以先将 $l$ 和 $r$ 和 $c_l\\oplus c_r$ 存在一个结构体里，按 $c_l\\oplus c_r$ 排序，接着每一种 $c_l\\oplus c_r$ 都建立一个并查集，合并后计算集合的个数，定义集合的个数为 $p$，将 $ans$ 加上 $2^p$，最后再将 $ans$ 加上 $2^{n+2^k-d}$ 即可得出答案，其中的 $d$ 为不同的 $c_l\\oplus c_r$ 的个数。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define R read()\n#define int long long\n#define ls (w<<1)\n#define rs (ls^1)\n#define mid (l+r>>1)\ninline int R{\n\tint re=0,fg=1;\n\tchar c;\n\twhile (1){\n\t\tc=getchar();\n\t\tif (('0'<=c and c<='9') or c=='-')\tbreak;\n\t}\n\tif (c=='-')\tc='0',fg=-1;\n\twhile (1){\n\t\tre=re*10+c-'0';\n\t\tc=getchar();\n\t\tif (!(('0'<=c and c<='9') or c=='-'))\tbreak;\n\t}\n\treturn re*fg;\n}\nint n,m,k;\nconst int N=5e5+5,mod=1e9+7;\nint a[N];\nstruct edge{\n\tint from,to,val;\n}e[N<<1];\nint cnt;\nbool cmp(edge x,edge y){\n\treturn (x.val==y.val)?(x.from<y.from):(x.val<y.val);\n}\nint f[N];\nint v[N];\nint ans;\nint ksm(int x,int y){\n    if (!y)return 0;\n\tint re=1;\n\twhile (y){\n\t\tif (y&1)\tre=re*x%mod;\n\t\tx=x*x%mod;\n\t\ty>>=1;\n\t}\n\treturn re;\n}\nint fa[N];\nint findfa(int x){\n\tif (fa[x]==x)\treturn x;\n\tint f=findfa(fa[x]);\n\tfa[x]=f;\n\treturn f;\n}\nint last=1;\nsigned main(){\n\tn=R,m=R,k=R;\n\tfor (int i=1;i<=n;i++)\ta[i]=R,fa[i]=i;\n\tfor (int i=1;i<=m;i++){\n\t\tint x=R,y=R;\n\t\tif (x>y) swap(x,y);\n\t\te[i]={x,y,a[x]^a[y]};\n\t}\n\tsort(e+1,e+m+1,cmp);\n\te[m+1].val=1145141919810;\n\tfor (int i=1;i<=m+1;i++){\n\t\tint x=e[i].from,y=e[i].to;\n\t\tif (e[i].val!=e[i-1].val){\n\t\t\tans=(ans+ksm(2,v[cnt]))%mod;\n\t\t\tcnt++;\n\t\t\tfor (int j=last;j<i;j++){\n                int x=e[j].from,y=e[j].to;\n                fa[x]=x,fa[y]=y;\n            }\t\n\t\t\tlast=i;\n\t\t\tv[cnt]=n;\n\t\t}\n\t\tint fax=findfa(x),fay=findfa(y);\n\t\tif (fax!=fay)\n\t\t\tv[cnt]--,fa[fax]=fay;\n\t}\n\tcout<<(ans+((ksm(2,k)+mod-cnt+1)%mod)*ksm(2,n))%mod;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5qsw2ndd"
+  },
+  {
+   "lid": "nj36n3p2",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1744002491,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 731149,
+    "name": "niu_zh"
+   },
+   "content": "#### 思路\n\n对于边 $(u,v)$ 能让其变得不安全只可能是 $c_u \\oplus x = c_v $ 或 $c_v \\oplus x=c_u$。（因为此图最开始是安全的，所以不可能是 $c_u \\oplus x=c_v \\oplus x$）显然，$x$ 只能为 $c_u \\oplus c_v$，将 $x$ 设为此边边权。\n\n考虑对于 $0$ 到 $2^k-1$ 中的某值 $a$，$(S,a)$ 中 $S$ 的取值个数：\n\n- 如果 $a$ 不等于任何一条边的边权，$S$ 有 $2^n$ 种取值。（对任意点异或都没事）\n- 否则，由于边权等于 $a$ 的边要么不异或要么都异或，统计只保留边权等于 $a$ 的边后联通块个数为 $m$，$S$ 有 $2^m$ 种取值。\n\n由于只有 $m$ 条边，最多只有 $m$ 种危险的 $x$，枚举即可。\n\n#### 代码\n\n```cpp\n/*\n * @FilePath: test.cpp\n * @Author: niu-zh\n */\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=5e5+10,mod=1e9+7;\nint c[N];\nmap<int,int> cnt,fa[N];\nset<int> s;\nint qpow(int x,int y)\n{\n\tint res=1;\n\twhile (y)\n\t{\n\t\tif (y&1)\n\t\t{\n\t\t\tres=res*x%mod;\n\t\t}\n\t\tx=x*x%mod;\n\t\ty>>=1;\n\t}\n\treturn res;\n}\nint find(int x,int tmp)\n{\n\tif (fa[x][tmp]==x)\n\t{\n\t\treturn x;\n\t}\n\treturn fa[x][tmp]=find(fa[x][tmp],tmp);\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint n,m,k;\n\tcin>>n>>m>>k;\n\tfor (int i=1; i<=n; i++)\n\t{\n\t\tcin>>c[i];\n\t}\n\tfor (int i=1,x,y; i<=m; i++)\n\t{\n\t\tcin>>x>>y;\n\t\tint tmp=c[x]^c[y];\n\t\ts.insert(tmp);\n\t\tif (fa[x][tmp]==0)\n\t\t{\n\t\t\tfa[x][tmp]=x;\n\t\t}\n\t\tif (fa[y][tmp]==0)\n\t\t{\n\t\t\tfa[y][tmp]=y;\n\t\t}\n\t\tif (find(x,tmp)==find(y,tmp))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tfa[find(x,tmp)][tmp]=fa[find(y,tmp)][tmp];\n\t\tcnt[tmp]++;\n\t}\n\tint ans=0;\n\tfor(auto i:s)\n\t{\n\t\tans+=(qpow(2,n-cnt[i]))%mod;\n\t\tans%=mod;\n\t}\n\tcout<<(ans+(((qpow(2,k)-(int)s.size())*qpow(2,n))%mod))%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nj36n3p2"
+  },
+  {
+   "lid": "o7a5hxvv",
+   "title": "Network Safety",
+   "category": 2,
+   "time": 1689337667,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 378706,
+    "name": "MoyunAllgorithm"
+   },
+   "content": "非常良心的一道简单水题。\n\n### 题目大意\n\n有一张 $N$ 点 $M(\\le 5 \\times 10^5)$ 边的**安全的**图。第 $i$ 个点有权值 $c_i$。一张图被定义为“安全的”，当且仅当：\n\n- 对于所有边 $(u,v)$，$c_u \\neq c_v$。\n\n请问有多少个二元组 $(x,S)(0 \\le x \\le 2^K-1,K \\le 60)$ 满足将点集 $S$ 内的点的权值异或上 $x$ 后，图依旧安全？\n\n\n### SOLUTION\n\n对于边 $(u,v)$：如果存在 $(x,S)$ 让它变得危险，那么唯一的可能性是：\n\n- $c_u \\oplus x= c_v$ 或 $c_v \\oplus x =c_u $；\n\n- $u,v$ 中恰有一个在 $S$ 中。\n\n**证明** 若 $u,v$ 都不在 $S$ 中，那就不会异或了，显然不是；若都在 $S$ 中，则有 $c_u \\oplus x = c_v \\oplus x$，即 $c_u=c_v$，不满足题意。\n\n那可以得到：对于 $(u,v)$，唯一的 $x$ 满足 $x = c_u \\oplus c_v$。当然，有很多可能的 $S$。\n\n对于所有的 $x$：\n\n- 若 $x$ 不构成危险，那么随便异或，即 $S$ 有 $2^N$ 种取值；\n\n- 若 $x$ 构成危险：则对于所有危险的边 $(u,v)$，$u,v$ 必须要么都异或要么都不异或。这时它可被视作一个点。即，要用并查集维护现在还有哪些可以随意染色的点(包括危险边缩成的点）。$S$ 有 $2^n$（$n$ 为当前点数）种取值。\n\n只有 $M$ 种危险的 $x$ 取值。枚举这些取值即可。\n\n时间复杂度为 $O(M \\log M+ M \\alpha(M) )$。\n\n实现细节：一个危险 $x$ 统计完后，并查集要清空。这是 $O(NM)$ 的。因此用 **栈** 存储在这一个 $x$ 中被合并的点，在这个 $x$ 点后只把这些 $x$ 的并查集清空。这样，是 $O(M)$ 的。\n\n```cpp\n#include <cstdio>\n#include <algorithm>\n#include <vector>\n#include <cstring>\n#include <utility>\n#include <queue>\n#include <unordered_map>\n#include <cstdlib>\n#define LL long long\n#define PII pair<int,int>\nusing namespace std;\nconst int MAXN=5e5+5;\nconst int MOD=1e9+7;\nLL po[MAXN],c[MAXN];\nLL ans;\nint fa[MAXN],siz[MAXN];\nint N,M,K;\nstruct Dangers\n{\n    int u,v;\n    LL c;\n    bool operator<(const Dangers &j) const\n    {\n        return c<j.c;\n    }\n}danger[MAXN];\nint Find(int x)\n{\n    return fa[x]==x?x:fa[x]=Find(fa[x]);\n}\nvoid Merge(int u,int v,int &n)\n{\n    if(u==v) return;\n    if(siz[u]<siz[v]) swap(u,v);\n    fa[v]=u;\n    siz[u]+=siz[v];\n    n--;//在此处，两个合并说明少了一个点\n    return;\n}\nint st[MAXN],tp=0;\nint main()\n{\n    scanf(\"%d %d %d\",&N,&M,&K);\n    for(int i=1;i<=N;i++) scanf(\"%lld\",&c[i]);\n    po[0]=1;\n    for(int i=1;i<=max(N,K);i++) po[i]=(po[i-1]<<1)%MOD;\n    //预处理2的次幂\n    for(int i=1;i<=N;i++)\n    {\n        fa[i]=i;\n        siz[i]=1;\n    }\n    for(int i=1;i<=M;i++)\n    {\n        int u,v;\n        scanf(\"%d %d\",&u,&v);\n        danger[i]={u,v,c[u]^c[v]};\n    }\n    sort(danger+1,danger+M+1);//对危险排序\n    ans=((po[K])*po[N])%MOD;\n    int n=N;\n    for(int i=1;i<=M;i++)\n    {\n        st[++tp]=danger[i].u;\n        st[++tp]=danger[i].v;\n        Merge(Find(danger[i].u),Find(danger[i].v),n);\n        if(danger[i].c!=danger[i+1].c||i==M)\n        {\n            ans=((ans-po[N]+po[n])%MOD+MOD)%MOD;\n            n=N;\n            for(;tp;tp--) fa[st[tp]]=st[tp];\n            tp=0;\n        }\n    }\n    ans=(ans%MOD+MOD)%MOD;\n    printf(\"%lld\\n\",ans);\n    return 0;\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o7a5hxvv"
+  },
+  {
+   "lid": "0ghg0esp",
+   "title": "题解 CF1039C 【Network Safety】",
+   "category": 2,
+   "time": 1606113257,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 80976,
+    "name": "半笙、凡尘"
+   },
+   "content": "# CF1039C Network Safety\n\n[~~为了尊重原版，这里把英文题面也留下。~~](http://codeforces.com/problemset/problem/1039/C)\n\n感谢 [$zjwwjhy$](https://www.luogu.com.cn/user/81662) 的讲解。\n\n---\n\n- 题面\n\n  The Metropolis computer network consists of nn servers, each has an encryption key in the range from $0$ to $2^k-1$ assigned to it. Let $c_i$ be the encryption key assigned to the $i$ -th server. Additionally, mm pairs of servers are directly connected via a data communication channel. Because of the encryption algorithms specifics, a data communication channel can only be considered safe if the two servers it connects have distinct encryption keys. The initial assignment of encryption keys is guaranteed to keep all data communication channels safe.\n\n  You have been informed that a new virus is actively spreading across the internet, and it is capable to change the encryption key of any server it infects. More specifically, the virus body contains some unknown number $x$ in the same aforementioned range, and when server $i$ is infected, its encryption key changes from $ci$ to $ci$ $\\oplus$ $x$, where $\\oplus$ denotes the [bitwise XOR operation](https://en.wikipedia.org/wiki/Bitwise_operation#XOR).\n  \n  Sadly, you know neither the number $x$ nor which servers of Metropolis are going to be infected by the dangerous virus, so you have decided to count the number of such situations in which all data communication channels remain safe. Formally speaking, you need to find the number of pairs $(A,i)$, where $A$ is some (possibly empty) subset of the set of servers and $x$ is some number in the range from $0$ to $2^k-1$, such that when all servers from the chosen subset $A$ and none of the others are infected by a virus containing the number $x$ , all data communication channels remain safe. Since this number can be quite big, you are asked to find its remainder modulo $10^9+7$.\n\n\n- 题意\n\n  给出一个由 $n$ 个点 $m$ 条边组成的图，每个点有一个权值 $c_i$。保证给出的图是“安全”的。$(n \\leq 500000,m \\leq min(\\frac{n*(n-1)}{2},500000),c_i \\leq 2^k-1,k \\leq 60)$\n  \n  对于“一个‘安全’的图”的定义是：对于这个图里所有的边的两端点都满足 $c_l \\not = c_r$。\n  \n  现在对于任意一个 $x$ $(x \\leq 2^k-1)$，图中任意数量的点组成的点集 $s$，求 $s$ 中所有的点 $xor$ $x$ 后，图仍然为“安全”的图，这样的 $x$ 和 $s$ 组合的方案数，答案对 $10^9+7$ 取模。\n  \n---\n\n- 题解\n\n  考虑下面这个样例 $n=4,m=4,k=2$ 的情况，很明显，当 $x=0,2,3$ 时都有 $2^4$ 种方案。\n  只有当 $x=1$ 时，$0 \\oplus 1=1$，会使图出现不安全的情况，那么使图为安全的方案只有全部 $xor$ $x$ 和全部不 $xor$ $x$ 两种方案。\n  ![](https://i.loli.net/2020/11/23/Do9lEN8CH2UzMxs.png)\n  \n  那么就可以归纳出：如果对于一个 $x$，它对图是否安全不会产生影响（无论怎么操作，一定不会产生使图“不安全”的 $x$），它对答案的贡献一定是 $2^n$。所以我们只要考虑会对图是否“安全”产生影响的 $x$ 即可。\n  \n   对于一条边，当 $c_l \\oplus x=c_r$ 时，要使图为安全的，只有这条边上两个点全部 $xor$ $x$ 和全部不 $xor$ $x$ 这两种情况，也就是都取，或者都不取两种情况。那么就可以抽象地把两个点看成一个点，用并查集去维护合并点的过程，每次合并点数都 $-1$。（如图中情况，每次把每条边上的两个点看成一个点，最终得到的只有一个点，那么就只有这个点 $xor$ $x$ 和不 $xor$ $x$ 两种方案。）\n  \n---\n\n- 接下来就是一点也不激动人心的代码了：\n\n```cpp\n#include<bits/stdc++.h>\n/* Forever_chen */\n#define RT register\n#define M 1000000007 \n#define int long long\nusing namespace std;\ntemplate<class t> inline t read(t &x){\n\tchar c=getchar();bool f=0;x=0;\n\twhile(!isdigit(c)) f|=c=='-',c=getchar();\n\twhile(isdigit(c))x=(x<<1)+(x<<3)+(c^48),c=getchar();\n\tif(f)x=-x;return x;\n}\ntemplate<class t>inline void write(t x){\n\tif(x<0)putchar('-'),write(-x);\n\telse{if(x>9)write(x/10);putchar('0'+x%10);}\n}\ntemplate<class t>inline void writeln(t x){\n\twrite(x);putchar('\\n');\n\treturn;\n}\ntemplate<class t>inline void write_blank(t x){\n\twrite(x);putchar(' ');\n\treturn;\n}\nint n,m,k,a[500010],f[500010],cnt[500010],tot,ans,p[500010];\nvector<int> qx[500010],qy[500010];\nmap<int,int>vis;\nnamespace bsfc{\n\tint quick_power(int x,int y){\n\t\tint ans=1,cnt=x;\n\t\twhile(y){\n\t\t\tif(y&1){\n\t\t\t\tans=ans*cnt%M;\n\t\t\t}\n\t\t\tcnt=cnt*cnt%M;\n\t\t\ty>>=1;\n\t\t}\n\t\treturn ans;\n\t}\n\tint find(int k){\n\t\tif(f[k]==k){\n\t\t\treturn k;\n\t\t}\n\t\treturn f[k]=find(f[k]);\n\t}\n} \nsigned main(){\n\t//freopen(\".in\",\"r\",stdin);\n\t//freopen(\".out\",\"w\",stdout);\n\tread(n);\n\tread(m);\n\tread(k);\n\tfor(int i=1;i<=n;i++){\n\t\tf[i]=i;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tread(a[i]);\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tcnt[i]=n;\n\t}\n\tfor(int i=1,l,r;i<=m;i++){\n\t\tread(l);\n\t\tread(r);\n\t\tif(vis[a[l]^a[r]]==0){\n\t\t\ttot++;\n\t\t\tvis[a[l]^a[r]]=tot;\n\t\t}\n\t\tp[vis[a[l]^a[r]]]++;\n\t\tqx[vis[a[l]^a[r]]].push_back(l);\n\t\tqy[vis[a[l]^a[r]]].push_back(r);\n\t}\n\tfor(int i=1;i<=tot;i++){\n\t\tfor(int j=0;j<p[i];j++){\n\t\t\tint fx=bsfc::find(qx[i][j]),fy=bsfc::find(qy[i][j]);\n\t\t\tif(fx!=fy){\n\t\t\t\tf[fx]=fy;\n\t\t\t\tcnt[i]--;\n\t\t\t}\n\t\t}\n\t\tfor(int j=0;j<p[i];j++){\n\t\t\tf[qx[i][j]]=qx[i][j];\n\t\t\tf[qy[i][j]]=qy[i][j];\n\t\t}\n\t\tans=(ans+bsfc::quick_power(2,cnt[i]))%M;\n\t}\n\tans=(ans+((1ll<<k)-tot)%M*bsfc::quick_power(2,n)%M)%M;\n\twriteln(ans);\n\t//system(\"pause\");\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ghg0esp"
+  },
+  {
+   "lid": "pgrvfjlx",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1794060374,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1280919,
+    "name": "uou203"
+   },
+   "content": "对于边 $(u,v)$，思考如何取 $x$ 和 $s$，可以使得该边不安全。\n\n- 若 $u \\notin s$ 且 $v \\notin s$，则需要 $c_u=c_v$，与 $c_u \\ne c_v$ 矛盾。\n\n- 若 $u \\notin s$ 且 $v \\in s$，则需要 $c_u=c_v \\oplus x$，取 $x=c_u \\oplus c_v$ 即可。\n\n- 若 $u \\in s$ 且 $v \\notin s$，则需要 $c_u \\oplus x=c_v$，取 $x=c_u \\oplus c_v$ 即可。\n\n- 若 $u \\in s$ 且 $v \\in s$，则需要 $c_u \\oplus x=c_v \\oplus x$，与 $c_u \\ne c_v$ 矛盾。\n\n为了保证图的安全，对于 $x=c_u \\oplus c_v$，则点 $u$ 和点 $v$ 要么均 $\\in s$，要么均 $\\notin s$，可将其并为一点。\n\n用并查集维护连通性，设 $c$ 为连通块个数，则当前 $x$ 的贡献为 $2^c$。\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int N=5e5+5;\nconst int MOD=1e9+7;\nint n,m,k;\nll c[N];\nstruct Edge{\n\tint u,v;\n\tll w;\n};\nvector<Edge> edge;\nll pw[N];\nint fa[N];\n\nint find(int x){\n    if(x==fa[x]) return x;\n    return fa[x]=find(fa[x]);\n}\n\nbool merge(int u,int v){\n    int fu=find(u);\n    int fv=find(v);\n    if(fu!=fv){\n        fa[fu]=fv;\n        return true;\n    }\n    return false;\n}\n\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\t\n\tcin >> n >> m >> k;\n\tfor(int i=1;i<=n;i++) cin >> c[i];\n\n    pw[0]=1;\n    for(int i=1;i<=500000;i++) pw[i]=pw[i-1]*2%MOD;\n\n    map<ll,vector<int>> mp;\n\tfor(int i=1;i<=m;i++){\n\t\tint u,v;\n\t\tcin >> u >> v;\n\t\tll w=c[u]^c[v];\n\t\tedge.push_back({u,v,w});\n        mp[w].push_back(i);\n\t}\n\n    int len=mp.size();\n    ll res=(pw[k]-len)*pw[n]%MOD;\n    \n    for(auto p:mp){\n        ll w=p.first;\n        vector<int> d=p.second;\n        for(int i:d){\n            int u=edge[i-1].u,v=edge[i-1].v;\n            fa[u]=u,fa[v]=v;\n        }\n        int cnt=n;\n        for(int i:d){\n            int u=edge[i-1].u,v=edge[i-1].v;\n            if(merge(u,v)){\n                cnt--;\n            }\n        }\n        res=(res+pw[cnt])%MOD;\n    }\n\n    cout << res << \"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pgrvfjlx"
+  },
+  {
+   "lid": "vim0q77b",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1787325551,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1233460,
+    "name": "GG_teng"
+   },
+   "content": "~~关于这道题调了半天发现位运算没有加括号这件事~~\n\n题意已经很好懂了吧，我就直接讲思路了。\n\n## 解题思路\n\n$k$ 最大是 $60$，所以 $x$ 最大可以到 $1e18$ 多，肯定是不能枚举了，我们可以找找一定有解的情况。\n\n题目里说了，保证图刚开始是安全的，也就是刚开始对于所有的边都有 $c_{l} ≠ c_{r}$，进而可得对于所有的边都有 $c_{l}\\oplus x ≠ c_{r}\\oplus x$。使图不安全的情况，是当我们把集合 $s$ 里的点异或完了之后有 $c_{l} ＝ c_{r}$。所以我们可以避免这种情况，共分两种：\n\n1. 如果一个 $x$ 值不会是任何一条边不安全，那他对答案的贡献就是 $2^{n}$ ，因为所有的点都能随便放入集合 $s$ 中。\n\n2. 将每个 $c_{l} \\oplus c_{r}$ 求出来，得到的是是这条边不安全的 $x$ 的值。如果这个 $x$ 是 某一个边的 $c_{l} \\oplus c_{r}$，因为对于所有的边都有 $c_{l}\\oplus x ≠ c_{r}\\oplus x$，所以我们要 $l$ 和 $r$ 同时在集合 $s$ 里，就能避免不安全。\n\n对于第二种情况，可以将 $z$ 个 $c_{l} \\oplus c_{r}=x$ 的点，合并成 $y$ 个连通块，因为都要同时在集合 $s$ 中，所以把这 $y$ 个连通块看成 $y$ 个点就行，那么这个 $x$ 的贡献就是 $2^y × 2^{n-z}$。\n\n最后把所有的贡献都加起来就是答案。\n\n## AC code\n\n```cpp\n#include<iostream>\n#include<vector>\n#include<algorithm>\nusing namespace std;\nlong long mod=1000000007;\nlong long p[500005];\nlong long a[500005];\nlong long ksm(long long a,long long b){\n\tlong long ans=1;\n\twhile(b>0){\n\t\tif(b%2==1) ans*=a,ans%=mod;\n\t\ta*=a;\n\t\ta%=mod;\n\t\tb/=2; \n\t}\n\treturn ans;\n}\nlong long find(long long x){\n\tif(p[x]!=x) p[x]=find(p[x]);\n\treturn p[x];\n}\nstruct pp{\n\tlong long u,v;\n}e[500005];\nbool cmp(pp s,pp ss){\n\treturn (a[s.u]^a[s.v])<(a[ss.u]^a[ss.v]);\t\t\t\t//一定要加括号 \n}\nint main(){\n\tlong long n,m,k;\n\tcin>>n>>m>>k;\n\tfor(long long i=1;i<=n;i++) cin>>a[i];\n\tfor(long long i=1;i<=n;i++) p[i]=i;\n\tfor(long long i=1;i<=m;i++) cin>>e[i].u>>e[i].v;\n\tsort(e+1,e+1+m,cmp);\n\tlong long len=0,cnt=0;\n\tlong long ans=0;\n\tfor(long long i=1;i<=m;){\n\t\tcnt++;\n\t\tlong long j=i+1;\n\t\twhile(j<=m&&(a[e[i].u]^a[e[i].v])==(a[e[j].u]^a[e[j].v])){\t\t\t//一定要加括号 \n\t\t\tj++;\n\t\t}\n\t\tj--;\n\t\tlen=n;\n\t\tfor(long long k=i;k<=j;k++){\n\t\t\tif(p[find(e[k].u)]!=p[find(e[k].v)]){\n\t\t\t\tp[find(e[k].u)]=p[find(e[k].v)],len--;\n\t\t\t}\n\t\t}\n\t\tans+=ksm(2,len);\n\t\tans%=mod;\n\t\tfor(long long k=i;k<=j;k++) p[e[k].u]=e[k].u,p[e[k].v]=e[k].v;\n\t\tlen=0;\n\t\ti=j+1;\n\t}\n\tcout<<(ans+ksm(2,n)%mod*(ksm(2,k)+mod-cnt)%mod)%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vim0q77b"
+  },
+  {
+   "lid": "4ba8y26f",
+   "title": "题解：CF1039C Network Safety",
+   "category": 2,
+   "time": 1787299961,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1293987,
+    "name": "_CuteRalsei_"
+   },
+   "content": "考虑 $a_u=[u\\in A]$。\n\n那么条件是 $[a_u=a_v\\lor c_u\\neq c_v\\oplus x]$。\n\n设边权 $w=c_u\\oplus c_v$。\n\n条件简化为 $[w\\neq x\\lor a_u=a_v]$。\n\n也就是，$w=x$ 的话，必须保证 $a_u=a_v$。\n\n我们需要把 $u,v$ 绑定。也就是弄成连通块。\n\n记所有边的权的集合为 $W$。有一些 $x$ 的答案恒定为 $2^n$，也就是 $x\\notin W$。\n\n剩下的考虑 $w=x$ 的边，进行连通。答案为连通块个数。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=5e5+10;\nconst int mod=1e9+7;\n#define int long long\nint c[maxn],blo;\nmap<int,vector<pair<int,int>>> G;\nset<int> st;\nint f[maxn],siz[maxn],n;\nstack<array<int,4>> op;\nvoid init(){\n    for(int i=1;i<maxn;i++)f[i]=i,siz[i]=1;\n}\nint find(int x){\n    if(f[x]==x)return x;\n    return find(f[x]);\n}\nvoid merge(int x,int y){\n    x=find(x),y=find(y);\n    if(x==y)return op.push({12251225,12251225,12251225,12251225}),void();//为啥能push void 啊？！\n    blo--;\n    op.push({x,y,siz[x],siz[y]});\n    if(siz[x]>siz[y])swap(x,y);\n    f[x]=y;\n    siz[y]+=siz[x];\n}\nvoid split(){\n    auto [x,y,sx,sy]=op.top();\n    op.pop();\n    if(x==12251225)return;\n    blo++;\n    f[x]=x,f[y]=y;\n    siz[x]=sx,siz[y]=sy;\n}\nint qpow(int b){\n    if(b<=1)return b?2:1;\n    int h=qpow(b>>1);\n    return h*h%mod*(b&1?2:1)%mod;\n}\nsigned main(){\n    ios::sync_with_stdio(0);cin.tie(0);\n    // freopen(\".in\",\"r\",stdin);\n    // freopen(\".out\",\"w\",stdout);\n    int n,m,k;\n    cin>>n>>m>>k;\n    for(int i=1;i<=n;i++)cin>>c[i];\n    while(m--){\n        int u,v;\n        cin>>u>>v;\n        G[c[u]^c[v]].push_back({u,v});\n        st.insert(c[u]^c[v]);\n    }\n    int cnt=0;\n    init();\n    blo=n;\n    for(auto i:st){\n        while(op.size())split();\n        for(auto [u,v]:G[i])merge(u,v);\n        cnt+=qpow(blo);\n        cnt%=mod;\n    }\n    cnt+=(qpow(k)-st.size()%mod+mod)*qpow(n)%mod;\n    cnt%=mod;\n    cout<<cnt;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4ba8y26f"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1039C",
+ "fetched_at": "2026-12-30T15:24:27+08:00",
+ "source": "luogu.com.cn"
+}

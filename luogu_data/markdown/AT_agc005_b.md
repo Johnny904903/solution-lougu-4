@@ -1,6 +1,6 @@
 # AT_agc005_b [AGC005B] Minimum Sum
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：线段树, 枚举, 分治, ST 表, 笛卡尔树, 单调栈
 - 提供者：洛谷
 - 时间限制：2000 ms

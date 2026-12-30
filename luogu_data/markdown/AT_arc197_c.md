@@ -1,6 +1,6 @@
 # AT_arc197_c [ARC197C] Removal of Multiples
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 贪心, 线段树, 树状数组, 素数判断
 - 提供者：洛谷
 - 时间限制：4000 ms

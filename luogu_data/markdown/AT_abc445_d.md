@@ -1,6 +1,6 @@
 # AT_abc445_d [ABC445D] Reconstruct Chocolate
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, STL
 - 提供者：洛谷
 - 时间限制：2000 ms

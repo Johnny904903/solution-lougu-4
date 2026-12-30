@@ -1,0 +1,76 @@
+{
+ "pid": "UVA12253",
+ "type": "UVA",
+ "name": "简单加密法 Simple Encryption",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 46,
+ "totalAccepted": 11,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "78\n99\n0",
+   "Case 1: Public Key = 78 Private Key = 308646916096\nCase 2: Public Key = 99 Private Key = 817245479899"
+  ]
+ ],
+ "content": {
+  "name": "简单加密法 Simple Encryption",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=244&page=show_problem&problem=3405\n\n[PDF](https://uva.onlinejudge.org/external/122/p12253.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12253/e230ad92a24cc1f233077d68453abc9b57e0fe56.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12253/02b85c1296f2402f162a20dcff276be9abc644dc.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12253/33a05cbf60a2aa9be4325b89b8070bb6a02378cc.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "5238ovci",
+   "title": "题解 UVA12253 【简单加密法 Simple Encryption】",
+   "category": 2,
+   "time": 1547819440,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 41698,
+    "name": "hl666"
+   },
+   "content": "这题到现在还是只有我一个人过？~~太冷门了吧，毕竟你谷上很少有人会去做往年ACM比赛的题~~\n\n题面意思很简单，每次给出$K_1$，让你求一个$K_2$满足$K_1^{K_2}\\equiv K_2(\\mod 10^{12})$\n\n题目乍一看很有数学风格，看到取模和幂次想到什么？\n\n~~**费马大小定理，BSGS，二次探测**？~~，不过在这里好像都用不了啊。\n\n所以我们先考虑一个最朴素的想法：**爆搜**，每次直接枚举每一位上放什么数字，然后快速幂判断。\n\n这样肯定T飞啊，所以我们进行一个大力**观察**，我们手玩下第二个样例：\n\n$$99^9\\equiv 9(\\mod 10^{1});99^9\\equiv 99(\\mod 10^{2})$$\n\n$$99^{99}\\equiv 99(\\mod 10^{2});99^{99}\\equiv 899(\\mod 10^{3})$$\n\n$$99^{899}\\equiv 899(\\mod 10^{3});99^{899}\\equiv 9899(\\mod 10^{4})$$\n\n$\\dots$\n\n发现什么没，若$K_1^{n}\\equiv dn(\\mod 10^{\\operatorname{bit}_n+1})$，那么$K_1^{dn}\\equiv dn(\\mod 10^{\\operatorname{bit}_{dn}})$！（上面的$dn$表示在$n$前面放一个$d$\n\n）\n\n这个规律的提出在大刘的蓝书上也有涉及，并且可以用**归纳法**证明之，这里不再赘述。\n\n所以接下来的流程就出来了，我们对于每一位，如果可以用这个规律刷出下一位就直接跳，否则（就是用规律算出前导零的情况）再枚举这一位的取值。\n\n实际应用下在这个trick的优化下，再加上玄学的$O(1)$快速乘，可以跑的非常快（$200ms$过了$1600$组数据）。\n\nCODE\n\n```cpp\n#include<cstdio>\n#define RI register int\ntypedef long long LL;\nconst LL lim=1e11,R=(1LL<<20)-1; int n,cases;\nLL quick_mul(LL x, LL y, LL mod)\n{\n    return (x *(y>>20)%mod*(1LL<<20)%mod+x*(y&(R))%mod)%mod;\n}\ninline LL quick_pow(LL x,LL p,LL mod,LL mul=1)\n{\n    for (;p;p>>=1,x=quick_mul(x,x,mod)) if (p&1) mul=quick_mul(mul,x,mod); return mul;\n}\ninline bool expand(int idx,LL n,LL p,LL mod)\n{\n    int t; LL nxt; while (idx<12) if ((nxt=quick_pow(n,p,10LL*mod))!=p) p=nxt,++idx,mod*=10LL; else break;\n    if (idx==12&&quick_pow(n,p,mod)==p) return printf(\"%lld\\n\",p),1; return 0;\n}\ninline bool DFS(int idx,LL p,LL mod)\n{\n    if (idx==12) { if (p>=lim&&quick_pow(n,p,mod)==p) return printf(\"%lld\\n\",p),1; return 0; }\n    if (quick_pow(n,p,mod)==p&&expand(idx,n,p,mod)) return 1;\n    for (RI i=0;i<10;++i) if (quick_pow(n,1LL*i*mod+p,mod)==p&&DFS(idx+1,1LL*i*mod+p,10LL*mod)) return 1; return 0;\n}\nint main()\n{\n    //freopen(\"CODE.in\",\"r\",stdin); freopen(\"CODE.out\",\"w\",stdout);\n    while (scanf(\"%d\",&n),n)\n    {\n        printf(\"Case %d: Public Key = %d Private Key = \",++cases,n);\n        for (RI i=0;i<10;++i) if (DFS(1,i,10)) break;\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5238ovci"
+  },
+  {
+   "lid": "vlmq766e",
+   "title": "UVA12253题解",
+   "category": 2,
+   "time": 1654942886,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 714821,
+    "name": "黑部奈叶香"
+   },
+   "content": "貌似第一篇题解没有对正确性的证明？\n\n那么就来证明一发。\n\n结论 $ 1 $ ： 如果 $ k_1^n $ 以 $ dn $ 结尾，那么 $ K_1^{dn} $ 也以 $ dn $ 结尾。\n\n根据扩展欧拉定理显然有 $ K_1^{d \\times 10^{x+1}} \\equiv 1 (\\bmod 10^x) $ 。 (因为 $ 4 \\times 10^{x-1} \\mid d \\times 10^{x+1},4 \\times 10^{x-1} = \\varphi(10^{x}) $ )\n\n所以 $ K_1^{d \\times 10^{x+1}+n=dn} \\equiv K_1^n (\\bmod 10^x) $  ，再根据数学归纳法，得证。\n\n结论 $ 2 $ （紫皮书：可以证明的更强的结论） ： 如果不考虑前导零，解是唯一的。\n\n证明：显然，根据结论 $ 1 $ 只需要考虑 $ K_1^{K_2} \\equiv K_2 (\\bmod 10) $ 的情况即可，可以直接枚举 $ 10 $ 以内所有数，易得如果有解则解唯一，所以根据数学归纳法扩展后解也一定唯一。\n\n本题解主要是补充证明，所以思路一样，代码就不贴了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vlmq766e"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12253",
+ "fetched_at": "2026-12-30T16:00:17+08:00",
+ "source": "luogu.com.cn"
+}

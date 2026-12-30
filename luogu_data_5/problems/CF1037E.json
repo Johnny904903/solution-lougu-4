@@ -1,0 +1,234 @@
+{
+ "pid": "CF1037E",
+ "type": "CF",
+ "name": "Trips",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  4,
+  288
+ ],
+ "tagNames": [
+  "搜索",
+  "队列"
+ ],
+ "totalSubmit": 611,
+ "totalAccepted": 317,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 4 2\n2 3\n1 2\n1 3\n1 4\n",
+   "0\n0\n3\n3\n"
+  ],
+  [
+   "5 8 2\n2 1\n4 2\n5 4\n5 2\n4 3\n5 1\n4 1\n3 2\n",
+   "0\n0\n0\n3\n3\n4\n4\n5\n"
+  ],
+  [
+   "5 7 2\n1 5\n3 2\n2 5\n3 4\n1 2\n5 3\n1 3\n",
+   "0\n0\n0\n0\n3\n4\n4\n"
+  ]
+ ],
+ "content": {
+  "name": "Trips",
+  "background": null,
+  "description": "有 $n$ 个人，他们开始互不认识，在每天早上若干对不认识的两个人会变成朋友。\n\n有 $m$ 天，每天晚上要选一些人去旅行。对于每个人必须满足以下条件之一：\n\n- 这个人不去旅行；\n- 或者这个人的朋友中至少有 $k$ 个人去旅行。\n\n对于每一天，求当天晚上去旅行的最大人数。\n\n注意朋友关系没有传递性，也就是说 $a$ 和 $b$，$b$ 和 $c$ 分别是朋友并不代表着 $a$ 和 $c$ 是朋友。",
+  "formatI": "第一行三个整数 $n,m,k(1 \\le n \\le 2\\times 10 ^ 5,\\ 0 \\le m \\le 2\\times 10 ^ 5,1 \\le k < n)$。\n\n接下来 $m$ 行，每行两个整数 $x,y$，表示这天早上 $x$ 和 $y$ 会变成朋友。保证 $x,y$ 之前不是朋友。",
+  "formatO": "共 $m$ 行，每行一个整数，表示每天晚上最多能去旅行的人数。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "wrydk6ww",
+   "title": "题解 CF1037E【Trips】",
+   "category": 2,
+   "time": 1613819492,
+   "upvote": 15,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 72043,
+    "name": "jdsb"
+   },
+   "content": "## 题意\n- 给出 $n$ 个点，总共有 $m$ 个时刻，每个时刻都会新加入一条边 $(x,y)$，对于每个时刻，求此时的最大点集大小，满足点集的点构成的子图中的点的度数都不小于给定的常数 $k$。\n- $2\\le n \\le 2\\times10^5,2\\le m \\le 1\\times10^5,1\\le k  \\le n$\n\n## 分析\n- 首先考虑如果已经给定了一张图该如何求出满足的最大点集大小，可以用类似拓扑的思想，将此时图中度数小于 $k$ 的点的加入队列，每次将队头的点删除，并把相连的点的度数减一，如果相连的点度数减完之后恰好为 $k-1$，则可以将这个点也加入队列中，重复上述操作，直到队列为空，则没加入到队列的点的数量即为答案。\n\n- 上面做法的时间复杂度为 $O(nm)$，即每次加边都要重复一次操作，因为加边的话可能会让出队的点重复进队，所以比较难维护。\n\n- 正难则反，既然正着加边想不通，且不强制在线，那就反着来做，每次将边删除，这样的话每次删边操作，只会让边的度数减少，所以原来不是答案的点就不会加入答案中去，正着处理的麻烦就可以解决，因为每个点最多只会进队一次，所以总的时间复杂度为 $O(n+m)$，可以通过此题。\n\n- 一些细节，删边是要注意不能重复删边，如果一条边相连的点已经被删除过，即这条边已经被删，那就直接继承上一次的答案，详细实现见代码。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read(){\n\tint x=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9') { if(c=='-') f=-1;c=getchar(); }\n\twhile(c>='0'&&c<='9') x=(x<<3)+(x<<1)+(c^'0'),c=getchar();\n\treturn x*f;\n}\ninline void write(int x){\n\tif(!x) return puts(\"0\"),void();\n\tint q[105],t=0;\n\twhile(x) q[++t]=x%10,x/=10;\n\twhile(t) putchar(q[t--]^'0');\n\tputs(\"\");\n}\nconst int N=2e5+5;\nstruct edge{\n\tint y,next;\n}e[N<<1];\nint cnt=1,first[N];\ninline void add(int x,int y) { e[++cnt]={y,first[x]};first[x]=cnt; }\nint n,m,k,du[N],g[N],ans,vis[N<<1];\nqueue<int>q;\ninline void solve(){\n\twhile(!q.empty()){\n\t\tint x=q.front();q.pop();\n\t\tdu[x]=0;\n\t\tfor(int i=first[x];i;i=e[i].next){\n\t\t\tint y=e[i].y;\n\t\t\tif(vis[i]) continue;\n\t\t\tvis[i]=vis[i^1]=1;\n\t\t\tdu[y]--;\n\t\t\tif(du[y]==k-1) ans--,q.push(y);\n\t\t}\n\t}\n}\nstruct Edge{\n\tint x,y;\n}E[N];\nint main(){\n\tn=read(),m=read(),k=read();\n\tfor(int i=1;i<=m;i++){\n\t\tint x=read(),y=read();\n\t\tE[i]={x,y};\n\t\tadd(x,y);\n\t\tadd(y,x);\n\t\tdu[x]++,du[y]++;\n\t}\n\tans=n;\n\tfor(int i=1;i<=n;i++) if(du[i]<k) ans--,q.push(i);\n\tsolve();\n\tg[m]=ans;\n\tfor(int i=m;i>=2;i--){\n\t\tif(vis[i<<1]){\n\t\t\tg[i-1]=g[i];\n\t\t\tcontinue;\n\t\t}\n\t\tvis[i<<1]=vis[i<<1|1]=1;\n\t\tint x=E[i].x,y=E[i].y;\n\t\tdu[x]--,du[y]--;\n\t\tif(du[x]==k-1) ans--,q.push(x);\n\t\tif(du[y]==k-1) ans--,q.push(y);\n\t\tsolve();\n\t\tg[i-1]=ans;\n\t}\n\tfor(int i=1;i<=m;i++) write(g[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wrydk6ww"
+  },
+  {
+   "lid": "30vskgz3",
+   "title": "CF1037E Trips 题解",
+   "category": 2,
+   "time": 1712647481,
+   "upvote": 12,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 398152,
+    "name": "MinimumSpanningTree"
+   },
+   "content": "[原题链接](https://www.luogu.com.cn/problem/CF1037E)\n\n图论好题。采用正难则反的思想，先将所有边连接起来。如果连接后存在某些点的度数不足 $k$，则不可能对答案有贡献，删除。删除后剩下的点就是最后一晚的人数。接下来从第 $n-1$ 晚开始往前遍历，每次删除一条边，即可得到每晚的人数，最后倒序输出。\n\n如果像上面那样操作，删除指定点或边后，如何保证剩下的点度数一定不小于 $k$？\n\n很简单。关于删除点，可以将点放入队列中，最后遍历队列，将与遍历到的点直接相连的点度数 $-1$，如果减了之后不足 $k$，则该点需要删除，放入队列中。\n\n关于删除边，将边的两端点度数分别 $-1$，如果度数 $<k$，将点入队，如删除点操作即可。\n\n有一个需要注意的点是可能存在因遍历队列而导致的一条边被减多次，这里的解决方式是使用 $\\text{map}$ 来标记每条边是否已经拆散。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<unordered_map>\nusing namespace std;\nconst int N=2e5+100;\ntypedef long long ll;\nint n,m,c,k,t[N],ans[N],d[N],cnt,l=1,r;\nll u[N],v[N],q[N];\nunordered_map<ll,bool> um;\nstruct node\n{\n\tint last,id;\n}a[N*2];\nvoid add(int a1,int a2)\n{\n\ta[++k].id=a2;\n\ta[k].last=t[a1];\n\tt[a1]=k;\n}\nvoid del()//删除队列中的点\n{\n\twhile(l<=r)\n\t{\n\t\td[q[l]]=0;\n\t\tfor(int i=t[q[l]];i;i=a[i].last)//遍历与当前点直接相连的点\n\t\t{\n\t\t\tif(um[q[l]*100000+a[i].id]) continue;\n\t\t\td[a[i].id]--;\n\t\t\tif(d[a[i].id]==c-1) q[++r]=a[i].id,cnt--;//度数<k，需要删除，入队\n\t\t}\n\t\tl++;\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d%d\",&n,&m,&c);\n\tcnt=n;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%lld%lld\",&v[i],&u[i]);\n\t\tadd(u[i],v[i]);\n\t\tadd(v[i],u[i]);\n\t\td[v[i]]++,d[u[i]]++;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(d[i]<c)\n\t\t{\n\t\t\tcnt--;\n\t\t\tq[++r]=i;\n\t\t} \n\t}\n\tdel();//删除度数不足k的点\n\tans[m]=cnt;\n\tfor(int i=m;i>=2;i--)\n\t{\n\t\tum[u[i]*100000+v[i]]=true;\n\t\tum[v[i]*100000+u[i]]=true;\n\t\tif(d[u[i]]<=0||d[v[i]]<=0) \n\t\t{\n\t\t\tans[i-1]=cnt;\n\t\t\tcontinue;\n\t\t}\n\t\t//删边\n\t\td[v[i]]--,d[u[i]]--;\n\t\tif(d[u[i]]==c-1) q[++r]=u[i],cnt--;\n\t\tif(d[v[i]]==c-1) q[++r]=v[i],cnt--;\n\t\tdel();\n\t\tans[i-1]=cnt;\n\t}\n\tfor(int i=1;i<=m;i++) printf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/30vskgz3"
+  },
+  {
+   "lid": "cce7t1r0",
+   "title": "题解 CF1037E 【Trips】",
+   "category": 2,
+   "time": 1536068863,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 49206,
+    "name": "Dispwnl"
+   },
+   "content": "正着建边好像不可做啊...换个思路？\n\n可以开始先把所有的边建起来，然后依次拆边\n\n这样如果一个点开始就不满足条件ta就永远不满足条件\n\n如果一个点的度不小于$k$就先不管这个点\n\n如果一个点的度小于$k$，说明这个点不满足条件，可以删掉ta，删掉ta的同时与ta相连的点度也要$-1$\n\n这样可能出现连锁反应，用个队列记录一下，复杂度差不多$O(n+m)$\n\n代码：\n```\n# include<iostream>\n# include<cstring>\n# include<cstdio>\n# include<vector>\n# include<queue> \n# include<algorithm>\nusing namespace std;\nconst int MAX=2e5+1;\nint n,m,k,ans;\nint du[MAX],X[MAX],Y[MAX],Ans[MAX];\nvector<int> ve[MAX];\nbool use[MAX];\nvoid work(int x)\n{\n\tqueue<int> qu;\n\tqu.push(x),use[x]=1,--ans;\n\twhile(!qu.empty())\n\t{\n\t\tint tt=qu.front();\n\t\tqu.pop();\n\t\tfor(int i=0;i<ve[tt].size();++i)\n\t\t  {\n\t\t  \tint y=ve[tt][i];\n\t\t\tif(use[y]) continue;\n\t\t\t--du[y];\n\t\t\tif(du[y]<k) --ans,use[y]=1,qu.push(y);\n\t\t  }\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d%d\",&n,&m,&k);\n\tans=n;\n\tfor(int i=1;i<=m;++i)\n\t  {\n\t  \tscanf(\"%d%d\",&X[i],&Y[i]);\n\t  \t++du[X[i]],++du[Y[i]],ve[X[i]].push_back(Y[i]),ve[Y[i]].push_back(X[i]);\n\t  }\n\tfor(int i=1;i<=n;++i)\n\t  if(du[i]<k&&!use[i]) work(i);\n\tAns[m]=ans;\n\tfor(int i=m;i>=1;--i)\n\t  {\n\t  \tif(!use[Y[i]]) --du[X[i]];\n\t\tif(!use[X[i]]) --du[Y[i]];\n\t  \tve[X[i]].pop_back(),ve[Y[i]].pop_back();\n\t  \tif(du[X[i]]<k&&!use[X[i]]) work(X[i]);\n\t  \tif(du[Y[i]]<k&&!use[Y[i]]) work(Y[i]);\n\t  \tAns[i-1]=ans;\n\t  }\n\tfor(int i=1;i<=m;++i)\n\t  printf(\"%d\\n\",Ans[i]);\n\treturn 0;\n}\n```\n### [博客QAQ](https://a-failure.github.io/2018/09/04/CF1037-A~E%E9%A2%98%E8%A7%A3)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cce7t1r0"
+  },
+  {
+   "lid": "hd3hawng",
+   "title": "题解 CF1037E 【Trips】",
+   "category": 2,
+   "time": 1535981946,
+   "upvote": 7,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 107488,
+    "name": "风浔凌"
+   },
+   "content": "写这篇题解的时候蒟蒻我是ssfd的。。。。。  \n\n比赛的时候根本就没有做到这个题（~~我是真的蒻~~），赛后想了想，以为是求最大环。。。但是这个思路是不是有锅啊，一直WA。。。。。然后然后蒟蒻我走投无路，只好参考了CF上dalao的代码和思路qwq\n\n（~~吐槽一下，CF官方题解太长了啦~~）\n\n做这个题貌似正着做每次都要搜索一遍，时间复杂度不太对，所以。。。。我们要倒着做。。。。\n\n下面是代码和详细注释：\n\n```\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<set>\n#include<queue>\nusing namespace std;\nconst int N = 200010;\nint n,m,k,cnt;\nint x[N],y[N],ans[N],size[N],del[N],q[N];\nset<int> e[N];\nvoid shanchu(int root) {\n\tif (size[root] >= k || del[root]) return;\n    //如果长度符合，自然是要return掉\n\tqueue<int> q;\n\tq.push(root);\n\tdel[root] = 1;\n    //要删除该节点\n\tcnt--;\n    //因为删除了该节点，所以答案--\n\twhile (!q.empty()) {\n    //队列优化\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tfor(set<int>::iterator it=e[u].begin();it!=e[u].end();it++)\n\t\t{\n            int v=*it;\n            //遍历集合中的每一个元素\n\t\t\t--size[v];\n            //因为要删除他的朋友u，所以size--\n\t\t\tif (size[v] < k && !del[v]) {\n            //如果size<k那么意味着有该节点参与的不会再存在去trip的情况，也就是该节点已经不符合要求了，需要删掉\n            //判断del是为了防止重复计算\n\t\t\t\tq.push(v);\n\t\t\t\tdel[v] = 1;\n\t\t\t\tcnt--;\n                //放入队列，答案减一\n\t\t\t}\n\t\t}\n\t}\n}\nint main() {\n\tscanf(\"%d%d%d\", &n, &m, &k);\n\tfor (int i = 0; i < m; i++) {\n\t\tscanf(\"%d%d\",&x[i],&y[i]);\n\t\tsize[x[i]]++;\n\t\tsize[y[i]]++;\n        //size数组里面记录的是每个节点他的朋友个数\n\t\te[x[i]].insert(y[i]);\n\t\te[y[i]].insert(x[i]);\n        //将每个节点的朋友加进来\n\t}\n\tcnt=n;\n    //最初的答案初始化肯定是n，因为最大也就是全部人都去trip\n\tfor (int i=1;i<=n;i++) shanchu(i);\n    //遍历搜索一遍，把不符合长度的都去掉（题目要求如果进行trip的话，至少要叫上k个朋友的）\n\tans[m] = cnt;\n\tfor (int i = m - 1; i >= 0; i--) {\n\t\tif (!del[y[i]])  --size[x[i]];\n\t\tif (!del[x[i]])  --size[y[i]];\n\t\te[x[i]].erase(y[i]);\n\t\te[y[i]].erase(x[i]);\n        //set的erase操作，去掉该节点\n\t\tshanchu(x[i]);\n\t\tshanchu(y[i]);\n        //因为去掉了节点，所以要更新合法边\n\t\tans[i] = cnt;\n        //更新完之后储存答案\n\t}\n\tfor (int i = 1; i <= m; i++) \n\t\tprintf(\"%d\\n\", ans[i]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hd3hawng"
+  },
+  {
+   "lid": "hsxcaxcp",
+   "title": "题解：CF1037E Trips",
+   "category": 2,
+   "time": 1715999179,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 566356,
+    "name": "CharlieCai"
+   },
+   "content": "## 题意\n\n一共有 $n$ 个人，他们开始互不认识，而每天早上不认识的两个人会变成朋友。一共有 $m$ 天，每天晚上有的人要去旅行，去旅行的人必须满足有至少 $k$ 个朋友也去旅行。求每天去旅行的最大人数。\n\n## 思路\n\n- 读题后发现，想要判断一个人能否去旅行，就要知道他的朋友能否旅行。这是一个“套娃”的判断，如果直接考虑有多少人能去旅行较为困难。\n\n- 因此，我们可以考虑有多少人不能去旅行。首先，那些朋友数量不足 $k$ 个的肯定不行，将他删去。删去后我们发现，他的一些朋友此时朋友数量变小后不足 $k$ 个，则将他们也删去，以此类推，就可以统计出一个固定的图中有多少人不能旅行，单次统计时间复杂度 $O(n)$。\n\n- 接下来考虑加边。如果在每个时刻都进行一次上述操作，则总体时间复杂度为 $O(nm)$，会超时。但正难则反，我们可以变加边为删边，从最后一个时刻向前计算，每次删除图中的一条边。删边后，有些人朋友数量小于 $k$，则将他们删去，再考虑他们的朋友，以此类推。总体时间复杂度 $O(n+m)$。\n\n- 实现时有一些细节，如一条边删去后要标记两条边被删去（因为是无向图），防止重复删边。还有只有在某个点的度数减小后恰好等于 $k - 1$ 才能删去，防止重复删点。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define MAXN 400005\nusing namespace std;\nint n,m,k,ans[MAXN],eu[MAXN],ev[MAXN],d[MAXN],sum;\nint cnt,head[MAXN];\nqueue<int>q;\nstruct Edge{\n\tint value,next,w;\n}adj[MAXN];\nvoid addedge(int u,int v){\n\tadj[++cnt].value=v;\n\tadj[cnt].next=head[u];\n\tadj[cnt].w=1;\t\t//标记该边未被删除 \n\thead[u]=cnt;\n}\nvoid solve(){\n\twhile(!q.empty()){\n\t\tint x=q.front();\n\t\tq.pop();\n\t\tfor(int i=head[x];i;i=adj[i].next){\n\t\t\tif(adj[i].w==1){\n\t\t\t\tint y=adj[i].value;\n\t\t\t\td[y]--;\n\t\t\t\tif(d[y]==k-1){\t//新出现的不符合要求的点入队 \n\t\t\t\t\tq.push(y);\n\t\t\t\t\tsum--;\n\t\t\t\t}\n\t\t\t\tadj[i].w=0;\t\t\t\t\t\n\t\t\t\tadj[(i%2==0?i-1:i+1)].w=0;//标记该边已被删除 \n\t\t\t}\n\t\t}\n\t}\n}\nsigned main(){\n\tscanf(\"%lld%lld%lld\",&n,&m,&k);\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%lld%lld\",&eu[i],&ev[i]);\n\t\taddedge(eu[i],ev[i]);\n\t\taddedge(ev[i],eu[i]);\n\t\td[eu[i]]++;\n\t\td[ev[i]]++;\n\t}\n\tsum=n;\n\tfor(int i=1;i<=n;i++){\n\t\tif(d[i]<k){\t\t//本来度数不足k个的点入队 \n\t\t\tq.push(i);\n\t\t\tsum--;\n\t\t}\n\t}\n\tfor(int i=m;i;i--){\n\t\tsolve();\n\t\tans[i]=sum;\n\t\tif(adj[i*2].w==1&&adj[i*2-1].w==1){//若该边还没有被删除 \n\t\t\td[eu[i]]--;\n\t\t\tif(d[eu[i]]==k-1)q.push(eu[i]),sum--;//删边后若有点不符合要求则加入队列 \n\t\t\td[ev[i]]--;\n\t\t\tif(d[ev[i]]==k-1)q.push(ev[i]),sum--;\n\t\t\tadj[i*2].w=0;\n\t\t\tadj[i*2-1].w=0;\n\t\t}\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tprintf(\"%lld\\n\",ans[i]);\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hsxcaxcp"
+  },
+  {
+   "lid": "0qukujq0",
+   "title": "[CF1037E]Trips题解",
+   "category": 2,
+   "time": 1692795804,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 590466,
+    "name": "jiazhichen844"
+   },
+   "content": "# 简要题意\n有一个有 $n$ 个节点的无向图，初始没有变，有 $m$ 次加边操作，每次操作后询问使得每个点度数都大于等于 $k$ 的导出子图的最大点数。\n# 思路\n## step 1\n先考虑一个图的情况，首先，可以发现度数小于 $k$ 的点**必须**不选，所以可以在原图中删除，这样，又有一些点的度数变小了，则现在度数小于 $k$ 的点也**必须**不选，也可以删除……，等没点可删时，剩下的图就是答案。\n\n怎么证？\n\n若答案小于正确答案，则还可以再加点，当加点时，又必须加上另一些原来删除的点，以此类推，一定会需要加原度数小于$k$的点，但度数小于 $k$ 的点是必须删的，所以答案一定大于等于正确答案。\n\n若答案大于正确答案，则还**必须**删点，但是若有点度数小于 $k$，他一定会被删掉，所以，剩下的点度数都 $\\ge k$，不用删，所以答案一定小于等于正确答案。\n\n综上，答案一定正确。\n## step 2\n考虑如何实现：\n\n我们可以把要删的点放进一个队列，每次删一个，删除后去更新他周围点的度数，当他周围点度数 $< k$ 时，把那个点放进队列，可以画个图模拟一下，可以发现此过程类似于拓扑排序，只需修改进队条件即可。总复杂度 $O(m(n+m))$\n## step 3\n加边有可能会使某些被删的点又回来，时间复杂度不对，所以正难则反，考虑从最后的图删边。\n\n在第 $m$ 步后的图中，我们可以求出必须删的点，而在删掉一条边后，边两边的点的度数将减少，于是我们可以重复以上步骤，当度数减少的点度数又小于 $k$ 时，进入队列，继续删点，求出新一轮答案……\n\n图可以用 set 存储，在 $O(\\log n)$ 的时间复杂度删除，因为操作相当于一遍拓扑排序，所以时间复杂度为 $O(n+m+m \\log n)=O(m \\log n)$。\n# AC代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nset<int> e[300005];\nstruct edge\n{\n\tint u,v,ans;\n}a[300005];\nint d[300005];\nbool f[300005];\nint main() \n{\n\tint n,m,k;\n\tcin>>n>>m>>k;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t \tint u,v;\n\t \tcin>>u>>v;\n\t\te[u].insert(v);\n\t\te[v].insert(u); \n\t\ta[i].u=u;\n\t\ta[i].v=v;\n\t\td[u]++;\n\t\td[v]++;\n\t}\n\tint c=n;\n\tqueue<int> q;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(d[i]<k)\n\t\t{\n\t\t\tq.push(i);\n\t\t\tf[i]=1;\n\t\t\tc--;\n\t\t}\n\t}\n\tfor(int i=m;i>=1;i--)\n\t{\n\t\twhile(!q.empty())\n\t\t{\n\t\t\tfor(auto x:e[q.front()])\n\t\t\t{\n\t\t\t\td[x]--;\n\t\t\t\tif(d[x]==k-1)\n\t\t\t\t{\n\t\t\t\t\tq.push(x);\n\t\t\t\t\tf[x]=1;\n\t\t\t\t\tc--;\n\t\t\t\t}\n\t\t\t}\n\t\t\tq.pop();\n\t\t}\n\t\ta[i].ans=c;\n\t\tif(f[a[i].u]==0&&f[a[i].v]==0)\n\t\t{\n\t\t\td[a[i].u]--;\n\t\t\tif(d[a[i].u]==k-1)\n\t\t\t{\n\t\t\t\tq.push(a[i].u);\n\t\t\t\tf[a[i].u]=1;\n\t\t\t\tc--;\n\t\t\t}\n\t\t\td[a[i].v]--;\n\t\t\tif(d[a[i].v]==k-1)\n\t\t\t{\n\t\t\t\tq.push(a[i].v);\n\t\t\t\tf[a[i].v]=1;\n\t\t\t\tc--;\n\t\t\t}\n\t\t}\n\t\te[a[i].u].erase(a[i].v);\n\t\te[a[i].v].erase(a[i].u);\n\t}\n\tfor(int i=1;i<=m;i++)\n\t\tcout<<a[i].ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0qukujq0"
+  },
+  {
+   "lid": "j19m7ia6",
+   "title": "CF1037E Trips 题解",
+   "category": 2,
+   "time": 1618019880,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 65502,
+    "name": "Crab_Dave"
+   },
+   "content": "### 题意\n\n一共有 $n$ 个人，他们开始互不认识，而每天早上不认识的两个人会变成朋友。一共有 $m$ 天，每天晚上有的人要去旅行，去旅行的人必须满足有至少 $k$ 个朋友也去旅行。求每天去旅行的最大人数\n\n### 思路\n\n首先逆时间操作，加边变删边\n\n这样如果一个点不满足条件就永远不满足条件\n\n如果一个点的度小于 $k$，即不满足条件，可以删去，删去之后可能会影响相邻节点所以需要bfs删去。\n\n### 代码\n```cpp\nvoid bfs(int s){\n\tqueue<int>q;q.push(s);\n\tvis[s]=1;num--;\n\twhile(!q.empty()){\n\t\tint u=q.front();q.pop();\n\t\tfor(int i=head[u];i;i=e[i].next){\n\t\t\tif(!e[i].fl)continue;\n\t\t\tint v=e[i].to;\n\t\t\tif(vis[v])continue;\n\t\t\td[v]--;if(d[v]<k)vis[v]=1,num--,q.push(v);\n\t\t}\n\t}\n}\n\nint main(){\n\tnum=n=read();m=read();k=read();\n\trep(i,1,m){x[i]=read(),y[i]=read();adde(x[i],y[i]);adde(y[i],x[i]);}\n\trep(i,1,n)if(!vis[i]&&d[i]<k)bfs(i);\n\tans[m]=num;per(i,m,1){\n\t\tif(!vis[y[i]])d[x[i]]--;\n\t\tif(!vis[x[i]])d[y[i]]--;\n\t\te[cnt--].fl=0;e[cnt--].fl=0;\n\t\tif(!vis[x[i]]&&d[x[i]]<k)bfs(x[i]);\n\t\tif(!vis[y[i]]&&d[y[i]]<k)bfs(y[i]);\n\t\tans[i-1]=num;\n\t}\n\trep(i,1,m)printf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j19m7ia6"
+  },
+  {
+   "lid": "64h8jo07",
+   "title": "题解 CF1037E 【Trips】",
+   "category": 2,
+   "time": 1564666616,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 212955,
+    "name": "wyd_forever"
+   },
+   "content": "## first  \n  \n题目大意：给一幅图,边从 0 开始每天多一条边,问每天增加边之后能够有多少人去旅游。能去旅游的定义是只有当联通的点的度数都大于等于 k 才能去旅游,否则都不能去旅游。询问每天最多能去旅游的点的数量\n\n## second\n很明显正向不太好做，于是离线建边的信息，考虑反向跑：每次都删去度小于$k$的点（对点标记），删去与其相连的边（同样对边进行标号标记即可），将与其相连的还未删去的点的度修改一下，反向统计答案即可。  \n\n## third  \n代码里有详注  \n(这里使用小根配对堆维护度的取出)：  \n```\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<cstring>\n#include<ext/pb_ds/priority_queue.hpp>\nusing namespace std;\n#define in read()\n#define fur(i,a,b) for(int i=a;i<=b;++i)\n#define fdr(i,a,b) for(int i=a;i>=b;--i)\n#define pa pair<int,int>\n#define heep __gnu_pbds::priority_queue<pa,greater<pa> >\n#define nm make_pair\ninline int read()　　//读入优化\n{\n\tint x=0,f=1;char ch=getchar();\n\tfor(;!isalnum(ch);ch=getchar()) if(ch=='-') f=-1;\n\tfor(;isalnum(ch);ch=getchar()) x=x*10+ch-'0';\n\treturn x*f;\n}\nconst int xx=2e5+10;\nint du[xx],cnt;   //点的度与当前剩余的未被删的点的数量\nvector<pa>e[xx];  //存储两个信息：连的点与边的编号\nstruct edge{int u,v,ans;bool use;}d[xx];  //存储边的两端，该时间的答案与该边是否被删\nheep p;　//小根配对堆存度与点编号\nheep::point_iterator id[xx];\nbool cut[xx];  //点是否被删\nint main()\n{\n\tint n=in,m=in,k=in;\n\tfur(i,1,m)\n\t{\n\t\tint x=in,y=in;\n\t\td[i].u=x,d[i].v=y;\n\t\te[x].push_back(nm(y,i));\n\t\te[y].push_back(nm(x,i));\n\t\t++du[x];++du[y];\n\t}\n\tfur(i,1,n) id[i]=p.push(nm(du[i],i));　//将度压入堆\n\tcnt=n;  //初始化为被删的点的数量\n\tfdr(i,m,1)\n\t{\n\t\twhile(!p.empty()&&p.top().first<k)\n\t\t{\n\t\t\tint u=p.top().second;p.pop();\n\t\t\tcut[u]=true;du[u]=0;  //删\n\t\t\t--cnt;                           //点\n\t\t\tfur(j,0,(int)e[u].size()-1)\n\t\t\t{\n\t\t\t\tif(cut[e[u][j].first]) continue;  //连点已被删，跳过\n\t\t\t\tif(d[e[u][j].second].use) continue;　//连边已被删，跳过\n\t\t\t\td[e[u][j].second].use=true; //否则删边\n\t\t\t\t--du[e[u][j].first];  //修改连点的度\n\t\t\t\tp.modify(id[e[u][j].first],nm(du[e[u][j].first],e[u][j].first)); //修改ing\n\t\t\t}\n\t\t}\n\t\td[i].ans=cnt;　//存储答案\n\t\tif(!d[i].use)  //若该边没被删\n\t\t{\n\t\t\tif(cut[d[i].u]||cut[d[i].v]) continue;　//若边的两端任何一点被删，跳过\n\t\t\t--du[d[i].u];                     //否则修改点的度\n\t\t\t--du[d[i].v];\n\t\t\tp.modify(id[d[i].u],nm(du[d[i].u],d[i].u));\n\t\t\tp.modify(id[d[i].v],nm(du[d[i].v],d[i].v));\n\t\t\td[i].use=true;   //且删边\n\t\t}\n\t}\n\tfur(i,1,m) printf(\"%d\\n\",d[i].ans);  //正向输出答案\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/64h8jo07"
+  },
+  {
+   "lid": "r1qdmu3x",
+   "title": "题解 CF1037E 【Trips】",
+   "category": 2,
+   "time": 1564663324,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 201280,
+    "name": "太阳骑士"
+   },
+   "content": "考虑对朋友之间建边，这样便将问题转化为动态加边了。然后每天选出一些点，使这些点与其他被选的点有至少$k$条连边。但正着做不好做，于是考虑反着做。\n\n我们先将所有的边都连上，如果这时点的度数小于$k$，那么这个点无论如何也不可能被选，所以我们直接将其删除，同时更新与其相邻的点。此时剩余的点即第$m$天的答案。\n\n最后，倒着删边，统计答案即可。\n\n```cpp\n#include<set>\n#include<queue>\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#define il inline\n#define re register\n#define maxn 200005\n#define tie0 cin.tie(0),cout.tie(0)\n#define fastio ios::sync_with_stdio(false)\nusing namespace std;\ntypedef long long ll;\n\ntemplate<typename T>inline void read(T &x){\n\tT f=1;x=0;char c;\n    for(c=getchar();!isdigit(c);c=getchar())if(c=='-')f=-1;\n    for(;isdigit(c);c=getchar())x=x*10+(c^48);\n    x*=f;\n}\n\nstruct edge{\n\tint u,v;\n}e[maxn];\n\nset<int>st[maxn];\n\nint n,m,k,cnt;\nint ans[maxn],du[maxn];\nbool del[maxn];\n\nvoid Delete(int x){\n\tif(du[x]>=k||del[x]) return;\n\tdel[x]=1;cnt--;\n\tqueue<int>q;\n\tq.push(x);\n\twhile(!q.empty()){\n\t\tint now=q.front();\n\t\tq.pop();\n\t\tfor(auto y : st[now]){\n\t\t\tdu[y]--;\n\t\t\tif(du[y]<k&&!del[y]){\n\t\t\t\tq.push(y);\n\t\t\t\tdel[y]=1;cnt--;\n\t\t\t}\n\t\t}\n\t}\n}\n\nint main(){\n\tint x,y;\n\tread(n),read(m),read(k);\n\tcnt=n;\n\tfor(int i=1;i<=m;++i){\n\t\tread(x),read(y);\n\t\te[i].u=x,e[i].v=y;\n\t\tdu[x]++,du[y]++;\n\t\tst[x].insert(y),st[y].insert(x);\n\t}\n\tfor(int i=1;i<=n;++i)\n\t\tDelete(i);\n\tans[m]=cnt;\n\tfor(int i=m;i;--i){\n\t\tx=e[i].u,y=e[i].v;\n\t\tif(!del[x]) du[y]--;\n\t\tif(!del[y]) du[x]--;\n\t\tst[x].erase(y),st[y].erase(x);\n\t\tDelete(x),Delete(y);\n\t\tans[i-1]=cnt;\n\t}\n\tfor(int i=1;i<=m;++i) printf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r1qdmu3x"
+  },
+  {
+   "lid": "bgrckkel",
+   "title": "题解：CF1037E Trips",
+   "category": 2,
+   "time": 1753587770,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 700126,
+    "name": "William2022"
+   },
+   "content": "# CF1037E  \n## 入手  \n先考虑将问题简化， 如果只要求一天晚上的人数怎么做？  \n答案：重复将所有度数小于 $k$ 的点去掉，并删除相邻的边，直到没有这样的点为止。    \n  \n不难看出这是一个改版的拓扑排序。  \n## 解法  \n通过这样的方法，我们就可以先求出最后一天的旅行人数。  \n  \n考虑从 $m$ 天到第 $1$ 天倒着求，第 $i-1$ 天就是在第 $i$ 天的基础上断一条边，会有点的度数减小，方便我们做拓扑。    \n\n每次删边的时候，将连接的两个点度数减一。  \n## 程序设计  \n拓扑排序需要简单修改   \n我这边删除边是邻接表硬删（第 $51$ 行）  \n我使用了函数 `qingtui(x)` 来删除一个点并加入拓扑的队列  \n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nconst int N=2e5+10;\nvector<int> to[N];\nstruct Edge{int u,v;}e[N];\nint n,m,k,ans;\nint d[N];// 度数\nbool del[N];\n\nqueue<int> q;// 拓扑排序\n\nvoid qingtui(int x){\n    q.push(x);\n    ans--;\n    del[x]=1;\n}\n\nvoid topo(){\n    while(!q.empty()){\n        int u=q.front(); q.pop();\n        for(int v:to[u]){\n            if(!del[v] && (--d[v])<k){\n                qingtui(v);\n            }\n        }\n    }\n}\n\nsigned main(){\n\tios::sync_with_stdio(false); cin.tie(0);\n\t\n    cin>>n>>m>>k;\n    for(int i=1;i<=m;i++){\n        int u,v;\n        cin>>u>>v;\n        e[i]={u,v};\n        to[u].push_back(v);\n        to[v].push_back(u);\n    }\n    for(int i=1;i<=m;i++)d[e[i].u]++, d[e[i].v]++;\n\n    ans=n;\n    for(int i=1;i<=n;i++)if(d[i]<k)qingtui(i);\n    topo();\n    vector<int> output;\n    output.push_back(ans);\n    for(int i=m;i>=2;i--){\n        int u=e[i].u, v=e[i].v;\n        to[u].pop_back(); to[v].pop_back();\n        if(!(del[u]||del[v])){// 这条边还没被拓扑排序删除掉\n            if((--d[u])<k)qingtui(u);\n            if((--d[v])<k)qingtui(v);\n\n            topo();\n        }\n        output.push_back(ans);\n    }\n    reverse(output.begin(),output.end());\n    for(int x:output)cout<<x<<\"\\n\";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bgrckkel"
+  },
+  {
+   "lid": "zemkh6nx",
+   "title": "CF1037E",
+   "category": 2,
+   "time": 1696425500,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 360083,
+    "name": "Lyria"
+   },
+   "content": "由于 $a$ 与 $b$ 是朋友，且 $b$ 与 $c$ 是朋友时，$a$ 与 $c$ 并不是朋友，不具备传递性，则不考虑并查集。\n\n考虑建图去维护，如果正向建图会导致图动态更新，新加的一组关系可能关联所有人，并不是很好维护。思考后可以发现，由于朋友组数一直在增加，所以可以去旅游的人数也一定不降，考虑倒着删边。\n\n- 如果一个点的度是大于 $k$ 的，对答案没有影响。\n\n- 如果一个点的度是等于 $k$ 的，对答案有影响。\n\n同样的，如果小于 $k$ 就可以不用管了，因为是倒着去删边，则度数不可能增加。\n\n考虑如何处理连锁反应，标记不用管的点后，dfs 这条边的左右两端看是否有影响即可。\n\n如何删边？可以考虑用 set 建图，继则使用 ``erase`` 函数即可，复杂度严格 $O(\\log n)$。dfs 时每个点至多访问一次，总复杂度 $O(n \\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zemkh6nx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1037E",
+ "fetched_at": "2026-12-30T15:24:24+08:00",
+ "source": "luogu.com.cn"
+}

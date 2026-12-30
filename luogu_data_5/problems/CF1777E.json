@@ -1,0 +1,292 @@
+{
+ "pid": "CF1777E",
+ "type": "CF",
+ "name": "Edge Reverse",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  6,
+  45,
+  180
+ ],
+ "tagNames": [
+  "图论",
+  "二分",
+  "Tarjan"
+ ],
+ "totalSubmit": 655,
+ "totalAccepted": 254,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n2 1\n1 2 3\n5 4\n1 2 10\n2 3 10\n3 1 10\n4 5 10\n4 5\n1 2 10000\n2 3 20000\n1 3 30000\n4 2 500\n4 3 20\n4 5\n1 2 10000\n2 3 20000\n1 3 30000\n4 2 5\n4 3 20",
+   "0\n-1\n20\n5"
+  ]
+ ],
+ "content": {
+  "name": "Edge Reverse",
+  "background": null,
+  "description": "给定一个有 $n$ 个点、$m$ 条有向边的带权有向图，第 $i$ 条边的权值为 $w_i$（$1 \\le i \\le m$）。\n\n你需要反转图中的一些边，使得图中至少存在一个节点，从该节点出发可以到达所有其他节点。反转这些边的代价等于所有被反转边中权值的最大值。如果不需要反转任何边，则代价为 $0$。\n\n保证不存在自环或重边。\n\n请你求出完成该任务所需的最小代价。如果无解，输出一个整数 $-1$。",
+  "formatI": "每个测试点包含多组测试用例。第一行包含一个整数 $t$（$1 \\le t \\le 10^5$），表示测试用例的数量。接下来是每组测试用例的描述。\n\n每组测试用例的第一行包含两个整数 $n$ 和 $m$（$2 \\le n \\le 2 \\cdot 10^5$，$1 \\le m \\le 2 \\cdot 10^5$），分别表示图中的点数和边数。\n\n接下来的 $m$ 行，每行包含三个整数 $u$、$v$、$w$（$1 \\le u, v \\le n$，$1 \\le w \\le 10^9$），表示一条从 $u$ 指向 $v$、权值为 $w$ 的有向边。保证不存在自环，也不存在起点和终点都相同的重边。\n\n保证所有测试用例中 $n$ 的总和与 $m$ 的总和不超过 $2 \\cdot 10^5$。",
+  "formatO": "对于每组测试用例，输出最小代价。如果无解，输出 $-1$。",
+  "hint": "在第一个测试用例中，存在一条从 $1$ 到 $2$ 的边，因此所有节点都可以从 $1$ 到达。\n\n在第二个测试用例中，无论如何反转边，都无法使任意节点可以到达所有节点，因此答案为 $-1$。\n\n在第三个测试用例中，反转第 $4$ 条或第 $5$ 条边都可以使所有节点从 $1$ 出发可达。此处选择反转第 $5$ 条边，因为其权值更小。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "x2l2xd5e",
+   "title": "洛谷 CF1777E Edge Reverse 题解",
+   "category": 2,
+   "time": 1727422672,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 398152,
+    "name": "MinimumSpanningTree"
+   },
+   "content": "[题目链接](https://www.luogu.com.cn/problem/CF1777E)\n\n要使最大值最小，那么基本可以确定本题是二分了。先二分最终答案，再判断最大值为 $x$ 可不可行。由于不可能同一条边两个方向都走，所以可以直接把反转边变成无向边，相当于添加了一条原有边的反向边。加边对于本题来说当然是有利无害的，所以我们可以将边权小于等于 `mid` 的边全部增添它们的反向边。\n\n接下来就要想办法判断是否存在一个点能到达其他点了。因为增加边后图有很多边，同时可能存在一些环，我们难以较快地找出能到达所有点的点。于是考虑缩点，得到一个 DAG 之后我们就很好处理了，只要除了起点的点入度不为 $0$ 就可以满足要求。\n\n另外还有一点，缩点后建边时不需要去重，因为我们是要找入度为 $0$ 的点的个数，而入度为 $0$ 的点不存在指向它的边，所以不去重边是一样的。之前加了去重边就被卡了。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cmath>\n#include<unordered_map>\nusing namespace std;\nconst int N=2e5+100;\nint n,m,sbt,u[N],v[N],w[N],l,r,mid,t[N],k,rk,rt[N],b[N],bk,scc[N],cnt,d[N];\nbool flag[N];\nstruct node\n{\n\tint id,last,val;\n}a[N*2],ra[N*2];\nvoid add(int a1,int a2)\n{\n\ta[++k].id=a2;\n\ta[k].last=t[a1];\n\tt[a1]=k;\n}\nvoid radd(int a1,int a2)\n{\n\tra[++rk].id=a2;\n\tra[rk].last=rt[a1];\n\trt[a1]=rk;\n}\nvoid dfs1(int x)\n{\n\tflag[x]=true;\n\tfor(int i=t[x];i;i=a[i].last)\n\t{\n\t\tif(!flag[a[i].id]) dfs1(a[i].id);\n\t} \n\tb[++bk]=x;\n}\nvoid dfs2(int x,int c)\n{\n\tscc[x]=c;\n\tfor(int i=rt[x];i;i=ra[i].last)\n\t{\n\t\tif(!scc[ra[i].id]) dfs2(ra[i].id,c);\n\t}\n}\nvoid kosaraju()\n{\n\tbk=cnt=0;\n\tfor(int i=1;i<=n;i++) flag[i]=false,scc[i]=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(!flag[i]) dfs1(i);\n\t}\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tif(!scc[b[i]]) dfs2(b[i],++cnt); \n\t}\n}\nbool check(int x)\n{\n\tint c0=0;\n\t//unordered_map<int,bool> um[N];\n\tk=rk=0;\n\tfor(int i=1;i<=n;i++) t[i]=rt[i]=0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tadd(u[i],v[i]),radd(v[i],u[i]);\n\t\tif(w[i]<=x) add(v[i],u[i]),radd(u[i],v[i]);\n\t}\n\tkosaraju();\n\tfor(int i=1;i<=n;i++) d[i]=0;\n    //for(int i=1;i<=n;i++) printf(\"%d\",scc[i]);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tif(scc[u[i]]!=scc[v[i]]/*&&!um[u[i]].count(v[i])*/)\n\t\t{\n\t\t\t//um[u[i]][v[i]]=true;\n\t\t\td[scc[v[i]]]++;\n\t\t}\n\t\tif(w[i]<=x)\n\t\t{\n\t\t\tif(scc[u[i]]!=scc[v[i]]/*&&!um[v[i]].count(u[i])*/)\n\t\t\t{\n\t\t\t\t//um[v[i]][u[i]]=true;\n\t\t\t\td[scc[u[i]]]++;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<=cnt;i++)\n\t{\n\t\tif(!d[i]) c0++;\n\t}\n\treturn c0<=1;\n}\nint main()\n{\n\tscanf(\"%d\",&sbt);\n\twhile(sbt--)\n\t{\n\t\tl=-1,r=0;\n\t\tscanf(\"%d%d\",&n,&m);\n\t\tfor(int i=1;i<=m;i++) \n\t\t{\n\t\t\tscanf(\"%d%d%d\",&u[i],&v[i],&w[i]);\n\t\t\tr=max(r,w[i]+1);\n\t\t}\n\t\twhile(l+1<r)\n\t\t{\n\t\t\tmid=(l+r)>>1;\n\t\t\tif(check(mid)) r=mid;\n\t\t\telse l=mid;\n\t\t\t//printf(\"%d %d\\n\",l,r);\n\t\t} \n\t\tcheck(r)?printf(\"%d\\n\",r):printf(\"-1\\n\");\n        //cout<<check(30001);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x2l2xd5e"
+  },
+  {
+   "lid": "1yckrt1m",
+   "title": "【题解】CF1777E Edge Reverse",
+   "category": 2,
+   "time": 1674459676,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 279800,
+    "name": "ExplodingKonjac"
+   },
+   "content": "**[【原题链接】](https://www.luogu.com.cn/problem/CF1777E)**\n\n挺妙的，可惜赛时没有想到。\n\n## 题目分析\n\n我们发现一件事，如果我们定了那个起点，我们就能够画出一个到每个节点的路径树。如果我们定下了一些“可以反转”的边，那么这些边可以看做是无向的，因为在路径树上，这条边两种方向都可以做到。\n\n考虑到这些，就能二分答案了。二分答案 $mid$，就将边权小于等于 $mid$ 的边设置成“可以反转”，也就是无向。对这个新图缩点，得到一个 DAG。那么满足条件显然等价于该 DAG 只有一个入度为 $0$ 的点。\n\n## 代码实现\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n// 快读\n\nusing LL=long long;\nusing LD=long double;\nusing UI=unsigned int;\nusing ULL=unsigned long long;\nconstexpr int INF=1e9;\n\nint T,n,m,nn,eu[200005],ev[200005],ew[200005];\nvector<int> g[200005];\nint top,tim,dfn[200005],low[200005],st[200005],col[200005],deg[200005];\nbool vis[200005];\nvoid tarjan(int u)\n{\n\tdfn[u]=low[u]=++tim;\n\tst[++top]=u,vis[u]=true;\n\tfor(auto &v: g[u])\n\t\tif(!dfn[v]) tarjan(v),low[u]=min(low[u],low[v]);\n\t\telse if(vis[v]) low[u]=min(low[u],dfn[v]);\n\tif(low[u]==dfn[u])\n\t{\n\t\tint x,y=++nn;\n\t\tdo x=st[top--],vis[x]=false,col[x]=y;\n\t\twhile(x!=u);\n\t}\n}\nbool check(int lim)\n{\n\tfor(int i=1;i<=n;i++) g[i].clear();\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tg[eu[i]].push_back(ev[i]);\n\t\tif(ew[i]>lim) continue;\n\t\tg[ev[i]].push_back(eu[i]);\n\t}\n\tfor(int i=1;i<=n;i++) dfn[i]=low[i]=col[i]=deg[i]=0;\n\ttim=top=nn=0;\n\tfor(int i=1;i<=n;i++) if(!dfn[i]) tarjan(i);\n\tfor(int u=1;u<=n;u++) for(auto &v: g[u]) if(col[u]!=col[v]) deg[col[v]]++;\n\tint res=0;\n\tfor(int i=1;i<=nn;i++) res+=!deg[i];\n\treturn res==1;\n}\nint main()\n{\n\tqin>>T;\n\twhile(T--)\n\t{\n\t\tqin>>n>>m;\n\t\tfor(int i=1;i<=m;i++) qin>>eu[i]>>ev[i]>>ew[i];\n\t\tint l=0,r=INF;\n\t\twhile(l<r)\n\t\t{\n\t\t\tint mid=(l+r)>>1;\n\t\t\tif(check(mid)) r=mid;\n\t\t\telse l=mid+1;\n\t\t}\n\t\tqout.writeln(l==INF?-1:l);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1yckrt1m"
+  },
+  {
+   "lid": "snsmxnvl",
+   "title": "CF1777E Edge Reverse",
+   "category": 2,
+   "time": 1674396883,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 247269,
+    "name": "MSqwq"
+   },
+   "content": "题意：  \n给你一个有向无环图，你可以去反转一些边（即交换边的两个端点），代价是所有反转边的权值最大值，问你最小代价使得至少有一个点可以去到所有点，如果不存在就输出 $-1$。 \n\n------------\n题解：  \n先思考一个问题，如果没有反转的操作，如何判断至少有一个点可以去到所有点，那其实就是入度为 $0$ 的点小于等于 $1$，这个很显然，如果大于 $1$，那么肯定就去不了另外的那些点，只有唯一或者无情况才会成立。  \n知道这个很显然的结论之后差不多就做完了，那么如何将我们的问题变为上述模型呢，**缩点**，如何考虑代价呢，二分答案，这是一个很经典的套路，二分答案套 tarjan，多次缩点去找二分的极点。如何实现反转的操作呢，就是假设我二分的是 $x$ 那么边权小于等于 $x$ 的边我可以反转也可以不反转，那么我直接变成双向边不就好了，这样缩点后我再用上面的结论就是一个很好的 check，然后就做完这题了。  \n无解的情况就是不连通，可以并查集搞一搞就行，如果联通是一定可以成立，这个很好证明，就是你大不了全部重新定向嘛，很显然是可以的，然后就做完了。  \n复杂度是 $\\log w\\times(n+m)$，当然你排个序二分边也行，会快一点，就是 $\\log n \\times (n+m)$。我赛时写的是前者就给前者代码了，后者也很好写，其实都是同理啦。  \n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int mod=998244353;\nconst int INF=0x3f3f3f3f;\n\ninline int read()\n{\n\tint x=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9'){x=(x<<3)+(x<<1)+c-'0',c=getchar();}\n\treturn x*f;\n}\n\nconst int N=3e5+10,M=6e5+10;\nstruct qwq{\n\tint to,z,ne;\n}e[M];\nstruct ms{\n\tint x,y,z;\n}a[M];\nint elast[N],num;\nvoid add(int x,int y,int z){e[++num]={y,z,elast[x]},elast[x]=num;}\nint dfn[N],low[N],v[N],be[N],scc,tot;\nstack<int>s;\nint n,m;\nint cnt[N];\nvoid tarjan(int x)\n{\n\tdfn[x]=low[x]=++tot;s.push(x),v[x]=1;\n\tfor(int i=elast[x];i;i=e[i].ne)\n\t{\n\t\tint to=e[i].to;\n\t\tif(!dfn[to])tarjan(to),low[x]=min(low[x],low[to]);\n\t\telse if(v[to])low[x]=min(low[x],dfn[to]);\n\t}\n\tif(low[x]==dfn[x])\n\t{\n\t\tscc++;int to;\n\t\tdo{\n\t\t\tto=s.top();s.pop();v[to]=0;\n\t\t\tbe[to]=scc;\n\t\t}while(x!=to);\n\t}\n}\nint f[N];\nint find(int x){return f[x]=f[x]==x?x:find(f[x]);}\nbool check(int mid)\n{\n\tscc=0;\n\tfor(int i=1;i<=n;i++)cnt[i]=0;\n\tfor(int i=1;i<=n;i++)elast[i]=0;num=0;\n\tfor(int i=1;i<=n;i++)dfn[i]=0,low[i]=0;\n\twhile(!s.empty())s.pop();\n\t\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tif(a[i].z<=mid)add(a[i].x,a[i].y,a[i].z),add(a[i].y,a[i].x,a[i].z);\n\t\telse add(a[i].x,a[i].y,a[i].z);\n\t}\n\tfor(int i=1;i<=n;i++)if(!dfn[i])tarjan(i);\n\t\n\tint sum=0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tif(be[a[i].x]==be[a[i].y])continue;\n\t\tif(a[i].z<=mid)cnt[be[a[i].x]]++,cnt[be[a[i].y]]++;\n\t\telse cnt[be[a[i].y]]++;\t\n\t}\n\n\tfor(int i=1;i<=scc;i++)\n\t\tif(!cnt[i])sum++;\n\tif(sum<=1)return true;\n\treturn false;\n}\n\nvoid solve()\n{\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;i++)f[i]=i;\n\tint l=0,r=0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint x=read(),y=read(),z=read();\n\t\tint fx=find(x),fy=find(y);\n\t\tif(fx!=fy)f[fx]=fy;\n\t\ta[i].x=x,a[i].y=y,a[i].z=z;\n\t\tr=max(r,z);\n\t}\n\tint flag=-1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(flag==-1)flag=find(i);\n\t\telse if(flag!=-1&&flag!=find(i))\n\t\t{\n\t\t\tcout<<-1<<endl;\n\t\t\treturn;\n\t\t}\n\t}\n\tint ans=-1;\n\twhile(l<=r)\n\t{\n\t\tint mid=(l+r)>>1;\n\t\tif(check(mid))ans=mid,r=mid-1;\n\t\telse l=mid+1;\n\t}\n\tcout<<ans<<endl;\n}\nint main()\n{\n\tint T=read();\n\twhile(T--)solve();\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/snsmxnvl"
+  },
+  {
+   "lid": "zm0s901a",
+   "title": "题解：CF1777E Edge Reverse",
+   "category": 2,
+   "time": 1718026390,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 612044,
+    "name": "wangyishan"
+   },
+   "content": "[原题传送门](https://www.luogu.com.cn/problem/CF1777E)\n\n----\n\n比较正常的一道题目。\n\n首先看到题目中要求“最大值最小”，想到二分。\n\n这里推荐一个二分的万能写法：（永远不会错）\n```cpp\nint l=1,r=n,ans=-1;//多一个变量记录答案\nwhile(l<=r){\n\tint mid=(long long)(l+r)>>1;\n     if(check(mid)){//检查 mid 是否合法\n       ans=mid;\n       l=mid+1;//求最大值\n       // r=mid-1;(求最小值）\n     }else\n       r=mid-1;\n}\nreturn ans;\n```\n\n然后问题就是如何写 `check`。\n注意到题面中将一条边的方向取反就相当于将这条边变为双向边（感性理解一下，这条边既可以往前走又可以往后走，我们只会用到其中一个方向）。\n\n但是这样还是不够，我们需要缩点。缩点之后这张图就是一个 DAG，原题目的条件就转化为这个 DAG 上有且只有一个入度为 0 的点。这个条件是充分必要的。\n\ndone.\n\nCode:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define inf 0x3f3f3f3f\nint n,m;\nstruct edge{\n    int v,w;\n    edge(int a,int b){v=a,w=b;}\n};\nvector<edge>e[200050];\nvector<int>p[200050];\nint vis[200050];\nint stk[200050],top,cnt,col;\nint dfn[200050],low[200050];\nint scc[200050],siz[200050];\nint in[200050];\nint u[200050],v[200050],w[200050];\nvoid tarjan(int x){\n    stk[++top]=x;\n    vis[x]=1;\n    dfn[x]=low[x]=++cnt;\n    for(auto i:p[x]){\n        if(!dfn[i]){\n            tarjan(i);\n            low[x]=min(low[x],low[i]);\n        }else if(vis[i])\n            low[x]=min(low[x],dfn[i]);\n    }\n    if(low[x]==dfn[x]){\n        int p,q=++col;\n        do p=stk[top--],vis[p]=0,scc[p]=q;while(p!=x);\n    }\n}\nbool check(int x){\n    top=cnt=col=0;\n    for(int i=1;i<=n;i++){\n        vis[i]=0;dfn[i]=low[i]=0;scc[i]=siz[i]=0;in[i]=0;\n        p[i].clear();\n    }\n    for(int i=1;i<=m;i++){\n        p[u[i]].emplace_back(v[i]);\n        if(w[i]<=x)p[v[i]].emplace_back(u[i]);\n    }\n    for(int i=1;i<=n;i++)if(!dfn[i])tarjan(i);\n    for(int i=1;i<=m;i++)\n        if(scc[u[i]]!=scc[v[i]])\n            in[scc[v[i]]]++;\n    int ct=0;\n    for(int i=1;i<=col;i++)ct+=(in[i]==0);\n    return ct==1;\n}\nvoid solve(){\n    cin>>n>>m;\n    int mmax=0;\n    for(int i=1;i<=n;i++){e[i].clear();p[i].clear();}\n    for(int i=1;i<=m;i++){\n        cin>>u[i]>>v[i]>>w[i];\n    }\n    int l=0,r=inf,ans=inf;\n    while(l<=r){\n        int mid=(l+r)>>1;\n        if(check(mid)){\n            ans=mid;\n            r=mid-1;\n        }\n        else l=mid+1;\n    }\n    cout<<(ans==inf?-1:ans)<<endl;\n}\nsigned main(){\n    int T;\n    cin>>T;\n    while(T--)solve();\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zm0s901a"
+  },
+  {
+   "lid": "lf3c8cj4",
+   "title": "CF1771E题解",
+   "category": 2,
+   "time": 1674489113,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 714821,
+    "name": "黑部奈叶香"
+   },
+   "content": "前置知识：求有向图强连通分量。\n\n首先不难发现一个结论：如果一条边可以翻转，那么我们可以将其视为无向边。这个是显然的性质。\n\n然后发现固定了答案之后，小于等于答案的所有边被翻转肯定更优，因为每可以多翻转一条边代表在原图上加一条边，肯定不会使得答案变差。\n\n于是考虑二分答案，对于所有小于等于答案的边建无向边，否则建有向边，问题转化为了确定是否有一个点能到达其他所有点。\n\n这题是一个原题 [P2341](https://www.luogu.com.cn/problem/P2341)，但是原题是其他所有点能到达多少点，建反向边即可互相转化。\n\n我们首先求出所有强联通分量，然后从拓扑序最小的强连通分量里随便选一个点（这样显然不影响答案，因为它能到达分量内所有点），如果这样的变量超过一个则它们互相不能遍历，这个在后面会判断。然后从这个点开始 dfs 一遍，如果存在无法到达的点就是无解。\n\n求所有强连通分量可以跑 kosaraju 算法在线性时间复杂度内解决，此处不再详述。\n\n时间复杂度 $ \\mathcal{O}((n+m)\\log{c}) $，可以通过。不过好像就我一个没写 Tarjan 的，常数太大喜提最劣解，差点过不去，不过时限 4 秒卡过去了。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\n#define MAX_N 1000000+16\nusing namespace std;\nvector<int>G[MAX_N];\nvector<int>rG[MAX_N];\nvector<int>vs;\nbool vis[MAX_N];\nint cmp[MAX_N];\nint n,m,V;\nint u[MAX_N],v[MAX_N],w[MAX_N];\nvoid add_edge(int from,int to)\n{\nG[from].push_back(to);\nrG[to].push_back(from);\n} \nvoid dfs(int v)\n{\n   vis[v]=1;\n   for(int i=0;i<G[v].size();i++)\n   \tif(!vis[G[v][i]])\n   \tdfs(G[v][i]);\n   vs.push_back(v);\n}\nvoid rdfs(int v,int k)\n{\n\tvis[v]=1;\n\tcmp[v]=k;\n\tfor(int i=0;i<rG[v].size();i++)\n\t{\n\t\tif(!vis[rG[v][i]])\n\t\trdfs(rG[v][i],k);\n\t}\n}\nint scc()\n{\n\tfor(int v=0;v<V;v++)\n    vis[v]=0;\n\tvs.clear();\n\tfor(int v=0;v<V;v++)\n\t{\n\t\tif(!vis[v])\n\t\tdfs(v);\n\t}\n\tfor(int v=0;v<V;v++)\n    vis[v]=0;\n\tint k=0;\n\tfor(int i=vs.size()-1;i>=0;i--)\n\t{\n\t\tif(!vis[vs[i]])\n\t\trdfs(vs[i],k++);\n\t} \n\treturn k;\n}\nbool check(int mid)\n{\n    for(int v=0;v<V;v++)\n    G[v].clear();\n    for(int v=0;v<V;v++)\n    rG[v].clear(),cmp[v]=0;\n    for(int i=0;i<m;i++)\n\t\tif(w[i]<=mid)\n\t\t    add_edge(v[i]-1,u[i]-1),add_edge(u[i]-1,v[i]-1);\n        else\n            add_edge(v[i]-1,u[i]-1);\t\t\n    int res=scc();\n\tint u=0,num=0;\n\tfor(int v=0;v<V;v++)\n\t{\n\t\tif(cmp[v]==res-1)\n\t\t{\n\t\t\tu=v;\n\t\t\tnum++;\n\t\t}\n\t}\n\tfor(int v=0;v<V;v++)\n    vis[v]=0;\n\trdfs(u,0);\n\tfor(int v=0;v<V;v++)\n    {\n    \tif(!vis[v])\n    \t{\n    \t\tnum=0;\n    \t\tbreak;\n\t\t}\n\t}\t\n\treturn num;\n}\nint main()\n{\n    int T;\n    cin>>T;\n    while(T--)\n    {\n\tscanf(\"%d%d\",&n,&m);\n\tV=n;\n\tfor(int i=0;i<m;i++)\n\tcin>>u[i]>>v[i]>>w[i];\t\t\n\tint l=0,r=1e9;\n    while(l<=r)\n    {\n    int mid=(l+r)>>1;\n    if(check(mid))\n    r=mid-1;\n    else\n    l=mid+1;\n    //cout<<mid<<' '<<check(mid)<<'\\n';\n    }\n    if(l>=1e9)\n    cout<<-1<<'\\n';\n    else\n    cout<<l<<'\\n';\n    }\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lf3c8cj4"
+  },
+  {
+   "lid": "5dzq104t",
+   "title": "题解：CF1777E Edge Reverse",
+   "category": 2,
+   "time": 1726641420,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 819366,
+    "name": "Autobot"
+   },
+   "content": "[题目链接](https://codeforces.com/problemset/problem/1777/E)  \n\n## 题目解析:\n题目已经很明白了，就是花费固定代价将图中每条边变成有向边，使图中有点能与其他点联通，求最小代价。  \n考虑二分答案，对于一个 $mid$，将边权小于等于 $mid$ 的边反转。对于这个点进行缩点，得到一个 DAG，可以看出当这个 DAG 有且只有一个入度为 $0$ 的点时满足条件。\n\n## 代码部分:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long t,n,m,res,sccno[200010],du[200010];\nbool vis[200010];\nstruct edge{\n\tlong long u,v,w;\n}bian[200010];\nvector<long long>g[200010],rg[200010],stk;\nvoid DFS(long long u){\n\tif(vis[u])return ;\n\tvis[u]=1;\n\tfor(int i=0;i<g[u].size();i++){\n\t\tlong long v=g[u][i];\n\t\tDFS(v);\n\t}\n\tstk.push_back(u);\n} \nvoid DFS2(long long u){\n\tif(sccno[u])return ;\n\tsccno[u]=res;\n\tfor(int i=0;i<rg[u].size();i++){\n\t\tlong long v=rg[u][i];\n\t\tDFS2(v);\n\t}\n}\nvoid kosaraju(){\n\tfor(int i=1;i<=n;i++)DFS(i);\n\tfor(int i=n-1;i>=0;i--){\n\t\tif(!sccno[stk[i]]){\n\t\t\tres++;\n\t\t\tDFS2(stk[i]);\n\t\t}\n\t}\n}\nbool check(long long x){\n\tfor(int i=0;i<=n;i++)\n\t\tsccno[i]=vis[i]=du[i]=0;\n\tstk.clear(),res=0;\n\tfor(int i=1;i<=n;i++)\n\t\tg[i].clear(),rg[i].clear();\n\tfor(int i=1;i<=m;i++){\n\t\tg[bian[i].u].push_back(bian[i].v);\n\t\trg[bian[i].v].push_back(bian[i].u);\n\t\tif(bian[i].w<=x){\n\t\t\tg[bian[i].v].push_back(bian[i].u);\n\t\t\trg[bian[i].u].push_back(bian[i].v);\n\t\t}\n\t}\n\tkosaraju();\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=0;j<g[i].size();j++){\n\t\t\tlong long k=g[i][j];\n\t\t\tif(sccno[i]!=sccno[k])du[sccno[k]]++;\n\t\t}\n\t}\n\tlong long cnt=0;\n\tfor(int i=1;i<=res;i++)\n\t\tif(du[i]==0)cnt++;\n\tif(cnt==1)return true;\n\telse return false;\n}\nint main(){\n\tscanf(\"%lld\",&t);\n\twhile(t--){\n\t\tscanf(\"%lld%lld\",&n,&m);\n\t\tfor(int i=1;i<=m;i++)scanf(\"%lld%lld%lld\",&bian[i].u,&bian[i].v,&bian[i].w);\n\t\tlong long l=0,r=1e9,ans=1e18;\n\t\twhile(l<=r){\n\t\t\tlong long mid=(l+r)/2;\n\t\t\tif(check(mid))r=mid-1,ans=mid;\n\t\t\telse l=mid+1;\n\t\t}\n\t\tif(ans==1e18)printf(\"-1\\n\");\n\t\telse printf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5dzq104t"
+  },
+  {
+   "lid": "8m4s0ob1",
+   "title": "题解：CF1777E Edge Reverse",
+   "category": 2,
+   "time": 1719757626,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 479448,
+    "name": "DanielDingDang"
+   },
+   "content": "首先把所有边按照边权排序。\n\n然后，我们考虑二分答案。遇到答案 $mid$，我们把边权小于等于 $mid$ 的边变成无向边。这就代表着这条边可以选择反转也可以选择不反转。\n\n我们发现这个新图有一个很麻烦的地方：可能有环。为了把他变成一个 DAG，我们对这个图进行缩点。显然，如果 DAG 中最多有一个入度为 $0$ 的点，则 $mid$ 合法。\n\n使用 Tarjan 算法即可。\n\n```\n#include <iostream>\n#include <cstring>\n#include <algorithm>\n\nusing namespace std;\n\nconst int N = 200010, M = 400010;\n\nstruct Node\n{\n\tint x, y, z;\n\tbool operator < (const Node& _) const {\n\t\treturn z < _.z;\n\t}\n};\n\nint n, m;\nNode a[M];\nint h[N], e[M], ne[M], idx;\nint dfn[N], low[N], timestamp;\nint stk[N], top;\nbool in_stk[N];\nint id[N], scc_cnt;\nint din[N];\n\nvoid add(int a, int b)\n{\n    e[idx] = b, ne[idx] = h[a], h[a] = idx ++ ;\n}\n\nvoid tarjan(int u)\n{\n    dfn[u] = low[u] = ++ timestamp;\n    stk[ ++ top] = u, in_stk[u] = true;\n    \n    for (int i = h[u]; ~i; i = ne[i])\n    {\n        int j = e[i];\n        if (!dfn[j])\n        {\n            tarjan(j);\n            low[u] = min(low[u], low[j]);\n        }\n        else if (in_stk[j]) low[u] = min(low[u], dfn[j]);\n    }\n    \n    if (low[u] == dfn[u])\n    {\n        ++ scc_cnt;\n        int y;\n        do {\n            y = stk[top -- ];\n            in_stk[y] = false;\n            id[y] = scc_cnt;\n        }   \n        while (y != u);\n    }\n}\n\nvoid suo()\n{\n\tfor (int i = 1; i <= n; i ++ )\n\t\tid[i] = dfn[i] = din[i] = 0;\n\ttop = scc_cnt = timestamp = 0;\n\tfor (int i = 1; i <= n; i ++ )\n        if (!dfn[i]) tarjan(i);\n\n    for (int i = 1; i <= n; i ++ )\n        for (int j = h[i]; ~j; j = ne[j])\n        {\n            int k = e[j];\n            int a = id[i], b = id[k];\n            if (a != b) din[b] ++ ;\n        }\n}\n\nbool check(int mid)\n{\n    for (int i = 1; i <= n; i ++ ) h[i] = -1;\n\tidx = 0;\n\tfor (int i = 1; i <= m; i ++ )\n\t{\n\t\tadd(a[i].x, a[i].y);\n\t\tif (a[i].z <= mid) add(a[i].y, a[i].x);\n\t}\n\tsuo();\n\tint res = 0;\n\tfor (int i = 1; i <= scc_cnt; i ++ )\n\t\tif (din[i] == 0) res ++ ;\n\treturn res <= 1;\n}\n\nvoid solve()\n{\n    cin >> n >> m;\n    int l = 0, r = 0;\n    for (int i = 1; i <= m; i ++ )\n\t\tcin >> a[i].x >> a[i].y >> a[i].z, r = max(r, a[i].z);\n    sort(a + 1, a + m + 1);\n    int res = -1;\n\twhile (l <= r)\n\t{\n\t\tint mid = l + r >> 1;\n\t\tif (check(mid)) r = mid - 1, res = mid;\n\t\telse l = mid + 1;\n\t}\n\tcout << res << \"\\n\";\n}\n\nint main() {\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tint T;\n\tcin >> T;\n\twhile (T -- ) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8m4s0ob1"
+  },
+  {
+   "lid": "855ld4mw",
+   "title": "CF1777E 解题报告（杂题选做）",
+   "category": 2,
+   "time": 1714907674,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551100,
+    "name": "Hoks"
+   },
+   "content": "## 前言\n比较简单的题，在 $5.3$ 的时候随机跳的，但是 $5.5$ 才真正开始写这题，有点颓废。\n\n摘自 [杂题选做](https://www.luogu.com.cn/training/499842)。\n## 思路分析\n首先对于能翻转的边，他就可以视作双向边。\n\n因为对于一条有向边，我们肯定不会用到他和他的反边，所以直接把其视作双向边即可。\n\n那么不难发现如果我们把边的单/双向都定下来后，图就已经建出来了，考虑如何判断即可。\n\n考虑对这张图进行 tarjan 缩点，这样图就变成了一个 DAG。\n\n对于一个 DAG，存在一个点能到达其他所有的点显然即为当且仅当只有一个入度为 $0$ 的点。\n\n接着来考虑怎么定下边的单/双向。\n\n显然的是答案具有单调性，直接大力二分即可。\n\n而对于无解的情况，没必要再判断个图是否连通，看下 $ans$ 是不是极大值即可。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define mid ((l+r)>>1)\nusing namespace std;\nconst int N=2e5+10,V=5e5,mod=998244353,INF=0x3f3f3f3f3f3f3f3f;\nint T,n,m,ans,top,cnt,tot,u[N],v[N],w[N],dfn[N],low[N],cl[N],mp[N],st[N],in[N];vector<int>e[N];\nnamespace Fast_IO\n{\n    static char buf[1000000],*paa=buf,*pd=buf,out[10000000];int length=0;\n    #define getchar() paa==pd&&(pd=(paa=buf)+fread(buf,1,1000000,stdin),paa==pd)?EOF:*paa++\n    inline int read()\n    {\n        int x(0),t(1);char fc(getchar());\n        while(!isdigit(fc)){if(fc=='-') t=-1;fc=getchar();}\n        while(isdigit(fc)) x=(x<<1)+(x<<3)+(fc^48),fc=getchar();\n        return x*t;\n    }\n    inline void flush(){fwrite(out,1,length,stdout);length=0;}\n    inline void put(char c){if(length==9999999) flush();out[length++]=c;}\n    inline void put(string s){for(char c:s) put(c);}\n    inline void print(int x)\n    {\n        if(x<0) put('-'),x=-x;\n        if(x>9) print(x/10);\n        put(x%10+'0');\n    }\n    inline bool chk(char c) { return !(c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'); }\n    inline bool ck(char c) { return c!='\\n'&&c!='\\r'&&c!=-1&&c!=' '; }\n    inline void rd(char s[],int&n)\n    {\n        s[++n]=getchar();\n        while(chk(s[n])) s[n]=getchar();\n        while(ck(s[n])) s[++n]=getchar();\n        n--;\n    }\n}\nusing namespace Fast_IO;\ninline void tarjan(int u)\n{\n    dfn[u]=low[u]=++cnt;st[++top]=u,mp[u]=1;\n    for(auto v:e[u])\n        if(!dfn[v]) tarjan(v),low[u]=min(low[u],low[v]);\n        else if(mp[v]) low[u]=min(low[u],dfn[v]);\n    if(low[u]==dfn[u])\n    {\n        int x,y=++tot;\n        do x=st[top--],mp[x]=0,cl[x]=y;while(x!=u);\n    }\n}\ninline bool check(int x)\n{\n    for(int i=1;i<=n;i++) e[i].clear(),in[i]=dfn[i]=low[i]=cl[i]=0;\n    for(int i=1;i<=m;i++)\n    {\n        e[u[i]].emplace_back(v[i]);\n        if(w[i]<=x) e[v[i]].emplace_back(u[i]);\n    }tot=cnt=top=0;\n    for(int i=1;i<=n;i++) if(!dfn[i]) tarjan(i);\n    for(int u=1;u<=n;u++) for(auto v:e[u]) in[cl[v]]+=cl[u]!=cl[v];\n    int res=0;for(int i=1;i<=tot;i++) res+=!in[i];return res==1;\n}\nsigned main()\n{\n    T=read();\n    while(T--)\n    {\n        n=read(),m=read();for(int i=1;i<=n;i++) e[i].clear();ans=INF;\n        for(int i=1;i<=m;i++) u[i]=read(),v[i]=read(),w[i]=read();\n        int l=0,r=INF;while(l<=r) check(mid)?(ans=mid,r=mid-1):l=mid+1;\n        print(ans==INF?-1:ans);put('\\n');\n    }\n    genshin:;flush();return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/855ld4mw"
+  },
+  {
+   "lid": "2dqy49l3",
+   "title": "Edge Reverse题解",
+   "category": 2,
+   "time": 1698419039,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 310798,
+    "name": "LinuF"
+   },
+   "content": "### [原题链接](https://www.luogu.com.cn/problem/CF1777E)\n\n### 思路\n看到求最小成本，想到直接二分答案。显然二分出答案 $mid$，对于权值小于等于 $mid$ 的边，可以任意选择方向，我们考虑建反向边。\n\n这样题目就被转化成了要求是否能从一个点出发，遍历完所有点。这是一个套路，将原图缩点，然后找到是否有且仅有一个入度为 $0$ 的点即可。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<typename types>\ninline void read(types &x){\n    x = 0; char c = getchar(); int f = 1;\n    while (!isdigit(c)){ if (c == '-') f = -1; c = getchar(); }\n    while (isdigit(c)) x = x * 10 + c - '0', c = getchar();\n    x *= f; return;\n}\ninline void read(){}\ntemplate<typename types, typename... Args>\nvoid read(types &x, Args&... args){\n    read(x), read(args...);\n    return;\n}\ntemplate<typename types>\nvoid write(types x){\n    if (x < 0) putchar('-'), x = -x;\n    types k = x / 10;\n    if (k) write(k);\n    putchar(x - k * 10 + '0');\n    return;\n}\nconst int N=4e5+5;\nstruct EDGE{\n    int u,v,w;\n}e[N];\nint head[N],ne[N],to[N],idx;\nint dfn[N],timestamp,low[N],stk[N],top,in_stk[N],id[N],cnt,n,m,d[N];\nvoid add(int u,int v){\n    ne[++idx]=head[u];head[u]=idx;to[idx]=v;\n}\nvoid tarjan(int u){\n    dfn[u]=low[u]=++timestamp;\n    in_stk[u]=true;stk[++top]=u;\n    for(int i=head[u];i;i=ne[i]){\n        int v=to[i];\n        if(!dfn[v]){\n            tarjan(v);\n            low[u]=min(low[u],low[v]);\n        }\n        else if(in_stk[v]) low[u]=min(low[u],dfn[v]);\n    }    \n    if(low[u]==dfn[u]){\n        int y=0;\n        ++cnt;\n        do{\n            y=stk[top--];\n            id[y]=cnt;\n            in_stk[y]=false;\n        }while(y!=u);\n    }\n}\ninline bool check(int mid){\n    for(int i=1;i<=m;i++){\n        if(e[i].w<=mid){\n            add(e[i].u,e[i].v);add(e[i].v,e[i].u);\n        }\n        else add(e[i].u,e[i].v);\n    }\n    for(int i=1;i<=n;i++){\n        if(!dfn[i]){\n            tarjan(i);\n        }\n    }\n    // for(int i=1;i<=n;i++){\n    //     cout<<id[i]<<' ';\n    // }\n    // cout<<endl;\n    for(int u=1;u<=n;u++){\n        for(int i=head[u];i;i=ne[i]){\n            int v=to[i];\n            if(id[u]!=id[v]){\n                d[id[v]]++;\n            }\n        }\n    }\n\n    int ans=0;\n    for(int i=1;i<=cnt;i++){\n        if(d[i]==0){\n            ans++;\n        }\n    }\n    for(int i=1;i<=n;i++){\n        d[i]=0;head[i]=0;id[i]=0;in_stk[i]=false;dfn[i]=low[i]=0;\n    }\n    idx=0;timestamp=0;top=0;cnt=0;\n    \n    if(ans==1){\n        return true;\n    }\n    return false;\n}\nvoid solve(){\n    read(n,m);\n    for(int i=1;i<=m;i++){\n        read(e[i].u,e[i].v,e[i].w);\n    }\n    int l=0,r=1e9;\n    while(l<r){\n        int mid=(l+r)>>1;\n        if(check(mid)){\n            r=mid;\n        }\n        else l=mid+1;\n    }\n    if(!check(l)){\n        puts(\"-1\");\n    }\n    else{\n        write(l);puts(\"\");\n    }\n}\nint main(){\n#ifndef ONLINE_JUDGE\n    freopen(\".in\",\"r\",stdin);\n#endif  \n    int T;\n    read(T);\n    while(T--)\n        solve();\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2dqy49l3"
+  },
+  {
+   "lid": "tgt09rnd",
+   "title": "Edge Reverse",
+   "category": 2,
+   "time": 1692844063,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 575994,
+    "name": "Hisaishi_Kanade"
+   },
+   "content": "简单题。考虑到最大值最小，我们可以直接二分答案 $P$。\n\n考虑如何 check。这个题的询问等价于缩点后是否恰好存在一个点入度为 $0$。\n\n如果一条边是可以翻转的（$w_i\\le P$），则建立他的反边。对着这个新建图跑一次缩点即可。\n\n二分 $P$ 的话复杂度的 $\\log$ 在 $w$ 上，不如先将边权排序然后二分这个边权的位置（显然答案是某个边权，或者 $0$，或者 $-1$），在重新建边的处理上常数或许会略小。复杂度 $O((n+m)\\log m)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define rep(i, l, r) for(i=l; i<=r; ++i)\nusing namespace std;\nconst int N=4e5+5;\nint i, cnt0, tot, cnt, tp, t, n, m, j, sen, mid, l, r;\nint ins[N], low[N], dfn[N], col[N], siz[N], q[N], in[N];\nclass echi\n{\npublic:\n\tint u, v, w;\n\tinline void input() {scanf(\"%d %d %d\", &u, &v, &w);}\n\tinline const bool operator<(const echi &other) const {return w<other.w; }\n} d[N]; vector<int> e[N];\ninline void tarjan(int x)\n{\n\tdfn[x]=low[x]=++tot; q[++tp]=x; ins[x]=true;\n\tfor(auto nxt : e[x])\n\t{\n\t\tif(!dfn[nxt]) \n\t\t{\n\t\t\ttarjan(nxt);\n\t\t\tlow[x]=min(low[x], low[nxt]);\n\t\t} else if(ins[nxt]) low[x]=min(low[x], dfn[nxt]);\n\t}\n\tif(low[x]==dfn[x])\n\t{\n\t\t++cnt;\n\t\tdo\n\t\t{\n\t\t\tsen=q[tp]; --tp; ins[sen]=false;\n\t\t\tcol[sen]=cnt;\n\t\t\t++siz[cnt];\n\t\t}while (sen!=x);\n\t}\n}\n#define add(x, y) e[x].emplace_back(y)\ninline const bool check(int k)\n{\ttot=tp=cnt0=cnt=0; rep(i, 1, n) dfn[i]=col[i]=low[i]=0;\n\trep(i, 1, n) e[i].clear();\n\trep(i, 1, k) add(d[i].u, d[i].v), add(d[i].v, d[i].u);\n\trep(i, k+1, m) add(d[i].u, d[i].v);\n\trep(i, 1, n) if(!dfn[i]) tarjan(i);\n\trep(i, 1, cnt) in[i]=0; rep(i, 1, n) for(auto nxt : e[i]) if(col[i]!=col[nxt]) ++in[col[nxt]]; rep(i, 1, cnt) cnt0+=in[i]==0;\n\treturn cnt0==1;\n}\nint main()\n{\n\tscanf(\"%d\", &t); while(t--)\n\t{\n\t\tscanf(\"%d %d\", &n, &m);\n\t\trep(i, 1, m) d[i].input(); sort(d+1, d+m+1);\n\t\tl=0, r=m;// printf(\"%d\\n\", check(m));\n\t\twhile(l<=r)\n\t\t{\n\t\t\tmid=l+r>>1;\n\t\t\tif(check(mid)) r=mid-1;\n\t\t\telse l=mid+1;\n\t\t}\n\t\tif(l==m+1) puts(\"-1\");\n\t\telse printf(\"%d\\n\", d[l].w);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tgt09rnd"
+  },
+  {
+   "lid": "lpb312aq",
+   "title": "CF1777E 题解",
+   "category": 2,
+   "time": 1687088616,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 614725,
+    "name": "masonpop"
+   },
+   "content": "比较有意思的题。\n\n容易发现，对一张有向图缩点后，存在一个点能够到达所有的点等价于只有一个入度为 $0$ 的点。\n\n这道题是让反转的边权最大值最小化，考虑二分答案。\n\n注意到，如果一条有向边能够反转，我们可以将其视为两边都能走的无向边。把这些边全部设成无向边后再缩点判定即可。\n\n注意每次判定时需要重置整张图，要清空。时间复杂度 $O(n\\log V)$，$V$ 是答案的范围。[代码](https://codeforces.com/contest/1777/submission/210093891)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lpb312aq"
+  },
+  {
+   "lid": "fclhn1jq",
+   "title": "CF1777E",
+   "category": 2,
+   "time": 1683899744,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 740607,
+    "name": "Fzrcy"
+   },
+   "content": "最大值最小，二分无疑了。考虑二分答案 $Mid$，对于所有边权小于等于 $Mid$ 的有向边变为无向边，然后缩点变成一个 DAG，若在原图中存在一个点能够到达图中其他节点的节点，当且仅当在 DAG 中只有一个点的入度为 $0$。\n\n[代码](https://codeforces.com/contest/1777/submission/205341889)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fclhn1jq"
+  },
+  {
+   "lid": "oot4c4rr",
+   "title": "大胆猜想题",
+   "category": 2,
+   "time": 1674829297,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 314991,
+    "name": "zhouyuhang"
+   },
+   "content": "二分答案。\n\n考虑怎么 check：如果题目条件略加改动，将可以重定向某些边改为将这些变成双向边，则由 [经典结论](https://www.luogu.com.cn/problem/P2341) 知这张图合法当且仅当只有一个强联通分量入度为 $0$。下面将证明即使是重定向边，这一方法依旧正确。\n\n记将可重定向边看作双向边的图为 $G'$，这些双向边构成的集合为 $E'$。若 $G'$ 中不存在可以到达其他所有点的点，则显然无论怎样定向也都不会存在。若 $G'$ 中存在这样的点，记其为 $s$，则必然存在 $(u,v)\\in E'$，使得存在 $s\\to u$ 的某一条路径，不经过任何 $E'$ 中的元素。此时我们发现，对于 $(u,v)$ 这条可重定向的边，选择 $u\\to v$ 一定不劣于选择 $v\\to u$（假如选择了 $v\\to u$，这条边会使你到达点 $u$ 这一原本就可以到达的点，因此这条边没有任何价值），故我们可以将 $(u,v)$ 定向为 $u\\to v$，并将其从 $E'$ 中删去。归纳即可。\n\n复杂度 $\\mathcal O((n+m)\\log V)$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oot4c4rr"
+  },
+  {
+   "lid": "wumj5tmd",
+   "title": "CF1777E Edge Reverse 题解",
+   "category": 2,
+   "time": 1674641258,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 366456,
+    "name": "L0vely_NaiL0ng"
+   },
+   "content": "我们发现答案具有单调性，因为越大的代价意味着可以比小的代价翻转更多边，更有可能满足条件，所以我们二分代价。\n\n对于代价 $v$，任何权值小于等于 $v$ 的边都可以翻转，我们将这些边改为双向的，因为如果有一个点出发能到达所有点，这条双向边只会经过 $1$ 次，根据实际可以确定是原来的边还是翻转后的边。\n\n所以二分后问题转化为：现在有一个有向图，问是否存在一个点出发可以到达所有点。\n\n因为处于同一个强联通分量的点都两两可以互相到达，到达其中任何一个点也意味着到达了其中所有点，所以这些点对于问题求解的贡献都是一样的，我们可以缩点。\n\n现在问题进一步转化为：有一个有向无环图，问是否存在一个点出发可以到达所有点。\n\n我先直接给出结论：上面这个问题相当于问“是否有且只有 $1$ 个点的入度为 $0$”。\n\n我们给出简单的证明：因为这是一个有向无环图，所以至少有 $1$ 个点的入度为 $0$，如果有 $\\ge 2$ 个点入度为 $0$，那么这些点显然不能互相到达，所以只有 $1$ 个点的入度为 $0$，且如果只有 $1$ 个点入度为 $0$，图应该形如一棵树上面有很多前向边（从祖宗到子孙的有向边），这个图显然从这棵树的根开始可以遍历所有点。\n\n具体实现要注意多组数据有很多变量、数组要清空，但千万不要直接整个数组清零，会超时。\n\n复杂度为二分复杂度乘单次判定的复杂度（即缩点复杂度）：$O((n + m) \\log w)$（$w$ 为边权值的最大值，代码中为 $10^9 + 1$）。\n\ncode ：\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 2e5 + 5, M = 4e5 + 5;\nint n, m, a[N];\nint head[N], ver[M], nex[M], tot, num;\nstruct node {\n\tint x, y, z;\n} edge[M];\nint dfn[N], low[N], scc[N], cnt, st[N], t, d[N];\nbool flag[N];\nvoid add(int x, int y) {\n\tver[++tot] = y; nex[tot] = head[x];head[x] = tot; return;\n}\nvoid dfs(int x) {\n\tdfn[x] = low[x] = ++num; st[++t] = x; flag[x] = 1;\n\tfor (int i = head[x]; i; i = nex[i]) {\n\t\tint y = ver[i];\n\t\tif (!dfn[y]) {\n\t\t\tdfs(y); low[x] = min(low[x], low[y]);\n\t\t} else if (flag[y]) low[x] = min(low[x], dfn[y]);\n\t}\n\tif (dfn[x] == low[x]) {\n\t\t++cnt;\n\t\twhile (1) {\n\t\t\tscc[st[t]] = cnt; flag[st[t]] = 0; t--; \n\t\t\tif (st[t + 1] == x) break;\n\t\t}\n\t}\n\treturn;\n}\nbool check(int x) {\t\n\tfor (int i = 1; i <= n; i++) {\n\t\tdfn[i] = low[i] = flag[i] = head[i] = scc[i] = d[i] = 0;\n\t}\n\tfor (int i = 1; i <= tot; i++) nex[i] = 0;\n\ttot = t = cnt = 0;\n\tfor (int i = 1; i <= m; i++) {\n\t\tadd(edge[i].x, edge[i].y);\n\t\tif (edge[i].z <= x) {\n\t\t\tadd(edge[i].y, edge[i].x);\n\t\t}\n\t}\n\tnum = 0;\n\tfor (int i = 1; i <= n; i++)\n\t\tif (!dfn[i]) dfs(i);\n\tfor (int i = 1; i <= m; i++) {\n\t\tif (scc[edge[i].x] == scc[edge[i].y]) continue;\n\t\td[scc[edge[i].y]]++;\n\t}\n\tint cont = 0;\n\tfor (int i = 1; i <= cnt; i++)\n\t\tif (d[i] == 0) cont++;\n\treturn cont == 1;\n}\nvoid solve() {\n\tcin >> n >> m;\n\tint l = 0, r = 0, res;\n\tfor (int i = 1; i <= m; i++) {\n\t\tint x, y, z; cin >> x >> y >> z;\n\t\tedge[i] = {x, y, z};\n\t\tr = max(r, z);\n\t}\n\tres = 1e9 + 1;\n\twhile (l <= r) {\n\t\tint mid = (l + r) >> 1;\n\t\tif (check(mid)) {\n\t\t\tres = mid; r = mid - 1;\n\t\t} else {\n\t\t\tl = mid + 1;\n\t\t}\n\t}\n\tif (res == 1e9 + 1) res = -1;\n\tcout << res << endl;\n\treturn ;\n}\nint main() {\n\tint T;\n\tcin >> T;\n\twhile (T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wumj5tmd"
+  },
+  {
+   "lid": "wfxdbmyw",
+   "title": "CF1777E 题解",
+   "category": 2,
+   "time": 1674445769,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 539618,
+    "name": "DaiRuiChen007"
+   },
+   "content": "# CF1777E 题解\n\n\n\n## 思路分析\n\n最小化最大值，直接想二分，每次检查权值 $\\le k$ 的边是否翻转。\n\n我们注意到，一条可以选择翻不翻转的边可以看成一条双向边，因为没有简单路径会同时经过 $u\\to v$ 和 $u\\gets v$，否则就产生了环，这一定不优。\n\n因此每次把权值 $\\le k$ 的边当成双向的，用 tarjan 缩点后判断 DAG 上入度为 $0$ 的点是否唯一即可。\n\n时间复杂度 $\\Theta((n+m)\\log w)$。\n\n## 代码呈现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN=2e5+1,INF=1e9;\nint n,m,ver[MAXN][2],w[MAXN],deg[MAXN];\nvector <int> G[MAXN];\nint dfn[MAXN],low[MAXN],dfncnt,stk[MAXN],top,bel[MAXN],scccnt;\nbool ins[MAXN];\ninline void tarjan(int p) {\n\tdfn[p]=low[p]=++dfncnt;\n\tstk[++top]=p,ins[p]=true;\n\tfor(int v:G[p]) {\n\t\tif(!dfn[v]) {\n\t\t\ttarjan(v);\n\t\t\tlow[p]=min(low[p],low[v]);\n\t\t} else if(ins[v]) low[p]=min(low[p],low[v]);\n\t}\n\tif(dfn[p]==low[p]) {\n\t\t++scccnt;\n\t\tint k;\n\t\tdo {\n\t\t\tk=stk[top--];\n\t\t\tbel[k]=scccnt;\n\t\t\tins[k]=false;\n\t\t} while(k!=p);\n\t}\n}\ninline bool check(int k) {\n\tfor(int i=1;i<=n;++i) {\n\t\tdeg[i]=0,dfn[i]=0;\n\t\tins[i]=false;\n\t\tG[i].clear();\n\t}\n\tdfncnt=0,top=0,scccnt=0;\n\tfor(int i=1;i<=m;++i) {\n\t\tif(w[i]<=k) {\n\t\t\tG[ver[i][0]].push_back(ver[i][1]);\n\t\t\tG[ver[i][1]].push_back(ver[i][0]);\n\t\t} else G[ver[i][0]].push_back(ver[i][1]);\n\t}\n\tfor(int i=1;i<=n;++i) if(!dfn[i]) tarjan(i);\n\tfor(int u=1;u<=n;++u) {\n\t\tfor(int v:G[u]) {\n\t\t\tif(bel[u]!=bel[v]) ++deg[bel[v]];\n\t\t}\n\t}\n\tint cnt=0;\n\tfor(int i=1;i<=scccnt;++i) if(!deg[i]) ++cnt;\n\treturn cnt==1;\n}\ninline void solve() {\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;++i) scanf(\"%d%d%d\",&ver[i][0],&ver[i][1],&w[i]);\n\tint l=0,r=INF,res=-1;\n\twhile(l<=r) {\n\t\tint mid=(l+r)>>1;\n\t\tif(check(mid)) res=mid,r=mid-1;\n\t\telse l=mid+1;\n\t}\n\tprintf(\"%d\\n\",res);\n}\nsigned main() {\n\tint T;\n\tscanf(\"%d\",&T);\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wfxdbmyw"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1777E",
+ "fetched_at": "2026-12-30T15:30:47+08:00",
+ "source": "luogu.com.cn"
+}

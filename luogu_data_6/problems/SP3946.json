@@ -1,0 +1,262 @@
+{
+ "pid": "SP3946",
+ "type": "SP",
+ "name": "MKTHNUM - K-th Number",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  42,
+  233,
+  234,
+  316
+ ],
+ "tagNames": [
+  "线段树",
+  "可持久化线段树",
+  "可持久化",
+  "整体二分"
+ ],
+ "totalSubmit": 5253,
+ "totalAccepted": 2211,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   667
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "7 3\n1 5 2 6 3 7 4\n2 5 3\n4 4 1\n1 7 3",
+   "5\n6\n3"
+  ]
+ ],
+ "content": {
+  "name": "MKTHNUM - K-th Number",
+  "background": "",
+  "description": "题目大意：\n\n给你 $n$ 个数，多次询问某段区间中第 $k$ 小的数。",
+  "formatI": "第一行有两个整数 $n,m$，分别为整数个数、询问次数。\n\n第二行有 $n$ 个整数，其中第 $i$ 个为 $a_i$。\n\n接下来 $m$ 行，每行三个整数 $i,j,k$，询问第 $i$ 个数到第 $j$ 个数中第 $k$ 小的数。",
+  "formatO": "输出共 $m$ 行，为对每次询问的回答。",
+  "hint": "$1\\le n \\le 100000$ , $1 \\le m \\le 5000$ , $-10^9 \\le a_i \\le 10^9$。\n\n~~注意：简单的做法可是过不了的。~~\n\n 感谢 @gjc1124646822  提供的翻译。\n \n Fixed by @AnEasySong",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "rfeuzm0x",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1593619708,
+   "upvote": 17,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 211300,
+    "name": "Acestar"
+   },
+   "content": "题意应该都知道吧，就是查询区间第 $k$ 小。\n\n这里介绍一下**整体二分**：\n\n- 所谓整体二分，需要数据结构题满足以下性质:\n\n  1.询问的答案具有可二分性。\n\n  2.修改对判定答案的贡献相对独立，修改之间互不影响效果。\n\n  3.修改如果对判定答案有贡献，则贡献为一确定的与判定标准无关的值。\n\n  4.贡献满足交换律，结合律，具有可加性。\n\n  5.题目允许离线操作。\n- 询问的答案有可二分性质显然是前提，我们发现，因为修改对判定标准的贡献相对独立，且贡献的值(如果有的话)与判定标准无关，所以如果我们已经计算过某一个些修改对询问的贡献，那么这个贡献永远不会改变，我们没有必要当判定标准改变时再次计算这部分修改的贡献，只要记录下当前的总贡献，再进一步二分时，直接加上新的贡献即可。\n- 这样的话，我们发现，处理的复杂度可以不再与序列总长度直接相关了，而可能只与当前待处理序列的长度相关。\n\n\n\n\n接下来考虑本题。\n\n对于单个查询而言，我们可以采用预处理+二分答案的方法解决，但现在我们要回答的是一系列的查询，对于查询而言我们都要重新预处理然后二分，时间复杂度无法承受，但是我们仍然希望通过二分答案的思想来解决，整体二分就是基于这样一种想法，我们将所有操作(包括修改和查询)一起二分，进行分治。\n\n我们时刻维护一个操作序列和对应的可能答案区间 $[L,R]$，我们先求的一个判定答案 $mid=(L+R)>>1$，然后我们考虑操作序列的修改操作，将其中符合条件的修改对各个询问的贡献统计出来，然后我们对操作序列进行划分。\n\n\n先用一个结构体数组存下所有输入。\n\n```cpp\nstruct node\n{\n\tint x,y,k,type,id;\n\t//修改中 x:数值, type:操作类型(1), id:在数组中的位置\n\t//查询中 x,y,k:输入, type:操作类型(2), id:询问编号 \n};\n\nnode q[N+M],q1[N+M],q2[N+M];\t//q:当前二分区间的操作, q1:当前二分区间的左区间的操作, q2:右区间的操作\n\nint t1,t2;\t//t1:q1长度, t2:q2长度\n```\n\n$[ql,qr]$ 表示操作区间，$[L,R]$表示答案区间。\n\n如果 $L=R$ 就说明找到答案了，将 $[ql,qr]$ 中所有查询操作的答案赋为 $L$。\n\n```cpp\nif(L==R)\t//找到答案了 \n{\n\tfor(int i=ql; i<=qr; i++)\n\t\tif(q[i].type==2)\n\t\t\tans[q[i].id]=L;\n\treturn;\n}\n```\n\n\n\n第一类操作是修改，也就是输入的 $n$ 个数。\n\n这里用**树状数组**维护，最普通的吧，维护比一个数小的数的个数。\n\n\n```cpp\nint c[N];\n\nint lowbit(int t)\n{\n\treturn t&(-t);\n}\n\nvoid add(int x,int y)\n{\n\tfor(int i=x; i<=n; i+=lowbit(i))\n\t\tc[i]+=y;\n}\n\nint getsum(int x)\n{\n\tint res=0;\n\tfor(int i=x; i>0; i-=lowbit(i))\n\t\tres+=c[i];\n\treturn res;\n}\n```\n\n但是并不是直接全都 $add$ 进去。在二分的时候，如果 $q[i].x<=mid$，也就是会影响第 $k$ 小的值，就 $add(q[i].id,1)$，并将这个操作存进 $q1$，因为在左区间也会用到，否则直接存进 $q2$，因为在右区间可能会用到。\n\n```cpp\nif(q[i].type==1)\n{\n\tif(q[i].x<=mid)\n\t{\n\t\tadd(q[i].id,1);\n\t\tq1[++t1]=q[i];\n\t}\n\telse\n\t{\n\t\tq2[++t2]=q[i];\n\t}\n}\n```\n\n\n第二类操作是查询。\n\n如果当前累计贡献 $cnt$ 比要求贡献大，也就是数的个数大于 $k$，说明 $mid$ 过大，满足标准的修改过多，我们需要给这个查询设置更小的答案区间，于是二分到答案区间 $[L,mid]$，否则二分到区间 $[mid+1,R]$，并将查询第 $k$ 小改为查询第 $k-cnt$ 小。\n\n```cpp\nelse\t//if(q[i].type==2) \n{\n\tint cnt=getsum(q[i].y)-getsum(q[i].x-1);\n\tif(cnt>=q[i].k)\n\t{\n\t\tq1[++t1]=q[i];\n\t}\n\telse\n\t{\n\t\tq[i].k-=cnt;\n\t\tq2[++t2]=q[i];\n\t}\n}\n```\n\n最后把 $q1$ 和 $q2$ 再存回 $q$，进行二分就可以了。注意要把树状数组清空。\n\n```cpp\nfor(int i=1; i<=t1; i++)\n\tif(q1[i].type==1) add(q1[i].id,-1);\nfor(int i=1; i<=t1; i++)\n\tq[ql+i-1]=q1[i];\nfor(int i=1; i<=t2; i++)\n\tq[ql+t1+i-1]=q2[i];\nsolve(ql,ql+t1-1,L,mid);\nsolve(ql+t1,qr,mid+1,R);\n```\n\n## Code\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#define INF 1e9\nusing namespace std;\n\nconst int N=1e5+10;\nconst int M=5e3+10;\n\nstruct node\n{\n\tint x,y,k,type,id;\n\t//修改中 x:数值, type:操作类型(1), id:在数组中的位置\n\t//查询中 x,y,k:输入, type:操作类型(2), id:询问编号 \n};\nint n,m,tot;\t//tot:操作个数 \nint ans[N],c[N];\nnode q[N+M],q1[N+M],q2[N+M];\t//q:当前二分区间的操作, q1:当前二分区间的左区间的操作, q2:右区间的操作 \n\nint lowbit(int t)\n{\n\treturn t&(-t);\n}\n\nvoid add(int x,int y)\n{\n\tfor(int i=x; i<=n; i+=lowbit(i))\n\t\tc[i]+=y;\n}\n\nint getsum(int x)\n{\n\tint res=0;\n\tfor(int i=x; i>0; i-=lowbit(i))\n\t\tres+=c[i];\n\treturn res;\n}\n\nvoid solve(int ql,int qr,int L,int R)\t//ql,qr:操作区间; L,R:答案区间 \n{\n\tif(ql>qr) return;\n\tif(L==R)\t//找到答案了 \n\t{\n\t\tfor(int i=ql; i<=qr; i++)\n\t\t\tif(q[i].type==2)\n\t\t\t\tans[q[i].id]=L;\n\t\treturn;\n\t}\n\tint mid=(L+R)>>1,t1=0,t2=0;\n\tfor(int i=ql; i<=qr; i++)\n\t{\n\t\tif(q[i].type==1)\n\t\t{\n\t\t\tif(q[i].x<=mid)\n\t\t\t{\n\t\t\t\tadd(q[i].id,1);\n\t\t\t\tq1[++t1]=q[i];\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tq2[++t2]=q[i];\n\t\t\t}\n\t\t}\n\t\telse\t//if(q[i].type==2) \n\t\t{\n\t\t\tint cnt=getsum(q[i].y)-getsum(q[i].x-1);\n\t\t\tif(cnt>=q[i].k)\n\t\t\t{\n\t\t\t\tq1[++t1]=q[i];\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tq[i].k-=cnt;\n\t\t\t\tq2[++t2]=q[i];\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1; i<=t1; i++)\n\t\tif(q1[i].type==1) add(q1[i].id,-1);\n\tfor(int i=1; i<=t1; i++)\n\t\tq[ql+i-1]=q1[i];\n\tfor(int i=1; i<=t2; i++)\n\t\tq[ql+t1+i-1]=q2[i];\n\tsolve(ql,ql+t1-1,L,mid);\n\tsolve(ql+t1,qr,mid+1,R);\n}\n\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1; i<=n; i++)\n\t{\n\t\tint x;\n\t\tscanf(\"%d\",&x);\n\t\ttot++;\n\t\tq[tot].x=x,q[tot].type=1,q[tot].id=i;\n\t}\n\tfor(int i=1; i<=m; i++)\n\t{\n\t\tint x,y,k;\n\t\tscanf(\"%d%d%d\",&x,&y,&k);\n\t\ttot++;\n\t\tq[tot].x=x,q[tot].y=y,q[tot].k=k,q[tot].type=2,q[tot].id=i;\n\t}\n\tsolve(1,tot,-INF,INF);\n\tfor(int i=1; i<=m; i++)\n\t\tprintf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rfeuzm0x"
+  },
+  {
+   "lid": "wu1anbut",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1564390473,
+   "upvote": 15,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 154412,
+    "name": "Gary818"
+   },
+   "content": "# [「SP3946」K-th Number](https://www.luogu.org/problem/SP3946)    \n从线段树基础一路肝到主席树  \n### **主席树**（以下部分摘自《算法竞赛》）    \n又称**可持久化线段树** ，**函数式线段树** 由于创造者名字缩写是HJT，与我们敬爱的前国家主席名字缩写相同，于是我们尊称它为**主席树** ，是最重要的可持久化数据结构之一。   \n主要思想就是保存多个历史版本的线段树，但是我们没有那么多的空间去保存每一次修改，所以我们采用只合并、添加一条链的方式来保存每个版本。因此，主席树不再是一棵完全二叉树，所以我们就不能再用层次序编号（k<<1和k<<1|1）而是直接改用记录每个节点的左右儿子。因为每次修改都会创建$ O(logN) $个新节点，所以我们主席树的**空间复杂度** 是$ O(N+M logN) $，为了节省空间，我们不再记录每个节点带表的区间[l,r]，而是作为递归参数传递。  \n\n上面没看懂没关系，直接看题吧   \n**问题概述** ：给定序列，查询l～r区间第k小值    \n**思路** ：因为考虑到a[i]值域很大，所以首先就要离散化。假设离散化之后a[i]的值$ b[a[i]] \\in[1,T] $ 线段树上的每个节点上保存一个变量sum，用来保存[L,R]区间中一共插入过多少个数，初始值为0。  \n**细节** ：对于每个a[i]，在对b[a[i]]进行单点修改时，sum+=1，线段树每个每个内部节点sum值等于左右子树sum之和。因此，以“root[i]为根的线段树”的值域区间[L,R]就保存了A的前i个数有多少个落在值域[L,R]内。（这段话好好理解一下）    \n接下来考虑每次询问的[l,r,k]，有一条重要的性质：**以root[l]和root[r]为根的两棵线段树对值域划分是完全相同的。**（没看懂不要紧）换句话说，**除了sum值不同，两棵线段树的内部结构和每个节点代表的值域区间完全对应**。由此，~~我们得到一句大家能看懂的话~~,root[r]的值域区间[L,R]的sum值减去root[l-1]的值域区间[L,R]的sum值，就是a[l~r]有多少个数落在值域[L,R]中。  \n那似乎这个题就讲完了QwQ  \n看看代码，我的代码是借鉴的题解区某为dalao的（里面有注释  \n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\n\nconst int maxn=200010;\n\nint tot,n,m;\nint sum[maxn<<5],rt[maxn<<5],ls[maxn<<5],rs[maxn<<5];//题解sum，根，左节点，右节点\nint a[maxn],b[maxn];//a是原数组，b是离散化数组\nint p;//修改点\n\ninline void build(int &k,int l,int r){//建树\n    k=++tot;//动态开点\n    if(l==r) return;\n    int mid=(l+r)>>1;\n    build(ls[k],l,mid);\n    build(rs[k],mid+1,r);\n}\n\ninline int change(int k,int l,int r){//确定左儿子、右儿子，更新sum值\n    int oo=++tot;\n    ls[oo]=ls[k];\n    rs[oo]=rs[k];\n    sum[oo]=sum[k]+1;\n    if(l==r) return oo;\n    int mid=(l+r)>>1;\n    if(p<=mid) ls[oo]=change(ls[oo],l,mid);\n    else rs[oo]=change(rs[oo],mid+1,r);\n    return oo;\n}\n\ninline int query(int u,int v,int l,int r,int k){\n    int ans,mid=((l+r)>>1),x=sum[ls[v]]-sum[ls[u]];\n    if(l==r) return l;\n    if(x>=k) ans=query(ls[u],ls[v],l,mid,k);\n    else ans=query(rs[u],rs[v],mid+1,r,k-x);\n    return ans;\n}\n\nsigned main(){\n    int l,r,k,q,ans;\n    cin>>n>>m;\n    for(int i=1;i<=n;i++) cin>>a[i],b[i]=a[i];\n    sort(b+1,b+1+n);//排序\n    q=unique(b+1,b+1+n)-b-1;//去重\n    build(rt[0],1,q);\n    for(int i=1;i<=n;i++){\n        p=lower_bound(b+1,b+1+q,a[i])-b;//可以视为查找最小下标的匹配值\n        rt[i]=change(rt[i-1],1,q);\n    }\n    while(m--){\n        cin>>l>>r>>k;\n        ans=query(rt[l-1],rt[r],1,q,k);\n        cout<<b[ans]<<endl;\n    }\n    return 0;\n}\n```  \n结束了～～～",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wu1anbut"
+  },
+  {
+   "lid": "prsz1x00",
+   "title": "SP3946 MKTHNUM - K-th Number 归并树做法",
+   "category": 2,
+   "time": 1680080180,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 537230,
+    "name": "六楼溜刘"
+   },
+   "content": "## 题意\n\n静态查询区间第 $k$ 小，一眼主席树/整体二分/树套树，但是我要讲另一种做法：**归并树。**\n\n## 题解\n#### Q1：什么是归并树？\n归并树类似于线段树，但每个节点保存的是两个子节点保存的区间归并排序的结果，容易发现，这样的每个节点管辖的区间都是有序的，叶子节点可以递归求解，其他节点可以利用 `<algorithm>` 库中的 `merge` 函数在回溯时快速求解（当然你也可以自己写个归并函数），每一层总共只要 $O(n)$ ，预处理复杂度 $O(n\\log n)$。\n#### Q2：归并树有什么用？\n由于每个节点都是单调递增的，我们可以二分查找某个数在某个节点所管辖的区间内的排名，利用类似于线段树区间查找的方法，我们可以 $O(\\log^2 n)$ 地查找区间排名。结合二分答案，我们可以 $O(\\log^3 n)$ 地查找静态区间第 $k$ 大，这个复杂度看起来好像很惊险，实际上由于每次查找的区间肯定远小于 $n$，完全可以 $O(\\log^3 n)$ 过十万。另外，由于每一层总共要开 $O(n)$ 的空间，线段树有 $O(\\log n)$ 层，空间复杂度为 $O(n\\log n)$。\n\n## code（直接套板子）\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<string.h>\n#define mem(a,b) memset(a,b,sizeof(a))\n#include<vector>\n#define pbk(a) emplace_back(a)\n#define forup(i,s,e) for(register int i=(s);i<=(e);i++)\n#define fordown(i,s,e) for(register int i=(s);i>=(e);i--)\nusing namespace std;\n#define gc getchar()\ninline int read(){//快读\n    int x=0,f=1;char c;\n    while(!isdigit(c=gc)) if(c=='-') f=-1;\n    while(isdigit(c)){x=(x<<3)+(x<<1)+(c^48);c=gc;}\n    return x*f;\n}\n#undef gc\nconst int N=1e5+5,SN=20,inf=0x3f3f3f3f;\nint n,m,a[N];\nstruct MergeTree{\n\t#define lson l,mid,dpt+1\n\t#define rson mid+1,r,dpt+1\n\tprivate:\n\t\tint querymerge[20][N];\n\t\tvoid PushUp(int l,int r,int dpt){//回溯时归并\n\t\t\tint mid=(l+r)>>1;\n\t\t\tmerge(querymerge[dpt+1]+l,querymerge[dpt+1]+mid+1,querymerge[dpt+1]+mid+1,querymerge[dpt+1]+r+1,querymerge[dpt]+l);\n\t\t}\n\tpublic:\n\t\tvoid Build(int* A,int l=1,int r=n,int dpt=0){//建树\n\t\t\tif(l==r){\n\t\t\t\tquerymerge[dpt][l]=A[l];\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tint mid=(l+r)>>1;\n\t\t\tBuild(A,lson);\n\t\t\tBuild(A,rson);\n\t\t\tPushUp(l,r,dpt);\n\t\t}\n\t\tint AskCnt(int L,int R,int X,int l=1,int r=n,int dpt=0){\n        //查询比它小的数的数量\n\t\t\tif(L<=l&&r<=R){\n\t\t\t\treturn lower_bound(querymerge[dpt]+l,querymerge[dpt]+r+1,X)-querymerge[dpt]-l;\n           //二分查询区间内有几个数小于它\n\t\t\t}\n\t\t\tint mid=(l+r)>>1,res=0;\n\t\t\tif(L<=mid) res+=AskCnt(L,R,X,lson);\n\t\t\tif(mid< R) res+=AskCnt(L,R,X,rson);\n         //把两个儿子里比它小的数加起来\n\t\t\treturn res;\n\t\t}\n\t\tint AskQuery(int L,int R,int K){\n        //二分答案查询区间排名为 K+1 的数\n\t\t\tint ll=1,rr=n,mm;\n\t\t\twhile(ll<=rr){\n\t\t\t\tmm=(ll+rr)>>1;\n\t\t\t\tint res=AskCnt(L,R,querymerge[0][mm]);\n\t\t\t\tif(res<=K) ll=mm+1;\n\t\t\t\telse rr=mm-1;\n\t\t\t}\n\t\t\treturn querymerge[0][ll-1];\n\t\t}\n}mt;\nsigned main(){\n\tn=read();m=read();\n\tforup(i,1,n){\n\t\ta[i]=read();\n\t}\n\tmt.Build(a);\n\tforup(i,1,m){\n\t\tint l=read(),r=read(),k=read();\n\t\tprintf(\"%d\\n\",mt.AskQuery(l,r,k-1));\n        //由于查询的是比它小的数的数量，所以应询问 k-1 \n\t}\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/prsz1x00"
+  },
+  {
+   "lid": "p6kyg8ve",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1593507581,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 298325,
+    "name": "SymphonyOfEuler"
+   },
+   "content": "这道题让我们求一个数列的区间$[l,r]$中第K小的数。并且翻译人还很良心，说了 “~~注意：简单的做法可是过不了的。~~”。但是这个不看也知道，应该用可持久化线段树（主席树）。\n\n## **主席树分析：**\n\n**主席树是什么？**\n\n主席树就是利用函数式编程的思想来使线段树支持询问历史（之前所有）版本、同时利用它们之间的共同数据来减少时间和空间消耗的增强版的线段树，复杂度$O(nlogn)$。 \n\n为了展示线段树和主席树的区别，我举一个形象的例子：你今天在线洛谷连着3小时，你一开始有5个粉丝。第一小时，你增加了一个粉丝。第二小时你增加了两个粉丝。第三个小时你掉了一个粉丝。线段树情况下你会直接改掉值。\n\n\n线段树可以更新你的粉丝数量，但是怎么求出你以前的记录呢？我们设一个$t$，当t=0，是初始状态，t=1的时候，是第一小时粉丝情况，以此类推。这样，每个$t$，都存一个线段树。每当需要操作的时候，我们把改的结果存在这个元素对应的下一个$t$的位置。\n\n总的来说，主席树就是很多个线段树，但是又很快。\n\n这就是主席树的大概思想。\n\n**那么这题怎么做呢？**\n\n我们分析一下普通暴力做法，扫一遍长度为$n$的数列，$O(n)$，太慢了。\n\n我们如果用一个线段树，求解只需$O(logn)$时间。\n\n证明一下：\n\n我们假设有一个数列：\n\n$-2,6,3,12,2,-20$\n\n我们不可以用$-2,-20$，所以先排序一遍。\n\n$-20,-2,2,3,6,12$\n\n这些都从$0\\sim5$编号。现在我们画一个图。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/n2ugo1n3.png)\n\n我们设这个树的最底下是数列在$0\\sim7$位置上的数更新次数。现在因为sort了一遍，所以这些有数的值都是1。\n\n我们把上面的父亲求下面两个孩子的合。\n\n现在我们询问区间$[0,5]$的第二小的元素。\n\n我们先到根，必须满足$k+1<6$，现在$2+1<6$没问题。所以我们去递归左右孩子，先到左孩子，这是左孩子的值是$4$（$2+2$），判断$k+1<4$？是，递归左右孩子。先走左，判断$k+1<2$，不是，所以你返回上一层，并且k减掉了刚刚点上的值，所以现在是$0$。现在你去有孩子，$k+1<2$？是的，所以递归左右孩子。先去左孩子，$k+1<1$？不，而且k+1还正好等于1，所以数列中第二项2就是你想要的结果。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/6h8n0zoy.png)\n\n\n上主席树模板代码：\n\n\n```\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 200005;\nint n, m, tot;\nint root[N << 5], a[N], lc[N << 5], rc[N << 5], s[N << 5], b[N];\n\nint x;\n\nvoid build_tree(int &p, int l, int r) {//建树\n    p = ++tot;//t++，下一个线段树\n    s[p] = 0;\n    if (l == r) {\n        return;\n    }\n    int mid = (l + r) >> 1;\n    build_tree(lc[p], l, mid);\n    build_tree(rc[p], mid + 1, r);\n}\n\nint update(int p, int l, int r) {//更新每个点的初始值\n    int q = ++tot;\n    lc[q] = lc[p];\n    rc[q] = rc[p];\n    s[q] = s[p] + 1;\n    if (l == r) {\n        return q;\n    }\n    int mid = (l + r) >> 1;\n    if (x <= mid) {\n        lc[q] = update(lc[q], l, mid);\n    } else rc[q] = update(rc[q], mid + 1, r);\n    return q;\n}\n\nint query(int u, int v, int l, int r, int k){//达到每个点的操作\n    int mid = (l + r) >> 1;\n    int x = s[lc[v]] - s[lc[u]];\n    if (l == r) return l;\n    if (x >= k) return query(lc[u], lc[v], l, mid, k);\n    else return query(rc[u], rc[v], mid + 1, r, k - x);\n}\n\nint main() {\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 1; i <= n; ++i) {\n        scanf(\"%d\", &a[i]);\n        b[i] = a[i];\n    }\n    sort(b + 1, b + n + 1);//排序\n    int t = unique(b + 1, b + n + 1) - b - 1;\n    build_tree(root[0], 1, t);\n    for (int i = 1; i <= n; ++i) {\n        x = lower_bound(b + 1, b + t + 1, a[i]) - b;\n        root[i] = update(root[i - 1], 1, t);\n    }\n    while (m--) {\n        int l, r, k;\n        scanf(\"%d%d%d\", &l, &r, &k);\n        printf(\"%d\\n\", b[query(root[l - 1], root[r], 1, t, k)]);\n    }\n    return 0;\n}\n```\n\n出了这题，主席树还有很多，模板：[P3834 模板](https://www.luogu.com.cn/problem/P3834)。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p6kyg8ve"
+  },
+  {
+   "lid": "ea4xj3xh",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1591805430,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 158846,
+    "name": "xixike"
+   },
+   "content": "# 分块做法\n\n看到题解区里没有分块的题解，我就来补一发qwq。\n\n首先我们把原数组从小到大排序并存到$num$数组里，对$num$数组进行二分查找，每次算出一个$mid$，并找出有多少个小于等于$num[mid]$的数，记为$cnt$，判断如果$cnt>=k$,则$r=mid$,反之则$l=mid$。\n```cpp\n\tint zuo=-1,you=n-1;\n\twhile(you-zuo>1){\n\t\t//...计算cnt\n\t\tif(cnt>=k) you=mid;\n\t\telse zuo=mid;\n\t}\n\n```\n这里，$zuo=-1$是因为我用到了第0位。\n\n那我们如何计算$cnt$呢？\n\n我们考虑对于每一个块进行一次从小到大的排序，暴力计算出两头的（即不在整块内）的小于等于$num[mid]$的数的个数加到$cnt$中，然后对于每一个整块利用upper_bound();函数，求出每一个块中第一个大于$num[mid]$的数的位置为$tmp$，然后用$cnt+tmp-l[b]$即可。\n```cpp\n\twhile(you-zuo>1){\n\t\tcnt=0;\n\t\tint mid=(zuo+you)>>1;\n\t\tl=tmpl;\n\t\tr=tmpr;\n\t\twhile(l<r&&l%B!=0)//暴力计算最左边的\n\t\t\tif(a[l++]<=num[mid]) cnt++;\n\t\twhile(l<r&&r%B!=0)//暴力计算最右边的\n\t\t\tif(a[--r]<=num[mid]) cnt++;\n\t\twhile(l<r){//b为每一个块，tmp为二分后的结果\n\t\t\tint b=l/B;\n\t\t\tint tmp=upper_bound(bucket[b].begin(),bucket[b].end(),num[mid])-bucket[b].begin();\n\t\t\tcnt+=tmp;\n\t\t\tl+=B;\n\t\t}\n\t\tif(cnt>=k) you=mid;\n\t\telse zuo=mid;\n\t}\n\n```\n**附完整代码**\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<vector>\n#define N 100010\n#define B 1024\n\nusing namespace std;\n\nvector <int> bucket[B];\nint a[N],num[N];\nint n,m,l,r,k,cnt;\n\nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=0;i<n;i++){\n\t\tscanf(\"%d\",&a[i]);\n\t\tnum[i]=a[i];\n\t\tbucket[i/B].push_back(a[i]); \n\t}\n\tsort(num,num+n);//第一个二分数组\n\tfor(int i=0;i<n/B;i++)\n\t\tsort(bucket[i].begin(),bucket[i].end());//把每一个块都从小到大排序\n\twhile(m--){\n\t\tint tmpl,tmpr;\n\t\tscanf(\"%d%d%d\",&tmpl,&tmpr,&k);\n\t\ttmpl--;//由于输入是从1开始，所以要减一,后面r是先减一所以tmpr不用减\n\t\tint zuo=-1,you=n-1;\n\t\twhile(you-zuo>1){\n\t\t\tcnt=0;\n\t\t\tint mid=(zuo+you)>>1;\n\t\t\tl=tmpl;\n\t\t\tr=tmpr;\n\t\t\twhile(l<r&&l%B!=0)\n\t\t\t\tif(a[l++]<=num[mid]) cnt++;\n\t\t\twhile(l<r&&r%B!=0)\n\t\t\t\tif(a[--r]<=num[mid]) cnt++;\n\t\t\twhile(l<r){\n\t\t\t\tint b=l/B;\n\t\t\t\tint tmp=upper_bound(bucket[b].begin(),bucket[b].end(),num[mid])-bucket[b].begin();\n\t\t\t\tcnt+=tmp;\n\t\t\t\tl+=B;\n\t\t\t}\n\t\t\tif(cnt>=k) you=mid;\n\t\t\telse zuo=mid;\n\t\t}\n\t\tprintf(\"%d\\n\",num[you]);//最后输出我们找到的那个数就好啦\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ea4xj3xh"
+  },
+  {
+   "lid": "zh5dxkg1",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1538140273,
+   "upvote": 5,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 84645,
+    "name": "_WMD"
+   },
+   "content": "这道题可以用主席树或可持久化线段树，但我作为一个蒟蒻肯定是不会的。\n我就来个整体分治的题解吧。\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#define MM(a) memset(a,0,sizeof(a))\nusing namespace std;\nconst int inf=0x3f3f3f3f;\nint n,m,c[100010],ans[5010],t;\nstruct node\n{\n\tint op,x,y,z; \n}q[160020],lq[160020],rq[160020];\ninline int lowbit(int x)\n{\n\treturn x&-x;\n}\nint ask(int x)\n{\n\tint y=0;if(!x)return 0;\n\tfor(;x;x-=lowbit(x))y+=c[x];\n\treturn y;\n}\nint change(int x,int y)\n{\n\tfor(;x<=n;x+=lowbit(x))c[x]+=y;\n}\nvoid solve(int l,int r,int lval,int rval)\n{\n\tif(l>r)return;\n\tif(lval==rval)\n\t{\n\t\tfor(int i=l;i<=r;i++)if(q[i].op)ans[q[i].op]=lval;return;\n\t}\n\tint mid=(lval+rval)>>1;\n\tint lt=0,rt=0;\n\tfor(int i=l;i<=r;i++)\n\t{\n\t\tif(q[i].op==0)\n\t\t{\n\t\t\tif(q[i].y<=mid)change(q[i].x,1),lq[++lt]=q[i];\n\t\t\telse rq[++rt]=q[i];\n\t\t}\n\t\telse \n\t\t{\n\t\t\tint cnt=ask(q[i].y)-ask(q[i].x-1);\n\t\t\tif(cnt>=q[i].z)lq[++lt]=q[i];\n\t\t\telse rq[++rt]=q[i],rq[rt].z-=cnt;\n\t\t}\n\t}\n\tfor(int i=l;i<=r;i++)if(q[i].op==0&&q[i].y<=mid)change(q[i].x,-1);\n\tfor(int i=1;i<=lt;i++)q[l+i-1]=lq[i];\n\tfor(int i=1;i<=rt;i++)q[l+i+lt-1]=rq[i];\n\tsolve(l,l+lt-1,lval,mid);solve(l+lt,r,mid+1,rval);\n}\nint main()\n{\n//\tfreopen(\"in.txt\",\"r\",stdin);\n\tcin>>n>>m;t=n+m;\n\tfor(int i=1;i<=n;i++)scanf(\"%d\",&q[i].y),q[i].op=0,q[i].x=i;\n\tfor(int i=1;i<=m;i++)scanf(\"%d%d%d\",&q[i+n].x,&q[i+n].y,&q[i+n].z),q[i+n].op=i;\n\tsolve(1,t,-inf,inf);\n\tfor(int i=1;i<=m;i++)cout<<ans[i]<<endl;\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zh5dxkg1"
+  },
+  {
+   "lid": "3vnvbkf2",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1592049967,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 172370,
+    "name": "fzj2007"
+   },
+   "content": "## 第一步 读题\n\n题目我就不放了（~~其实是翻译人的 $\\LaTeX$ 有点恶心~~）。\n\n给一个简化版的题目：给定一个长度为 $n$ 的序列，然后有 $m$ 次询问，每次询问在 $\\left[l,r\\right]$ 区间内第 $k$ 小的数。\n\n## 第二步 思路\n\n要我们求 $\\left[l,r\\right]$ 中的第 $k$ 小数。我们有一下几点思路：\n\n首先是暴力枚举，对于每一次询问直接枚举 $l,r$，记录。加上预处理，时间复杂度最优是 $O\\left(nm\\right)$。由于 $n\\le10^5$，$m\\le5\\times 10^3$，所以会超时，舍去。\n\n然后我们要考虑优化。我们发现这道题让我们求区间内第 $k$ 大数，普通线段树显然做不了。。我看了一圈题解，大概有树套树、分块、划分树、归并树等等，但是还是可持久化线段树（主席树）居多。\n\n我这个蒟蒻只会可持久化线段树，那就讲这个吧。初学者可以来看这篇博文，蒟蒻会详细讲解可持久化线段树。\n\n### 第一部分 基础介绍&存储插入\n\n由于可持久化线段树的创造者的名字缩写为 HJT，与我们敬爱的前国家主席的名字相同，故得主席树知名。算法主要思想就是保存多个历史版本的线段树。但是怎么保存呢？每一次修改都保存？空间不就炸了吗......\n\n但是我们仔细想想，发现每次更改的仅仅是叶子节点到根节点这一条链上的结点。也就是只更改了 $\\log_2 n$ 个结点，形成了一条链。这样与每改变一次就建一个树相比空间减少了很多。\n\n但是我们要**特别注意主席树不能使用堆式存储法，就是说不能用$x\\times2$，$x\\times2+1$来表示左右儿子，而是应该动态开点，并保存每个节点的左右儿子编号。** 如果理解了上面的更改以后大家应该都可以理解。\n\n这样我们可以在每次插入的时候进行一次更改存储。\n\n### 第二部分 查找原理\n\n我们已经存好了每一个版本。现在要求出 $\\left[1,r\\right]$ 区间内的第 $k$ 小值，我们就可以找到插入 $r$ 的版本，然后用普通权值线段树查询答案就可以了。\n\n那我们现在把范围扩展到 $\\left[l,r\\right]$ 区间内第 $k$ 小的值，我们怎么办呢？\n\n想一下，我们发现可以应用 **前缀和**。我们用 $\\left[1,r\\right]$ 的信息减去 $\\left[1,l-1\\right]$ 的信息就可以求出 $\\left[l,r\\right]$ 的信息。运用前缀和后我们也可以在 $O\\left(log_2n\\right)$ 的时间内做单次查询。\n\n### 第三部分 空间\n\n这一部分真的要单出来列。。因为你开空间不能吝啬，不然会爆炸。。我们先分析一下：\n\n首先，我们动态开点，线段树会出现 $2\\times n-1$ 个结点。然后我们有 $n$ 次修改，每次最多增加 $\\lceil log_2n\\rceil+1$ 个结点。由于本题 $n \\le 10^5$，$\\lceil log_2 10^5\\rceil+1\\approx18$，故总结点数为 $2\\times 10^5-1+18\\times 10^5=2\\times 10^6-1$ 个。那么我们最好还是保守一点，所以我们最好开到 $2^5\\times10^5$。或者再大一点（反正别开小，也别开炸。。）\n\n## 第三部分 代码\n\n终于到了代码部分了。。。（**警告：由于快读较长，建议跳过！**）\n\n```\n#include<bits/stdc++.h>//万能头\nusing namespace std; \nusing std::cin;\nusing std::cout;\nusing std::endl;\nnamespace IN{//读入优化，建议跳过\n    const int MAX_INPUT = 1000000;\n    #define getc() (p1==p2&&(p2=(p1=buf)+inbuf->sgetn(buf,MAX_INPUT),p1==p2)?EOF:*p1++)\n    char buf[MAX_INPUT],*p1,*p2;\n    template<typename T>inline bool read(T &x) {\n        static std::streambuf *inbuf=cin.rdbuf();\n        x=0;\n        register int f=0,flag=false;\n        register char ch=getc();\n        while(!isdigit(ch)){\n            if (ch=='-') f=1;\n        \tch=getc();\n        }\n        if(isdigit(ch)) x=x*10+ch-'0',ch=getc(),flag=true;\n        while(isdigit(ch)) {\n            x=x*10+ch-48;\n            ch=getc();\n        }\n        x=f?-x:x;\n        return flag;\n    }\n    template<typename T,typename ...Args>inline bool read(T& a,Args& ...args) {\n       return read(a)&&read(args...);\n    }\n    #undef getc\n}\n\nnamespace OUT{//输出优化，建议跳过\n    template<typename T>inline void put(T x){\n        static std::streambuf *outbuf=cout.rdbuf();\n        static char stack[21];\n        static int top=0;\n        if(x<0){\n            outbuf->sputc('-');\n            x=-x;\n        }\n        if(!x){\n            outbuf->sputc('0');\n            outbuf->sputc('\\n');\n            return;\n        }\n        while(x){\n            stack[++top]=x%10+'0';\n            x/=10;\n        }\n        while(top){\n            outbuf->sputc(stack[top]);\n            --top;\n        }\n        outbuf->sputc('\\n');\n    }\n    inline void putc(const char ch){\n        static std::streambuf *outbuf=cout.rdbuf();\n        outbuf->sputc(ch);\n    }\n    inline void putstr(string s){\n    \tfor(register int i=0;i<s.length();i++) putc(s[i]);\n\t}\n    template<typename T>inline void put(const char ch,T x){\n        static std::streambuf *outbuf=cout.rdbuf();\n        static char stack[21];\n        static int top = 0;\n        if(x<0){\n            outbuf->sputc('-');\n            x=-x;\n        }\n        if(!x){\n            outbuf->sputc('0');\n            outbuf->sputc(ch);\n            return;\n        }\n        while(x){\n            stack[++top]=x%10+'0';\n            x/=10;\n        }\n        while(top){\n            outbuf->sputc(stack[top]);\n            --top;\n        }\n        outbuf->sputc(ch);\n    }\n    template<typename T,typename ...Args> inline void put(T a,Args ...args){\n        put(a);put(args...);\n    }\n    template<typename T,typename ...Args> inline void put(const char ch,T a,Args ...args){\n        put(ch,a);put(ch,args...);\n    }\n}\nusing IN::read;\nusing OUT::put;\nusing OUT::putc;\nusing OUT::putstr;\n//定义一些\n#define N (int)2e5+5 \n#define int long long\n#define mid ((l+r)>>1)\nint cnt,n,m,p,a[N],b[N],q[N];//cnt表示结点数，n，m，a读入，还有离散序列\nstruct CTnode{//结构体\n\tint s,l,r;//s表示数，\n}t[N<<5];//结构体数组\nnamespace Chairman_Tree{//如果写好多东西放在一起有可能分不清\n\tinline int build(int l,int r){//这里建树\n\t\tint rt=++cnt;//保存结点编号\n\t\tt[rt].s=0;//初始化\n\t\tif(l<r) t[rt].l=build(l,mid),t[rt].r=build(mid+1,r);//可以建树就继续建树\n\t\treturn rt;\t//返回结点编号\n\t}\n\tinline int update(int k,int l,int r,int rt){//k表示旧结点位置\n\t\tint u=++cnt;//保存一下\n\t\tt[u].l=t[k].l,t[u].r=t[k].r,t[u].s=t[k].s+1;//复制，更改。点数为上一课加1\n\t\tif(l<r)//可以更新\n\t\t\tif(rt<=mid) t[u].l=update(t[k].l,l,mid,rt);//左儿子更新\n\t\t\telse t[u].r=update(t[k].r,mid+1,r,rt);//右儿子更新\n\t\treturn u;\n\t}\n\tinline int query(int x,int y,int l,int r,int k){//查询第k小数\n\t\tif(l>=r) return l;\n\t\tint u=t[t[y].l].s-t[t[x].l].s;//区间减法得到左儿子信息\n\t\tif(u>=k) return query(t[x].l,t[y].l,l,mid,k);//在左儿子中\n\t\telse return query(t[x].r,t[y].r,mid+1,r,k-u);//在右儿子中\n\t}\n\tinline void init(){\n\t\tread(n,m);//读入\n\t\tfor(int i=1;i<=n;i++) read(a[i]),b[i]=a[i];//读入并赋值\n\t\tsort(b+1,b+n+1);//这里先搜索\n\t\tp=unique(b+1,b+n+1)-b-1;//不重复数字的个数\n\t\tq[0]=build(1,p);//简历一颗空树，并赋值\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tint k=lower_bound(b+1,b+p+1,a[i])-b;//查找第一个大于等于a[i]的数\n\t\t\tq[i]=update(q[i-1],1,p,k);//更新并赋值\n\t\t}\t\n\t}\n\tinline void solve(){//主函数（话说都变味了）\n\t\tinit();//读入初始化\n\t\tfor(int i=1,x,y,z;i<=m;i++)//m次查询\n\t\t\tread(x,y,z),put('\\n',b[query(q[x-1],q[y],1,p,z)]);//改成b的输出。由于有影响，所以是q[x-1]\n\t}\n}\nsigned main(signed argc, char const *argv[]){\n    std::ios::sync_with_stdio(false);\n    cin.tie(NULL);\n    cout.tie(NULL);\n    Chairman_Tree::solve();//运行solve\n    return 0;\n}\n```\n\n### 第四步 其他\n\n- 撰文不易，大佬勿喷！\n- 文章若有`bug`请私信作者，感激不尽！\n- 如果有帮助，请帮忙点下赞，感谢！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3vnvbkf2"
+  },
+  {
+   "lid": "xy2tkwyo",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1545134690,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 50092,
+    "name": "da32s1da"
+   },
+   "content": "竟然没有**划分树**的题解。。\n\n我们考虑把序列按照一定的顺序排序。。\n\n比如样例\n```\ntre[0] : 1 5 2 6 3 7 4\ntre[1] : 1 2 3 4 5 6 7\n```\n~~Sort~~\n\n换一组吧:$\\ 5\\ 8\\ 4\\ 4\\ 3\\ 2\\ 0\\ 9$\n```\ntre[0][] : 5 8 4 4 3 2 0 9\ntre[1][] : 4 3 2 0 5 8 4 9\ntre[2][] : 2 0 4 3 5 4 8 9\ntre[3][] : 0 2 3 4 4 5 8 9\ntre[4][] : 0 0 0 0 0 0 0 0\n```\n发现点什么？\n\n我们把排序后的$1$到$4$按它们**在原序列的顺序**放到**tre[1]**的$1$到$4$里，把排序后的$5$到$8$按它们**在原序列的顺序**放到**tre[1]**的$5$到$8$里。\n\n然后重复上述过程，直到**单个点**返回。\n\n可知，最多进行$\\log$次。\n\n另外，我们记$lef[now][i]$为第$now$层，第$i$个点**之前(及自己)**有多少个放到了$tre$的左儿子中。\n\n比如\n```\nlef[0][] = 0 0 1 1 2 3 4 4\n```\n\n那怎么做呢？~~简单的模拟~~\n\n注意一下当**中值**多余一个时，特殊处理。\n\n我们令$gs=siz[ls]-\\sum_{i=ls}^{rs}[\\ tre[now][i]<b[mid]\\ ]$\n\n即计算出应该向左子树放几个中值，顺序防止即可。其他的中值放到右子树中。\n\n代码\n```\nvoid mktree(int now,int ls,int rs){\n\tif(ls==rs)return;\n\tint nrs=ls+rs>>1,gs=nrs-ls+1;\n\tfor(int i=ls;i<=rs;i++)\n\tif(tre[now][i]<b[nrs])--gs;\n    //计算有几个中值放到左子树中\n\tint Ls=ls,Rs=nrs+1;\n\tfor(int i=ls;i<=rs;i++){\n\t\tlef[now][i]=lef[now][i-1];\n        //记一下lef数组\n\t\tif(tre[now][i]<b[nrs]||(tre[now][i]==b[nrs]&&gs)){\n        \t//比中值小或者是 应该往左子树放的中值\n\t\t\ttre[now+1][Ls++]=tre[now][i];//顺序放置\n\t\t\tlef[now][i]++;//lef数组加一下自己\n\t\t\tif(tre[now][i]==b[nrs])--gs;//若为中值，修改\n\t\t}else tre[now+1][Rs++]=tre[now][i];//右子树顺序放置\n\t}\n\tmktree(now+1,ls,nrs);//左子树\n\tmktree(now+1,nrs+1,rs);//右子树\n}\n```\n可能有人注意到我们的$lef$数组直接等于上一个,没有特判边界。这是没有关系的，而且还方便查询。\n\n那具体怎么查询呢？\n\n比如我们查询上面序列$\\ 5\\ 8\\ 4\\ 4\\ 3\\ 2\\ 0\\ 9$中，$2$到$5$第$3$小的数值。\n\n发现$2$到$5$中，在**tre[1][1..4]**中的有$2$个,少于我们查询的$3$。所以应该去**右子树**找。\n\n而且是在$tre[1][]$的$6$到$7$查第$1$小的。\n\n因为第$0$层的$6$到$8$有$2$个放在左子树，所以右边界相应的应该向右$2$个。故应该是$7$。而左边界是因为$2$到$5$有$2$个在右子树。因为是顺序放置，所以左边界是$7-2+1=6$。\n\n下面的自己推推好啦~~。\n\n```\nint qans(int now,int ls,int rs,int l,int r,int k){\n\tif(ls==rs)return tre[now][ls];//叶子直接返回\n\tint gs=lef[now][r]-lef[now][l-1],nrs=ls+rs>>1,Ls,Rs;\n    //gs是l...r有多少放在左子树\n\tif(gs>=k){//多于k个\n\t\tLs=ls+lef[now][l-1]-lef[now][ls-1];\n        //左边界是ls+[ls...l-1]有多少在左子树\n\t\tRs=Ls+gs-1;//右边界加上[l...r]在左子树的\n\t\treturn qans(now+1,ls,nrs,Ls,Rs,k);\n\t}else{\n\t\tRs=r+lef[now][rs]-lef[now][r];\n        //右边界是r+[r+1...rs]有多少在左子树\n\t\tLs=Rs-(r-l-gs);//左边界是右边界减去[l...r]在左子树的\n\t\treturn qans(now+1,nrs+1,rs,Ls,Rs,k-gs);\n\t}\n}\n```\n\n总程序：\n```\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nconst int N=1e5+50;\nint n,m,x,y,z;\nint a[N],b[N];\nint tre[20][N],lef[20][N];\nvoid mktree(int now,int ls,int rs){\n    if(ls==rs)return;\n    int nrs=ls+rs>>1,gs=nrs-ls+1;\n    for(int i=ls;i<=rs;i++)\n    if(tre[now][i]<b[nrs])--gs;\n    int Ls=ls,Rs=nrs+1;\n    for(int i=ls;i<=rs;i++){\n        lef[now][i]=lef[now][i-1];\n        if(tre[now][i]<b[nrs]||(tre[now][i]==b[nrs]&&gs)){\n            tre[now+1][Ls++]=tre[now][i];\n            lef[now][i]++;\n            if(tre[now][i]==b[nrs])--gs;\n        }else tre[now+1][Rs++]=tre[now][i];\n    }\n    mktree(now+1,ls,nrs);\n    mktree(now+1,nrs+1,rs);\n}\nint qans(int now,int ls,int rs,int l,int r,int k){\n    if(ls==rs)return tre[now][ls];\n    int gs=lef[now][r]-lef[now][l-1],nrs=ls+rs>>1,Ls,Rs;\n    if(gs>=k){\n        Ls=ls+lef[now][l-1]-lef[now][ls-1];\n        Rs=Ls+gs-1;\n        return qans(now+1,ls,nrs,Ls,Rs,k);\n    }else{\n        Rs=r+lef[now][rs]-lef[now][r];\n        Ls=Rs-(r-l-gs);\n        return qans(now+1,nrs+1,rs,Ls,Rs,k-gs);\n    }\n}\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=n;i++){\n        scanf(\"%d\",&a[i]);\n        tre[0][i]=b[i]=a[i];\n    }\n    sort(b+1,b+n+1);\n    mktree(0,1,n);\n    for(int i=1;i<=m;i++){\n        scanf(\"%d%d%d\",&x,&y,&z);\n        printf(\"%d\\n\",qans(0,1,n,x,y,z));\n    }\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xy2tkwyo"
+  },
+  {
+   "lid": "ttgcb8zi",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1571319762,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 14378,
+    "name": "doby"
+   },
+   "content": "静态区间kth\n\n显然也可以使用线段树套平衡树\n\n但是单次查询区间排名就需要log2n，还需要二分求出kth\n\n于是复杂度高达mlog2n*log(2e9)\n\n再加上线段树和平衡树的常数都比较大以及667ms\n\n于是无论怎样都会卡在test16 QwQ\n\n推荐使用主席树\n\n这里给出线段树+treap的代码\n\n```cpp\n#include<cstdio>\n#include<cstdlib>\nusing namespace std;\nint n,m,l,r,pos,x,out,fh,a[100010],tot,root[400010];\nchar c,opt;\nstruct Treap\n{\n\tint l,r,val,dat,cnt,size;\n}t[3000010];\nint Read()\n{\n\tout=0,fh=1,c=getchar();\n\twhile(c<48||c>57){if(c==45){fh=-1;}c=getchar();}\n\twhile(c>=48&&c<=57){out=(out<<3)+(out<<1)+(c&15),c=getchar();}\n\treturn out*fh;\n}\nint New(int val)\n{\n\tt[++tot].val=val,\n\tt[tot].dat=rand()%19260817,\n\tt[tot].cnt=t[tot].size=1;\n\treturn tot;\n}\nvoid Update(int p)\n{\n\tt[p].size=t[t[p].l].size+t[t[p].r].size+t[p].cnt;\n}\nvoid Zig(int &p)\n{\n\tint q=t[p].l;\n\tt[p].l=t[q].r,t[q].r=p,p=q;\n\tUpdate(t[q].r);Update(p); \n}\nvoid Zag(int &p)\n{\n\tint q=t[p].r;\n\tt[p].r=t[q].l,t[q].l=p,p=q;\n\tUpdate(t[q].l);Update(p); \n}\nvoid Insert(int &p,int val)\n{\n\tif(!p)\n\t{\n\t\tp=New(val);\n\t\treturn;\n\t}\n\tif(val==t[p].val)\n\t{\n\t\t++t[p].cnt;\n\t\tUpdate(p);\n\t\treturn;\n\t}\n\tif(val<t[p].val)\n\t{\n\t\tInsert(t[p].l,val);\n\t\tif(t[p].dat<t[t[p].l].dat){Zig(p);}\n\t}\n\telse\n\t{\n\t\tInsert(t[p].r,val);\n\t\tif(t[p].dat<t[t[p].r].dat){Zag(p);}\n\t}\n\tUpdate(p);\n}\nint GRBV(int p,int val)\n{\n\tif(!p){return 0;}\n\tif(val==t[p].val){return t[t[p].l].size;}\n\tif(val<t[p].val){return GRBV(t[p].l,val);}\n\treturn GRBV(t[p].r,val)+t[t[p].l].size+t[p].cnt;\n}\nvoid Build(int k,int l,int r)\n{\n\tif(l==r)\n\t{\n\t\tInsert(root[k],a[l]);\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tBuild(k<<1,l,mid);\n\tBuild(k<<1|1,mid+1,r);\n\tfor(int i=l;i<=r;++i){Insert(root[k],a[i]);}\n}\nint QueryR(int k,int l,int r,int ll,int rr,int x)\n{\n\tif(l>rr||r<ll){return 0;}\n\tif(l>=ll&&r<=rr){return GRBV(root[k],x);}\n\tint mid=l+r>>1;\n\treturn QueryR(k<<1,l,mid,ll,rr,x)+QueryR(k<<1|1,mid+1,r,ll,rr,x);\n}\nint QueryV(int l,int r,int rank)\n{\n\tint lef=-1000000010,rig=1000000010;\n\twhile(lef+1<rig)\n\t{\n\t\tint mid=lef+rig>>1;\n\t\tif(QueryR(1,1,n,l,r,mid)+1<=rank){lef=mid;}\n\t\telse{rig=mid;}\n\t}\n\treturn lef;\n}\nint main()\n{\n\tn=Read(),m=Read();\n\tfor(int i=1;i<=n;++i){a[i]=Read();}\n\tBuild(1,1,n);\n\twhile(m--)\n\t{\n\t\tl=Read(),r=Read(),x=Read();\n\t\tprintf(\"%d\\n\",QueryV(l,r,x));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ttgcb8zi"
+  },
+  {
+   "lid": "u3znvpk4",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】（主席树）",
+   "category": 2,
+   "time": 1551685263,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 7480,
+    "name": "skydogli"
+   },
+   "content": "~~隔壁太挤，来这里发一篇题解~~\n## 主席树入门题。\n\n### 算法介绍\n主席树，原名可持久化线段树，学名函数式线段树（应该是吧），因为发明者黄嘉泰缩写与***主席重名，故得名主席树，其解决的最基础最著名的问题就是静态区间第K大（~~动态没学~~），本题就是入门题。\n\n还是比较喜欢这个数据结构的，因为只增加了空间复杂度（~~我这么菜怎么可能会垃圾回收~~)和一点常数（然而被[这题](https://www.luogu.org/recordnew/lists?uid=7480&pid=1972&status=&sort=undefined)卡了贼久），码量完全没增加，还是肥肠良心的。\n\n其他博客都把查询说得很细，那我主要讲讲建树吧。\n\n主席树之所以可以在较少空间维护历史版本，核心就在于共享儿子，(咳咳。。)因为每一次更新只会更新整棵树中的一颗，举个栗子（圈中的数字代表树上的节点编号而不是范围）：\n![](https://cdn.luogu.com.cn/upload/pic/53183.png )\n手有点~~十分~~抖，谅解一下哈\n\n由图可知，父亲节点和子节点的关系不再是*2和*2+1了，因为现在要共享字节点，所以要手动存儿子。\n\n### 关于本题\n 既然主席树讲完了，那就回归题目，首先为了建树，肯定要先离散化一遍的，**建树要按大小而不是输入的顺序编号**，要求l到r区间第K大，其实就是l到r的历史版本，因为查询是静态的，所以我们可以用差分的思想，用历史版本为r的树-历史版本为l-1的树，这样就能得到l和r的区间了。得到区间后，因为我们建树时按数值大小，就具有二分性了，如果K小于等于左子树区间的数的数量，就往左子树找，否则往右子树找，于是就这么愉快的AC了！\n ### 代码&注释\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define mid ((l+r)>>1)\n#define MN 200005\nint n,m,a[MN],v[MN],id[MN],l,r,k,root[MN],cnt;\n//a：输入的数 id：离散化的编号 root：各个历史版本的根\nstruct tree{\n    int Ls,Rs,sum;\n}Tree[MN*20];\n//Ls、Rs：左右子树 sum：区间中数的数量\nvoid change(int num,int &x,int l,int r){//注意这个'&'\n    Tree[cnt]=Tree[x];x=cnt;cnt++;\n    //建一个新节点，以便修改\n    Tree[x].sum++;\n    if(l==r) return;\n    if(id[mid]>=num) change(num,Tree[x].Ls,l,mid);\n        else change(num,Tree[x].Rs,mid+1,r);\n       //改变需要改变的子节点\n}\nint ask(int i,int j,int num,int l,int r){\n    if(l==r) return l;\n    int tmp=Tree[Tree[j].Ls].sum-Tree[Tree[i].Ls].sum;\n    if(tmp>=num) return ask(Tree[i].Ls,Tree[j].Ls,num,l,mid);\n        else return ask(Tree[i].Rs,Tree[j].Rs,num-tmp,mid+1,r);\n}//差分后查询\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    cnt=1;\n    for(int i=1;i<=n;i++) {scanf(\"%d\",&a[i]);v[i]=a[i];}\n    sort(a+1,a+1+n);\n    int N=unique(a+1,a+1+n)-a-1;\n    for(int i=1;i<=N;i++)\n        id[i]=a[i];\n    //离散化\n    for(int i=1;i<=n;i++){\n        root[i]=root[i-1];//要共用上一个版本的节点\n        change(v[i],root[i],1,N);\n    }\n    for(int i=1;i<=m;i++){\n        scanf(\"%d%d%d\",&l,&r,&k);\n        printf(\"%d\\n\",id[ask(root[l-1],root[r],k,1,N)]);\n    }\n    return 0;\n}\n\n\n```\n\n真的挺短的^_^\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u3znvpk4"
+  },
+  {
+   "lid": "62sw9hga",
+   "title": "MKTHNUM - K-th Number",
+   "category": 2,
+   "time": 1547547614,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 47757,
+    "name": "dunko"
+   },
+   "content": "## **题目**\n[点这儿](https://www.luogu.org/problemnew/show/SP3946)\n\n## **思路**\n主席树大家一定都有所了解吧，这一题就是主席树的模板啊！！  \n**静态区间第K小**，不就说明了这题可以用主席树吗？主席树中动态开点就不多说了吧      \n还有就是没看这n个数的范围这么大吗？一定要用**离散化**\n\n## **算法**\n想必大家都会一点点主席树吧，那蒟蒻我就不再多说了，实在不行可以看看上面大佬的题解，或是找几篇博客看看，还可以找几个视频看看。\n\n## **代码**\n不必多说了吧，代码：\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<algorithm>\nusing namespace std;\nconst int maxn=500001;\nstruct node{\n    int l,r,sum;\n}T[maxn*20];//这是保存树的结构体\nstruct zz{\n    int x,id;\n}a[maxn];//离散化时要用\nint n,m,b[maxn],cnt,root[maxn];\nbool cmp(zz a,zz b){return a.x<b.x;}\nvoid update(int x,int &rt,int l,int r){//建树\n//注意，这里的rt，也就是这棵树的根是会变的\n    T[++cnt]=T[rt]; rt=cnt; T[rt].sum++;//先与上一个树一样，有改变的地方再新建点\n    if(l==r) return;\n    int mid=(l+r)>>1;//这里就和线段树的操作一样\n    if(x<=mid) update(x,T[rt].l,l,mid);\n    else update(x,T[rt].r,mid+1,r);\n}\nint ask(int rt1,int rt2,int x,int l,int r){//查询\n    int d=T[T[rt2].l].sum-T[T[rt1].l].sum;\n    //前缀和思想，也可以拆开来一颗树一棵树的写，这里我是将它放一起做了\n    if(l==r) return l;\n    int mid=(l+r)>>1;\n    if(x<=d) return ask(T[rt1].l,T[rt2].l,x,l,mid);\n    //如果这区间左半边的数的数量比x大，那第x小的数一定在左半边。\n    else return ask(T[rt1].r,T[rt2].r,x-d,mid+1,r);\n    //不然就在右半边找第x-d大的数\n}\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=n;i++){\n        scanf(\"%d\",&a[i].x);\n        a[i].id=i;\n    }\n    sort(a+1,a+n+1,cmp);//先排序一遍，从小到大\n    for(int i=1;i<=n;i++) b[a[i].id]=i;//离散化关键点\n    for(int i=1;i<=n;i++){\n        root[i]=root[i-1];\n        update(b[i],root[i],1,n);\n    }//建树\n    int x,y,z;\n    for(int i=1;i<=m;i++){\n        scanf(\"%d%d%d\",&x,&y,&z);\n        printf(\"%d\\n\",a[ask(root[x-1],root[y],z,1,n)].x);//找区间x到y之间第K小的数\n        //转化成前缀和，主席树基本操作\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/62sw9hga"
+  },
+  {
+   "lid": "w1jykiii",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1537761063,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115065,
+    "name": "DennyQi"
+   },
+   "content": "可持久化权值线段树裸题\n\n先离散化，然后根据给出的数列，依次更新，每次更新一个。这样在询问区间$[l,r]$时就相当于将第$l-1$棵线段树与第$r$棵线段树进行比较（相减），然后像平衡树询问第k小一样从上往下走一遍就好了\n\n```cpp\n/*By DennyQi 2018*/\n#include <cstdio>\n#include <queue>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\ntypedef long long ll;\nconst int MAXN = 100010;\nconst int INF = 1061109567;\ninline int Max(const int a, const int b){ return (a > b) ? a : b; }\ninline int Min(const int a, const int b){ return (a < b) ? a : b; }\ninline int read(){\n    int x = 0; int w = 1; register char c = getchar();\n    for(; c ^ '-' && (c < '0' || c > '9'); c = getchar());\n    if(c == '-') w = -1, c = getchar();\n    for(; c >= '0' && c <= '9'; c = getchar()) x = (x<<3) + (x<<1) + c - '0'; return x * w;\n}\nstruct Num{\n\tint val,idx,rnk;\n}a[MAXN];\nint N,M,z,y,x;\nint T[MAXN],mp[MAXN];\nstruct zxs{\n\tint l[MAXN<<5], r[MAXN<<5], amt[MAXN<<5], numNode;\n\tint update(int pre, int L, int R, int x){\n\t\tint cur = ++numNode;\n\t\tl[cur] = l[pre], r[cur] = r[pre], amt[cur] = amt[pre] + 1;\n\t\tif(L < R){\n\t\t\tif(x <= (L+R)/2) l[cur] = update(l[pre], L, (L+R)/2, x);\n\t\t\telse r[cur] = update(r[pre], (L+R)/2+1, R, x);\n\t\t}\n\t\treturn cur;\n\t}\n\tint query(int pre, int u, int L, int R, int k){\n\t\tint sum = amt[l[u]] - amt[l[pre]];\n\t\tif(L == R) return mp[L];\n\t\tif(sum >= k) return query(l[pre], l[u], L, (L+R)/2, k);\n\t\telse return query(r[pre], r[u], (L+R)/2+1, R, k-sum);\n\t}\n}hjt;\ninline bool cmp1(const Num& a, const Num& b){ return a.val < b.val; }\ninline bool cmp2(const Num& a, const Num& b){ return a.idx < b.idx; }\nint main(){\n//\tfreopen(\".in\",\"r\",stdin);\n\tN = read(), M = read();\n\tfor(int i = 1; i <= N; ++i){\n\t\ta[i].val = read();\n\t\ta[i].idx = i;\n\t}\n\tsort(a+1, a+N+1, cmp1);\n\tfor(int i = 1; i <= N; ++i){\n\t\tif(i != 1 && a[i].val == a[i-1].val) a[i].rnk = a[i-1].rnk;\n\t\telse a[i].rnk = i;\n\t}\n\tsort(a+1, a+N+1, cmp2);\n\tfor(int i = 1; i <= N; ++i){\n\t\tT[i] = hjt.update(T[i-1], 1, N, a[i].rnk);\n\t\tmp[a[i].rnk] = a[i].val;\n\t}\n\tfor(int i = 1; i <= M; ++i){\n\t\tx = read(), y = read(), z = read();\n\t\tprintf(\"%d\\n\", hjt.query(T[x-1], T[y], 1, N, z));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w1jykiii"
+  },
+  {
+   "lid": "brd6b9wj",
+   "title": "题解 SP3946 【MKTHNUM - K-th Number】",
+   "category": 2,
+   "time": 1530863667,
+   "upvote": 0,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 78064,
+    "name": "良月澪二"
+   },
+   "content": "这...\n\n看到题目，“简单的做法可是过不了的”，以为会卡掉我的主席树\n\n交个板子就过了呢，明白了简单的做法的含义\n\n来自$P3834$ $AC$代码\n\n相信不会主席树的是不会来看这种题的，写什么注释呢\n\n```c\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n//#include<inttypes.h>\n#define A 5000010\n\nusing namespace std;\nstruct node{\n\tint l,r,w;\n\tnode()\n\t{\n\t\tw=0;\n\t}\n}tree[A];\nstruct Node{\n\tint x,id;\n}val[A];\nbool cmp(Node a,Node b)\n{\n\treturn a.x<b.x;\n}\nint root[A],rank[A],cnt;\n\ninline void update(int num,int &rt,int l,int r)\n{\n\ttree[cnt++]=tree[rt];\n\trt=cnt-1;\n\ttree[rt].w++;\n\tif(l==r)\n\t  return;\n\tint m=l+r>>1;\n\tif(num<=m)\n\t  update(num,tree[rt].l,l,m);\n\telse update(num,tree[rt].r,m+1,r);\n}\ninline int query(int i,int j,int k,int l,int r)\n{\n\tint x=tree[tree[j].l].w-tree[tree[i].l].w;\n\tif(l==r)\n\t  return l;\n\tint m=l+r>>1;\n\tif(k<=x)\n\t  return query(tree[i].l,tree[j].l,k,l,m);\n\telse return query(tree[i].r,tree[j].r,k-x,m+1,r);\n}\nint n,m;\n\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&val[i].x);\n\t\tval[i].id=i;\n\t}\n\tsort(val+1,val+n+1,cmp);\n\tfor(int i=1;i<=n;i++)\n\t  rank[val[i].id]=i;\n\tcnt=1;\n\troot[0]=0;\n\ttree[0].l=tree[0].r=tree[0].w=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\troot[i]=root[i-1];\n\t\tupdate(rank[i],root[i],1,n);\n\t}\n\tint l,r,k;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%d%d%d\",&l,&r,&k);\n\t\tprintf(\"%d\\n\",val[query(root[l-1],root[r],k,1,n)].x);\n\t}\n}\n/*\n7 3\n1 5 2 6 3 7 4\n2 5 3\n4 4 1\n1 7 3\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/brd6b9wj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP3946",
+ "fetched_at": "2026-12-30T15:59:51+08:00",
+ "source": "luogu.com.cn"
+}

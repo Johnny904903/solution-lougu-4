@@ -1,0 +1,264 @@
+{
+ "pid": "CF1051F",
+ "type": "CF",
+ "name": "The Shortest Statement",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  160,
+  166,
+  211
+ ],
+ "tagNames": [
+  "最短路",
+  "生成树",
+  "最近公共祖先 LCA"
+ ],
+ "totalSubmit": 3375,
+ "totalAccepted": 1037,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n1 2 3\n2 3 1\n3 1 5\n3\n1 2\n1 3\n2 3\n",
+   "3\n4\n1\n"
+  ],
+  [
+   "8 13\n1 2 4\n2 3 6\n3 4 1\n4 5 12\n5 6 3\n6 7 8\n7 8 7\n1 4 1\n1 8 3\n2 6 9\n2 7 1\n4 6 3\n6 8 2\n8\n1 5\n1 7\n2 3\n2 8\n3 7\n3 4\n6 8\n7 8\n",
+   "7\n5\n6\n7\n7\n1\n2\n7\n"
+  ]
+ ],
+ "content": {
+  "name": "The Shortest Statement",
+  "background": null,
+  "description": "给你一个有 $n$ 个点，$m$ 条边的无向连通图。有 $q$ 次询问，第 $i$ 次询问回答从 $u_i$ 到 $v_i$ 的最短路的长度。",
+  "formatI": "第一行有两个数 $n$ 和 $m$（$1 \\leq n,m \\leq 10^5,m-n\\leq 20$）。 接下来 $m$ 行包含一条边，输入三个正整数 $u_i,v_i,d_i(1 \\leq u_i,v_i \\leq n,1 \\leq d_i \\leq 10^9)$，意思是 $u_i$ 到 $v_i$ 之间有一条长度为 $d_i$ 的边。数据保证不存在自环和重边。下一行再输入一个数 $q$（$1 \\leq q \\leq 10^5$），接下来的 $q$ 行每行输入两个正整数 $u_i,v_i(1 \\leq u_i,v_i \\leq n)$。",
+  "formatO": "输出 $q$ 行，第 $i$ 行的输出的应为第 $i$ 次询问的答案。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "y6n2aj4k",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1584541447,
+   "upvote": 20,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 53994,
+    "name": "81179332_"
+   },
+   "content": "观察到 $m-n\\le 20$，所以我们先搞出来一棵生成树，然后将非树边的两个端点标记为特殊点，而这些特殊点的个数不超过 $42$。\n\n则 $u$ 到 $v$ 的最短路分两种情况，不经过非树边和经过非树边。\n\n对于不经过非树边的情况，直接用 `lca` 求两点之间的距离即可。\n\n对于经过非树边的情况，我们枚举 $u$ 到 $v$ 的最短路要经过哪个特殊点，则对于特殊点 $k$，则$dis_{u,v}=\\min\\limits_{k=1}^{2\\times(m-n+1)}dis_{u,k}+dis_{k,v}$\n\n那么我们只需要预处理出每个特殊点到其他点的最短距离即可，用 `Dijkstra` 实现。\n\n最后，对两种情况取个 `min` 即可。\n\n~~也就我会写得如此过度封装。。~~\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cctype>\n#include<cstring>\n#include<queue>\n#include<vector>\n\nusing namespace std;\n\n#define INF 1000000000000000000ll\n#define pprint(x) print(x),putchar(' ')\n#define fprint(x) print(x),putchar('\\n')\n\n//#define getchar() (SS == TT && (TT = (SS = BB) + fread(BB,1,1 << 15,stdin),TT == SS) ? EOF : *SS++)\nchar BB[1 << 15],*SS = BB,*TT = BB;\ninline long long read()\n{\n\tlong long x = 0;int f = 1;\n\tchar ch = getchar();\n\tfor(;!isdigit(ch);ch = getchar())\n\t\tif(ch == '-')\n\t\t\tf = -1;\n\tfor(;isdigit(ch);ch = getchar())\n\t\tx = x * 10 + (ch ^ 48);\n\treturn x * f;\n}\nvoid print(long long x)\n{\n\tif(x < 0)\n\t\tputchar('-'),x = -x;\n\tif(x > 9)\n\t\tprint(x / 10);\n\tputchar(x % 10 + '0');\n}\n\nconst int N = 100100;\n\nstruct edge\n{\n\tint to,nxt,w;\n};\n\n#define EE; edge e[N << 1];\\\n\tint head[N],cnt;\\\n\tvoid add(int u,int v,int w)\\\n\t{\\\n\t\te[++cnt].w = w,e[cnt].to = v,e[cnt].nxt = head[u];\\\n\t\thead[u] = cnt;\\\n\t}\\\n\tvoid add_edge(int u,int v,int w)\\\n\t{\\\n\t\tadd(u,v,w),add(v,u,w);\\\n\t}\n\nint n;\n\nstruct Tree\n{\n\tEE;\n\tint f[N][20],dep[N];\n\tlong long dis[N];\n\tvoid dfs(int u,int fa)\n\t{\n\t\tf[u][0] = fa,dep[u] = dep[fa] + 1;\n\t\tfor(int i = head[u];i;i = e[i].nxt)\n\t\t{\n\t\t\tint v = e[i].to;\n\t\t\tif(v == fa)\n\t\t\t\tcontinue;\n\t\t\tdis[v] = dis[u] + e[i].w;\n\t\t\tdfs(v,u);\n\t\t}\n\t}\n\tvoid init()\n\t{\n\t\tdfs(1,0);\n\t\tfor(int j = 1;j < 20;j++)\n\t\t\tfor(int i = 1;i <= n;i++)\n\t\t\t\tf[i][j] = f[f[i][j - 1]][j - 1];\n\t}\n\tint LCA(int u,int v)\n\t{\n\t\tif(dep[u] < dep[v])\n\t\t\tswap(u,v);\n\t\tint h = dep[u] - dep[v];\n\t\tfor(int i = 19;~i;i--) if(h & (1 << i)) u = f[u][i];\n\t\tif(u == v) return u;\n\t\tfor(int i = 19;~i;i--) if(f[u][i] ^ f[v][i]) u = f[u][i],v = f[v][i];\n\t\treturn f[u][0];\n\t}\n\tlong long Dis(int u,int v){ return dis[u] + dis[v] - 2 * dis[LCA(u,v)]; }\n}T;\n\nbool book[N];\nvector<int> s;\n\nstruct Graph\n{\n\tEE;\n\tvector<long long> dis[N];\n\tbool vis[N];\n\tpriority_queue<pair<long long,int> > q;\n\tvoid Dij(int S)\n\t{\n\t\tvector<long long> &d = dis[S];\n\t\tmemset(vis,0,sizeof(vis));\n\t\td.resize(n + 1);\n\t\tfor(int i = 1;i <= n;i++)\n\t\t\td[i] = INF;\n\t\td[S] = 0,q.push(make_pair(0,S));\n\t\twhile(!q.empty())\n\t\t{\n\t\t\tpair<long long,int> x = q.top();q.pop();\n\t\t\tint u = x.second;\n\t\t\tif(vis[u])\n\t\t\t\tcontinue;\n\t\t\tvis[u] = 1;\n\t\t\tfor(int i = head[u];i;i = e[i].nxt)\n\t\t\t{\n\t\t\t\tint v = e[i].to;\n\t\t\t\tif(d[u] + e[i].w < d[v])\n\t\t\t\t\td[v] = d[u] + e[i].w,q.push(make_pair(-d[v],v));\n\t\t\t}\n\t\t}\n\t}\n\tvoid init()\n\t{\n\t\tfor(auto i:s)\n\t\t\tDij(i);\n\t}\n}G;\n\nint fa[N];\nint getf(int u){ return fa[u] == u ? u : fa[u] = getf(fa[u]); }\nvoid merge(int u,int v){ fa[getf(u)] = fa[getf(v)]; }\n\nvoid init()\n{\n\tn = read();\n\tint m = read();\n\tfor(int i = 1;i <= n;i++)\n\t\tfa[i] = i;\n\tfor(int i = 1;i <= m;i++)\n\t{\n\t\tint u = read(),v = read(),w = read();\n\t\tG.add_edge(u,v,w);\n\t\tif(getf(u) != getf(v))\n\t\t\tmerge(u,v),T.add_edge(u,v,w);\n\t\telse\n\t\t{\n\t\t\tif(!book[u]) s.push_back(u);\n\t\t\tif(!book[v]) s.push_back(v);\n\t\t\tbook[u] = book[v] = 1;\n\t\t}\n\t}\n\tT.init(),G.init();\n}\n\nint main()\n{\n\tinit();\n\tint q = read();\n\twhile(q--)\n\t{\n\t\tint u = read(),v = read();\n\t\tlong long ans = T.Dis(u,v);\n\t\tfor(int i:s)\n\t\t\tans = min(ans,G.dis[i][u] + G.dis[i][v]);\n\t\tfprint(ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y6n2aj4k"
+  },
+  {
+   "lid": "cwaubw59",
+   "title": "CF1051F 题解",
+   "category": 2,
+   "time": 1643944016,
+   "upvote": 18,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 100091,
+    "name": "GaryH"
+   },
+   "content": "# CF1051F 题解\r\n\r\n分享一个来自 ```sjx``` 巨佬的线性做法，如果有什么错误之处敬请指出。\r\n\r\n题意就不说了，我直接讲做法。\r\n\r\n首先建出原图的最小生成树，那么余下的非树边只有至多 $21$ 条，\r\n\r\n我们将所有非树边的左右端点记为关键点，并将这些关键点两两间的 ```LCA``` 也标记成关键点。\r\n\r\n我们发现，由 ```LCA``` 产生的新关键点小于关键点数，因为：\r\n\r\n我们将原关键点按 ```dfs``` 序升序排序，再将所有排序后相邻的关键点对的 `LCA` 标记成关键点，\r\n\r\n容易证明，这样标记后，任意两个关键点的 `LCA` 都已经是关键点了。\r\n\r\n这些关键点只有不超过 $83$ 个，我们可以预处理原图中所有关键点间任意两个的最短路，\r\n\r\n具体来说，我们建一个只与关键点有关的新图 $G'$，\r\n\r\n对任意两个关键点 $u,v$ ，我们往 $G'$ 中加一条 $u\\rightarrow v$ 的边，权为两点在生成在树上的距离。\r\n\r\n然后，对于所有连接两个关键点的非树边，我们将这些边也加进 $G'$ 中。\r\n\r\n我们在这张图中计算出任意两点间的最短路，\r\n\r\n就等价于计算出了原图中任意两个关键点间的最短路。\r\n\r\n为方便接下来的叙述，我们称关键点为黑点，非关键点为白点。\r\n\r\n此时，树上的黑点将所有白点划分成了若干个连通块，\r\n\r\n那么对于一组询问 $(u,v)$，\r\n\r\n我们只需要找到所有与 $u$ 所在的连通块接壤的黑点 $p_1,p_2,\\cdots,p_i$，\r\n\r\n再找到所有与 $v$ 所在的连通块接壤的黑点 $q_1,q_2,\\cdots,q_j$，那么这组询问的答案就是：\r\n\r\n$ans=\\min\\limits_{x\\in[1,i],y\\in[1,j]}dist(p_x,q_y)$，其中 $dist(u,v)$ 代表关键点对 $u,v$ 间的最短路。\r\n\r\n当然，如果点 $u$ 或点 $v$ 本身就是黑点的话，与 $u$ 或 $v$ 接壤的黑点就只有自己。\r\n\r\n看上去现在的复杂度仍然不低，但实际上我们可以证明 $i,j\\in[0,2]$ 以保证复杂度。\r\n\r\n我们需要证明的，实际上是：\r\n\r\n对于任意一个白点构成的连通块 $T$，与其接壤的黑点不超过两个。\r\n\r\n那么，我们在这个连通块中随意挑一个点 $s$，沿着 $s$ 的祖先链往上走，可以走到至多一个黑点；\r\n\r\n同时，点 $s$ 的子树中不可能存在大于等于两个黑点，否则这个连通块中必然存在至少一个黑点，\r\n\r\n因为两个黑点的 ```LCA``` 也是黑点，这与连通块中全是白点的条件矛盾，\r\n\r\n故与一个连通块接壤的黑点不超过两个。\r\n\r\n那么，对于每组询问，我们暴力的计算 $ans$，最后将 $ans$ 和 $(u,v)$ 在树上的距离取 $\\min$ 即可。\r\n\r\n我们用树剖查询 `LCA`，用你知道的任意一种快速求最短路方式求关键点间的最短路，\r\n\r\n而求图中的最小生成树，\r\n\r\n我们可以~~用基数排序或者 `tarjan` 发明的随机数据期望线性最小生成树算法~~发现，\r\n\r\n实际上我们可以用图中的任意一棵生成树代替，都不会影响答案的正确性。\r\n\r\n而求图中的任意一棵生成树，我们直接 `dfs` 即可。\r\n\r\n这样复杂度就是 $O((m-n)^2\\log(m-n)+n+m)$ 或 $O((m-n)^3+n+m)$，\r\n\r\n取决于你的全源最短路使用的是立方级别的算法还是平方带 $\\log$ 级别的算法。\r\n\r\n当然，在 $m-n$ 很小时，这个算法的表现是线性的。\r\n\r\n~~所以理论上是不是可以出一道边数减点数为 `300`，询问数为 `1e7` 的的加强版？~~\r\n\r\n代码可以在 `CF` 上看 `sjx` 的，`ta` 的用户名叫 `songjiaxing`，以下是代码链接。\r\n\r\n[代码链接](https://codeforces.com/contest/1051/submission/140159293)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cwaubw59"
+  },
+  {
+   "lid": "rlpy1622",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1602238795,
+   "upvote": 6,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 95244,
+    "name": "tommymio"
+   },
+   "content": "注意到 $m-n\\leq 20$。所以事实上题目给出的图 $G$ 是一棵生成树 $T$ 加上 $m-n+1$ 条边。\n\n在这种图上求最短路，包括两个部分，全在 $T$ 上的最短路和经过一些非树边的最短路。经过非树边的最短路，可以暴力求出，因为只会有不超过 $2(m-n+1)$ 个点，这部分的时间复杂度为 $O(2(m-n+1) \\log n)$。全在 $T$ 上的最短路，就是树上两点间距离，因为树上两点间有且今夜一条简单路径，这部分的时间复杂度为 $O(n+n \\log n)$，其中 $O(n \\log n)$ 为倍增求 $\\text{lca}$ 的时间复杂度。\n\n那么最终任意两点 $x,y$ 的最短路为树上距离和非树边最短路的值取 $\\max$。非树边最短路 $dis(x,y)=\\min_{i\\in S}\\{dis(x,i)+dis(i,y)\\}$，其中 $S$ 为 所有非树边的两个顶点构成的点集。无向图上 $dis(i,y)=dis(y,i)$，所以 $dis(x,y)=\\min_{i\\in S}\\{dis(i,x)+dis(i,y)\\}$。那么预处理 $S$ 中的每个点到其他点的最短路，使用 $\\text{dijistra}$ 实现即可。\n\n总时间复杂度为 $O(2(m-n+1) \\log n+n \\log n)$。\n\n```cpp\n#include<cstdio>\n#include<vector>\n#include<queue>\n#include<algorithm>\ntypedef long long ll;\nconst ll inf=1e14;\nint cnt=0;\nstruct edge {int x,y,w;} e[100105]; \nstd::vector<int> vec; \nstd::vector<int> v[100005],val[100005];\nll dis[45][100005],sum[100005];\nint fa[100005],dep[100005],vis[100005],h[100005],to[200005],ver[200005],w[200005],f[100005][25]; \ninline int read() {\n\tregister int x=0,f=1;register char s=getchar();\n\twhile(s>'9'||s<'0') {if(s=='-') f=-1;s=getchar();}\n\twhile(s>='0'&&s<='9') {x=x*10+s-'0';s=getchar();}\n\treturn x*f;\n}\ninline void add(int x,int y,int z) {to[++cnt]=y;ver[cnt]=h[x];w[cnt]=z;h[x]=cnt;}\ninline ll min(const ll &x,const ll &y) {return x<y? x:y;}\ninline int find(int x) {return x==fa[x]? x:fa[x]=find(fa[x]);}\ninline void swap(int &x,int &y) {int tmp=y;y=x;x=tmp;}\ninline bool cmp(const edge &x,const edge &y) {return x.w<y.w;}\ninline void prework(int x) {\n\tfor(register int i=1;i<=20;++i) f[x][i]=f[f[x][i-1]][i-1];\n\tfor(register int i=h[x];i;i=ver[i]) {int y=to[i]; if(y==f[x][0]) continue; f[y][0]=x; sum[y]=sum[x]+w[i]; dep[y]=dep[x]+1; prework(y);}\n}\ninline int LCA(int x,int y) {\n\tif(dep[x]<dep[y]) swap(x,y);\n\tfor(register int i=20;i>=0;--i) if(dep[f[x][i]]>=dep[y]) x=f[x][i]; if(x==y) return x;\n\tfor(register int i=20;i>=0;--i) if(f[x][i]!=f[y][i]) x=f[x][i],y=f[y][i]; return f[x][0];\n}\ninline void dijistra(int n,int id) {\n\tfor(register int i=1;i<=n;++i) vis[i]=0,dis[id][i]=inf;\n\tstd::priority_queue<std::pair<ll,int> > Q;\n\tdis[id][vec[id]]=0ll; Q.push(std::make_pair(0,vec[id]));\n\twhile(Q.size()) {\n\t\tint x=Q.top().second; Q.pop();\n\t\tif(vis[x]) continue; vis[x]=1;\n\t\tfor(register int i=0;i<v[x].size();++i) {int y=v[x][i]; if(dis[id][y]>dis[id][x]+val[x][i]) {dis[id][y]=dis[id][x]+val[x][i]; Q.push(std::make_pair(-dis[id][y],y));}}\n\t}\n}\nint main() {\n\tint n=read(),m=read();\n\tfor(register int i=1;i<=n;++i) fa[i]=i;\n\tfor(register int i=1;i<=m;++i) {\n\t\te[i].x=read();e[i].y=read();e[i].w=read();\n\t\tv[e[i].x].push_back(e[i].y); val[e[i].x].push_back(e[i].w);\n\t\tv[e[i].y].push_back(e[i].x); val[e[i].y].push_back(e[i].w);\n\t}\n\tstd::sort(e+1,e+1+m,cmp);\n\tfor(register int i=1;i<=m;++i) {\n\t\tint fx=find(e[i].x),fy=find(e[i].y);\n\t\tif(fx!=fy) {add(e[i].x,e[i].y,e[i].w);add(e[i].y,e[i].x,e[i].w);fa[fx]=fy;}\n\t\telse {vec.push_back(e[i].x);vec.push_back(e[i].y);}\n\t}\n\tfor(register int i=0;i<vec.size();++i) dijistra(n,i);\n\tint Q=read(); prework(1);\n\twhile(Q--) {\n\t\tint s=read(),t=read(); ll res=sum[s]+sum[t]-2*sum[LCA(s,t)];\n\t\tfor(register int i=0;i<vec.size();++i) res=min(res,dis[i][s]+dis[i][t]);\n\t\tprintf(\"%lld\\n\",res);\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rlpy1622"
+  },
+  {
+   "lid": "inqhh11c",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1538741090,
+   "upvote": 6,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 6303,
+    "name": "feicx"
+   },
+   "content": "## 不要被黑题的标签给吓倒了！这是唬你的。\n\n注意条件$n-m \\le 20$，这个很重要。这说明这是一个环套树，且在环上的点是不超过50的。\n\n### 那么说，要求最短路是不是只要用最短路算法来处理处于环上的特殊点，其他的点按树上距离处理LCA即可。\n\n这是本题思路最巧的地方。\n\n这道题的大概思路就出来啦～～\n\n------------\n\n首先随便搞一棵生成树,那么会有一些边不在生成树上。这个可以在输入边的时候用并查集处理出来！\n\n把这些边的端点标记为特殊点。\n\n对于一个询问,如果最短路只经过生成树上的边,就可以通过LCA直接计算，否则就使用最短路算法处理出来，这样最坏的复杂度也就是$O(40 \\times n \\log n + q \\log n)$。对于这个题目足够了！\n\n------------\n~~要始终记住NOI2018出题人说的话： **\n关于SPFA，它死了。**~~\n\n所以最短路我写的是堆优化的dijkstra算法哦。\n\n------------\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define Pair pair<int, int>\n#define MP(x, y) make_pair(x, y)\n#define fi first\n#define se second\n#define LL long long\n\nconst int MAXN = 2 * 1e5 + 10;\n\ninline int read() {\n    char c = getchar(); int x = 0, f = 1;\n    while(c < '0' || c > '9') {if(c == '-') f = -1; c = getchar();}\n    while(c >= '0' && c <= '9') x = x * 10 + c - '0', c = getchar();\n    return x * f;\n}\n\nint N, M, Q, head[MAXN], num = 0, vis[MAXN], fa[MAXN][21], dep[MAXN], happen[MAXN];\nLL dis[50][MAXN], Tdis[MAXN];\nvector<int> p;\n\nstruct Edge {\n    LL u, v, w, f, nxt;\n}E[MAXN];\n\ninline void AddEdge(int x, int y, int z) {\n    E[num] = (Edge) {x, y, z, 0, head[x]};\n    head[x] = num++;\n}\n\nvoid dfs(int x, int _fa) {\n    vis[x] = 1; dep[x] = dep[_fa] + 1;\n    for(int i = head[x]; ~i; i = E[i].nxt) {\n        int to = E[i].v;\n        if(vis[to]) continue;\n        E[i].f = E[i ^ 1].f = 1;\n        Tdis[to] = Tdis[x] + (LL)E[i].w;\n        fa[to][0] = x;\n        dfs(to, x);\n    }\n}\n\nvoid Dij(int x, int id) {\n    memset(dis[id], 0x7f, sizeof(dis[id])); dis[id][x] = 0;\n    memset(vis, 0, sizeof(vis));\n    priority_queue<Pair> q; q.push(MP(0, x));\n    while(!q.empty()) {\n        int p = q.top().se; q.pop();\n        if(vis[p]) continue;\n        for(int i = head[p]; ~i; i = E[i].nxt) {\n            int to = E[i].v;\n            if(dis[id][to] > dis[id][p] + E[i].w && (!vis[to]))\n                dis[id][to] = dis[id][p] + E[i].w, q.push(MP(-dis[id][to], to));\n        }\n    }\n}\n\nvoid Pre() {\n    for(int j = 1; j <= 20; j++)\n        for(int i = 1; i <= N; i++)\n            fa[i][j] = fa[fa[i][j - 1]][j - 1];\n}\n\nint lca(int x, int y) {\n    if(dep[x] < dep[y]) swap(x, y);\n    for(int i = 20; i >= 0; i--)\n        if(dep[fa[x][i]] >= dep[y]) x = fa[x][i];\n    if(x == y) return x;\n    for(int i = 20; i >= 0; i--)\n        if(fa[x][i] != fa[y][i])\n            x = fa[x][i], y = fa[y][i];\n    return fa[x][0];\n}\n\nint main(){\n    memset(head, -1, sizeof(head));\n    N = read(); M = read();\n    for(int i = 1; i <= M; i++) {\n        int x = read(), y = read(), z = read();\n        AddEdge(x, y, z);\n        AddEdge(y, x, z);\n    }\n    dfs(1, 0);\n    for(int i = 0; i < num; i++)\n        if(!E[i].f) {\n            if(!happen[E[i].u]) p.push_back(E[i].u), happen[E[i].u] = 1;\n            if(!happen[E[i].v]) p.push_back(E[i].v), happen[E[i].v] = 1;\n        }\n\n    for(int i = 0; i < p.size(); i++)\n        Dij(p[i], i);\n    Pre();\n    int Q = read();\n    while(Q--) {\n        int x = read(), y = read();\n        LL ans = Tdis[x] + Tdis[y] - 2 * Tdis[lca(x, y)];\n        for(int i = 0; i < p.size(); i++)\n            ans = min(ans, dis[i][x] + dis[i][y]);\n        cout << ans << endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/inqhh11c"
+  },
+  {
+   "lid": "jidu04gr",
+   "title": "题解：CF1051F",
+   "category": 2,
+   "time": 1755955634,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1320489,
+    "name": "QEDQEDQED"
+   },
+   "content": "# 题解：CF1051F\n\n提供一种奇怪的 dp 做法。\n\n首先观察数据范围可以发现 $m-n \\le 20$，所以这是一张十分稀疏的图，肯定是要建出一棵树然后对返祖边进行操作，但是这个返祖边该怎么计算贡献呢？\n\n假设现在建出了一颗生成树（随便的一颗），返祖边共有 $tot$ 条，设 $st_i,en_i,w_i$ 分别为第 $i$ 条的起点、终点、边权。\n\n那么可以发现从 $x$ 到 $y$ 的一条路径一定可以表示为：\n\n$x\\rightarrow st_i\\rightarrow en_i\\rightarrow st_j\\rightarrow en_j\\rightarrow\\cdots\\rightarrow st_k\\rightarrow en_k\\rightarrow y$。\n\n也就是经过一些返祖边后到达 $y$。\n\n首先会有一个暴力做法，直接枚举经过的返祖边顺序，不过这是 $O(q\\times tot!)$ 的。\n\n这时候就可以请出 dp 了。\n\n因为其实中间经过了什么并不重要，只需要知道头和尾是什么就好（也就是上面的 $st_i$ 和 $en_k$）。\n\n而头和尾的总数量只有是 $tot^2$ 个。\n\n所以可以直接设 $dp_{i,j}$ 表示从第 $i$ 条边到第 $j$ 条边的最短距离。\n\n转移考虑枚举头尾，也就是：\n\n$$dp_{i,j} \\gets \\min_{l=1}^{tot}{dp_{l,j}+dis(en_i,st_l)}+w_i$$\n\n$$dp_{i,j} \\gets \\min_{l=1}^{tot}{dp_{i,l}+dis(en_l,st_j)}+w_j$$\n\n$$dp_{i,i}=w_i$$\n\n其中：$dis(x,y)$ 表示 $x$ 和 $y$ 在树上的距离。\n\n但是发现这是有后效性的，所以可以加一维表示共有多少条边，变为：\n\n$$dp_{i,j,k} \\gets \\min_{l=1}^{tot}{dp_{l,j,{k - 1}}+dis(en_i,st_l)}+w_i$$\n\n$$dp_{i,j,k} \\gets \\min_{l=1}^{tot}{dp_{i,l,{k - 1}}+dis(en_l,st_j)}+w_j$$\n\n$$dp_{i,i,k}=w_i$$\n\n状态总共有 $tot^3$ 种，转移需要 $O(tot)$，预处理 $lca$ 复杂度 $O(tot^2\\log n)$，所以总复杂度为 $O(tot^4+tot^2\\log n)$。\n\n最后统计答案，直接枚举头尾，然后用最开始的路径表示方法计算即可。\n\n这部分复杂度 $O(q\\times tot^2+q\\times tot\\times \\log n)$\n\n使用 $O(1) lca$ 可以更快。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <vector>\n#include <queue>\n#include <set>\n#include <map>\n\nusing namespace std;\n\nconst int N = 1e5 + 10, M = 50;\n\n#define int long long\n#define fi first\n#define se second\n#define lid id << 1\n#define rid id << 1 | 1\n#define emp emplace_back\n\nusing pii = pair <int, int>;\nconst int inf = 0x3f3f3f3f3f3f3f3f;\n\nint dp[M][M][M], n, m, tot, st[M], en[M], w[M], son[N], sum[N], top[N], siz[N], dep[N], f[N], fa[N], pre[M][M];\nvector <pii> G[N];\n\nvoid dfs(int x, int fa)\n{\n    f[x] = fa, siz[x] = 1, dep[x] = dep[fa] + 1;\n    for (auto [to, w] : G[x])\n    {\n        if (to == fa) continue;\n        sum[to] = sum[x] + w;\n        dfs(to, x);\n        if (siz[to] > siz[son[x]]) son[x] = to;\n        siz[x] += siz[to];\n    }\n}\n\nvoid dfs2(int x, int fa)\n{\n    top[x] = fa;\n    if (son[x]) dfs2(son[x], fa);\n    for (auto [to, w] : G[x])\n    {\n        if (to == f[x] || to == son[x]) continue;\n        dfs2(to, to);\n    }\n}\n\nint lca(int x, int y)\n{\n    while (top[x] != top[y])\n    {\n        if (dep[top[x]] < dep[top[y]]) swap(x, y);\n        x = f[top[x]];\n    }\n    return dep[x] > dep[y] ? y : x;\n}\n\nint dis(int x, int y)\n{\n    return sum[x] + sum[y] - 2 * sum[lca(x, y)];\n}\n\nint calc(int i, int j, int k)\n{\n    if (k <= 0) return inf;\n    if (i == j) return (dp[i][j][k] = w[i]);\n    if (dp[i][j][k]) return dp[i][j][k];\n    int res = inf;\n    for (int l = 1; l <= tot; l++)\n    {\n        res = min(res, calc(i, l, k - 1) + pre[l][j] + w[j]);\n        res = min(res, calc(l, j, k - 1) + pre[i][l] + w[i]);\n    }\n    res = min(res, calc(i, j, k - 1));\n    return (dp[i][j][k] = res);\n}\n\nvoid add(int x, int y, int w) {G[x].emp(y, w);}\n\nint Find(int x)\n{\n    if (fa[x] == x) return fa[x];\n    return fa[x] = Find(fa[x]);\n}\n\nint preDis[N][2][2], p[M];\n\nstruct S\n{\n    int x, y, w;\n}e[N];\n\nsigned main()\n{\n    // freopen(\"data.in\", \"r\", stdin); freopen(\"data.out\", \"w\", stdout);\n    ios :: sync_with_stdio(false), cin.tie(0), cout.tie(0);\n\n    cin >> n >> m;\n    for (int i = 1; i <= m; i++)\n    {\n        int x, y, w; cin >> x >> y >> w;\n        e[i] = {x, y, w};\n    }\n    sort(e + 1, e + 1 + m, [](S x, S y)\n    {\n        return x.w < y.w;\n    });\n    for (int i = 1; i <= n; i++) fa[i] = i;\n    for (int i = 1; i <= m; i++)\n    {\n        int x = e[i].x, y = e[i].y;\n        int xx = Find(x), yy = Find(y);\n        if (xx == yy)\n        {\n            ++tot;\n            st[tot] = x, en[tot] = y, w[tot] = e[i].w;\n            p[tot] = tot + 1;\n            ++tot;\n            en[tot] = x, st[tot] = y, w[tot] = e[i].w;\n            p[tot] = tot - 1;\n            continue;\n        }\n        add(x, y, e[i].w), add(y, x, e[i].w);\n        fa[xx] = yy;\n    }\n    dfs(1, 0), dfs2(1, 1);\n    for (int i = 1; i <= tot; i++) for (int j = 1; j <= tot; j++) pre[i][j] = dis(en[i], st[j]);\n    for (int i = 1; i <= tot; i++) for (int j = 1; j <= tot; j++) for (int k = 1; k <= tot; k++) calc(i, j, k);\n    int q; cin >> q;\n    for (int i = 1; i <= q; i++)\n    {\n        int x, y, res = inf; cin >> x >> y;\n        res = dis(x, y);\n        for (int j = 1; j <= tot; j++)\n        {\n            preDis[j][0][0] = dis(x, st[j]);\n            preDis[j][1][1] = dis(y, en[j]);\n        }\n        for (int j = 1; j <= tot; j++) for (int k = 1; k <= tot; k++)\n        {\n            res = min(res, preDis[j][0][0] + dp[j][k][tot] + preDis[k][1][1]);\n        }\n        cout << res << '\\n';\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jidu04gr"
+  },
+  {
+   "lid": "b90m6njr",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1563872412,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 103029,
+    "name": "James_Brady"
+   },
+   "content": "这道题~~毒瘤至极~~特别好\n\n题意：\n\n已知一个n点m边的无向图，q次询问，求任意两点的最短路\n\n首先我们得明白，每次跑最短路铁定超时\n\n但是，这里有一个特殊条件：**m-n<=20**，我们得好好利用\n\n先跑kruskal建最小生成树，然后树上求最短路就很省时了\n\n但是有个问题，建完树后那剩下20多条边怎么办呢？\n\n这就没有捷径了，找出每条没用过的边，记录两边节点u，v，分别在原图跑最短路\n\n这样，就得出他们到每个点的最短路p[u][i]，40多次总比n次好\n\n对于每个查询，先树上跑最短路（用lca），再在每个先前记录的点上进行比较（因为最短路可能不在树上）\n\n这样，dis(u,v)=min(tree_dis(u,v),p[i][u]+p[i][v]);\n\n上代码：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<queue>\n#define ll long long\nusing namespace std;\ntypedef pair<ll,int>pii;\npriority_queue<pii,vector<pii>,greater<pii> >q;\nint n,m,t,h[100010],p[100010][30],f[100010],k,k1,vis[100010],h1[100010];\nint mp[100010],pos;\nll d[100010],dis[100010],dis1[110][100010];\nstruct node{\n\tint u;\n\tint v;\n\tll w;\n\tbool used;//是否用过\n}ee[400010];//存原来的边\nstruct ndde{\n\tint v;\n\tll w;\n\tint nex;\n}e[400010];//存最小生成树\nstruct ndoe{\n\tint v;\n\tll w;\n\tint nex;\n}eee[400010];//存原图\nvoid add(int u,int v,ll w)\n{\n\te[++k].v=v;\n\te[k].w=w;\n\te[k].nex=h[u];\n\th[u]=k;\n}\nvoid add1(int u,int v,ll w)\n{\n\teee[++k1].v=v;\n\teee[k1].w=w;\n\teee[k1].nex=h1[u];\n\th1[u]=k1;\n}\nint find(int x)\n{\n\tif(f[x]==x)\n\treturn x;\n\treturn f[x]=find(f[x]);\n}\nvoid kruskal()//最小生成树\n{\n\tint cnt=0;\n\tfor(int i=1;i<=n;i++)\n\tf[i]=i;\n\tfor(int i=1;i<=m&&cnt<n-1;i++)\n\t{\n\t\tint fx=find(ee[i].u),fy=find(ee[i].v);\n\t\tif(f[fx]!=fy)\n\t\t{\n\t\t\tcnt++;\n\t\t\tee[i].used=1;\n\t\t\tf[fx]=fy;\n\t\t\tadd(ee[i].u,ee[i].v,ee[i].w);\n\t\t\tadd(ee[i].v,ee[i].u,ee[i].w);\n\t\t}\n\t}\n}\nvoid dij(int st)//最短路\n{\n\twhile(!q.empty())\n\tq.pop();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tdis1[mp[st]][i]=1e17;\n\t\tvis[i]=0;\n\t}\n\tdis1[mp[st]][st]=0;\n\tq.push(make_pair(dis1[mp[st]][st],st));\n\twhile(!q.empty())\n\t{\n\t\tint u=q.top().second;\n\t\tq.pop();\n\t\tif(vis[u])\n\t\tcontinue;\n\t\tvis[u]=1;\n\t\tfor(int i=h1[u];i;i=eee[i].nex)\n\t\t{\n\t\t\tint v=eee[i].v,w=eee[i].w;\n\t\t\tif(dis1[mp[st]][v]>dis1[mp[st]][u]+w)\n\t\t\t{\n\t\t\t\tdis1[mp[st]][v]=dis1[mp[st]][u]+w;\n\t\t\t\tq.push(make_pair(dis1[mp[st]][v],v));\n\t\t\t}\n\t\t}\n\t}\n}\nvoid dfs(int u,int fa)\n{\n\td[u]=d[fa]+1;\n\tp[u][0]=fa;\n\tfor(int i=1;i<=20;i++)\n\tp[u][i]=p[p[u][i-1]][i-1];\n\tfor(int i=h[u];i;i=e[i].nex)\n\t{\n\t\tint v=e[i].v;\n\t\tif(v==fa) continue;\n\t\tdis[v]=dis[u]+e[i].w;\n\t\tdfs(v,u);\n\t}\n}\nint lca(int u,int v)//lca模板\n{\n\tif(d[u]>d[v])\n\tswap(u,v);\n\tfor(int i=20;i>=0;i--)\n\tif(d[u]<=d[v]-(1<<i))\n\tv=p[v][i];\n\tif(u==v)\n\treturn u;\n\tfor(int i=20;i>=0;i--)\n\t{\n\t\tif(p[u][i]==p[v][i]) continue;\n\t\tu=p[u][i];\n\t\tv=p[v][i];\n\t}\n\treturn p[u][0];\n}\nll dist(int u,int v)\n{\n\treturn dis[u]+dis[v]-2*dis[lca(u,v)];//树上距离\n}\nll dista(int u,int v)\n{\n\tll ans=dist(u,v);\n\tfor(int i=1;i<=pos;i++)\n\t{\n\t\tans=min(ans,dis1[i][u]+dis1[i][v]);\n\t\tans=min(ans,dis1[i][u]+dis1[i][v]);\n\t}\n\treturn ans;\n}\nbool cmp(node xx,node yy)\n{\n\treturn xx.w<yy.w;\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint a,b;\n\t\tll c;\n\t\tscanf(\"%d%d%lld\",&a,&b,&c);\n\t\tee[i].u=a;\n\t\tee[i].v=b;\n\t\tee[i].w=c;\n\t\tadd1(a,b,c);\n\t\tadd1(b,a,c);\n\t}\n\tsort(ee+1,ee+m+1,cmp);\n\tkruskal();\n\tfor(int i=1;i<=m;i++)\n\tif(!ee[i].used)\n\t{\n\t\tif(!mp[ee[i].u])\n\t\tmp[ee[i].u]=++pos;//因为u，v可能很大，1e5*1e5存不下，所以用一个数组mp映射\n\t\tif(!mp[ee[i].v])\n\t\tmp[ee[i].v]=++pos;\n\t\tdij(ee[i].u);\n\t\tdij(ee[i].v);\n\t}\n\tdfs(1,0);\n\tscanf(\"%d\",&t);\n\twhile(t--)\n\t{\n\t\tint a,b;\n\t\tscanf(\"%d%d\",&a,&b);\n\t\tprintf(\"%lld\\n\",dista(a,b));\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b90m6njr"
+  },
+  {
+   "lid": "d7gk9nxu",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1541223195,
+   "upvote": 3,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 120950,
+    "name": "浅夜_MISAKI"
+   },
+   "content": "蒟蒻的第一道黑题居然是图论23333（其实这道题根本没有黑题难度）\n这道题时限4000ms但是每次询问跑一次最短路显然是不行的\n\n注意m-n<=20,这便是这道题的切入点，也就是说这是在一棵树上加了一些非树边，那么就好弄了，对于多出来的这21条边跑最短路，对于每组询问，lca路径的值与经过这21条边的路径取min即可\n#### first\n我们把树拎出来，kruskal即可；\n#### second \nlca处理；\n#### third \n最短路处理；\n#### last \n询问；\n\n（注意边权很大要开longlong！！！，被卡好久）\n然后就A掉了一道黑题233333\n最后放AC代码\n```cpp\n#include<bits/stdc++.h>\n#define _ 0//卖萌专用\n#define clear(a,val) memset(a,val,sizeof(a))\nusing namespace std;\ntypedef long long ll;\n//////////////////////////////////////////////\nconst ll M=2*111111;//数组开大点\nll n,m,cnt=1,u,v,w,q,op;\nll ff[M],head[M],f[M][30],deep[M];\nll distan[M],dis[100][M];\nstruct apple{ll u,v,w;}ee[M];\nstruct orange{\n\tll pos,dis;\n\torange(ll pos,ll dis):pos(pos),dis(dis){}\t\n};\nbool operator<(orange a,orange b){return a.dis>b.dis;}\nstruct lemon{\n\tll from,nxt,to,val;\n\tlemon(ll from=0,ll nxt=0,ll to=0,ll val=0):from(from),nxt(nxt),to(to),val(val){}\n}edge[M];\nbool fl[M],vis[M],used[M];\n////////////////////////////////////////\nbool cmp(apple a,apple b){return a.w!=b.w?a.w<b.w:a.u>b.u;}\nll find(ll a){return ff[a]==a?a:ff[a]=find(ff[a]);}\ninline void add(ll u,ll v,ll w)\n\t{edge[cnt]=lemon(u,head[u],v,w),head[u]=cnt++;}\nvoid kruskal()\n{\n\tll fa,fb;\n\tfor(ll i=1;i<=n;i++)ff[i]=i;\n\tsort(ee+1,ee+m+1,cmp);\n\tfor(ll i=1;i<=m;i++)\n\t{\n\t\tfa=find(ee[i].u),fb=find(ee[i].v);\n\t\tif(fa!=fb)\n\t\t\tff[fa]=fb,add(ee[i].u,ee[i].v,ee[i].w),add(ee[i].v,ee[i].u,ee[i].w);\n\t\telse fl[i]=1;\n\t}\t\t\n}\nvoid init()\n{\n\tclear(head,-1),clear(dis,0x7f);\n\tscanf(\"%lld%lld\",&n,&m);\n\tfor(ll i=1;i<=m;i++)\n\t\tscanf(\"%lld%lld%lld\",&ee[i].u,&ee[i].v,&ee[i].w);\n}\npriority_queue<orange>Q;\nvoid dij(ll oop,ll st)\n{\n\tclear(vis,0);\n\tdis[oop][st]=0;\n\tQ.push(orange(st,dis[oop][st]));\n\twhile(!Q.empty())\n\t{\n\t\torange now=Q.top();Q.pop();\n\t\tll u=now.pos;\n\t\tif(vis[u])continue;vis[u]=1;\n\t\tfor(ll i=head[u];i!=-1;i=edge[i].nxt)\n\t\t{\n\t\t\tll to=edge[i].to;\n\t\t\tif(dis[oop][to]>dis[oop][u]+edge[i].val)\n\t\t\t{\n\t\t\t\tdis[oop][to]=dis[oop][u]+edge[i].val;\n\t\t\t\tQ.push(orange(to,dis[oop][to]));\n\t\t\t}\n\t\t}\n\t}\n}\nvoid Misaki()\n{\n\tfor(ll i=1;i<=m;i++)\n\t\tif(fl[i])\n\t\t\tadd(ee[i].u,ee[i].v,ee[i].w),add(ee[i].v,ee[i].u,ee[i].w);\n\tfor(ll i=1;i<=m;i++)\n\t\tif(fl[i])\n\t\t{\n\t\t\tdij(++op,ee[i].u);\n\t\t\tdij(++op,ee[i].v);\n\t\t}\n}\nll lca(ll x,ll y)\n{\n\tif(deep[x]<deep[y])swap(x,y);\n\tfor(ll i=20;i>=0;i--)\n\t\tif(deep[f[x][i]]>=deep[y])\n\t\t\tx=f[x][i];\n\tif(x==y)return x;\n\tfor(ll i=20;i>=0;i--)\n\t\tif(f[x][i]!=f[y][i])\n\t\t\tx=f[x][i],y=f[y][i];\n\treturn f[x][0];\n}\nvoid ask()\n{\n\tll u,v,ans;\n\tscanf(\"%lld\",&q);\n\tfor(ll i=1;i<=q;i++)\n\t{\n\t\tscanf(\"%lld%lld\",&u,&v);\n\t\tll ances=lca(u,v);\n\t\tans=distan[u]+distan[v]-2*distan[ances];//不要把ans赋成2147483647什么的，会被卡\t\n\t\tfor(ll i=1;i<=op;i++)\n\t\t\tans=min(dis[i][u]+dis[i][v],ans);\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n}\nvoid dfs(ll now)\n{\n\tused[now]=1;\n\tfor(ll i=head[now];i!=-1;i=edge[i].nxt)\n\t{\n\t\tll to=edge[i].to;\n\t\tif((!used[to]) && (to!=now))\n\t\t\tdistan[to]=distan[now]+edge[i].val,\n\t\t\tdeep[to]=deep[now]+1,\n\t\t\tf[to][0]=now,\n\t\t\tdfs(to);\n\t}\n}\nvoid ddfs()\n{\n\tfor(ll i=1;i<=n;i++)\n\t\tif(!used[i])\n\t\t\tdeep[i]=1,dfs(i);\n\tfor(ll j=1;j<=20;j++)\n\t\tfor(ll i=1;i<=n;i++)\n\t\t\tf[i][j]=f[f[i][j-1]][j-1];\n}\nint main()\n{\n\tinit();\t\n\tkruskal();//最小生成树\n\tddfs();//lca部分\n\tMisaki();//最短路\n\task();//询问\n\treturn ~~(0^_^0);//卖萌QAQ\n}\n```\n此题不难，但是还是非常适合练码力，复习各种算法的，祝大家NOIPrp++\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d7gk9nxu"
+  },
+  {
+   "lid": "f30xgfcg",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1538834711,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 48843,
+    "name": "Tweetuzki"
+   },
+   "content": "原题的 undirected **connected** graph 中的 **connected** 是有加粗的，而且这道题的数据范围有特意给了 $m - n \\le 20$，很自然地联想到与树有关系。\n\n首先对于 $m = n - 1$ 的树，比较容易解决。可以考虑维护一个前缀和 $h$，$h_v$ 表示从根节点到 $v$ 号点的距离。前缀和可以在一次 DFS 中求出。之后，对于树上任意的两点 $u, v$，它们之间的最短路（下文简写为 $dis(u,v)$）就是 $u \\rightarrow Lca(u, v) \\rightarrow v$ 这条路（其中 $Lca(u, v)$ 表示 $u, v$ 两点的最近公共祖先，可以使用倍增 $\\log n$ 求得）长度就是 $h_u - h_{Lca(u,v)} + h(v) - h_{Lca(u,v)}$。\n\n试着将 $m$ 变大。当 $m = n$ 时，比起树来说多一条边，我们设这条边从连接 $x$ 和 $y$，长度为 $z$。那么 $u, v$ 之间的路就多了好多条路。通过~~直觉~~思考，不难发现，对 $dis(u,v)$ 有贡献的路只有 $u \\rightarrow x \\rightarrow y \\rightarrow v$ 和 $u \\rightarrow y \\rightarrow x \\rightarrow v$ 这两条路，长度分别为 $dis(u,x)+z+dis(v,y)$ 和 $dis(v,x)+z+dis(u,y)$。与原来的长度作比较，每次询问时取三者最大值即可。\n\n再将 $m$ 扩大。这时候树上就出现了 $(m-n+1)$ 条非树边，这时候，$u$ 到 $v$ 的路就更多了。\n\n考虑枚举这个路径经过的某一点 $i$，把这条路径拆分成 $u \\rightarrow i$ 和 $i \\rightarrow v$ 两部分。那这个 $i$ 会是什么值，才对更新 $dis(u,v)$ 有贡献呢？\n\n贪心地想到，只需枚举这 $(m-n+1)$ 条非树边的最多 $2(m-n+1)$ 个端点。为什么是正确的呢？因为 $dis(u,v)$ 这条路，只有两种情况：\n\n1. 没有经过任何非树边，只经过树边。 ----- 这种情况就是 $dis(u,v)$ 的初始值。\n2. 经过某一条非树边。 ----- 那这条路径一定经过这条非树边的两个端点。\n\n所以 $dis(u,v)$ 还可以通过 $dis(u,i)+dis(i,v)$ 来更新。注意到这是无向图，所以 $dis(u, i) = dis(i, u)$。于是这个更新的式子就变成了 $dis(i,u) + dis(i,v)$，是从 $i$ 点开始的单源最短路。\n\n接着惊奇地发现有 $m - n \\le 20$ 的限制，所以 $i$ 至多只有 $42$ 个。所以可以暴力对每个 $i$ 都跑一下最短路，就可以更新答案了。\n\n时间复杂度 $O( (m - n) \\cdot ( m + q ) \\log n )$。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <vector>\n#include <queue>\nusing namespace std;\n\n#define mp(x, y) make_pair(x, y)\n#define pb(x) push_back(x)\ntypedef long long llt;\ntypedef pair <llt, int> pli;\n\nconst int MaxN = 100000 + 5, MaxM = 100020 + 5;\nconst int MaxQ = 100000 + 5;\nconst int MaxLog = 20;\nconst int MaxD = 42 + 2;\n\nstruct edge {\n    int to; llt val;\n    edge( int _to, llt _val ) {\n        to = _to;\n        val = _val;\n    }\n};\n\nint N, M, Q;\nint U[MaxM], V[MaxM]; llt W[MaxM];\nint par[MaxN];\nint fa[MaxLog + 1][MaxN], depth[MaxN]; llt h[MaxN];\nint Short_points[MaxD], cnt;\nllt dis[MaxD][MaxN]; bool vis[MaxN];\nvector <edge> G[MaxN];\nvector <edge> Tr[MaxN];\npriority_queue < pli, vector<pli>, greater<pli> > pq;\n\nvoid init() {\n    scanf( \"%d %d\", &N, &M );\n    for ( int i = 1; i <= M; ++i ) {\n        scanf( \"%d %d %lld\", &U[i], &V[i], &W[i] );\n        G[ U[i] ].pb( edge( V[i], W[i] ) );\n        G[ V[i] ].pb( edge( U[i], W[i] ) );\n    }\n}\n\nint Find( int x ) {\n    if ( x == par[x] ) return x;\n    else return par[x] = Find( par[x] );\n}\n\nvoid Kruskal() { // Kruskal 算法生成树\n    for ( int i = 1; i <= N; ++i ) par[i] = i;\n\n    for ( int i = 1; i <= M; ++i ) {\n        int u = U[i], v = V[i]; llt w = W[i];\n        int p = Find( u ), q = Find( v );\n\n        if ( p != q ) {\n            Tr[u].pb( edge( v, w ) );\n            Tr[v].pb( edge( u, w ) );\n            par[p] = q;\n        } else {\n            Short_points[ ++cnt ] = u;\n            Short_points[ ++cnt ] = v;\n        }\n    }\n}\n\nvoid dfs( int u ) { // DFS 处理树的信息\n    for ( auto e : Tr[u] ) {\n        int v = e.to; llt w = e.val;\n        if ( v == fa[0][u] ) continue;\n\n        depth[v] = depth[u] + 1;\n        h[v] = h[u] + w;\n        fa[0][v] = u;\n        for ( int i = 1; ( 1 << i ) <= depth[v]; ++i )\n            fa[i][v] = fa[ i - 1 ][ fa[ i - 1 ][v] ];\n        dfs( v );\n    }\n}\n\nvoid Dijkstra( llt d[], int s ) { // 对每个端点暴力求解最短路\n    memset( d, 0x7F, sizeof d ); memset( vis, 0, sizeof vis );\n    d[s] = 0; pq.push( mp( d[s], s ) );\n\n    while ( !pq.empty() ) {\n        int u = pq.top().second; pq.pop();\n        if ( vis[u] ) continue; vis[u] = true;\n        for ( auto e : G[u] ) {\n            int v = e.to; llt w = e.val;\n            if ( d[u] + w < d[v] ) {\n                d[v] = d[u] + w;\n                pq.push( mp( d[v], v ) );\n            }\n        }\n    }\n}\n\nint getLca( int u, int v ) { // 倍增求 u, v 两点 LCA\n    if ( depth[u] < depth[v] ) swap( u, v );\n    int d = depth[u] - depth[v];\n    for ( int i = MaxLog; i >= 0; --i )\n        if ( d & ( 1 << i ) ) u = fa[i][u];\n    if ( u == v ) return u;\n\n    for ( int i = MaxLog; i >= 0; --i )\n        if ( fa[i][u] != fa[i][v] )\n            u = fa[i][u],\n            v = fa[i][v];\n    return fa[0][u];\n}\n\nvoid solve() {\n    Kruskal();\n    depth[1] = 1; dfs( 1 );\n    memset( dis, 0x7F, sizeof dis );\n    for ( int i = 1; i <= cnt; ++i ) Dijkstra( dis[i], Short_points[i] );\n\n    scanf( \"%d\", &Q );\n    for ( int q = 1; q <= Q; ++q ) {\n        int u, v; scanf( \"%d %d\", &u, &v );\n        llt ans = h[u] + h[v] - 2 * h[ getLca( u, v ) ];\n        // 枚举端点，更新答案\n        for ( int i = 1; i <= cnt; ++i )\n            ans = min( ans, dis[i][u] + dis[i][v] );\n        printf( \"%lld\\n\", ans );\n    }\n}\n\nint main() {\n    init();\n    solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f30xgfcg"
+  },
+  {
+   "lid": "xqd0gsu4",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1594707516,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 108047,
+    "name": "LlLlCc"
+   },
+   "content": "看完题目，裸的全源最短路\n\n一看数据规模：$1。。。10^5$，打扰了...\n\n题目有一个有趣的性质：$M-N\\leq 20$\n\n也就是说就是在一棵树上加上不超过$20$条边，$Q(1\\leq Q\\leq 10^5)$次询问让你求两点间的最短路长度\n\n这个东西如果在树中，那是一个非常经典的$LCA$问题\n\n不妨设：\n\n$dis_x:$点$x$到跟节点的距离\n\n求距离$(x\\rightarrow y)$，也就是求出$x,y$的$LCA$，答案就是$dis_x-dis_{LCA}+dis_y-dis_{LCA}$\n\n所以我们可以在原图中找出一棵最小生成树（其实只要是棵树都行）\n\n然后再将不在树上的边全部加进来，跑一遍最短路，看看在原树中的距离和加边后的距离哪个小即可。因为最多加$20$条边，所以最多跑$20$边最短路算法，保证了算法的复杂度\n\n其实很容易发现，最坏的情况也只是在一棵树上加$20$条边，所以说是非常稀疏的图，跑$SPFA$要比跑堆优化的$dijkstra$快的多，$SPFA$接近线性\n\n```\n#include<bits/stdc++.h>\n#define maxn 1000005\n#define ll long long\nusing namespace std;\nint n,m,q,fa[maxn][20],Fa[maxn],Dep[maxn],nxt[maxn],Id[5000005],Now,lnk[maxn],son[maxn],tot,x,y;\nll dis[maxn],heap[5000005],w[maxn];\nbool vis[maxn];\nstruct lc{\n\tint x,y;\n\tll z;\n\tbool flg;\n    bool operator <(const lc b)const{return z<b.z;}\n}e[maxn],Q[maxn];\ninline int read(){\n\tint ret=0;char ch=getchar();\n\twhile (ch<'0'||ch>'9') ch=getchar();\n\twhile (ch<='9'&&ch>='0') ret=ret*10+ch-'0',ch=getchar();\n\treturn ret;\n}\ninline void add(int x,int y,ll z){nxt[++tot]=lnk[x];lnk[x]=tot;son[tot]=y;w[tot]=z;}\ninline int Getfa(int x){return Fa[x]==x? x:Fa[x]=Getfa(Fa[x]);}\ninline void Dfs(int x){\n\tDep[x]=Dep[fa[x][0]]+1;\n\tfor (int i=1;i<20;i++) fa[x][i]=fa[fa[x][i-1]][i-1];\n\tfor (int i=lnk[x];i;i=nxt[i])\n\t  if (son[i]!=fa[x][0]){\n\t  \tfa[son[i]][0]=x;dis[son[i]]=dis[x]+w[i];\n\t    Dfs(son[i]);\n\t  }\n}\ninline int LCA(int x,int y){\n\tll Now=0;\n\tif (Dep[x]<Dep[y]) swap(x,y);\n\tfor (int i=19;i>=0;i--) if (Dep[fa[x][i]]>=Dep[y]) x=fa[x][i];\n\tif (x==y) return x;\n\tfor (int i=19;i>=0;i--) if (fa[x][i]!=fa[y][i]) x=fa[x][i],y=fa[y][i];\n\treturn fa[x][0];\n}\ninline void Swap(int x,int y){swap(heap[x],heap[y]);swap(Id[x],Id[y]);}\ninline void Put(int id,ll x){heap[Now=++tot]=x;Id[tot]=id;while (Now>1&&heap[Now]<heap[Now>>1]) Swap(Now,Now>>1),Now>>=1;}\ninline int Get(){\n\tint Mi=Id[1];Id[1]=Id[tot];heap[1]=heap[tot],tot--,Now=1;int Son=2;\n\twhile (Son<=tot){\n\t\tif (Son<tot&&heap[Son+1]<heap[Son]) Son++;\n\t\tif (heap[Son]<heap[Now]) Swap(Now,Son),Now=Son,Son=Now<<1;\n\t\telse break;\n\t}\n\treturn Mi;\n}\ninline void Dij(int S){\n\tfor (int i=1;i<=n;i++) vis[i]=0,dis[i]=1e16;\n\tdis[S]=0;tot=0;Put(S,0);\n\twhile (tot){\n\t\tint N=Get();if (vis[N]) continue;\n\t    vis[N]=1;\n\t    for (int i=lnk[N];i;i=nxt[i])\n\t      if (!vis[son[i]]&&dis[son[i]]>dis[N]+w[i]) dis[son[i]]=dis[N]+w[i],Put(son[i],dis[son[i]]);\n\t}\n}\nint main(){\n\tn=read(),m=read();\n\tfor (int i=1;i<=n;i++) Fa[i]=i;\n\tfor (int i=1;i<=m;i++) e[i].x=read(),e[i].y=read(),e[i].z=read();\n\tsort(e+1,e+m+1);\n\tfor (int i=1;i<=m;i++){\n\t\tint fx=Getfa(e[i].x),fy=Getfa(e[i].y);\n\t\tif (fx==fy){e[i].flg=1;continue;}\n\t\tadd(e[i].x,e[i].y,e[i].z),add(e[i].y,e[i].x,e[i].z);\n\t    Fa[fx]=fy;\n\t}\n\tq=read();Dfs(1);\n\tfor (int i=1;i<=q;i++){\n\t\tQ[i].x=read(),Q[i].y=read();\n\t\tint lca=LCA(Q[i].x,Q[i].y); \n\t\tQ[i].z=dis[Q[i].x]+dis[Q[i].y]-(ll)2*dis[lca];\n\t}\n\tfor (int i=1;i<=m;i++) if (e[i].flg) add(e[i].x,e[i].y,e[i].z),add(e[i].y,e[i].x,e[i].z);\n\tfor (int i=1;i<=m;i++){\n    \tif (!e[i].flg) continue;\n    \tDij(e[i].x);\n        for (int j=1;j<=q;j++) Q[j].z=min(dis[Q[j].x]+dis[Q[j].y],Q[j].z);\n    }\n    for (int i=1;i<=q;i++) printf(\"%lld\\n\",Q[i].z);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xqd0gsu4"
+  },
+  {
+   "lid": "hb7qnq6v",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1538392455,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 38859,
+    "name": "Nero_Claudius"
+   },
+   "content": "这道题思路比较有意思，第一次做完全没想到点子上。。。\n\n------------\n\n看到题目第一反应是一道最短路裸题，但是数据范围1e5说明完全不可能。\n\n这个时候可以观察到题目给出了一个很有意思的条件，就是说边最多比点多20。\n\n这有什么用呢？\n\n那么我们大胆猜想，可否将整个图划分为21条边（连接最多42个点）和一颗树？（极限情况）\n\n如果这样的话，对于任意的两个节点uv，它们之间的最短路只有两种情况：\n\n1. 这两个点都在树上。所以说最短路必然是u->lca(u,v)->v。\n\n2. 不是上面那种情况。这个时候肯定会有连到外面那21个边。我们暴力枚举一下就可以了。\n\n到这里思路就完全出来了，我们先把不属于树的点挑出来，对每一个都跑一下最短路。\n\n然后对于每一组询问判断一下属于哪一种情况就可以了。\n\n------------\n\nAC代码如下：\n\n`37657ms 67712kb`\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<queue>\nusing namespace std;\nnamespace StandardIO{\n\ttemplate<typename T>inline void read(T &x){\n\t\tx=0;T f=1;char c=getchar();\n\t\tfor(;c<'0'||c>'9';c=getchar())if(c=='-')f=-1;\n\t\tfor(;c>='0'&&c<='9';c=getchar())x=x*10+c-'0';\n\t\tx*=f;\n\t}\n\ttemplate<typename T>inline void write(T x){\n\t\tif(x<0)putchar('-'),x*=-1;\n\t\tif(x>=10)write(x/10);\n\t\tputchar(x%10+'0');\n\t}\n}\nusing namespace StandardIO;\nnamespace Solve{\n\t#define int long long\n\tconst int N=100100;\n\tconst int INF=2147483647;\n\tint n,m,p;\n\tint cnt;\n\tint head[N];\n\tstruct node{\n\t\tint to,val,next;\n\t}edge[N<<1];\n\ttemplate<typename T>inline void add(T a,T b,T c){\n\t\tedge[++cnt].to=b,edge[cnt].val=c,edge[cnt].next=head[a],head[a]=cnt;\n\t}\n\tstruct qnode{\n\t\tint key,val;\n\t\tbool operator < (qnode x)const{\n\t\t\treturn val>x.val;\n\t\t}\n\t};\n\tint top;\n\tint vis[N],fa[N][23],dist[N],dep[N],q[N];\n\tint dis[50][N];\n\tinline void dfs(int now,int father){\n\t\tvis[now]=1,fa[now][0]=father;\n\t\tfor(register int i=head[now];i;i=edge[i].next){\n\t\t\tint to=edge[i].to;\n\t\t\tif(to==father)continue;\n\t\t\tif(vis[to])q[++top]=now,q[++top]=to;\n\t\t\telse{\n\t\t\t\tdep[to]=dep[now]+1,dist[to]=dist[now]+edge[i].val;\n\t\t\t\tdfs(to,now);\n\t\t\t}\n\t\t}\n\t}\n\ttemplate<typename T>inline T lca(T x,T y){\n\t\tif(dep[x]<dep[y])swap(x,y);\n\t\tfor(register int i=19;i>=0;--i){\n\t\t\tif(dep[fa[x][i]]>=dep[y])x=fa[x][i];\n\t\t}\n\t\tif(x==y)return x;\n\t\tfor(register int i=19;i>=0;--i){\n\t\t\tif(fa[x][i]!=fa[y][i]){\n\t\t\t\tx=fa[x][i],y=fa[y][i];\n\t\t\t}\n\t\t}\n\t\treturn fa[x][0];\n\t}\n\tinline void dijkstra(int now){\n\t\tmemset(dis[now],63,sizeof(dis[now]));\n\t\tmemset(vis,0,sizeof(vis));\n\t\tpriority_queue<qnode>Q;\n\t\tdis[now][q[now]]=0;\n\t\tQ.push((qnode){q[now],0});\n\t\twhile(!Q.empty()){\n\t\t\tint tmp=Q.top().key;Q.pop();\n\t\t\tif(vis[tmp])continue;\n\t\t\tvis[tmp]=1;\n\t\t\tfor(register int i=head[tmp];i;i=edge[i].next){\n\t\t\t\tint to=edge[i].to;\n\t\t\t\tif(!vis[to]&&dis[now][tmp]+edge[i].val<dis[now][to]){\n\t\t\t\t\tdis[now][to]=dis[now][tmp]+edge[i].val;\n\t\t\t\t\tQ.push((qnode){to,dis[now][to]});\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tinline void solve(){\n\t\tread(n),read(m);\n\t\tfor(register int i=1;i<=m;++i){\n\t\t\tint a,b,c;\n\t\t\tread(a),read(b),read(c);\n\t\t\tadd(a,b,c),add(b,a,c);\n\t\t}\n\t\tdep[1]=1,dfs(1,0);\n\t\tfor(register int j=1;j<=19;++j){\n\t\t\tfor(register int i=1;i<=n;++i){\n\t\t\t\tfa[i][j]=fa[fa[i][j-1]][j-1];\n\t\t\t}\n\t\t}\n\t\tsort(q+1,q+top+1);top=unique(q+1,q+top+1)-q-1;\n\t\tfor(register int i=1;i<=top;++i)dijkstra(i);\n\t\tread(p);\n\t\twhile(p--){\n\t\t\tint x,y;\n\t\t\tread(x),read(y);\n\t\t\tint ans=dist[x]+dist[y]-2*dist[lca(x,y)];\n\t\t\tfor(register int i=1;i<=top;++i)ans=min(ans,dis[i][x]+dis[i][y]);\n\t\t\twrite(ans),putchar('\\n');\n\t\t}\n\t}\n}\nusing namespace Solve;\n#undef int\nint main(){\n\tsolve();\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hb7qnq6v"
+  },
+  {
+   "lid": "v9g6t2ap",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1584523603,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 208081,
+    "name": "MikukuOvO"
+   },
+   "content": "由于边和点的相差很小，并且还是一个连通图，所以我们可以认为是在一棵树上加了若干条边，那么我们考虑一组点对$(u,v)$之间的最短距离可以变成树上最短距离和分别考虑必须经过某条边的最短距离，这样我们把形成环的边的两个点记录下来，然后分别对于这些点跑最短路，可以证明这样的点最多只有$40$个，因此总复杂度为$qlogn+40\\times nlogn+40\\times q$\n\n```cpp\nconst int N=1e5+5;\nconst int M=45;\n\nint n,m,q,cnt,num;\nint s[M],head[N],anc[N],ex[N],ey[N],ez[N],dep[N];\nint f[N][21];\nll g[N],dis[M][N];\nstruct edge\n{\n\tint to,nxt,w;\n};\nedge e[N<<1];\nstruct node\n{\n\tint to,w;\n};\nvc<node>t[N];\npriority_queue<pair<ll,int>,vector<pair<ll,int>>,greater<pair<ll,int>>>c;\nbool vis[N];\n\nvoid add(int x,int y,int z)\n{\n\te[++cnt].to=y;\n\te[cnt].nxt=head[x];\n\te[cnt].w=z;\n\thead[x]=cnt;\n}\nvoid link(int x,int y,int z)\n{\n\tadd(x,y,z),add(y,x,z);\n}\nint find(int x)\n{\n\tif(anc[x]==x) return x;\n\treturn anc[x]=find(anc[x]);\n}\nvoid Kruskal()\n{\n\tfor(int i=1;i<=n;++i) anc[i]=i;\n\tfor(int i=1;i<=m;++i)\n\t{\n\t\tint x=ex[i],y=ey[i],z=ez[i];\n\t\tint fx=find(x),fy=find(y);\n\t\tif(fx==fy) s[++num]=x,s[++num]=y;\n\t\telse\n\t\t{\n\t\t\tt[x].pub({y,z}),t[y].pub({x,z});\n\t\t\tanc[fx]=fy;\n\t\t}\n\t}\n}\nvoid dfs(int x,int fa,int d)\n{\n\tf[x][0]=fa,dep[x]=d;\n\tfor(int i=1;i<=20;++i) f[x][i]=f[f[x][i-1]][i-1];\n\tfor(auto i:t[x])\n\t{\n\t\tint v=i.to,w=i.w;\n\t\tif(v==fa) continue;\n\t\tg[v]=g[x]+w;\n\t\tdfs(v,x,d+1);\n\t}\n}\nint lca(int x,int y)\n{\n\tif(dep[x]<dep[y]) swap(x,y);\n\tfor(int i=20;i>=0;--i) if(dep[f[x][i]]>=dep[y]) x=f[x][i];\n\tif(x==y) return x;\n\tfor(int i=20;i>=0;--i) if(f[x][i]!=f[y][i]) x=f[x][i],y=f[y][i];\n\treturn f[x][0];\n}\nvoid Dijkstra(int id,int src)\n{\n\tmemset(dis[id],INF,sizeof(dis[id])),ms(vis);\n\tdis[id][src]=0,c.push(make_pair(dis[id][src],src));\n\twhile(!c.empty())\n\t{\n\t\tint x=c.top().se;\n\t\tc.pop();\n\t\tif(vis[x]) continue;\n\t\tvis[x]=true;\n\t\tfor(int i=head[x];i;i=e[i].nxt)\n\t\t{\n\t\t\tint v=e[i].to;\n\t\t\tif(dis[id][x]+e[i].w<dis[id][v]) dis[id][v]=dis[id][x]+e[i].w,c.push(make_pair(dis[id][v],v));\n\t\t}\n\t}\n}\nint main()\n{\n\tfio();\n\tgi(n,m);\n\tfor(int i=1;i<=m;++i) gi(ex[i],ey[i],ez[i]),link(ex[i],ey[i],ez[i]);\n\tKruskal();\n\tdfs(1,0,1);\n\tfor(int i=1;i<=num;++i) Dijkstra(i,s[i]);\n\tgi(q);\n\twhile(q--)\n\t{\n\t\tint x,y;\n\t\tgi(x),gi(y);\n\t\tll d=g[x]+g[y]-2*g[lca(x,y)];\n\t\tfor(int i=1;i<=num;++i) d=min(d,dis[i][x]+dis[i][y]);\n\t\tprint(d),pc(10);\n\t}\n\tend();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v9g6t2ap"
+  },
+  {
+   "lid": "o6yp9r5s",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1540719998,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 34444,
+    "name": "大菜鸡fks"
+   },
+   "content": "m-n<=20这个性质很重要。 由此联想到，如果建一棵生成树，那么最短路上的很多都是树边。\n\n据此分类讨论：\n\n1.路径在生成树上，最短路径即树上两点间距离。\n\n2.路径包含有非树边，那么最多只包含20条非树边。\n\n我们如何处理？ 把这20条非树边的两端单独拿出来做最短路。假设u点有一条非树边， 那么就用 dis[u][S]+dis[u][T]来更新答案\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \n#define pa pair<int,int>\nusing namespace std;\ninline int read(){int x=0,f=1,ch=getchar(); while(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();} while(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();} return x*f;}\ninline void write(int x){if (x<0) putchar('-'),x=-x; if (x>=10) write(x/10); putchar(x%10+'0');}\ninline void writeln(int x){write(x); puts(\"\");}\nconst int N=1e5+30,INF=1e18; \nstruct edge{\n\tint link,next,val;\n}e[N<<1],ed[N<<1];\nstruct Edge{\n\tint u,v,w; \n}E[N];\nbool vis[N],mark[N];\nint ans,cnt,he[N],n,m,tot,head[N];\ninline void add_edge(int u,int v,int w){\n\te[++tot]=(edge){v,head[u],w}; head[u]=tot;\n}\ninline void Add_edge(int u,int v,int w){\n\ted[++tot]=(edge){v,he[u],w}; he[u]=tot; \n}\ninline void ins(int u,int v,int w){\n\tAdd_edge(u,v,w); Add_edge(v,u,w);\n}\ninline void insert(int u,int v,int w){\n\tadd_edge(u,v,w); add_edge(v,u,w);\n}\ninline void init(){\n\tn=read(); m=read();\n\tfor (int i=1;i<=m;i++){\n\t\tint u=read(),v=read(),w=read();\n\t\tinsert(u,v,w);\n\t\tE[i]=(Edge){u,v,w};\n\t}\n}\nint D[N],dis[45][N],dep[N],anc[N][20],fa[N];\nint getfa(int x){\n\treturn (fa[x]==x)?x:fa[x]=getfa(fa[x]);\n}\nvoid dfs(int u,int Fa){\n\tanc[u][0]=Fa; dep[u]=dep[Fa]+1;\n\tfor (int i=1;i<20;i++) anc[u][i]=anc[anc[u][i-1]][i-1];\n\tfor (int i=he[u];i;i=ed[i].next){\n\t\tint v=ed[i].link;\n\t\tif (v!=Fa){\n\t\t\tD[v]=D[u]+ed[i].val;\n\t\t\tdfs(v,u);\n\t\t}\n\t}\n}\ninline int LCA(int u,int v){\n\tif (dep[u]<dep[v]) swap(u,v);\n\tint delta=dep[u]-dep[v];\n\tfor (int i=0;i<20;i++) if (delta&(1<<i)) u=anc[u][i];\n\tif (u==v) return u;\n\tfor (int i=19;i>=0;i--) if (anc[u][i]!=anc[v][i]) u=anc[u][i],v=anc[v][i];\n\treturn anc[u][0];\n}\ninline int dist(int u,int v){\n\treturn D[u]+D[v]-2*D[LCA(u,v)];\n}\npriority_queue<pa,vector<pa>,greater<pa> > heap;\ninline void dijkstra(int S,int id){\n\tfor (int i=1;i<=n;i++) dis[id][i]=INF; \n\tmemset(vis,0,sizeof vis);\n\tdis[id][S]=0; heap.push(make_pair(0,S));\n\twhile (!heap.empty()){\n\t\tint u=heap.top().second; heap.pop();\n\t\tif (vis[u]) continue;\n\t\tvis[u]=1;\n\t\tfor (int i=head[u];i;i=e[i].next){\n\t\t\tint v=e[i].link;\n\t\t\tif (dis[id][v]>dis[id][u]+e[i].val){\n\t\t\t\tdis[id][v]=dis[id][u]+e[i].val;\n\t\t\t\theap.push(make_pair(dis[id][v],v));\n\t\t\t}\n\t\t}\n\t}\n}\ninline void build(){\n\tfor (int i=1;i<=n;i++) fa[i]=i; tot=0;\n\tfor (int i=1;i<=m;i++){\n\t\tint p=getfa(E[i].u),q=getfa(E[i].v);\n\t\tif (p!=q){\n\t\t\tfa[p]=q;\n\t\t\tins(E[i].u,E[i].v,E[i].w);\n\t\t}else{\n\t\t\tmark[E[i].u]=mark[E[i].v]=1;\n\t\t}\n\t}\n\tdfs(1,0);\n\tfor (int i=1;i<=n;i++){\n\t\tif (mark[i]){\n\t\t\tdijkstra(i,++cnt);\n\t\t}\n\t}\n}\ninline void solve(){\n\tbuild(); int q=read();\n\tfor (int i=1;i<=q;i++){\n\t\tint u=read(),v=read();\n\t\tans=dist(u,v);\n\t\tfor (int j=1;j<=cnt;j++){\n\t\t\tans=min(dis[j][u]+dis[j][v],ans); \n\t\t}\n\t\twriteln(ans);\n\t}\n}\nsigned main(){\n\tinit(); solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o6yp9r5s"
+  },
+  {
+   "lid": "ode61v05",
+   "title": "题解 CF1051F 【The Shortest Statement】",
+   "category": 2,
+   "time": 1588995837,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 316322,
+    "name": "hzoi_liuchang"
+   },
+   "content": "\n## 分析\n\n一句话题意：给出一个无向连通图，图中有n个点，m条边，m-n<=20，给出q个询问，每一个询问包含两个整数u和v，对于每一次询问，输出u和v之间的最短路\n\n善良的出题人特别强调了m-n<=20这一个条件\n\n其实如果没有这个条件的话，我们就只能暴力去枚举了\n\n但是既然给出了这个条件，我们就要好好地利用\n\n边数最多只比点数多20，说明这一个图是非常接近一棵树的\n\n如果是树的话，那我们就可以直接用一个LCA维护就可以了\n\n但是这道题中的图要比正常的树多几条边\n\n所以我们可以考虑先来一个最小生成树（随便生成一个树也可以）\n\n这样我们就可以把n-1条边搞定\n\n剩下的m-n+1条边，我们就可以分别以这两条边的两个端点为起点跑最短路\n\n同时把这些点建立一个map映射\n\n这样最短路最多会跑42次\n\n在每一次处理两个点时，我们就可以拿这两个点的LCA\n\n和这两个点到map映射那些点的距离之和中取最小值\n\n需要注意的是，最小生成树和最短路不能用一个图，因为你最小生成树sort之后边就不对应了\n\n所以要提前保存好\n\n## 代码\n\n``` cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<iostream>\n#include<cstdio>\n#include<queue>\n#include<map>\nusing namespace std;\ntypedef long long ll;\nconst int maxn=2e5+50;\nmap<ll,ll> ma;\nstruct asd{\n    ll from,to,next;\n    ll val;\n}b[maxn*2],b2[maxn*2],b3[maxn*2];\nll tot=2,head[maxn];\nll diss[50][maxn];\nll bh;\ninline void ad(ll aa,ll bb,ll cc){\n    b[tot].from=aa;\n    b[tot].to=bb;\n    b[tot].next=head[aa];\n    b[tot].val=cc;\n    head[aa]=tot++;\n}\nll h2[maxn],t2=2;\ninline void ad2(ll aa,ll bb,ll cc){\n    b2[t2].from=aa;\n    b2[t2].to=bb;\n    b2[t2].next=h2[aa];\n    b2[t2].val=cc;\n    h2[aa]=t2++;\n}\nll h3[maxn],t3=2;\ninline void ad3(ll aa,ll bb,ll cc){\n    b3[t3].from=aa;\n    b3[t3].to=bb;\n    b3[t3].next=h3[aa];\n    b3[t3].val=cc;\n    h3[aa]=t3++;\n}\n//以上是建边，分别对应原图（跑最短路）、LCA、最小生成树\nstruct jie{\n\tll num;\n\tll dis;\n\tjie(ll aa=0,ll bb=0){\n\t\tnum=aa,dis=bb;\n\t}\n\tbool operator < (const jie& A) const{\n\t\treturn dis>A.dis;\n\t}\n};\nll vis[maxn];\nvoid dij(ll xx){\n    priority_queue<jie> q;\n\tq.push(jie(xx,0));\n\tdiss[ma[xx]][xx]=0;\n    memset(vis,0,sizeof(vis));\n\twhile(!q.empty()){\n\t\tll now=q.top().num;\n\t\tq.pop();\n\t\tif(vis[now]) continue;\n\t\tvis[now]=1;\n\t\tfor(ll i=head[now];i!=-1;i=b[i].next){\n\t\t\tll u=b[i].to;\n\t\t\tif(diss[ma[xx]][u]>b[i].val+diss[ma[xx]][now]){\n\t\t\t\tdiss[ma[xx]][u]=b[i].val+diss[ma[xx]][now];\n\t\t\t\tq.push(jie(u,diss[ma[xx]][u]));\n\t\t\t}\n\t\t}\n\t}\n}\n//dij模板\nll f[maxn][25],dep[maxn];\nll cost[maxn][25];\nvoid dfs(ll now,ll fa,ll da){\n    dep[now]=dep[fa]+1;\n    f[now][0]=fa;\n    cost[now][0]=da;\n    for(ll i=1;(1<<i)<=dep[now];i++){\n        f[now][i]=f[f[now][i-1]][i-1];\n        cost[now][i]=cost[now][i-1]+cost[f[now][i-1]][i-1];\n    }\n    for(ll i=h2[now];i!=-1;i=b2[i].next){\n        ll u=b2[i].to;\n        if(fa!=u) dfs(u,now,b2[i].val);\n    }\n}\nll Lca(ll aa,ll bb){\n    if(dep[aa]>dep[bb]) swap(aa,bb);\n    ll len=dep[bb]-dep[aa],k=0;\n    ll ans=0;\n    while(len){\n        if(len&1){\n            ans+=cost[bb][k];\n            bb=f[bb][k];\n        }\n        k++,len>>=1;\n    }\n    if(aa==bb) return ans;\n    for(ll i=20;i>=0;i--){\n        if(f[aa][i]==f[bb][i]) continue;\n        ans+=cost[aa][i];\n        ans+=cost[bb][i];\n        aa=f[aa][i],bb=f[bb][i];\n    }\n    return ans+cost[aa][0]+cost[bb][0];\n}\n//倍增求LCA模板\nll zx[maxn*2],visb[maxn*2];\nll zhao(ll xx){\n    if(xx==zx[xx]) return xx;\n    return zx[xx]=zhao(zx[xx]);\n}\nvoid bing(ll xx,ll yy){\n    zx[zhao(xx)]=zhao(yy);\n}\nbool cmp(asd aa,asd bb){\n    return aa.val<bb.val;\n}\nvoid shu(ll xx){\n    sort(b3+2,b3+t3,cmp);\n    for(ll i=0;i<maxn;i++) zx[i]=i;\n    ll cnt=0;\n    for(ll i=2;i<t3;i++){\n        ll x=b3[i].from,y=b3[i].to;\n        if(zhao(x)!=zhao(y)){\n            bing(x,y);\n            ad2(x,y,b3[i].val);\n            ad2(y,x,b3[i].val);\n            visb[i]=1;\n            if(++cnt==xx) return;\n        }\n    }\n}\n//最小生成树模板\nint main(){\n    memset(diss,0x3f,sizeof(diss));\n    memset(head,-1,sizeof(head));\n    memset(h2,-1,sizeof(h2));\n    memset(h3,-1,sizeof(h3));\n    ll n,m;\n    scanf(\"%lld%lld\",&n,&m);\n    for(ll i=1;i<=m;i++){\n        ll aa,bb;\n        ll cc;\n        scanf(\"%lld%lld%lld\",&aa,&bb,&cc);\n        ad(aa,bb,cc),ad(bb,aa,cc);\n        ad3(aa,bb,cc);\n    }\n    shu(n-1);\n    for(ll i=2;i<t3;i++){\n        if(!visb[i]){\n            visb[i]=1;\n            ll x=b3[i].from,y=b3[i].to;\n            if(!ma[x]) ma[x]=++bh,dij(x);\n            if(!ma[y]) ma[y]=++bh,dij(y);\n        }\n    }\n    //把没有加到最小生成树中的边的两个端点拿出来跑最短路\n    dfs(1,0,0);\n    ll q;\n    scanf(\"%lld\",&q);\n    for(ll i=1;i<=q;i++){\n        ll aa,bb;\n        scanf(\"%d%d\",&aa,&bb);\n        ll ans=Lca(aa,bb);\n        for(ll i=1;i<=bh;i++){\n            ans=min(ans,diss[i][aa]+diss[i][bb]);\n        }\n        printf(\"%lld\\n\",ans);\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ode61v05"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1051F",
+ "fetched_at": "2026-12-30T15:24:34+08:00",
+ "source": "luogu.com.cn"
+}

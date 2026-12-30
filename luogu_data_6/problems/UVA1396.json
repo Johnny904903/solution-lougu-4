@@ -1,0 +1,87 @@
+{
+ "pid": "UVA1396",
+ "type": "UVA",
+ "name": "Most Distant Point from the Sea",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 168,
+ "totalAccepted": 85,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Most Distant Point from the Sea",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=446&page=show_problem&problem=4142\n\n[PDF](https://uva.onlinejudge.org/external/13/p1396.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "x53xlixi",
+   "title": "题解 UVA1396 【Most Distant Point from the Sea】",
+   "category": 2,
+   "time": 1550662459,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 63539,
+    "name": "wjyyy"
+   },
+   "content": "## 题解：\n\n本题求的是多边形内部任意一点到边的最小距离的最大值。\n\n做这道题的时候只是觉得这个题有点像二分的模型，并且有合理的二分方式。上面那句话是我写题解的时候口胡出来的，由此可以知道，很多的二分题**都会在体现在题意中**，另见[NOIP 2018 赛道修建 题解](https://www.wjyyy.top/2755.html#i-2)。\n\n因为点 $\\left\\{P_i\\right\\}$ 是逆时针给出来的，所以半平面交的可行域是向量 $\\overrightarrow{P_iP_{i+1}}(i<n),\\overrightarrow{P_nP_1}$（下同） 的左侧。\n\n二分是直接二分答案，因此考虑把**每个向量向左平移 $mid$ 个单位**。平移这一操作很好完成，首先把向量逆时针旋转 $90^\\circ$ ，然后放缩到原来长度 $k=|P_iP_{i+1}|$ 的 $\\frac{mid}k$ 倍，得到向量 $\\overrightarrow v$ 令 $P_i$ 和 $P_{i+1}$ 同时加上 $\\overrightarrow v$ 即可。然后再做半平面交，`bool check()`函数的返回值为“面积大于 $0$ 为真”。\n\n最后需要用`long double`输出。（不知道为什么`double`被卡了……）\n\n## Code：\n\n```cpp\n#include<cmath>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#define db long double\n#define eps 1e-10\nstruct pnt\n{\n    db x,y;\n    pnt(db x,db y)\n    {\n        this->x=x;\n        this->y=y;\n    }\n    pnt(){}\n    friend pnt operator +(pnt a,pnt b)\n    {return pnt(a.x+b.x,a.y+b.y);}\n    friend pnt operator -(pnt a,pnt b)\n    {return pnt(a.x-b.x,a.y-b.y);}\n    friend db operator *(pnt a,pnt b)\n    {return a.x*b.y-a.y*b.x;}\n    pnt times(db k)\n    {return pnt(x*k,y*k);}\n    db len()\n    {return sqrt(x*x+y*y);}\n}p[105],t[105];\nstruct seg\n{\n    pnt a,b;\n    db d;\n    seg(pnt a,pnt b)\n    {\n        this->a=a;\n        this->b=b;\n        d=atan2((b-a).y,(b-a).x);\n    }\n    seg(){}\n    friend bool operator <(seg x,seg y)\n    {\n        if(fabs(x.d-y.d)>eps)\n            return x.d<y.d;\n        return (y.a-x.a)*(y.b-x.a)>eps;\n    }\n    friend bool operator !=(seg x,seg y)\n    {return fabs(x.d-y.d)>eps;}\n}s[105],f[105],q[105];\npnt its(seg x,seg y)\n{\n    db u=(y.a-x.a)*(y.b-x.a);\n    db d=u+(y.b-x.b)*(y.a-x.b);\n    return x.a+(x.b-x.a).times(u/d);\n}\nint n;\nbool check(db k)\n{\n    for(int i=1;i<=n;++i)\n    {\n        db R=(s[i].b-s[i].a).len();\n        pnt v(-(s[i].b-s[i].a).y,(s[i].b-s[i].a).x);\n        v=v.times(k/R);\n        f[i]=seg(s[i].a+v,s[i].b+v);\n    }\n    std::sort(f+1,f+1+n);\n    int l=0,r=0;\n    for(int i=1;i<=n;++i)\n        if(f[i]!=f[i-1])\n        {\n            while(r-l>1&&(f[i].b-t[r])*(f[i].a-t[r])>-eps)\n                --r;\n            while(r-l>1&&(f[i].b-t[l+2])*(f[i].a-t[l+2])>-eps)\n                ++l;\n            q[++r]=f[i];\n            if(r-l>1)\n                t[r]=its(q[r],q[r-1]);\n        }\n    while(r-l>1&&(q[l+1].b-t[r])*(q[l+1].a-t[r])>eps)\n        --r;\n    t[l+1]=its(q[l+1],q[r]);\n    db sum=t[r]*t[l+1];\n    for(int i=l+1;i<r;++i)\n        sum+=t[i]*t[i+1];\n    return sum>eps;\n}\nint main()\n{\n    scanf(\"%d\",&n);\n    f[0].d=233;\n    while(n)\n    {\n        for(int i=1;i<=n;++i)\n        {\n            scanf(\"%Lf%Lf\",&p[i].x,&p[i].y);\n            if(i>1)\n                s[i]=seg(p[i-1],p[i]);\n        }\n        1[s]=seg(p[n],p[1]);\n        db l=0,r=5000,mid;\n        while(r-l>1e-9)\n        {\n            mid=(l+r)/2;\n            if(check(mid))\n                l=mid;\n            else\n                r=mid;\n        }\n        printf(\"%.8Lf\\n\",l);\n        scanf(\"%d\",&n);\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x53xlixi"
+  },
+  {
+   "lid": "ygvlme5t",
+   "title": "UVA1396 Most Distant Point from the Sea 题解",
+   "category": 2,
+   "time": 1700579076,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 128822,
+    "name": "Martian148"
+   },
+   "content": "蓝书原题。\n\n二分答案，然后去验证是否有一个点，距离海的距离大于 mid 。\n\n如何验证？ 把每条边往 \"岛内\" 平移 mid 个单位，然后求半平面交判断是否有剩下的点。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nstruct Point{\n    double x,y;\n    Point(double x=0,double y=0):x(x),y(y){};\n};\ntypedef Point Vector;\nstruct Line{\n    Point P;\n    Vector v;\n    double ang;\n    Line(){}\n    Line(Point p,Vector v):P(p),v(v){ang=atan2(v.y,v.x);}\n    bool operator <(const Line& L) const{return ang<L.ang;}\n};\nVector operator + (Vector A,Vector B) {return Vector{A.x+B.x,A.y+B.y};} //向量+向量=向量\nVector operator - (Point A,Point B) {return Vector{A.x-B.x,A.y-B.y};} //点-点=向量\nVector operator * (Vector A,double p) {return Vector{A.x*p,A.y*p};} //向量*数=向量\nVector operator / (Vector A,double p) {return Vector{A.x/p,A.y/p};} //向量/数=向量\n\nbool operator<(const Point& a,const Point& b){return a.x<b.x||(a.x==b.x&&a.y<b.y);}\n\nconst double eps=1e-9;\nint dcmp(double x){if(fabs(x)<eps) return 0;else return x<0?-1:1;}  //自定义比较函数\nbool operator ==(const Point &a,const Point &b){\n    return dcmp(a.x-b.x)==0 && dcmp(a.y-b.y)==0;\n}\n\ndouble Dot(Vector A,Vector B) {return A.x*B.x+A.y*B.y;}  //典籍\ndouble Length(Vector A) {return sqrt(Dot(A,A));}  //长度\ndouble Cross(Vector A,Vector B) {return A.x*B.y-A.y*B.x;} //叉积\n\nVector Normal(Vector A){double L=Length(A);return Vector(-A.y/L,A.x/L);}\n\n//点 p 在有向直线 L 的左边(线上不算)\nbool OnLeft(Line L,Point p){\n    return Cross(L.v,p-L.P)>0;\n}\n\nPoint GetIntersction(Line a,Line b){//二直线交点，假定交点唯一存在\n    Vector u=a.P-b.P;\n    double t=Cross(b.v,u)/Cross(a.v,b.v);\n    return a.P+a.v*t;\n}\n\nint HalfplanIntersection(Line *L,int n,Point* poly){\n    sort(L,L+n); //按照极角排序\n\n    int first,last; //双端队列的第一个元素和最后一个元素的下标\n    Point *p=new Point[n]; //p[i] 为 q[i]和q[i+1]的交点\n    Line *q=new Line[n]; //双端队列\n    q[first=last=0]=L[0]; //双端队列初始化为只有一个半平面 L[0]\n    for(int i=1;i<n;i++){\n        while(first<last&&!OnLeft(L[i],p[last-1]))last--;\n        while(first<last&&!OnLeft(L[i],p[first])) first++;\n        q[++last]=L[i];\n        if(fabs(Cross(q[last].v,q[last-1].v))<eps) {//两个向量平行且相同，取内侧 的一个\n            last--;\n            if(OnLeft(q[last],L[i].P)) q[last]=L[i];\n        }\n        if(first<last) p[last-1]=GetIntersction(q[last-1],q[last]);\n    }\n    while(first<last&&!OnLeft(q[first],p[last-1]))last--;\n    if(last-first<=1) return 0;// 空集\n    p[last]=GetIntersction(q[last],q[first]); //计算首尾两个半平面的交点\n\n    //从deque复制到输出中\n    int m=0;\n    for(int i=first;i<=last;i++) poly[m++]=p[i];\n    return m;\n}\n\n\nPoint p[205],poly[205];\nLine L[205];\nVector v[205],v2[205];\n\nint main(){\n    // freopen(\"1396.in\",\"r\",stdin);\n    int n;\n    while(scanf(\"%d\",&n)==1&&n){\n        int m,x,y;\n        for(int i=0;i<n;i++) {scanf(\"%d%d\",&x,&y);p[i]=Point(x,y);}\n        for(int i=0;i<n;i++){\n            v[i]=p[(i+1)%n]-p[i];\n            v2[i]=Normal(v[i]);\n        }\n        double left=0,right=20000;\n        while(right-left>1e-8){\n            double mid=left+(right-left)/2;\n            for(int i=0;i<n;i++) L[i]=Line(p[i]+v2[i]*mid,v[i]);\n\n            m=HalfplanIntersection(L,n,poly);\n            if(!m) right=mid;\n            else left=mid;\n        }\n        printf(\"%.6lf\\n\",left);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ygvlme5t"
+  },
+  {
+   "lid": "i3asoqpq",
+   "title": "题解 UVA1396 【Most Distant Point from the Sea】",
+   "category": 2,
+   "time": 1601693604,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 262605,
+    "name": "fanfansann"
+   },
+   "content": "# UVA1396 Most Distant Point from the Sea（AM - ICPC - Tokyo - 2007）（计算几何，半平面交 + 二分答案）\n\n很明显就是一个二分答案，它问的是最远的点，直接枚举因为这里都是 `double` 类型的数所以有无限个点，我们可以直接二分。\n\n判定依据就是是否有离海距离不小于 `mid` 的点出现，对于每条边来说，这些点形成一个半平面。\n\n我们根据二分的 `mid` 将整个图进行收缩放大，看能否有一个半平面存在，这个半平面里的所有的点都是距离所有海边的距离大于等于 `mid` 的点，极限条件就是整个图的好多个边（有向直线）缩小 `mid` 之后的半平面交到了一个点，这个点就是我们要找到点，答案就是 `mid` ，再大一点，就不再会形成半平面交，交集为空，`mid` 大了，令 `r = mid` 。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N = 507, M = 507, INF = 0x3f3f3f3f;\nconst double DINF = 12345678910, eps = 1e-10, PI = acos(-1);\nstruct Point{\n    double x, y;\n    Point(double x = 0, double y = 0):x(x), y(y){ }//构造函数\n};\n\n//!注意区分点和向量\ntypedef Point Vector;\n//!向量 + 向量 = 向量，点 + 向量 = 向量\nVector operator + (Vector A, Vector B){return Vector(A.x + B.x, A.y + B.y);}\n//!点 - 点 = 向量(向量BC = C - B)\nVector operator - (Point A, Point B){return Vector(A.x - B.x, A.y - B.y);}\n//!向量 * 数 = 向量\nVector operator * (Vector A, double p){return Vector(A.x * p, A.y * p);}\n//!向量 / 数= 向量\nVector operator / (Vector A, double p){return Vector(A.x / p, A.y / p);}\n\n//!点/向量的比较函数\nbool operator < (const Point& a, Point& b) {return a.x < b.x || (a.x == b.x && a.y < b. y);}\n//!三态函数dcmp用于判断相等，减少精度问题\n\nint dcmp(double x){\n    if(fabs(x) < eps) return 0;\n    else return x < 0 ? -1 : 1;\n}\n//重载等于运算符\nbool operator == (const Point& a, const Point& b){return !dcmp(a.x - b.x) && !dcmp(a.y - b.y);}\n\n//!求极角\n//单位弧度rad\ndouble Polar_angle(Vector A){return atan2(A.y, A.x);}\n\ndouble Dot(Vector A, Vector B){return A.x * B.x + A.y * B.y;}\ndouble Length(Vector A){return sqrt(Dot(A, A));}\n\n//计算凸包，输入点数组p，个数为p输出点数组ch，函数返回凸包顶点个数。\n//输入不能有重复的点，函数执行完后的输入点的顺序将被破坏（因为要排序，可以加一个数组存原来的id）\n//如果不希望在凸包边上有输入点，把两个<=改成<即可\ninline double D_to_R(double D)//角度转弧度\n{ return PI/180*D; }\ndouble Cross(Vector A, Vector B){return A.x * B.y - B.x * A.y;}\nVector Rotate(Vector A, double rad){\n    return Vector(A.x * cos(rad) - A.y * sin(rad), A.x * sin(rad) + A.y * cos(rad));\n}\n\nPoint Get_line_intersection(Point P,Vector v,Point Q,Vector w)\n{\n\tVector u = P - Q;\n\tdouble t = Cross(w, u) / Cross(v, w);\n\treturn P + v * t;\n}\ndouble convex_polygon_area(Point* p, int n)\n{\n    double area = 0;\n    for(int i = 1; i <= n - 2; ++ i)\n        area += Cross(p[i] - p[0], p[i + 1] - p[0]);\n    return area / 2;\n}\n//凸包\nint ConvexHull(Point* p, int n, Point* ch)\n{\n    sort(p, p + n);\n    int m = 0;\n    for(int i = 0; i < n; ++ i){//下凸包\n        //如果叉积<=0说明新边斜率小说明已经不是凸包边了，赶紧踢走\n        while(m > 1 && Cross(ch[m - 1] - ch[m - 2], p[i] - ch[m - 2]) <= 0)m -- ;\n        ch[m ++ ] = p[i];\n    }\n    int k = m;\n    for(int i = n - 2; i >= 0; -- i){//上凸包\n        while(m > k && Cross(ch[m - 1] - ch[m - 2], p[i] - ch[m - 2]) <= 0)m -- ;\n        ch[m ++ ] = p[i];\n    }\n    if(n > 1) m -- ;\n    return m;\n}\n\nVector Normal(Vector A)\n{\n    double L = Length(A);\n    return Vector(-A.y / L, A.x / L);\n}\n\n//有向直线。它的左边就是对应的半平面\nstruct Line\n{\n    Point P;//直线上任意一点\n    Vector v;//方向向量。左边就是对应的半平面\n    double deg;//极角\n    Line(){}\n    Line(Point P, Vector v):P(P), v(v){deg = atan2(v.y, v.x);}\n    bool operator < (const Line& L)const {//排序时使用的比较运算符\n        return deg < L.deg;\n    }\n};\n\n\n\n//半平面交\n//半平面交一般是一个凸多边形，但是有时候会是一个无界多边形\n//甚至会是一个直线、线段、点，但是结果一定是凸的\n\n//点p在有向直线L的左边（线上的不算）（叉积大于0a在b的左侧，小于0在右侧[sin夹角]）\nbool on_left(Line L, Point P){return Cross(L.v, P - L.P) > 0;}\n//两个有向直线的交点/假定交点唯一存在\nPoint get_intersection(Line a, Line b)\n{\n    Vector u = a.P - b.P;\n    double t = Cross(b.v, u) / Cross(a.v, b.v);\n    return a.P + a.v * t;\n}\n//半平面交的主过程\nint half_plane_intersection(Line* L, int n, Point* poly)\n{\n    sort(L, L + n);//按照极角排序\n\n    int first, last;//双端队列\n    Point *p = new Point[n];//p[i]为q[i]和q[i + 1]的交点\n    Line *q = new Line[n];//手写的Line类型的双端队列（数组）\n    q[first = last = 0] = L[0];//双端队列初始化的时候只有一个半平面L[0]\n    for(int i = 1; i < n; ++ i){\n        while(first < last && !on_left(L[i], p[last - 1]))last -- ;\n        while(first < last && !on_left(L[i], p[first]))first ++ ;\n        q[++ last] = L[i];//新的点是一定要放进去的\n        if(fabs(Cross(q[last].v, q[last - 1].v)) < eps){\n        //相邻的两个向量平行且同向，取内侧的那一个\n            last -- ;//如果新的向量上的一个点在老的向量的左侧就取新的\n            if(on_left(q[last], L[i].P))q[last] = L[i];\n        }\n        if(first < last)p[last - 1] = get_intersection(q[last - 1], q[last]);\n    }\n    while(first < last && !on_left(q[first], p[last - 1]))last -- ;\n    //删除无用的平面\n\n    if(last - first <= 1)return 0;//空集\n    p[last] = get_intersection(q[last], q[first]);//计算首尾两个半平面交（环状）\n    //从手写deque中复制答案到输出数组中\n    int m = 0;\n    for(int i = first ; i <= last; ++ i)poly[m ++ ] = p[i];\n    return m;\n}\nPoint p[N], poly[N];\nLine L[N];\nVector v[M], v2[M];\nint n;\n\nint main()\n{\n    while(scanf(\"%d\", &n) != EOF && n)\n    {\n        int m, x, y;\n        for(int i = 0; i < n; ++i){\n            scanf(\"%d%d\", &x, &y);\n            p[i] = Point(x, y);\n        }\n        for(int i = 0; i < n; ++ i){\n            v[i] = p[(i + 1) % n] - p[i];\n            v2[i] = Normal(v[i]);//单位法向量\n        }\n        double l = 0, r = 20000;\n        while(r - l > eps){\n            double mid = l + (r - l) / 2;\n            for(int i = 0; i < n; ++ i)\n                L[i] = Line(p[i] + v2[i] * mid, v[i]);\n           //收缩/放大整个凸多边形\n           //点+单位向量*长度=平移后的点\n           m = half_plane_intersection(L, n, poly);\n           if(!m)r = mid;\n           else l = mid;\n        }\n        printf(\"%.6f\\n\", l);\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i3asoqpq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1396",
+ "fetched_at": "2026-12-30T16:00:23+08:00",
+ "source": "luogu.com.cn"
+}

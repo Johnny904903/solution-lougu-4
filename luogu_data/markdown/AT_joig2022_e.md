@@ -1,6 +1,6 @@
 # AT_joig2022_e エゴイ展 (EGOI Exhibition)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 提供者：洛谷
 - 时间限制：1000 ms
 - 内存限制：1048576 KB

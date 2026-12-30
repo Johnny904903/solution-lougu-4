@@ -1,0 +1,92 @@
+{
+ "pid": "UVA10537",
+ "type": "UVA",
+ "name": "The Toll! Revisited",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 501,
+ "totalAccepted": 122,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "1\na Z\n19 a Z\n5\nA D\nD X\nA b\nb c\nc X\n39 A X\n-1",
+   "Case 1:\n20\na-Z\nCase 2:\n44\nA-b-c-X"
+  ]
+ ],
+ "content": {
+  "name": "The Toll! Revisited",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=17&page=show_problem&problem=1478\n\n[PDF](https://uva.onlinejudge.org/external/105/p10537.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10537/24e0f4f5049b161b8ff6524eb083a2fe2e35db7b.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10537/ebd8d85927a42fdcb912c8eeaef110d8b93c60ce.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10537/1402ba6ba3b5f73305f1d0e8f13c1e1820c213f4.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "91a92i62",
+   "title": "题解 UVA10537 【The Toll! Revisited】",
+   "category": 2,
+   "time": 1562135382,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 84282,
+    "name": "andyli"
+   },
+   "content": "尽管和普通的最短路不尽相同，本题仍然可以用$Dijkstra$算法的思路解决，所不同的是需进行逆推而非顺推。令$d[i]$表示进入结点$i$之后，至少要有$d[i]$单位的货物，到达目的地时货物数量才足够，则每次选择一个$d[i]$最小的未标号结点，更新它的所有前驱结点的$d$值即可算出所有的$d$值，然后在输出路径时根据$d$值可以直接构造字典序最小解。需要注意的是，$d[i]$可能会超过无符号$32$位整数的范围，需要用$long long$。  \n代码如下：  \n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int maxn = 60;\nusing LL = long long;\nconst LL INF = -1ull / 2;\nbool vis[maxn], G[maxn][maxn];  // 标记\nLL d[maxn];  // d[i]表示从点i出发（已经交过点i的税了）时至少要带多少东西，到dest时还能剩p个东西\n\nint Read()\n{\n    char s[9];\n    scanf(\"%s\", s);\n    return isupper(s[0]) ? (s[0] - 'A') : (s[0] - 'a' + 26);\n}\nchar alpha(int u) { return u < 26 ? 'A' + u : 'a' + (u - 26); }\n// 拿着item个东西去结点next，还剩多少个东西\nLL forward(LL x, int v) { return v < 26 ? (x - (x + 19) / 20) : (x - 1); }\n// 至少要拿着多少个东西到达结点u，交税以后还能剩d[u]个东西\n// 为了使代码容易理解，这里使用一种不太数学的解法\nLL back(int u)\n{\n    if (u >= 26)\n        return d[u] + 1;\n    LL X = d[u] * 20 / 19;  // 初始值\n    while (forward(X, u) < d[u])\n        X++;  // 调整\n    return X;\n}\n\nvoid Dijkstra(int s, int t, int p)\n{\n    int n = 52;  // 总是有52个结点\n    memset(vis, 0, sizeof(vis));\n    d[t] = p;\n    vis[t] = true;\n    for (int i = 0; i < n; i++)\n        if (i != t)\n            d[i] = G[i][t] ? back(t) : INF;\n    // Dijkstra主过程，逆推\n    while (!vis[s])\n    {\n        // 找最小的d\n        int u = -1;\n        for (int i = 0; i < n; i++)\n            if (!vis[i] && (u < 0 || d[i] < d[u]))\n                u = i;\n        vis[u] = true;\n        // 更新其他结点的d\n        for (int i = 0; i < n; i++)\n            if (!vis[i] && G[i][u])\n                d[i] = min(d[i], back(u));\n    }\n}\nint main()\n{\n    int n, kase = 0;\n    while (~scanf(\"%d\", &n) && (n + 1))\n    {\n        memset(G, 0, sizeof(G));\n        for (int i = 0; i < n; i++)\n        {\n            int u = Read(), v = Read();\n            if (u != v)\n                G[u][v] = G[v][u] = true;\n        }\n        int p;\n        scanf(\"%d\", &p);\n        int s = Read(), t = Read();\n        printf(\"Case %d:\\n\", ++kase);\n        Dijkstra(s, t, p);\n        printf(\"%lld\\n%c\", d[s], alpha(s));\n        LL x = d[s];\n        for (int u = s, v; u != t; x = d[u = v], printf(\"-%c\", alpha(v)))\n            for (v = 0; v < 52; v++)  // 找到第一个可以走的结点\n                if (G[u][v] && forward(x, v) >= d[v])\n                    break;\n        printf(\"\\n\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/91a92i62"
+  },
+  {
+   "lid": "c3ou43gl",
+   "title": "题解 UVA10537 The Toll! Revisited 最短路",
+   "category": 2,
+   "time": 1625212377,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 194093,
+    "name": "天梦"
+   },
+   "content": "# 题解 UVA10537 \n\n一道最短路的变形题。\n\n不难发现，如果有一条边 $(x,y)$ ，那么如果 $x$ 物品比较小，$y$ 的物品就会比较小，无论 $x,y$ 是城镇还是村庄。\n\n题目给了我们终点的物品数量，这提示我们倒序最短路。\n\n如果我们正着做最短路，那么每一条路的边权都是不确定的。\n\n但如果我们倒着做最短路，不难发现，对于一个村庄，这个权值是 $1$ ，对于一个城镇，权值是 $\\frac 1{19}d_k$  ，这样每一条边的权值都是确定的，我们就可用最短路来做这个题。\n\n 代码：\n\n```c++\n#include<bits/stdc++.h>\n#define dd double\n#define ld long double\n#define ll long long\n#define uint unsigned int\n#define ull unsigned long long\n#define N 200\n#define M 400000\nusing namespace std;\n\nconst int INF=0x3f3f3f3f;\n\ntemplate<typename T> inline void read(T &x) {\n    x=0; int f=1;\n    char c=getchar();\n    for(;!isdigit(c);c=getchar()) if(c == '-') f=-f;\n    for(;isdigit(c);c=getchar()) x=x*10+c-'0';\n    x*=f;\n}\n\nstruct edge{\n    int to,next;ll w;\n    inline void intt(int to_,int ne_){\n        to=to_;next=ne_;\n    }\n};\nedge li[M];\nint head[N],tail=1;\n\ninline void add(int from,int to){\n    li[++tail].intt(to,head[from]);\n    head[from]=tail;\n}\n\nll n,d[N],s,t;\n\nstruct node{\n    ll val,id;\n    inline node(){}\n    inline node(ll val,ll id) : val(val),id(id) {}\n    inline bool operator < (const node &b) const{\n        return val>b.val;\n    }\n};\n\nbool vis[N];\npriority_queue<node> q;\n\ninline void dij(int s,ll val){\n    memset(d,INF,sizeof(d));\n    q.push(node(val,s));d[s]=val;\n    while(q.size()){\n        node top=q.top();q.pop();\n        if(vis[top.id]) continue;\n        vis[top.id]=1;\n        for(int x=head[top.id];x;x=li[x].next){\n            int to=li[x].to;\n            ll w=(top.id<=90)?ceil((dd)d[top.id]/19.0):1;\n            if(vis[to]||d[to]<=d[top.id]+w) continue;\n            d[to]=d[top.id]+w;li[x].w=w;li[x^1].w=w;\n            q.push(node(d[to],to));\n        }\n    }\n}\n\ninline char get_char(){\n    char c=getchar();\n    while((c<'a'||c>'z')&&(c<'A'||c>'Z')) c=getchar();\n    return c;\n}\n\ninline void print(int k){\n    if(k!=s) putchar('-');\n    printf(\"%c\",(char)k);\n    for(int x=head[k];x;x=li[x].next){\n        int to=li[x].to,w=li[x].w;\n        if(d[to]+w==d[k]){\n            print(to);\n            return;\n        }\n    }\n}\n\ninline void clear(){\n    memset(vis,0,sizeof(vis));\n    memset(head,0,sizeof(head));\n    memset(li,0,sizeof(li));\n    tail=1;\n}\n\nint tot;\n\nint main(){\n    // freopen(\"my.in\",\"r\",stdin);\n    // freopen(\"my.out\",\"w\",stdout);\n    while(scanf(\"%lld\",&n)){\n        clear();\n        tot++;if(tot!=1) putchar('\\n');\n        if(n==-1) break;\n        for(int i=1;i<=n;i++){\n            char from,to;from=get_char();to=get_char();\n            add((int)from,(int)to);add((int)to,(int)from);\n        }\n        ll num;char sc,tc;\n        scanf(\"%lld\",&num);sc=get_char();tc=get_char();\n        s=(int)sc;t=(int)tc;\n        dij(t,num);\n        printf(\"Case %d:\\n%lld\\n\",tot,d[s]);\n        print(s);\n    }\n    return 0;\n}\n```\n\n> 顺着当前线索先想一想看看有没有什么途径解决以前的问题，或者首先忽略一些限制的影响。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c3ou43gl"
+  },
+  {
+   "lid": "vkankccc",
+   "title": "题解 UVA10537 【The Toll! Revisited】",
+   "category": 2,
+   "time": 1541063035,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 92961,
+    "name": "为汝执剑弑天"
+   },
+   "content": "首先，这道水题我写了一个晚上，~~还没写出来~~          \n原因有二：\n\n对字典序的理解出错（大写字母排在小写字母前面,~~亏我还写了一长串的判断~~）；\n\n判断大小写的对象出错；\n\n说多了都是泪，附代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=100005;\nconst int maxm=500005;\nconst long long INF=1e18;               \n\nstruct Edge{\n\tint u,v,w,next;\n}e[maxm];\n\nint head[maxn],cnt,n,vis[maxn],pre[maxm];\nlong long dis[maxm],m;                  //long long很重要\n\nstruct node{\n\tlong long w,now;\n\tbool operator< (const node &x) const\n\t{\n\t\treturn w>x.w;\n\t}\n};\n\npriority_queue<node>q;\n\nvoid add(int u,int v)\n{\n\te[++cnt].u=u;\n\te[cnt].v=v;\n\te[cnt].next=head[u];\n\thead[u]=cnt;\n}\n\nvoid dijikstra(int s,long long l)\n{\n\tfor(int i=1;i<=150;++i) {dis[i]=INF;vis[i]=0;pre[i]=0;}\n\tdis[s]=l;\n\tq.push((node){l,s});\n\twhile(!q.empty())\n\t{\n\t\tnode x=q.top();\n\t\tq.pop();\n\t\tlong long u=x.now;\n\t\tif(vis[u]) continue;\n\t\tvis[u]=1;\n\t\tfor(int i=head[u];i;i=e[i].next)\n\t\t{\n\t\t\tint v=e[i].v;\n\t\t\tif(u>95)\n\t\t\t{\n\t\t\t    if(dis[v]>dis[u]+1||(dis[v]==dis[u]+1&&pre[v]>u))\n\t\t\t\t{\n\t\t\t\t\tdis[v]=dis[u]+1;\n\t\t\t\t\tpre[v]=u;\n\t\t\t\t\tq.push((node){dis[v],v});\n\t\t\t\t}\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tif(dis[v]>dis[u]+(long long)ceil(dis[u]/19.0)||(dis[v]==dis[u]+(long long)ceil(dis[u]/19.0)&&pre[v]>u))\n\t\t\t\t{\n\t\t\t\t\tdis[v]=dis[u]+(long long)ceil(dis[u]/19.0);\n\t\t\t\t\tpre[v]=u;\n\t\t\t\t\tq.push((node){dis[v],v});\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n\nvoid init()\n{\n\tmemset(head,0,sizeof(head));\n\tcnt=0;\n}\n\nvoid afs(int x)\n{\n\tif(pre[x])\n\t{\n\t\tprintf(\"%c-\",(char)x);\n\t\tafs(pre[x]);\n\t}\n\treturn;\n}\n\nint main()\n{\n\tint x,y,kase=0;\n\tchar a,b;\n\twhile(scanf(\"%d\",&n)!=EOF&&n!=-1)\n\t{\n\t\tinit();\n\t\tfor(int i=1;i<=n;++i)\n\t\t{\n\t\t    cin>>a>>b;\n\t\t    x=a;\n\t\t    y=b;\n\t\t\tadd(x,y);\n\t\t\tadd(y,x);\n\t\t}\n\t\tcin>>m>>a>>b;\n\t\tx=a;\n\t\ty=b;\n\t\tdijikstra(y,m);\n\t\tprintf(\"Case %d:\\n\",++kase);\n\t\tprintf(\"%lld\\n\",dis[x]);\n\t\tafs(x);\n\t\tprintf(\"%c\\n\",(char)y);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vkankccc"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10537",
+ "fetched_at": "2026-12-30T15:43:59+08:00",
+ "source": "luogu.com.cn"
+}

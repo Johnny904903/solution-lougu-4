@@ -1,0 +1,252 @@
+{
+ "pid": "CF149D",
+ "type": "CF",
+ "name": "Coloring Brackets",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  4,
+  129,
+  144
+ ],
+ "tagNames": [
+  "搜索",
+  "记忆化搜索",
+  "区间 DP"
+ ],
+ "totalSubmit": 6754,
+ "totalAccepted": 2743,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "(())\n",
+   "12\n"
+  ],
+  [
+   "(()())\n",
+   "40\n"
+  ],
+  [
+   "()\n",
+   "4\n"
+  ]
+ ],
+ "content": {
+  "name": "Coloring Brackets",
+  "background": null,
+  "description": "给出一个配对的括号序列（如 “$\\texttt{(())()}$”、“$\\texttt{()}$” 等，“$\\texttt{)()}$”、“$\\texttt{(()}$”是不符合要求的），对该序列按照以下方法染色。\n\n1. 一个括号可以染成红色、蓝色或者不染色。\n2. 一对匹配的括号需要且只能将其中一个染色。\n3. 相邻两个括号颜色不能相同（但都可以不染色）。\n\n求符合条件的染色方案数，对 $1000000007$ 取模。",
+  "formatI": "一行一个字符串 $s$，表示括号序列（$2 \\leqslant |s| \\leqslant 700$）。",
+  "formatO": "一个数字，表示染色的方案数（对 $1000000007$ 取模）。",
+  "hint": "样例一可以如下图所示着色（其中两种）：\n\n![](https://espresso.codeforces.com/e3c8e656cbe73b2e4000cf2784d690e7f12bcd95.png)![](https://espresso.codeforces.com/bd8a4d8804385bfb8bc0d551ed02f9d014628051.png)\n\n下面的两种着色方式是不正确的：\n\n![](https://espresso.codeforces.com/469169555ee8d510b0cf141b66c6c9589d20fda2.png)![](https://espresso.codeforces.com/7540d1940118fd14d1540b0b4a40397c588ddf8f.png)",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "tt0suhzr",
+   "title": "CF149D Coloring Brackets（区间dp，记忆化搜索）",
+   "category": 2,
+   "time": 1517898383,
+   "upvote": 103,
+   "replyCount": 22,
+   "favorCount": 2,
+   "author": {
+    "uid": 32837,
+    "name": "hhz6830975"
+   },
+   "content": "刷区间dp的时候刷到的好题，安利一波这个系列：https://www.luogu.org/blog/hhz6830975/kuangbin-dai-ni-fei-zhuan-ti-er-shi-er-ou-jian-dp\n\n设$dp[l][r][x][y]$为区间$[l,r]$两端颜色分别为$x$、$y$的方案数（0为不染色，1为红色，2为蓝色）\n\n对于$dp[l][r][x][y]$，<font color=#A52A2A>若保证$[l,r]$为一个合法的序列</font>，则：\n\n1.若$l+1=r$，显然序列为\n\n$$()$$\n\n则有\n\n```cpp\ndp[l][r][0][1]=dp[l][r][0][2]=dp[l][r][1][0]=dp[l][r][2][0]=1;\n```\n\n2.若括号$l$与$r$配对，则对应的序列为\n\n$$(...)$$\n\n那么有\n\n```cpp\nfor(int i=0;i<=2;i++)\n    for(int j=0;j<=2;j++){\n        if(j!=1) dp[l][r][0][1]=(dp[l][r][0][1]+dp[l+1][r-1][i][j])%mod;\n        if(j!=2) dp[l][r][0][2]=(dp[l][r][0][2]+dp[l+1][r-1][i][j])%mod;\n        if(i!=1) dp[l][r][1][0]=(dp[l][r][1][0]+dp[l+1][r-1][i][j])%mod;\n        if(i!=2) dp[l][r][2][0]=(dp[l][r][2][0]+dp[l+1][r-1][i][j])%mod;\n    }\n```\n\n3.若括号$l$与$r$不配对，则对应的序列为\n\n$$(...)...(...)$$\n\n设与括号$l$配对的括号为$match[l]$，则有\n\n```cpp\nfor(int i=0;i<=2;i++)\n    for(int j=0;j<=2;j++)\n        for(int p=0;p<=2;p++)\n            for(int q=0;q<=2;q++){\n                if((j==1&&p==1)||(j==2&&p==2)) continue;\n                dp[l][r][i][q]=(dp[l][r][i][q]+dp[l][match[l]][i][j]*dp[match[l]+1][r][p][q]%mod)%mod;\n            }\n```\n\n以上为状态转移方式\n\n需要注意的是，本题不采用一般的dp顺序，而是使用记忆化搜索\n\n原因在于本题要求配对的括号有且只有一个染色，但按一般的方式难以保证配对的括号在同一区间内，即不能保证转移中用到的序列都是合法的，处理比较麻烦\n\n而采用记忆化搜索的方式，所有操作都是在原来的合法序列上增加/删除一对括号，或是将合法序列分割成两个合法序列/将两个合法序列合并，得到的仍然是合法序列，处理起来就方便得多；而且还不需要考虑不合法的状态，时间上也得到优化\n\n代码：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <stack>\nusing namespace std;\nconst int maxn=710;\nconst int mod=1e9+7;\nint n,match[maxn];\nlong long dp[maxn][maxn][3][3];\nchar s[maxn];\nstack <int> St;\n\nvoid dfs(int l,int r){\n\tif(l+1==r) dp[l][r][0][1]=dp[l][r][0][2]=dp[l][r][1][0]=dp[l][r][2][0]=1;\n\telse if(match[l]==r){\n\t\tdfs(l+1,r-1);\n\t\tfor(int i=0;i<=2;i++)\n\t\t\tfor(int j=0;j<=2;j++){\n\t\t        if(j!=1) dp[l][r][0][1]=(dp[l][r][0][1]+dp[l+1][r-1][i][j])%mod;\n\t\t        if(j!=2) dp[l][r][0][2]=(dp[l][r][0][2]+dp[l+1][r-1][i][j])%mod;\n\t\t        if(i!=1) dp[l][r][1][0]=(dp[l][r][1][0]+dp[l+1][r-1][i][j])%mod;\n\t\t        if(i!=2) dp[l][r][2][0]=(dp[l][r][2][0]+dp[l+1][r-1][i][j])%mod;\n\t\t\t}\n\t}\n\telse{\n\t\tdfs(l,match[l]),dfs(match[l]+1,r);\n\t\tfor(int i=0;i<=2;i++)\n\t\t\tfor(int j=0;j<=2;j++)\n\t\t\t\tfor(int p=0;p<=2;p++)\n\t\t\t\t\tfor(int q=0;q<=2;q++){\n\t\t\t\t\t\tif((j==1&&p==1)||(j==2&&p==2)) continue;\n\t\t\t\t\t\tdp[l][r][i][q]=(dp[l][r][i][q]+dp[l][match[l]][i][j]*dp[match[l]+1][r][p][q]%mod)%mod;\n\t\t\t\t\t}\n\t}\n}\n\nint main(){\n\tscanf(\"%s\",s);\n\tn=strlen(s);\n\tfor(int i=0;i<n;i++){\n\t\tif(s[i]=='(') St.push(i);\n\t\telse match[St.top()]=i,match[i]=St.top(),St.pop();\n\t}\n\tdfs(0,n-1);\n\tlong long ans=0;\n\tfor(int i=0;i<=2;i++)\n\t\tfor(int j=0;j<=2;j++)\n\t\t\tans=(ans+dp[0][n-1][i][j])%mod;\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tt0suhzr"
+  },
+  {
+   "lid": "91k6urna",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1601106555,
+   "upvote": 64,
+   "replyCount": 13,
+   "favorCount": 1,
+   "author": {
+    "uid": 307453,
+    "name": "云浅知处"
+   },
+   "content": "一道区间 dp 的好题。\n\n[更好的阅读体验？](http://yunqian-qwq.github.io/post/ti-jie-cf149d-coloring-brackets/)\n\n------------\n\n## 括号配对\n\n这个，不用多说了吧。\n\n令 `right[i]` 为第 $i$ 个括号的配对括号。\n\n代码很好写：\n\n```cpp\nscanf(\"%s\",s+1);\nint n=strlen(s+1);\nfor(int i=1;i<=n;i++){\n    if(s[i]=='(')stk.push(i);\n    else{\n        right[stk.top()]=i;\n        right[i]=stk.top();\n        stk.pop();\n    }\n}\n```\n\n具体原理很简单，可以看 [UVA673 平衡的括号 Parentheses Balance](https://www.luogu.com.cn/problem/UVA673)。\n\n------------\n\n\n## 设计状态\n\n看到题后第一反应当然是令 `dp[l][r]` 为将区间 $[l,r]$ 内染色的总方案数。\n\n但是题目上说：\n\n>1. 一个括号可以染红色、蓝色或不染色\n>2. 一对匹配的括号需要且只能将其中一个染色\n>3. 相邻两个括号颜色不能相同（但可以都不染色）\n\n有了这些限制之后，我们发现，如果单纯地定义 `dp[l][r]` 为将区间 $[l,r]$ 内染色的总方案数，很难转移。\n\n换句话说，我们还需要更多的信息来进行转移。\n\n其实只需要增加这个区间两端的括号颜色，就可以进行转移了。\n\n那么就设计 `dp[l][r][p][q]` 为将区间 $[l,r]$ 内染色的总方案数，且最左边的括号颜色为 $p$，最右边的括号颜色为 $q$。\n\n其中 $p,q$ 的值为 $0$ 时代表不染色，为 $1$ 时代表蓝色，为 $2$ 时代表红色。\n\n------------\n\n## 转移方程\n\n首先是初始条件：如果 $r=l+1$，那么 $[l,r]$ 一定是一对匹配的括号。\n\n所以有 `dp[l][r][0][1]=dp[l][r][0][2]=dp[l][r][1][0]=dp[l][r][2][0]=1;`。\n\n毕竟整个区间长度就是 $2$，那么一旦左、右端点的颜色确定了，整个区间的染色方案自然也就确定了，所以只有一种。\n\n由于「一对匹配的括号需要且只能将其中一个染色」，所以 `dp[l][r][0][0]=dp[l][r][1][2]=dp[l][r][2][1]=dp[l][r][1][1]=dp[l][r][2][2]=0`，不必再专门这五种专门赋值了。\n\n然后，转移的时候，需要分类讨论：\n\n- 如果第 $l$ 个括号刚好和第 $r$ 个括号配对：\n\n那么这个区间类似于这样：`(......)`。\n\n所以易知 `dp[l][r][0][0]=dp[l][r][1][2]=dp[l][r][2][1]=dp[l][r][1][1]=dp[l][r][2][2]=0`。原因和上面一样。\n\n所以这五个就不需要再转移了。\n\n至于剩下的四种情况，以 `dp[l][r][0][1]` 为例：\n\n由于左端点不染色，右端点是 $1$                  \n所以它不能 `dp[l+1][r-1][·][1]` 转移过来。     \n否则相邻两个括号的颜色相同，就不符合条件了。         \n\n那么我们从 $0$ 到 $2$ 枚举 $i,j$，然后看 $i,j$ 的值来一个一个转移即可。\n\n```cpp\nfor(int i=0;i<=2;i++){\n    for(int j=0;j<=2;j++){\n        if(j!=1)dp[l][r][0][1]+=dp[l+1][r-1][i][j],dp[l][r][0][1]%=mod;\n        if(j!=2)dp[l][r][0][2]+=dp[l+1][r-1][i][j],dp[l][r][0][2]%=mod;\n        if(i!=1)dp[l][r][1][0]+=dp[l+1][r-1][i][j],dp[l][r][1][0]%=mod;\n        if(i!=2)dp[l][r][2][0]+=dp[l+1][r-1][i][j],dp[l][r][2][0]%=mod;\n    }\n}\n```\n\n- 如果第 $l$ 个括号刚好和第 $r$ 个括号不配对：\n\n那么我们找出与第 $l$ 个括号配对的括号。\n\n区间大概是这样的：`(......)...(`\n\n那么我们分别处理出区间 $[l,\\texttt{right[l]}]$ 的方案数和区间 $[\\texttt{right[l]}+1,r]$ 的方案数，然后相乘即可。\n\n需要注意的是，$\\texttt{right[l]}$ 与 $\\texttt{right[l]}+1$ 处的括号颜色不能相同。这种情况需要特判。\n\n```cpp\nfor(int i=0;i<=2;i++){\n    for(int j=0;j<=2;j++){\n        for(int p=0;p<=2;p++){\n            for(int q=0;q<=2;q++){\n                if((j==1&&p==1)||(j==2&&p==2))continue;//right[l] 与 right[l]+1 处的括号颜色相同\n                dp[l][r][i][q]+=(dp[l][right[l]][i][j]*dp[right[l]+1][r][p][q]%mod);\n                dp[l][r][i][q]%=mod;\n            }\n        }\n    }\n}\n```\n\n那么，转移方式就弄好啦！\n\n有一个需要注意的点就是：转移顺序最好是以记忆化搜索的顺序来，不然的话会很麻烦。\n\n------------\n\n最后，上代码：\n\n```cpp\n#include<cstdio>\n#include<cstdlib>\n#include<cstring>\n#include<cstdlib>\n#include<stack>\n\n#define MAXN 800\n#define int long long\n\nusing namespace std;\n\nchar s[MAXN];\nint dp[MAXN][MAXN][5][5],right[MAXN];\nstack<int>stk;\n\nconst int mod=1000000007;\n\nvoid DFS(int l,int r){\n    if(r==l+1){\n        dp[l][r][0][1]=dp[l][r][0][2]=dp[l][r][1][0]=dp[l][r][2][0]=1;\n    }\n    else if(right[l]==r){//l,r 配对\n        DFS(l+1,r-1);//先处理出来 [l+1,r-1] 的方案数\n        for(int i=0;i<=2;i++){\n            for(int j=0;j<=2;j++){\n                if(j!=1)dp[l][r][0][1]+=dp[l+1][r-1][i][j],dp[l][r][0][1]%=mod;\n                if(j!=2)dp[l][r][0][2]+=dp[l+1][r-1][i][j],dp[l][r][0][2]%=mod;\n                if(i!=1)dp[l][r][1][0]+=dp[l+1][r-1][i][j],dp[l][r][1][0]%=mod;\n                if(i!=2)dp[l][r][2][0]+=dp[l+1][r-1][i][j],dp[l][r][2][0]%=mod;\n            }\n        }\n        //刚才说过的转移方程\n    }\n    else{\n        DFS(l,right[l]);\n        DFS(right[l]+1,r);\n        //先处理区间 [l,right[l]] 和区间 [right[l]+1,r]。\n        for(int i=0;i<=2;i++){\n            for(int j=0;j<=2;j++){\n                for(int p=0;p<=2;p++){\n                    for(int q=0;q<=2;q++){\n                        if((j==1&&p==1)||(j==2&&p==2))continue;\n                        dp[l][r][i][q]+=(dp[l][right[l]][i][j]*dp[right[l]+1][r][p][q]%mod);\n                        dp[l][r][i][q]%=mod;\n                    }\n                }\n            }\n        }\n    }\n}\n\nsigned main(void){\n\n    scanf(\"%s\",s+1);\n    int n=strlen(s+1);\n    for(int i=1;i<=n;i++){\n        if(s[i]=='(')stk.push(i);\n        else{\n            right[stk.top()]=i;\n            right[i]=stk.top();\n            stk.pop();\n        }\n    }\n    //处理出配对的括号\n\n    DFS(1,n);\n\n    int ans=0;\n    for(int i=0;i<=2;i++){\n        for(int j=0;j<=2;j++){\n            ans+=dp[1][n][i][j];\n            ans%=mod;\n        }\n    }\n\n    printf(\"%lld\\n\",ans);\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/91k6urna"
+  },
+  {
+   "lid": "qc5nmzy9",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1581929909,
+   "upvote": 35,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 171554,
+    "name": "Reanap"
+   },
+   "content": "这道题本质上不难，但是很麻烦，很恶心。\n\n我看了一下，市面上的题解基本都是用$dfs$的方式来演绎这个$dp$,而且有一些雷同于单调，下面，我用区间$dp$的角度来演绎这道题。\n\n我们姑且先定义$dp_{i,j,0}$为对区间$[i,j]$染色的方案数。\n\n我们先考虑转移，然后根据转移再完善我们的定义。\n\n考虑两种情况\n\n1、对于一个括号串，他由一对单调的括号里面加上一些串组成\n\n2、对于一个括号串，他由数对单调的括号里面加上一些串组成\n\n对于第一种情况：\n\n在外面的一对括号串可以有四种方式进行染色，但是却存在冲突。因为相邻的两个括号颜色不能相同，那么根据融斥的思想，我们想要算出冲突的情况。因为对于每一种外层染色的情况，我们都可以把与他相邻的一个括号染成固定的颜色，从而达到冲突的目的。\n\n由此，为了避免计算逆元我们定义$dp_{i,j,1}$为区间$[i,j]$中串首染一种固定颜色的方案总数。得到转移方程如下:\n\n$\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ $ $dp_{i,j,0}$ = $4 * (dp_{i+1,j-1,0} - dp_{i+1,j-1,1})$\n\n但是$dp_{i,j,1}$怎么转移呢？我们给串首固定一种颜色，那么包含在里面的串当且仅当在里面的串的串首与他颜色一致，减去即可。\n\n$\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ $ $dp_{i,j,1}$ = $dp_{i+1,j-1,0} - dp_{i+1,j-1,1}$\n\n对于第二种情况：\n\n根据乘法原理，先找到第一个单调括号的结尾，然后将两段相乘，再减去冲突部分，即两段相接的地方一样的时候，即为两段首颜色确定且相同的情况，有两种颜色，所以$*2$\n\n令$f$为交界处，则有$dp$式为：\n\n$\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ $ $dp_{i,j,0}$ = $dp_{i,f,0} * dp_{f+1,j,0} - dp_{i,f,1} * dp_{f+1,j,1} * 2$\n\n\n对于$dp_{i,j,1}$很简单，首位确定就与后面没什么关系了，直接乘上即可。\n\n$\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ $ $dp_{i,j,1}$ = $dp_{i,f,1} * dp_{f,j,0}$\n\n以上是我根据排列组合的思想推出的$dp$式,希望能对大家的对$dp$的推导与理解有帮助。\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\nint mod = 1000000007;\nchar s[705];\nint dp[705][705][2] , n;\nint pd(int x , int y) { // 用栈的方式判断。\n\tint f = 1 , top = 0;\n\tfor (int i = x; i <= y; ++i) {\n\t\tif(s[i] == '(') top ++;\n\t\telse top --;\n\t\tif(top < 0) return 0;\n\t\tif(!top && i != y && f == 1) f = i;\n\t}\n\tif(top != 0) return 0;\n\treturn f;\n}\nint main() {\n\tscanf(\"%s\" , s + 1);\n\tn = strlen(s + 1);\n\tfor (int len = 2; len <= n; len += 2) {\n\t\tfor (int i = 1; i <= n; ++i) {\n\t\t\tint j = i + len - 1;\n\t\t\tif(len == 2) {\n\t\t\t\tif(s[i] == '(' && s[j] == ')') {\n\t\t\t\t\tdp[i][j][0] = 4;\n\t\t\t\t\tdp[i][j][1] = 1;//特判\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tint f = pd(i , j);//这个地方的判断可以在之前预处理出来，但我看见不预处理也能过就不管了。\n\t\t\tif(!f) continue;\n\t\t\telse if(f == 1) {\n\t\t\t\tdp[i][j][0] = (4ll * (long long)(dp[i + 1][j - 1][0] - dp[i + 1][j - 1][1]) % mod + mod) % mod;\n\t\t\t\tdp[i][j][1] = ((dp[i + 1][j - 1][0] - dp[i + 1][j - 1][1]) % mod + mod) % mod;\n\t\t\t}\n\t\t\telse {\n\t\t\t\tdp[i][j][0] = (long long)dp[i][f][0] * (long long)dp[f + 1][j][0] % mod - (long long) dp[i][f][1] * (long long)dp[f + 1][j][1] * 2ll % mod;\n\t\t\t\tdp[i][j][0] = (dp[i][j][0] % mod + mod) % mod;\n\t\t\t\tdp[i][j][1] = (long long)dp[i][f][1] * (long long)dp[f + 1][j][0] % mod; \n\t\t\t}//dp转移\n\t\t}\n\t}\n\tprintf(\"%d\" , dp[1][n][0]);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qc5nmzy9"
+  },
+  {
+   "lid": "1qd0bve3",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1579936599,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 184977,
+    "name": "FjswYuzu"
+   },
+   "content": "$\\ \\ \\ \\ \\ \\ \\ $[luogu](https://www.luogu.com.cn/problem/CF149D)\n\n$\\ \\ \\ \\ \\ \\ \\ $其实也是裸题，只不过加上了一些预处理和颜色限制。我们首先考虑计算括号对应，很容易打出这样的代码。\n\n```cpp\n\tfor(long long i=1;i<=n;++i)\n\t{\n\t\tif(bracket[i]=='(')\tS.push(i);\n\t\telse\tdy[S.top()]=i,S.pop();\n\t}\n```\n\n$\\ \\ \\ \\ \\ \\ \\ $加上颜色限制，定义 $dp_{i,j,0 \\ or \\ 1 or \\ 2,0 \\ or \\ 1 or \\ 2}$ 为区间 $[i,j]$，$i$ 不染/染成红色/染成蓝色，$j$ 同理的方案数，递归长序列，dp 合并小序列：\n\n- 如果 $l+1=r$ ，因为这是一个合法的括号序列，包含下面的操作话这一定是一对括号；\n\n- 如果 $dy_l=r$，递归处理 $l+1,r-1$，合并组成 dp；\n\n- 其他情况是最麻烦的，这是两个或以上的括号序列组成的，分别划分，依次 dp，合并即可。\n\n$\\ \\ \\ \\ \\ \\ \\ $详见代码。\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<queue>\n#include<iostream>\n#include<cstring>\n#include<stack>\n#define MOD 1000000007ll\nusing namespace std;\nstack<long long> S;\nlong long dp[705][705][3][3],dy[705],n;\nchar bracket[705];\n/*\ndp[l][r][0/1/2][0/1/2];\n[l,r] l=0/1/2 r=0/1/2\n还是写记忆化好理解。xd\n*/\nvoid dfs(long long l,long long r)\n{\n\tif(l+1==r)\n\t{\n\t\tdp[l][r][0][1]=dp[l][r][0][2]=dp[l][r][1][0]=dp[l][r][2][0]=1;\n\t\treturn ;\n\t}\n\tif(dy[l]==r)\n\t{\n\t\tdfs(l+1,r-1);\n\t\tfor(long long i=0;i<=2;++i)\n\t\t{\n\t\t\tfor(long long j=0;j<=2;++j)\n\t\t\t{\n\t\t\t\tif(i!=1)\tdp[l][r][1][0]+=dp[l+1][r-1][i][j],dp[l][r][1][0]%=MOD;\n\t\t\t\tif(i!=2)\tdp[l][r][2][0]+=dp[l+1][r-1][i][j],dp[l][r][2][0]%=MOD;\n\t\t\t\tif(j!=1)\tdp[l][r][0][1]+=dp[l+1][r-1][i][j],dp[l][r][0][1]%=MOD;\n\t\t\t\tif(j!=2)\tdp[l][r][0][2]+=dp[l+1][r-1][i][j],dp[l][r][0][2]%=MOD;\n\t\t\t}\n\t\t}\n\t}\n\telse\n\t{\n\t\tdfs(l,dy[l]);\n\t\tdfs(dy[l]+1,r);\n\t\tfor(long long i=0;i<=2;++i)\tfor(long long j=0;j<=2;++j)\tfor(long long k=0;k<=2;++k)\tfor(long long m=0;m<=2;++m)\tif(!(j && j==k))\tdp[l][r][i][m]+=dp[l][dy[l]][i][j]*dp[dy[l]+1][r][k][m]%MOD,dp[l][r][i][m]%=MOD;\n\t}\n}\nint main(){\n\t// freopen(\"coloring.in\",\"r\",stdin);\n\t// freopen(\"coloring.out\",\"w\",stdout);\n\tscanf(\"%s\",bracket+1);\n\tn=strlen(bracket+1);\n\tfor(long long i=1;i<=n;++i)\n\t{\n\t\tif(bracket[i]=='(')\tS.push(i);\n\t\telse\tdy[S.top()]=i,S.pop();\n\t}\n\tdfs(1,n);\n\tlong long ans=0;\n\tfor(long long i=0;i<=2;++i)\tfor(long long j=0;j<=2;++j)\tans+=dp[1][n][i][j],ans%=MOD;\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1qd0bve3"
+  },
+  {
+   "lid": "qgpqf3k8",
+   "title": "题解 CF149D Coloring Brackets",
+   "category": 2,
+   "time": 1594355315,
+   "upvote": 7,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 68865,
+    "name": "slgdsxw"
+   },
+   "content": "大家好，我非常喜欢分类讨论加暴力，于是我就用一种暴力的分类讨论过了这道题。\n\n题目中有一对匹配括号只能有一个括号染色的限制，考虑通过一对括号为阶段进行转移。对于一个区间 $(l,r)$ , 设它左边 $(l-1)$ 颜色为cl，右边 $(r-1)$ 颜色为cr，设计dp状态 $ f(l,r,cl,cr) $ 为该区间方案在cl，cr限制下的方案数 。显然一个括号匹配的区间 $l$ 为左括号，设与 $l$ 匹配的右括号位置为 $p$。\n\n1. $ p=l+1 $ 讨论 $(l,l+1)$ 这对括号的染色情况，把边界颜色的更改传递给$(l+2,r)$ 即可。\n\n2. $ p=r $ 讨论 $(l,r) $ 这对括号的染色情况，把边界颜色的更改传递给$(l+1,r-1)$ 即可。\n\n3. 把区间分为 $(l,p) (p+1,r)$ 两部分 讨论 $(l,r) $ 这对括号的染色情况 ,分别计算区间 $(l+1,p-1) (p+1,r)$的答案再相乘。\n\n使用记忆化搜索，复杂度正确，代码如下：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nconst int N=705,mod=1e9+7;\nint n;\nint f[N][N][3][3],pos[N];\nchar ch[N];\nint dp(int l,int r,int cl,int cr)\n{\n\tif(l>r)return cl!=cr||(cl==0&&cr==0);\n\tif(f[l][r][cl][cr]!=0)return f[l][r][cl][cr];\n\tint res=0;\n\tif(pos[l]==-1)\n\t{\n\t\tint sum=1;\n\t\tfor(int i=l+1;i<=n;i++)\n\t\t\tif(ch[i]=='(')sum++;\n\t\t\telse \n\t\t\t{\n\t\t\t\tsum--;\n\t\t\t\tif(!sum){pos[l]=i;break;}\n\t\t\t}\n\t}\n\tif(pos[l]==l+1)\n\t{\n\t\tif(cl!=1)res=(res+dp(l+2,r,0,cr))%mod;\n\t\tif(cl!=2)res=(res+dp(l+2,r,0,cr))%mod;\n\t\tres=(res+dp(l+2,r,1,cr))%mod;\n\t\tres=(res+dp(l+2,r,2,cr))%mod;\n\t\treturn f[l][r][cl][cr]=res;\n\t}\n\tif(pos[l]==r)\n\t{\n\t\tif(cl!=1)res=(res+dp(l+1,r-1,1,0))%mod;\n\t\tif(cl!=2)res=(res+dp(l+1,r-1,2,0))%mod;\n\t\tif(cr!=1)res=(res+dp(l+1,r-1,0,1))%mod;\n\t\tif(cr!=2)res=(res+dp(l+1,r-1,0,2))%mod;\n\t\treturn f[l][r][cl][cr]=res;\n\t}\n\tif(cl!=1)res=(res+1ll*dp(l+1,pos[l]-1,1,0)*dp(pos[l]+1,r,0,cr)%mod)%mod;\n\tif(cl!=2)res=(res+1ll*dp(l+1,pos[l]-1,2,0)*dp(pos[l]+1,r,0,cr)%mod)%mod;\n\tres=(res+1ll*dp(l+1,pos[l]-1,0,1)*dp(pos[l]+1,r,1,cr)%mod)%mod;\n\tres=(res+1ll*dp(l+1,pos[l]-1,0,2)*dp(pos[l]+1,r,2,cr)%mod)%mod;\n\treturn f[l][r][cl][cr]=res;\n}\nint main()\n{\n\tscanf(\"%s\",ch+1);\n\tn=strlen(ch+1);\n\tmemset(pos,-1,sizeof(pos));\n\tprintf(\"%d\",dp(1,n,0,0));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qgpqf3k8"
+  },
+  {
+   "lid": "8p41542u",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1593219449,
+   "upvote": 4,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 180652,
+    "name": "lgswdn_SA"
+   },
+   "content": "设计普通状态 $f(l,r)$ 代表区间 l 到 r 的括号序列的情况数。但是这有一个问题：一个点的染色会影响自己所匹配的右括号的染色和自己相邻括号的染色，所以这个自然状态显然有问题。\n\n我们把状态具体化，$f(l,r,0/1/2,0/1/2)$ 代表 l 染黑/蓝/红，r染黑/蓝/红的情况数。\n\n分三种讨论。第一种就是边界情况 （$r-l=1$），比较简单。\n\n第二种是 $l,r$ 是匹配的括号，那么我们递归处理即可，即\n\n$$\nf(l,r,0,0)=f(l,r,1/2,1/2)=0\n$$\n$$\nf(l,r,0,1/2)=f(l+1,r-1,1,0)+f(l+1,r-1,2,0)+f(l+1,r-1,0,2/1)\n$$\n$f(l,r,1/2,0)$ 也一样。\n\n第三种是 $l,r$ 不匹配，我们可以把它划分成一组匹配的括号序列和剩下的部分。我们假设把它分割成 $(l,l$对应的右括号$)$ 和剩下的部分。合并的时候我们只需要关系两个相邻的是否颜色一样即可。由于我懒得展开所以我直接一下子把 $f(l,r,*,*)$ 全部算出来了。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define rev(a) (cr==1?2:1)\n#define int long long\n#define rep2(i) for(int i=0;i<=2;i++)\n\nusing namespace std;\nconst int N=709,mod=1000000007;\n\nint n,match[N],f[N][N][3][3];\nint dfs(int l,int r,int cl,int cr) {\n\tif(f[l][r][cl][cr]!=-1) return f[l][r][cl][cr]; \n\telse if(r-l==1) return f[l][r][cl][cr]=(cl>0)!=(cr>0);\n\t\n\tf[l][r][cl][cr]=0;\n\tif(match[l]==r) {\n\t\tif(!cl&&!cr||cl&&cr) return f[l][r][cl][cr]=0;\n\t\telse if(cl==0)\n\t\t\treturn f[l][r][cl][cr]=(dfs(l+1,r-1,1,0)+dfs(l+1,r-1,2,0)\n\t\t\t\t\t\t\t+dfs(l+1,r-1,0,rev(cr))\n\t\t\t\t\t\t\t+dfs(l+1,r-1,1,rev(cr))\n\t\t\t\t\t\t\t+dfs(l+1,r-1,2,rev(cr))\n\t\t\t\t\t\t\t+dfs(l+1,r-1,0,0))%mod;\n\t\telse if(cr==0)\n\t\t\treturn f[l][r][cl][cr]=(dfs(l+1,r-1,0,1)+dfs(l+1,r-1,0,2)\n\t\t\t\t\t\t\t+dfs(l+1,r-1,rev(cl),0)\n\t\t\t\t\t\t\t+dfs(l+1,r-1,rev(cl),1)\n\t\t\t\t\t\t\t+dfs(l+1,r-1,rev(cl),2)\n\t\t\t\t\t\t\t+dfs(l+1,r-1,0,0))%mod;\n\t} else {\n\t\trep2(i) rep2(j) f[l][r][i][j]=0;\n\t\trep2(i) rep2(j) rep2(k) rep2(p)\n\t\t\tif(j&&k&&(j==k)) continue;\n\t\t\telse (f[l][r][i][p]+=dfs(l,match[l],i,j)*dfs(match[l]+1,r,k,p))%=mod;\n\t\treturn f[l][r][cl][cr];\n\t}\n}\n\nchar s[N];\nsigned main() {\n\tmemset(f,-1,sizeof(f));\n\tscanf(\"%s\",s+1); int n=strlen(s+1);\n\tstack<int>st;\n\tfor(int i=1;i<=n;i++) {\n\t\tif(s[i]=='(') st.push(i);\n\t\telse match[st.top()]=i,st.pop();\n\t}\n\tint ans=0;\n\trep2(i) rep2(j) (ans+=dfs(1,n,i,j))%=mod;\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n\nCF评测记录：https://codeforc.es/problemset/submission/149/85169174  \n洛谷评测记录：https://www.luogu.com.cn/record/34682304\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8p41542u"
+  },
+  {
+   "lid": "ov6wz1vn",
+   "title": "CF149D 题解",
+   "category": 2,
+   "time": 1785456638,
+   "upvote": 3,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 928418,
+    "name": "MLE_Automaton"
+   },
+   "content": "这里给出一个时间复杂度和空间复杂度均为 $O(n)$ 的做法。\n\n## 思路\n\n先用栈求出每个左括号和右括号的匹配位置。\n\n由于红色和蓝色是对称的，可以先固定某个被染色括号的颜色，最后将答案乘以 $2$。\n\n在转移过程中：\n\n- 如果一个括号与前一个被染色的括号相邻，那么它的颜色只有一种选择；\n- 如果两者不相邻，那么它的颜色有两种选择。\n\n这就是转移中系数 $1$ 和 $2$ 的来源。\n\n## 状态定义\n\n设与左括号 $s_l$ 匹配的右括号为 $s_r$。\n\n定义：\n\n- $f_{l,0}$：左括号 $s_l$ 染色，右括号 $s_r$ 不染色的方案数；\n- $f_{l,1}$：左括号 $s_l$ 不染色，右括号 $s_r$ 染色的方案数。\n\n如果这对括号是相邻的，那么：\n\n$$\nf_{l,0}=f_{l,1}=1\n$$\n\n考虑一对匹配括号 $(l,r)$ 内部如何转移。\n\n将 $(l,r)$ 内部的括号按照层数划分，可以得到若干个同一层的直接子括号对：\n$$\n(l_1,r_1),(l_2,r_2),\\ldots,(l_k,r_k)\n$$\n其中：\n$$\nl_1=l+1,\\qquad l_{t+1}=r_t+1\n$$\n也就是说，这些直接子括号对在原字符串中是连续排列的。\n定义 $g_{l_t,i,j}$ 表示：已经合并了前 $t$ 个直接子括号对时的方案数，其中：\n- $i=0$ 表示合并后这一段的最左端括号不染色，$i=1$ 表示染色；\n- $j=0$ 表示合并后这一段的最右端括号不染色，$j=1$ 表示染色。\n\n这里的 $l_t$ 只是用来表示当前已经合并到第 $t$ 个直接子括号对，并不表示 $g$ 只对应一个括号区间。\n为了利用红蓝颜色的对称性，可以固定这一段中第一个被染色括号的颜色，最后再将答案乘以 $2$。\n\n## $g$ 的转移\n\n假设当前要加入的子区间左端点为 $j$，上一个子区间的左端点为：\n\n$$\nq=\\operatorname{lst}(j-1)\n$$\n\n这里的 $q$ 可以通过代码中的 `lst[j - 1]` 得到。\n\n如果当前子区间的左括号染色，即使用 $f_{j,0}$，那么当前子区间的右括号不染色。因此：\n\n$$\ng_{j,i,0}\n=\n\\left(2g_{q,i,0}+g_{q,i,1}\\right)f_{j,0}\n$$\n\n其中：\n\n- 上一个子区间的最后一个括号不染色时，当前左括号有两种颜色可选；\n- 上一个子区间的最后一个括号染色时，当前左括号必须与它颜色不同，只有一种选择。\n\n如果当前子区间的右括号染色，即使用 $f_{j,1}$，那么当前子区间的左括号不染色。此时当前右括号与前一个子区间不相邻，因此有两种颜色可选：\n\n$$\ng_{j,i,1}\n=\n2\\left(g_{q,i,0}+g_{q,i,1}\\right)f_{j,1}\n$$\n\n其中 $i\\in\\{0,1\\}$。\n\n第一个子区间的初始化为：\n\n$$\ng_{l+1,0,1}=f_{l+1,1}\\\\\ng_{l+1,1,0}=f_{l+1,0}\n$$\n\n## $f$ 的转移\n\n设当前括号对为 $(l,r)$，内部最后一个直接子区间的左端点为：\n\n$$\nq=\\operatorname{lst}(r-1)\n$$\n\n如果左括号染色，右括号不染色，那么需要考虑内部最左边的括号是否染色：\n\n$$\nf_{l,0}\n=\n2g_{q,0,0}\n+2g_{q,0,1}\n+g_{q,1,0}\n+g_{q,1,1}\n$$\n\n如果右括号染色，左括号不染色，那么需要考虑内部最右边的括号是否染色：\n\n$$\nf_{l,1}\n=\n2g_{q,0,0}\n+g_{q,0,1}\n+2g_{q,1,0}\n+g_{q,1,1}\n$$\n\n最后，把所有最外层的括号对按照与转移 $g$ 相同的方法合并。此时左右两侧没有额外的括号限制，所以将四种状态相加，最后乘以 $2$ 即可。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a),END##i=(b);i<=END##i;++i)\n#define pre(i,a,b) for(int i=(a),END##i=(b);i>=END##i;--i)\n#define INF 0x3f3f3f3f\n#define llINF 0x3f3f3f3f3f3f3f3f\n#define mem(a, x) memset((a), (x), sizeof(a))\n#define pb push_back\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef pair<int,int> pii;\n\nconst int N = 705, M = 1e9 + 7;\nint n, nxt[N], lst[N]; char a[N]; stack<int> s; ll f[N][2], g[N][2][2];\nint main()\n{\n\tscanf(\"%s\", a + 1); n = strlen(a + 1);\n    rep(i, 1, n)\n    {\n        if (a[i] == '(') s.push(i);\n        else\n        {\n            int l = s.top(); s.pop();\n            nxt[l] = i; lst[i] = l;\n            if (i - l == 1) { f[l][0] = f[l][1] = 1; continue; }\n            g[l + 1][0][1] = f[l + 1][1];\n            g[l + 1][1][0] = f[l + 1][0];\n            for (int j = nxt[l + 1] + 1; j < i; j = nxt[j] + 1)\n            {\n                int q = lst[j - 1];\n                g[j][0][0] = (g[q][0][0] * 2 % M * f[j][0] % M + g[q][0][1] * f[j][0] % M) % M;\n                g[j][0][1] = (g[q][0][0] * 2 % M * f[j][1] % M + g[q][0][1] * 2 * f[j][1] % M) % M;\n                g[j][1][0] = (g[q][1][0] * 2 % M * f[j][0] % M + g[q][1][1] * f[j][0] % M) % M;\n                g[j][1][1] = (g[q][1][0] * 2 % M * f[j][1] % M + g[q][1][1] * 2 * f[j][1] % M) % M;\n            }\n            int q = lst[i - 1];\n            f[l][0] = (2 * g[q][0][0] + 2 * g[q][0][1] + g[q][1][0] + g[q][1][1]) % M;\n            f[l][1] = (2 * g[q][0][0] + g[q][0][1] + 2 * g[q][1][0] + g[q][1][1]) % M;\n        }\n    }\n    g[1][0][1] = f[1][1];\n    g[1][1][0] = f[1][0];\n    for (int j = nxt[1] + 1; j < n; j = nxt[j] + 1)\n    {\n        int q = lst[j - 1];\n        g[j][0][0] = (g[q][0][0] * 2 % M * f[j][0] % M + g[q][0][1] * f[j][0] % M) % M;\n        g[j][0][1] = (g[q][0][0] * 2 % M * f[j][1] % M + g[q][0][1] * 2 * f[j][1] % M) % M;\n        g[j][1][0] = (g[q][1][0] * 2 % M * f[j][0] % M + g[q][1][1] * f[j][0] % M) % M;\n        g[j][1][1] = (g[q][1][0] * 2 % M * f[j][1] % M + g[q][1][1] * 2 * f[j][1] % M) % M;\n    }\n    int q = lst[n];\n    printf(\"%lld\\n\", 2 * (g[q][0][0] + g[q][0][1] + g[q][1][0] + g[q][1][1]) % M);\n    return 0;\n}\n```\n---\n本文使用了 GPT-5.6-luna 进行润色。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ov6wz1vn"
+  },
+  {
+   "lid": "mcnwbo2w",
+   "title": "CF149D Coloring Brackets结题报告",
+   "category": 2,
+   "time": 1534572440,
+   "upvote": 4,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 26242,
+    "name": "AuSquare"
+   },
+   "content": "### 记忆化搜索+区间DP\n\n#### 首先明确一下事实:\n1.对于任意一个合法的括号序列,**其必以'('开始,以')'结束**\n\n2.对于任意一个合法的括号序列$[l,r]$,存在以下三种拆分情况(这里我们规定以成对出现的括号作为互相匹配的括号对,以大写字母表示合法的括号序列):\n\n(1).若$l+1=r$,则该括号序列一定为$$()$$\n(2).若$l$位置的括号与$r$位置的括号恰好成对则该序列形如$$(\\underbrace{\\ldots}_{\\rm A})$$\n(若$A$不为合法序列,则其中未匹配的左括号或右括号会与$r$位置或$l$位置的括号发生配对不满足假设), 发现可以将该序列缩小为更小的合法序列A\n\n(3).若$l$位置的左括号与$r$位置的括号分属于两对不同的匹配括号,则该序列形如$$\\underbrace{(\\ldots)}_{\\rm A}\\underbrace{\\ldots(\\ldots)}_{\\rm B}$$\n发现可以将该序列拆成做合法序列$A$与右合法序列$B$(两括号中间部分可以为空)\n\n至此我们发现,每一个合法的括号序列都可以拆分为更小的合法序列,最终拆分出最小的合法序列单元$\"()\"$,而较大的合法序列的方案数均需要由较小的合法序列推出,至此这题的方法就非常明确了:用递归拆分较大的合法序列,用区间DP转移较小的序列与较大序列的方案数.\n\n#### 接下来的任务就是状态转移方程了\n我们用$dp[l][r][x][y]$表示$l$到$r$的序列左端染色为$x$,右端染色为$y$的方案数(0表示不染色, 1表示染蓝色, 2表示染红色)\n\n(1).对于情况1(边界条件),显然有\n```cpp\ndp[l][r][1][0]=dp[l][r][2][0]=dp[l][r][0][1]=dp[l][r][0][2]=1;\n```\n(2).对于情况2,枚举内层左右端染色并根据题目要求(相同染色不能相邻)转移方案\n```cpp\nfor (int i=0; i<=2; i++)\n\tfor (int j=0; j<=2; j++) {\n\t\tif (i!=1) dp[l][r][1][0]=(dp[l][r][1][0]+dp[l+1][r-1][i][j])%MOD;\n\t\tif (i!=2) dp[l][r][2][0]=(dp[l][r][2][0]+dp[l+1][r-1][i][j])%MOD;\n\t\tif (j!=1) dp[l][r][0][1]=(dp[l][r][0][1]+dp[l+1][r-1][i][j])%MOD;\n\t\tif (j!=2) dp[l][r][0][2]=(dp[l][r][0][2]+dp[l+1][r-1][i][j])%MOD;//防止被染成相同颜色的两个括号连在一起\n\t}\n```\n(3).对于最后一种情况,即将某合法序列拆成左右两个合法序列的情况.我们用$match[l]$表示位置$l$上的左括号匹配的右括号的位置,则转移如下\n```cpp\nfor (int i=0; i<=2; i++) \n\tfor (int j=0; j<=2; j++)\n\t\tfor (int p=0; p<=2; p++)\n\t\t\tfor (int q=0; q<=2; q++) {\n\t\t\t\tif ((j==1 && p==1) || (j==2 && p==2)) continue;\n\t\t\t\tdp[l][r][i][q]=(dp[l][r][i][q]+dp[l][match[l]][i][j]*dp[match[l]+1][r][p][q])%MOD;\n\t\t\t}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mcnwbo2w"
+  },
+  {
+   "lid": "t5kfui3m",
+   "title": "题解 CF149D Coloring Brackets",
+   "category": 2,
+   "time": 1601117946,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 345793,
+    "name": "陈彬"
+   },
+   "content": "# 思路\n## 题目类型\n这是一个区间动态规划，但是与以往的有所不同，我们来分析一下\n\n## 题目求解\n设题目里的字符串为 $s$ 一看到括号匹配，我们就要想到用栈来获取一下匹配的信息 \n\n我们在这里定义 $match[i]$ 为 括号 $s[i]$ 的 匹配位置下标\n\n(例如\" ( ( ) ( ) ) \" ,$match = [6,3,2,5,4,1]$)\n\n此时我们设红色为 $1$ ,蓝色为 $2$ ，无色为 $0$ ，\n\n于是我们设 $dp[l][r][i][j]$ 为 区间 $[l - r]$ 左端($l$)颜色为 $i$ ，右端($r$)颜色为 $j$ 的方案数\n\n发现这道题可能无法像以往的区间一样转移了，于是我们把递推改成搜索\n\n容易发现初始化 $dp[i][i + 1][0][1] = dp[i][i + 1][1][0] = dp[i][i + 1][0][2] = dp[i][i + 1][2][0] = 1~~ (i + 1 = match[i])$\n\n此时分类讨论，如果区间 $[l - r]$ 满足 $r = match[l]$ 那么由于相邻颜色不同的原则，可得\n\n当 $i~ != 1$ 时, $dp[l][r][1][0] = dp[l][r][1][0] + dp[l][r][i][j]$\n\n…………\n(四种情况分别为左端红色 $i$ 不为 1,左端蓝色 $i$ 不为 2,右端红色 $j$ 不为 1,右端蓝色 $j$ 不为 2)\n\n如果区间 $[l - r]$ 不满足 $r = match[l]$ 那么根据乘法原理\n\n$dp[l][r][i][j] = dp[l][r][i][j] + dp[l][match[l]][i][k] * dp[match[l] + 1][j][p]$ $k$ 和 $j$ 不能同时等于 $1$ 或 $2$ (相邻的颜色不能相同,但是可以同时不染色)\n\n之后求最终解的时候是四种情况\n\n# 代码\n## 核心代码\n```cpp\nvoid dfs (int l ,int r) {\n\tif (l + 1 == r) dp[l][r][0][1] = dp[l][r][1][0] = dp[l][r][0][2] = dp[l][r][2][0] = 1;//当他们相邻的时候（匹配），此时 4种情况都是 1 \n\telse if (match[l] == r) {//如果 l 和 r 匹配 \n\t\tdfs (l + 1 ,r - 1);//递归先去寻找里面的 \n\t\tfor (int q = 0;q <= 2;++ q) {\n\t\t\tfor (int w = 0;w <= 2;++ w) {\n\t\t\t\tif (q != 1) dp[l][r][1][0] = (dp[l][r][1][0] + dp[l + 1][r - 1][q][w]) % mod;//转移状态 \n\t\t\t\tif (q != 2) dp[l][r][2][0] = (dp[l][r][2][0] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t\tif (w != 1) dp[l][r][0][1] = (dp[l][r][0][1] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t\tif (w != 2) dp[l][r][0][2] = (dp[l][r][0][2] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t}\n\t\t}\n\t}\n\telse {//l 和 r 不匹配 \n\t\tdfs (l ,match[l]) ;dfs (match[l] + 1, r);//递归分段，一段是匹配段 l - match[l] ，剩下的一段 \n\t\tfor (int q = 0;q <= 2;++ q) {\n\t\t\tfor (int w = 0;w <= 2;++ w) {\n\t\t\t\tfor (int e = 0;e <= 2;++ e) {\n\t\t\t\t\tfor (int t = 0;t <= 2;++ t) {\n\t\t\t\t\t\tif ((w == 1 && e == 1) || (w == 2 && e == 2)) continue ;//相邻的颜色不能相同，但是可以同时不染色\n\t\t\t\t\t\tdp[l][r][q][t] = (dp[l][r][q][t] + dp[l][match[l]][q][w] * dp[match[l] + 1][r][e][t] % mod) % mod; \n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n\n```\n## 全部代码\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <stack>\nusing namespace std;\ntypedef long long ll;\nconst ll mod = 1e9 + 7;\nconst int MAXN = 1e2 * 7 + 10;\nstack <int > p;\nint n ,match[MAXN];\nll ans = 0 ,dp[MAXN][MAXN][3][3];\nchar s[MAXN];\nvoid dfs (int l ,int r) {\n\tif (l + 1 == r) dp[l][r][0][1] = dp[l][r][1][0] = dp[l][r][0][2] = dp[l][r][2][0] = 1;//当他们相邻的时候（匹配），此时 4种情况都是 1 \n\telse if (match[l] == r) {//如果 l 和 r 匹配 \n\t\tdfs (l + 1 ,r - 1);//递归先去寻找里面的 \n\t\tfor (int q = 0;q <= 2;++ q) {\n\t\t\tfor (int w = 0;w <= 2;++ w) {\n\t\t\t\tif (q != 1) dp[l][r][1][0] = (dp[l][r][1][0] + dp[l + 1][r - 1][q][w]) % mod;//转移状态 \n\t\t\t\tif (q != 2) dp[l][r][2][0] = (dp[l][r][2][0] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t\tif (w != 1) dp[l][r][0][1] = (dp[l][r][0][1] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t\tif (w != 2) dp[l][r][0][2] = (dp[l][r][0][2] + dp[l + 1][r - 1][q][w]) % mod;\n\t\t\t}\n\t\t}\n\t}\n\telse {//l 和 r 不匹配 \n\t\tdfs (l ,match[l]) ;dfs (match[l] + 1, r);//递归分段，一段是匹配段 l - match[l] ，剩下的一段 \n\t\tfor (int q = 0;q <= 2;++ q) {\n\t\t\tfor (int w = 0;w <= 2;++ w) {\n\t\t\t\tfor (int e = 0;e <= 2;++ e) {\n\t\t\t\t\tfor (int t = 0;t <= 2;++ t) {\n\t\t\t\t\t\tif ((w == 1 && e == 1) || (w == 2 && e == 2)) continue ;//相邻的颜色不能相同，但是可以同时不染色\n\t\t\t\t\t\tdp[l][r][q][t] = (dp[l][r][q][t] + dp[l][match[l]][q][w] * dp[match[l] + 1][r][e][t] % mod) % mod; \n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\nint main () {\n\tscanf (\"%s\",s + 1);\n\tn = strlen(s + 1);\n\tfor (int q = 1;q <= n;++ q) {\n\t\tif (s[q] == '(') p.push(q);\n\t\telse {\n\t\t\tmatch[p.top()] = q ,match[q] = p.top();//处理匹配的括号 \n\t\t\tp.pop();\n\t\t}\n\t}\n//\tfor (int q = 1;q <= n;++ q) {\n//\t\tprintf (\"%d \",match[q]);\n//\t}printf (\"\\n\");\n\tdfs (1 ,n);\n\tfor (int q = 0;q <= 2;++ q) {\n\t\tfor (int w = 0;w <= 2;++ w) {\n\t\t\tans += dp[1][n][q][w];//统计四种情况的和 \n\t\t\tans %= mod;\n\t\t}\n\t}\n\tprintf (\"%lld\\n\",ans);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t5kfui3m"
+  },
+  {
+   "lid": "kmgwykt3",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1595170388,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 127915,
+    "name": "Bosun"
+   },
+   "content": "~~嗯，读完一遍题发现很像CSPd1t2有木有，莫非？~~\n好了回归正题qwq\n\n所有的括号序列，都是形如(()()()(()()))(())(()())\n很简单，只有两种形态，**一是套上一个括号序列，二是与前面的括号序列相接**。dp状态需要合并哦，这让我们想到了尘封已久的区间dp！\n\n状态转移就可以推出来了哦，设f[l][r]表示l-r区间合法染色的种数，那么有两种情况（l-r默认是合法序列，这个可以通过记忆化搜索来保证）\n\n1.l与r是一对匹配的括号，此时**f[l][r]=(f[l+1][r-1])+限制**\n\n2.l与r不匹配，此时**f[l][r]=f[l][p[l]]×f[p[l]+1][r]+限制**（p[l]表示与l匹配的括号位置）\n\n如果要比较方便地实现，建议再开两维分别表示l，r的颜色。\n\n注意取模和记搜，完结撒花(*^▽^*)！\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=705;\nchar s[N];\ntypedef long long ll;\nconst ll mod=1e9+7;\nint n;\nll f[N][N][3][3],fl[N][N];\nint tot,st[N],q[N];\nvoid dfs(int l,int r){\n\tint i,j,k,m;\n\tif(l>r){\n\t\tfl[l][r]=1;\n\t\treturn ;\t\n\t}\n\tif(l==r){\n\t\tfor(i=0;i<3;i++)f[l][r][i][i]=1;\n\t\tfl[l][r]=1;\n\t\treturn ;\n\t}\n\tif(fl[l][r]){\n\t\treturn ;\t\n\t}\t\n\tif(q[l]==r){\n\t\tif(l==r-1){\n\t\t\tf[l][r][0][1]=1;f[l][r][1][0]=1;\n\t\t\tf[l][r][0][2]=1;f[l][r][2][0]=1;\n\t\t\tfl[l][r]=1;\n\t\t\treturn ;\n\t\t}\n\t\tdfs(l+1,r-1);\n\t\tf[l][r][0][1]=(f[l+1][r-1][0][0]+f[l+1][r-1][0][2]+f[l+1][r-1][1][0]\n\t\t+f[l+1][r-1][1][2]+f[l+1][r-1][2][0]+f[l+1][r-1][2][2])%mod;\n\t\tf[l][r][0][2]=(f[l+1][r-1][0][0]+f[l+1][r-1][0][1]+f[l+1][r-1][1][0]\n\t\t+f[l+1][r-1][1][1]+f[l+1][r-1][2][0]+f[l+1][r-1][2][1])%mod;\n\t\tf[l][r][1][0]=(f[l+1][r-1][0][0]+f[l+1][r-1][0][1]+f[l+1][r-1][0][2]\n\t\t+f[l+1][r-1][2][0]+f[l+1][r-1][2][1]+f[l+1][r-1][2][2])%mod; \n\t\tf[l][r][2][0]=(f[l+1][r-1][0][0]+f[l+1][r-1][0][1]+f[l+1][r-1][0][2]\n\t\t+f[l+1][r-1][1][0]+f[l+1][r-1][1][1]+f[l+1][r-1][1][2])%mod; \n\t\tfl[l][r]=1;\n\t\treturn ;\n\t}else{\n\t\tdfs(l,q[l]),dfs(q[l]+1,r);\n\t\tfor(i=0;i<3;i++){\n\t\t\tfor(j=0;j<3;j++){\n\t\t\t\tfor(k=0;k<3;k++){\n\t\t\t\t\tfor(m=0;m<3;m++){\n\t\t\t\t\t\tif(k!=m||(k==0&&m==0)){\n\t\t\t\t\t\t\tf[l][r][i][j]=(f[l][r][i][j]+(f[l][q[l]][i][k]*f[q[l]+1][r][m][j])%mod)%mod;\n\t\t\t\t\t\t}\t\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfl[l][r]=1;\n\t\treturn ;\n\t}\n}\nint main(){\n\tint i,j;\n\tscanf(\"%s\",s+1);\n\tn=strlen(s+1);\n\tfor(i=1;i<=n;i++){\n\t\tif(s[i]=='(')st[++tot]=i;\n\t\telse {\n\t\t\tint t=st[tot];tot--;\n\t\t\tq[i]=t,q[t]=i;\n\t\t} \n\t}\n\tfor(i=1;i<=n;i++)\n\tdfs(1,n);\n\tll ans=0;\n\tfor(i=0;i<3;i++)for(j=0;j<3;j++)ans=(ans+f[1][n][i][j])%mod;\n\tcout<<ans<<endl;\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kmgwykt3"
+  },
+  {
+   "lid": "vdn5kr1u",
+   "title": "【题解】 CF149D 区间DP",
+   "category": 2,
+   "time": 1630405411,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 317459,
+    "name": "RyexAwl"
+   },
+   "content": "性质：对于任意一种钦定了 $k$ 个连续段染色的方案，该情况下的方案数为 $2^k$ ，令 $cnt[k]$ 为钦定 $k$ 个连续段染色的方案数，那么总的方案数即 $\\sum_k cnt[k]\\times 2^k$ 。\r\n\r\n（因为我们只要确定每一段第一个位置的颜色，其他位置的颜色一定是唯一确定的，每段第一个位置颜色有两种填法，因此方案数为 $2^k$ 。）\r\n\r\n![](https://cdn.luogu.com.cn/upload/image_hosting/32emh259.png)\r\n\r\n例如对于上图来说，我们钦定了三段染色，方案数即 $2^3$ 。\r\n\r\n若区间 $[l,r]$ 是合法括号段，令 $f[l,r,0/1,0/1]$ 为考虑子段 $[l,r]$ 且左端点不染色 / 染色，右端点不染色/染色的方案数。\r\n\r\n若 $r$ 匹配的位置 $pr\\not= l$ ，其对应着一个二区间合并。\r\n\r\n令区间 $S_1$ 为区间 $[l,pr-1]$ ，区间 $S_2$ 为区间 $[pr,r]$ 。\r\n\r\n令 $cnt_1[k,0/1,0/1]$ 为区间 $S_1$ 中钦定 $k$ 段染色且左端点不染色 / 染色，右端点不染色/染色的方案数， $cnt_2[k,0/1,0/1]$ 为区间 $S_2$ 中钦定 $k$ 段染色且左端点不染色 / 染色，右端点不染色/染色的方案数。\r\n\r\n令：$cnt_i[k,..,t] = cnt_i[k,0,t] + cnt_i[k,1,t]$\r\n\r\n那么根据乘法原理，有 ：\r\n\r\n$$\r\nf[l,r,t1,t2] = \\sum_{k_1,k_2} (cnt_1[k_1,t1,0] \\times cnt_2[k_2,..,t_2] + cnt_1[k_1,t1,1] \\times cnt_2[k_2,0,t_2]) * 2^{k_1+k_2} + \\sum_{k_1,k_2} cnt_1[k_1,t1,1] \\times cnt_2[k_2,1,t_2] * 2^{k_1+k_2-1}\r\n$$\r\n\r\n发现是一个卷积的形式。\r\n\r\n并且状态间的乘法显然可以看成卷积：\r\n\r\n$$\r\nf[l,pr-1,t_1,op_1] \\times f[pr,r,op_2,t_2] = \\sum_{k_,k_2} cnt_1[k_1,t_1,op_1] \\times cnt_2[k_2,op_2,t_2] \\times 2^{k_1+k_2}\r\n$$\r\n\r\n那么对于前面 $\\sum_{k_1,k_2} (cnt_1[k_1,t1,0] \\times cnt_2[k_2,..,t_2] + cnt_1[k_1,t1,1] \\times cnt_2[k_2,0,t_2]) * 2^{k_1+k_2}$ 的处理是平凡的。\r\n\r\n考虑从后面提取一个系数\r\n\r\n$$\r\n\\sum_{k_1,k_2} cnt_1[k_1,t1,1] \\times cnt_2[k_2,1,t_2] * 2^{k_1+k_2-1} = \\dfrac{1}{2}\\sum_{k_1,k_2} cnt_1[k_1,t1,1] \\times cnt_2[k_2,1,t_2] * 2^{k_1+k_2}\r\n$$\r\n\r\n那么对应的转移即 $\\dfrac{1}{2}\\times f[l,pr-1,t_1,1] \\times f[pr,r,1,t_2]$ 。\r\n\r\n对于 $l$ 和 $r$ 匹配的情况可以看成单点和区间的拼接，思考方式也类似，总的复杂度为 $O(n^3)$ 。\r\n\r\n```cpp\r\n#include <bits/stdc++.h>\r\n\r\n#define rep(i,l,r) for (int i = l; i <= r; i++)\r\n#define per(i,r,l) for (int i = r; i >= l; i--)\r\n#define fi first\r\n#define se second\r\n#define prt std::cout\r\n#define gin std::cin\r\n#define edl std::endl\r\n#define int long long\r\n\r\nnamespace wxy{\r\n\r\nconst int N = 705,mod = 1e9 + 7;\r\n\r\nint n,f[N][N][2][2],s[N][N],pos[N];\r\n\r\nchar str[N];\r\n\r\ninline bool check(int l,int r){\r\n\tstd::stack<int> tt; memset(pos,0,sizeof pos);\r\n\trep(i,l,r){\r\n\t\tif (str[i] == '(') tt.push(i);\r\n\t\telse if (tt.size() == 0) return false;\r\n\t\telse {pos[i] = tt.top(); tt.pop();}\r\n\t}\r\n\treturn tt.size() == 0 ? true : false;\r\n}\r\n\r\ninline void add(int &x,int v){x = (x + v) % mod;}\r\n\r\ninline int fpow(int a,int b){\r\n\tint res = 1;\r\n\tfor (;b;b>>=1){\r\n\t\tif (b & 1) res = res * a % mod;\r\n\t\ta = a * a % mod;\r\n\t}\r\n\treturn res;\r\n}\r\n\r\ninline void update(int l,int r,int k,int ls,int rs){\r\n\tadd(f[l][r][ls][rs],f[l][k][ls][0] * ((f[k+1][r][1][rs] + f[k+1][r][0][rs]) % mod) % mod);\r\n\tadd(f[l][r][ls][rs],f[l][k][ls][1] * f[k+1][r][0][rs] % mod);\r\n\tadd(f[l][r][ls][rs],fpow(2,mod-2) * f[l][k][ls][1] %mod * f[k+1][r][1][rs] %mod);\r\n}\r\n\r\ninline void main(){\r\n    #ifndef ONLINE_JUDGE\r\n        freopen(\"in.in\",\"r\",stdin);\r\n        freopen(\"out.out\",\"w\",stdout);\r\n    #endif\r\n    gin >> str; n = strlen(str);\r\n    per(i,n,1) str[i] = str[i - 1];\r\n    for (int len = 2; len <= n; len++){\r\n\t\tfor (int l = 1; l <= n - len + 1; l++){\r\n\t\t\tint r = l + len - 1;\r\n\t\t\tif (!check(l,r)) continue;\r\n\t\t\tif (len == 2){ \r\n\t\t\t\tf[l][r][1][0] = f[l][r][0][1] = 2;\r\n\t\t\t\tadd(s[l][r],f[l][r][0][0]); add(s[l][r],f[l][r][0][1]);\r\n\t\t\t\tadd(s[l][r],f[l][r][1][0]); add(s[l][r],f[l][r][1][1]);\r\n\t\t\t\tcontinue;\r\n\t\t\t}\r\n\t\t\tif (pos[r] == l){\r\n\t\t\t\t\r\n\t\t\t\tadd(f[l][r][1][0],2 * ((f[l+1][r-1][0][1] + f[l+1][r-1][0][0]) % mod) % mod);\r\n\t\t\t\tadd(f[l][r][1][0],(f[l+1][r-1][1][1] + f[l+1][r-1][1][0]) % mod);\r\n\t\t\t\t\r\n\t\t\t\tadd(f[l][r][0][1],2 * ((f[l+1][r-1][1][0] + f[l+1][r-1][0][0]) % mod) % mod);\r\n\t\t\t\tadd(f[l][r][0][1],(f[l+1][r-1][1][1] + f[l+1][r-1][0][1]) % mod);\r\n\t\t\t\t\r\n\t\t\t\tadd(s[l][r],f[l][r][0][0]); add(s[l][r],f[l][r][0][1]);\r\n\t\t\t\tadd(s[l][r],f[l][r][1][0]); add(s[l][r],f[l][r][1][1]);\r\n\t\t\t\tcontinue;\r\n\t\t\t}\r\n\t\t\tint k = pos[r] - 1;\r\n\t\t\tif (!check(l,k) || !check(k+1,r)) continue;\r\n\t\t\tupdate(l,r,k,0,0); update(l,r,k,0,1);\r\n\t\t\tupdate(l,r,k,1,0); update(l,r,k,1,1);\r\n\t\t\tadd(s[l][r],f[l][r][0][0]); add(s[l][r],f[l][r][0][1]);\r\n\t\t\tadd(s[l][r],f[l][r][1][0]); add(s[l][r],f[l][r][1][1]);\r\n\t\t}\r\n\t}\r\n\tprt << s[1][n];\r\n}\r\n\r\n}signed main(){wxy::main(); return 0;}\r\n```\r\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vdn5kr1u"
+  },
+  {
+   "lid": "ft3ttbgv",
+   "title": "题解 CF149D 【Coloring Brackets】",
+   "category": 2,
+   "time": 1600087045,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 34301,
+    "name": "鹭天"
+   },
+   "content": "# [建议到博客中去观看！](https://blog.csdn.net/huang_ke_hai/article/details/108586894)\n## [题目传送门](https://codeforces.com/problemset/problem/149/D)\n## 题目描述：\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914200757963.png#pic_center)\n***\n## Solution\n我们考虑一对括号能够产生的贡献。\n设$dp[l][r][i][j]$表示当前区间为$[l,r]$，第$l$个括号的颜色为$i$，第$r$个括号的颜色为$j$的方案数。($i,j\\in [0,1,2]$)\n\n我们设$mat[i]$表示第$i$个括号匹配到的右括号的位置(其中第$i$个括号为左括号)，这里我们需要用一个栈去操作：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914201540914.png#pic_center)\n\n\n接着对于问题在$[l,r]$的区间，我们需要分类讨论:\n1、$l+1==r$，此时对应这种情况：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914201815622.png#pic_center)\n\n即只有一个合法括号对，这时候我们直接赋值：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914201850226.png#pic_center)\n\n注意，同一对括号有且只能有一种颜色，所以两种颜色都有的是无法更新的。\n\n2、$mat[l]==r$，此时对应这种情况：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914202011496.png#pic_center)\n\n（咳咳，中间的字符就不用管了）\n这个时候，我们的答案是能够直接从$[l+1,r-1]$这段区间转移过来的，直接类加上答案即可。需要注意的细节就是相邻的不能重复：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914202139405.png?x-oss-process=image/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L2h1YW5nX2tlX2hhaQ==,size_16,color_FFFFFF,t_70#pic_center)\n\n3、$mat[l]!=r$，即这种情况：\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914202734319.png#pic_center)\n\n\n这种情况的时候我们需要先把两边的区间递归求解，然后再来合并答案。\n\n这个时候有点麻烦，因为有四个括号，我们需要用四重循环分别取枚举每个括号的颜色，同时需要注意将重复的给判掉。\n由于两个括号序列是独立的，所以是相乘。\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914202911825.png#pic_center)\n\n分类讨论的情况我们结束了，接下来就是累加答案。\n\n分别枚举$1号和n号括号的颜色$然后累加即可。\n\n![在这里插入图片描述](https://img-blog.csdnimg.cn/20200914203051806.png#pic_center)\n\n此时不判颜色也没关系，因为贡献就位0，当然判了也没关系。\n***\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n\nconst int N = 1e3+10,P = 1e9+7;\nint n;\nchar s[N];\nint dp[N][N][3][3];\nint mat[N];\n\nvoid Find(){\n\tstack < int > q;\n\tfor (int i = 1; i <= n; i++)\n\t  if (s[i] == '(') q.push(i);\n\t  else mat[q.top()] = i,q.pop();\n}\n#define f dp[l][r]\n#define f1 dp[l][mat[l]]\n#define f2 dp[mat[l]+1][r]\n#define f3 dp[l+1][r-1]\nvoid dfs(int l,int r){\n\tif (l + 1 == r){\n\t\tf[0][1] = f[0][2] = f[1][0] = f[2][0] = 1;\n\t\treturn;\n\t}\n\tif (mat[l] == r){\n\t\tdfs(l+1,r-1);\n\t\tfor (int i = 0; i <= 2; i++)\n\t\t  for (int j = 0; j <= 2; j++){\n\t\t  \t  if (i!=1) f[1][0] = (f[1][0] + f3[i][j])%P;\n\t\t  \t  if (i!=2) f[2][0] = (f[2][0] + f3[i][j])%P;\n\t\t  \t  if (j!=1) f[0][1] = (f[0][1] + f3[i][j])%P;\n\t\t  \t  if (j!=2) f[0][2] = (f[0][2] + f3[i][j])%P;\n\t\t  }\n\t\t  return;\n\t}\n\tdfs(l,mat[l]); dfs(mat[l]+1,r);\n\tfor (int il = 0; il <= 2; il++)\n\t  for (int jl = 0; jl <= 2; jl++)\n\t    for (int jr = 0; jr <= 2; jr++)\n\t      for (int ir = 0; ir <= 2; ir++){\n\t      \tif ((jl == jr) && jl != 0) continue;\n\t      \t  f[il][ir] = (f[il][ir] + f1[il][jl] * f2[jr][ir])%P;\n\t      }\n\treturn;\n\t  \n}\n\nsigned main(){\n\tscanf(\"%s\",s+1);\n\tn = strlen(s+1);\n\tFind();\n\tdfs(1,n);\n\tint ans = 0;\n\tfor (int i = 0; i <= 2; i++)\n\t  for (int j = 0; j <= 2; j++) ans = (ans + dp[1][n][i][j])%P;\n\tcout<<ans;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ft3ttbgv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF149D",
+ "fetched_at": "2026-12-30T15:28:20+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,143 @@
+{
+ "pid": "AT_tdpc_ball",
+ "type": "AT",
+ "name": "ボール",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  151,
+  266
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "状态合并",
+  "概率论"
+ ],
+ "totalSubmit": 100,
+ "totalAccepted": 74,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "ボール",
+  "background": null,
+  "description": "有 $N$ 个物品，分别放置在坐标 $x_1, x_2, \\ldots, x_N$ 上。现在，すぬけ君要用球击倒这些物品。每次他可以选择一个坐标 $x$ 作为目标投掷球，球会以 $1/3$ 的概率落在 $x-1$、$x$ 或 $x+1$ 上。如果球落在有物品的位置，该物品就会被击倒。请计算，在采用最优策略的情况下，击倒所有物品所需投掷球的期望次数。  \n补充说明：**每次投球后，可以根据球实际落点的结果，决定下一次投球的目标位置。**",
+  "formatI": "第一行输入一个整数 $N$，表示物品的数量。  \n第二行输入 $N$ 个整数 $x_1, x_2, \\ldots, x_N$，表示每个物品所在的坐标。",
+  "formatO": "输出一个实数，表示击倒所有物品所需投掷球的期望次数。  \n如果你的答案与标准答案的绝对误差不超过 $10^{-6}$，则视为正确。",
+  "hint": "### 数据范围\n\n- $1 \\leq N \\leq 16$\n- $0 \\leq x_i \\leq 15$\n- $x_i$ 两两不同。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "32cxlb4e",
+   "title": "ボール题解",
+   "category": 2,
+   "time": 1683274546,
+   "upvote": 8,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 538738,
+    "name": "ttttalk"
+   },
+   "content": "## [ボール](https://www.luogu.com.cn/problem/AT_tdpc_ball)\n\n前置知识：状压 dp，数学期望。\n\n## Solution\n\n数学期望，通常用 $E$ 表示。很显然 $E_0$ 的场合不需要任何操作，即为 $0$。\n\n考虑一个。\n\n扔一次，就有 $1$ 的初始值。只有 $\\dfrac{1}{3}$ 的概率击中这一个，$\\dfrac{1}{3}$的击中左边，$\\dfrac{1}{3}$ 击中右边。\n\n有：\n\n$$E_1=1+\\dfrac{1}{3}E_0+\\dfrac{2}{3}E_1$$\n\n移项，带入 $E_0$ 可以求出 $E_1=3$。\n\n---\n\n考虑两个。当两个紧挨着放的时候，记为 $E_{11}$。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/m8oqdnhg.png)\n\n假设瞄准左边的，有初始值 $1$。这一发有 $\\dfrac{1}{3}$ 的概率击中左边的白，状态不变，所以贡献为 $\\dfrac{1}{3}E_{11}$；有 $\\dfrac{1}{3}$ 的概率击中左边的黑，状态变为 $01$，贡献为 $\\dfrac{1}{3}E_{01}$；有 $\\dfrac{1}{3}$ 的概率击中右边的黑，状态变为 $10$。\n\n很显然瞄准右边是一样的。\n\n得到公式：\n\n$$E_{11}=1+\\dfrac{1}{3}E{11}+\\dfrac{1}{3}E_{01}+\\dfrac{1}{3}E_{10}$$\n\n$01$ 和 $10$ 的状态就是单独一个 $1$。故带入 $E_{1}$ 解方程可以得出 $E_{11}=4.5$。\n\n---\n\n当两个中间空一格排列时，记为 $E_{101}$。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/gpoazk0i.png)\n\n如果在最优策略下，很显然瞄准是要对着中间的白，因为它有 $\\dfrac{2}{3}$ 的概率提供贡献，但是打其它地方只有 $\\dfrac{1}{3}$ 乃至更小的概率。\n\n分析可得\n\n$$E_{101}=1+\\dfrac{1}{3}E_{001}+\\dfrac{1}{3}E_{101}+\\dfrac{1}{3}E_{100}$$\n\n解得 $E_{101}=4.5$。\n\n---\n\n求解中，发现有 $10000$ 和 $00001$ 的状态，尽管它们代表的状态是一样的，但是数值上不相等，也不好处理，所以采用记忆化搜索，直接递归到 $0$ 返回 $1$。\n\n采用 $01$ 串记录状态，每次遍历从每一个点瞄准，然后取最小值（最优策略）。\n\n考虑如何实现移项解方程。很显然这一枪如果打空了，那么状态应该是不变的。这种情况不能直接加上求自己，也不能继续搜索，否则会死循环。所以记录一下有几个状态不变，和 $3$ 做一下比，然后再乘倒数就行了。\n\n## AC Code\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<cmath>\nusing namespace std;\nconst int inf=0x3f3f3f3f;\nint n,s;\ndouble e[1<<16];\ndouble dp(int s)\n{\n\tif (!s) return e[0]=0;\n\tif (e[s]!=inf) return e[s];\n\tfor (int i=1;i<=16;i++)\n\t{\n\t\tint a=s&~(1<<i-1),b=s&~(1<<i),c=s&~(1<<i+1),cnt=3;//    cnt/3*e[s]\n\t\tif (a==s) cnt--;\n\t\tif (b==s) cnt--;\n\t\tif (c==s) cnt--;\n\t\te[s]=min(e[s],(1+(s!=a?dp(a)/3.0:0)+(s!=b?dp(b)/3.0:0)+(s!=c?dp(c)/3.0:0))*3.0/cnt);\n\t}\n\treturn e[s];\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tint a;scanf(\"%d\",&a);\n\t\ts|=(1<<a);\n\t}\n\tfor (int i=0;i<=1<<16;i++) e[i]=inf;\n\tprintf(\"%.10lf\",dp(s));\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/32cxlb4e"
+  },
+  {
+   "lid": "fab7dkp3",
+   "title": "ボール 题解",
+   "category": 2,
+   "time": 1683272939,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 343311,
+    "name": "Peter_Aug"
+   },
+   "content": "已知 $x_i \\leq 15$，因此可以对于球的状态进行二进制状态压缩，$1$ 表示有物品，$0$ 表示没有物品或者物品已被打倒。\n\n设 $s$ 为压缩后的数字，$E_s$ 为对应状态的期望，易知 $E_0=0$。\n\n接下来推转移方程：设场上仅有一个物品，则可以将球投至这个物品的左边，这个物品上和这个物品的右边。三种投掷方式击中物品的概率均为 $\\dfrac{1}{3}$。若是击中物品，则状态会从 $1$ 变为 $0$，否则状态将不会改变。由此可知，$E_1=E_1\\times \\dfrac{2}{3}+E_0\\times \\dfrac{1}{3}$，$E_1$ 可以通过解一元一次方程得到。\n\n依此类推，可以看出若在投球后物品状态没有改变，则会给 $E_s$ 贡献 $E_s\\times \\dfrac{1}{3}$，否则设状态改变为 $s2$，则会贡献 $E_{s2}\\times\\dfrac{1}{3}$。\n\n可以使用递归来枚举状态。\n\n```\n#include<algorithm>\n#include<iostream>\n#include<cstring>\n#include<cstdio>\n#include<string>\n#include<cmath>\nusing namespace std;\nint read() {\n\tchar c = getchar(); int f = 1, a = 0;\n\twhile(c != '-' && (c > '9' || c < '0'))\n\t\tc = getchar();\n\tif(c == '-')\n\t\tf = -1, c = getchar();\n\twhile(c >= '0' && c <= '9')\n\t\ta = a * 10 + (c - '0'), c = getchar();\n\treturn f * a;\n}\nconst int N = 65540;\ndouble E[N];\ndouble dfs(int s){\n\tif(E[s] < 100000000)\n\t\treturn E[s];\n\tbool flag = 0;\n\tfor(int i = 0; i <= 15; i++){\n\t\tint w = (s >> (15 - i)) & 1;\n\t\tif(w == 1) flag = 1;\n\t\tif(flag){\n\t\t\tdouble now = 1, ji = 0;\n\t\t\tfor(int j = -1; j <= 1; j++){\n\t\t\t\tw = (s >> (15 - i + j)) & 1;\n\t\t\t\tif(w == 0) ji++;\n\t\t\t\telse now += dfs(s - (1 << (15 - i + j))) / 3.0;\n\t\t\t}\n\t\t\tif(ji != 3){\n\t\t\t\tE[s] = min(E[s], now / (3.0 - ji) * 3.0);\n\t\t\t}\n\t\t}\n\t}\n\treturn E[s];\n}\nint main() {\n\tfor(int i = 0; i <= (1 << 16); i++){\n\t\tE[i] = 100000000;\n\t}\n\tint n = read(), s = 0;\n\tfor(int i = 1; i <= n; i++){\n\t\tint z = read();\n\t\ts += (1 << (15 - z));\n\t}\n\tE[0] = 0;\n\tdfs(s);\n\tprintf(\"%.10lf\", E[s]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fab7dkp3"
+  },
+  {
+   "lid": "ydyhbt0l",
+   "title": "AT_tdpc_ball题解",
+   "category": 2,
+   "time": 1720798358,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 827009,
+    "name": "lalaji2010"
+   },
+   "content": "# AT_tdpc_ball\n\n## 题目链接\n\n[AT_tdpc_ball](https://www.luogu.com.cn/problem/AT_tdpc_ball)\n\n## 分析\n\n看到 $N \\leq 16$ 首先想到状态压缩dp。\n\n那么很显然，这题是一道与**数学期望**有关的**状压dp**。\n\n于是我们考虑三个因素：\n\n### Ⅰ.设状态\n\n令二进制串 $bit$ 表示物品的分布情况，二进制下为 $1$ 的位置上有物品，为 $0$ 的位置上无物品。\n\n那么，我们设 $dp_{bit}$ 表示 $bit$ 变成 $0$ 的需要的次数的数学期望，即从当前物品的分布到物品全部被球击中的需要的次数的数学期望。\n\n### Ⅱ.设边界\n\n显然，有 $dp_{0}=0$。\n\n### Ⅲ.列状态转移方程\n\n首先，我们对于任意串 $mask$，可以打的位置共有 $16$ 个。所以，$dp_{mask}$ 可以由打这 $16$ 个位置中数学期望值最小的位置转移而来。\n\n那么我们考虑最暴力的做法，**抓住数据的弱点**即每次打击只会有 $3$ 种情况，依次枚举打的位置，对于每次打击瞄准的位置计算其数学期望。\n\n假设我们成功计算出了 $dp_{mask}$ 的值，那么它会对谁有贡献呢？\n\n很显然，是一个能够通过击打一次变为 $mask$ 的串，而对于任意一个非 $0$ 串的一次任意位置的击打，总共会分出 $3$ 个串。\n\n不难得到，这道题的递推过程类似于一棵三叉树的dfs，考虑使用记忆化搜索。\n\n接下来讨论对于任意一个串的任意一个位置进行打击的数学期望的状态转移即可。\n\n我们不妨击打 $mask$ 的右数第 $i$ 个位置。因为我们首先要击打一次，所以数学期望初值先设为 $1$。\n\n我们就可能击中 $i-1$，$i$ 或 $i+1$。各有 $\\frac{1}{3}$ 的概率。\n\n设该三个位置里有 $k$ 个有物品。那么对于有物品的位置，当前的数学期望应加上击打后的串的数学期望的 $\\frac{1}{3}$。而击打的位置里有 $3-k$ 个位置是空的，所以平均击打到一个有物品的位置需要 $\\frac{3}{k}$ 次，所以当前击打 $i$ 位置的数学期望应在最后乘上 $\\frac{3}{k}$。\n\n那么 $dp_{mask}$ 就等于击打 $mask$ 各个位置的数学期望的最小值。而且我们能够发现，最优决策一定不需要击打 $0$ 或 $15$。\n\n根据上述分析，其实最终的递归过程类似于一棵二叉树的 dfs 中套了一个 $14$ 次的循环，时间复杂度近似于 $O(N \\times 2^N)$，可以通过此题。\n\n记忆化搜索求解即可。\n\n## AC CODE\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,x[24];\nint bit;\ndouble dp[(1<<16)+5];\ndouble dfs(int mask){\n\tif(dp[mask]<0x3f3f3f3f/2) return dp[mask];\n\tif(mask==0) return dp[mask]=0;\n\tfor(int i=1;i<15;i++){\n\t\tint l=~(1<<i-1)&mask,m=~(1<<i)&mask,r=~(1<<i+1)&mask;\n\t\tdouble exp=(3.0)/((double)(1.0*(int)(l!=mask))+(int)(m!=mask)+(int)(r!=mask));\n\t\tdouble p=(3.0)/((double)(1.0*(int)(l!=mask))+(int)(m!=mask)+(int)(r!=mask));\n\t\tif(l!=mask){\n\t\t\texp+=dfs(l)/3.0*p;\n\t\t}\n\t\tif(m!=mask){\n\t\t\texp+=dfs(m)/3.0*p;\n\t\t}\n\t\tif(r!=mask){\n\t\t\texp+=dfs(r)/3.0*p;\n\t\t}\n\t\tdp[mask]=min(dp[mask],exp);\n\t}\n\treturn dp[mask];\n}\nint main(){\n\tcin>>n;\n\tfor(int i=0;i<(1<<16)+1;i++) dp[i]=0x3f3f3f3f;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>x[i];\n\t\tbit=bit|(1<<x[i]);\n\t}\n\tprintf(\"%.7lf\\n\",dfs(bit));\n\treturn 0; \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ydyhbt0l"
+  },
+  {
+   "lid": "ku81wi4c",
+   "title": "题解：AT_tdpc_ball ボール",
+   "category": 2,
+   "time": 1725185947,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 982938,
+    "name": "SnowFlavour"
+   },
+   "content": "首先考虑只有一个瓶子的情况。在这个时候。我们显然可以直接冲着那个瓶子砸，狂砸 $3$ 次就理论上可以干掉这个球。这个 $3$ 就是只有一个球的期望。\n\n再考虑多个球的情况。我们枚举在每一个位置扔球，则数学期望就是砸倒以后的三种情况的期望的平均值再加上 $1$。那如果没砸到怎么办？那这样就相当于是一个解方程了，我们只要分类讨论即可。\n\n设当前的状态为 $x$，砸到三个位置的位置是 $l$，$m$，$r$，\n\n这是方程：\n\n$$f_x=\\frac{f_l+f_m+f_r}{3}+1$$\n\n当无论砸到哪里都不会砸到瓶子的时候，这个操作是无意义的。\n\n\n当有一个状态和原状态不同的时候，这个方程就变成这样（以 $r$ 为例）：\n\n$$f_x=\\frac{2 \\times f_x+f_r}{3}+1$$\n\n移项，得：\n\n$$f[x]=f_r+3$$\n\n另外的情况也可以由对称性得到。\n\n当由两个状态和原状态不同的时候，这个方程就变成这样（以 $m$，$r$ 为例）：\n\n$$f_x=\\frac{f_x+f_m+f_r}{3}+1$$\n\n整理，得：\n\n$$f_x=\\frac{f_m+f_r+3}{2}$$\n\n另外的情况也可以由对称性得到。\n\n当所有状态都和原状态不同得时候，直接带入原方程即可。\n\n这是 AC Code：\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<cstring>\n#include<cstdio>\nusing namespace std;\nconst int N=20;\ndouble f[1<<N];\nint x[N];\nint main(){\n    int n,zt=0,mx=0;\n    cin>>n;\n    memset(f,0x42,sizeof(f));\n    for(int i=1;i<=n;i++){\n        cin>>x[i];\n        zt+=1<<x[i];\n        mx=max(mx,x[i]);\n    }\n    for(int i=0;i<=mx;i++)f[1<<i]=3;\n    for(int i=1;i<(1<<(mx+1));i++){\n        if(__builtin_popcount(i)==1)continue;\n        // cout<<endl<<i<<endl;\n        for(int k=1;k<=mx;k++){\n            int dal=i&(~(1<<(k+1)));\n            int dam=i&(~(1<<k));\n            int dar=i&(~(1<<(k-1)));\n            int cnt=0;\n            bool l=0,m=0,r=0;\n            if(dal==i)cnt++,l=1;\n            if(dam==i)cnt++,m=1;\n            if(dar==i)cnt++,r=1;\n            if(cnt==3)continue;\n            else{\n                // cout<<k<<endl;\n                // cout<<dal<<\" \"<<dam<<\" \"<<dar<<endl;\n                if(cnt==1){\n                    // cout<<111<<endl;\n                    if(l)f[i]=min(f[i],(f[dam]+f[dar]+3)/2);\n                    if(m)f[i]=min(f[i],(f[dal]+f[dar]+3)/2);\n                    if(r)f[i]=min(f[i],(f[dam]+f[dal]+3)/2);\n                }\n                if(cnt==2){\n                    if(l&&m)f[i]=min(f[i],f[dar]+3);\n                    if(l&&r)f[i]=min(f[i],f[dam]+3);\n                    if(r&&m)f[i]=min(f[i],f[dal]+3);\n                }\n                if(cnt==0)f[i]=min(f[i],(f[dal]+f[dar]+f[dam]+3)/3);\n            }\n        }\n        // cout<<f[i]<<endl;\n    }\n    // cout<<zt<<endl;\n    printf(\"%.15f\",f[zt]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ku81wi4c"
+  },
+  {
+   "lid": "zaq08p3w",
+   "title": "AT_tdpc_ball 题解",
+   "category": 2,
+   "time": 1720756679,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 488395,
+    "name": "Proxima_Centauri"
+   },
+   "content": "[雅虎曰：原题传送门](https://www.luogu.com.cn/problem/AT_tdpc_ball)\n# 题意\n很明显清楚的题意：在一条坐标轴上有 $n$ 个东西，每次扔一个球，瞄准一个位置，那么会**等概率**地打到它和它两侧的三个位置，求使用**最优策略**时，打完这些物体的次数的**数学期望**。\n# 分析过程\n看到数据范围这么小，很容易想到了**状态压缩 DP**。\n\n那就开整！首先定义状态：在 $x$ 的第 $i$ 位是 $0$ 时，表明该位置上不本来就没有东西或者东西被打掉了。那么 $f_i$ 就表示达成这种状态的期望步数。\n\n数学期望倒着求，这都是老套路了。所以 $f_0 = 0$，其余都是无穷大；如果设初始状态为 $fmax$，最终答案便是 $f_{fmax}$。\n\n接下来就是重头戏：状态转移！蒟蒻做这个题的时候没想那么多，只想到了**分类讨论**，于是枚举了许多可能的情况，形成了如下暴力的解法，具体解释看代码：\n```\nfor (int i = 1; i <= fmax; i++)\n{\n\tif ((i | fmax) != fmax) continue; // 首先判断状态是否合法，不合法就别求了\n\tint minnx = 0, maxnx = 0;\n\tfor (int t = 0; t < 16; t++) if ((i | (1 << t)) == i) minnx = min(minnx, t), maxnx = max(maxnx, t);\n\tfor (int j = minnx; j <= maxnx; j++) // 枚举瞄准哪个点，这里有一个小贪心，如果当前状态最左边和最右边的东西分别在 minnx 和 maxnx 上，那么最优解肯定不会瞄准 minnx 左边或者 maxnx 右边 \n\t\tif (j == minnx) // 特判左端点\n\t\t\tif (i & (1 << minnx + 1)) f[i] = min(f[i], 0.5 * f[i - (1 << minnx + 1)] + 0.5 * f[i - (1 << minnx)] + 1.5);\n\t\t\telse f[i] = min(f[i], f[i - (1 << minnx)] + 3);\n\t\telse if (j == maxnx) // 特判右端点\n\t\t\tif (i & (1 << maxnx - 1)) f[i] = min(f[i], 0.5 * f[i - (1 << maxnx - 1)] + 0.5 * f[i - (1 << maxnx)] + 1.5);\n\t\t\telse f[i] = min(f[i], f[i - (1 << maxnx)] + 3);\n\t\telse // 又臭又长的分类讨论环节，具体转移的解释见下文\n\t\t\tif (i & (1 << j))\n\t\t\t\tif (i & (1 << j - 1))\n\t\t\t\t\tif (i & (1 << j + 1))\n\t\t\t\t\t\tf[i] = min(f[i], 1.0 / 3 * f[i - (1 << j - 1)] + 1.0 / 3 * f[i - (1 << j)] + 1.0 / 3 * f[i - (1 << j + 1)] + 1);\n\t\t\t\t\telse f[i] = min(f[i], 0.5 * f[i - (1 << j - 1)] + 0.5 * f[i - (1 << j)] + 1.5);\n\t\t\t\telse \n\t\t\t\t\tif (i & (1 << j + 1))\n\t\t\t\t\t\tf[i] = min(f[i], 0.5 * f[i - (1 << j)] + 0.5 * f[i - (1 << j + 1)] + 1.5);\n\t\t\t\t\telse f[i] = min(f[i], f[i - (1 << j)] + 3);\n\t\t\telse\n\t\t\t\tif (i & (1 << j - 1))\n\t\t\t\t\tif (i & (1 << j + 1))\n\t\t\t\t\t\tf[i] = min(f[i], 0.5 * f[i - (1 << j - 1)] + 0.5 * f[i - (1 << j + 1)] + 1.5);\n\t\t\t\t\telse f[i] = min(f[i], f[i - (1 << j - 1)] + 3);\n\t\t\t\telse \n\t\t\t\t\tif (i & (1 << j + 1))\n\t\t\t\t\t\tf[i] = min(f[i], f[i - (1 << j + 1)] + 3);\n}\n```\n中间的转移，总体来讲就是三大种情况：\n\n1. 能打到的三个点中，只有一个有东西\n\n设有东西的点是 $j$，那么基于数学期望的定义会有如下式子：\n$$f_i = 1 + \\frac{1}{3} \\cdot f_{i - 2 ^ j} + \\frac{2}{3} \\cdot f_i$$\n其中 $i - 2 ^ j$ 表示的就是打掉 $j$ 位置后的状态。之后稍加化简就可以得到：\n$$f_i = f_{i - 2 ^ j} + 3$$\n注意这个 $3$，不要手误打成 $1$，别问我怎么知道的。（逃\n\n2. 能打到的三个点中，有两个有东西\n\n设有东西的点是 $j, k$，同理得到：\n$$f_i = 1 + \\frac{1}{3} \\cdot f_{i - 2 ^ j} + \\frac{1}{3} \\cdot f_{i - 2 ^ k} + \\frac{1}{3} \\cdot f_i$$\n化简：\n$$f_i = 1.5 + 0.5 \\cdot f_{i - 2 ^ j} + 0.5 \\cdot f_{i - 2 ^ k}$$\n3. 能打到的三个点都有东西\n\n那三个点就是 $j - 1, j, j + 1$，得到式子：\n$$f_i = 1 + \\frac{1}{3} \\cdot f_{i - 2 ^ {j - 1}} + \\frac{1}{3} \\cdot f_{i - 2 ^ j} + \\frac{1}{3} \\cdot f_{i - 2 ^ {j + 1}}$$\n不必化简。\n\n------------\n当然还有另一种情况：能打到的没有东西，但这种怎么可能会是最优情况呢？\n\n所以，把上面代码中枚举的**能打到的东西的位置**带入刚刚推的式子即可。\n# AC code\n大部分都贴过了。\n```\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\nint x[20];\ndouble f[(1 << 16) + 10];\nint main()\n{\n\tint n;\n\tscanf(\"%d\", &n);\n\tint fmax = 0;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tscanf(\"%d\", x + i);\n\t\tfmax += 1 << x[i]; \n\t}\n\tfor (int i = 1; i <= fmax; i++) f[i] = 1e9;\n\t// 刚刚贴的 \n\tprintf(\"%.6lf\\n\", f[fmax]);\n\treturn 0;\n }\n```\n# 总结\n暴力出奇迹！！！\n\n再提醒：**位运算的优先级比加减法和比较运算符都低！**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zaq08p3w"
+  },
+  {
+   "lid": "ni2ka1jo",
+   "title": "题解 AT687 【ボール】",
+   "category": 2,
+   "time": 1585193812,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 111890,
+    "name": "fa_555"
+   },
+   "content": "under 题解 [AT687](https://www.luogu.com.cn/problem/AT687)\n\n同步发布于[个人博客](https://fa555.github.io/2020/某At的dp场/#J-ボール)\n\n### problem\n\n有 $N \\ (1 \\le N \\le 16)$ 个物品，其中第 $i$ 个在 $x_i \\ (0 \\le x_i \\le 15)$ 坐标处。向坐标 $x$ 扔球时，分别有 $\\frac{1}{3}$ 的概率击中坐标 $x - 1, x, x + 1$ 中的一个；如果打中的坐标上有物品，将其打倒。求出在最优策略下期望扔球多少次将所有物品打倒。保证 $x_i$ 两两不同。\n\n赛时补充：**每次扔球时可以先看到上一次扔球击中的位置再决定向哪里扔球。**\n\n### solution\n\n看到这个数据范围，盲猜状压。\n\n设 $E(S)$ 为状态 $S$ 时的期望次数。考虑如何转移。一般这种题需要列出一个关于 $E(S)$ 的方程，把它反解出来。\n\n考虑向 $x$ 扔球的情况，能列出这样的一个方程：\n\n$$\nE(S) = 1 + \\sum{(P(u) \\times E(T))} + (1 - \\sum{P(u)}) \\times E(S)\n$$\n\n其中 $P(x) = \\frac{1}{3}$ 表示击中坐标 $x$ 的概率，$u \\in \\{x - 1, x, x + 1 \\}$，`T = S & ~u`。化简可得\n\n$$\nE(S) = \\frac{1 + \\sum{(P(u) \\times E(T))}}{\\sum P(u)}\n$$\n\n就可以枚举 $x$ 进行转移了。\n\n显然可以记忆化一下。设 $f_S = E(S)$，初始状态 $f_0 = 0$。\n\n答案即为 $E(S)$。总复杂度 $O(N \\times 2^N)$。\n\n### code\n\n代码可能换了一些奇怪的写法，但是跟上面式子是等价的（\n\n``` cpp\ndouble f[1<<16|1];\n\ndouble dfs(int S) {\n  if (f[S] >= 0.) return f[S];\n\n  double ans = 1 << 16, E;\n  for (int x = 0, c; x < 16; ++x) {\n    int T[] = {\n      S & ~((1 << x) << 1),\n      S & ~(1 << x),\n      S & ~((1 << x) >> 1)\n    };\n    c = 0, E = 1.;\n\n    for (int i = 0; i < 3; ++i)\n      if (S != T[i])\n        E += dfs(T[i]) / 3., ++c;\n    ans = std::min(ans, 3 * E / c);\n  }\n  return f[S] = ans;\n}\n\ndouble solve() {\n  int N, S = 0;\n  scanf(\"%d\", &N);\n  std::fill(f + 1, f + (1 << 16), -1);\n  for (int t; N; --N) {\n    scanf(\"%d\", &t);\n    S |= 1 << t;\n  }\n  return dfs(S);\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ni2ka1jo"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_tdpc_ball",
+ "fetched_at": "2026-12-30T15:23:58+08:00",
+ "source": "luogu.com.cn"
+}

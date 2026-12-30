@@ -1,0 +1,164 @@
+{
+ "pid": "CF1327G",
+ "type": "CF",
+ "name": "Letters and Question Marks",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  301,
+  464
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "AC 自动机",
+  "状压 DP"
+ ],
+ "totalSubmit": 249,
+ "totalAccepted": 100,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "4\nabc -10\na 1\nb 1\nc 3\n?b?",
+   "5"
+  ],
+  [
+   "2\na 1\na 1\n?",
+   "2"
+  ],
+  [
+   "3\na 1\nb 3\nab 4\nab",
+   "8"
+  ],
+  [
+   "1\na -1\n?????????????",
+   "0"
+  ],
+  [
+   "1\na -1\n??????????????",
+   "-1"
+  ]
+ ],
+ "content": {
+  "name": "Letters and Question Marks",
+  "background": "",
+  "description": "你有一个字符串 $S$ 和一个字符串数组 $[t_1, t_2, \\ldots, t_k]$。每个字符串 $t_i$ 仅包含 `a` 到 `n` 以内的小写字母；$S$ 中仅包含 `a` 到 `n` 以内的小写字母和不超过 $14$ 个问号。\n\n每一个字符串 $t_i$ 有一个整数花费 $c_i$。一个字符串 $T$ 的价值计算公式为 $\\displaystyle \\sum_{i = 1} ^ k F(T, t_i) \\cdot c_i$，其中 $F(T, t_i)$ 表示字符串 $t_i$ 在 $T$ 中的出现次数。举例来说，$F(\\texttt{aaabaaa}, \\texttt{aa}) = 4$。\n\n你需要用 `a` 到 `n` 以内的小写字母来替换 $S$ 中的问号，每个小写字母只能替换一个位置。请求出所能得到的 $S$ 的最大价值。",
+  "formatI": "第一行输入一个正整数 $k ~ (1 \\le k \\le 1000)$，表示字符串数组 $[t_1, t_2, \\ldots, t_k]$ 的大小。\n\n接下来的 $k$ 行，每行输入一个字符串 $t_i$（仅包含 `a` 到 `n` 以内的小写字母）和一个整数 $c_i$ $(1 \\le \\lvert t_i \\rvert \\le 1000; -10 ^ 6 \\le c_i \\le 10 ^ 6)$。所有 $t_i$ 的长度之和不超过 $1000$。\n\n最后一行输入一个仅包含 `a` 到 `n` 以内的小写字母和问号字符串 $S ~ (1 \\le \\lvert S \\rvert \\le 4 \\cdot 10 ^ 5)$。$S$ 中的问号数量不超过 $14$。",
+  "formatO": "输出一行一个整数，表示使用 `a` 到 `n` 的小写字母中不同的字母替换 $S$ 中的问号后，所能得到的最大价值。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "41ffc2ye",
+   "title": "题解 CF1327G 【Letters and Question Marks】",
+   "category": 2,
+   "time": 1585143066,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 20561,
+    "name": "AutumnKite"
+   },
+   "content": "[题目传送门](https://codeforces.com/contest/1327/problem/G)\n\n### 题解\n\n事实上这个题还是非常简单的。（别问我为什么现场没过\n\n首先可以对所有模式串建个 AC 自动机，每个点的权值就是这个点在 $fail$ 树上到根路径上所有点对应的字符串的权值和。\n\n如果字符串 $s$ 已经全部确定，那么我们只要把 $s$ 在这个自动机上跑一遍，把经过节点的点权累加即可。\n\n但是现在 $s$ 有若干个字符不确定。我们考虑对于 $s$ 的每段确定的极大子串，以及 AC 自动机上的点 $u$，预处理从 $u$ 开始，按照这段子串跑，最终跑到的点以及沿路经过的点权和。\n\n然后我们就可以 DP 了。记 $f_{S,u}$ 表示当前问号的位置用了 $S$ 这些字符，跑到自动机上的节点 $u$ 时，最大的权值和。\n\n转移只需要枚举下一个问号填的字符即可。\n\n记 $n$ 为字符串 $s$ 的长度，$m$ 为模式串的长度之和，$c$ 为字符集大小，则复杂度为 $O(nm+2^cmc)$，可以通过本题。\n\n### 代码\n\n```cpp\nconst long long INF = 0x3f3f3f3f3f3f3f3fll;\nconst int N = 1005, C = 14;\nint n;\nchar t[N], s[400005];\nstd::pair<int, long long> go[N][C + 1];\nint bitcnt[1 << C];\nlong long f[1 << C][N];\nstruct AC_Automaton{\n\tint rt, cnt, trans[N][C], fail[N];\n\tlong long w[N];\n\tint new_node(){\n\t\tint u = cnt++;\n\t\tw[u] = 0, fail[u] = -1;\n\t\tfor (register int i = 0; i < C; ++i) trans[u][i] = -1;\n\t\treturn u;\n\t}\n\tvoid init(){\n\t\tcnt = 0, rt = new_node();\n\t}\n\tvoid insert(const std::vector<int> &s, long long _w){\n\t\tint u = rt;\n\t\tfor (register int i = 0; i < (int)s.size(); ++i){\n\t\t\tif (trans[u][s[i]] == -1) trans[u][s[i]] = new_node();\n\t\t\tu = trans[u][s[i]];\n\t\t}\n\t\tw[u] += _w;\n\t}\n\tvoid build(){\n\t\tstd::vector<int> Q;\n\t\tfail[rt] = -1;\n\t\tfor (register int i = 0; i < C; ++i)\n\t\t\tif (~trans[rt][i]) Q.push_back(trans[rt][i]), fail[trans[rt][i]] = rt;\n\t\t\telse trans[rt][i] = rt;\n\t\tfor (register int i = 0; i < (int)Q.size(); ++i){\n\t\t\tint u = Q[i];\n\t\t\tw[u] += w[fail[u]];\n\t\t\tfor (register int j = 0; j < C; ++j)\n\t\t\t\tif (~trans[u][j]) Q.push_back(trans[u][j]), fail[trans[u][j]] = trans[fail[u]][j];\n\t\t\t\telse trans[u][j] = trans[fail[u]][j];\n\t\t}\n\t}\n\tstd::pair<int, long long> run(int u, const std::vector<int> &s){\n\t\tlong long sum = 0;\n\t\tfor (register int i = 0; i < (int)s.size(); ++i)\n\t\t\tu = trans[u][s[i]], sum += w[u];\n\t\treturn {u, sum};\n\t}\n}A;\nint main(){\n#ifdef AT_HOME\n\tfreopen(\"test.in\", \"r\", stdin);\n\tfreopen(\"test.out\", \"w\", stdout);\n#endif\n\tread(n);\n\tA.init();\n\tfor (register int i = 0; i < n; ++i){\n\t\tint m = reads(t), w;\n\t\tstd::vector<int> tmp;\n\t\tread(w);\n\t\tfor (register int j = 0; j < m; ++j) tmp.push_back(t[j] - 'a');\n\t\tA.insert(tmp, w);\n\t}\n\tA.build();\n\tint len = reads(s);\n\tstd::vector<int> tmp;\n\tint cnt = 0;\n\tfor (register int i = 0; i <= len; ++i)\n\t\tif (i == len || s[i] == '?'){\n\t\t\tfor (register int j = 0; j < A.cnt; ++j)\n\t\t\t\tgo[j][cnt] = A.run(j, tmp);\n\t\t\ttmp.clear(), ++cnt;\n\t\t}\n\t\telse tmp.push_back(s[i] - 'a');\n\tbitcnt[0] = 0;\n\tfor (register int i = 1; i < (1 << C); ++i)\n\t\tbitcnt[i] = bitcnt[i >> 1] + (i & 1);\n\tfor (register int i = 0; i < (1 << C); ++i)\n\t\tfor (register int j = 0; j < A.cnt; ++j)\n\t\t\tf[i][j] = -INF;\n\tf[0][go[A.rt][0].first] = go[A.rt][0].second;\n\tlong long ans = -INF;\n\tfor (register int S = 0; S < (1 << C); ++S){\n\t\tint k = bitcnt[S] + 1;\n\t\tif (k == cnt){\n\t\t\tfor (register int u = 0; u < A.cnt; ++u)\n\t\t\t\tans = std::max(ans, f[S][u]);\n\t\t}\n\t\tif (k >= cnt) continue;\n\t\tfor (register int u = 0; u < A.cnt; ++u)\n\t\t\tif (f[S][u] != -INF){\n\t\t\t\tfor (register int i = 0; i < C; ++i)\n\t\t\t\t\tif (!(S >> i & 1)){\n\t\t\t\t\t\tint v = A.trans[u][i];\n\t\t\t\t\t\tint S_ = S | (1 << i), u_ = go[v][k].first;\n\t\t\t\t\t\tf[S_][u_] = std::max(f[S_][u_], f[S][u] + A.w[v] + go[v][k].second);\n\t\t\t\t\t}\n\t\t\t}\n\t}\n\tprint(ans);\n}\n```\n\n我还是太菜了 /kk\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/41ffc2ye"
+  },
+  {
+   "lid": "yb5wyzza",
+   "title": "题解 CF1327G 【Letters and Question Marks】",
+   "category": 2,
+   "time": 1597055046,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 237308,
+    "name": "AlanSP"
+   },
+   "content": "\n[**题意**](https://www.luogu.com.cn/problem/CF1327G)\n\n\nAC自动机好题。\n\n考虑不带问号的情况。\n\n问题转化为给定确定的串S，在字符串集合中的价值最大化。\n\n我们可以对集合T建立AC自动机。\n\n注意到自动机的节点数不超过1000个，所以我们可以在每个节点上跑一遍串。\n\n即统计每个节点作为S开始所得到的价值，最后取max即可。\n\n---\n\n带问号的情况，可以看作问号把串S分成最多15段。可以将每一段用栈提取出来。\n\n每个子段都可以用上面的方法统计最大价值，复杂度  $O(|S|*k)$。\n\n记 $g[i][j]$ **表示从i号节点开始，第j个子段的最大价值。**\n\n同时记录 $pos[i][j]$ **表示 $g[i][j]$ 的终止节点。**\n\n暴力枚举问号的取值复杂度  $ O(t^{14})$，其中t表示问号的个数。\n\n这显然无法接受。\n\n所以可以采取在AC自动机上DP的方式。\n\n又考虑到问号的个数不超过14个，并且不能重复，可以直接状压。\n\n状压当前第i位的字符有没有被用过。\n\n---\n\n**设 $f[S][j]$ 表示当前考虑过的问号所用字符集合为S，且到达了j号节点的最大价值。**\n\n由于我们记录了终止节点，所以考虑它能转移到哪些后继。\n$$\nf[S][j]=\\max\\{f[S_1][u]+g[u][k]\\}\n$$\n其中 $j=pos[u][k],S=S_1\\cup \\{s[j]\\}$，k为当前考虑的子段编号，子段标号=问号数+1。\n\n最后达到已有的子段数时，对每个节点的f取max输出即可。\n\n还有一些细节问题，具体见注释吧qwq。\n\n---\n\n### Code:\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<queue>\n#include<utility>\n#include<algorithm>\nusing namespace std;\n#define int long long\nconst int N=1009,INF=0x3f3f3f3f3f3f;\nstruct AC_auto\n{\n\tint ch[14];\n\tint end,fail;\n} AC[400009];\nint n,m,x,ans=-INF,cnt,num,f[(1<<14)+9][N];\nint stk[400009],top,g[N][18],pos[N][18];//g[i][j]表示第j个子段，从i个节点出发的最大价值,pos表示位置\nchar ch[400009];\n\ninline void build(char *s,int c)\n{\n\tint now=0,len=strlen(s+1);\n\tfor(int i=1;i<=len;i++)\n\t{\n\t\tif(!AC[now].ch[s[i]-'a']) AC[now].ch[s[i]-'a']=++cnt;\n\t\tnow=AC[now].ch[s[i]-'a'];\n\t}\n\tAC[now].end+=c;\n}\n\ninline void build_fail()\n{\n\tqueue<int> Q;\n\tfor(int i=0;i<14;i++)\n\t{\n\t\tif(AC[0].ch[i])\n\t\t\tQ.push(AC[0].ch[i]);\n\t}\n\tint now=0;\n\twhile (!Q.empty())\n\t{\n\t\tint u=Q.front();Q.pop();\n\t\tAC[u].end+=AC[AC[u].fail].end;\n\t\tfor(int i=0;i<14;i++)\n\t\t{\n\t\t\tif(AC[u].ch[i])\n\t\t\t{\n\t\t\t\tAC[AC[u].ch[i]].fail=AC[AC[u].fail].ch[i];\n\t\t\t\tQ.push(AC[u].ch[i]);\n\t\t\t}\n\t\t\telse AC[u].ch[i]=AC[AC[u].fail].ch[i];\n\t\t}\n\t}\n\t\n}\n\ninline int calc(int u,int x)\n{\n\tint res=0,bu=u;\n\tfor(int i=1;i<=top;i++)\n\t{\n\t\tu=AC[u].ch[stk[i]];\n\t\tres+=AC[u].end;\n\t}\n\tpos[bu][x]=u;\n\treturn res;\n}\n\ninline int get(int x)\n{\n\tint res=0;\n\twhile(x)\n    {\n   \t\tif(x&1)\n        \tres++;\n        x>>=1;\n    }\n\treturn res;\n}\n\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%s\",ch+1);\n\t\tscanf(\"%lld\",&x);\n\t\tbuild(ch,x);\n\t}\n\tbuild_fail();\n\tscanf(\"%s\",ch+1);\n\tint len=strlen(ch+1);\n\tfor(int i=1;i<=len+1;i++)\n\t{\n\t\tif(ch[i]=='?'||i==len+1)//注意要把所有字符考虑完整\n\t\t{\n\t\t\tfor(int j=0;j<=cnt;j++)\n\t\t\t\tg[j][num]=calc(j,num);\n\t\t\ttop=0;num++;\n\t\t}\n\t\telse stk[++top]=ch[i]-'a';\n\t}\n\tmemset(f,-INF,sizeof f);\n\tans=-INF;\n\tf[0][pos[0][0]]=g[0][0];\n\tfor(int S=0;S<(1<<14);S++)\n\t{\n\t\tint k=get(S)+1;//为子段个数\n\t\tif(k>num) continue;\n\t\tif(k==num)\n\t\t{\n\t\t\tfor(int i=0;i<=cnt;i++)\n\t\t\t\tans=max(ans,f[S][i]);\n\t\t\tcontinue;\n\t\t}\n\t\tfor(int i=0;i<=cnt;i++)\n\t\t\tfor(int j=0;j<14;j++)\n\t\t\t\tif(!((1<<j)&S))\n\t\t\t\t{\n\t\t\t\t\tint u=AC[i].ch[j],S1=S|(1<<j),v=pos[u][k];\n\t\t\t\t\tf[S1][v]=max(f[S1][v],f[S][i]+AC[u].end+g[u][k]);\n\t\t\t\t\t//这里我并没有统计u自己的贡献。\n\t\t\t\t}\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yb5wyzza"
+  },
+  {
+   "lid": "m8amasrm",
+   "title": "题解：CF1327G Letters and Question Marks",
+   "category": 2,
+   "time": 1760263331,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 622711,
+    "name": "ax_by_c"
+   },
+   "content": "超长时间没调出来，bug 逆天，我的问题。\n\n显然先建 AC 自动机并求出跳 fail 路径上的点权和，此时一个串的权值即为其经过路径点权和。\n\n由于 `?` 只有 $|\\Sigma|$ 个，按照 `?` 分段，考虑状压，设 $f_{u,S}$ 为依次考虑到当前这一段，当前位于 $u$，已经替换过 `?` 的字符集合为 $S$ 时的答案。\n\n转移需要预处理从 $u$ 开始经过这一段到达的点和经过路径点权和，有效状态数为 $O(2^{|\\Sigma|}\\sum len)$，转移 $O(|\\Sigma|)$，时间复杂度 $O(2^{|\\Sigma|}\\sum len|\\Sigma|)$。\n\n:::success[点击查看参考代码]\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,l,r) for(int i=(l),qwp=(r);i<=qwp;i++)\n#define per(i,r,l) for(int i=(r),qwp=(l);i>=qwp;i--)\n#define repll(i,l,r) for(ll i=(l),qwp=(r);i<=qwp;i++)\n#define perll(i,r,l) for(ll i=(r),qwp=(l);i>=qwp;i--)\n#define pb push_back\n#define ins insert\n#define clr clear\n#define ers(S,X) (S).erase((S).find((X)))\n#define uset unordered_set\n#define umap unordered_map\n#define mset multiset\n#define pct __builtin_popcountll\nusing namespace std;\nnamespace ax_by_c{\ntypedef unsigned long long ull;\ntypedef long long ll;\ntypedef long double db;\nconstexpr ll llinf=3e18;\nconstexpr int N=1005;\nconstexpr int M=14;\nconstexpr int S=(1<<14)+5;\nconstexpr int L=4e5+5;\nvoid chk(ll &x,ll y){x=(x>y)?(x):(y);}\nint n,m,k,msk=(1<<14)-1;\nchar s[L];\nint son[N][M],idx,kmp[N],nxt[N][M],to[N][M];ll w[N],ww[N][M+5],f[N][S],g[N][S];\nqueue<int>Q;\nint ins(){int u=0;rep(i,1,m){int &v=son[u][s[i]-'a'];if(!v)v=++idx;u=v;}return u;}\nvoid bld(){\n\tQ.push(0);\n\twhile(Q.size()){\n\t\tint u=Q.front();Q.pop();\n\t\trep(i,0,M-1)nxt[u][i]=son[u][i]?son[u][i]:nxt[kmp[u]][i];\n\t\trep(i,0,M-1){\n\t\t\tint v=son[u][i];if(!v)continue;\n\t\t\tif(u)kmp[v]=nxt[kmp[u]][i];\n\t\t\tw[v]+=w[kmp[v]],Q.push(v);\n\t\t}\n\t}\n}\nvoid slv(int _csid,int _csi){\n\tscanf(\"%d\",&n);\n\trep(i,1,n){\n\t\tll x;\n\t\tscanf(\"%s%lld\",s+1,&x);for(int j=1;s[j];j++)m=j;\n\t\tw[ins()]+=x;\n\t}\n\tbld();\n\tscanf(\"%s\",s+1);for(int i=1;s[i];i++)m=i;\n\tfor(int l=1,r=l;l<=m;l++,r=l){\n\t\twhile(r<m&&s[r]!='?')r++;\n\t\tk++;\n\t\trep(i,0,idx){\n\t\t\tint u=i;ll ws=0;\n\t\t\trep(j,l,r){\n\t\t\t\tif(s[j]=='?')break;\n\t\t\t\tu=nxt[u][s[j]-'a'],ws+=w[u];\n\t\t\t}\n\t\t\tto[i][k]=u,ww[i][k]=ws;\n\t\t}\n\t\tl=r;\n\t}\n\trep(i,0,idx)rep(s,0,msk)f[i][s]=-llinf;f[0][0]=0;\n\trep(p,1,k){\n\t\trep(i,0,idx)rep(s,0,msk)g[i][s]=-llinf;\n\t\tif(p==k&&s[m]!='?'){\n\t\t\trep(i,0,idx)rep(s,0,msk)chk(g[to[i][p]][s],f[i][s]+ww[i][p]);\n\t\t}\n\t\telse{\n\t\t\trep(i,0,idx)rep(s,0,msk){\n\t\t\t\tif(f[i][s]==-llinf)continue;\n\t\t\t\tint u=to[i][p];ll ws=f[i][s]+ww[i][p];\n\t\t\t\trep(j,0,M-1)if(!(s&(1<<j)))chk(g[nxt[u][j]][s|(1<<j)],ws+w[nxt[u][j]]);\n\t\t\t}\n\t\t}\n\t\trep(i,0,idx)rep(s,0,msk)f[i][s]=g[i][s];\n\t}\n\tll ans=-llinf;rep(i,0,idx)rep(s,0,msk)chk(ans,f[i][s]);printf(\"%lld\\n\",ans);\n}\nvoid main(){\n\t// ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tint T=1,csid=-1;\n\t// scanf(\"%d\",&csid);\n\t// scanf(\"%d\",&T);\n\trep(i,1,T)slv(csid,i);\n}\n}\nint main(){\n\tauto ST=chrono::high_resolution_clock::now();\n\tstring __name=\"\";\n\tif(__name!=\"\"){\n\t\tfreopen((__name+\".in\").c_str(),\"r\",stdin);\n\t\tfreopen((__name+\".out\").c_str(),\"w\",stdout);\n\t}\n\tax_by_c::main();\n\tauto ED=chrono::high_resolution_clock::now();\n\tcerr<<\"\\nTIME:\"<<chrono::duration_cast<chrono::milliseconds>(ED-ST).count()<<'\\n';\n\treturn 0;\n}\n/*\ng++ -std=c++14 -O2 -Wall -Wextra \"-Wl,--stack=200000000\" A.cpp -o A.exe\nA.exe\n*/\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m8amasrm"
+  },
+  {
+   "lid": "6trqmeb6",
+   "title": "CF1327G Letters and Question Marks",
+   "category": 2,
+   "time": 1639214114,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 449265,
+    "name": "wind_whisper"
+   },
+   "content": "## $\\text{Description}$\n你有一个字符串 $S$ 和一个字符串数组 $[t_1, t_2, \\ldots, t_k]$.  \n串 $t_i$ 仅包含 $a$ 和 $n$ 的小写字母；$S$ 中仅包含 $a$ 到 $n$ 以内的小写字母和不超过 $14$ 个问号.\n\n每一个字符串 $t_i$ 有一个整数花费 $c_i$.一个字符串 $T$ 的价值计算公式为 $\\displaystyle \\sum_{i = 1} ^ k F(T, t_i) \\cdot c_i$，其中 $F(T, t_i)$   \n表示字符串 $t_i$ 在 $T$ 中的出现次数。举例来说，$F(\\texttt{aaabaaa}, \\texttt{aa}) = 4$.\n\n你需要用 $a$ 到 $n$ 以内的小写字母来替换 $S$ 中的问号，每个小写字母只能替换一个位置。请求出所能得到的 $S$ 的最大价值.\n## $\\text{Solution}$\n不难想到 AC 自动机.  \n设计 $dp_{s,i}$ 表示字母选取状态为 $s$ ，在自动机跑到 $i$ 结点，的最大价值.  \n由于问号极其稀疏，预处理出每个结点 $x$ 从上一个问号到下一个问号在 AC 自动机上走到的位置和获得的价值，直接转移即可.  \n时间复杂度 $O(14\\times 2^{14}\\sum|s|)$.",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6trqmeb6"
+  },
+  {
+   "lid": "zidukwih",
+   "title": "题解 CF1327G 【Letters and Question Marks】",
+   "category": 2,
+   "time": 1595168619,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 21031,
+    "name": "NaCN"
+   },
+   "content": "\n给$t$个总长度不超过$T$的字符串$t$，每个字符串有对应的代价$c_i$\n\n给一个$S$,里面包含$k$个问号$?$，不重复地填$a-l，14$个字符，问最后形成的字符串大价值=$\\sum (t)出现的次数*c_i$\n\n$k\\leq 14,T\\leq 10^3,S\\leq 4\\times10^5$\n<!--more-->\n如果都是完整的直接$AC$自动机跑步一遍就好了。考虑到不重复,用$2^{14}$当每个字符产生的状态。\n\n$dp[i][j][mask]$搜到$s[i]$,在$AC$自动机第$k$个结点,字符使用状态$mask$。显然复杂度很高。\n+ 考虑没有问号的时候，$mask$不改变，枚举所有$j$在$AC$自动机,就可不用转移$mask$。\n+ 转移$mask$的时候只转移二进制数量=之前问号数量\n\n这样复杂度就变成$O(T\\times S+k\\times T\\times(C_{k}^0+C_{k}^1+...C_{k}^{k-1}))=O(k2^{k}T+TS)$\n<details>\n  <summary>代码</summary>\n\n```c++\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <queue>\n#include <cmath>\n#include <cstring>\n#include <vector>\n#include <map>\nusing namespace std;\ntypedef long long ll;\nconst int N = 2e3 + 10;\nconst int mod = 1e9 + 7;\nconst int M = 1 << 14;\nconst int _M = 4e5 + 10;\nconst ll inf = 1e18;\nconst int N_AC = 2e3, M_AC = 14;\nstruct AC\n{\n    int ch[M_AC], fail;\n} tri[N_AC];\nll val[N_AC];\nint tcnt, root;\nint creat()\n{\n    val[++tcnt] = 0;\n    tri[tcnt].fail = 0;\n    memset(tri[tcnt].ch, 0, sizeof(tri[tcnt].ch));\n    return tcnt;\n}\n\nvoid insert(char *t, ll w)\n{\n    int tmp = root;\n    int len = strlen(t);\n    for (int i = 0; i < len; i++)\n    {\n        int k = t[i] - 'a';\n        if (!tri[tmp].ch[k])\n            tri[tmp].ch[k] = creat();\n        tmp = tri[tmp].ch[k];\n    }\n    val[tmp] += w;\n}\nvoid get_AC()\n{\n    queue<int> q;\n    for (int i = 0; i < M_AC; i++)\n        if (tri[root].ch[i])\n        {\n            int k = tri[root].ch[i];\n            tri[k].fail = root;\n            q.push(k);\n        }\n    while (!q.empty())\n    {\n        int x = q.front();\n        q.pop();\n        val[x] += val[tri[x].fail];\n        for (int i = 0; i < M_AC; i++)\n        {\n            int k = tri[x].ch[i];\n            if (k)\n            {\n                tri[k].fail = tri[tri[x].fail].ch[i];\n                q.push(k);\n            }\n            else\n            {\n                tri[x].ch[i] = tri[tri[x].fail].ch[i];\n            }\n        }\n    }\n}\nint n;\nchar s[_M];\n\nll dp[N_AC][M];\nint pos[N_AC];\nll w[N_AC];\nint main()\n{\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++)\n    {\n        char t[N_AC];\n        ll w;\n        scanf(\"%s%lld\", t, &w);\n        insert(t, w);\n    }\n    get_AC();\n\n    scanf(\"%s\", s + 1);\n\n    int len = strlen(s + 1);\n    for (int i = 0; i <= tcnt; i++)\n        for (int j = 0; j < M; j++)\n            dp[i][j] = -inf;\n    dp[0][0] = 0;\n    for (int p = 0; p <= tcnt; p++)\n    {\n        pos[p] = p;\n        w[p] = 0;\n    }\n    int cnt = 0;\n    for (int i = 1; i <= len; i++)\n    {\n        // cout << \"---\" << endl;\n        if (s[i] == '?')\n        {\n\n            for (int p = 0; p <= tcnt; p++)\n                for (int j = 0; j < M; j++)\n                    if (dp[p][j] != -inf && __builtin_popcount(j) == cnt)\n                    {\n                        //cout << p << \" \" << j << \" \" << __builtin_popcount(j) << endl;\n                        for (int t = 0; t < M_AC; t++)\n                            if (!(j & (1 << t)))\n                            {\n\n                                int ts = j | (1 << t);\n                                int ng = tri[pos[p]].ch[t];\n\n                                dp[ng][ts] = max(dp[ng][ts], dp[p][j] + w[p] + val[ng]);\n                            }\n                    }\n            cnt++;\n            for (int p = 0; p <= tcnt; p++)\n            {\n                pos[p] = p;\n                w[p] = 0;\n            }\n        }\n        else\n        {\n            for (int p = 0; p <= tcnt; p++)\n            {\n                pos[p] = tri[pos[p]].ch[s[i] - 'a'];\n                w[p] += val[pos[p]];\n            }\n        }\n    }\n    ll ans = -inf;\n    for (int p = 0; p <= tcnt; p++)\n        for (int j = 0; j < M; j++)\n            if (dp[p][j] != -inf && __builtin_popcount(j) == cnt)\n                ans = max(ans, dp[p][j] + w[p]);\n\n    printf(\"%lld\\n\", ans);\n}\n```\n</details>\n \n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zidukwih"
+  },
+  {
+   "lid": "u3li4qpg",
+   "title": "题解 CF1327G 【Letters and Question Marks】",
+   "category": 2,
+   "time": 1591401608,
+   "upvote": 0,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 65363,
+    "name": "一扶苏一"
+   },
+   "content": "## 【AC 自动机，DP】CF1327G Letters and Question Marks\n\n### Analysis\n\n对所有的 $t$ 建出 AC 自动机，考虑 $s$ 的某一位匹配到自动机上某个节点 $u$ 时，这一位产生的贡献就是 $u$ 在 fail 树上的祖先的 $c$ 值和。\n\n考虑 DP。设 $f_{u, S}$ 是用了集合 $S$ 内的字符替换 `?`，当前匹配到了树上的节点 $u$ 的最大价值。\n\n对于两个问号之间的字符，可以直接在自动机上转移，用 $O(|s||t|)$ 的复杂度处理出每个极长的连续字母串在自动机的每个节点上开始转移，最终会转移到哪个节点，沿途累加了多少价值。\n\n在每个是问号的位置，枚举这一位用了什么转移即可。\n\n时间复杂度 $O(|s||t| + 2^w |t| w)$，其中 $w$ 代表字符集大小。\n\n### Code\n\n```cpp\nnamespace Fusu {\n\nconst int maxt = 14;\nconst int maxh = 1005;\nconst int maxn = 400005;\nconst int maxs = (1 << maxt) + 5;\nconst ll INF = 0x3f3f3f3f3f3f3f3fll;\n\nvoid Init();\nvoid Calc();\nvoid Build();\n\n\nvoid Main() {\n  Init();\n  Build();\n  Calc();\n}\n\nint n;\nchar s[maxn];\n\nstruct Node {\n  ll v;\n  Node *trans[maxt], *fail;\n  std::vector<Node*> fson;\n};\nNode Mem[maxn], *pool = Mem + 1, *rot = Mem;\n\nvoid Init() {\n  qr(n);\n  for (int i = 1, len; i <= n; ++i) {\n    len = qrs(s + 1);\n    auto u = rot;\n    for (int j = 1, k = s[j] - 'a'; j <= len; k = s[++j] - 'a') {\n      u = u->trans[k] ? u->trans[k] : (u->trans[k] = pool++);\n    }\n    qr(len);\n    u->v += len;\n  }\n}\n\nvoid dfs(Node *const u) {\n  for (auto v : u->fson) {\n    v->v += u->v;\n    dfs(v);\n  }\n}\n\nstd::queue<Node*> Q;\nvoid Build() {\n  for (auto &v : rot->trans) if (v != nullptr) {\n    v->fail = rot;\n    Q.push(v);\n  } else {\n    v = rot;\n  }\n  for (Node *u, *v; !Q.empty(); Q.pop()) {\n    u = Q.front(); v = u->fail;\n    v->fson.push_back(u);\n    for (int i = 0; i < maxt; ++i) if (u->trans[i]) {\n      u->trans[i]->fail = v->trans[i];\n      Q.push(u->trans[i]);\n    } else {\n      u->trans[i] = v->trans[i];\n    }\n  }\n  dfs(rot);\n}\n\nstd::vector<std::pair<int, int> > rng;\nll f[maxh][maxs];\nstd::vector<int> sta[maxt];\n\ninline int countbit(int x) { int ret = 0; while (x) { ++ret; x &= x - 1; } return ret; }\n\nvoid Calc() {\n  int nn = qrs(s + 1);\n  int tn = pool - Mem;\n  rng.push_back({0, 0});\n  int jk = 1;\n  for (int i = 1; i <= nn; ++i) if (s[i] == '?') {\n    rng.push_back({jk, i});\n    jk = i + 1;\n  }\n  n = rng.size();\n  int upc = (1 << 14) - 1;\n  for (int i = 0; i <= upc; ++i) {\n    sta[countbit(i)].push_back(i);\n  }\n  memset(f, -0x3f, sizeof f);\n  f[0][0] = 0;\n  for (int i = 1; i < n; ++i) {\n    for (int j = 0; j < tn; ++j) {\n      ll tv = 0;\n      auto u = Mem + j;\n      for (int k = rng[i].first; k < rng[i].second; ++k) {\n        u = u->trans[s[k] - 'a'];\n        tv += u->v;\n      }\n      for (auto s : sta[i - 1]) {\n        for (int k = 0, ss = 1 << k; k < maxt; ss = 1 << ++k) if ((s & ss) == 0) {\n          int pp = u->trans[k] - Mem;\n          f[pp][s | ss] = std::max(f[pp][s | ss], f[j][s] + tv + u->trans[k]->v);\n        }\n      }\n    }\n  }\n  ll ans = -INF;\n  for (int i = 0; i < tn; ++i) {\n    ll tv = 0;\n    auto u = Mem + i;\n    for (int k = jk; k <= nn; ++k) {\n      u = u->trans[s[k] - 'a'];\n      tv += u->v;\n    }\n    for (auto s : sta[n - 1]) {\n      ans = std::max(ans, f[i][s] + tv);\n    }\n  }\n  qw(ans, '\\n');\n}\n\n} // namespace Fusu\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u3li4qpg"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1327G",
+ "fetched_at": "2026-12-30T15:56:13+08:00",
+ "source": "luogu.com.cn"
+}

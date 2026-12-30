@@ -1,6 +1,6 @@
 # AT_nikkei2019_2_final_c Largest N
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 二分, ST 表
 - 提供者：洛谷
 - 时间限制：4000 ms

@@ -1,0 +1,256 @@
+{
+ "pid": "CF1918F",
+ "type": "CF",
+ "name": "Caterpillar on a Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 249,
+ "totalAccepted": 150,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "8 1\n1 1 2 2 4 3 3",
+   "9"
+  ],
+  [
+   "4 0\n4 4 1",
+   "4"
+  ]
+ ],
+ "content": {
+  "name": "Caterpillar on a Tree",
+  "background": null,
+  "description": "毛毛虫决定访问树上的每一个节点。最初，它坐在根节点上。\n\n这棵树表示为以 $1$ 号节点为根的有根树。每次爬到相邻的节点，毛毛虫需要 $1$ 分钟。\n\n树下有一个蹦床。如果毛毛虫从树上跳下落到蹦床上，它会在 $0$ 秒内回到树的根节点。但蹦床很旧，最多只能承受 $k$ 次毛毛虫的跳跃。\n\n毛毛虫访问完树上所有节点所需的最短时间是多少？\n\n更正式地说，我们需要求出毛毛虫从根节点（节点 $1$）出发，使用以下两种方式移动，访问所有节点所需的最短时间。\n\n1. 沿树边爬到相邻节点：耗时 $1$ 分钟。\n2. 传送回根节点：耗时 $0$ 分钟，且不会访问新的节点。\n\n第二种方式（传送）最多只能使用 $k$ 次。毛毛虫可以在任意节点结束旅程。",
+  "formatI": "输入的第一行包含两个整数：$n$（$2 \\le n \\le 2 \\cdot 10^5$）——树的节点数，$k$（$0 \\le k \\le 10^9$）——最多允许传送回根节点的次数。\n\n第二行包含 $n-1$ 个整数 $p_2, p_3, \\ldots, p_n$（$1 \\le p_i \\le n$）——分别表示节点 $2, 3, \\ldots, n$ 的父节点编号；节点 $1$ 是根节点。",
+  "formatO": "输出一个整数，表示访问完所有节点所需的最短分钟数。",
+  "hint": "下图展示了第一个测试样例中用 9 分钟遍历整棵树的一种方式。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1918F/77179a13af1b28ec2237ee92c15cdb8a4a8e0b93.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "bbv1o0mv",
+   "title": "CF1918F Caterpillar on a Tree 题解",
+   "category": 2,
+   "time": 1706871951,
+   "upvote": 22,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 498723,
+    "name": "FeelGood"
+   },
+   "content": "首先发现如果要直接计算答案非常困难，所以我们考虑先计算出暴力遍历整棵树需要的时间，再减去使用传送可以节约的时间。\n\n然后我们考虑计算传送可以节约的时间。发现传送的操作只会发生再叶子节点上，因为如果当前结点的儿子还没有遍历完，我们就返回了根节点，那么我们还要走回来继续遍历，所以答案不会更优。同时，遍历结束时我们不需要返回根节点，这相当于我们可以使用 $k + 1$ 次传送操作。\n\n因为是传送回根节点，所以我们考虑把根节点下的所有子树分离开来单独考虑。发现对于一颗子树，如果它使用了传送操作，那么它最深的叶子结点一定是使用了传送操作。于是我们在存边时，先对每一个点拥有的边，按照边连接的子树中结点的最大深度从大到小排序，保证深度大的叶子结点 dfs 序在深度小的叶子结点之前。\n\n记 $dep_i$ 为 $i$ 号结点的深度，$lca_{i, j}$ 为 $i$ 号结点与 $j$ 号结点的最近公共祖先，$dst_i$ 为第 $i$ 个结点使用传送操作能节约的时间。\n\n我们把子树上所有的叶子结点按照 dfs 序从小到大截取出来，这是为了后面计算每个结点能节约时间时不多计算节约的时间。\n\n推理一下，我们可以发现对于 $1$ 号结点 $dst_i = dep_i$，对于 $i$ 号结点 $(i \\ge 2)$，发现它如果使用传送技能，它能节省的时间为 $dst_i = \\max \\{ 0, dep_i - dep_{lca_{i - 1, i} } \\times 2\\}$。\n\n这样我们可以把整棵树所有叶子结点使用传送技能节约的时间计算出来。然后我们把所有子树叶子结点的 $dst$ 一起从大到小排序，用暴力遍历的时间减 $\\sum_{i = 1}^{k + 1} dst_i$，就可以得到答案了。\n\n时间复杂度 $O(n \\log n)$，可以通过。\n\n代码如下\n\n```cpp\n#include <bits/stdc++.h>\n\n#define ll long long\n#define lll __int128\n\nusing namespace std;\n\nnamespace IO\n{\n\tvoid read() {}\n\ttemplate <typename T1, typename ...T2>\n\tvoid read(T1 &n, T2 &...m)\n\t{\n\t\tT1 op = 1;\n\t\tchar c;\n\t\twhile (isdigit(c = getchar()) == false)\n\t\t\tif (c == '-') op = -1;\n\t\tn = c ^ 48;\n\t\twhile (isdigit(c = getchar()))\n\t\t\tn = (n << 1) + (n << 3) + (c ^ 48);\n\t\tn *= op;\n\t\treturn read(m...);\n\t}\n}\n\nusing IO::read;\n\nnamespace Solve\n{\n\tconst int MaxN = 2e5;\n\t\n\tvector<int> G[MaxN + 10];\n\t\n\tvoid addedge(int u, int v) { G[u].emplace_back(v); }\n\t\n\tint dep[MaxN + 10], dfn[MaxN + 10], fa[MaxN + 10], st[20][MaxN + 10], v[MaxN + 10], mxdep[MaxN + 10], tot, tim;\n\t\n\tint get(int u, int v) {return dep[u] < dep[v] ? u : v;}\n\t\n\tvoid dfs1(int f, int u)\n\t{\n\t\tfa[u] = f;\n\t\tdep[u] = dep[f] + 1;\n\t\tfor (int &v : G[u])\n\t\t{\n\t\t\tdfs1(u, v);\n\t\t\tmxdep[u] = max(mxdep[u], mxdep[v]);\n\t\t}\n\t\tmxdep[u] = max(mxdep[u], dep[u]);\n\t}\n\t\n\tvoid dfs2(int u)\n\t{\n\t\tsort(G[u].begin(), G[u].end(), [](int a, int b) {return mxdep[a] > mxdep[b];});\n\t\tdfn[u] = ++tim;\n\t\tst[0][dfn[u]] = u;\n\t\tfor (int &v : G[u])\n\t\t\tdfs2(v);\n\t}\n\t\n\tvoid init(int n, int rt)\n\t{\n\t\tdfs1(0, rt);\n\t\tdfs2(rt);\n\t\tint len = __lg(n);\n\t\tfor (int i = 1; i <= len; ++i)\n\t\t\tfor (int j = 1; j + (1 << i) - 1 <= n; ++j)\n\t\t\t\tst[i][j] = get(st[i - 1][j], st[i - 1][j + (1 << (i - 1))]);\n\t}\n\t\n\tint getlca(int u, int v)\n\t{\n\t\tif (u == v) return u;\n\t\tu = dfn[u], v = dfn[v];\n\t\tif (u > v) swap(u, v);\n\t\tint len = __lg(v - u++);\n\t\treturn fa[get(st[len][u], st[len][v - (1 << len) + 1])];\n\t}\n\t\n\tvoid dfs3(int f, int u)\n\t{\n\t\tif (G[u].empty())\n\t\t\tv[++tot] = u;\n\t\tfor (int &v : G[u])\n\t\t\tdfs3(u, v);\n\t}\n\t\n\tint dst[MaxN + 10], cntd;\n\t\n\tvoid Sol()\n\t{\n\t\tint n, k;\n\t\tread(n, k);\n\t\tfor (int i = 2; i <= n; ++i)\n\t\t{\n\t\t\tint f;\n\t\t\tread(f);\n\t\t\taddedge(f, i);\n\t\t}\n\t\tdep[0] = -1;\n\t\tinit(n, 1);\n\t\tfor (int &u : G[1])\n\t\t{\n\t\t\ttot = 0;\n\t\t\tdfs3(1, u);\n\t\t\tsort(v + 1, v + tot + 1, [](int a, int b) {return dfn[a] < dfn[b];});\n\t\t\tdst[++cntd] = dep[v[1]];\n\t\t\tfor (int i = 2; i <= tot; ++i)\n\t\t\t{\n\t\t\t\tint lca = getlca(v[i - 1], v[i]);\n\t\t\t\tdst[++cntd] = max(0, dep[v[i]] - (dep[lca] << 1));\n\t\t\t}\n\t\t}\n\t\tsort(dst + 1, dst + cntd + 1, [](int a, int b) {return a > b;});\n\t\tint ans = (n - 1) << 1;\n\t\tk = min(k + 1, cntd);\n\t\tfor (int i = 1; i <= k; ++i)\n\t\t\tans -= dst[i];\n\t\tprintf(\"%d\\n\", ans);\n\t}\n}\n\nusing Solve::Sol;\n\nint main()\n{\n\tSol();\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bbv1o0mv"
+  },
+  {
+   "lid": "5lc7ieth",
+   "title": "「CF1918F」Caterpillar on a Tree",
+   "category": 2,
+   "time": 1706834956,
+   "upvote": 9,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 487539,
+    "name": "LCat90"
+   },
+   "content": "### 思路\n\n口胡一个早读胡出来的……感觉 pyt 讲得不是很透。\n\n为了使得操作同质化，不难首先想到：将 $k+1\\rightarrow k$，这样最后一定要回到根节点。\n\n想象一下我们在树上行走的过程，肯定是一个叶子走完了就去下一个（这样也能保证每个点都经过）。这样一定每条边经过 $2$ 次（一来一回）。所以如果没有传送门，答案就是 $2(n-1)$。\n\n考虑传送门带来的影响。首先是使用它的位置：一定是到了叶子节点用。\n\n又，什么时候使用？发现对于一棵子树 $x$，我们肯定是把传送门在最深的节点使用。因为使得总步数尽量少，所以我们肯定希望这个最深的点是子树中走到的最后一个，使得我们不用再向上返回，造成太多步数的浪费。\n\n推导一下（这里假设 $dep_1=0$）：显然，访问完这个子树后我们需要至少回到根节点。设这个点为 $b_x$，那么直接返回的代价是 $dep_{b_x}-dep_{fa_x}=dep_{b_x}-dep_x+1$。\n\n如果使用传送门，那么我们下一步肯定也是要走到父亲的（但是从根节点走），所以代价是 $dep_{fa}=dep_x-1$。\n\n两者相减就得到：$dep_{b_x}-2\\times dep_x+2$，也就是在 $x$ 节点中的 $b_x$ 处使用传送门可以使节省的代价。排序过后取前 $k$ 个就行了。\n\n而因为我们是对每个节点都计算了 $b_x$，所以一定能保证每个叶子都被取到，并且每个叶子被取到的位置都是最优的。（注意：我们之前所说返回到父亲节点是不严谨的，但是这样做可以**保证每个叶子节点最终要回到的位置是最上面的**，也就是最优的）\n\n----------\n\n### 实现细节\n\n+ 可能会出现一个叶子重复使用传送门的情况，我们只需要记录一个 vis 数组即可。\n\n+ 注意 1 节点我们不能统计 $b_x$ 进行操作，因为它没有父亲，无法按照这种算法计算。\n\n```cpp\n#include <bits/stdc++.h>\n#define pb push_back\n#define int long long\nusing namespace std;\nconst int N = 5e5 + 5; int read();\nint n, k, maxn[N], dep[N], b[N], ans;\nbool vis[N]; vector <int> G[N];\nstruct node {\n\tint id, x;\n\tfriend bool operator < (node a, node b) { return a.x > b.x; }\n} a[N];\nvoid dfs(int x, int fa) {\n\tmaxn[x] = dep[x] = dep[fa] + 1; b[x] = x;\n\tfor(int i = 0;i < G[x].size(); ++i) {\n\t\tint to = G[x][i];\n\t\tdfs(to, x);\n\t\tif(maxn[to] > maxn[x]) maxn[x] = maxn[to], b[x] = b[to];\n\t}\n}\nsigned main() {\n\tcin >> n >> k; ++k; ans = 2 * (n - 1);\n\tfor(int i = 2;i <= n; ++i) G[read()].pb(i);\n\tdep[0] = -1; dfs(1, 0); // dep[1] = 0 \n\tfor(int i = 2;i <= n; ++i) a[i].id = b[i], a[i].x = maxn[i] - 2 * dep[i] + 2;\n\tsort(a + 1, a + n + 1); \n\tfor(int i = 1, cnt = 1;i <= n and cnt <= k; ++i) {\n\t\tif(a[i].x <= 0) break ;\n\t\tif(vis[a[i].id]) continue ;\n\t\tans -= a[i].x, vis[a[i].id] = 1; ++cnt;\n\t}\n\tcout << ans; \n    return 0; \n}\nint read() {\n\tchar c; int sum = 0; while(c < '0' or c > '9') c = getchar();\n\twhile(c >= '0' and c <= '9') sum = (sum << 3) + (sum << 1) + (c ^ 48), c = getchar();\n\treturn sum;\t\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5lc7ieth"
+  },
+  {
+   "lid": "gne128yr",
+   "title": "[题解]CF1918F Caterpillar on a Tree",
+   "category": 2,
+   "time": 1712992067,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 383395,
+    "name": "WaterSun"
+   },
+   "content": "[更好的阅读体验](https://watersun.top/%5B%E9%A2%98%E8%A7%A3%5DCF1918F%20Caterpillar%20on%20a%20Tree)\n\n# 思路\n\n首先有一个显然结论：如果我们将所有叶子节点全部遍历过了，那么整棵树都将被遍历。\n\n于是我们只需要考虑叶子节点之间的关系。再其次，我们发现同一棵子树内的叶子节点一定是被连续遍历的。\n\n考虑将 $k$ 赋值为 $k + 1$，那么最终我们是需要直接返回根节点的。\n\n显然，当我们访问完一棵子树后，我们需要返回根节点。令这个点为 $p_u$，则直接返回的代价是 $d_{p_u} - d_{fa_u} = d_{p_u} - d_u + 1$。如果只用传送门，则代价为 $d_{fa_u} = d_u - 1$。\n\n那么两式相减，得到使用传送门能使答案变优的数量：$d_{p_u} - 2 \\times d_{u} + 2$。由这个式子可以看出，我们 $p_u$ 就是 $u$ 子树内深度最深的点。\n\n然后贪心地选择前 $k$ 大的数即可。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define fst first\n#define snd second\n#define re register\n\nusing namespace std;\n\ntypedef pair<int,int> pii;\nconst int N = 2e5 + 10;\nint n,k,ans;\nint d[N],Max[N],p[N];\nbool vis[N];\npii arr[N];\nvector<int> g[N];\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\ninline void dfs(int u,int fa){\n    p[u] = u;\n    Max[u] = d[u] = d[fa] + 1;\n    for (auto v:g[u]){\n        dfs(v,u);\n        if (Max[u] < Max[v]){\n            Max[u] = Max[v]; p[u] = p[v];\n        }\n    }\n}\n\nint main(){\n    n = read(),k = read() + 1;\n    d[0] = -1; ans = 2 * (n - 1);\n    for (re int i = 2;i <= n;i++){\n        int x; x = read();\n        g[x].push_back(i);\n    }\n    dfs(1,0);\n    for (re int i = 2;i <= n;i++) arr[i] = {Max[i] - 2 * d[i] + 2,p[i]};\n    sort(arr + 1,arr + n + 1,[](const pii &a,const pii &b){\n        return a > b;\n    });\n    for (re int i = 1;i <= n && k;i++){\n        if (arr[i].fst <= 0) break;\n        if (vis[arr[i].snd]) continue;\n        k--;\n        ans -= arr[i].fst; vis[arr[i].snd] = true;\n    }\n    printf(\"%d\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gne128yr"
+  },
+  {
+   "lid": "o337bkmd",
+   "title": "CF1918F",
+   "category": 2,
+   "time": 1740652436,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 406941,
+    "name": "Register_int"
+   },
+   "content": "怎么都是思维大佬，都能想出牛逼贪心，来点比较爆的做法。\n\n发现你顶多跳 $n$ 次，所以 $m$ 先跟 $n$ 取 $\\min$。先来一个树上背包，设 $dp_{u,i}$ 表示 $u$ 子树内往回跳 $i$ 次的最小步数。转移是简单的：\n\n$$dp_{u,i}\\underset{\\min}{\\gets}dp_{u,i-j}+dp_{v,j}+w(j)$$\n\n其中 $w(j)$ 表示往回跳 $j$ 次时 $u\\to v$ 这条边需要走的次数。没有往回跳时要往上往下各走一次，否则需要往下走往回跳的次数次，所以 $j=0$ 时 $w(j)=2$，否则 $w(j)=j$。你发现最后可以不回到根，但是没有关系，你可以给他多加一次操作。\n\n容易发现 $w(j)$ 是下凸的，而转移是 $\\min+$ 卷积，所以每个 $dp_u$ 都是下凸的。用启发式合并维护差分，问题变成你要在差分数组上加上一个 $2,-1,1,1,1,\\cdots$ 的东西。可以直接拆成一个全局加标记和两个单点改，大力做即可。时间复杂度 $O(n\\log^2 n)$ 或者 $O(n\\log n)$。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int MAXN = 2e5 + 10;\n\nint n, m, s[MAXN], a[MAXN]; vector<int> g[MAXN];\n\npriority_queue<int, vector<int>, greater<int>> dp[MAXN]; ll ans, sum;\n\nvoid dfs(int u) {\n\ts[u] = 1;\n\tif (g[u].empty()) dp[u].emplace(0);\n\tfor (int v : g[u]) {\n\t\tdfs(v), s[u] += s[v], a[v]++;\n\t\tint x = dp[v].top(); dp[v].pop(), dp[v].emplace(x - 2);\n\t\tif (dp[u].size() < dp[v].size()) dp[u].swap(dp[v]), swap(a[u], a[v]);\n\t\tfor (; !dp[v].empty(); dp[u].emplace(dp[v].top() - a[u] + a[v]), dp[v].pop());\n\t}\n}\n\nint main() {\n\tscanf(\"%d%d\", &n, &m);\n\tfor (int i = 2, u; i <= n; i++) scanf(\"%d\", &u), g[u].emplace_back(i);\n\tdfs(1), ans = sum = s[1] - 1 << 1;\n\tfor (int i = 1; !dp[1].empty() && i <= m + 1; i++) {\n\t\tans = min(ans, sum += dp[1].top() + a[1]), dp[1].pop();\n\t}\n\tprintf(\"%lld\", ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o337bkmd"
+  },
+  {
+   "lid": "gvr3ezwo",
+   "title": "题解 CF1918F",
+   "category": 2,
+   "time": 1706693969,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 142969,
+    "name": "GI录像机"
+   },
+   "content": "更新：删除中文标点与英文之间的空格。\n\n## 思路\n\n显然遍历完每个叶子整个树也遍历完了，而且蹦床只会在叶子使用。\n\n显然我们每次在遍历完一个子树后再遍历其它子树是最优的。无蹦床情况下，答案为 $2n-2-\\max  dep$（选择最深的点作为终点）。\n\n考虑叶子 $u$ 到叶子 $v$，如果不使用蹦床，$dis(u,v)=dep_u+dep_v-2dep_{lca}$，如果使用，$dis(1,v)=dep_v$。此次使用蹦床就会使答案减少 $dis(u,v)-dis(1,v)=dep_u-2dep_{lca}$。\n\n发现 $v$ 和答案无关，所以我们只需要考虑每个叶子通过哪一个祖先转向另一个叶子。当然，我们要先遍历完以该叶子到目标祖先中间所有点为根的子树。\n\n要使答案最小，就要使前 $k$ 大的 $dep_u-2dep_{x}$ 最大（$x$ 为 $u$ 的祖先），就要贪心地让大的 $dep_u$ 和尽量的小的 $dep_{x}$ 配对。\n\n为什么这样贪心是对的呢？因为可选的 $dep_{x}$ 数量与非终点的叶子结点数量相同（一个 $x$ 可以选 $s_x-1$ 次，其中 $s_x$ 为儿子数），每个叶子都能和一个 $dep_{x}$ 配对，所以不用担心选了 $x$ 之后其它叶子没得选；因为这是一棵树，所以能替换 $u$ 的所有点都有一个相同的“下位替代” $t$，对于同样被选择的，可以和 $x$ 配对的两个叶子，谁去和“下位替代”配对是一样的。\n\n也就是说，我们要将 $dep$ 更大的 $u$ 作为更大的子树的最后访问叶子。这样就能确定整个树的遍历顺序。然后将每次叶子之间的转移使用蹦床可以减少的代价放进优先队列，寻找前 $k$ 大的代价即可。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint read() {\n\tint f = 1, x = 0;\n\tchar c = getchar();\n\twhile (c < '0' || c > '9') {\n\t\tif (c == '-')f = -1;\n\t\tc = getchar();\n\t}\n\twhile (c >= '0' && c <= '9') {\n\t\tx = x * 10 + c - '0';\n\t\tc = getchar();\n\t}\n\treturn f * x;\n}\nvoid write(int x) {\n\tif (x < 0) {\n\t\tputchar('-');\n\t\tx = -x;\n\t}\n\tif (x > 9)write(x / 10);\n\tputchar(x % 10 + '0');\n}\nconst int N = 2e5 + 10, MOD = 1e9 + 7, INF = 0x3f3f3f3f;\nint fa[N], n = read(), k = read(), head[N], tot, dep[N], tmp[N], ans;\nbool gg[N];\nstruct Edge {\n\tint to, nxt;\n} e[N];\nvoid add(int u, int v) {\n\te[++tot].to = v;\n\te[tot].nxt = head[u];\n\thead[u] = tot;\n}\npriority_queue<int>q;\nvoid dfs(int pos) {\n\tdep[pos] = dep[fa[pos]] + 1;\n\ttmp[pos] = pos;\n\tfor (int i = head[pos]; i; i = e[i].nxt) {\n\t\tdfs(e[i].to);\n\t\tif (dep[tmp[pos]] < dep[tmp[e[i].to]])tmp[pos] = tmp[e[i].to];\n\t}\n}\nvoid sfd(int pos) {\n\tfor (int i = head[pos]; i; i = e[i].nxt) {\n\t\tsfd(e[i].to);\n\t\tif (tmp[pos] != tmp[e[i].to])q.push(-2 * dep[pos] + dep[tmp[e[i].to]]);\n\t}\n}\nsigned main() {\n\t//freopen(\".in\", \"r\", stdin);\n\t//freopen(\".out\", \"w\", stdout);\n\tfor (int i = 2; i <= n; i++) {\n\t\tfa[i] = read();\n\t\tadd(fa[i], i);\n\t}\n\tdep[0] = -1;\n\tdfs(1);\n\tsfd(1);\n\tans = 2 * n - 2 - dep[tmp[1]];\n\twhile (!q.empty() && k) {\n\t\tif (q.top() <= 0)break;\n\t\tans -= q.top();\n\t\tq.pop();\n\t\tk--;\n\t}\n\twrite(ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gvr3ezwo"
+  },
+  {
+   "lid": "hs32umao",
+   "title": "Distasteful Anchovi",
+   "category": 2,
+   "time": 1706845394,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 578628,
+    "name": "Undead2008"
+   },
+   "content": "提供一种和官方题解不同的贪心。\n\n首先不强制返回根节点等价于强制返回根节点加上多跳一次。\n\n然后跳非叶子比跳叶子劣。\n\n发现当前确定了若干个要跳的点，现在要确定下一个时，假如覆盖之前所有跳的点到根的路径，经过之前覆盖过的边会使答案增加 $1$，经过之前没有覆盖的边会使答案增加 $-1$。直接拿线段树维护一下取最小值就行了。\n\n假如确定了某个要跳的点，要覆盖其到根节点的路径，其祖先中没有覆盖的边至少占一半，所以可以直接暴力跳。\n\n时间复杂度线性对数。\n\n[Link](https://codeforces.com/contest/1918/submission/244490451)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hs32umao"
+  },
+  {
+   "lid": "ogrbvxp2",
+   "title": "Caterpillar on a Tree 题解",
+   "category": 2,
+   "time": 1709972297,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 305891,
+    "name": "Predawn_official"
+   },
+   "content": "编号：CF1918F\n\ntag：贪心\n\n分析题面，我们要让花费最小，可以转换为让每次使用传送经过的路径尽量大。很容易想到传送的起点尽量要为叶子，否则总能找到该子树的某一个叶子更优。若有多个叶子，优先贪心地选择深度更大的叶子更优。\n\n考虑一个非根节点 $u$，在遍历的时候把 $u$ 子树遍历完再访问其他节点。若在访问 $u$ 的叶子时有两次传送到 $u$ 的祖先节点，则第二次必然经过 $(fa_u,u)$ 这条边，更劣。\n\n再考虑一个问题，还是以 $u$ 为例，若在 $u$ 子树中有至少 $1$ 次的传送，那么必然有一次传送到 $u$ 的祖先节点，否则答案不会更优。\n\n将每个节点所在子树预留一个传送到祖先节点的传送。在 $\\text{DFS}$ 过程中把信息保留。然后将所有叶子传送的信息按照贡献从小到大排序，选择前面总和为 $k$ 的即可。\n\n\n$\\Theta(n\\log n)$。\n\n考场代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=2e5+5;\nvector<int>E[N];\nint n,k,len[N],dep[N],f[N],a[N];\npriority_queue<int>q;\nvoid dfs(int u,int fa){\n\tdep[u]=dep[fa]+1;\n\tfor(int i=0;i<E[u].size();i++){\n\t\tint v=E[u][i];\n\t\tdfs(v,u);\n\t}\n\tif(!E[u].size()){\n\t\treturn;\n\t}\n\tfor(int i=0;i<E[u].size();i++){\n\t\tint v=E[u][i];\n\t\ta[i]=f[v]+1;\n\t}\n\tsort(a,a+E[u].size());\n\tfor(int i=0;i<E[u].size()-1;i++){\n\t\tq.push(a[i]-dep[u]);\n\t}\n\tif(u==1){\n\t\tq.push(a[E[u].size()-1]-dep[u]);\n\t}else{\n\t\tf[u]=a[E[u].size()-1];\n\t}\n}\nint main(){\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=2;i<=n;i++){\n\t\tint fa;\n\t\tscanf(\"%d\",&fa);\n\t\tE[fa].push_back(i);\n\t}\n\tdep[0]=-1;\n\tdfs(1,0);\n\tint cnt=0;\n\tint res=n*2-2;\n\twhile(!q.empty()){\n\t\t++cnt;\n\t\tif(cnt>k+1){\n\t\t\tbreak;\n\t\t}\n\t\tint x=q.top();\n\t\tq.pop();\n\t\tif(x<=0){\n\t\t\tbreak;\n\t\t}\n\t\tres=res-x;\n\t}\n\tprintf(\"%d\\n\",res);\n\treturn 0;\n}\n```\n\n各位看官点个赞再走吧 qwq",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ogrbvxp2"
+  },
+  {
+   "lid": "l3t290hr",
+   "title": "CF1918F",
+   "category": 2,
+   "time": 1706755610,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 321529,
+    "name": "Remarks"
+   },
+   "content": "感觉根本配不上这个评分。甚至不如 D。\n\n考虑前序遍历整棵树，发现一次遍历中，定义下一个要遍历的点为 $pos$，从某一点 $x$ 跳跃到根节点节省的代价为：$\\operatorname{dep}_{x}-2\\times \\operatorname{dep}_{\\operatorname{lca}(x,pos)}$，$\\operatorname{dep}_k$ 定义为从根节点直接走到 $k$ 经过的边数。我们可以直接遍历整棵树，然后计算每个点能节约的代价，排序，然后根据 $k$ 减掉。\n\n显然我们肯定是走到一个叶子结点再传送。\n\n因为实现遍历的顺序尚未确定，这部分也需要贪心。关注到实际上 $\\operatorname{lca}(x,pos)$ 即为当前点所在的所有子树中，一定遍历完的最大的子树的根节点的父亲节点。为了方便大家理解，配图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/y9bep5v4.png)\n\n所以我们发现最后遍历子树中的较深节点最优。\n\n另外，因为不需要回到根节点，我们大可假定令其回到根节点，并令 $k+1$，让最后一次跳跃发生在最后一次节点上，答案正确且方便计算：设节约的代价为 $v$，总代价即为 $2\\times n -1 -v $。\n\n代码：https://codeforces.com/contest/1918/submission/244187486",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l3t290hr"
+  },
+  {
+   "lid": "dr1lnrle",
+   "title": "题解：CF1918F Caterpillar on a Tree",
+   "category": 2,
+   "time": 1743557543,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 766913,
+    "name": "WuMin4"
+   },
+   "content": "## [CF1918F Caterpillar on a Tree](https://codeforces.com/problemset/problem/1918/F)\n\n## 思路\n\n当 $k=0$ 时我们可以发现答案即为 $2\\times (n-1)-w$，其中 $w$ 为根节点出发到儿子节点（可以证明这样走一定是最优的）的最长链长度，因为不用返回根节点，所以不用走这一条路。\n\n设遍历一棵树的原代价为 $2\\times (n-1)$，可以发现当我们从根节点出发到儿子节点再传送到根节点（或遍历完不用传送）时，某条路第一次被走过时会使得代价减少 $1$，否则会使得代价增加 $1$。\n\n因此我们对整棵树进行长链剖分，当我们从一条长链跨越到另一条长链时，由于之前的长链已经被走过了，所以之前走过的路径长度会使得代价增加，正在走的长链会使得代价减少。\n\n于是我们可以预处理出所有根节点到儿子节点可以减少的代价，并取前 $k+1$ 大即可（若小于 $0$ 则不取）。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,k,dep[200005],mdep[200005],hvy[200005],Ans;\nvector<int> t[200005],ans;\nvoid dfs(int x,int fa){\n\tdep[x]=dep[fa]+1,mdep[x]=dep[x];\n\tfor(int v:t[x]){\n\t\tif(v!=fa){\n\t\t\tdfs(v,x);\n\t\t\tif(mdep[v]>mdep[x])\n\t\t\t\thvy[x]=v,mdep[x]=mdep[v];\n\t\t}\n\t}\n}\nvoid dfs2(int x,int fa,int v1,int v2){\n\tif(t[x].size()==1)\n\t\tans.push_back(v2-v1);\n\tfor(int v:t[x]){\n\t\tif(v!=fa){\n\t\t\tif(v==hvy[x]) dfs2(v,x,v1,v2+1);\n\t\t\telse dfs2(v,x,v1+v2,1);\n\t\t}\n\t}\n}\nsigned main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr),cout.tie(nullptr);\n\tcin>>n>>k;\n\tfor(int x,i=2;i<=n;i++)\n\t\tcin>>x,t[i].push_back(x),t[x].push_back(i);\n\tdfs(1,0),dfs2(1,0,0,0);\n\tsort(ans.begin(),ans.end());\n\tfor(int i=ans.size()-1;i>=max(0,(int)(ans.size())-k-1)&&ans[i]>0;i--)\n\t\tAns+=ans[i];\n\tcout<<2*(n-1)-Ans;\n\treturn 0; \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dr1lnrle"
+  },
+  {
+   "lid": "j5hvsqin",
+   "title": "题解：CF1918F Caterpillar on a Tree",
+   "category": 2,
+   "time": 1741589958,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 253608,
+    "name": "Tx_Lcy"
+   },
+   "content": "## 思路\n\n考虑如果 $k=0$ 答案就是 $2(n-1)-dep$，其中 $dep$ 表示原树最大深度。\n\n对于 $k \\neq 0$ 的情况，我们将原树长链剖分，在一条长链底端跳到根可以减少一定的代价，排序之后取前 $k+1$ 大的代价减去即可。\n\n注意代价有可能是负的。\n\n## 代码\n\n```cpp\n//A tree without skin will surely die.\n//A man without face will be alive.\n#include<bits/stdc++.h>\nusing namespace std;\n#define rep(i,j,k) for(int i=j;i<=k;++i)\n#define per(i,j,k) for(int i=j;i>=k;--i)\nint const N=2e5+10;\nint n,k,mx[N],res[N],dep[N],high[N];\nvector<int>a[N];\ninline void dfs(int x){\n\tfor (auto v:a[x]){\n\t\tdep[v]=dep[x]+1,dfs(v),mx[x]=max(mx[x],mx[v]+1);\n\t\tif (mx[v]>=mx[high[x]]) high[x]=v;\n\t}\n}\ninline void Dfs(int x,int tp){\n\tif (x^1) ++res[tp];\n\tif (high[x]) Dfs(high[x],tp);\n\tfor (auto v:a[x]) if (v!=high[x]) res[v]=-dep[x],Dfs(v,v);\n}\ninline void solve(){\n\tcin>>n>>k;\n\trep(i,2,n){\n\t\tint p;cin>>p;\n\t\ta[p].push_back(i);\n\t}\n\tdfs(1),Dfs(1,1);\n\tsort(res+1,res+n+1,greater<>());\n\tint ans=2*(n-1);\n\trep(i,1,min(n,k+1)) ans-=max(0,res[i]);\n\tcout<<ans<<'\\n';\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tint t=1;\n\t// cin>>t;\n\twhile (t--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j5hvsqin"
+  },
+  {
+   "lid": "pmiqrgbh",
+   "title": "CF1918F Caterpillar on a Tree",
+   "category": 2,
+   "time": 1716296031,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "首先我们发现你如果第一次到一个结点就把这个节点记录下来，那么一定存在一种最优方式使得你记录的顺序是一个 dfs 序。感性理解就是，如果不是 dfs 序，那么你一定跳过了某个子树，你之后还要回来去那个子树，答案不会更优。\n\n考虑 $k=0$，此时答案应为 $2n-2-\\max dep_u$。并且，我们一定是到一个叶子结点再瞬移回根，否则不优。假设这个叶子是 $u$，下一个要访问的是 $v$，若直接走过去，需要 $dep_u+dep_v-2dep_{lca}$，若使用瞬移再过去，需要 $dep_v$，节省了 $dep_u-2dep_{lca}$ 步。$dep_u$ 越深越好，我们就让所有点的儿子按子树内最深叶子深度升序排序，这样得到的 dfs 序就是我们想要的。\n\n得到 dfs 序之后直接把每个叶子开始瞬移节省的步数扔进数组里排序一下，贪心选前 $k$ 大即可。时间复杂度瓶颈在于排序，$\\Theta(n\\log n)$。\n\n```cpp\nvoid dfs1(int u, int d) {\n\tf[u] = dep[u] = d;\n\tfor (int v : tr[u]) dfs1(v, d + 1), f[u] = max(f[u], f[v]);\n}\n\nvoid dfs2(int u) {\n\tq[++m] = u;\n\tfor (int v : tr[u]) dfs2(v);\n}\n\nvoid fake_main() {\n\tn = read(), k = read();\n\trep(i, 2, n) tr[p[i] = read()].push_back(i);\n\tdfs1(1, 0);\n\trep(i, 1, n) sort(tr[i].begin(), tr[i].end(), [] (int x, int y) {\n\t\treturn f[x] < f[y];\n\t});\n\tdfs2(1); \n\ttot = n * 2 - 2 - dep[q[m]];\n\tvector<int> s;\n\trep(i, 1, m - 1) if (!tr[q[i]].size()) s.push_back(max(dep[q[i]] - dep[p[q[i + 1]]] * 2, 0ll));\n\tsort(s.begin(), s.end(), greater<int> ());\n\trep(i, 0, min(k - 1, (int) s.size() - 1)) tot -= s[i];\n\tcout << tot << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pmiqrgbh"
+  },
+  {
+   "lid": "kf8ueq46",
+   "title": "CF1918F Caterpillar on a Tree",
+   "category": 2,
+   "time": 1716343773,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 263112,
+    "name": "Y_ATM_K"
+   },
+   "content": "观察题。\n\n设结点 $x$​ 到根的距离为 $dep(x)$​，结点 $x,y$​ 的最近公共祖先为 $lca(x,y)$​。\n\n观察可知，问题等价于 $k+1$ 次传送，最终回到根结点。\n\n观察可知，最优方案一定按照某个 dfs 序遍历整棵树。因为遍历完一棵子树再遍历其他子树一定最优。\n\n观察可知，最优方案一定在叶子结点传送，因此可以把遍历路径看作按 dfs 序的叶子到叶子的路径。\n\n观察可知，没有传送时答案是 $2 \\times (n-1)$。考虑计算一次传送的贡献。假设当前遍历到叶子结点 $x$，下一个要遍历的叶子结点为 $y$，则直接走到 $y$ 的代价是 $dep(x) + dep(y) - 2 \\times dep(lca(x,y))$，传送后走到 $y$ 的代价是 $dep(y)$。因此在 $x$ 处传送产生的贡献为 $2 \\times dep(lca(x,y)) - dep(x)$。要求最小化传送的总贡献。\n\n观察可知，遍历完结点 $x$ 的一棵儿子子树时，若 $x$ 子树没遍历完，传送的贡献是 $2 \\times dep(x) - dep(\\text{当前结点})$。\n\n观察可知，一棵子树最深的结点一定最后被遍历。因为此时传送的贡献最小。\n\n观察可知，一个叶子的传送贡献是固定的。设结点 $A(x)$ 为最深的满足 $A(x)$ 的子树中最深点不为 $x$ 的 $x$ 的祖先。那么结点 $x$ 的传送贡献为 $2 \\times dep(A(x)) - dep(x)$。\n\n观察可知，$A(x)$ 就是长链剖分后 $x$ 所在重链链顶的父亲。因此可以 $O(n)$ 地得到 $A$ 数组，进而得到每个叶子的传送贡献。\n\n观察可知，贡献的值域大小是 $O(n)$ 的，因此对所有贡献计数排序取前 $k+1$ 小即可。\n\n时空复杂度 $O(n)$。\n\n[通过记录](https://codeforces.com/contest/1918/submission/262069582)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kf8ueq46"
+  },
+  {
+   "lid": "r8fk8nia",
+   "title": "CF1918F Sol",
+   "category": 2,
+   "time": 1707961410,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 483928,
+    "name": "Z1qqurat"
+   },
+   "content": "一眼丁真鉴定为 F<E，我一个 rating 1500 的人居然都能切的 *2500 多少有点离谱了。持续后悔为啥不打这场，打了至少可以场切 D，F。\n\n首先很显然地，如果 $k=0$，考虑到最后不需要回到根节点，如果要回到根就是 $2n-2$，所以就选择一个 $dep$ 最大的点作为结束位置 $t$，答案就是 $ans=2n-2-dep_t$。\n\n考虑到可以进行传送操作，其实可以理解一下，传送操作相当于改变了一个点到它 dfs 序列中下一个点的距离。假如现在在 $u$，它要回跳到一个不在 $u$ 子树中的节点 $v$，继续 dfs，也就是说 $v$ 和 $u$ 在 dfs 序中是相邻的。假设原先从 $v$ 到 $u$ 的距离是 $dis_1$（其实就是 $u,v$ 的树上距离），那么如果使用传送就只需要走根节点 $1$ 到 $v$ 的距离 $dis_2$ 了，所以说在 $u$ 回跳时使用操作 $2$ 就能够使 $ans$ 加上 $dis_2-dis_1$。\n\n显然，在不同的点使用操作 $2$ 是互不影响的，所以直接贪心地取出 $dis_2-dis_1$ 最小且都为负数的 $k$ 个点，对它们执行操作 $2$ 就是最优的。现在问题在于怎么求出所有可以产生合法 $dis_2-dis_1$ 的点对 $u,v$ 以及它们对应的 $dis_2-dis_1$。首先 $u,v$ 得在 dfs 序列上相邻并且 $v$ 不是 $u$ 的儿子，其次 $dis_2$ 是好求的，就是 $dep_v$（这里 $dep_1=0$），问题在于 $dis_1$，其实完全没有必要求出 lca 再求什么树上距离，$u,v$ 之间的位置关系只有两种，第一种是 $u\n\\in \\text{subtree}(v)$，那么 $dis_1=dep_u-dep_v$，第二种就是 $u,v$ 的最近公共祖先 $l$ 就是 $v$ 的父亲，此时 $dis_1=dep_u-dep_v+2$，直接判断一下 $u$ 是否在 $\\text{subtree}(v)$ 中就能算出 $dis_2$ 了。\n\n还有一个问题，怎么保证 $dis_2-dis_1$ 都最小？这就需要注意 dfs 顺序的选择了。每次都选择**子树内最大深度最小**的节点先遍历，就能使需要回跳的 $u$ 的 $dis_2-dis_1$ 最小。\n\n时间复杂度 $\\mathcal{O}(n\\log n)$，瓶颈在于对子树以及 $dis_2-dis_1$ 的排序。\n\n[Submission.](https://codeforces.com/contest/1918/submission/246422281)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r8fk8nia"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1918F",
+ "fetched_at": "2026-12-30T15:32:14+08:00",
+ "source": "luogu.com.cn"
+}

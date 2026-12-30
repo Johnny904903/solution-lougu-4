@@ -1,0 +1,244 @@
+{
+ "pid": "CF145E",
+ "type": "CF",
+ "name": "Lucky Queries",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42
+ ],
+ "tagNames": [
+  "线段树"
+ ],
+ "totalSubmit": 683,
+ "totalAccepted": 281,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2 3\n47\ncount\nswitch 1 2\ncount\n",
+   "2\n1\n"
+  ],
+  [
+   "3 5\n747\ncount\nswitch 1 1\ncount\nswitch 1 3\ncount\n",
+   "2\n3\n2\n"
+  ]
+ ],
+ "content": {
+  "name": "Lucky Queries",
+  "background": null,
+  "description": "## 问题描述\n\n给你 $n$ 个数，每个数是 $4$ 或者 $7$，给你 $m$ 个任务完成。\n\n`switch l r` 把 $[l,r]$ 位置的 $4$ 换成 $7$，$7$ 换成 $4$（$1 \\le l \\le r \\le n$）。\n\n`count` 计算 $n$ 个数的最长不下降子序列的长度。\n\n $N$ 个数的不下降子序列是这 $n$ 个数移除掉 $0$ 个或者若干个位置的数，并且满足从第 $2$ 个数开始每一个数不小于前一个数的大小。",
+  "formatI": "第一行 $n,m$ 两个整数。\n\n第二行 $n$ 个数字。\n\n接下来 $m$ 行每行一个命令。",
+  "formatO": "对于每一个 $count$ 的命令，输出 $n$ 个数的最长不下降子序的长度。",
+  "hint": "### 样例解释\n\n在第一个样例中，执行操作后字符串 $s$ 的变化过程如下（所求最长子序列用粗体标出）：\n\n1. **47**\n2. **7**4\n3. **7**4\n\n在第二个样例中：\n\n1. **7**4**7**\n2. **447**\n3. **447**\n4. **77**4\n5. **77**4\n\n### 数据范围\n\n对于所有数据，$1 \\le n \\le 10^6$，$1 \\le m \\le 3 \\times 10^5$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7x4103x1",
+   "title": "Lucky Queries 题解",
+   "category": 2,
+   "time": 1675498659,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 767096,
+    "name": "TKXZ133"
+   },
+   "content": "[Lucky Queries](https://www.luogu.com.cn/problem/CF145E)\n\n### 题目大意\n\n给出一个只由 $4$ 和 $7$ 组成的序列，要求完成区间 $4,7$ 翻转和求全序列最长不下降子序列操作。\n\n### 思路分析\n\n我们发现，我们要求的答案其实只与 $4,7$ 的大小关系有关，因此，我们不妨令 $4\\to0,7\\to1$，将原序列转化为一个 $01$ 序列。\n\n对于一个 $01$ 序列中的最长不下降子序列，它一定是由前面的若干个 $0$（可以是 $0$ 个）和后面的若干的 $1$ 组成的，其划分端点可能在左区间也可能在右区间。\n\n![](https://i.328888.xyz/2023/02/04/NBmMA.png)\n\n经过观察，我们发现可以通过维护区间内 $0$ 和 $1$ 的个数来辅助更新最长不下降子序列的长度。\n\n具体的说，我们设 $\\text{sum}_0$ 为区间内 $0$ 的个数，$\\text{sum}_1$ 为区间内 $1$ 的个数，$\\text{len}_1$ 为区间内最长不下降子序列的长度，那么我们可以按照以下的方法来更新区间：\n\n```\na[p].sum0=a[p<<1].sum0+a[p<<1|1].sum0\na[p].sum1=a[p<<1].sum1+a[p<<1|1].sum1\na[p].len1=max(a[p<<1].len1+a[p<<1|1].sum1,a[p<<1].sum0+a[p<<1|1].len1)\n\n```\n\n上面的 $\\text{max}$ 是对 $0,1$ 的划分段点进行讨论得出的。\n\n但是区间 $01$ 翻转操作怎么办呢？\n\n我们发现，在翻转后，原来的最长不下降子序列的长度变成了最长不上升子序列的长度，$\\text{sum}_0$ 和 $\\text{sum}_1$ 发生了互换。\n\n于是，我们可以再维护区间最长不上升子序列的长度 $\\text{len}_0$，这样翻转时只需要交换即可。\n\n维护最长不上升子序列的长度也类似：\n```\na[p].len0=max(a[p<<1].len0+a[p<<1|1].sum0,a[p<<1].sum1+a[p<<1|1].len0)\n```\n\n### 代码\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=1001000;\n\nint inp[N],n,m,in1,in2;\nchar ch[N];\n\nstruct STn{int l,r,sum0,sum1,len0,len1,t;};\nvoid merge(STn &res,STn a,STn b){//按照上述方法更新\n    res.sum0=a.sum0+b.sum0;\n    res.sum1=a.sum1+b.sum1;\n    res.len1=max(a.len1+b.sum1,a.sum0+b.len1);\n    res.len0=max(a.len0+b.sum0,a.sum1+b.len0);\n}\nstruct ST{\n    STn a[N<<2];\n    void change_t(int p){a[p].t^=1;swap(a[p].sum0,a[p].sum1);swap(a[p].len0,a[p].len1);}//交换，更新标记\n    void push_down(int p){if(a[p].t){change_t(p<<1);change_t(p<<1|1);a[p].t=0;}}\n    void build(int p,int l,int r){\n        a[p].l=l;a[p].r=r;a[p].t=0;\n        if(a[p].l==a[p].r){\n            if(inp[a[p].l]) a[p].sum1=1;//赋初值\n            else a[p].sum0=1;\n            a[p].len0=a[p].len1=1;\n            return ;\n        }\n        int mid=(a[p].l+a[p].r)>>1;\n        build(p<<1,l,mid);\n        build(p<<1|1,mid+1,r);\n        merge(a[p],a[p<<1],a[p<<1|1]);\n    }\n    void change(int p,int l,int r){//区间翻转\n        if(l<=a[p].l&&a[p].r<=r){change_t(p);return ;}\n        push_down(p);int mid=(a[p].l+a[p].r)>>1;\n        if(l<=mid) change(p<<1,l,r);\n        if(r>mid) change(p<<1|1,l,r);\n        merge(a[p],a[p<<1],a[p<<1|1]);\n    }\n}tree;\n\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    scanf(\"%s\",ch+1);\n    for(int i=1;i<=n;i++)\n        inp[i]=(ch[i]=='7')?1:0;//转化为01序列\n    tree.build(1,1,n);\n    while(m--){\n        scanf(\"%s\",ch+1);\n        if(ch[1]=='c') cout<<tree.a[1].len1<<'\\n';\n        if(ch[1]=='s'){scanf(\"%d%d\",&in1,&in2);tree.change(1,in1,in2);}\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7x4103x1"
+  },
+  {
+   "lid": "ogsrd9tl",
+   "title": "CF145E题解",
+   "category": 2,
+   "time": 1666411224,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 616996,
+    "name": "Graph"
+   },
+   "content": "给定一个序列，每一个数是 $4$ 或者 $7$ ，每次两种操作，翻转一个区间的 $4,7$ 或者询问这个序列的最长不降子序列长度。\n\n分析：经典的线段树维护的题目。\n\n考虑维护区间内 $4$ 的个数 ，$7$ 的个数以及最长不下降子序列长度和最长不上升子序列长度。\n\n于是区间翻转就很好处理了，直接把四个值两两交换即可。\n\n代码：\n```\n#include<bits/stdc++.h>\nusing namespace std;\ntemplate<typename T>\ninline void read(T &x){\n\tx=0;bool f=false;char ch=getchar();\n\twhile(!isdigit(ch)){f|=ch=='-';ch=getchar();}\n\twhile(isdigit(ch)){x=x*10+(ch^48);ch=getchar();}\n\tx=f?-x:x;\n\treturn ;\n}\ntemplate<typename T>\ninline void write(T x){\n\tif(x<0) x=-x,putchar('-');\n\tif(x>9) write(x/10);\n\tputchar(x%10^48);\n\treturn ;\n}\nconst int N=1e6+5,N1=1e4+5,M=1e7+5;\n#define PII pair<int,int>\n#define pb push_back\n#define fi first\n#define se second\n#define mp make_pair\n#define ll long long\nint n,m,a[N],tag[N<<2];\nint valx[N<<2],valy[N<<2],num4[N<<2],num7[N<<2];//valx：最长不下降，valy：最长不上升 \ninline void Pushup(int x){\n\tnum4[x]=num4[x<<1]+num4[x<<1|1];\n\tnum7[x]=num7[x<<1]+num7[x<<1|1];\n\tvalx[x]=max(valx[x<<1]+num7[x<<1|1],num4[x<<1]+valx[x<<1|1]);\n\tvaly[x]=max(valy[x<<1]+num4[x<<1|1],num7[x<<1]+valy[x<<1|1]);\n\treturn ;\n}\nvoid Build(int x,int l,int r){\n\tif(l==r) return num4[x]=(a[l]==4),num7[x]=!num4[x],valx[x]=valy[x]=1,void();\n\tint mid=l+r>>1;\n\tBuild(x<<1,l,mid),Build(x<<1|1,mid+1,r);\n\tPushup(x);return ;\n}\ninline void Pushtag(int x){\n\tswap(num4[x],num7[x]),swap(valx[x],valy[x]),tag[x]^=1;\n\treturn ;\n}\nvoid PushDown(int x){\n\tif(tag[x]) Pushtag(x<<1),Pushtag(x<<1|1);\n\ttag[x]=0;\n\treturn ;\n}\nvoid Modify(int x,int l,int r,int ql,int qr){\n\tif(ql<=l&&r<=qr) return Pushtag(x),void();\n\tPushDown(x);int mid=l+r>>1;\n\tif(ql<=mid) Modify(x<<1,l,mid,ql,qr);\n\tif(qr>mid) Modify(x<<1|1,mid+1,r,ql,qr);\n\tPushup(x);\n\treturn ;\n}\nsigned main(){\n\tread(n),read(m);\n\tfor(register int i=1;i<=n;i++) scanf(\"%1d\",&a[i]);\n\tBuild(1,1,n);\n\twhile(m--){\n\t\tint l,r;char op[5];\n\t\tscanf(\"%s\",op);\n\t\tif(op[0]=='c'){\n\t\t\twrite(valx[1]);putchar('\\n');\n\t\t\tcontinue;\n\t\t}\n\t\tread(l),read(r);\n\t\tModify(1,1,n,l,r);\n\t}\n\treturn 0;\n}\n```\n注释较少，希望看懂，感谢各位管理员，求过",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ogsrd9tl"
+  },
+  {
+   "lid": "4q9gason",
+   "title": "题解 CF145E 【Lucky Queries】",
+   "category": 2,
+   "time": 1597882716,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 147999,
+    "name": "Warriors_Cat"
+   },
+   "content": "线段树入门题。\n\n### $Solution:$\n\n考虑维护线段树的 $4$ 个值：$4$ 的个数、$7$ 的个数，最长不下降子序列长度，最长不上升子序列长度。\n\n先说说合并，前两个显然，至于后两个就先拿最长不下降子序列长度举例子。\n\n由于这里只有 $4$ 和 $7$，所以最长不下降子序列只会是先有一段 $4$ 后有一段 $7$。所以只可能是左边的最长不下降子序列和右边的 $7$ 合并或者是左边的 $4$ 和右边的最长不下降子序列合并。\n\n搞定完合并，这道题就基本做完了。\n\n一个区间翻转就把前两个交换，后两个交换，然后打一个翻转标记就行了。\n\n至于 `build`, `change` 那些线段树基本操作就是个板子。\n\n于是这题没了……\n\n### $Code:$\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cstring>\nusing namespace std;\n#define dingyi int mid = l + r >> 1, ls = p << 1, rs = p << 1 | 1\ninline int read(){\n    int x = 0, f = 1; char ch = getchar();\n    while(ch < '0' || ch > '9'){ if(ch == '-') f = -1; ch = getchar(); }\n    while(ch >= '0' && ch <= '9'){ x = x * 10 + (ch ^ 48); ch = getchar(); }\n    return x * f;\n}\nconst int N = 1000010;\nchar opt[10], s[N];\nint n, m, x, y;\nstruct node{\n\tint f, s, up, down; bool tag;\n\tnode(int a = 0, int b = 0, int c = 0, int d = 0, bool e = 0){\n\t\tf = a; s = b; up = c; down = d; tag = e;\n\t}//f -> four, s -> seven\n}d[N << 2];\ninline void pushup(int p){\n\tint ls = p << 1, rs = p << 1 | 1;\n\td[p].f = d[ls].f + d[rs].f; d[p].s = d[ls].s + d[rs].s;\n\td[p].up = max(d[ls].up + d[rs].s, d[ls].f + d[rs].up);\n\td[p].down = max(d[ls].down + d[rs].f, d[ls].s + d[rs].down);\n}\ninline void upd(int p){ swap(d[p].f, d[p].s); swap(d[p].up, d[p].down); d[p].tag ^= 1; }\ninline void pushdown(int p){\n\tif(d[p].tag){\n\t\tupd(p << 1); upd(p << 1 | 1); d[p].tag = 0;\n\t}\n}\ninline void build(int p, int l, int r){\n\tif(l == r){\n\t\td[p] = (s[l] == '4' ? node(1, 0, 1, 1) : node(0, 1, 1, 1));\n\t\treturn;\n\t} dingyi;\n\tbuild(ls, l, mid); build(rs, mid + 1, r); pushup(p);\n}\ninline void change(int p, int l, int r, int x, int y){\n\tif(x <= l && r <= y){ upd(p); return; } dingyi; pushdown(p);\n\tif(x <= mid) change(ls, l, mid, x, y);\n\tif(y > mid) change(rs, mid + 1, r, x, y);\n\tpushup(p);\n}\nint main(){\n\tn = read(); m = read(); scanf(\"%s\", s + 1);\n\tbuild(1, 1, n);\n\tfor(int i = 1; i <= m; ++i){\n\t\tscanf(\"%s\", opt); \n\t\tif(opt[0] == 'c') printf(\"%d\\n\", d[1].up);\n\t\telse{\n\t\t\tx = read(); y = read();\n\t\t\tchange(1, 1, n, x, y);\n\t\t}\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4q9gason"
+  },
+  {
+   "lid": "6sv1k9bz",
+   "title": "题解 CF145E 【Lucky Queries】",
+   "category": 2,
+   "time": 1585961722,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 176990,
+    "name": "Celtic"
+   },
+   "content": "线段树。\n\n在树中我们维护四个东西：最长不下降子序列的长度，最长不上升子序列的长度，$4$的个数和$7$的个数。\n\n线段树最重要的是$push\\,up$，也就是合并。\n\n显然$4$的个数和$7$的个数就直接加一下，没什么好说的。\n\n因为数列中不是$4$就是$7$，所以这个最长不下降子序列一定有一个$4$和$7$的分界点。\n\n如果这个分界点在左儿子里，那么父节点的最长不下降子序列的长度就是左儿子的最长不下降子序列长度加上右儿子的$7$的个数。\n\n如果这个分界点在右儿子里，那么父节点的最长不下降子序列的长度就是左儿子的$4$的个数加上右儿子的最长不下降子序列长度。\n\n最长不上升子序列的长度同理。\n\n这部分的代码\n\n```cpp\nstruct node\n{\n\tll l,r,mid,vals,valx,num4,num7;//vals是最长不上升子序列长度，valx是最长不下降子序列长度\n\tbool tag;//lazy标记\n}seg[N<<2];\ninline void pushup(re ll pos)\n{\n\tseg[pos].vals=max(seg[pos<<1].vals+seg[pos<<1|1].num7,seg[pos<<1].num4+seg[pos<<1|1].vals);\n\tseg[pos].valx=max(seg[pos<<1].valx+seg[pos<<1|1].num4,seg[pos<<1].num7+seg[pos<<1|1].valx);\n\tseg[pos].num4=seg[pos<<1].num4+seg[pos<<1|1].num4;\n\tseg[pos].num7=seg[pos<<1].num7+seg[pos<<1|1].num7;\n\treturn;\n}\n```\n建树就没什么可说的了，和正常的线段树建树一样，最长不上升子序列长度和最长不下降子序列的长度都赋为$1$。\n\n```cpp\ninline void build(re ll pos,re ll l,re ll r)\n{\n\tseg[pos].l=l;\n\tseg[pos].r=r;\n\tseg[pos].mid=l+r>>1;\n\tif(l==r)\n\t{\n\t\tseg[pos].vals=seg[pos].valx=1;\n\t\tseg[pos].num4=(a[l]==4);\n\t\tseg[pos].num7=(a[l]==7);\n\t}\n\telse\n\t{\n\t\tbuild(pos<<1,l,seg[pos].mid);\n\t\tbuild(pos<<1|1,seg[pos].mid+1,r);\n\t\tpushup(pos);\t\n\t}\n\treturn;\n}\n```\n\n修改操作就直接把最长不上升子序列的长度和最长不下降子序列的长度交换，$4$的数量和$7$的数量交换。\n\n标记下传\n\n```cpp\ninline void add(re ll pos)\n{\n\tseg[pos].tag^=1;\n\tswap(seg[pos].num4,seg[pos].num7);\n\tswap(seg[pos].valx,seg[pos].vals);\n\treturn;\n}\ninline void pushdown(re ll pos)\n{\n\tif(!seg[pos].tag)\n\t\treturn;\n\tadd(pos<<1);\n\tadd(pos<<1|1);\n\tseg[pos].tag^=1;\n\treturn;\n}\n```\n\n区间修改\n\n```cpp\ninline void upgrade(re ll pos,re ll l,re ll r)\n{\n\tif(seg[pos].l>=l&&seg[pos].r<=r)\n\t\treturn add(pos);\n\telse if(seg[pos].l>r||seg[pos].r<l)\n\t\treturn;\n\tpushdown(pos);\n\tupgrade(pos<<1,l,r);\n\tupgrade(pos<<1|1,l,r);\n\tpushup(pos);\n\treturn;\n}\n```\n每次询问的结果就是`seg[1].vals`。\n\n注意这个毒瘤的没有空格的输入就好了，main函数不在这里给出。\n\n$\\color{red}\\texttt{  P.S. 楼主写题解不容易，请勿ctrl+c*ctrl+V，尊重楼主的劳动成果}$\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6sv1k9bz"
+  },
+  {
+   "lid": "s2v1sqbh",
+   "title": "CF145E 题解",
+   "category": 2,
+   "time": 1691745324,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 951739,
+    "name": "ZBH_799"
+   },
+   "content": "## 一道线段树的模板题\n### 1.分析题意\n通过题目我们可以得知，这道题就是线段树“区间修改，区间查询”的操作。只不过，这道题的区间查询操作不再是常见的区间求和和 RMQ，而是变成了求最长不下降子序列的长度。\n### 2.大体思路\n通过题目的描述，我们可以想到，在线段树的每个结点上维护区间内最长不下降子序列的长度，就可以查询出题目要求的答案。接下来就会遇到一个问题：如何把两个子结点合并成一个结点呢？把两个子区间的最长不下降子序列的长度合并成这个区间的最长不下降子序列的长度，有两种情况需要讨论。由于本题中的序列只有两种数字：$4$ 和 $7$。所以，我们还需要记录两个信息，分别是这个区间内 $4$ 的个数 $sum1$ 和这个区间内 $7$ 的个数 $sum2$。在区间合并时，合并成的大区间的最长不下降子序列的长度 $len1$，就可以是左区间的 $sum1$ 加右区间的 $len1$，也可以是左区间的 $len1$ 加右区间的 $sum2$。那么，区间查询的问题就这样被我们解决了。\n\n接下来是区间修改的操作。首先，由于区间内的 $4$ 要变成 $7$，$7$ 要变成 $4$，所以，我们需要交换 $sum1$ 和 $sum2$ 的值。那么，$len1$ 该如何改变呢？我们可以发现，当发生修改操作时，原本的最长不下降子序列就会变成最长不上升子序列，而原本的最长不上升子序列就会变成最长不下降子序列。也就是说，我们还得维护区间的最长不上升子序列的长度 $len2$。对于 $len2$ 的合并操作，我们可以借鉴一下 $len1$ 的合并操作，从而得到一下公式（$i$ 为合并后的区间，$j$ 和 $k$ 为待合并的区间）：\n$$len2_{i}=\\max(sum2_{j}+len2_{k},len2_{j}+sum1_{k})$$\n### 3.代码实现\n对于区间修改的操作，我们需要一个懒惰标记，否则每次都要到叶结点再返回，这样时间复杂度会很高。懒惰标记里记录该序列是否改变过。由于在本题中，对同一个区间进行两次操作，就相当于没有修改，这时，我们就能想到一种运算：异或。由于 $1 \\operatorname{xor} 1=0$，$0 \\operatorname{xor} 1=1$，所以每一次区间修改时就把区间上的懒惰标记异或上 $1$，每次遇到懒惰标记为 $1$ 的区间就把懒惰标记下传，把两个子区间的懒惰标记分别异或上 $1$，并对子区间的各个数值进行修改，就可以解决这个问题了。\n\n#### AC Code:\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<string>\nusing namespace std;\nint n,q,x,y,a[1000001];\nstring s,t;\nstruct node{\n\tint l,r,sum1,sum2,len1,len2,lazy;\n}bt[4000001];\nvoid pushup(int x){//合并区间\n\tbt[x].sum1=bt[x*2].sum1+bt[x*2+1].sum1;\n\tbt[x].sum2=bt[x*2].sum2+bt[x*2+1].sum2;\n\tbt[x].len1=max(bt[x*2].sum1+bt[x*2+1].len1,bt[x*2].len1+bt[x*2+1].sum2);//合并最长不下降子序列的长度\n\tbt[x].len2=max(bt[x*2].sum2+bt[x*2+1].len2,bt[x*2].len2+bt[x*2+1].sum1);//合并最长不上升子序列的长度\n}\nvoid pushdown(int x){//下传懒惰标记\n\tif(bt[x].lazy){\n\t\tbt[x*2].lazy^=1,bt[x*2+1].lazy^=1;\n\t\tswap(bt[x*2].sum1,bt[x*2].sum2);\n\t\tswap(bt[x*2+1].sum1,bt[x*2+1].sum2);\n\t\tswap(bt[x*2].len1,bt[x*2].len2);\n\t\tswap(bt[x*2+1].len1,bt[x*2+1].len2);\n\t\tbt[x].lazy=0;//清空懒惰标记\n\t}\n}\nvoid build(int x,int l,int r){//建树\n\tbt[x].l=l,bt[x].r=r;\n\tif(l==r){\n\t\tbt[x].len1=bt[x].len2=1;\n\t\tif(a[l]==4)\n\t\t\tbt[x].sum1=1;\n\t\telse\n\t\t\tbt[x].sum2=1;\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tbuild(x*2,l,mid);\n\tbuild(x*2+1,mid+1,r);\n\tpushup(x);\n}\nvoid rev(int x,int l,int r){//区间修改\n\tif(bt[x].l>=l&&bt[x].r<=r){\n\t\tswap(bt[x].sum1,bt[x].sum2);\n\t\tswap(bt[x].len1,bt[x].len2);\n\t\tbt[x].lazy^=1;//修改懒惰标记\n\t\treturn;\n\t}\n\tpushdown(x);\n\tint mid=bt[x].l+bt[x].r>>1;\n\tif(r<=mid)\n\t\trev(x*2,l,r);\n\telse if(l>mid)\n\t\trev(x*2+1,l,r);\n\telse{\n\t\trev(x*2,l,mid);\n\t\trev(x*2+1,mid+1,r);\n\t}\n\tpushup(x);\n}\nnode find(int x,int l,int r){//区间查询，可省略\n\tif(bt[x].l>=l&&bt[x].r<=r)\n\t\treturn bt[x];\n\tpushdown(x);\n\tint mid=bt[x].l+bt[x].r>>1;\n\tif(r<=mid)\n\t\treturn find(x*2,l,r);\n\telse if(l>mid)\n\t\treturn find(x*2+1,l,r);\n\telse{\n\t\tnode a=find(x*2,l,mid),b=find(x*2+1,mid+1,r);\n\t\treturn (node){a.l,b.r,a.sum1+b.sum1,a.sum2+b.sum2,max(a.sum1+b.len1,a.len1+b.sum2),max(a.sum2+b.len2,a.len2+b.sum1)};\n\t}\n}\nint main(){\n\tscanf(\"%d%d\",&n,&q);\n\tcin>>s;\n\tfor(int i=0;i<n;i++)\n\t\ta[i+1]=s[i]-'0';\n\tbuild(1,1,n);\n\tfor(int i=1;i<=q;i++){\n\t\tcin>>t;\n\t\tif(t==\"count\")\n\t\t\tprintf(\"%d\\n\",find(1,1,n).len1);//可以直接输出bt[1].len1，因为1号结点存储的是1到n的最长不下降子序列的长度\n\t\telse{\n\t\t\tscanf(\"%d%d\",&x,&y);\n\t\t\trev(1,x,y);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s2v1sqbh"
+  },
+  {
+   "lid": "kqmgg2wd",
+   "title": "CF145E",
+   "category": 2,
+   "time": 1691675777,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 533915,
+    "name": "Acee"
+   },
+   "content": "线段树水题。\n\n看询问，维护一下 $4$ 的个数与 $7$ 的个数。\n然后可以发现最长不下降子序列一定先是若干个 $4$，然后是若干个 $7$。\n\n由于有区间反转，再维护一下不上升子序列，然后交换就行了。\n\n于是 `pushup` 就应该这样写:\n\n```cpp\nSegmentTree merge(SegmentTree ls, SegmentTree rs) {\n\tSegmentTree ans;\n\tans.cql = ls.cql + rs.cql;\n\tans.jrx = ls.jrx + rs.jrx;\n\tans.tk = max(ls.tk + rs.cql, ls.jrx + rs.tk);\n\tans.lql = max(ls.lql + rs.jrx, ls.cql + rs.lql);\n\treturn ans;\n}\n```\n\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nnamespace Main {\n\tconst int N = 1e6 + 5;\n\tint n, m;\n\tint s[N];\n\tint Root;\n\tint TreeCnt;\n\tstruct SegmentTree {\n\t\tint cql, jrx;//cql:xia, jrx:shang\n\t\tint tk, lql;//tk:shang, lql:xia\n\t\tmutable int hyz, yhy;//hyz:shang(lson), yhy:xia(rson)\n\t\tbool love;\n\t} t[N << 2];\n\t// void newnode(int &p) {\n\t// \tif (!p) p = ++TreeCnt;\n\t// }\n\tSegmentTree merge(SegmentTree ls, SegmentTree rs) {\n\t\tSegmentTree ans;\n\t\tans.cql = ls.cql + rs.cql;\n\t\tans.jrx = ls.jrx + rs.jrx;\n\t\tans.tk = max(ls.tk + rs.cql, ls.jrx + rs.tk);\n\t\tans.lql = max(ls.lql + rs.jrx, ls.cql + rs.lql);\n\t\treturn ans;\n\t}\n\tvoid pushup(int p) {\n\t//\tcout << p << ' ' << p << 1 << ' ' << p << 1 | 1 << '\\n';\n\t\tt[p] = merge(t[p << 1], t[p << 1 | 1]);\n\t\t// cout << p << '\\n';\n\t\t// printf(\"%d %d\\n%d %d\\n\", t[Root].cql, t[Root].jrx, t[Root].lql, t[Root].tk);\n\n\t}\n\tvoid makelove(int p) {\n\t\t// cout << p << '\\n';\n\t\tt[p].love ^= 1;\n\t\tswap(t[p].cql, t[p].jrx);\n\t\tswap(t[p].tk, t[p].lql);\n\t\t// printf(\"%d %d\\n%d %d\\n\", t[Root].cql, t[Root].jrx, t[Root].lql, t[Root].tk);\n\n\t}\n\tvoid pushdown(int p) {\n\t\tif (t[p].love) {\n\t\t\t// cout << p << '\\n';\n\t\t\t// newnode(p << 1);\n\t\t\t// newnode(p << 1 | 1);\n\t\t\tmakelove(p << 1);\n\t\t\tmakelove(p << 1 | 1);\n\t\t\tt[p].love = 0;\n\t\t}\n\t}\n\tvoid build(int p, int l, int r) {\n\t\tif (l == r) {\n\t\t\tt[p].cql = (s[l] == 4);\n\t\t\tt[p].jrx = (s[l] == 7);\n\t\t\tt[p].tk = t[p].lql = 1;\n\t\t\t// cout << l << ' ' << p << '\\n';\n\t\t\treturn;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\t// p << 1 = p << 1;\n\t\t// p << 1 | 1 = p << 1 | 1;\n\t\t// cout << p << ' ' << p << 1 << ' ' << p << 1 | 1 << '\\n';\n\t\tbuild(p << 1, l, mid);\n\t\tbuild(p << 1 | 1, mid + 1, r);\n\t\tpushup(p);\n\t}\n\tvoid change(int p, int l, int r, int x, int y) {\n\t\t// newnode(p);\n\t\t// cout << \"CQL = \" << p << '\\n';\n\t\t// cout << p << 1 << ' ' << p << 1 | 1 << '\\n';\n\t\tif (x <= l && r <= y) {\n\t\t\t// cout << l << ' ' << r << '\\n';\n\t\t\tmakelove(p);\n\t\t\treturn;\n\t\t}\n\t\tpushdown(p);\n\t\tint mid = (l + r) >> 1;\n\t\tif (x <= mid) change(p << 1, l, mid, x, y);\n\t\tif (y > mid) change(p << 1 | 1, mid + 1, r, x, y);\n\t\tpushup(p);\n\t}\n\tSegmentTree ask(int p, int l, int r, int x, int y) {\n\t\t// newnode(p);\n\t\tif (x <= l && r <= y) {\n\t\t\treturn t[p];\n\t\t}\n\t\tpushdown(p);\n\t\tpushup(p);\n\t\tint mid = (l + r) >> 1;\n\t\tif (y <= mid) return ask(p << 1, l, mid, x, y);\n\t\tif (x > mid) return ask(p << 1 | 1, mid + 1, r, x, y);\n\t\treturn merge(ask(p << 1, l, mid, x, y), ask(p << 1 | 1, mid + 1, r, x, y));\n\t}\n\tint main() {\n\t\t// ios :: sync_with_stdio(false);\n\t\t// cin.tie(0), cout.tie(0);\n\t\tscanf (\"%d%d\", &n, &m);\n\t\tfor (int i = 1; i <= n; ++i) {\n\t\t\tscanf(\"%1d\", &s[i]);\n\t\t}\n\t\tRoot = ++TreeCnt;\n\t\tbuild(Root, 1, n);\n\t\tchar op[12];\n\t\tfor (int ti = 1, l, r; ti <= m; ++ti) {\n\t\t\tscanf (\"%s\", op);\n\t\t\tif (op[0] == 'c') {\n\t\t\t\tprintf(\"%d\\n\", t[Root].lql);\n\t\t\t}\n\t\t\telse {\n\t\t\t\tscanf (\"%d%d\", &l, &r);\n\t\t\t\tchange(Root, 1, n, l, r);\n\t\t\t}\n\t\t\t// for (int i = 1; i <= 5; ++i) {\n\t\t\t// \tprintf (\"%d %d\\n\", t[i].hyz, t[i].yhy);\n\t\t\t// \tprintf(\"%d %d\\n%d %d\\n\", t[i].cql, t[i].jrx, t[i].lql, t[i].tk);\n\t\t\t// }\n\t\t}\n\t\treturn 0;\n\t}\n}\nint main() {\n\tMain :: main();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kqmgg2wd"
+  },
+  {
+   "lid": "r86p49ow",
+   "title": "Lucky Queries  线段树板子",
+   "category": 2,
+   "time": 1691671348,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 377153,
+    "name": "流水行船CCD"
+   },
+   "content": "# 思路\n\n不错的线段树版子\n\n很明显，这题因为操作是区间取反，区间查询，考虑线段树。\n\n因为数列中有且仅有数字 $4$，$7$，因此最长不下降子序列有且仅有以下三种形态。\n\n$$444444444...444444444$$\n\n$$777777777...777777777$$\n\n$$444444444...777777777$$\n\n因此我们维护以上三种序列的最长长度，最后取最大值就是整个数列的最长不下降子序列。\n\n那取反操作该怎么维护，注意到在取反操作后序列中原本 $a_i \\le a_j$ 的关系会变成 $a_j \\le a_i$，即原本的最长不下降子序列会变成取反后的最长不上升子序列，这样，我们只需要同时去维护当前区间的最长不下降子序列和最长不上升子序列，在取反操作时交换它们的值就可以了。\n\n例子：\n\n`4747477`\n\n不下降：`44477  len=5`\n\n不上升：`7777  len=4`\n\n`switch 1 7`\n\n`7474744`\n\n不下降：`4444  len=4`\n\n不上升：`77444  len=5`\n\n\n# AC Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e6+7;\nint split,marge;\nstruct lyt{\n\tint l,r;\n\tint tag,val;\n\tint len4[2],len7[2],len47[2];\n\tint ans;\n}st[N];\nint arr[N],n,m;\nvoid pushup(int u){\n\tst[u].len4[0]=st[2*u].len4[0]+st[2*u+1].len4[0];\n\tst[u].len7[0]=st[2*u].len7[0]+st[2*u+1].len7[0];\n\tst[u].len47[0]=max(st[2*u].len47[0]+st[2*u+1].len7[0],st[2*u].len4[0]+st[2*u+1].len47[0]);\n\tst[u].len47[0]=max(st[u].len47[0],st[2*u].len4[0]+st[2*u+1].len7[0]);\n\tst[u].ans=max(st[u].len47[0],max(st[u].len4[0],st[u].len7[0]));\n\tst[u].len4[1]=st[2*u].len4[1]+st[2*u+1].len4[1];\n\tst[u].len7[1]=st[2*u].len7[1]+st[2*u+1].len7[1];\n\tst[u].len47[1]=max(st[2*u].len47[1]+st[2*u+1].len7[1],st[2*u].len4[1]+st[2*u+1].len47[1]);\n\tst[u].len47[1]=max(st[u].len47[1],st[2*u].len4[1]+st[2*u+1].len7[1]);\n\treturn;\n}//7777774\nvoid pushdown(int u){\n\tif(st[u].tag){\n\t\tswap(st[2*u].len4[0],st[2*u].len4[1]);\n\t\tswap(st[2*u].len7[0],st[2*u].len7[1]);\n\t\tswap(st[2*u].len47[0],st[2*u].len47[1]);\n\t\tst[2*u].ans=max(st[2*u].len47[0],max(st[2*u].len4[0],st[2*u].len7[0]));\n\t\tswap(st[2*u+1].len4[0],st[2*u+1].len4[1]);\n\t\tswap(st[2*u+1].len7[0],st[2*u+1].len7[1]);\n\t\tswap(st[2*u+1].len47[0],st[2*u+1].len47[1]);\n\t\tst[2*u+1].ans=max(st[2*u+1].len47[0],max(st[2*u+1].len4[0],st[2*u+1].len7[0]));\n\t\tst[2*u].tag^=1;st[2*u+1].tag^=1;\n\t\tst[u].tag=0;\n\t}\n\treturn;\n}\nvoid build(int u,int l,int r){\n\tst[u].l=l;st[u].r=r;st[u].tag=0;\n\t//cout<<u<<' '<<l<<' '<<r<<endl;\n\tif(l==r){\n\t\tst[u].val=arr[l];\n\t\tst[u].len4[0]=(arr[l]==4);\n\t\tst[u].len7[0]=(arr[l]==7);\n\t\tst[u].len47[0]=0;\n\t\tst[u].ans=1;\n\t\tst[u].len4[1]=(arr[l]==7);\n\t\tst[u].len7[1]=(arr[l]==4);\n\t\tst[u].len47[1]=0;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild((u<<1),l,mid);\n\tbuild(((u<<1)+1),mid+1,r); \n\tpushup(u);\n\treturn;\n}\nvoid updata(int u,int l,int r){\n\t//cout<<u<<' '<<l<<' '<<r<<endl;\n\tif(l>=split&&r<=marge){\n\t\tst[u].tag^=1;\n\t\tswap(st[u].len4[0],st[u].len4[1]);\n\t\tswap(st[u].len7[0],st[u].len7[1]);\n\t\tswap(st[u].len47[0],st[u].len47[1]);\n\t\tst[u].ans=max(st[u].len47[0],max(st[u].len4[0],st[u].len7[0]));\n\t\t//pushup(u);\n\t\treturn;\n\t}\n\tpushdown(u);\n\tint mid=(l+r)>>1;\n\tif(mid>=split){\n\t\tupdata((u<<1),l,mid);\n\t}\n\tif(mid+1<=marge){\n\t\tupdata(((u<<1)+1),mid+1,r); \n\t}\n\tpushup(u);\n\treturn;\n}\nsigned main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%1d\",&arr[i]);\n\t}\n\tbuild(1,1,n);\n\tfor(int i=1;i<=m;i++){\n\t\tchar ch[114];\n\t\tscanf(\"%s\",ch);\n\t\tif(ch[0]=='s'){\n\t\t\tscanf(\"%d%d\",&split,&marge);\n\t\t\tupdata(1,1,n);\n\t\t}else{\n\t\t\tprintf(\"%d\\n\",st[1].ans);\n\t\t}\n//\t\tfor(int i=0;i<=1;i++){\n//\t\t\tcout<<st[1].len4[i]<<' '<<st[1].len7[i]<<' '<<st[1].len47[i]<<endl;\n//\t\t}\n//\t\tcout<<st[1].ans<<endl;\n\t}\n\treturn 0;\n}//YEEE\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r86p49ow"
+  },
+  {
+   "lid": "akdfeobj",
+   "title": "CF145E Lucky Queries 题解",
+   "category": 2,
+   "time": 1691570870,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 748700,
+    "name": "IkunTeddy"
+   },
+   "content": "# 题目大意\n给出一个由 $4$ 和 $7$ 组成的序列，有翻转子序列和查询最长不下降子序列的长度这两种操作。\n# 做法分析\n这种区间修改和区间查询的题目一看就能想到是线段树，用线段树维护一个最长不下降子序列的长度就行，那这个翻转又该怎么解决呢。\n\n经过一番研究后会发现，一个序列翻转过来后最长不下降子序列的长度就是翻转前序列的最长不上升子序列的长度，那现在就简单了，同时维护他们两个就行了。\n# Code\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <vector>\n#include <cstring>\n#include <algorithm>\n#define ls 2*v\n#define rs 2*v+1\nusing namespace std;\nconst int maxn=1000000+10;\nint a[maxn];\nstruct node{\n\tint l,r;\n\tint sum[2];\n\tint len[2];\n\tint lazy;\n}tree[4*maxn];\nvoid pushup(int v){\n\ttree[v].sum[1]=tree[ls].sum[1]+tree[rs].sum[1];\n\ttree[v].sum[0]=tree[ls].sum[0]+tree[rs].sum[0];\n\ttree[v].len[1]=max(tree[ls].len[1]+tree[rs].sum[1],tree[ls].sum[0]+tree[rs].len[1]);\n\ttree[v].len[0]=max(tree[ls].len[0]+tree[rs].sum[0],tree[ls].sum[1]+tree[rs].len[0]);\n}\nvoid pushdown(int v){\n\tif(tree[v].lazy){\n\t\ttree[ls].lazy^=1;\n\t\tswap(tree[ls].sum[0],tree[ls].sum[1]);\n\t\tswap(tree[ls].len[0],tree[ls].len[1]);\n\t\t\n\t\ttree[rs].lazy^=1;\n\t\tswap(tree[rs].sum[0],tree[rs].sum[1]);\n\t\tswap(tree[rs].len[0],tree[rs].len[1]);\n\t\t\n\t\ttree[v].lazy=0;\n\t}\n}\nvoid build(int l,int r,int v){\n\ttree[v].l=l;\n\ttree[v].r=r;\n\ttree[v].lazy=0;\n\tif(l==r){\n\t\tif(a[l]==1) tree[v].sum[1]=1;\n\t\telse tree[v].sum[0]=1;\n\t\ttree[v].len[1]=1;\n\t\ttree[v].len[0]=1;\n\t\treturn ;\n\t}\n\tint mid=(l+r)/2;\n\tbuild(l,mid,ls);\n\tbuild(mid+1,r,rs);\n\tpushup(v);\n}\nvoid update(int x,int y,int v){\n\tint l=tree[v].l;\n\tint r=tree[v].r;\n\tif(l==x&&r==y){\n\t\ttree[v].lazy^=1;\n\t\tswap(tree[v].sum[0],tree[v].sum[1]);\n\t\tswap(tree[v].len[0],tree[v].len[1]);\n\t\treturn ;\n\t}\n\tpushdown(v);\n\tint mid=(l+r)/2;\n\tif(y<=mid) update(x,y,ls);\n\telse if(x>mid) update(x,y,rs);\n\telse{\n\t\tupdate(x,mid,ls);\n\t\tupdate(mid+1,y,rs);\n\t}\n\tpushup(v);\n\t\n}\nint main(){\n\tint n,m;\n\tcin>>n>>m;\n\tgetchar(); //这里需读一个回车字符不然会出问题 \n\tfor(int i=1;i<=n;i++){\n\t\tchar c;\n\t\tscanf(\"%c\",&c);\n\t\tif(c=='4'){\n\t\t\ta[i]=0;\n\t\t}else{\n\t\t\ta[i]=1;\n\t\t}\n\t}\n\tbuild(1,n,1);\n\tfor(int i=1;i<=m;i++){\n\t\tstring s;\n\t\tcin>>s;\n\t\tif(s[0]=='s'){\n\t\t\tint x,y;\n\t\t\tscanf(\"%d%d\",&x,&y);\n\t\t\tupdate(x,y,1);\n\t\t}else{\n\t\t\tcout<<tree[1].len[1]<<endl;\n\t\t}\n\t}\n\n\treturn 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/akdfeobj"
+  },
+  {
+   "lid": "lhdgb1uk",
+   "title": "CF145E Lucky Queries 题解",
+   "category": 2,
+   "time": 1644499888,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 428690,
+    "name": "Astatinear"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF145E)\n\n### 思路\n\n**线段树。**\n\n看到这个题的数据范围，以及这样的区间修改和区间查询的操作，不难想到使用线段树来求解。\n\n我们可以对于线段树上的每一个区间，维护 $4$ 个值，分别是：该区间 $4$ 出现的次数，该区间 $7$ 出现的次数，该区间的最长不下降子序列的长度，该区间的最长不上升子序列的长度。\n\n显然，再建树时，对于求 $4,7$ 在区间上出现的次数这个比较简单，这里不做阐述，主要来看一下不下降和不上升子序列的长度该怎么求。\n\n对于不下降子序列来说，一共有两种情况：\n\n+ 当前区间左孩子的最长不下降子序列长度 $+$ 当前区间右孩子的数字 $7$ 的个数。\n\n+ 当前区间左孩子的 $4$ 的个数 $+$ 当前区间右孩子的最长不下降子序列长度。\n\n所以，我们只需要将两个值取最大值即可。\n\n对于不上升子序列来说，也是一样。\n\n然后，我们来看反转操作。\n\n如果要将一个区间的数进行翻转的话，对于 $4$ 和 $7$ 出现的次数，我们只需要将这两个值进行交换，而对于不上升和不下降子序列来说，也是将两个值交换即可。但由于是区间翻转，所以需要使用懒惰标记。\n\n最后查询时，我们只需要输出第一个区间的最长不下降子序列长度即可。\n\n最后一个小提示：由于输入数据很大，千万不要使用 $cin$ 不然会 T 到飞起！\n\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct segmentree\n{\n\tint l,r;\n\tint num4,num7;//4 的个数，7的个数\n\tint val1,val2;//不下降和不上升\n\tint lazytag;//懒惰标记\n}tree[4000005];\nint n,m;\nchar a[1000005];\nvoid build(int p,int l,int r)//建树操作。\n{\n\ttree[p].l=l,tree[p].r=r;\n\tif(l==r)\n\t{\n\t\tif(a[l]=='4') tree[p].num4++;\n\t\telse tree[p].num7++;\n\t\ttree[p].val1=tree[p].val2=1;\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tbuild(p*2,l,mid);\n\tbuild(p*2+1,mid+1,r);\n\ttree[p].num4=tree[p*2].num4+tree[p*2+1].num4;//思路中有阐述，这里不做过多介绍。\n\ttree[p].num7=tree[p*2].num7+tree[p*2+1].num7;\n\ttree[p].val1=max(tree[p*2].val1+tree[p*2+1].num7,tree[p*2].num4+tree[p*2+1].val1);\n\ttree[p].val2=max(tree[p*2].val2+tree[p*2+1].num4,tree[p*2].num7+tree[p*2+1].val2);\n}\nvoid pushdown(int p)//标记下传操作\n{\n\tif(tree[p].lazytag)\n\t{\n\t\tint l=p*2,r=p*2+1,tag=tree[p].lazytag;\n\t\ttree[p].lazytag=0;\n\t\tswap(tree[l].num4,tree[l].num7);\n\t\tswap(tree[r].num4,tree[r].num7);\n\t\tswap(tree[l].val1,tree[l].val2);\n\t\tswap(tree[r].val1,tree[r].val2);\n\t\ttree[l].lazytag^=tag;\n\t\ttree[r].lazytag^=tag;\n\t}\n}\nvoid change(int p,int l,int r)//翻转操作。\n{\n\tif(tree[p].r<l||tree[p].l>r)\n\treturn;\n\tif(tree[p].l>=l&&tree[p].r<=r)\n\t{\n\t\ttree[p].lazytag^=1;\n\t\tswap(tree[p].val1,tree[p].val2);\n\t\tswap(tree[p].num4,tree[p].num7);\n\t\treturn;\n\t}\n\tpushdown(p);\n\tchange(p*2,l,r);\n\tchange(p*2+1,l,r);\n\ttree[p].num4=tree[p*2].num4+tree[p*2+1].num4;\n\ttree[p].num7=tree[p*2].num7+tree[p*2+1].num7;\n\ttree[p].val1=max(tree[p*2].val1+tree[p*2+1].num7,tree[p*2].num4+tree[p*2+1].val1);\n\ttree[p].val2=max(tree[p*2].val2+tree[p*2+1].num4,tree[p*2].num7+tree[p*2+1].val2);\n}\nint main()\n{\n\tscanf(\"%d%d\\n\",&n,&m);\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tscanf(\"%c\",&a[i]);\n\t}\n\tbuild(1,1,n);\n\twhile(m--)\n\t{\n\t\tchar s[10];\n\t\tscanf(\"%s\",s);\n\t\tif(s[0]=='c')\n\t\t{\n\t\t\tprintf(\"%d\\n\",tree[1].val1);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint l,r;\n\t\t\tcin>>l>>r;\n\t\t\tchange(1,l,r);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lhdgb1uk"
+  },
+  {
+   "lid": "013nt6x1",
+   "title": "CF145E Lucky Queries 题解",
+   "category": 2,
+   "time": 1634730739,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 233637,
+    "name": "crn1"
+   },
+   "content": "由区间修改和数据范围想到线段树。\n\n考虑如何维护节点信息。每个节点保存三个值：$4$ 的个数，$7$ 的个数，以及最长不下降子序列的长度。\n\n最长不下降子序列分为两种情况\n1. 选择左节点中的全部 $4$ 和右节点的最长不下降子序列。\n2. 选择左节点的最长不下降子序列和右节点中的全部 $7$。\n\n接着考虑如何进行修改操作，因为个数 $n$ 最大达 $10^6$，且有最多 $3\\times 10^5$ 个询问，需使用懒惰标记保证复杂度为 $\\mathcal{O(m\\log n)}$。\n\n假设不使用懒惰标记，对于每个节点，只需交换 $4$ 的个数和 $7$ 的个数，再重新计算最长不下降子序列长度即可。接着加上懒惰标记，仍然交换 $4$ 和 $7$ 的个数，但是最长不下降子序列的长度不能和之前一样直接计算了。虽然不能直接计算最长不下降子序列的长度，但是最长不下降子序列的长度等于将其更改后的最长不上升子序列。\n\n举个例子\n```\n原序列 : 4 4 7 4 7\n最长不降子序列 : 4 4 4 7\n```\n将其更改后为\n```\n更改后的序列 : 7 7 4 7 4\n最长不升子序列 : 7 7 7 4\n```\n\n于是我们可以同时维护最长不降子序列和最长不升子序列，最长不升子序列计算方式与最长不降子序列计算方式大同小异，进行 $switch$ 操作时交换即可。\n\n代码\n```cpp\n#include <algorithm>\n#include <cstdio>\n#define ls(x) (x << 1)\n#define rs(x) (x << 1 | 1)\n\nconst int N = 1000005;\nchar t[N]; bool a[N];\n\nstruct sgt {\n\tint l, r, lz;\n\tint a, b, res, res_; // res 是最长不降子序列，res_ 是最长不升子序列\n} tr[N << 2];\n\nvoid push(int p) {\n\tif (tr[p].lz) {\n\t\tstd::swap(tr[ls(p)].a, tr[ls(p)].b); // 交换 4 和 7 的个数\n\t\tstd::swap(tr[ls(p)].res, tr[ls(p)].res_); // 交换最长不降子序列和最长不升子序列的长度\n\t\ttr[ls(p)].lz ^= 1; // 下传标记\n\t\tstd::swap(tr[rs(p)].a, tr[rs(p)].b);\n\t\tstd::swap(tr[rs(p)].res, tr[rs(p)].res_);\n\t\ttr[rs(p)].lz ^= 1;\n\t\ttr[p].lz = 0;\n\t}\n}\n\nvoid build(int l, int r, int p) {\n\ttr[p].l = l, tr[p].r = r;\n\tif (l == r) {\n\t\ttr[p].a = a[l] == 0;\n\t\ttr[p].b = a[l] == 1;\n\t\ttr[p].res = tr[p].res_ = 1;\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(l, mid, ls(p));\n\tbuild(mid + 1, r, rs(p));\n\ttr[p].a = tr[ls(p)].a + tr[rs(p)].a; // 计算 4 的个数\n\ttr[p].b = tr[ls(p)].b + tr[rs(p)].b; // 计算 7 的个数\n\ttr[p].res = std::max(tr[ls(p)].a + tr[rs(p)].res, tr[ls(p)].res + tr[rs(p)].b); // 计算最长不降子序列的长度\n\ttr[p].res_ = std::max(tr[ls(p)].res_ + tr[rs(p)].a, tr[ls(p)].b + tr[rs(p)].res_); // 计算最长不升子序列的长度\n}\n\nvoid modify(int l, int r, int p) {\n\tif (l <= tr[p].l && tr[p].r <= r) {\n\t\ttr[p].lz ^= 1;\n\t\tstd::swap(tr[p].a, tr[p].b);\n\t\tstd::swap(tr[p].res, tr[p].res_);\n\t\treturn;\n\t}\n\tpush(p);\n\tint mid = tr[p].l + tr[p].r >> 1;\n\tif (l <= mid) modify(l, r, ls(p));\n\tif (r > mid) modify(l, r, rs(p));\n\ttr[p].a = tr[ls(p)].a + tr[rs(p)].a;\n\ttr[p].b = tr[ls(p)].b + tr[rs(p)].b;\n\ttr[p].res = std::max(tr[ls(p)].a + tr[rs(p)].res, tr[ls(p)].res + tr[rs(p)].b);\n\ttr[p].res_ = std::max(tr[ls(p)].res_ + tr[rs(p)].a, tr[ls(p)].b + tr[rs(p)].res_);\n}\n\nint main(void) {\n\tint n, m; scanf(\"%d %d\", &n, &m);\n\tscanf(\"%s\", t + 1);\n\tfor (int i = 1; i <= n; i++)\n\t\ta[i] = t[i] == '4' ? 0 : 1;\n\tbuild(1, n, 1);\n\tfor (int i = 1; i <= m; i++) {\n\t\tchar op[10];\n\t\tscanf(\"%s\", op + 1);\n\t\tif (op[1] == 'c') printf(\"%d\\n\", tr[1].res);\n\t\telse {\n\t\t\tint l, r; scanf(\"%d %d\", &l, &r);\n\t\t\tmodify(l, r, 1);\n\t\t}\n\t}\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/013nt6x1"
+  },
+  {
+   "lid": "7l6k3cgr",
+   "title": "题解 CF145E 【Lucky Queries】",
+   "category": 2,
+   "time": 1584442891,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 221955,
+    "name": "panyf"
+   },
+   "content": "线段树。\n\n首先，这种题建议用一个结构体来存储节点，会比较清晰：\n```cpp\nstruct T{\n\tbool t;\n\tint sa,sb,ta,tb;\n}t[N<<2];\n```\n其中 $t$ 是翻转标记， $sa$ 和 $sb$ 分别为区间最长不下降子序列的长度和最长不上升子序列的长度， $ta$ 和 $tb$ 分别为 $4$ 和 $7$ 的数量。\n\n接下来直接套线段树板子。\n\n$4$ 和 $7$ 的交换：\n```cpp\ninline void rev(T&k){\n\tk.t^=1,swap(k.sa,k.sb),swap(k.ta,k.tb);//打上翻转标记，然后只需分别交换sa,sb和ta,tb\n}\n```\n最重要的区间合并。考虑由于只有 $4$ 和 $7$ 两个数，因此最长不下降子序列一定存在一个分界点，使得其左侧全为 $4$ ，右侧全为 $7$ 。当分界点在区间左半部分时，长度即为左半部分的答案加上右半部分 $7$ 的个数。右半部分同理。区间的答案即为两种情况的最大值。最长不上升子序列同理。代码：\n```cpp\ninline void up(T&k,T a,T b){\n\tk.ta=a.ta+b.ta,k.tb=a.tb+b.tb;//4和7的个数直接加就可以\n\tk.sa=max(a.sa+b.tb,a.ta+b.sa);\n\tk.sb=max(a.sb+b.ta,a.tb+b.sb);\n}\n```\n建树：\n```cpp\nvoid build(int k,int l,int r){\n\tif(l==r){\n\t\tt[k].sa=t[k].sb=1;//只有一个节点的区间，最长不下降及不上升子序列长度一定为1\n\t\tif(s[l]=='4')t[k].ta=1;//4的个数为1\n\t\telse t[k].tb=1;//7的个数为1\n\t\treturn;\n\t}\n\tint m=l+r>>1,a=k<<1,b=a|1;\n\tbuild(a,l,m),build(b,m+1,r),up(t[k],t[a],t[b]);\n}\n```\n修改：\n```cpp\nvoid upd(int k,int l,int r){//修改区间[u,v]\n\tif(u<=l&&r<=v)return rev(t[k]);//该区间全部被修改区间包含，直接翻转\n\tint m=l+r>>1,a=k<<1,b=a|1;\n\tif(t[k].t)t[k].t=0,rev(t[a]),rev(t[b]);//下传标记\n\tif(u<=m)upd(a,l,m);\n\tif(m<v)upd(b,m+1,r);\n\tup(t[k],t[a],t[b]);//合并\n}\n```\n完整代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e6+5;\nstruct T{\n\tbool t;\n\tint sa,sb,ta,tb;\n}t[N<<2];\nchar s[N],o[9];\nint u,v;\ninline void rev(T&k){\n\tk.t^=1,swap(k.sa,k.sb),swap(k.ta,k.tb);\n}\ninline void up(T&k,T a,T b){\n\tk.ta=a.ta+b.ta,k.tb=a.tb+b.tb;\n\tk.sa=max(a.sa+b.tb,a.ta+b.sa);\n\tk.sb=max(a.sb+b.ta,a.tb+b.sb);\n}\nvoid build(int k,int l,int r){\n\tif(l==r){\n\t\tt[k].sa=t[k].sb=1;\n\t\tif(s[l]=='4')t[k].ta=1;\n\t\telse t[k].tb=1;\n\t\treturn;\n\t}\n\tint m=l+r>>1,a=k<<1,b=a|1;\n\tbuild(a,l,m),build(b,m+1,r),up(t[k],t[a],t[b]);\n}\nvoid upd(int k,int l,int r){\n\tif(u<=l&&r<=v)return rev(t[k]);\n\tint m=l+r>>1,a=k<<1,b=a|1;\n\tif(t[k].t)t[k].t=0,rev(t[a]),rev(t[b]);\n\tif(u<=m)upd(a,l,m);\n\tif(m<v)upd(b,m+1,r);\n\tup(t[k],t[a],t[b]);\n}\nint main(){\n\tint n,m;\n\tscanf(\"%d%d%s\",&n,&m,s+1),build(1,1,n);//建树\n\twhile(m--){\n\t\tscanf(\"%s\",o);\n\t\tif(o[0]=='s')scanf(\"%d%d\",&u,&v),upd(1,1,n);//修改\n\t\telse printf(\"%d\\n\",t[1].sa);//查询\n\t}\n\treturn 0;\n}\n```\n思考题：将原题“最长不下降子序列”改为“最长不下降子段”，怎么做？其实方法几乎一样，但代码量更大，需要维护更多信息。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7l6k3cgr"
+  },
+  {
+   "lid": "k0nqz5mn",
+   "title": "题解 CF145E 【Lucky Queries】",
+   "category": 2,
+   "time": 1531488195,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 45109,
+    "name": "Steven_Meng"
+   },
+   "content": "一看数据范围就知道是线段树\n\n不过怎样区间翻转是一个问题\n\n这里的思想非常巧妙\n\n**记录最长不上升子序列的长度**\n\n在区间翻转的时候,交换最长不上升子序列的长度和最长不下降子序列的长度即可.\n\n还有合并区间时需要用到一点dp的思想\n\n代码有点丑神犇勿喷\n\ncode:\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#define MAXN 1000005\n#define ll int\nusing namespace std;\nstruct node{\n    int sheng,jiang,seven,four;\n    bool lazy;\n}tree[MAXN*4];\nint max(int a,int b){\n    return a>b?a:b;\n}\nint n,m;\nvoid swap(int &a,int &b){\n    int t=a;\n    a=b;\n    b=t;\n}\nchar str[MAXN];\nvoid push_up(int i){\n    tree[i].seven=tree[i<<1].seven+tree[i<<1|1].seven;\n    tree[i].four=tree[i<<1].four+tree[i<<1|1].four;\n    int max1=max(tree[i<<1].sheng+tree[i<<1|1].seven,tree[i<<1].four+tree[i<<1|1].sheng);\n    tree[i].sheng=max(max1,tree[i<<1].four+tree[i<<1|1].seven);\n    //可能前面不下降,后面全7\n    //可能前面全4,后面不下降\n    //可能前面全4,后面全7\n    int max2=max(tree[i<<1].jiang+tree[i<<1|1].four,tree[i<<1].seven+tree[i<<1|1].jiang);\n    tree[i].jiang=max(max2,tree[i<<1].seven+tree[i<<1|1].four);\n    //同理\n}\nvoid buildtree(int l,int r,int i){\n    if (l==r){\n        tree[i].sheng=1;\n        tree[i].jiang=1;\n        tree[i].seven=(str[l]=='7');\n        tree[i].four=!tree[i].seven;\n        return ;\n    }\n    int mid=(l+r)>>1;\n    buildtree(l,mid,i<<1);\n    buildtree(mid+1,r,i<<1|1);\n    push_up(i);\n}\nvoid rev(int i){\n    tree[i].lazy=!tree[i].lazy;\n    swap(tree[i].four,tree[i].seven);\n    swap(tree[i].jiang,tree[i].sheng);\n    //区间翻转需要swap一下\n}\nvoid update(int l,int r,int L,int R,int i){\n    if (r<L||l>R){\n        return ;\n    }\n    if (r<=R&&l>=L){\n        rev(i);\n        return ;\n    }\n    if (tree[i].lazy){\n        tree[i].lazy=false;\n        rev(i<<1);\n        rev(i<<1|1);\n    }\n\tint mid=(l+r)>>1;\n\tif (mid>=r){\n\t\tupdate(l,mid,L,R,i<<1);\n\t}\n    else if (l>mid){\n    \tupdate(mid+1,r,L,R,i<<1|1);\n\t}\n\telse {\n\t\tupdate(l,mid,L,R,i<<1);\n\t\tupdate(mid+1,r,L,R,i<<1|1);\n\t}\n    push_up(i);\n}\nint main(){\n    scanf(\"%d%d%s\",&n,&m,str+1);\n    buildtree(1,n,1);\n    int ans;\n    for (int t=0;t<m;t++){\n        char ch[100];\n        scanf(\"%s\",ch);\n        if (ch[0]=='c'){\n            printf(\"%d\\n\",tree[1].sheng);\n        }\n        else {\n            int l,r;\n            scanf(\"%d%d\",&l,&r);\n            update(1,n,l,r,1);\n        }\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k0nqz5mn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF145E",
+ "fetched_at": "2026-12-30T15:27:57+08:00",
+ "source": "luogu.com.cn"
+}

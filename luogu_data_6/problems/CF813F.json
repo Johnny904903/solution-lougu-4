@@ -1,0 +1,240 @@
+{
+ "pid": "CF813F",
+ "type": "CF",
+ "name": "Bipartite Checking",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  446
+ ],
+ "tagNames": [
+  "线段树分治"
+ ],
+ "totalSubmit": 1119,
+ "totalAccepted": 588,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   6000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 5\n2 3\n1 3\n1 2\n1 2\n1 2\n",
+   "YES\nYES\nNO\nYES\nNO\n"
+  ]
+ ],
+ "content": {
+  "name": "Bipartite Checking",
+  "background": null,
+  "description": "给定一个包含 $n$ 个顶点的无向图。最初图中没有任何边。同时，你将得到 $q$ 个操作，每个操作要么在图中添加一条无向边，要么删除一条已存在的无向边。在每个操作之后，你都需要判断当前结果图是否是二分图（即能否将所有顶点染成两种颜色，并保证没有一条边连接同色顶点）。",
+  "formatI": "第一行包含两个整数 $n$ 和 $q$（$2 \\leq n, q \\leq 100000$）。\n\n接下来的 $q$ 行，每行包含两个整数 $x_{i}$ 和 $y_{i}$（$1 \\leq x_{i} < y_{i} \\leq n$）。这两个数描述了第 $i$ 个操作：如果顶点 $x_{i}$ 和 $y_{i}$ 之间已有边，则删除该边，否则在两者之间添加一条边。",
+  "formatO": "输出 $q$ 行。对于第 $i$ 个操作，若当前图是二分图，则输出 YES，否则输出 NO。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "rqq3g7ih",
+   "title": "线段树分治从入门到入门",
+   "category": 2,
+   "time": 1714572346,
+   "upvote": 42,
+   "replyCount": 11,
+   "favorCount": 28,
+   "author": {
+    "uid": 441247,
+    "name": "Halberd_Cease"
+   },
+   "content": "从这个线段树分治板子题，从头整理一下线段树分治的一些重点。\n\n首先看到本题，如果只有添加边一种操作的话，显然是可以用扩展域并查集维护的，如果不会可以翻到本文最后面有讲。\n\n但是本题有删除边的操作，这就不能只用并查集维护了。\n\n我们考虑一个 $O(n^2)$ 的暴力（设 $n,m$ 同阶），对每一个询问，找到有哪些边在这个询问时是存在的，然后直接在空并查集上加边，最后判断是否为二分图。\n\n考虑这个暴力不足的地方：由于操作是对一个时间区间都存在，有一些边在下一个询问中仍然是存在的，但是我们将其全部删掉了。我们的并查集虽然不能支持删除边，但是可以撤销（可撤销并查集也见文末）！如果我们知道相对下一个询问，我们需要撤销哪些边，再加上哪些边，是不是可以优化复杂度呢？\n\n### 线段树分治的思想\n\n我们对时间（询问）建立一颗线段树，树的节点存的信息是【覆盖了这个区间的操作】。\n\n考虑遍历整颗线段树，维护一颗可撤销并查集。当进入一个线段树的子节点时，在并查集上添加覆盖这个区间的边。然后继续递归子节点，直到叶子节点（对应的就是一个询问），统计对应的答案。回溯时，将这个节点加的边在并查集上撤销。\n\n这样，递归到每一个叶子节点时，并查集中的边都是这个询问的完整状态。\n\n分析复杂度，遍历线段树的时间是 $O(n\\log n)$ 的，总共 $O(n)$ 个操作，每一个操作在线段树上最多覆盖 $\\log n$ 个节点，可撤销并查集由于不能使用路径压缩，所以按秩合并的复杂度是 $O(\\log n)$ 的，维护操作的复杂度是 $O(n\\log^2n)$ 的。\n\n这就是线段树分治。\n\n### 看到什么应该想到线段树分治？\n\n- 多个操作，每一个操作的影响范围是一个区间（时间区间，询问区间）。\n\n- 多个询问，询问（某个时间时，某个操作后的）答案。\n\n比如本题：操作为删除或者添加边，也就是说一条边的影响范围是一个区间。同时在每一次操作后求答案（是否为二分图）。\n\n### 实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct BCJ //可撤销并查集\n{\n    int n;\n    int fa[200010];\n    int dep[200010];\n    void init(int x)\n    {\n        n=x;\n        for(int i=1;i<=2*n;i++)\n        {\n            fa[i]=i;\n            dep[i]=1;\n        }\n    }\n    int find(int x)\n    {\n        return x==fa[x]?x:find(fa[x]);\n    }\n    void merge(int x,int y,stack<int>&sta)\n    {\n        x=find(x),y=find(y);\n        if(x==y)return;\n        if(dep[x]<dep[y])swap(x,y);\n        fa[y]=x;\n        dep[x]=max(dep[x],dep[y]+1);\n        sta.push(y);\n    }\n    void roll_back(stack<int>&sta)\n    {\n        while(!sta.empty())\n        {\n            int x=sta.top();\n            sta.pop();\n            fa[x]=x;\n        }\n    }\n}bcj;\nstruct EDGE\n{\n    int x,y;\n}edge[200010];\nvector<int> tr[800010];\nint n,m;\nbitset<200010>ans;\nvoid update(int now,int l,int r,int ll,int rr,int e)\n{\n    if(l>rr||r<ll)return ;\n    if(ll<=l&&rr>=r)\n    {\n        tr[now].push_back(e); //操作标记\n        return ;\n    }\n    int mid=l+r>>1;\n    update(now<<1,l,mid,ll,rr,e);\n    update(now<<1|1,mid+1,r,ll,rr,e);\n}\nvoid getans(int now,int l,int r)\n{\n    stack<int>sta;\n    for(auto x:tr[now]) //加边\n    {\n        if(bcj.find(edge[x].x)==bcj.find(edge[x].y))\n        {\n            for(int i=l;i<=r;i++)\n            {\n                ans[i]=0;\n            }\n            bcj.roll_back(sta);\n            return ;\n        } //剪枝，如果在边没加完就已经冲突了，再加边也不可能成为二分图，于是整个区间都不可能成为答案。\n        bcj.merge(edge[x].x,edge[x].y+n,sta);\n        bcj.merge(edge[x].x+n,edge[x].y,sta);\n    }\n    if(l!=r) //非叶子节点继续递归\n    {\n        int mid=l+r>>1;\n        getans(now<<1,l,mid);\n        getans(now<<1|1,mid+1,r);\n    }\n    bcj.roll_back(sta);\n}\nmap<pair<int,int>,int>mp;\nint cnte=0;\nsigned main()\n{\n    ans.set();\n    cin>>n>>m;\n    bcj.init(n);\n    for(int i=1;i<=m;i++)\n    {\n        int x,y;\n        cin>>x>>y;\n        if(mp[{x,y}])\n        {\n            int from=mp[{x,y}];\n            cnte++;\n            edge[cnte].x=x,edge[cnte].y=y;\n            update(1,1,m,from,i-1,cnte);\n            mp[{x,y}]=0;\n        }\n        else\n        {\n            mp[{x,y}]=i;\n        }\n    }\n    for(auto x:mp)\n    {\n        if(x.second)\n        {\n            cnte++;\n            edge[cnte].x=x.first.first,edge[cnte].y=x.first.second;\n            update(1,1,m,x.second,m,cnte);\n        }\n    }\n    getans(1,1,m);\n    for(int i=1;i<=m;i++)\n    {\n        cout<<(ans[i]?\"YES\\n\":\"NO\\n\");\n    }\n}\n```\n\n不知道谁的[线段树分治题单](https://www.luogu.com.cn/training/231450)，希望有用。\n\n\n### 扩展域并查集\n\n有很多形式，这里只讲维护二分图的。\n\n考虑对于每一个真实的点，建立【反点】，并查集上点 $x$ 和点 $y$ 的反点连一条边，意义是点 $x$ 不能和点 $y$ 在二分图的同一个部。\n\n真实的图中连一条边，说明两个点不能在一个部中，这时分别给对方的反点在并查集上连边，完成操作。\n\n如果一次操作连接点 $x$ 和点 $y$，但是并查集中 $x$ 和 $y$ 在一个树中，就不是二分图。\n\n### 可撤销并查集\n\n考虑并查集操作：把 $x$ 指向 $y$，操作前 $x,y$ 都是根节点，撤销一次操作就是把 $x$ 指向自己。\n\n撤销需要按操作的顺序来，也就是说需要用栈将进行的操作存下来，需要撤销的时候直接弹栈，令 $fa_x\\gets x$ 即可。\n\n具体可以参考上面的代码理解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rqq3g7ih"
+  },
+  {
+   "lid": "akt0gp08",
+   "title": "题解 CF813F 【Bipartite Checking】",
+   "category": 2,
+   "time": 1554433420,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 15295,
+    "name": "hehelego"
+   },
+   "content": "喜闻乐见的EDU round板子题.\n~~坐等神仙@NaCly_Fish发在线做法~~\n\n套用线段树分治.保证一条边被插入次数是$O(log\\,m)$的.然后dfs这个线段树.\n保证进入区间$[l,r]$时,有且仅有在时间$[l,r]$一直存在的边被考虑到.\n\n一直维持这个性质走到叶子即可回答询问.回溯时可以反向撤销.这样我们维护的所谓动态图只有加边,判同色不相邻能否二染色,撤销最后一条加入的边.~~显然是LCT~~用带权并查集的trick判断二分图,用按size/height合并保证树高,并且保证单次merge只改变$O(1)$条并查集中的边所以可以支持高效撤销.\n\n\n哦似乎没扯怎么判二分图?我们维护原图的任意一个生成树,插入一条边,如果是连接两个不相交的树,那么必然没有矛盾.\n\n如果插入的边形成奇环,那么之后不论如何加入边都不是二分图,奇环?就是生成树上的距离为偶数,再加一条边形成的.$d(x,y)\\equiv d(x)+d(y)-2d(lca)\\pmod 2$很明显后面的没了...然后就是维护到根的距离...这个是带权并查集可以做的.当然也可以暴力LCT...看样子时间很松.lct也能轻松过?\n\n----\n\n思想讲完了.我们扔代码跑路...线段树分治这个trick.可以参考这里学习.\n\n2014年集训队论文:线段树在一类分治问题上的应用.\n(btw,这个东西和所谓cdq/gyz分治应该是比较接近的东西....有点类似于点分治和重心剖分的关系...线段树分治这个技巧中要建出了分治过程的递归树结构)\n\n\n```cpp\n#include <bits/stdc++.h>\nconst int N=200000+10;\nint n,m,ans[N];\nstruct E{ int u,v; E(int a,int b):u(a),v(b){} };\nstd::map<int,int> g[N];\n\nint L[N<<2],R[N<<2];\nstd::vector<E> tag[N<<2];\n#define lc (o<<1)\n#define rc ((o<<1)|1)\nvoid build(int o,int l,int r){\n\tL[o]=l;R[o]=r; if(l==r) return ;\n\tint mid=(l+r)>>1;\n\tbuild(lc,l,mid); build(rc,mid+1,r);\n}\n// 把一条边拆到logm个区间上去.\n// 可以说线段树只是用来保证复杂度的...\nvoid query(int o,int l,int r,const E&e){\n\tif(L[o]>r||R[o]<l) return ;\n\tif(l<=L[o]&&R[o]<=r){ tag[o].push_back(e); return ; }\n\tquery(lc,l,r,e); query(rc,l,r,e);\n}\n\n//merged tree(root=x)->tree(root=y)\nstruct P{ int x,y; P(int a,int b):x(a),y(b){} };\nint fa[N],size[N],dis[N];\ninline int getpar(int x){\n\twhile(fa[x]!=x) x=fa[x];\n\treturn x;\n}\n\n// 到并查集根所经过的边数mod2.\n// mod2意义下的加法即为xor.\n// 用来查询x和根是不是相同颜色.\ninline int getdis(int x){\n\tint d=0;\n\twhile(fa[x]!=x){ d^=dis[x]; x=fa[x]; }\n\treturn d;\n}\n/// 按照size合并.\ninline int solve(int x,int y,std::stack<P> &stk){\n\tint dx=getdis(x),dy=getdis(y);\n\tx=getpar(x);y=getpar(y);\n\tif(x==y) return (dx^dy);\n\tif(size[x]>size[y]){ std::swap(x,y); std::swap(dx,dy); }\n\tsize[y]+=size[x];\n\tfa[x]=y; dis[x]=(dx^dy^1);\n\tstk.push(P(x,y));\n\treturn 1;\n}\n// 撤销(x->y)的合并.拆出来,size改回去.dis改成0\ninline void back(P p){\n\tint x=p.x,y=p.y;\n\tsize[y]-=size[x];\n\tdis[fa[x]=x]=0;\n}\n// 递归线段树,进入区间[l,r]时\n// 保证时间轴上[l,r]范围内一直可用的边都被加入了\nvoid dfs(int o,int flag){\n\tstd::stack<P> stk;\n\tfor(auto e:tag[o]) flag&=solve(e.u,e.v,stk);\n\tif(L[o]==R[o]) ans[L[o]]=flag;\n\telse{ dfs(lc,flag); dfs(rc,flag); }\n// 撤销操作...不然从爸爸进入兄弟节点的时候开始讲到的那个性质会被破坏.\n// 注意撤销顺序...\n\twhile(!stk.empty()){ back(stk.top()); stk.pop(); }\n}\n\nint read(){\n\tint x=0;char c;\n\tdo{c=getchar();}while(!isdigit(c));\n\tdo{x=x*10+c-'0';c=getchar();}while(isdigit(c));\n\treturn x;\n}\nint main(){\n\tn=read();m=read(); build(1,1,m);\n\tint x,y;\n\tfor(int i=1;i<=m;i++){\n\t\tx=read();y=read(); if(x>y) std::swap(x,y);\n\t\tif(g[x][y]==0) g[x][y]=i;\n\t\telse{\n\t\t\tquery(1,g[x][y],i-1,E(x,y));\n\t\t\tg[x][y]=0;\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tsize[fa[i]=i]=1;\n\t\tfor(auto p:g[i]) if(p.second>0)\n\t\t\tquery(1,p.second,m,E(i,p.first));\n\t}\n\tdfs(1,1);\n\tfor(int i=1;i<=m;i++) puts(ans[i]?\"YES\":\"NO\");\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/akt0gp08"
+  },
+  {
+   "lid": "2zoc76bx",
+   "title": "题解 CF813F 【Bipartite Checking】",
+   "category": 2,
+   "time": 1554293693,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 29826,
+    "name": "SSerxhs"
+   },
+   "content": "线段树分治+带权并查集\n\n用线段树维护时间轴，把每条边覆盖的时间用vector存在对应的线段树节点上。遍历线段树时使用可撤销带权并查集维护两点之间距离奇偶，在连边时如果两点之间距离为2的倍数则图不是二分图，直接把当前节点下的所有询问都回答NO。当递归到叶子的时候答案为YES。\n\n```cpp\n#include <stdio.h>\n#include <string.h>\n#include <set>\n#include <vector>\nusing namespace std;\ntypedef pair<int,int> pa;\nconst int N=1e5+2,M=4e5+2;\nvector<pa> s[M];\nset<pa> lj[N];\nset<pa>::iterator it;\npa st[N],cr;\nint f[N],rk[N],len[N],l[M],r[M];\nint n,m,q,i,x,y,z,u,v,c,tp;\ninline void read(int &x)\n{\n\tc=getchar();\n\twhile ((c<48)||(c>57)) c=getchar();\n\tx=c^48;c=getchar();\n\twhile ((c>=48)&&(c<=57))\n\t{\n\t\tx=x*10+(c^48);\n\t\tc=getchar();\n\t}\n}\nvoid build(int x)\n{\n\twhile (l[x]<r[x])\n\t{\n\t\tl[c=x<<1]=l[x];r[c]=l[x]+r[x]>>1;\n\t\tl[c|1]=r[c]+1;r[c|1]=r[x];\n\t\tbuild(c);x=x<<1|1;\n\t}\n}\nvoid add(int x)\n{\n\tif ((z<=l[x])&&(r[x]<=y))\n\t{\n\t\ts[x].push_back(cr);\n\t\treturn;\n\t}\n\tif (z<=r[x<<1]) add(x<<1);\n\tif (y>r[x<<1]) add(x<<1|1);\n}\nvoid getf(int &x,int &y)\n{\n\ty=0;\n\twhile (f[x]!=x)\n\t{\n\t\ty^=len[x];\n\t\tx=f[x];\n\t}\n}\ninline int uni(int x,int y)\n{\n\tgetf(x,u);getf(y,v);\n\tif (x!=y)\n\t{\n\t\tif (rk[x]>rk[y]) swap(x,y);\n\t\tf[x]=y;cr.first=x;len[x]=u^v^1;\n\t\tcr.second=rk[y];\n\t\tif (rk[x]==rk[y]) ++rk[y];\n\t\tst[++tp]=cr;return 0;\n\t}\n\treturn (u^v^1);\n}\ninline void del(pa &x)\n{\n\trk[f[x.first]]=x.second;\n\tf[x.first]=x.first;\n}\nvoid sum(int x)\n{\n\tint cur=tp;\n\tfor (i=0;i<s[x].size();i++) if (uni(s[x][i].first,s[x][i].second))\n\t{\n\t\twhile (tp>cur) del(st[tp--]);\n\t\tfor (i=l[x];i<=r[x];i++) puts(\"NO\");\n\t\treturn;\n\t}\n\tif (l[x]==r[x]) {puts(\"YES\");while (tp>cur) del(st[tp--]);return;}\n\tsum(x<<1);sum(x<<1|1);\n\twhile (tp>cur) del(st[tp--]);\n}\nint main()\n{\n\tread(n);read(q);m=n<<1;\n\tr[l[1]=1]=q;build(1);\n\tfor (i=1;i<=n;i++) f[i]=i;\n\tfor (i=1;i<=q;i++)\n\t{\n\t\tread(u);read(v);\n\t\tif (u>v) swap(u,v);\n\t\tcr.first=v;cr.second=0;\n\t\tit=lj[u].lower_bound(cr);\n\t\tif ((it==lj[u].end())||((*it).first!=v))\n\t\t{\n\t\t\tcr.second=i;\n\t\t\tlj[u].insert(cr);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tz=(*it).second;y=i-1;\n\t\t\tlj[u].erase(it);\n\t\t\tcr.first=u;cr.second=v;add(1);\n\t\t}\n\t}\n\tfor (i=1;i<=n;i++) for (it=lj[i].begin();it!=lj[i].end();it++)\n\t{\n\t\tcr.first=i;cr.second=(*it).first;\n\t\tz=(*it).second;y=q;add(1);\n\t}\n\tsum(1);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2zoc76bx"
+  },
+  {
+   "lid": "ovulw4y9",
+   "title": "题解 CF813F 【Bipartite Checking】",
+   "category": 2,
+   "time": 1553657303,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 50092,
+    "name": "da32s1da"
+   },
+   "content": "分治+LCT\n\n考虑把每条边出现的区间$[L,R]$找出来，然后分治。\n\n每次加入一条边$(u,v,L,R)$时，若$u,v$不连通，直接连，若联通，判断长度是否为偶数，为偶数则$[L\\dots R]$全为$NO$，为奇数**不进行任何操作**。\n\n然后分治$[l,mid]$，$[mid+1,r]$。最后撤销加入的边。\n\n```\n#include<cstdio>\n#include<map>\n#include<vector>\nusing namespace std;\nconst int N=1e5+50;\nint n,q,x,y,z;\nint zn[N],cnt;\nmap<int,int>mp[N];\ntypedef map<int,int>::iterator IT;\nstruct node{\n\tint x,y,l,r;\n\tnode(){}\n\tnode(int X,int Y,int L,int R):x(X),y(Y),l(L),r(R){}\n};\nvector<node>vp;\ninline void swap(int &u,int &v){int o=u;u=v;v=o;}\nstruct lct{\n\tint ch[N][2],fa[N],tagrev[N],sum[N];\n\tbool isrot(int x){\n\t\treturn ch[fa[x]][0]!=x&&ch[fa[x]][1]!=x;\n\t}\n\tvoid rev(int x){\n\t\ttagrev[x]^=1;\n\t\tswap(ch[x][0],ch[x][1]);\n\t}\n\tvoid pushdown(int x){\n\t\tif(!isrot(x))pushdown(fa[x]);\n\t\tif(!tagrev[x])return;\n\t\ttagrev[x]=0;\n\t\trev(ch[x][0]);rev(ch[x][1]);\n\t}\n\tvoid update(int x){\n\t\tsum[x]=sum[ch[x][0]]+sum[ch[x][1]]+1;\n\t}\n\tvoid rotate(int x){\n\t\tint y=fa[x],z=fa[y],opt=(ch[y][1]==x),w=ch[x][opt^1];\n\t\tif(!isrot(y))ch[z][ch[z][1]==y]=x;fa[x]=z;\n\t\tch[y][opt]=w;fa[w]=y;\n\t\tch[x][opt^1]=y;fa[y]=x;\n\t\tupdate(y);update(x);\n\t}\n\tvoid splay(int x){\n\t\tint y,z;pushdown(x);\n\t\twhile(!isrot(x)){\n\t\t\ty=fa[x];z=fa[y];\n\t\t\tif(!isrot(y))\n\t\t\trotate(((ch[y][0]==x)^(ch[z][0]==y))?x:y);\n\t\t\trotate(x);\n\t\t}\n\t}\n\tvoid access(int x){\n\t\tfor(int y=0;x;y=x,x=fa[x])\n\t\tsplay(x),ch[x][1]=y,update(x);\n\t}\n\tvoid mktrot(int x){\n\t\taccess(x);splay(x);rev(x);\n\t}\n\tvoid mkvrot(int x){\n\t\taccess(x);splay(x);\n\t}\n\tvoid link(int x,int y){\n\t\tmktrot(x);mkvrot(y);\n\t\tfa[x]=y;\n\t}\n\tvoid cut(int x,int y){\n\t\tmktrot(x);mkvrot(y);\n\t\tch[y][0]=fa[x]=0;\n\t\tupdate(y);\n\t}\n\tint query(int x,int y){\n\t\tmktrot(x);mkvrot(y);int z;\n\t\tfor(z=y;ch[z][0];z=ch[z][0]);\n\t\treturn x==z?sum[y]:0;\n\t}\n}s;\nvoid solve(int l,int r,vector<node>&t){\n\tvector<node>L,R;int cnt_=cnt,mid=l+r>>1;\n\tfor(int i=0,j;i<t.size();i++){\n\t\tif(t[i].l==l&&t[i].r==r){//加入边\n\t\t\tj=s.query(t[i].x,t[i].y);//查询两点间路径长度（这里是点的个数）\n\t\t\tif(j&1){//有偶环（奇数个点）\n\t\t\t\tfor(;l<=r;l++)puts(\"NO\");//输出NO\n\t\t\t\tfor(;cnt>cnt_;cnt--)s.cut(t[zn[cnt]].x,t[zn[cnt]].y);//撤销已经加入的边\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tif(!j)s.link(t[i].x,t[i].y),zn[++cnt]=i;//没有连通，则连接\n\t\t\tcontinue;\n\t\t}\n\t\tif(t[i].l>mid)R.push_back(t[i]);\n\t\telse if(t[i].r<=mid)L.push_back(t[i]);\n\t\telse L.push_back(node(t[i].x,t[i].y,t[i].l,mid)),R.push_back(node(t[i].x,t[i].y,mid+1,t[i].r));\n\t}\n\tif(l==r){\n\t\tputs(\"YES\");\n\t\tfor(;cnt>cnt_;cnt--)s.cut(t[zn[cnt]].x,t[zn[cnt]].y);//撤销\n\t\treturn;\n\t}\n\tsolve(l,mid,L);solve(mid+1,r,R);//分治左右两边\n\tfor(;cnt>cnt_;cnt--)s.cut(t[zn[cnt]].x,t[zn[cnt]].y);//撤销\n}\nint main(){\n\tscanf(\"%d%d\",&n,&q);\n\tfor(int i=1;i<=n;i++)s.sum[i]=1;\n\tfor(int i=1;i<=q;i++){\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tif(x>y)swap(x,y);\n\t\tz=mp[x][y];\n\t\tif(z)vp.push_back(node(x,y,z,i-1)),mp[x][y]=0;\n\t\telse mp[x][y]=i;\n\t}\n\tfor(int i=1;i<=n;i++)\n\tfor(IT j=mp[i].begin();j!=mp[i].end();++j)\n\tif(j->second)vp.push_back(node(i,j->first,j->second,q));\n    //vp数组里放了所有边的存在时间\n\tsolve(1,q,vp);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ovulw4y9"
+  },
+  {
+   "lid": "lfq9z6aa",
+   "title": "题解：CF813F Bipartite Checking",
+   "category": 2,
+   "time": 1743175692,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 757647,
+    "name": "#SUSPENDED#"
+   },
+   "content": "如果您想拥有更好的阅读体验，您可以尝试[隐藏评论区](https://www.luogu.me/paste/4xb7m0qw)。\n## 题目摘要\n给你一张动态的图，实时问你它是不是二分图。\n## 前置知识\n- [动态图连通性](https://www.cnblogs.com/laijinyi/p/18302813/HLT)（~~贴心的~~编者附上了[可撤销并查集](https://zhuanlan.zhihu.com/p/538166784)和[线段树](https://blog.csdn.net/m0_62652820/article/details/138116144)的链接）\n- [二分图](https://blog.nowcoder.net/n/0e9a713d93f54bc79739588e928f091a)（看最前面的那些定义就够了，感兴趣的可以往后看看，但这道题不需要）\n## 正题开始\n第一眼看题目，发现这张图会动态地添加一条边或者删除一条边。  \n于是我们想到了动态图连通性。\n\n那如何在维护连通性的过程中判断二分图呢？\n\n根据二分图的定义，我们知道所有的节点都能分在两个集合之一，我们暂且管分在第一个集合的节点叫做$\\color{red}{红色节点}$，分在第二个集合的节点叫做$\\color{blue}{蓝色节点}$。  \n那么我们考虑边。根据定义，我们知道每条边只可能连接一个$\\color{red}{红色节点}$和一个$\\color{blue}{蓝色节点}$。  \n很容易想到，一张图不是二分图，当且仅当一条边连接了相同颜色的节点。\n\n于是我们尝试利用可撤销并查集来维护这个过程。  \n根据并查集的性质，我们会在图中选取一个起到代表作用的节点，我们暂且称这是图的\"根\"。\n\n我们仍然考虑当前图还可以展开成一颗树（即没有环）的情况。  \n我们设节点 $u$ 的深度为 $dep_u$，可得 $dep$ 奇偶性相同的节点同颜色，$dep$ 奇偶性不同的节点不同色。  \n我们分类讨论：\n\n如果当前节点使一幅图形成了环，则有两种情况：\n- 奇偶性相同，即一条边连结了相同颜色的节点。这条边的存在破坏了这幅图的二分图性质，在这条边的生效期间，一直输出 ```NO```。\n- 奇偶性不同，即一条边连结了不同颜色的节点，那么这条边的存在没有意义。\n---\n如果当前节点连接了两幅图（因为一条边连接一幅图的两个节点就会形成环，否则加边之前的图不连通，我们将其拆成两幅图来看）：\n\n我们只需要保查询奇偶性即可，于是我们只需要修改第二幅图的\"根\"的 $dep$ 即可。  \n我们设 $tag_u$ 为当前节点的奇偶性是否被改过。$tag$ 只需要使用 $\\text{bool}$ 数组存储即可，因为修改了两次等价于没修改。\n\n---\n这样就衍生出一个问题：根节点修改过后，整幅图所有节点的 $dep$ 都需要修改，时间复杂度爆炸。\n\n我们可以使用动态求 $dep$ 的方法解决这一过程。  \n注意到父节点的 $dep$ 可以向子节点传递，于是我们得到：\n\n$dep_u=\\begin{cases}\n1&\\text{if }u=top_u\\\\\ndep_{top_u}+1+tag_u&\\text{otherwise}\n\\end{cases}$\n\n其中 $top_u$ 代表 $u$ 的父亲节点。  \n这是一个递归的过程。  \n时间复杂度与并查集中的找根函数 $\\text{Find}()$ 类似，使用启发式合并可以使时间复杂度降至 $\\Theta(\\text{log}_2n)$。\n\n于是这道题的理论部分到此结束。\n## 实现方法\n我们可以使用线段树和可撤销并查集来维护动态图（见```前置知识```中的```动态图连通性```链接）。  \n$\\text{dfs}()$ 时，每加入一条边，就按照上述过程进行判断，如果判断出加入这条边后破坏了二分图的性质，则直接输出 $r-l+1$ 个 ```NO```（其中 $l$ 和 $r$ 表示在线段树中遍历到的当前线段的左端点和右端点下标）。否则遍历到叶子节点时输出 ```YES```。\n\n我们根据节点构建并查集，根据操作序列构建线段树。  \n输入一次操作时，有以下两种情况：\n- 没有出现过输入的这条边。加入这条边。\n- 出现过这条边。将这条边的出现区间 $\\text{push}$ 进线段树后删除这条边的操作记录（即再一次出现输入这条边时就会进入第一种情况）。\n\n输入结束后将残留的拥有操作记录的边一齐 $\\text{push}$ 进线段树。  \n最后执行一遍 $\\text{dfs}()$ 即可。\n\n建议将并查集和线段树写入数据结构中使用。\n## 时间复杂度\n- 并查集：初始化 $\\Theta(n)$，$\\text{Find}()$，$\\text{Depth()}$，$\\text{Merge}()$ 函数均为 $\\Theta(\\text{log}_2n)$。$\\text{undo()}$ 函数时间复杂度 $\\Theta(1)$。\n- 线段树：初始化 $\\Theta(q\\text{log}_2q)，$区间修改 $\\Theta(\\text{log}_2q)$，遍历一遍 $\\Theta(q\\text{log}_2q)$（只看线段树部分）。\n- ```map```：$\\Theta(\\text{log}_2q)$。\n- 总时间复杂度 $\\Theta(n+q\\text{log}_2q+q{\\text{log}_2}^2q+q\\text{log}_2q\\text{log}_2n)=\\Theta(n+q{\\text{log}_2}^2q+q\\text{log}_2q\\text{log}_2n)$。\n## 空间复杂度\n- 并查集：$\\Theta(n+q)$。\n- 线段树：$\\Theta(q)$。\n- 使用 ```map``` 存储输入的边，空间复杂度 $\\Theta(q)$。\n- 总空间复杂度：$\\Theta(n+q)$。\n- **不要忘记线段树需要开四倍数组。**\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define EOL '\\n'\n\nstruct Edge\n{\n\tint u, v;\n\tEdge(int _u = -1, int _v = -1): u(_u), v(_v) {}\n\tbool operator < (const Edge &ed) const\n\t{\n\t\tif (u != ed.u)\n\t\t{\n\t\t\treturn u < ed.u;\n\t\t}\n\t\treturn v < ed.v;\n\t}\n};\n\nstruct dsu\n{\n\tint top[100010], sz[100010];\n\tbool tag[100010];\n\tstack<Edge> stk;\n\tdsu() {}\n\tvoid init(int n)\n\t{\n\t\tiota(top + 1, top + n + 1, 1);\n\t\tfill(sz + 1, sz + n + 1, 1);\n\t\tfill(tag + 1, tag + n + 1, false);\n\t\twhile (!stk.empty())\n\t\t{\n\t\t\tstk.pop();\n\t\t}\n\t}\n\tint Find(int u)\n\t{\n\t\treturn (u == top[u]? u : Find(top[u])); \n\t}\n\tint Depth(int u)\n\t{\n\t\treturn (u == top[u]? 1: Depth(top[u]) + !tag[u]);\n\t}\n\tbool Merge(int u, int v)\n\t{\n\t\tint tu = Find(u), tv = Find(v);\n\t\tif (sz[tu] < sz[tv])\n\t\t{\n\t\t\tswap(u, v);\n\t\t\tswap(tu, tv);\n\t\t}\n\t\tint du = Depth(u), dv = Depth(v);\n\t\tif (tu == tv)\n\t\t{\n\t\t\tstk.push(Edge(-1, -1));\n\t\t\treturn (du & 1) != (dv & 1);\n\t\t}\n\t\ttop[tv] = tu;\n\t\ttag[tv] = ((du & 1) != (dv & 1));\n\t\tstk.push(Edge(tu, tv));\n\t\treturn true;\n\t}\n\tvoid undo()\n\t{\n\t\tEdge ed = stk.top();\n\t\tstk.pop();\n\t\tint u = ed.u, v = ed.v;\n\t\tif (u == -1)\n\t\t{\n\t\t\treturn;\n\t\t}\n\t\ttop[v] = v;\n\t\ttag[v] = false;\n\t}\n} G;\n\nstruct Node\n{\n\tint lft, rht;\n\tvector<Edge> edges;\n\tNode(int __lft = -1, int __rht = -1): lft(__lft), rht(__rht)\n\t{\n\t\tedges.clear();\n\t}\n};\n\nstruct sgt\n{\n\tNode nodes[400010];\n\tsgt() {}\n\tvoid build(int u, int l, int r)\n\t{\n\t\tnodes[u] = Node(l, r);\n\t\tif (l != r)\n\t\t{\n\t\t\tint mid = l + ((r - l) >> 1);\n\t\t\tbuild(u << 1, l, mid);\n\t\t\tbuild(u << 1 | 1, mid + 1, r);\n\t\t}\n\t}\n\tvoid init(int n)\n\t{\n\t\tbuild(1, 1, n);\n\t}\n\tvoid push(int u, int l, int r, Edge ed)\n\t{\n\t\tint L = nodes[u].lft, R = nodes[u].rht;\n\t\tif (l <= L && R <= r)\n\t\t{\n\t\t\tnodes[u].edges.push_back(ed);\n\t\t\treturn;\n\t\t}\n\t\tif (l <= nodes[u << 1].rht)\n\t\t{\n\t\t\tpush(u << 1, l, r, ed);\n\t\t}\n\t\tif (nodes[u << 1 | 1].lft <= r)\n\t\t{\n\t\t\tpush(u << 1 | 1, l, r, ed);\n\t\t}\n\t}\n\tvoid dfs(int u)\n\t{\n\t\tint cnt = 0;\n\t\tbool no = false;\n\t\tfor (Edge ed: nodes[u].edges)\n\t\t{\n\t\t\t++cnt;\n\t\t\tint u = ed.u, v = ed.v;\n\t\t\tif (!G.Merge(u, v))\n\t\t\t{\n\t\t\t\tno = true;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif (no)\n\t\t{\n\t\t\tfor (int i = nodes[u].lft; i <= nodes[u].rht; ++i)\n\t\t\t{\n\t\t\t\tcout << \"NO\" << EOL;\n\t\t\t}\n\t\t\twhile (cnt--)\n\t\t\t{\n\t\t\t\tG.undo();\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\t\tif (nodes[u].lft != nodes[u].rht)\n\t\t{\n\t\t\tdfs(u << 1);\n\t\t\tdfs(u << 1 | 1);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tcout << \"YES\" << EOL;\n\t\t}\n\t\twhile (cnt--)\n\t\t{\n\t\t\tG.undo();\n\t\t}\n\t}\n} Q;\n\nmap<Edge, int> dfn;\n\nint main()\n{\n\tint n, q;\n\tcin >> n >> q;\n\tG.init(n);\n\tQ.init(q);\n\tfor (int t = 1; t <= q; ++t)\n\t{\n\t\tint u, v;\n\t\tcin >> u >> v;\n\t\tEdge ed = Edge(u, v);\n\t\tif (dfn.count(ed))\n\t\t{\n\t\t\tQ.push(1, dfn[ed], t - 1, ed);\n\t\t\tdfn.erase(ed);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tdfn[ed] = t;\n\t\t}\n\t}\n\tfor (pair<Edge, int> timestamp: dfn)\n\t{\n\t\tQ.push(1, timestamp.second, q, timestamp.first);\n\t}\n\tQ.dfs(1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lfq9z6aa"
+  },
+  {
+   "lid": "87436h9v",
+   "title": "CF813F",
+   "category": 2,
+   "time": 1699279552,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 466451,
+    "name": "LYY_yyyy"
+   },
+   "content": "线段树分治板子题没人写题解吗？\n\n用 map 记录每条边还未撤销的那条边的编号，输入一条边时看一下是否有还未撤销的边，如果有就把还未撤销的边的时间区间右端点记为当前时间 -1。处理完之后把所有还未确定右端点的边的右端点记为 $m$ 即可。剩下直接拉线段树分治板子即可。用线段树维护时间轴，每次将存在时间划分为线段树上的 $O(\\log m)$ 段，最后 dfs 整颗线段树，进入时加边，退出时撤销，用拓展域并查集判断二分图即可。\n\n注意启发式合并时要判断两者是否已经在同一颗树中再累加子树大小，不然启发式是错的。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,k;typedef pair<int,int> pii;\nint g[200010],si[200010],st[200010],tp;\nmap<pair<int,int>,int> s;\nbool ans[200010];\nstruct node\n{\n\tint l,r;vector<pii> s;\n}tr[400010];\nstruct nod\n{\n\tint x,y,l,r;\n}q[100010];\nvoid build(int u,int l,int r)\n{\n\ttr[u]={l,r};if(l==r) return;\n\tint mid=l+r>>1;build(u<<1,l,mid);build(u<<1|1,mid+1,r);\n}\ninline int find(int x) \n{\n\tif(x==g[x]) return x;\n\treturn find(g[x]);\n}\ninline void op(int x,int y)\n{\n\tx=find(x);y=find(y);\n\tif(si[x]>si[y]) swap(x,y);\n\tif(x!=y) si[y]+=si[x];st[++tp]=x;g[x]=y;\n}\ninline void del()\n{\n\tint p=st[tp--];if(g[p]==p) return;\n\tsi[g[p]]-=si[p];g[p]=p;\n}\nvoid dfs(int u)\n{\n\tint cnt=0;\n\tfor(auto o:tr[u].s) \n\t{\n\t\top(o.first,o.second+n);op(o.second,o.first+n);cnt+=2;\n\t\tif(find(o.first)==find(o.first+n)) \n\t\t{\n\t\t\twhile(cnt--) del();\n\t\t\treturn;\n\t\t}\n\t}\n\tif(tr[u].l==tr[u].r)\n\t{\n\t\tans[tr[u].l]=1;cnt=tr[u].s.size();cnt*=2;while(cnt--) del();\n\t\treturn;\n\t}\n\tdfs(u<<1);dfs(u<<1|1);cnt=tr[u].s.size();cnt*=2;while(cnt--) del();\n}\nvoid modify(int u,int x,int y,int l,int r)\n{\n\tif(tr[u].l>=l&&tr[u].r<=r)\n\t{\n\t\ttr[u].s.push_back({x,y});return;\n\t}\n\tint mid=tr[u].l+tr[u].r>>1;\n\tif(l<=mid) modify(u<<1,x,y,l,r);\n\tif(r>mid) modify(u<<1|1,x,y,l,r);\n}\nint main()\n{\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>n>>m;for(int i=1;i<=2*n;i++) g[i]=i,si[i]=1;\n\tint tot=0;build(1,1,m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint x,y;cin>>x>>y;\n\t\tif(!s[{x,y}]) q[++tot]={x,y,i,0},s[{x,y}]=tot; \n\t\telse q[s[{x,y}]].r=i-1,s[{x,y}]=0;\n\t}\n\tfor(int i=1;i<=tot;i++) if(!q[i].r) q[i].r=m;\n\tfor(int i=1;i<=tot;i++) modify(1,q[i].x,q[i].y,q[i].l,q[i].r);\n\tdfs(1);string p;\n\tfor(int i=1;i<=m;i++) p=ans[i]?\"YES\":\"NO\",cout<<p<<\"\\n\";\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/87436h9v"
+  },
+  {
+   "lid": "t4mb78l4",
+   "title": "CF813F Bipartite Checking",
+   "category": 2,
+   "time": 1688480473,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 828664,
+    "name": "Llx2022"
+   },
+   "content": "# 线段树分治+可撤销并查集+二分图判定的模板题\n# Pre Knowledge\n**线段树分治**是一种**处理动态修改和询问的离线**算法。\n\n线段树分治**主要思想**：通过将某一元素的出现**时间段**在线段树上保存，最后**离线**处理答案，通过遍历整棵线段树，运用可撤销数据结构维护来得到每个时间点的答案。\n\n\n简单来说线段树分治就是线段树对应的下标对应的是操作时间，就是个**时间戳**，每个节点存的信息其实就是对于一个在某段时间对答案有影响的操作。\n\n这样的话我们就借助线段树，从根节点进入，每次都执行操作，知道处理到某个时间点的答案，然后回溯，回溯是记得要恢复原貌，这样才能对别的时间没有影响。\n\n**可撤销并查集**：对于每步操作，在操作前维护一下原信息，然后通过启发式合并，进行集合的合并。注意必须**要采用按秩合并**，**不能采用路径压缩**，这里我们引入一个秩的概念：为每一个结点维护一个秩，它表示以该节点为根的树的高度的上界。在做合并操作时，将秩小的根指向秩大的结点。\n\n\n**二分图判定**：二分图定义就是，节点由两个集合组成，且两个集合内部没有边的图。那么我们找找性质，发现一个很重要的结论就是**二分图不存在长度为奇数的环**，这是因为因为每一条边都是从一个集合走到另一个集合，只有走偶数次才可能回到同一个集合。因此通过这个我们可以快速处理答案。\n\n# **Solution**\n对于这题的话我们就维护一个**基于时间**的线段树，每个节点维护个**栈信息**，处理答案的时候，把对当前时间有影响的操作做一遍，回溯又得消除影响，这里使用可撤销并查集，对于二分图判定，我们用并查集维护二分图的连通性，我们选择**扩展域并查集**，每次合并所加的边，这样在之后查询若发现有两个点处在同一个集合，那就必然不是二分图了。\n**注意**：因为题目中要求若之前出现过这条边，那么就删除掉，到最后有一些点没有删除，就是相当于到了时间轴的末尾，我们得记得加上这些操作。\n# **Time complexity**\n线段树带个 $\\log$，可撤销并查集的启发式合并带个 $\\log$，因此是带两个 $\\log$ 的。\n$$O(n  \\log^2n)$$\n# **Code**\n\n```cpp\n#include<iostream>\n#include<vector>\nconst int N=1E5+9;\nusing namespace std;\nvector<int> t[N*4*2];\nint n,m;\nint height[N*2],top,fa[N*2];\nstruct edge{\n\tint x,y;\n}e[N*2]; \nstruct stack{\n    int x,y,add;\n}st[N*2];\nint find(int x){\n    while(x!=fa[x]) x=fa[x];\n    return fa[x];\n}\nvoid merge(int x,int y){\n    int fx=find(x),fy=find(y);\n    if(height[fx]>height[fy]) swap(fx,fy);\n    st[++top]={fx,fy,height[fx]==height[fy]};\n    fa[fx]=fy;\n    //这里别写反了，否则复杂度就爆炸了\n    if(height[fx]==height[fy]) height[fy]++;\n}\nvoid update(int u,int l,int r,int ql,int qr,int x){\n    if(l>qr||r<ql) return ;\n    if(ql<=l&&r<=qr){t[u].push_back(x);return;}\n    int mid=l+r>>1;\n    if(l<=mid)update(u<<1,l,mid,ql,qr,x);\n    if(r>mid) update(u<<1|1,mid+1,r,ql,qr,x);\n}\nvoid solve(int u,int l,int r){\n    int ans=1;\n    int lasttop=top;\n    int sz=t[u].size();\n    for(int i=0;i<sz;i++){\n        int a=find(e[t[u][i]].x);\n        int b=find(e[t[u][i]].y);\n        if(a==b){\n            for(int k=l;k<=r;k++){\n                puts(\"NO\");\n            }\n            ans=0;\n            break;\n        }\n        merge(e[t[u][i]].x,e[t[u][i]].y+m);\n        merge(e[t[u][i]].y,e[t[u][i]].x+m);\n    }\n    if(ans){\n        if(l==r) puts(\"YES\");\n        else{\n            int mid=l+r>>1;\n            solve(u<<1,l,mid);\n            solve(u<<1|1,mid+1,r);\n        }\n    }\n    while(top>lasttop){\n        height[fa[st[top].x]]-=st[top].add;\n        fa[st[top].x]=st[top].x;\n        top--;\n    }\n    return ;\n}\n#include<map>\n#include<utility>\nmap<pair<int,int>,int> q;\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=m;i++){\n        scanf(\"%d%d\",&e[i].x,&e[i].y);\n        if(!q[{e[i].x,e[i].y}])q[{e[i].x,e[i].y}]=i;\n        else update(1,1,m,q[{e[i].x,e[i].y}],i-1,i),q[{e[i].x,e[i].y}]=0;\n    }\n    for(auto i:q){\n        if(i.second) update(1,1,m,i.second,m,i.second);\n\t}\n    for(int i=1;i<=2*m;i++){\n        fa[i]=i;\n        height[i]=1;\n    }\n    solve(1,1,m);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t4mb78l4"
+  },
+  {
+   "lid": "tvjnmzek",
+   "title": "题解：CF813F Bipartite Checking",
+   "category": 2,
+   "time": 1778495715,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1211899,
+    "name": "Bobi2014"
+   },
+   "content": "这是一道~~可癌的~~线段树分治题。\n\n### 前置知识\n\n- [线段树分治](https://www.luogu.com.cn/problem/P5787)\n\n### 思路\n\n这是一道线段树分治的裸题，难点在于如何维护边的出现时间，如果暴力扫一遍会变成 $O(n^2)$，考虑可以使用 `map` 维护每条边 $(u,v)$ 的最后的出现时间，如果现在有 $(u,v)$ 这条边，那就在线段树上添加这条边，出现时间是最后的出现时间到当前时间减一，并且删除这条边，如果之前没有这条边，那就修改 `map` 里存的值，代码：\n\n```cpp\nif(mp[{x,y}] == 0){\n    mp[{x,y}] = i;\n}else{\n    SegmentTree::update(1,mp[{x,y}],i - 1,{x,y});\n    mp.erase({x,y});\n}\n```\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define pir pair<int,int>\n#define N 100005\nusing namespace std;\nint n,q;\nmap<pir,int> mp;\nnamespace Merge{\n\tstruct node{\n\t\tint u,v;\n\t\tbool w;\n\t};\n\tint fa[N << 1],high[N << 1];\n\tstack<node> st;\n\tvoid init(){\n\t\tfor(int i = 1;i <= (n << 1);i ++){\n\t\t\tfa[i] = i;\n\t\t\thigh[i] = 1;\n\t\t}\n\t}\n\tint find(int x){\n\t\treturn x == fa[x] ? x : find(fa[x]);\n\t}\n\tvoid merge(int x,int y){\n\t\tx = find(x),y = find(y);\n\t\tif(x == y){\n\t\t\treturn;\n\t\t}\n\t\tif(high[x] > high[y]){\n\t\t\tswap(x,y);\n\t\t}\n\t\tfa[x] = y;\n\t\tst.push({x,y,high[y] == high[x]});\n\t\tif(high[x] == high[y]){\n\t\t\thigh[y] ++;\n\t\t}\n\t}\n\tvoid del(int x){\n\t\tint cnt = st.size() - x;\n\t\twhile(cnt --){\n\t\t\tnode now = st.top();\n\t\t\tst.pop();\n\t\t\tfa[now.u] = now.u;\n\t\t\tif(now.w == true){\n\t\t\t\thigh[now.v] --;\n\t\t\t}\n\t\t}\n\t}\n}\nnamespace SegmentTree{\n\tstruct node{\n\t\tint l,r;\n\t\tvector<pir> edge;\n\t} tri[N << 2];\n\tvoid build(int p,int l,int r){\n\t\ttri[p].l = l,tri[p].r = r;\n\t\tif(l == r){\n\t\t\treturn;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tbuild(p << 1,l,mid);\n\t\tbuild(p << 1 | 1,mid + 1,r);\n\t}\n\tvoid update(int p,int l,int r,pir i){\n\t\tif(tri[p].l >= l and tri[p].r <= r){\n\t\t\ttri[p].edge.push_back(i);\n\t\t\treturn;\n\t\t}\n\t\tint mid = (tri[p].l + tri[p].r) >> 1;\n\t\tif(l <= mid){\n\t\t\tupdate(p << 1,l,r,i);\n\t\t}\n\t\tif(r > mid){\n\t\t\tupdate(p << 1 | 1,l,r,i);\n\t\t}\n\t}\n\tvoid solve(int p){\n\t\tint cnt = Merge::st.size();\n\t\tfor(pir i : tri[p].edge){\n\t\t\tif(Merge::find(i.first) == Merge::find(i.second)){\n\t\t\t\tfor(int j = tri[p].l;j <= tri[p].r;j ++){\n\t\t\t\t\tputs(\"NO\");\n\t\t\t\t}\n\t\t\t\tMerge::del(cnt);\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tMerge::merge(i.first,i.second + n);\n\t\t\tMerge::merge(i.first + n,i.second);\n\t\t}\n\t\tif(tri[p].l == tri[p].r){\n\t\t\tputs(\"YES\");\n\t\t\tMerge::del(cnt);\n\t\t\treturn;\n\t\t}\n\t\tsolve(p << 1);\n\t\tsolve(p << 1 | 1);\n\t\tMerge::del(cnt);\n\t}\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> n >> q;\n\tMerge::init();\n\tSegmentTree::build(1,1,q);\n\tfor(int i = 1;i <= q;i ++){\n\t\tint x,y;\n\t\tcin >> x >> y;\n\t\tif(mp[{x,y}] == 0){\n\t\t\tmp[{x,y}] = i;\n\t\t}else{\n\t\t\tSegmentTree::update(1,mp[{x,y}],i - 1,{x,y});\n\t\t\tmp.erase({x,y});\n\t\t}\n\t}\n\tfor(auto i : mp){\n\t\tpir edge = i.first;\n\t\tint ti = i.second;\n\t\tSegmentTree::update(1,ti,q,edge);\n\t}\n\tSegmentTree::solve(1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tvjnmzek"
+  },
+  {
+   "lid": "qbskpltz",
+   "title": "线段树分治",
+   "category": 2,
+   "time": 1743996878,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 731149,
+    "name": "niu_zh"
+   },
+   "content": "此题为线段树分治板子题，所以主要讲解一下线段树分治。\n\n#### 前置芝士\n\n1. 可撤销并查集。\n  - 核心思想就是开一个栈存储每一步把哪个根节点变成了某个根节点的儿子，撤销时把存的节点与父亲的边断掉。\n2. [线段树](https://oi-wiki.org/ds/seg/)。\n\n#### 思想\n\n二分图可以用并查集判断，但并查集无法删除边，所以可以考虑用线段树分治。\n\n具体思路时用线段树来维护时间轴，每个区间记录这个区间内一直存在的操作。\n\n记录答案时遍历整颗线段树，维护一颗可撤销并查集，当进入一个线段树的子节点时，在并查集上添加覆盖这个区间的边。然后继续递归子节点，直到叶子节点（对应的就是一个询问），统计对应的答案。回溯时，将这个节点加的边在并查集上撤销。\n\n时间复杂度是 $O(m\\log n+n\\log^2n)$ 的，可以通过。\n\n#### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e6+10;\nstruct unionfind_rollback\n{\n\tint fa[N],sze[N],cnt;\n\tvoid init(int x)\n\t{\n\t\tcnt=x;\n\t\tfor (int i=1; i<=x; i++)\n\t\t{\n\t\t\tfa[i]=i;\n\t\t\tsze[i]=1;\n\t\t}\n\t}\n\tint find(int x)\n\t{\n\t\treturn x==fa[x]?x:find(fa[x]);\n\t}\n\tvoid merge(int x,int y,stack<int> &s)\n\t{\n\t\tx=find(x);\n\t\ty=find(y);\n\t\tif (x==y) return;\n\t\tif (sze[x]<sze[y]) swap(x,y);\n\t\tsze[x]+=sze[y];\n\t\tcnt--;\n\t\tfa[y]=x;\n\t\ts.push(y);\n\t}\n\tvoid back(stack<int> &s)\n\t{\n\t\twhile (!s.empty())\n\t\t{\n\t\t\tint tp=s.top();\n\t\t\ts.pop();\n\t\t\tif (tp!=find(tp))\n\t\t\t{\n\t\t\t\tcnt++;\n\t\t\t\tsze[find(tp)]-=sze[tp];\n\t\t\t}\n\t\t\tfa[tp]=tp;\n\t\t}\n\t}\n} u;\nstruct node\n{\n\tint x,y;\n} edge[N];\nvector<int> tree[N];\nint n,m,cnt=0;\nbitset<N> ans;\nmap<pair<int,int>,int> mp;\nvoid update(int now,int l,int r,int x,int y,int val)\n{\n\tif (x<=l&&y>=r)\n\t{\n\t\ttree[now].push_back(val);\n\t\treturn ;\n\t}\n\tint mid=l+r>>1;\n\tif (mid>=x)update(now<<1,l,mid,x,y,val);\n\tif (mid<y)update(now<<1|1,mid+1,r,x,y,val);\n}\nvoid getans(int now,int l,int r)\n{\n\tstack<int> st;\n\tfor (auto x:tree[now])\n\t{\n\t\tif (u.find(edge[x].x)==u.find(edge[x].y))\n\t\t{\n\t\t\tfor (int i=l; i<=r; i++)\n\t\t\t{\n\t\t\t\tans[i]=0;\n\t\t\t}\n\t\t\tu.back(st);\n\t\t\treturn ;\n\t\t}\n\t\tu.merge(edge[x].x,edge[x].y+n,st);\n\t\tu.merge(edge[x].x+n,edge[x].y,st);\n\t}\n\tif (l!=r)\n\t{\n\t\tint mid=l+r>>1;\n\t\tgetans(now<<1,l,mid);\n\t\tgetans(now<<1|1,mid+1,r);\n\t}\n\tu.back(st);\n}\nsigned main()\n{\n\tans.set();\n\tcin>>n>>m;\n\tu.init(2*n);\n\tfor (int i=1; i<=m; i++)\n\t{\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tif (mp[ {x,y}])\n\t\t{\n\t\t\tint u=mp[ {x,y}];\n\t\t\tcnt++;\n\t\t\tedge[cnt].x=x;\n\t\t\tedge[cnt].y=y;\n\t\t\tupdate(1,1,m,u,i-1,cnt);\n\t\t\tmp[ {x,y}]=0;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tmp[ {x,y}]=i;\n\t\t}\n\t}\n\tfor (auto x:mp)\n\t{\n\t\tif (x.second)\n\t\t{\n\t\t\tcnt++;\n\t\t\tedge[cnt].x=x.first.first,edge[cnt].y=x.first.second;\n\t\t\tupdate(1,1,m,x.second,m,cnt);\n\t\t}\n\t}\n\tgetans(1,1,m);\n\tfor (int i=1; i<=m; i++)\n\t{\n\t\tcout<<(ans[i]?\"YES\\n\":\"NO\\n\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qbskpltz"
+  },
+  {
+   "lid": "gtgvaw1p",
+   "title": "CF813F Bipartite Checking 题解",
+   "category": 2,
+   "time": 1742008174,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 865625,
+    "name": "KobeBeanBryantCox"
+   },
+   "content": "# CF813F Bipartite Checking 题解\n\n--------------\n\n[题目传送门](https://www.luogu.com.cn/problem/CF813F)。\n\n板子题。\n\n--------------\n\n## 题意\n\n每次加入或删除一条边，问操作完后原图是不是二分图。\n\n--------------\n\n## 思路\n\n首先我们有[这个题](https://www.luogu.com.cn/problem/P5787)。\n\n~~然后就做完。上代码。~~\n\n不能这么水。讲一下线段树分治的思想。\n\n用线段树维护时间轴，将一条边的存在时间放在线段树上，被划分为 $\\log n$ 个线段树节点。\n\n这样所有的边的存在时间都在线段树上表示出来了。\n\n然后对线段树 dfs，进入的时候加入这一条边，加入时判断是不是二分图，出去的时候删除这一条边。\n\n加入、删除和判断是不是二分图可以使用 LCT（这个题也可以纯 LCT，不用线段树分治）。\n\n但是这种做法不优美。我们可以使用扩展域可撤销并查集。具体的就是在[关押罪犯](https://www.luogu.com.cn/problem/P1525)中加了个可撤销。\n\n然后怎么求出一条边存在的区间？考虑使用一个 map 存一条边的出现时间，然后删除时再放进线段树中。最后会有一些从始到终都没有删除的边。遍历 map 依次加入线段树即可。\n\n注意这是 CF 题，所以尽量不要用 unordered_map。\n\n因为 CF 有 hack，有些毒瘤会根据 unordered_map 的哈希源码来 hack，让你的 unordered_map 卡到 $O(n)$。\n\n但是有应对方法，你自己手写一个与源码不同的哈希规则即可。\n\n---------------\n\n## AC 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define Code using\n#define by namespace\n#define wjb std\nCode by wjb;\nint in()\n{\n\tint k=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9')k=k*10+c-'0',c=getchar();\n\treturn k*f;\n}\nvoid out(int x)\n{\n\tif(x<0)putchar('-'),x=-x;\n\tif(x<10)putchar(x+'0');\n\telse out(x/10),putchar(x%10+'0');\n}\nconst int N=1e5+10;\nstruct dsu\n{\n\tint f[N],high[N],top=0;\n\tpair<int,int>st[N];\n\tvoid init(int n){for(int i=1;i<=n;i++)f[i]=i,high[i]=1;}\n\tint find(int x){return x==f[x]?x:find(f[x]);}\n\tvoid merge(int x,int y)\n\t{\n\t\tx=find(x),y=find(y);\n\t\tif(x==y)return;\n\t\tif(high[x]>high[y])swap(x,y);\n\t\tf[x]=y,st[++top]={x,high[x]==high[y]};\n\t\tif(high[x]==high[y])high[y]++;\n\t}\n\tvoid revoke(int lastop)\n\t{\n\t\tfor(;top>lastop;top--)\n\t\t{\n\t\t\tint x=st[top].first,add=st[top].second;\n\t\t\thigh[f[x]]-=add,f[x]=x;\n\t\t}\n\t}\n}f;\nstruct edge{int x,y;}e[N];\nbool ans[N];int n;\nstruct Seg\n{\n\tstruct node{int l,r;vector<int>id;}tr[N<<2];\n\t#define lc (x<<1)\n\t#define rc (x<<1|1)\n\tvoid build(int x,int l,int r)\n\t{\n\t\ttr[x].l=l,tr[x].r=r;\n\t\tif(l==r)return;\n\t\tint mid=(l+r)>>1;\n\t\tbuild(lc,l,mid),build(rc,mid+1,r);\n\t}\n\tvoid insert(int l,int r,int v,int x=1)\n\t{\n\t\tif(tr[x].l>=l&&tr[x].r<=r)return tr[x].id.push_back(v),void();\n\t\tint mid=(tr[x].l+tr[x].r)>>1;\n\t\tif(l<=mid)insert(l,r,v,lc);\n\t\tif(r>mid)insert(l,r,v,rc);\n\t}\n\tvoid solve(int x=1)\n\t{\n\t\tbool ok=true;int lastop=f.top;\n\t\tint mid=(tr[x].l+tr[x].r)>>1;\n\t\tfor(int i:tr[x].id)\n\t\t{\n\t\t\tint u=e[i].x,v=e[i].y;\n\t\t\tif(f.find(u)==f.find(v)){ok=false;break;}\n\t\t\tf.merge(u,v+n),f.merge(v,u+n);\n\t\t}\n\t\tif(ok)\n\t\t\tif(tr[x].l==tr[x].r)ans[tr[x].l]=1;\n\t\t\telse solve(lc),solve(rc);\n\t\tf.revoke(lastop);\n\t}\n}T;\nmap<pair<int,int>,int>mp;\nint cnt=0;\nint main()\n{\n\tn=in();int m=in();\n\tf.init(2*n),T.build(1,1,m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint x=in(),y=in();\n\t\tif(!mp.count({x,y})){mp[{x,y}]=i;continue;}\n\t\te[++cnt]={x,y},T.insert(mp[{x,y}],i-1,cnt);\n\t\tmp.erase({x,y});\n\t}\n\tfor(auto v:mp)e[++cnt]={v.first.first,v.first.second},T.insert(v.second,m,cnt);\n\tT.solve();\n\tfor(int i=1;i<=m;i++)puts(ans[i]?\"YES\":\"NO\");\n\treturn 0;\n}\n```\n\n------------\n\n## 后记\n\n若不清楚或错误，欢迎评论或私信。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gtgvaw1p"
+  },
+  {
+   "lid": "4cjc95si",
+   "title": "题解：CF813F Bipartite Checking",
+   "category": 2,
+   "time": 1717317606,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 554574,
+    "name": "gyyyyx"
+   },
+   "content": "模板题\n\n用 map 给每条边编号，然后用一个数组记录该边上一次出现的时间，这样就可以将每条边放进线段树里了。\n\n众所周知，二分图可以用并查集来判定，因此可以用线段树分治加并查集求出答案。\n\n由于我们加入一条边后判断出图不是二分图后无论再怎么加边都不可能让图再变为二分图，因此线段树上一个点如果不是二分图，则它代表的时间段中所有点都不是二分图。\n\n可以略微优化时间复杂度。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define N 100005\nusing namespace std;\nint n,m,cnt;\nstruct Edge{\n\tint u,v;\n\tEdge(int a=0,int b=0):u(a),v(b){}\n\tinline bool operator < (const Edge&x) const\n\t{return u^x.u?u<x.u:v<x.v;}\n};\nstruct Edge E[N];\nmap <Edge,int> id;\nint lst[N];\nvector <int> Node[N<<2];\nint fa[N<<1],dep[N<<1];\nstack <int> st1,st2;\nint top;\nvoid Update(int k,int l,int r,int s,int t,int e){\n\tif(s<=l&&r<=t){\n\t\tNode[k].push_back(e);\n\t\treturn;\n\t}\n\tint ls(k<<1),rs(k<<1|1),mid(l+r>>1);\n\tif(s<=mid) Update(ls,l,mid,s,t,e);\n\tif(mid<t) Update(rs,mid+1,r,s,t,e);\n}\nint Find(int x){\n\tif(fa[x]==x) return x;\n\treturn Find(fa[x]);\n}\ninline void Merge(int x,int y){\n\tx=Find(x);y=Find(y);\n\tif(dep[x]>dep[y]) swap(x,y);\n\tst1.push(x);st2.push(dep[y]);\n\tfa[x]=y;dep[y]=max(dep[x]+1,dep[y]);\n\t++top;\n}\ninline void Delete(){\n\tint x(st1.top());st1.pop();\n\tint d(st2.top());st2.pop();\n\tdep[fa[x]]=d;fa[x]=x;--top;\n}\nvoid Solve(int k,int l,int r){\n\tint lst(top);bool flg(0);\n\tfor(int i(0);i<Node[k].size();++i){\n\t\tint e(Node[k][i]),u(E[e].u),v(E[e].v);\n\t\tif(Find(u)==Find(v)){flg=1;break;}\n\t\tMerge(u,v+n);Merge(u+n,v);\n\t}\n\tif(flg) for(int i(l);i<=r;++i) puts(\"NO\");\n\telse{\n\t\tif(l==r) puts(\"YES\");\n\t\telse{\n\t\t\tint ls(k<<1),rs(k<<1|1),mid(l+r>>1);\n\t\t\tSolve(ls,l,mid);Solve(rs,mid+1,r);\n\t\t}\n\t}\n\twhile(top>lst) Delete();\n}\nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i(1);i<=m;++i){\n\t\tint u,v;scanf(\"%d%d\",&u,&v);\n\t\tif(u>v) swap(u,v);\n\t\tint p(id[Edge(u,v)]);\n\t\tif(p){\n\t\t\tif(lst[p]){\n\t\t\t\tUpdate(1,1,m,lst[p],i-1,p);\n\t\t\t\tlst[p]=0;\n\t\t\t}\n\t\t\telse lst[p]=i;\n\t\t}\n\t\telse{\n\t\t\tE[++cnt]=Edge(u,v);\n\t\t\tid[E[cnt]]=cnt;\n\t\t\tlst[cnt]=i;\n\t\t}\n\t}\n\tfor(int i(1);i<=cnt;++i)\n\t\tif(lst[i]) Update(1,1,m,lst[i],m,i);\n\tfor(int i(1);i<=(n<<1);++i) fa[i]=i,dep[i]=1;\n\tSolve(1,1,m);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4cjc95si"
+  },
+  {
+   "lid": "gjn4niul",
+   "title": "题解：CF813F Bipartite Checking",
+   "category": 2,
+   "time": 1770383344,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1023698,
+    "name": "zhuoheng"
+   },
+   "content": "板子题。           \n题意清晰明了，即为给定边加入集合和从集合中删除的两种操作，求出每次操作后图是否为二分图。                  \n先引入一个回滚并查集的概念，即为向前回滚操作（不包含回滚操作），由于并查集维护的是一个父亲数组，每次合并相当于修改一个数，所以只需用栈记录每次修改的节点即可。               \n这样子就可以完成删边的操作了。但是我们注意到我们的回滚操作由于只修改了一个值，所以是有顺序的回滚，即栈的顺序。所以对于这道题我们还需引入线段树分治的概念。               \n对于操作进行离线。由于操作每次都是在一个区间下进行的，所以显然可以用线段树维护。在线段树上进行 dfs，向下即为并查集的合并，回溯即为我们的回滚操作。每次到叶子节点输出答案。更新节点即为将某条边挂到线段树上的节点上。             \n细节上边的存储用一个 map 来映射。                                \n代码：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define pii pair<int,int>\n#define e_b emplace_back\n#define p_b push_back\n#define fir first\n#define sec second\n#define IOS ios::sync_with_stdio(0),cin.tie(0)\nusing namespace std;\nconst int N=2e5+5;\nunordered_map<ll,int>mp;\nvector<pii>t[N<<2];\nstruct RBDSU{\n    int tp,s[N<<1],fa[N<<1],sz[N<<1];\n    void init(int n){tp=0;for(int i=1;i<=n;i++)fa[i]=i,sz[i]=1;}\n    int find(int x){while(fa[x]^x)x=fa[x];return x;}\n    void merge(int x,int y){\n        if(x==y)return;\n        x=find(x),y=find(y);\n        if(sz[x]<sz[y])swap(x,y);\n        fa[y]=x,sz[x]+=sz[y],s[++tp]=y;\n    }\n    bool ck(int x,int y){return find(x)==find(y);}\n    void R(){int y=s[tp--];sz[fa[y]]-=sz[y],fa[y]=y;}\n    void rbk(int ti){while(tp>ti)R();}\n}D;\nvoid upd(int p,int l,int r,int tl,int tr,pii e){\n    if(tl<=l&&r<=tr){t[p].e_b(e);return;}\n    int mid=l+r>>1;\n    if(tr>mid)upd((p<<1)|1,mid+1,r,tl,tr,e);\n    if(tl<=mid)upd(p<<1,l,mid,tl,tr,e);\n}\nll n,m;\npii q[N];\nbool ans[N];\nvector<ll>op;\nvoid dfs(int p,int l,int r){\n    int now=D.tp;\n    for(pii e:t[p]){\n        int u=e.fir,v=e.sec;\n        D.merge(u+n,v),D.merge(u,v+n);\n        if(D.ck(u+n,u)||D.ck(v+n,v)){D.rbk(now);return;}\n    }\n    if(l==r)ans[l]=1;\n    else{\n        int mid=l+r>>1;\n        dfs(p<<1,l,mid);    \n        dfs((p<<1)|1,mid+1,r);\n    }\n    D.rbk(now);\n}\nll ID(ll x,ll y){return (x-1)*n+y;}\npii CD(ll k){return {(k-1)/n+1,(k-1)%n+1};}\nsigned main(){\n    IOS;cin>>n>>m;\n    D.init(2*n);\n    for(int i=1,x,y;i<=m;i++){\n        cin>>x>>y;if(x>y)swap(x,y);\n        ll k=ID(x,y);\n        if(!mp[k])mp[k]=i,op.e_b(k);\n        else{\n            upd(1,0,m+1,mp[k],i-1,{x,y});\n            mp[k]=0;\n        }\n    }\n    for(ll k:op)if(mp[k])upd(1,0,m+1,mp[k],m+1,CD(k));\n    dfs(1,0,m+1);\n    for(int i=1;i<=m;i++)cout<<(ans[i]?\"YES\\n\":\"NO\\n\");\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gjn4niul"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF813F",
+ "fetched_at": "2026-12-30T15:59:19+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,108 @@
+{
+ "pid": "CF2161E",
+ "type": "CF",
+ "name": "Left is Always Right",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3\n5 3\n0??0?\n7 7\n1??1??1\n9 5\n?????????",
+   "3\n15\n46"
+  ]
+ ],
+ "content": {
+  "name": "Left is Always Right",
+  "background": null,
+  "description": "给定一个长度为 $n$ 的二进制字符串和一个奇数 $k$。如果对于该字符串的每一个长度为 $k$ 的子串，其最左侧的字符出现的次数比其他字符多，则称该二进制字符串是好的。\n\n例如，当 $k=3$ 时，字符串 000101 是好的，因为所有长度为 $3$ 的子串（000、001、010 和 101）中，子串最左侧的字符出现次数都多于另一种字符。相反，1011 不是好字符串，因为子串 011 不满足该性质。\n\n现在给定一个长度为 $n$ 的模式串，包含字符 0、1 或 ?。请你计算将所有 ? 替换为 0 或 1，使得所得二进制字符串为好字符串的方案数。由于答案可能很大，请对 $998\\,244\\,353$ 取模后输出。",
+  "formatI": "每个测试点包含多组测试数据。第一行包含一个整数 $t$（$1 \\le t \\le 10^3$），表示测试数据的组数。\n\n每组测试数据的第一行包含两个整数 $n$ 和 $k$（$3 \\le k \\le n \\le 10^5$，$k$ 为奇数）。第二行包含 $n$ 个字符 0、1 或 ?，组成的模式串。\n\n保证所有测试数据中 $n$ 的总和不超过 $10^5$。",
+  "formatO": "对于每组测试数据，输出一个整数，表示将所有 ? 替换为 0 或 1，使得所得字符串为好字符串的方案数，对 $998\\,244\\,353$ 取模后输出。",
+  "hint": "在第一个样例中，将模式串变成好字符串的三种方法是 00000、00001 和 00101。\n\n在第二个样例中，16 种可能的方案中只有 1001001 是不合法的。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "r8y6wkwg",
+   "title": "题解：CF2161E Left is Always Right",
+   "category": 2,
+   "time": 1762840269,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 350880,
+    "name": "MaxBlazeResFire"
+   },
+   "content": "upd：修复了下标问题。\n\n任意长度为 $k$ 的子串，非常强的条件。受到启发，我们考虑两个连续的长度为 $k$ 的子串 $[i,i+k-1]$ 与 $[i+1,i+k]$。\n\n如果 $s_i\\neq s_{i+1}$，那么必须有 $s_{i+k}=s_{i+1}$ 并且 $[i+1,i+k-1]$ 区间内 $0,1$ 个数相等。考察 $s_{i+2}$。我们由刚才的区间 $01$ 个数相等的结论发现 $s_{i+k+1}=s_{i+2}$ 必然成立。因此我们可以得出以下结论：\n\n设 $i$ 为首个 $i$ 使得 $s_i\\neq s_{i+1}$，则 $[i+1,n]$ 是由长度为 $k-1$ 的循环节拼接而成。\n\n考察枚举 $i$。那么可以根据后面的已知信息（包括 $s_{i+1}$ 被确定这一信息）推断出循环节的某些位置一定为多少或是推出已知矛盾。然后考察未被确定的那些位置。显然可以说明，只要循环节满足 $0,1$ 的个数相同，就一定满足条件。组合数干掉即可。\n\ncorner case：当 $i$ 极大时，没有循环节。此时只需要保证最后 $0$ 的个数足够即可。这里如果还去枚举第一个不同的位置就有点傻了，只考虑最后的长度为 $k-1$ 的子串，相当于询问有多少种方案使得 $0$ 的个数大于等于 $1$ 的个数。枚举 $0$ 的个数就好啦！\n\n复杂度 $O(n)$。\n\n::::success[Code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define MAXN 100005\n#define mod 998244353\n\n//p 表示，如果 [i,i+k) 构成循环节的开头且没有矛盾，已确定位置个数\n//s 为对应的已经确定为 1 的个数\nint n,k,fac[MAXN],inv[MAXN],ifac[MAXN];\nint  pre[2][MAXN],par[MAXN];\nchar ss[MAXN];\n\ninline int C( int n , int m ){ return fac[n] * ifac[m] % mod * ifac[n - m] % mod; }\ninline void chkadd( int &x , int k ){ x += k; if( x >= mod ) x -= mod; }\n\ninline void solve(){\n\tscanf(\"%lld%lld%s\",&n,&k,ss + 1); k --;\n\tpre[0][0] = pre[1][0] = 1;\n\tfor( int i = 1 ; i <= n ; i ++ )\n\t\tpre[0][i] = pre[0][i - 1] && ( ss[i] != '1' ),\n\t\tpre[1][i] = pre[1][i - 1] && ( ss[i] != '0' );\n\t\t\n\t//corner case\n\tint ans = 0,p0 = 0,p1 = 0;\n\tfor( int i = n - k + 1 ; i <= n ; i ++ ) p0 += ss[i] == '0',p1 += ss[i] == '1';\n\tif( pre[0][n - k] )\n\t\tfor( int c0 = max( p0 , k / 2 ) ; c0 <= k - p1 ; c0 ++ )\n\t\t\tchkadd( ans , C( k - p0 - p1 , c0 - p0 ) );\n\tif( pre[1][n - k] )\n\t\tfor( int c1 = max( p1 , k / 2 ) ; c1 <= k - p0 ; c1 ++ )\n\t\t\tchkadd( ans , C( k - p0 - p1 , c1 - p1 ) );\n\t\n\t// cerr << ans << \"\\n\";\n\tint p = 0,s[2] = {0};\n\tfor( int i = 0 ; i < k ; i ++ ) par[i] = -1;\n\tfor( int i = n ; i >= 1 ; i -- ){\n\t\tif( i < n - k ){\n\t\t\tint tmpp = par[( i + 1 ) % k] == -1;\n\t\t\tif( pre[0][i] && ss[i + 1] != '0' && par[( i + 1 ) % k] != 0 )\n\t\t\t\tchkadd( ans , C( k - p - tmpp , k / 2 - s[0] ) );\n\t\t\tif( pre[1][i] && ss[i + 1] != '1' && par[( i + 1 ) % k] != 1 )\n\t\t\t\tchkadd( ans , C( k - p - tmpp , k / 2 - s[1] ) );\n\t\t}\n\t\tif( ss[i] == '?' ) continue;\n\t\tif( par[i % k] != -1 ){ if( par[i % k] != ss[i] - '0' ) break; }\n\t\telse par[i % k] = ss[i] - '0',p ++,s[ss[i] - '0'] ++;\n\t}\n\tprintf(\"%lld\\n\",ans);\n\tfor( int i = 0 ; i < k ; i ++ ) par[i] = 0;\n}\n\nsigned main(){\n\tfac[0] = inv[1] = ifac[0] = 1;\n\tfor( int i = 1 ; i < MAXN ; i ++ ) fac[i] = fac[i - 1] * i % mod;\n\tfor( int i = 2 ; i < MAXN ; i ++ ) inv[i] = ( mod - mod / i ) * inv[mod % i] % mod;\n\tfor( int i = 1 ; i < MAXN ; i ++ ) ifac[i] = ifac[i - 1] * inv[i] % mod;\n\tint testcase; scanf(\"%lld\",&testcase);\n\twhile( testcase -- ) solve();\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r8y6wkwg"
+  },
+  {
+   "lid": "xpxyz3ek",
+   "title": "题解：CF2161E Left is Always Right",
+   "category": 2,
+   "time": 1765187898,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 479448,
+    "name": "DanielDingDang"
+   },
+   "content": "我们不妨把 $0$ 视为 $-1$，则条件转化为：对于任意区间 $[i,i+k-1]$，记其和 $S=\\sum_{j=i}^{i+k-1} a_j$，$S$ 与 $a_i$ 同号。\n\n考虑两个相邻区间 $[i,i+k-1]$ 和 $[i+1,i+k]$。当 $a_i= a_{i+1}$ 时，限制比较容易满足；但当 $a_i\\neq a_{i+1}$ 时，条件就较为苛刻。\n\n- 当 $a_i=1,a_{i+1}=-1$ 时，有 $\\sum_{j=i}^{i+k+1}a_j>0\\wedge \\sum_{j=i+1}^{i+k}a_j<0$ 成立。记 $S_0=\\sum_{j=i+1}^{i+k-1}a_j$，则条件转化成 $a_i+S_0>0\\wedge a_{i+k}+S_0<0$ 成立。显然，由此可知 $a_{i+k}<a_i$，则 $a_{i+k}=-1$。代入可得 $-1<S_0<1$，即 $S_0=0$。\n- 当 $a_i=-1,a_{i+1}=1$ 时，同理可以得出 $a_{i+k}=1,S_0=0$。\n\n接着，考察区间 $[i+1,i+k]$ 和 $[i+2,i+k+1]$。不妨设此时 $a_i=1,a_{i+1}=a_{i+k}=-1$。\n\n- 当 $a_{i+2}=1$ 时，有 $\\sum_{j=i+2}^{i+k+1}a_j>0$ 成立。设 $S_1=\\sum_{j=i+2}^{i+k}a_j$，则有 $S_1+a_{i+k+1}>0\\wedge S_1+a_{i+1}<0$，可以得出 $a_{i+k+1}=1$，有 $a_{i+2}=a_{i+k+1}$。\n- 当 $a_{i+2}=-1$ 时，可以用类似方法得出 $a_{i+2}=a_{i+k+1}=-1$。\n\n对于其他 $j\\ge i+3$，不断套用上述推导，显然可以得出 $a_{j}=a_{j+k-1}$ 仍然成立。\n\n综上分析，我们得出了一个关键结论：**$[i+1,n]$ 由长度为 $k-1$ 的循环节构成**。而且，由于 $S_0=0$，所以 $\\sum_{j=i+1}^{i+k-1}a_j=0$，即**每个循环节中 $1$ 和 $-1$ 的个数相等**。\n\n很明显，只要能满足上述条件，我们的数组就是合法的。\n\n接下来考虑计数。我们考虑枚举第一个满足 $s_i\\neq s_{i+1}$ 的位置。为了方便处理，我们可以从后往前枚举 $i$，这样我们可以知道后缀中已经给出的元素对于当前循环节的限制。\n\n首先，$1\\sim i$ 的元素都相等，则需要保证 $s_1\\sim s_i$ 中的所有已有限制互相不冲突。显然，如果循环节确定下来，那么 $s_{i+1}$ 就确定了，此时 $s_i$ 确定，前面的元素都确定了，所以我们可以认为前面的元素只有 $1$ 种选择方式。不过还有两个特殊情况：\n\n1. 如果 $s_{i+1}$ 已经有了限制，但是 $s_1\\sim s_i$ 也有限制，而且两个限制矛盾。这个时候有 $0$ 种方案。\n2. 如果 $s_{i+1}$ 没有限制，但是 $s_1\\sim s_i$ 已经有了限制，那么 $s_{i+1}$ 也相当于有限制了。这时要进行调整。\n\n接下来考虑计数合法循环节的个数。我们假设在目前这个后缀得出的限制中，有 $k_0$ 个形如 $s_i=1$ 的限制，有 $k_1$ 个形如 $s_i=-1$ 的限制。我们一共需要 $\\frac{k-1}{2}$ 个 $1$ 和 $\\frac{k-1}{2}$ 个 $-1$，所以方案数为 $\\binom{k-k_0-k_1-1}{\\frac{k-1}{2}-k_0}$。\n\n另外还有一个边界情况需要注意。当 $n-i\\le k-1$ 时，没有循环出现。此时，显然你只需要考虑 $[n-k+1,n]$ 要满足 $\\sum_{i=n-k+1}^n a_i$ 和 $a_{n-k+1}$ 同正负。这个部分直接算就行，很简单就不赘述了。\n\n代码写起来还是很麻烦的。/ll\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define F(i, a, b) for (int i = (a); i <= (b); i ++ )\n#define DF(i, a, b) for (int i = (a); i >= (b); i -- )\ninline void chkmin(int& a, int b) { if (a > b) a = b; }\ninline void chkmax(int& a, int b) { if (a < b) a = b; }\n \nconst int N = 400010, mod = 998244353;\n \nint fac[N], invfac[N];\nint a[N], n, k;\nint lim[N];\nstring s;\n \nint qmi(int a, int b)\n{\n\tint res = 1;\n\twhile (b)\n\t{\n\t\tif (b & 1) res = res * a % mod;\n\t\ta = a * a % mod, b >>= 1;\n\t}\n\treturn res;\n}\n \nvoid init()\n{\n\tfac[0] = invfac[0] = 1;\n\tF(i, 1, N - 1) fac[i] = fac[i - 1] * i % mod;\n\tinvfac[N - 1] = qmi(fac[N - 1], mod - 2);\n\tDF(i, N - 2, 1) invfac[i] = invfac[i + 1] * (i + 1) % mod;\n}\n \nint C(int a, int b)\n{\n\tif (a < 0 || b < 0 || a < b) return 0;\n\treturn fac[a] * invfac[b] % mod * invfac[a - b] % mod;\n}\n \nint you[N];\n \nvoid solve()\n{\n\tcin >> n >> k >> s; s = ' ' + s;\n\tF(i, 1, n)\n\t\tif (s[i] == '0') a[i] = -1;\n\t\telse if (s[i] == '1') a[i] = 1;\n\t\telse a[i] = 0;\n\tF(i, 1, n) {\n\t\tyou[i] = you[i - 1];\n\t\tif (a[i] == -1) you[i] |= 1;\n\t\telse if (a[i] == 1) you[i] |= 2;\n\t}\n\tF(i, 0, k - 1) lim[i] = 0;\n\tint k0 = 0, k1 = 0, res = 0;\n\tDF(i, n, 1)\n\t{\n\t\tif (n - i > k - 1) {\n\t\t\tint prev_lim = you[i];\n\t\t\tif (prev_lim == 3 || lim[(i + 1) % (k - 1)] == -1 && prev_lim == 1 || lim[(i + 1) % (k - 1)] == 1 && prev_lim == 2);\n\t\t\telse {\n\t\t\t\tint curk0 = k0, curk1 = k1;\n\t\t\t\tif (prev_lim != 0 && lim[(i + 1) % (k - 1)] == 0) {\n\t\t\t\t\tif (prev_lim == 2) curk0 ++ ;\n\t\t\t\t\telse curk1 ++ ;\n\t\t\t\t}\n//\t\t\t\tcout<<\"The first a[i] != a[i + 1] is \"<<i<<\", curk0 = \"<<curk0<<\", curk1 = \"<<curk1<<\", therefore answer += C(\" << k-curk0-curk1-1 << \", \" << (k-1)/2-curk0<<\")\\n\";\n\t\t\t\t(res += C(k - curk0 - curk1 - 1, (k - 1) / 2 - curk0)) %= mod;\n\t\t\t}\n\t\t}\n\t\tif (a[i] != 0) {\n\t\t\tif (lim[i % (k - 1)] != 0 && lim[i % (k - 1)] != a[i]) break;\n\t\t\tif (lim[i % (k - 1)] == 0) {\n\t\t\t\tif (a[i] == -1) k0 ++ ;\n\t\t\t\telse k1 ++ ;\n\t\t\t}\n\t\t\tlim[i % (k - 1)] = a[i];\n\t\t}\n\t}\n//\tcout<<\"here, res = \"<<res<<\"\\n\";\n\tif (you[n - k + 1] & 1);\n\telse\n\t{\n\t\tint ones = 1, zeros = 0;\n\t\tF(i, n - k + 2, n)\n\t\t\tif (a[i] == 1) ones ++ ;\n\t\t\telse if (a[i] == -1) zeros ++ ;\n\t\tF(real_zeros, zeros, k - 1) {\n\t\t\tint real_ones = k - real_zeros;\n\t\t\tif (real_ones >= ones && real_ones >= real_zeros)\n\t\t\t\t(res += C(k - ones - zeros, real_ones - ones)) %= mod;\n\t\t}\n\t}\n\tif (you[n - k + 1] & 2);\n\telse\n\t{\n\t\tint zeros = 1, ones = 0;\n\t\tF(i, n - k + 2, n)\n\t\t\tif (a[i] == 1) ones ++ ;\n\t\t\telse if (a[i] == -1) zeros ++ ;\n\t\tF(real_ones, ones, k - 1)\n\t\t{\n\t\t\tint real_zeros = k - real_ones;\n\t\t\tif (real_zeros >= zeros && real_zeros >= real_ones)\n\t\t\t\t(res += C(k - ones - zeros, real_zeros - zeros)) %= mod;\n\t\t}\n\t}\n\tcout << res << \"\\n\";\n}\n \nsigned main()\n{\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tinit();\n\tint T; cin >> T;\n\twhile (T -- ) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xpxyz3ek"
+  },
+  {
+   "lid": "us4pf1o8",
+   "title": "题解：CF2161E Left is Always Right",
+   "category": 2,
+   "time": 1763621652,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1305692,
+    "name": "xiangixuan"
+   },
+   "content": "调了一年。\n\n### 思路\n\n观察性质，如果有相邻的两个不同字符 $s_i$ 和 $s_{i+1}$，\n\n那么 $s_{i+k}$ 必然等于 $s_{i+1}$，且 $[i+1,i+k-1]$ 这段区间中正好有 $\\frac{k-1}{2}$ 个 $0$ 和 $\\frac{k-1}{2}$ 个 $1$。\n\n以 $k=5$ 为例：\n\n![例子](https://cdn.luogu.com.cn/upload/image_hosting/pm6by238.png)\n\n继续观察，发现无论 $s_{i+2}$ 选什么，$s_{i+k+1}$ 必然等于 $s_{i+2}$。\n\n这说明从 $i+1$ 开始，构成了周期为 $k-1$ 的循环。\n\n那么我们枚举第一个 $s_i \\ne s_{i-1}$ 的位置，$[1,i-1]$ 都填 $0$ 或都填 $1$，在 $[i,i+k-2]$ 正好填 $\\frac{k-1}{2}$ 个 $0$ 和 $\\frac{k-1}{2}$ 个 $1$。\n\n具体地，$i$ 点的贡献是 $\\binom{cnt_2}{\\frac{k-1}{2}-cnt_1}$，表示选择一些问号的位置填 $1$，使得总共填了 $\\frac{k-1}{2}$ 个 $1$。\n\n难写难调，具体看代码。\n\n### 实现\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define N 100005\n#define P 998244353\nusing namespace std;\n\nint n, m;\nshort a[N];\n\nint fac[N], inv[N];\nvoid init(int n)\n{\n    fac[0] = 1;\n    for (int i = 1; i <= n; ++i)\n        fac[i] = fac[i - 1] * i % P;\n    inv[0] = inv[1] = 1;\n    for (int i = 2; i <= n; ++i)\n        inv[i] = inv[P % i] * (P - P / i) % P;\n    for (int i = 2; i <= n; ++i)\n        inv[i] = inv[i] * inv[i - 1] % P;\n}\nint C(int n, int m) { return n >= m && m >= 0 ? fac[n] * inv[m] % P * inv[n - m] % P : 0; }\n\nshort merge(int x, int y)\n{\n    if (x == 2)\n        return y;\n    if (y == 2)\n        return x;\n    if (x != y)\n        return -1;\n    return x;\n}\n\nint get(short *a)\n{\n    bool flag = 1;\n    for (int i = 1; i <= n; ++i)\n        flag &= a[i] != 1;\n    int s = flag;\n    flag = 0;\n    for (int i = n, c[3]{}; i; --i)\n    {\n        if (a[i] == 1)\n            s = 0;\n        if (i + m - 1 <= n)\n            a[i] = merge(a[i], a[i + m - 1]), --c[a[i + m - 1]];\n        if (a[i] < 0)\n            flag = 1;\n        if (flag)\n            continue;\n        if (1 < i && a[i] && i + m - 2 < n)\n            s += C(c[2], (m - 1) / 2 - c[1] - 1);\n        ++c[a[i]];\n        if (i + m - 2 == n)\n            for (int j = (m - 1) / 2; j < m - 1; ++j)\n                s += C(c[2], j - c[0]);\n        s %= P;\n    }\n    return s;\n}\n\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    init(N - 5);\n    int t;\n    cin >> t;\n    while (t--)\n    {\n        string s;\n        int rsl = 0;\n        cin >> n >> m >> s;\n        for (int i = 1; i <= n; ++i)\n            a[i] = s[i - 1] == '?' ? 2 : s[i - 1] - '0';\n        rsl += get(a);\n\n        for (int i = 1; i <= n; ++i)\n            a[i] = s[i - 1] == '?' ? 2 : (s[i - 1] - '0') ^ 1;\n        rsl += get(a);\n        cout << rsl % P << '\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/us4pf1o8"
+  },
+  {
+   "lid": "3to38tp0",
+   "title": "题解：CF2161E Left is Always Right",
+   "category": 2,
+   "time": 1762839761,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 906856,
+    "name": "A2_Zenith"
+   },
+   "content": "尝试手玩一些性质。\n\n我们考虑两个相邻位置 $c_i \\ne c_{i+1}(i \\le n-k)$。不妨设 $c_{i}=0,c_{i+1}=1$ 好了。我们发现，从 $[i,i+k-1]$ 变到 $[i+1,i+k]$ 的过程中，至多失去一个 $0$，添加一个 $1$。这个时候众数却改变了，所以我们不难观察到 $[i+1,i+k-1]$ 的 $01$ 个数相等，且 $c_{i+k} = 1 = c_{i+1}$。此时 $[i+1,i+k]$ 中 $1$ 有 $\\frac{k+1}{2}$ 个。\n\n再考虑 $c_{i+1}$ 如何变到 $c_{i+2}$，这个时候我们发现，$c_{i+2}$ 如果还是 $1$，那么 $c_{i+k+1}$ 必须也是 $1$，因为如果不是 $1$，那说明 $1$ 少了一个 $0$ 多了一个，此时 $[i+2,i+k+1]$ 中 $1$ 的个数就会从 $\\frac{k+1}{2}$ 变到 $\\frac{k-1}{2}$ 不再是众数。如果 $c_{i+2}=0$，依照上面的讨论方法也不难得出 $c_{i+k+1} = c_{i+2} =0$。\n\n由此，我们发现，对于第一个 $c_{i} \\ne c_{i+1}$ 的 $i$（下文称之为 $p$），$[i+1,n-k]$ 有一个长度为 $k-1$ 的周期。\n\n那很好了，我们尝试讨论这个 $p$ 的取值。如果 $p \\le n-k$，那么我们有 $[1,p]$ 全相等，$c_p \\ne c_{p+1}$，$[p+1,p+k-1]$ 中 $10$ 个数相等。首先枚举 $c_p$ 的取值，这时 $c_{p+1}$ 的取值就确定了，再考虑 $[p+1,p+k-1]$ 有一些来自后面的限制，这些限制可以通过让 $p$ 按照 $n-k \\rightarrow 1$ 的循序枚举搞出来我们在哪些地方可以填什么。这时，$[p+1,p+k-1]$ 有一些填的必须是 $0$，一些必须填 $1$，一些填什么都行。发现填的 $0$ 的数量是确定的，方案其实是一个组合数。这一部分做完了。\n\n再考虑 $p>n-k$ 的取值，这时你发现我们只需要让 $c_{n-k+1}$ 在 $[n-k+1,n]$ 的出现次数大于另外一个就可以了，这是一个组合数前缀和，这一部分也算完了。把两部分拼到一起就是这整个题的解法，不难发现这个东西是 $\\mathcal{O(n)}$ 的。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define doub long double\n#define PII pair<int,int>\n#define fir first\n#define sec second\n#define lb(x) ((x)&(-(x)))\n#define PC(x) __builtin_popcountll(x)\n#define ctz(x) __builtin_ctzll(x)\n#define clz(x) __builtin_clzll(x)\n#define flush() fflush(stdout)\nusing namespace std;\nconst int N=1e5+7,mod=998244353;\nint Fac[N],iFac[N];\ninline void Init(){\n    Fac[0]=Fac[1]=iFac[0]=iFac[1]=1;\n    for(int i=2;i<N;i++)iFac[i]=iFac[mod%i]*(mod-mod/i)%mod;\n    for(int i=2;i<N;i++)(iFac[i]*=iFac[i-1])%=mod,Fac[i]=Fac[i-1]*i%mod;\n}inline int C(int n,int m){\n    return n<m||m<0?0:Fac[n]*iFac[m]%mod*iFac[n-m]%mod;\n}\nint n,k,s[N];\nint OCC[N];\nint Pat[N];\ninline void slv(){\n    cin>>n>>k;\n    for(int i=1;i<=n;i++){\n        char t;cin>>t;\n        if(t=='?')s[i]=-1;\n        else s[i]=t-'0';\n    }\n    for(int i=1;i<=n;i++)OCC[i]=(OCC[i-1]|(s[i]==-1?0:(1<<s[i])));\n    k--;\n    for(int i=n-k+1;i<=n;i++)Pat[(n-i)%k]=s[i];int C0=0,C1=0;\n    for(int i=0;i<k;i++)C0+=(Pat[i]==0),C1+=(Pat[i]==1);\n    int Ans=0;\n    for(int i=n-k;i>=1;i--){\n        int r=(n-i)%k;\n        int p=k-C0-C1,q=k/2-C0;\n        int Cur=0;\n        if(i==n-k){\n            if(!(OCC[i]&2)){//[1,n-k+1] = 0\n                for(int i=q;i<=p;i++)(Cur+=C(p,i))%=mod;\n            }\n            if(!(OCC[i]&1)){//[1,n-k+1] = 1\n                for(int i=p-q;i<=p;i++)(Cur+=C(p,i))%=mod;\n            }\n        }\n        else{\n            if(q<0)break;\n            int dt=(Pat[(n-i-1+k)%k]==-1);\n            if(!(OCC[i]&2)){// i -> 0,i+1 -> 1\n                if(Pat[(n-i-1+k)%k]!=0)(Cur+=C(p-dt,q))%=mod;\n            }\n            if(!(OCC[i]&1)){// i -> 1,i+1 -> 0\n                if(Pat[(n-i-1+k)%k]!=1)(Cur+=C(p-dt,q-dt))%=mod;\n            }\n        }\n        (Ans+=Cur)%=mod;\n        if(Pat[r]!=-1&&s[i]!=-1&&Pat[r]!=s[i])break;\n        if(Pat[r]==-1&&s[i]==0)C0++;\n        if(Pat[r]==-1&&s[i]==1)C1++;\n        Pat[r]=(s[i]==-1?Pat[r]:s[i]);\n    }\n    cout<<Ans<<endl;return;\n}\nsigned main(){\n    #ifndef ONLINE_JUDGE\n    freopen(\"1.in\",\"r\",stdin);\n    freopen(\"1.out\",\"w\",stdout);\n    #endif\n    Init();\n    int T;cin>>T;\n    while(T--)slv();\n    return 0;\n}\n```\n\n代码细节还是有一点点多的，这里的 $occ_i$ 表示 $[1,i]$ 中出现过的非问号的数有哪些，压成了一个两位二进制数。$Pat_{i}$ 表示 $(n-i) \\bmod k$ 的位置是否确定，若确定应该填什么。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3to38tp0"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2161E",
+ "fetched_at": "2026-12-30T15:34:25+08:00",
+ "source": "luogu.com.cn"
+}

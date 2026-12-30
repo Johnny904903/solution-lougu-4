@@ -1,0 +1,240 @@
+{
+ "pid": "CF474E",
+ "type": "CF",
+ "name": "Pillars",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 1096,
+ "totalAccepted": 387,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 2\n1 3 6 7 4\n",
+   "4\n1 2 3 5 \n"
+  ],
+  [
+   "10 3\n2 1 3 6 9 11 7 3 20 18\n",
+   "6\n1 4 6 7 8 9 \n"
+  ]
+ ],
+ "content": {
+  "name": "Pillars",
+  "background": null,
+  "description": "土拨鼠发现了一排有 $n$ 根柱子，第 $i$ 根柱子的高度为 $h_{i}$ 米。土拨鼠从某一根柱子 $i_{1}$ 出发，想要依次跳到柱子 $i_{2}$，...，$i_{k}$ 上（满足 $1 \\leq i_{1} < i_{2} < ... < i_{k} \\leq n$）。土拨鼠可以从第 $i$ 根柱子跳到第 $j$ 根柱子，当且仅当 $i < j$ 且 $|h_i - h_j| \\geq d$，其中 $|x|$ 表示 $x$ 的绝对值。\n\n现在土拨鼠想让你帮他找出一条跳跃序列，使得序列长度最大，并输出这条序列。",
+  "formatI": "第一行包含两个整数 $n$ 和 $d$，其中 $1 \\leq n \\leq 10^5$，$0 \\leq d \\leq 10^9$。\n\n第二行包含 $n$ 个数 $h_1, h_2, ..., h_n$，其中 $1 \\leq h_i \\leq 10^{15}$。",
+  "formatO": "第一行输出一个整数 $k$，表示跳跃序列的最大长度。\n\n第二行输出 $k$ 个整数 $i_1, i_2, ..., i_k$，表示该最大长度跳跃序列中柱子的下标（满足 $1 \\leq i_1 < i_2 < ... < i_k \\leq n$）。\n\n如果存在多条最大长度的跳跃序列，输出任意一条即可。",
+  "hint": "在第一个样例中，土拨鼠选择了第 $1, 2, 3, 5$ 根柱子，高度分别为 $1, 3, 6, 4$。另一种长度为 $4$ 的跳跃序列是 $1, 2, 4, 5$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "omq38gk4",
+   "title": "CF474E 题解",
+   "category": 2,
+   "time": 1670139702,
+   "upvote": 7,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 546246,
+    "name": "E_huan"
+   },
+   "content": "## 线段树优化DP\n\n#### 线段树优化 DP：\n\n一般是对于一个 $O(n^2)$ 的DP，状态数为 $O(n)$ 或者可以化成 $O(n)$（比如 $f[i][j]$ 中 $i$ 的含义是考虑到第几个，这一维度可以省略），转移是区间操作（从区间最值转移/给区间加减/求和......），就可以用线段树优化，把转移变成 $O(\\log n)$，总时间复杂度变成 $O(n \\log n)$。（当然 $O(n^2)$ 转移变成 $O(\\log n)$ 也不是一个死范围，比如 CF597C 就是 $O(n^2k)$ 转移变成 $O(nk \\log n)$ ，而 $k≤10$，时间复杂度仍然可以接受）。\n\n#### 本题：\n\n首先不难发现一个 $O(n^2)$ 的 DP：\n\n$f[i]$ 表示考虑前 $i$ 个数，子序列末尾是 $i$ 的最长序列。\n\n转移就枚举前一位的位置 $j$：$f[i]=\\max\\limits_{|a[i]-a[j|≤d \\land 1≤j<i }\\{f[j]\\}+1$。\n\n发现虽然转移本身看起来不是区间求 $max$，但其实它们的值域是两个区间（比 $a[i]$ 小至少 $d$，比 $a[i]$ 多至少 $d$）。可以用权值线段树维护，每次考虑完 $i$ 就把 $f[i]$ 放到线段树的 $a[i]$ 位置即可。本题需要记录方案，DP 的时候记录方案即可。\n\n$a[i]$ 的值域很大，可以离散化或者动态开点。\n\n#### 代码实现：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ninline ll read()\n{\n    ll res=0; bool f=0;\n    char ch=getchar();\n    while(!isdigit(ch)) f|=(ch=='-'),ch=getchar();\n    while(isdigit(ch)) res=res*10+(ch^'0'),ch=getchar();\n    return f?-res:res;\n}\nconst int N=100010;\nint n,d,cnt;\nll a[N],num[N];\nint f[N],g[N];\ntypedef pair<int,int> pii;\n#define v first\n#define id second \npii mx[N<<2];\npii query(int u,int l,int r,int ql,int qr)\n{\n    if(ql>qr) return {-1,0};\n    if(ql<=l&&r<=qr) return (mx[u].v ? mx[u] : make_pair(-1,0));\n    //如果是0说明根本没有（有的话至少是1）。\n    //没有就要返回-1，保证存方案是对的\n\n    int mid=(l+r)>>1;\n    if(ql<=mid&&qr>mid) return max(query(u<<1,l,mid,ql,qr),query(u<<1|1,mid+1,r,ql,qr));\n    else if(ql<=mid) return query(u<<1,l,mid,ql,qr);\n    else return query(u<<1|1,mid+1,r,ql,qr);\n}\nvoid modify(int u,int l,int r,int pos,pii v)\n{\n    if(l==r) {mx[u]=max(mx[u],v); return;}\n    int mid=(l+r)>>1;\n    if(pos<=mid) modify(u<<1,l,mid,pos,v);\n    else modify(u<<1|1,mid+1,r,pos,v);\n    mx[u]=max(mx[u<<1],mx[u<<1|1]);\n}\nvoid print()\n{\n    int mx=0;\n    for(int i=1;i<=n;i++) if(f[i]>f[mx]) mx=i;\n    printf(\"%d\\n\",f[mx]);\n    vector<int> ans;\n    ans.push_back(mx);\n    while(g[mx]) mx=g[mx],ans.push_back(mx);\n    reverse(ans.begin(),ans.end());\n    for(int x:ans) printf(\"%d \",x); puts(\"\");\n}\nint main()\n{\n    n=read(),d=read();\n    for(int i=1;i<=n;i++) num[i]=a[i]=read();\n    sort(num+1,num+n+1);\n    cnt=unique(num+1,num+n+1)-num-1;\n    for(int i=1;i<=n;i++) \n    {\n        int x=lower_bound(num+1,num+cnt+1,a[i])-num;\n        int l=upper_bound(num+1,num+cnt+1,a[i]-d)-num-1;\n        int r=lower_bound(num+1,num+cnt+1,a[i]+d)-num;\n        pii ans=max({{0,0},query(1,1,cnt,1,l),query(1,1,cnt,r,cnt)});//{0,0}表示自己作为开头\n        f[i]=ans.v+1,g[i]=ans.id;\n        modify(1,1,cnt,x,{f[i],i});\n    }\n    print();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/omq38gk4"
+  },
+  {
+   "lid": "xj9s5vvm",
+   "title": "题解 CF474E 【Pillars】",
+   "category": 2,
+   "time": 1597046346,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 120362,
+    "name": "Priori_Incantatem"
+   },
+   "content": "### 题目大意\n给出一个长度为 $n$ 的序列 $a$ 和一个参数 $m$，要求求出一个最长的子序列，满足相邻元素的差大于等于 $m$\n\n### 解题思路\n\n本题跟LIS的 $\\operatorname{O}(n\\log n)$ 做法非常相似，需要用到桶。\n\n首先，我们要将 $a[i]$ 离散化。\n设 $f[i]$ 表示以 $a[i]$ 结尾的最长满足条件的子序列的长度，$pre[i]$ 表示 $f[i]$ 从 $f[pre[i]]$ 转移过来。  \n朴素转移：$f[i]=\\max\\limits_{|b[i]-b[j]\\ge m|}\\{f[j]\\}+1$。  \n这里的 $b[i]$ 表示离散化之前的 $a[i]$。\n\n我们考虑用桶优化：  \n设桶 $bin[j]$ 表示以 $j$ 结尾的序列的最长长度，$pos[j]$ 表示与 $bin[j]$ 对应的结尾元素的编号。  \n由于 $a[i]$ 已经被离散化了，我们需要用二分查找出与 $i$ 最接近的 $l[i],r[i]$，满足 $1\\le l[i] \\le i \\le r[i] \\le n$，且 $a[i]-a[l[i]] \\ge  m$ 且 $a[r[i]]-a[i] \\ge m$。\n\n那么，转移方程就变成了 $f[i]=\\max\\limits_{1 \\le j \\le l[i] \\operatorname{or} r[i] \\le j \\le n} \\{ bin[j] \\}+1$。  \n由于涉及到区间最值，我们可以用线段树维护，总时间复杂度 $\\operatorname{O}(n \\log n)$。  \n注意每次要更新 $bin$ 和 维护 $pre[i]$。\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<algorithm>\n#include<vector>\n#include<map>\nusing namespace std;\nconst int Maxn=100000+10,inf=0x3f3f3f3f;\nconst int Maxm=Maxn<<2;\nint maxv[Maxm],p[Maxm];\nlong long a[Maxn],b[Maxn];\nint f[Maxn],pre[Maxn];\nint n,m,idcnt;\nmap <long long,int> id;\ninline long long read()\n{\n\tlong long s=0,w=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')w=-1;ch=getchar();}\n\twhile(ch>='0' && ch<='9')s=(s<<3)+(s<<1)+(ch^48),ch=getchar();\n\treturn s*w;\n}\ninline void push_up(int k)\n{\n\tif(maxv[k<<1]>maxv[k<<1|1])\n\tmaxv[k]=maxv[k<<1],p[k]=p[k<<1];\n\telse maxv[k]=maxv[k<<1|1],p[k]=p[k<<1|1];\n}\nvoid modify(int k,int l,int r,int pos,int u,int v)\n{\n\tif(l==r)\n\t{\n\t\tmaxv[k]=u,p[k]=v;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tif(pos<=mid)modify(k<<1,l,mid,pos,u,v);\n\telse modify(k<<1|1,mid+1,r,pos,u,v);\n\tpush_up(k);\n}\nint query(int k,int l,int r,int x,int y,int &pos)\n{\n\tif(x<=l && r<=y)\n\t{\n\t\tpos=p[k];\n\t\treturn maxv[k];\n\t}\n\tint mid=(l+r)>>1,tot,cnt;\n\tint u,v;tot=cnt=0;\n\tif(x<=mid)tot=query(k<<1,l,mid,x,y,u);\n\tif(mid<y)cnt=query(k<<1|1,mid+1,r,x,y,v);\n\tif(tot>cnt){pos=u;return tot;}\n\telse {pos=v;return cnt;}\n}\nvoid calc(int i,int &x,int &y)\n{\n\tint l=1,r=i;\n\tif(b[i]-b[l]<m){x=0;goto GG;}\n\twhile(l<r)\n\t{\n\t\tint mid=(l+r)>>1;\n\t\t++mid;\n\t\tif(b[i]-b[mid]<m)r=mid-1;\n\t\telse l=mid;\n\t}\n\tx=l;\n\tGG:\n\tl=i,r=idcnt;\n\tif(b[r]-b[i]<m){y=0;goto FF;}\n\twhile(l<r)\n\t{\n\t\tint mid=(l+r)>>1;\n\t\tif(b[mid]-b[i]<m)l=mid+1;\n\t\telse r=mid;\n\t}\n\ty=l;\n\tFF:;\n}\nvoid dfs(int x)\n{\n\tif(pre[x])dfs(pre[x]);\n\tprintf(\"%d \",x);\n}\nint main()\n{\n//\tfreopen(\"in.txt\",\"r\",stdin);\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;++i)\n\ta[i]=b[i]=read();\n\tsort(b+1,b+1+n);\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tb[++idcnt]=b[i];\n\t\tid[b[idcnt]]=idcnt;\n\t\tint j=i+1;\n\t\twhile(j<=n && b[i]==b[j])++j;\n\t\ti=j-1;\n\t}\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tint x,y,pos;\n\t\tcalc(id[a[i]],x,y);\n\t\tf[i]=1;\n\t\tif(x)\n\t\t{\n\t\t\tint tmp=query(1,1,idcnt,1,x,pos);\n\t\t\tif(tmp+1>f[i])\n\t\t\tf[i]=tmp+1,pre[i]=pos;\n\t\t}\n\t\tif(y)\n\t\t{\n\t\t\tint tmp=query(1,1,idcnt,y,idcnt,pos);\n\t\t\tif(tmp+1>f[i])\n\t\t\tf[i]=tmp+1,pre[i]=pos;\n\t\t}\n\t\tmodify(1,1,idcnt,id[a[i]],f[i],i);\n\t}\n\tint ans=-1,pos;\n\tfor(int i=1;i<=n;++i)\n\tif(f[i]>ans)\n\tans=f[i],pos=i;\n\tprintf(\"%d\\n\",ans);\n\tdfs(pos);\n\tputchar('\\n');\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xj9s5vvm"
+  },
+  {
+   "lid": "6ahq307l",
+   "title": "题解 CF474E 【Pillars】",
+   "category": 2,
+   "time": 1551271575,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 54900,
+    "name": "__Hacheylight__"
+   },
+   "content": "数据结构优化 $dp$ 的题目都很套路\n\n设 $f[i]$ 表示取到 $i$ 且 $i$ 必取的最大长度\n\n那么显然：\n\n$$\nf(i)=\\max\\limits_{j=1}^i(f(j))+1~(|h_i-h_j| \\ge d)\n$$\n\n直接枚举 $O(n^2)$ 考虑优化\n\n拆去绝对值后发现其实就是 $h_j \\le h_i-d$ 或 $h_j \\ge h_i+d$。相当于对两个区间查询最大值\n\n对 $h$ 进行离散化后可以二分位置，之后就可以用数据结构优化了\n\n可以是一个线段树或两颗树状数组，我选择后者\n\n时间复杂度 $O(n~log~n)$\n\n```cpp\n#include <map>\n#include <set>\n#include <ctime>\n#include <queue>\n#include <stack>\n#include <cmath>\n#include <vector>\n#include <bitset>\n#include <cstdio>\n#include <cctype>\n#include <string>\n#include <numeric>\n#include <cstring>\n#include <cassert>\n#include <climits>\n#include <cstdlib>\n#include <iostream>\n#include <algorithm>\n#include <functional>\nusing namespace std ;\n#define int long long\n#define rep(i, a, b) for (int i = (a); i <= (b); i++)\n#define per(i, a, b) for (int i = (a); i >= (b); i--)\n#define loop(s, v, it) for (s::iterator it = v.begin(); it != v.end(); it++)\n#define cont(i, x) for (int i = head[x]; i; i = e[i].nxt)\n#define clr(a) memset(a, 0, sizeof(a))\n#define ass(a, sum) memset(a, sum, sizeof(a))\n#define lowbit(x) (x & -x)\n#define all(x) x.begin(), x.end()\n#define ub upper_bound\n#define lb lower_bound\n#define pq priority_queue\n#define mp make_pair\n#define pb push_back\n#define fi first\n#define se second\n#define iv inline void\n#define enter cout << endl\n#define siz(x) ((int)x.size())\n#define file(x) freopen(#x\".in\", \"r\", stdin),freopen(#x\".out\", \"w\", stdout)\ntypedef long long ll ;\ntypedef unsigned long long ull ;\ntypedef pair <int, int> pii ;\ntypedef vector <int> vi ;\ntypedef vector <pii> vii ;\ntypedef queue <int> qi ;\ntypedef queue <pii> qii ;\ntypedef set <int> si ;\ntypedef map <int, int> mii ;\ntypedef map <string, int> msi ;\nconst int N = 100010 ;\nconst int INF = 0x3f3f3f3f ;\nconst int iinf = 1 << 30 ;\nconst ll linf = 2e18 ;\nconst int MOD = 1000000007 ;\nconst double eps = 1e-7 ;\nvoid print(int x) { cout << x << endl ; exit(0) ; }\nvoid PRINT(string x) { cout << x << endl ; exit(0) ; }\nvoid douout(double x){ printf(\"%lf\\n\", x + 0.0000000001) ; }\n\nint n, d, tt ;\nint tmp[N], a[N], bit1[N], bit2[N], ans[N], to[N] ;\n\nvoid lsh() {\n\trep(i, 1, n) tmp[i] = a[i] ;\n\tsort(tmp + 1, tmp + n + 1) ;\n\ttt = unique(tmp + 1, tmp + n + 1) - (tmp + 1) ;\n}\n\nint Max(int a, int b) {\n\treturn ans[a] < ans[b] ? b : a ;\n}\n\nvoid add1(int x, int y) {\n\tfor (; x <= tt; x += lowbit(x)) bit1[x] = Max(bit1[x], y) ;\n}\n\nint ask1(int x) {\n\tint ans = 0 ;\n\tfor (; x; x -= lowbit(x)) ans = Max(bit1[x], ans) ;\n\treturn ans ;\n}\n\nvoid add2(int x, int y) {\n\tfor (; x <= tt; x += lowbit(x)) bit2[x] = Max(bit2[x], y) ;\n}\n\nint ask2(int x) {\n\tint ans = 0 ;\n\tfor (; x; x -= lowbit(x)) ans = Max(bit2[x], ans) ;\n\treturn ans ;\n}\n\nsigned main(){\n\tscanf(\"%lld%lld\", &n, &d) ;\n\trep(i, 1, n) scanf(\"%lld\", &a[i]) ;\n\tlsh() ;\n\tper(i, n, 1) {\n\t\tint x = lb(tmp + 1, tmp + tt + 1, a[i] + d) - tmp ;\n\t\tint y = ub(tmp + 1, tmp + tt + 1, a[i] - d) - (tmp + 1) ;\n\t\tint res = Max(ask1(y), ask2(tt - x + 1)) ;\n\t\tans[i] = ans[res] + 1 ;\n\t\tto[i] = res ;\n\t\tint pos = lb(tmp + 1, tmp + tt + 1, a[i]) - tmp ;\n\t\tadd1(pos, i) ;\n\t\tadd2(tt - pos + 1, i) ;\n\t}\n//\trep(i, 1, n) cout << ans[i] << \" \" ; enter ;\n\tint s = 0 ;\n\trep(i, 1, n) s = Max(s, i) ;\n\tprintf(\"%lld\\n\", ans[s]) ;\n\twhile (s) {\n\t\tprintf(\"%lld \", s) ;\n\t\ts = to[s] ;\n\t}\n\tenter ;\n\treturn 0 ;\n}\n\n/*\n写代码时请注意：\n\t1.ll？数组大小，边界？数据范围？\n\t2.精度？\n\t3.特判？\n\t4.至少做一些\n思考提醒：\n\t1.最大值最小->二分？\n\t2.可以贪心么？不行dp可以么\n\t3.可以优化么\n\t4.维护区间用什么数据结构？\n\t5.统计方案是用dp？模了么？\n\t6.逆向思维？\n*/\n\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6ahq307l"
+  },
+  {
+   "lid": "oyqttstu",
+   "title": "CF474E 题解",
+   "category": 2,
+   "time": 1693320130,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 333675,
+    "name": "Hadtsti"
+   },
+   "content": "### 题意简述\n给出长度为 $n(1\\le n\\le 10^5)$ 的序列 $a_i(1\\le a_i\\le 10^{15})$，求 $a_i$ 的最长的一个子序列 $\\{b_1,b_2,\\cdots,b_m\\}$，满足 $\\forall i\\in[1,m),|b_i-b_{i+1}|\\ge d$（$d$ 为给定数且 $d\\le 10^9$）。\n\n### 题目分析\n\n裸的 DP 是好想的。类似于经典的 LIS 问题，设 $f_i$ 为 $a_i,a_{i+1},\\cdots,a_n$ 满足题意的子序列的最长长度。那么我们只需要倒着求 $f_i$，对每个 $f_i$ 有 $\\displaystyle f_i=\\max_{j=i+1,|a_i-a_j|\\ge d}^n\\{f_j+1\\}$，直接求是 $O(n^2)$ 的。至于具体数列，只需要对每个 $i$ 记录更新它的 $j$ 即可。\n\n考虑优化。注意到 $|a_i-a_j|\\ge d\\Leftrightarrow a_j\\in [1,a_i-d]\\cup[a_i+d,10^{15}]$。那么我们只需要找到满足 $j\\ge i$ 且 $a_j$ 在上述区间中的最大的 $f_j$ 即可。考虑离散化后使用线段树维护，仍是倒着求 $f_i$。对于 $f_i$，先区间查询线段树中值域在 $[1,a_i-d]\\cup[a_i+d,10^{15}]$ 的最大 $f$ 值，然后单点修改 $a_i$ 对应的 $f$ 值为 $f_i$。注意维护时顺便记录一下区间里最大的 $f_j$ 对应的 $j$。总时间复杂度 $O(n\\log n)$。具体细节见代码。\n\n### 代码实现\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,nt[100010],mx=1,mxid=1;\nlong long d,a[100010],b[100010];\nstruct node\n{\n\tint mx,mxid;//mx：区间最大 f 值，mxid：区间最大 f 值对应的 j \n}tr[400010];//线段树结点 \nnode calc(node a,node b)//合并两个结点 \n{\n\tnode c;\n\tif(a.mx>b.mx)\n\t{\n\t\tc.mx=a.mx;\n\t\tc.mxid=a.mxid;\n\t}\n\telse\n\t{\n\t\tc.mx=b.mx;\n\t\tc.mxid=b.mxid;\n\t}\t\n\treturn c;\n}\nvoid pushup(int p)//子结点更新父节点 \n{\n\ttr[p]=calc(tr[p<<1],tr[p<<1|1]);\n}\nvoid build(int p,int l,int r)//建树 \n{\n\tif(l==r)\n\t{\n\t\ttr[p].mx=-1;//初始 f 全设为 -1。 \n\t\ttr[p].mxid=0;\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tbuild(p<<1,l,mid);\n\tbuild(p<<1|1,mid+1,r);\n\tpushup(p);\n}\nvoid change(int p,int x,int v,int id,int l,int r)//单点修改 \n{\n\tif(l==r)\n\t{\n\t\tif(v>tr[p].mx)//注意 a_i 可能有重复值，因此是取 max 不是直接赋值 \n\t\t{\n\t\t\ttr[p].mx=v;\n\t\t\ttr[p].mxid=id;\n\t\t}\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tif(mid>=x)\n\t\tchange(p<<1,x,v,id,l,mid);//改左子结点 \n\telse\n\t\tchange(p<<1|1,x,v,id,mid+1,r);//改右子结点 \n\tpushup(p);\n}\nnode query(int p,int L,int R,int l,int r)//区间查询 \n{\n\tif(r<L||l>R)\n\t\treturn (node){-1,0}; //区间无交集返回无解 \n\tif(l>=L&&r<=R)\n\t\treturn tr[p];//区间全包含就直接返回答案 \n\tint mid=l+r>>1;\n\tif(mid<L)\n\t\treturn query(p<<1|1,L,R,mid+1,r);//只查询左子结点 \n\telse if(mid>=R)\n\t\treturn query(p<<1,L,R,l,mid);//只查询右子结点 \n\telse\n\t\treturn calc(query(p<<1,L,R,l,mid),query(p<<1|1,L,R,mid+1,r));//合并子结点的查询答案 \n}\nint main()\n{\n\tscanf(\"%d%lld\",&n,&d);\n\tfor(int i=1;i<=n;i++)\n\t\tscanf(\"%lld\",&a[i]),b[i]=a[i];\n\tsort(b+1,b+n+1);\n\tm=unique(b+1,b+n+1)-b-1;//离散化 \n\tbuild(1,1,m);\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tnode ans=calc(query(1,1,upper_bound(b+1,b+m+1,a[i]-d)-b-1,1,m),query(1,lower_bound(b+1,b+m+1,a[i]+d)-b,m,1,m)); //查询 [1,a_i-d]∪[a_i+d,+∞] 的最大 f \n\t\tif(ans.mx!=-1)//如果有 f 就从那个 f 更新 \n\t\t{\n\t\t\tif(ans.mx>=mx)\n\t\t\t\tmx=ans.mx+1,mxid=i;//更新答案 \n\t\t\tchange(1,lower_bound(b+1,b+m+1,a[i])-b,ans.mx+1,i,1,m);//单点修改 \n\t\t\tnt[i]=ans.mxid;//记录从哪个 f 过来的 \n\t\t}\n\t\telse//否则答案为 1 \n\t\t\tchange(1,lower_bound(b+1,b+m+1,a[i])-b,1,i,1,m);//直接修改 \n\t}\n\tprintf(\"%d\\n\",mx);//更新答案 \n\twhile(mxid)//输出序列 \n\t\tprintf(\"%d \",mxid),mxid=nt[mxid];\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oyqttstu"
+  },
+  {
+   "lid": "agscgyjq",
+   "title": "CF474E Pillars 题解",
+   "category": 2,
+   "time": 1626699574,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 151723,
+    "name": "legendgod"
+   },
+   "content": "[CF474E Pillars](https://www.luogu.com.cn/problem/CF474E)\n\n首先考虑一个暴力的 Dp。\n\n设 $f(i)$ 表示当前位置为 $i$ 并且选当前位置作为结尾的最大长度。\n\n可以得到转移方程 $f(i) = 1 + \\sum_{k = 1} ^ {i - 1} f(k)[|h_i - h_k| \\ge d]$。\n\n然后会想到一个比较显然的方法，就是使用树状数组来维护。具体来说就是维护一个比当前位置大的 $\\max$ 和比当前位置小的 $\\max$。\n\n然后发现值域很大不能通过值域直接维护，但是对于判定转移是否合法肯定是需要记录值的。\n\n所以我们会考虑将其离散化一下，然后考虑维护离散化后的值。\n\n如果将其排序一下，我们可以找到比当前值小的符合条件的最大位置，和比当前值大的符合条件的最小位置。之后使用线段树维护一下区间最大值就好了。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n//#define Fread\n//#define Getmod\n\n#ifdef Fread\nchar buf[1 << 21], *iS, *iT;\n#define gc() (iS == iT ? (iT = (iS = buf) + fread (buf, 1, 1 << 21, stdin), (iS == iT ? EOF : *iS ++)) : *iS ++)\n#define getchar gc\n#endif // Fread\n\ntemplate <typename T>\nvoid r1(T &x) {\n\tx = 0;\n\tchar c(getchar());\n\tint f(1);\n\tfor(; c < '0' || c > '9'; c = getchar()) if(c == '-') f = -1;\n\tfor(; '0' <= c && c <= '9';c = getchar()) x = (x * 10) + (c ^ 48);\n\tx *= f;\n}\n\n#ifdef Getmod\nconst int mod  = 1e9 + 7;\ntemplate <int mod>\nstruct typemod {\n    int z;\n    typemod(int a = 0) : z(a) {}\n    inline int inc(int a,int b) const {return a += b - mod, a + ((a >> 31) & mod);}\n    inline int dec(int a,int b) const {return a -= b, a + ((a >> 31) & mod);}\n    inline int mul(int a,int b) const {return 1ll * a * b % mod;}\n    typemod<mod> operator + (const typemod<mod> &x) const {return typemod(inc(z, x.z));}\n    typemod<mod> operator - (const typemod<mod> &x) const {return typemod(dec(z, x.z));}\n    typemod<mod> operator * (const typemod<mod> &x) const {return typemod(mul(z, x.z));}\n    typemod<mod>& operator += (const typemod<mod> &x) {*this = *this + x; return *this;}\n    typemod<mod>& operator -= (const typemod<mod> &x) {*this = *this - x; return *this;}\n    typemod<mod>& operator *= (const typemod<mod> &x) {*this = *this * x; return *this;}\n    int operator == (const typemod<mod> &x) const {return x.z == z;}\n    int operator != (const typemod<mod> &x) const {return x.z != z;}\n};\ntypedef typemod<mod> Tm;\n#endif\n\ntemplate <typename T,typename... Args> inline void r1(T& t, Args&... args) {\n    r1(t);  r1(args...);\n}\n\n#define int long long\nconst int maxn = 2e5 + 5;\nconst int maxm = maxn << 1;\n\nint n, m;\nint f[maxn], pre[maxn];\nint a[maxn];\n\nstruct Node {\n    int id, val;\n    Node(void) {id = 0, val = 0;}\n    Node(int a, int b) {id = a, val = b;}\n}t[maxn << 2];\n\nNode merge(Node a, Node b) {\n    if(a.val > b.val) return a;\n    else return b;\n}\n\nstruct Seg_1 {\n    #define ls (p << 1)\n    #define rs (p << 1 | 1)\n    #define mid ((l + r) >> 1)\n    void Insert(int p,int l,int r,int pos, Node c) {\n        if(l == r) return t[p] = merge(t[p], c), void();\n        if(pos <= mid) Insert(ls, l, mid, pos, c);\n        else Insert(rs, mid + 1, r, pos, c);\n        t[p] = merge(t[ls], t[rs]);\n    }\n\n    Node Ask(int p,int l,int r,int ll,int rr) {\n        if(ll <= l && r <= rr) return t[p];\n        Node res;\n        if(ll <= mid) res = merge(res, Ask(ls, l, mid, ll, rr));\n        if(mid < rr) res = merge(res, Ask(rs, mid + 1, r, ll, rr));\n        return res;\n    }\n\n    #undef ls\n    #undef rs\n    #undef mid\n\n}T;\n\nint c[maxn], len;\n\nint getl(int pos) {\n    int val = c[a[pos]];\n    int l(1), r(len), mid, ans(-1);\n    while(l <= r) {\n        mid = (l + r) >> 1;\n        if(val - c[mid] >= m) l = mid + 1, ans = mid;\n        else r = mid - 1;\n    }\n    return ans;\n}\n\nint getr(int pos) {\n    int val = c[a[pos]];\n    int l(1), r(len), mid, ans(-1);\n    while(l <= r) {\n        mid = (l + r) >> 1;\n        if(c[mid] - val >= m) r = mid - 1, ans = mid;\n        else l = mid + 1;\n    }\n    return ans;\n}\n\nsigned main() {\n//    freopen(\"S.in\", \"r\", stdin);\n//    freopen(\"S.out\", \"w\", stdout);\n    int i, j;\n    r1(n, m);\n    for(i = 1; i <= n; ++ i) r1(a[i]), c[i] = a[i];\n    sort(c + 1, c + n + 1);\n    len = unique(c + 1, c + n + 1) - c - 1;\n    for(i = 1; i <= n; ++ i) a[i] = lower_bound(c + 1, c + len + 1, a[i]) - c;\n    int ans(-1), pos(0);\n    for(i = 1; i <= n; ++ i) {\n        int L = getl(i), R = getr(i);\n        Node res;\n        if(L != -1) res = merge(res, T.Ask(1, 1, len, 1, L));\n        if(R != -1) res = merge(res, T.Ask(1, 1, len, R, len));\n        f[i] = res.val + 1;\n        pre[i] = res.id;\n        Node s = Node (i, f[i]);\n        T.Insert(1, 1, len, a[i], s);\n        if(f[i] > ans) ans = f[i], pos = i;\n    }\n    printf(\"%lld\\n\", ans);\n    vector<int> vc;\n    while(pos) {\n//        printf(\"%d \", pos);\n        vc.push_back(pos);\n        pos = pre[pos];\n    }\n    reverse(vc.begin(), vc.end());\n    for(auto v : vc) printf(\"%lld \", v);\n    puts(\"\");\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/agscgyjq"
+  },
+  {
+   "lid": "4xgadbzp",
+   "title": "题解 CF474E Pillars",
+   "category": 2,
+   "time": 1668607267,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 299865,
+    "name": "tytyty"
+   },
+   "content": "### 题意\n\n题目翻译已经挺清晰的了，好评！\n\n### Solution\n\n$O(n^2)$：\n\n依题意，容易联想到最长上升子序列（没想到也没关系），考虑最朴素的 dp：设 $f_i$ 表示以 $a_i$ 结尾的满足条件的最长子序列。\n\n$$f_{i}=\\max_{j<i,|b_i-b_j|\\geq d}\\{f_j\\}+1$$\n\n$O(n\\log n)$：\n\n考虑如何优化，由于 $|b_i-b_j|\\geq d$ 的条件，没有办法像最长上升子序列一样通过修改 dp 状态+二分来优化（或者有，但蒟蒻没想到）。\n\n考虑这个限制条件与权值有关，每次转移需要用到最大值，想到用权值线段树来优化。\n\n- 修改操作：每次在线段树上下标为 $a_i$ 处，拆入 $f_i$ 。\n\n- 查询操作：我们把绝对值拆开，得：$b_j\\leq b_i-d$ 或 $b_j \\geq b_i+d$，这样就变成了询问区间最大值。\n\n关于方案，我们在线段树上再维护一个区间最大值的位置，每次求 $f_i$ 时，再记录一下前驱 $pre_i$。最后逆推方案。\n\n不一定要动态开点，把 $a_i,a_i+d,a_i-d$ 都离散化就行。\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define cout cerr\n#define ll long long\n#define mid (l+r>>1)\nusing namespace std;\nconst int N=1e5+5;\nconst int M=4e5+5;\nconst int T=M<<2;\nint n,tot;\nll d,a[M],b[M],f[N];\nint ans[N],pre[N],cnt;\nll mx;\nint id;\nstruct node {\n\tll maxx;\n\tint pos;\n\tnode(){maxx=0,pos=0;};\n\tbool friend operator < (const node &x,const node &y) {\n\t\treturn x.maxx<y.maxx;\n\t}\n}tr[T];\nll read() {\n\tll x=0,f=1;char ch=getchar();\n\tfor(;ch<'0'||ch>'9';ch=getchar()) if(ch=='-') f=-1;\n\tfor(;ch>='0'&&ch<='9';ch=getchar()) x=(x<<1)+(x<<3)+ch-'0';\n\treturn x*f;\n}\nvoid write(ll x) {\n\tif(x<0) x=-x,putchar('-');\n\tif(x>9) write(x/10);\n\tputchar(x%10+'0');\n}\nvoid pushup(int rt) {\n\ttr[rt]=max(tr[rt<<1],tr[rt<<1|1]);\n}\nvoid sett(int rt,int l,int r,int p,ll v,int id) {\n\tif(l==r) {\n\t\tif(v>tr[rt].maxx) tr[rt].maxx=v,tr[rt].pos=id;\n\t\treturn ;\n\t}\n\tif(p<=mid) sett(rt<<1,l,mid,p,v,id);\n\telse sett(rt<<1|1,mid+1,r,p,v,id);\n\tpushup(rt);\n}\nnode qmax(int rt,int l,int r,int L,int R) {\n\tif(L<=l&&R>=r) {\n\t\treturn tr[rt];\n\t}\n\tnode ret;\n\tif(L<=mid) ret=max(ret,qmax(rt<<1,l,mid,L,R));\n\tif(R>mid) ret=max(ret,qmax(rt<<1|1,mid+1,r,L,R));\n\treturn ret;\n}\nvoid print(int x) {\n\twhile(x) {\n\t\tans[++cnt]=x;\n\t\tx=pre[x];\n\t}\n\tfor(int i=cnt;i>=1;i--) {\n\t\twrite(ans[i]),printf(\" \");\n\t}\n}\nint main()\n{\n\tn=read(),d=read();\n\tfor(int i=1;i<=n;i++) {\n\t\tb[i]=a[i]=read();\n\t\tb[i+n]=a[i+n]=a[i]-d,b[i+2*n]=a[i+2*n]=a[i]+d;\n\t}\n\tsort(b+1,b+3*n+1);\n\ttot=unique(b+1,b+3*n+1)-b-1;\n\tfor(int i=1;i<=3*n;i++) a[i]=lower_bound(b+1,b+tot+1,a[i])-b;\n\tf[1]=1;sett(1,1,tot,a[1],1,1);\n\tfor(int i=2;i<=n;i++) {\n\t\tnode x,y,z;\n\t\tx=qmax(1,1,tot,1,a[i+n]),y=qmax(1,1,tot,a[i+2*n],tot);\n\t\tz=max(x,y);\n\t\tf[i]=z.maxx+1,pre[i]=z.pos;\n\t\tsett(1,1,tot,a[i],f[i],i);\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tif(mx<f[i]) mx=f[i],id=i;\n\t}\n\twrite(mx),puts(\"\");\n\tprint(id);\n\treturn 0;\n}\n```\n\n完结撒花✿ヽ(°▽°)ノ✿。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4xgadbzp"
+  },
+  {
+   "lid": "a61my6ev",
+   "title": "CF474E",
+   "category": 2,
+   "time": 1667213989,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 571229,
+    "name": "__stick"
+   },
+   "content": "# 题意\n给出一个序列 $a$ 求出 $a$ 的一个最长的子序列，满足相邻两数的差值大于等于 $d$ 。\n# 思路\n简单的数据结构优化 dp。\n\n首先我们写出暴力，$F_{i,j}$ 表示考虑到第 $i$ 个数，结尾的数是 $j$ 的方案数，则转移不难写出：\n$$\nF_{i,a_i}=\\max_{|a_i-k|\\ge d}\\{F_{i-1,k}\\}+1\n$$\n\n转移可以在离散化后做到 $O(n^2)$ 。并不能通过本题。\n\n发现这个题的式子优化非常简单， $|j-k|\\ge d$ 可以变成 $j-k\\ge d$ 或 $k-j\\ge d$  也就是 $k\\le j-d $ 或者 $k\\ge j+d$ 。\n\n此时我们只需要一个支持区间操作的数据结构维护一下这个操作即可，这里题解中没有人使用平衡树维护，于是我来~~水~~了。\n\n具体一点，使用 fhq_treap ，每个节点维护一个最大 dp 值，每次按照 val 分裂出来的两棵树，左边的小于等于 val，右边的大于等于 val，于是先按照 $a_i-d$ 分裂，从左边的最大值进行转移，再按照 $a_i+d-1$ （一定记得减一） 进行分裂，取右边的最大值进行转移。\n\n由于要输出方案，记录最大值同时要记录对应位置。\n\n# code\n\n不懂的可以看代码。\n\n发现并不比线段树和树状数组长。\n```cpp\nconst int MAXN=1e5+10;\nll a[MAXN];\nstruct node\n{\n\tint l,r,pr;\n\tll key;\n\tpair<int,int> mmax,w;\n}t[MAXN*3];\nint tt;\n#define ls t[p].l\n#define rs t[p].r\ninline void cmax(int& x,int y){x<y?x=y,1:0;}\ninline void push_up(int p)\n{\n\tt[p].mmax=t[p].w;\n\tif(ls)cmax(t[p].mmax,t[ls].mmax);\n\tif(rs)cmax(t[p].mmax,t[rs].mmax);\n}\ninline void split(int p,ll w,int&x,int& y)\n{\n\tif(!p)return x=y=0,void();\n\tif(t[p].key<=w)x=p,split(rs,w,t[x].r,y);\n\telse y=p,split(ls,w,x,t[y].l);\n\tpush_up(p);\n}\nint merge(int x,int y)\n{\n\tif(!x||!y)return x^y;\n\tif(t[x].pr<t[y].pr)return t[x].r=merge(t[x].r,y),push_up(x),x;\n\telse return t[y].l=merge(x,t[y].l),push_up(y),y;\n}\nmt19937 gen(114514);\ninline void insert(int& rt,ll key,int w,int i)\n{\n\ttt++;\n\tt[tt]={0,0,(int)gen(),key,{w,i},{w,i}};\n\tint x,y;\n\tsplit(rt,key-1,x,y);\n\trt=merge(merge(x,tt),y);\n}\npii pre[MAXN];\nsigned main()\n{\n \tint n=R(),d=R();\n \tfor(int i=1;i<=n;i++)a[i]=R();\n \tint rt=0;\n \tpii ans={0,0};\n \tfor(int i=1;i<=n;i++)\n \t{\n \t\tint x,y;\n \t\tsplit(rt,a[i]-d,x,y);\n \t\tcmax(pre[i],t[x].mmax);\n \t\trt=merge(x,y);\n \t\tsplit(rt,a[i]+d-1,x,y);// 记得减一 \n \t\tcmax(pre[i],t[y].mmax);\n \t\trt=merge(x,y);//记得合并 \n \t\tinsert(rt,a[i],pre[i].first+1,i);\n \t\tcmax(ans,{pre[i].first+1,i});\n\t}\n\tcout<<ans.first<<'\\n';\n\tint u=ans.second;\n\tvi res;\n\twhile(u) res.push_back(u),u=pre[u].second;\n\treverse(res.begin(),res.end());\n\tfor(int x:res)cout<<x<<' ';\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a61my6ev"
+  },
+  {
+   "lid": "87gjh7xw",
+   "title": "题解 CF474E 【Pillars】",
+   "category": 2,
+   "time": 1660307496,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 226367,
+    "name": "glorious_dream"
+   },
+   "content": "### 题目大意：\n\n给定一段序列 $a$，找出其一个子序列 $b$，使其长度最大，并且满足条件 $\\mid b[i+1]-b[i] \\mid $ $\\geq d$，其中 $d$ 是题目中给定的数。\n\n### 算法分析：\n\n首先看到题目给的条件，可以想到求最长上升子序列的 $O(n \\log n)$ 做法(本人习惯用树状数组)。\n\n设 $f_i$ 表示以 $i$ 结尾的符合题目要求的子序列的最大长度，一个 $O(n^2)$ 的做法是 $f[i] = max(f[j]+1)$，其中需要满足 $j<i$ 并且 $\\mid a[i]-a[j] \\mid \\geq d$。\n\n但这道题的数据范围，是需要用 $O(n \\log n)$ 的做法来通过。\n\n由于对于一个位置 $i$，能被转移到的位置是有限的，必须满足 $\\mid a[i]-a[j] \\mid \\geq d$，把绝对值打开可以得到 $a[i] \\geq a[j]+d$ 或 $a[i] \\leq a[j]-d$，可以发现被能转移到的区间被分为了两部分，$1$ 到 $a[j]-d$ 和 $a[j]+d$ 到给定的上界。所以我们可以维护一个线段树来记录区间最大值。\n\n这时我们的 $f_i$ 可以通过线段树求两个区间的最大值的最大值 $+1$ 来转移。\n\n上述是查询操作，接下来看修改操作。已知当前点 $i$，把 $a_i$ 作为下标，$f_i$ 作为值来进行修改，把影响到的节点的区间最大值进行比较并修改。\n\n最后一步，考虑如何统计答案。由于让我们输出最长子序列的下标，我们可以另外用一个数组 $pre_i$，来记录当前点的 $f_i$ 值是由前面哪一个点转移过来的。然后一直跳 $pre$ 数组，用一个栈记录，最后把栈中的元素输出即可。\n\n注意！这道题的数据范围不能直接传统线段树，需要动态开点。\n\n### 总代码：\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <algorithm>\n#include <cstring>\n#include <cmath>\n#include <stack>\n#define re register\n#define int long long\n#define drep(a,b,c) for(re int a(b) ; a>=(c) ; --a)\n#define rep(a,b,c) \tfor(re int a(b) ; a<=(c) ; ++a)\nusing namespace std;\ninline int read(){\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch == '-') f=-1 ; ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}\n\treturn x*f;\n}\nconst int M = 1e5+10;\nconst int maxn = 1e15;\nint n,d,root,cnt,ans,anspos;\nint a[M],f[M],pre[M];\nstruct tree{\n\tint ls,rs,id,val;\n}t[M*40];\n#define ls t[k].ls\n#define rs t[k].rs\ninline void pushup(int k){ //更新节点信息 \n\tif(t[ls].val > t[rs].val) t[k].val = t[ls].val,t[k].id = t[ls].id;\n\telse t[k].val = t[rs].val,t[k].id = t[rs].id;\n}\ninline void modify(int &k,int l,int r,int x,int val,int id){\n\tif(!k) k=++cnt; //需要动态开点 \n\tif(l == r){\n\t\tif(val > t[k].val) t[k].val = val,t[k].id = id; //更新 \n\t\treturn;\n\t}\n\tint mid = (l+r)>>1;\n\tif(x<=mid) modify(ls,l,mid,x,val,id);\n\telse modify(rs,mid+1,r,x,val,id);\n\tpushup(k); //常规操作 \n}\ninline tree query(int k,int l,int r,int x,int y){\n\tif(!k || y<x) return (tree){0,0,0,0};\n\tif(x<=l && r<=y) return t[k];\n\tint mid = (l+r)>>1;\n\ttree res1 = (tree){0,0,0,0},res2 = (tree){0,0,0,0};\n\tif(x<=mid) res1 = query(ls,l,mid,x,y);\n\tif(y>mid) res2 = query(rs,mid+1,r,x,y); \n\tif(res1.val < res2.val) res1.val = res2.val,res1.id = res2.id; //需要找到最大值 \n\treturn res1;\n}\nsigned main(){\n\tn=read(),d=read();\n\trep(i,1,n) a[i] = read();\n\trep(i,1,n){\n\t\ttree tmp1 = query(root,1,maxn,1,a[i]-d);\n\t\ttree tmp2 = query(root,1,maxn,a[i]+d,maxn); //注意，是两个区间，要取这两个区间的最大值 \n\t\tif(tmp1.val < tmp2.val) swap(tmp1,tmp2); //把tmp1记为答案 \n\t\tf[i] = tmp1.val + 1; //进行dp修改 \n\t\tpre[i] = tmp1.id; //标转移到i的位置 \n\t\tif(ans < f[i]) ans=f[i],anspos=i; //最后输出的答案 \n\t\tmodify(root,1,maxn,a[i],f[i],i); //需要把a[i]当成下标，f[i]当成值进行修改 \n\t}\n\tprintf(\"%lld\\n\",ans);\n\tstack<int> s; //如上述所说，记录答案 \n\tfor(re int i(anspos) ; i ; i=pre[i]) s.push(i); //一直跳pre就行 \n\twhile(!s.empty()) printf(\"%lld \",s.top()),s.pop();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/87gjh7xw"
+  },
+  {
+   "lid": "xz8af49n",
+   "title": "CF474E 题解",
+   "category": 2,
+   "time": 1657768362,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 306573,
+    "name": "Arghariza"
+   },
+   "content": "~~为啥 *2000 紫啊。~~\n\n好的大家都会 $O(n^2)$ 求 $\\mathtt{LIS}$ 吧，那这题你就会做了。\n\n和最长上升子列一样的套路，令 $f_i$ 表示以 $i$ 结尾的最长符合要求的子序列的最长长度。\n\n转移就是 $f_i=\\max\\limits_{j=1}^{i-1}\\{[a_j\\in\\mathbb{N^*\\backslash (a_i-d+1,a_i+d-1)](f_j+1)}\\}$。\n\n然后对于这东西我们可以用一棵权值线段树在 $dp$ 时维护值域上的 $dp$ 值，然后 $O(\\log n)$ 查询以某个值域内的值结尾的最长符合要求的自序列的长度。\n\n考虑如何记录答案，对于每个下标 $i$ 记录一个 $pr_i=j$ 表示 $f_i$ 从 $f_j$ 处转移最优，然后最后只要找到 $i$ 使得 $f_i$ 最大，从 $i$ 一直往前跳 $pr$，然后开一个栈记录即可。\n\n时间复杂度 $O(n\\log w)$，注意要动态开点。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nnamespace mystd {\n\tinline int read() {\n\t    char c = getchar();\n\t    int x = 0, f = 1;\n\t    while (c < '0' || c > '9') f = (c == '-') ? -1 : f, c = getchar();\n\t    while (c >= '0' && c <= '9') x = (x << 1) + (x << 3) + c - '0', c = getchar();\n\t    return x * f;\n\t}\n\tinline void write(int x) {\n\t    if (x < 0) x = ~(x - 1), putchar('-');\n\t    if (x > 9) write(x / 10);\n\t    putchar(x % 10 + '0');\n\t}\n}\nusing namespace std;\nusing namespace mystd;\n\nconst int maxn = 1e5 + 100;\nstruct segtree { int lc, rc, vl, id; } tr[maxn << 6];\nint n, d, tot, rt, a[maxn], pre[maxn], f[maxn], ans, val;\n\n#define ls tr[x].lc\n#define rs tr[x].rc\n#define mid ((l + r) >> 1)\n\nvoid update(int l, int r, int p, int c, int id, int &x) {\n\tif (!x) x = ++tot;\n\tif (l == r) { \n\t\tif (tr[x].vl < c) tr[x].vl = c, tr[x].id = id;\n\t\treturn; \n\t}\n\tif (p <= mid) update(l, mid, p, c, id, ls);\n\telse update(mid + 1, r, p, c, id, rs);\n\tif (tr[ls].vl > tr[rs].vl) tr[x].vl = tr[ls].vl, tr[x].id = tr[ls].id;\n\telse tr[x].vl = tr[rs].vl, tr[x].id = tr[rs].id;\n}\n\nsegtree query(int l, int r, int s, int t, int x) {\n\tif (!x || t < s) return (segtree) { 0, 0, 0, 0 };\n\tif (s <= l && r <= t) return tr[x];\n\tsegtree res = (segtree) { 0, 0, 0, 0 };\n\tif (s <= mid) res = query(l, mid, s, t, ls);\n\tif (t > mid) {\n\t\tsegtree tp = query(mid + 1, r, s, t, rs);\n\t\tif (res.vl < tp.vl) res.vl = tp.vl, res.id = tp.id;\n\t}\n\treturn res;\n}\n\nsigned main() {\n\tn = read(), d = read();\n\tfor (int i = 1; i <= n; i++) a[i] = read();\n\tfor (int i = 1; i <= n; i++) {\n\t\tsegtree tp = query(1, 1e15, 1, a[i] - d, rt);\n\t\tsegtree tp1 = query(1, 1e15, a[i] + d, 1e15, rt);\n\t\tif (tp.vl < tp1.vl) tp.vl = tp1.vl, tp.id = tp1.id;\n\t\tf[i] = tp.vl + 1;\n\t\tpre[i] = tp.id;\n\t\tif (val < f[i]) {\n\t\t\tval = f[i];\n\t\t\tans = i;\n\t\t}\n\t\tupdate(1, 1e15, a[i], f[i], i, rt);\n//\t\tcout << f[i] << endl;\n\t}\n\twrite(val), puts(\"\");\n\tstack<int> st;\n\tfor (int i = ans; i; i = pre[i]) st.push(i);\n\twhile (!st.empty()) write(st.top()), st.pop(), putchar(' ');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xz8af49n"
+  },
+  {
+   "lid": "i2e5298c",
+   "title": "Pillars",
+   "category": 2,
+   "time": 1625928932,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240405,
+    "name": "wkjwkj"
+   },
+   "content": "本题是一道典型的用数据结构优化 $\\mathtt{dp}$ 的题目。\n\n由题意可知，不难看出状态转移方程：$f[i]=\\max\\limits_{|h[i]-h[j]|\\ge m\\&\\& 0<j<i}\\{f[j]\\}+1$\n\n 所以不难写出 $O(n^2)$ 的暴力 $\\mathtt{dp}$ 。\n\n接下来我们考虑对转移进行优化。\n\n将状态转移方程改写：$f[i]=\\max\\limits_{(h[i]-h[j]\\ge m||h[i]-h[j]\\le -m)\\&\\& 0<j<i}\\{f[j]\\}+1$\n\n随着 $i$ 的增大，决策集合内的元素只增不少，$i$ 的前驱均有可能成为决策点，但我们关心的只是最大值，且注意到状态转移方程的条件为两个区间，这就启发了我们采用权值线段树来维护满足条件的最大值，即类似于树状数组求逆序对的过程。\n\n值得注意的是，本题要求输出方案，所以在线段树查询最值时，需维护最大值所在点，得出答案后通过转移逆推方案。\n\n$\\mathtt{AC}$ 代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define MP make_pair\n#define PA pair<int,int>\n#define F first\n#define S second\nusing namespace std;\nstruct SgT{\n\tint l,r;\n\tint ans,pos;\n\t#define l(x) t[x].l\n\t#define r(x) t[x].r\n\t#define ans(x) t[x].ans\n\t#define pos(x) t[x].pos\n}t[1200005];\nint n,d;\nll h[100005];\nint f[100005];\nll b[300005];\nint tot;\nint pre[100005];\nvoid build(int p,int l,int r)\n{\n\tl(p)=l,r(p)=r;\n\tif(l==r)return;\n\tint mid=(l+r)>>1;\n\tbuild(p*2,l,mid);\n\tbuild(p*2+1,mid+1,r);\n}\nvoid change(int p,int x,int i)\n{\n\tif(l(p)==r(p)){\n\t\tif(f[i]>ans(p))ans(p)=f[i],pos(p)=i;\n\t\treturn;\n\t}\n\tint mid=(l(p)+r(p))>>1;\n\tif(x<=mid)change(p*2,x,i);\n\telse change(p*2+1,x,i);\n\tif(ans(p*2)>ans(p*2+1))ans(p)=ans(p*2),pos(p)=pos(p*2);\n\telse ans(p)=ans(p*2+1),pos(p)=pos(p*2+1);\n}\nPA ask(int p,int l,int r)\n{\n\tif(l<=l(p)&&r(p)<=r)return MP(pos(p),ans(p));\n\tint mid=(l(p)+r(p))>>1;\n\tint val=-(1<<30),id;\n\tif(l<=mid){\n\t\tPA x=ask(p*2,l,r);\n\t\tval=x.S,id=x.F;\n\t}\n\tif(r>mid){\n\t\tPA x=ask(p*2+1,l,r);\n\t\tif(x.S>val)val=x.S,id=x.F;\n\t}\n\treturn MP(id,val);\n}\nvoid dfs(int x)\n{\n\tif(pre[x]==0){\n\t\tprintf(\"%d \",x);\n\t\treturn;\n\t}\n\tdfs(pre[x]);\n\tprintf(\"%d \",x);\n}\nint lsh(ll x)\n{\n\treturn lower_bound(b+1,b+tot+1,x)-b;\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&d);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&h[i]),b[++tot]=h[i],b[++tot]=max(h[i]-d,0LL),b[++tot]=h[i]+d;\n\tsort(b+1,b+tot+1);\n\ttot=unique(b+1,b+tot+1)-(b+1);\n\tint ans=0;\n\tbuild(1,1,tot);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tPA x=ask(1,0,max(lsh(h[i]-d),0)),y=ask(1,lsh(h[i]+d),tot);\n\t\tif(x.S>y.S){\n\t\t\tf[i]=x.S+1;\n\t\t\tpre[i]=x.F;\n\t\t}\n\t\telse f[i]=y.S+1,pre[i]=y.F;\n\t\tchange(1,lsh(h[i]),i);\n\t\tans=max(ans,f[i]);\n\t}\n\t//puts(\"\");\n\tprintf(\"%d\\n\",ans);\n\tint st;\n//\tfor(int i=1;i<=n;i++)\n//\t\tprintf(\"%d \",pre[i]);\n\tfor(int i=1;i<=n;i++)if(ans==f[i]){\n\t\tst=i;\n\t\t//printf(\"%d\\n\",st);\n\t\tbreak;\n\t}\n\tdfs(st);\n\treturn 0;\n}\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i2e5298c"
+  },
+  {
+   "lid": "mw882clo",
+   "title": "CF474E Pillars",
+   "category": 2,
+   "time": 1647148236,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/Coros-Trusds/p/16000360.html)\n\n树状数组优化 $\\rm dp$。\n\n# 题目大意\n\n- 给定序列 $h$，长度为 $n$。\n- 找出一个 $h$ 序列的子序列 $b$（设其长度为 $m$），使得\n    - 对于任意的 $1\\le i\\lt m$，有 $|b_{i+1}-b_i|\\ge d$。\n    - $m$ 最大。\n    - 其中 $d$ 是给定的。\n- 您的程序要输出 $m$ 和序列 $b$ 在序列 $h$ 中每个数的下标（下标从 $1$ 开始）。\n- $1\\le n\\le 10^5$，$0\\le d\\le 10^9$，$1\\le h_i\\le 10^{15}$。若 $b$ 不唯一，输出任意一种。\n\n# 题目分析\n\n因为 $a$ 范围很大，所以先排序去重到 $b$ 数组。\n\n令 $dp_i$ 表示取到了第 $i$ 个数且第 $i$ 个数必选的最大长度。\n\n然后有一个很裸的 $\\mathcal{O(n^2)}$ 思路，转移方程为 $dp_i=\\max\\{dp_j\\}+1(1\\le j\\lt i,|h_i-h_j|\\ge d)$，枚举即可。\n\n但这是 $\\rm codeforces$，不会给部分分。我们考虑优化，通过观察数据范围可以猜测应该是 $\\mathcal{O(n\\log n)}$ 或 $\\mathcal{O(n\\sqrt{n})}$ （极限 $3e7$），又看到 $\\max\\{dp_j\\}$ 和 $1\\le j\\lt i$，可以自然地想到数据结构优化。\n\n但是还有很麻烦的限制，就是 $|h_i-h_j|\\ge d$，即 $h_i-h_j\\ge d$ 或 $h_j-h_i\\ge d$，再换一下就是 $h_j\\le h_i-d$ 或 $h_j\\ge h_i+d$。\n\n然后在 $b$ 中二分找到大于等于 $h_i+d$ 的第一个位置 $l$，二分找到小于等于 $h_i-d$ 的第一个位置 $r$。随后需要知道 $h_j$ 在区间 $[1,l]$ 或 $[r,\\operatorname{upper}\\_\\operatorname{limit}]$ 内的 $\\max\\{dp_j\\}$。\n\n线段树和树状数组都可以维护，但树状数组代码容易些所以我选树状数组。~~其实是因为不会写~~\n\n用两个树状数组维护这个最大值即可，注意因为一维树状数组（二维树状数组 `√` 都不用）只能维护前缀最大值，所以 $[r,\\operatorname{upper}\\_\\operatorname{limit}]$ 需要转换为 $[1,\\operatorname{upper}\\_\\operatorname{limit}-r+1]$。\n\n输出方案直接记录一下转移过来的下标，然后用栈输出即可。\n\n# 代码\n\n```cpp\n//2022/3/12\n#define _CRT_SECURE_NO_WARNINGS\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <numeric>\n#include <algorithm>\n#include <stack>\n#define int long long\n#define enter putchar(10)\n#define debug(c,que) cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) cout << arr[i] << w;\n#define speed_up() cin.tie(0),cout.tie(0)\n#define mst(a,k) memset(a,k,sizeof(a))\n#define Abs(x) ((x) > 0 ? (x) : -(x))\nconst int mod = 1e9 + 7;\ninline int MOD(int x) {\n\tif(x < 0) x += mod;\n\treturn x % mod;\n}\nnamespace Newstd {\n\tchar buf[1 << 21],*p1 = buf,*p2 = buf;\n\tinline int getc() {\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++;\n\t}\n\tinline int read() {\n\t\tint ret = 0,f = 0;char ch = getc();\n\t\twhile (!isdigit(ch)) {\n\t\t\tif(ch == '-') f = 1;\n\t\t\tch = getc();\n\t\t}\n\t\twhile (isdigit(ch)) {\n\t\t\tret = (ret << 3) + (ret << 1) + ch - 48;\n\t\t\tch = getc();\n\t\t}\n\t\treturn f ? -ret : ret;\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\nusing namespace std;\n\nconst int ma = 1e5 + 5;\nint a[ma],b[ma],dp[ma],pre[ma];\n//dp[i]:取到了第 i 个数且第 i 个数必选的最大长度\nstack<int>ans;\nint n,m,num;\nstruct BIT {\n\tint tr[ma];\n\t#define lowbit(x) (x & -x)\n\tinline int max(int x,int y) {\n\t\treturn dp[x] >= dp[y] ? x : y;\n\t}\n\tinline void update(int x,int k) {\n\t\tfor (;x <= num;x += lowbit(x)) {\n\t\t\ttr[x] = max(tr[x],k);\n\t\t}\n\t}\n\tinline int query(int x) {\n\t\tint res = 0;\n\t\tfor (;x;x -= lowbit(x)) {\n\t\t\tres = max(res,tr[x]);\n\t\t}\n\t\treturn res;\n\t}\n\t#undef lowbit\n} bit1,bit2;\n#undef int\nint main(void) {\n#ifndef ONLINE_JUDGE\n\tfreopen(\"in.txt\",\"r\",stdin);\n#endif\n\t#define int long long\n\tn = read(),m = read();\n\tfor (register int i = 1;i <= n; ++ i) a[i] = b[i] = read();\n\tsort(b + 1,b + n + 1);\n\tnum = unique(b + 1,b + n + 1) - b - 1;\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tint l = upper_bound(b + 1,b + num + 1,a[i] - m) - b - 1,r = lower_bound(b + 1,b + num + 1,a[i] + m) - b;\n\t\tint res = max(bit1.query(l),bit2.query(num - r + 1));\n\t\tdp[i] = dp[res] + 1,pre[i] = res;\n\t\tint pos = lower_bound(b + 1,b + num + 1,a[i]) - b;\n\t\tbit1.update(pos,i),bit2.update(num - pos + 1,i);\n\t}\n\tint now = 0;\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tif (dp[now] < dp[i]) {\n\t\t\tnow = i;\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",dp[now]);\n\twhile (now) {\n\t\tans.push(now);\n\t\tnow = pre[now];\n\t}\n\twhile (!ans.empty()) {\n\t\tprintf(\"%lld \",ans.top());\n\t\tans.pop();\n\t}\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mw882clo"
+  },
+  {
+   "lid": "afuydppo",
+   "title": "CF474E Pillars ez problem",
+   "category": 2,
+   "time": 1677660777,
+   "upvote": 0,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 368107,
+    "name": "xfrvq"
+   },
+   "content": "首先这个东西还是长得比较像最长上升子序列 $\\tt LIS$ 的，然后我们考虑一下 $\\tt LIS$ 是怎么做的。\n\n> 设 $f_i$ 为以 $i$ 为最后一位的 $\\tt LIS$ 最大长度，转移就 $f_i=\\max\\{f_j\\}+1$ 其中 $j\\lt i,a_j\\lt a_i$。\n> \n> 然后这是 $n^2$，我们考虑优化一下。\n>\n> + 跑一遍扫描线，过程中维护一棵 $\\texttt{FHQ-Treap}$，按 $a_i$ 为权值分裂，维护子树 $f_i$ 最大值 $F$。\n> + 通过平衡树，先分裂出 $\\lt a_i$ 的平衡树子树，这时转移为  $f_i=F+1$。\n> + 最后记得往平衡树里面加入 $i,a_i,f_i$。\n\n那这个也是类似，只不过分裂出的是 $(-\\infty,a_i-d]$ 以及 $[a_i+d,+\\infty)$ 的子树。\n\n不过你要维护答案子序列，这个可以考虑在平衡树里记录最大值位置，转移时记录一个 $p_i=j$ 代表 $f_i$ 是从 $f_j$ 转移过来的。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\n\nconst int N = 1e5 + 5;\n\nint n,d,pos[N];\nvector<int> P;\n\nnamespace FHQ{\n\tint rt,lc[N],rc[N],tot;\n\tint siz[N],pri[N];\n\tpair<int,int> num[N],sum[N];\n\tint a,b,c;\n\tll val[N];\n\t\n\tint cnode(ll v,int p,int x){ \n\t\tsiz[++tot] = 1,pri[tot] = rand(),val[tot] = v;\n\t\treturn num[tot] = sum[tot] = make_pair(x,p),tot;\n\t}\n\t\n\tvoid psu(int i){\n\t\tsiz[i] = siz[lc[i]] + 1 + siz[rc[i]];\n\t\tsum[i] = max({sum[lc[i]],num[i],sum[rc[i]]});\n\t}\n\t\n\tint mrg(int x,int y){\n\t\tif(!x || !y) return x + y;\n\t\tif(pri[x] < pri[y]) return rc[x] = mrg(rc[x],y),psu(x),x;\n\t\telse return lc[y] = mrg(x,lc[y]),psu(y),y;\n\t}\n\t\n\tvoid spl(int i,ll k,int &x,int &y){\n\t\tif(!i) return void(x = y = 0);\n\t\tif(val[i] <= k) x = i,spl(rc[i],k,rc[i],y);\n\t\telse y = i,spl(lc[i],k,x,lc[i]);\n\t\tpsu(i);\n\t}\n\t\n\tvoid upd(ll v,int p,int x){\n\t\tspl(rt,v,b,c);\n\t\tspl(b,v - 1,a,b);\n\t\tb = cnode(v,p,x);\n\t\trt = mrg(mrg(a,b),c);\n\t}\n\t\n\tauto qry(ll l,ll r){\n\t\tspl(rt,r - 1,b,c);\n\t\tspl(b,l,a,b);\n\t\tauto ret = max(sum[a],sum[c]);\n\t\trt = mrg(mrg(a,b),c);\n\t\treturn ret;\n\t}\n}\n\nint main(){\n\tscanf(\"%d%d\",&n,&d);\n\tfor(int i = 1;i <= n;++i){\n\t\tll x; scanf(\"%lld\",&x);\n\t\tauto[v,p] = FHQ::qry(x - d,x + d);\n\t\tFHQ::upd(x,i,v + 1),pos[i] = p;\n\t}\n\tauto[x,p] = FHQ::sum[FHQ::rt];\n\tprintf(\"%d\\n\",x);\n\tfor(;p;p = pos[p]) P.push_back(p);\n\tfor(int p : P | ranges::views::reverse) printf(\"%d \",p);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/afuydppo"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF474E",
+ "fetched_at": "2026-12-30T15:37:40+08:00",
+ "source": "luogu.com.cn"
+}

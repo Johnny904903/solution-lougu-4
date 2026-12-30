@@ -1,0 +1,196 @@
+{
+ "pid": "CF1182D",
+ "type": "CF",
+ "name": "Complete Mirror",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  235
+ ],
+ "tagNames": [
+  "哈希 hashing"
+ ],
+ "totalSubmit": 509,
+ "totalAccepted": 145,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7\n1 2\n2 3\n3 4\n4 5\n3 6\n6 7\n",
+   "3\n"
+  ],
+  [
+   "6\n1 3\n2 3\n3 4\n4 5\n4 6\n",
+   "-1\n"
+  ]
+ ],
+ "content": {
+  "name": "Complete Mirror",
+  "background": null,
+  "description": "给定一棵包含 $n$ 个顶点的树。选择一个顶点作为根节点，使其满足以下条件：\n\n- 对于所有顶点 $v_1$ 和 $v_2$，如果 $distance(root, v_1) = distance(root, v_2)$，那么 $degree(v_1) = degree(v_2)$。其中 $degree$ 表示该顶点连接的顶点数，$distance$ 表示两个顶点之间的边数。\n\n判断是否存在这样的根节点，并输出任意一个满足条件的根节点编号。如果有多个答案，输出其中任意一个。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 10^{5}$），表示顶点数。\n\n接下来的 $n-1$ 行，每行包含两个整数 $v_i$ 和 $u_i$（$1 \\le v_i < u_i \\le n$），表示在 $v_i$ 和 $u_i$ 之间有一条边。保证给定的图是一棵树。",
+  "formatO": "如果存在满足条件的根节点，输出任意一个根节点编号。否则，输出 $-1$。",
+  "hint": "下图为第一个样例的树结构。$1$、$5$、$7$ 也可以作为合法答案。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1182D/bcfdfd4a236e739c696e71629ab4415dcf5e3015.png)\n\n下图为第二个样例的树结构。可以发现无法找到满足条件的根节点。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1182D/20dc627549d275e9f12102ecd454db1d1ee42f2f.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8yvhg83h",
+   "title": "题解 CF1182D 【Complete Mirror】",
+   "category": 2,
+   "time": 1562897867,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 20604,
+    "name": "litble"
+   },
+   "content": "不难发现，在钦定了这棵树的根后，任何一个点$x$，它的所有儿子们的子树都必须长得一模一样。\n\n所以，若根节点有两个及以上的儿子，它必定是树的重心。\n\n（简单证明：若根为$rt$，它的每个儿子的子树大小为$sz$，则删掉它得到的最大连通块大小为$sz$。而若在它的一个儿子子树中的任意一点，删掉该点得到的最大连通块大小必大于等于$sz+1$）\n\n因此第一步，找到树的重心，然后暴力$O(n)$判断它是否合法。\n\n接下来就只可能是度数为1的点是根了。假设从根节点$x$沿着唯一的路径往树的深处走，走到的第一个度数大于2的点为$y$（产生分岔路），根据树的重心的性质，由于子树$y$的重心为$y$，所以整棵树的重心一定在从$x$到$y$的这条链上。\n\n```plain\n     x\n     |\n     *\n     |\n     *\n     |\n     y\n    / \\\n    * *\n```\n\n若$rt$只有一棵子树是链，那当然就判断该链的端点是否是根即可。若有多棵子树是链，只有仅出现两种长度的链，且其中一种长度只出现一次，才有可能找到合法解，也就是说检查一遍$rt$的子树，选择两种不同链长的链子树，看它们的端点为根合不合法，若还是不合法，无解。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define RI register int\ninline int read() {\n\tint q=0;char ch=' ';\n\twhile(ch<'0'||ch>'9') ch=getchar();\n\twhile(ch>='0'&&ch<='9') q=q*10+ch-'0',ch=getchar();\n\treturn q;\n}\nconst int N=100005,inf=0x3f3f3f3f;\nint n,tot,rt,mi,krt,rt2,len_rt2;\nint h[N],ne[N<<1],to[N<<1],du[N],sz[N],dep[N];\nvector<int> orz[N];\n\ninline void add(int x,int y) {to[++tot]=y,ne[tot]=h[x],h[x]=tot;}\ninline void getrt(int x,int las) {//找重心\n\tsz[x]=1;int bl=0;\n\tfor(RI i=h[x];i;i=ne[i])\n\t\tif(to[i]!=las) getrt(to[i],x),bl=max(bl,sz[to[i]]),sz[x]+=sz[to[i]];\n\tbl=max(bl,n-sz[x]);\n\tif(bl<mi) mi=bl,rt=x;\n}\ninline void dfs(int x,int las) {\n\tdep[x]=dep[las]+1;\n\tfor(RI i=h[x];i;i=ne[i]) if(to[i]!=las) dfs(to[i],x);\n}\ninline void check(int x) {//检查是否合法\n\tdfs(x,0);\n\tfor(RI i=1;i<=n;++i) orz[i].clear();\n\tfor(RI i=1;i<=n;++i) orz[dep[i]].push_back(i);\n\tfor(RI i=1;i<=n;++i) {\n\t\tfor(RI j=1;j<orz[i].size();++j)\n\t\t\tif(du[orz[i][j]]!=du[orz[i][0]]) return;\n\t}\n\tprintf(\"%d\\n\",x);exit(0);\n}\ninline int is_line(int x,int las) {//是否是链以及链长\n\tif(du[x]>2) return 0;\n\tif(du[x]==1) {krt=x;return 1;}\n\tfor(RI i=h[x];i;i=ne[i])\n\t\tif(to[i]!=las) {\n\t\t\tint res=is_line(to[i],x);\n\t\t\tif(!res) return 0;\n\t\t\telse return res+1;\n\t\t}\n}\n\nint main()\n{\n\tint x,y;\n\tn=read();\n\tfor(RI i=1;i<n;++i) x=read(),y=read(),add(x,y),add(y,x),++du[x],++du[y];\n\tmi=inf,getrt(1,0);\n\tcheck(rt);\n\tfor(RI i=h[rt];i;i=ne[i]) {\n\t\tint len=is_line(to[i],rt);\n\t\tif(!len) continue;\n\t\tif(rt2&&len!=len_rt2) {check(krt);break;}\n\t\tif(!rt2) rt2=krt,len_rt2=len,check(krt);\n\t}\n\tputs(\"-1\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8yvhg83h"
+  },
+  {
+   "lid": "xfxy5hg1",
+   "title": "题解 CF1182D 【Complete Mirror】",
+   "category": 2,
+   "time": 1560429693,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 125124,
+    "name": "ywy_c_asm"
+   },
+   "content": "首先不难发现以答案为根的树必然满足这个性质，每个点的所有儿子子都是同构的，如果有一个不同构那必然会存在矛盾的点，否则是一定可行的。\n\n然后，树的同构，我们不难想**树哈希**，然后做法就比较显然了，给这棵树进行一个换根dp，先dfs一遍搞出子树内的哈希值以及是否可行（即是否子树内的所有点的儿子的哈希值相等），再dfs一遍搞出每个点父亲去掉这个点的子树再作为根的哈希值以及是否可行。如果一个点有2个儿子都不可行，或者儿子有3种哈希值，那么直接无解，因为不管根在哪个方向都是不行的。然后根就只能在那个与众不同的儿子的子树里，大力讨论一波即可。\n\n另外注意到我们只需要求可行的儿子的哈希值，显然它的所有儿子哈希值都相同，那么我们可以在它的儿子的哈希值后面接一个儿子个数就行了，然后3模数Hash稳过……\n\n是不是很简单粗暴啊……\n\n上代码~\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <cstdlib>\n#define ll long long\n#define p1 998244353\n#define p2 1000000007\n#define p3 1004535809\nusing namespace std;\nnamespace ywy {\n\tinline int get() {\n\t    int n = 0;\n\t    char c;\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            break;\n\t        if (c == '-')\n\t            goto s;\n\t    }\n\t    n = c - '0';\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            n = n * 10 + c - '0';\n\t        else\n\t            return (n);\n\t    }\n\ts:\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            n = n * 10 - c + '0';\n\t        else\n\t            return (n);\n\t    }\n\t}\n\ttypedef struct _b {\n\t    int dest;\n\t    int nxt;\n\t} bian;\n\tbian memchi[1000001];\n\tint gn = 1, heads[100001];\n\tint deg[100001];\n\tinline void add(int s, int t) {\n\t    memchi[gn].dest = t;\n\t    memchi[gn].nxt = heads[s];\n\t    heads[s] = gn;\n\t    gn++;\n\t    deg[t]++;\n\t}\n\tint tmp[100001];\n\ttypedef struct _p {\n\t    ll a1, a2, a3;\n\t    _p() { a1 = a2 = a3 = 0; }\n\t    _p(int x) { a1 = a2 = a3 = x; }\n\t    _p(ll a, ll b, ll c) {\n\t        a1 = a;\n\t        a2 = b;\n\t        a3 = c;\n\t    }\n\t    friend bool operator==(const _p &a, const _p &b) {\n\t        return (a.a1 == b.a1 && a.a2 == b.a2 && a.a3 == b.a3);\n\t    }\n\t    friend bool operator!=(const _p &a, const _p &b) { return (!(a == b)); }\n\t    friend _p operator+(const _p &a, const _p &b) {\n\t        return (_p((a.a1 + b.a1) % p1, (a.a2 + b.a2) % p2, (a.a3 + b.a3) % p3));\n\t    }\n\t    friend _p operator*(const _p &a, const int &b) {\n\t        return (_p((a.a1 * b) % p1, (a.a2 * b) % p2, (a.a3 * b) % p3));\n\t    }\n\t} pair;\n\tunsigned char candown[100001];\n\tpair dp[100001], dpup[100001];\n\tvoid dfs(int pt, int baba) {\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba)\n\t            continue;\n\t        dfs(memchi[i].dest, pt);\n\t    }\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba)\n\t            continue;\n\t        if (!candown[memchi[i].dest])\n\t            return;\n\t    }\n\t    int ptr = 1;\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba)\n\t            continue;\n\t        tmp[ptr] = memchi[i].dest;\n\t        ptr++;\n\t    }\n\t    ptr--;\n\t    for (register int i = 2; i <= ptr; i++)\n\t        if (dp[tmp[i]] != dp[tmp[1]])\n\t            return;\n\t    if (!ptr) {\n\t        candown[pt] = 1;\n\t        dp[pt] = _p(1);\n\t        return;\n\t    }\n\t    dp[pt] = dp[tmp[1]] * 233 + _p(ptr);\n\t    candown[pt] = 1;\n\t}\n\tint n;\n\tvoid efs(int pt, int baba) {\n\t    if (!baba) {\n\t        int cnt = 0;\n\t        for (register int i = heads[pt]; i; i = memchi[i].nxt) cnt += (!candown[memchi[i].dest]);\n\t        if (cnt >= 2) {\n\t            cout << -1 << endl;\n\t            exit(0);\n\t        }\n\t        int ptr = 1;\n\t        for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t            if (!candown[memchi[i].dest])\n\t                continue;\n\t            tmp[ptr] = memchi[i].dest;\n\t            ptr++;\n\t        }\n\t        ptr--;\n\t        if (cnt == 1) {\n\t            for (register int i = 2; i <= ptr; i++) {\n\t                if (dp[tmp[i]] != dp[tmp[1]]) {\n\t                    cout << -1 << endl;\n\t                    exit(0);\n\t                }\n\t            }\n\t            for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t                if (!candown[memchi[i].dest]) {\n\t                    dpup[memchi[i].dest] = dp[tmp[1]] * 233 + _p(ptr);\n\t                    efs(memchi[i].dest, pt);\n\t                    return;\n\t                }\n\t            }\n\t        }\n\t        int lst = -1;\n\t        for (register int i = 2; i <= ptr; i++) {\n\t            if (dp[tmp[i]] != dp[tmp[1]]) {\n\t                lst = i;\n\t                break;\n\t            }\n\t        }\n\t        if (lst == -1) {\n\t            pair me = dp[tmp[1]];\n\t            for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t                dpup[memchi[i].dest] = me * 233 + _p(ptr - 1);\n\t                efs(memchi[i].dest, pt);\n\t            }\n\t            return;\n\t        }\n\t        int cnt1 = 0, cnt2 = 0;\n\t        for (register int i = 1; i <= ptr; i++) {\n\t            if (dp[tmp[i]] != dp[tmp[1]] && dp[tmp[i]] != dp[tmp[lst]]) {\n\t                cout << -1 << endl;\n\t                exit(0);\n\t            }\n\t            if (dp[tmp[i]] == dp[tmp[1]])\n\t                cnt1++;\n\t            if (dp[tmp[i]] == dp[tmp[lst]])\n\t                cnt2++;\n\t        }\n\t        if (cnt1 > 1 && cnt2 > 1) {\n\t            cout << -1 << endl;\n\t            exit(0);\n\t        }\n\t        if (cnt1 == 1 && cnt2 == 1) {\n\t            dpup[tmp[1]] = dp[tmp[lst]] * 233 + _p(1);\n\t            dpup[tmp[lst]] = dp[tmp[1]] * 233 + _p(1);\n\t            int a = tmp[1], b = tmp[lst];\n\t            efs(a, pt);\n\t            efs(b, pt);\n\t            return;\n\t        }\n\t        if (cnt1 == 1) {\n\t            dpup[tmp[1]] = dp[tmp[lst]] * 233 + _p(cnt2);\n\t            efs(tmp[1], pt);\n\t            return;\n\t        }\n\t        dpup[tmp[lst]] = dp[tmp[1]] * 233 + _p(cnt1);\n\t        efs(tmp[lst], pt);\n\t        return;\n\t    }\n\t    int cnt = 0;\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba)\n\t            continue;\n\t        cnt += (!candown[memchi[i].dest]);\n\t    }\n\t    if (cnt >= 2) {\n\t        cout << -1 << endl;\n\t        exit(0);\n\t    }\n\t    int ptr = 1;\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba || !candown[memchi[i].dest])\n\t            continue;\n\t        tmp[ptr] = memchi[i].dest;\n\t        ptr++;\n\t    }\n\t    ptr--;\n\t    if (ptr == 0 && cnt == 0) {\n\t        cout << pt << endl;\n\t        exit(0);\n\t    }\n\t    if (cnt == 1) {\n\t        for (register int i = 1; i <= ptr; i++) {\n\t            if (dp[tmp[i]] != dpup[pt]) {\n\t                cout << -1 << endl;\n\t                exit(0);\n\t            }\n\t        }\n\t        for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t            if (memchi[i].dest == baba || candown[memchi[i].dest])\n\t                continue;\n\t            dpup[memchi[i].dest] = dpup[pt] * 233 + _p(ptr + 1);\n\t            efs(memchi[i].dest, pt);\n\t            return;\n\t        }\n\t    }\n\t    int lst = -1;\n\t    for (register int i = 1; i <= ptr; i++) {\n\t        if (dp[tmp[i]] != dpup[pt]) {\n\t            lst = i;\n\t            break;\n\t        }\n\t    }\n\t    if (lst == -1) {\n\t        cout << pt << endl;\n\t        exit(0);\n\t    }\n\t    int cnt2 = 0;\n\t    for (register int i = 1; i <= ptr; i++) {\n\t        if (dp[tmp[i]] != dpup[pt] && dp[tmp[i]] != dp[tmp[lst]]) {\n\t            cout << -1 << endl;\n\t            exit(0);\n\t        }\n\t        if (dp[tmp[i]] == dp[tmp[lst]])\n\t            cnt2++;\n\t    }\n\t    if (cnt2 != 1) {\n\t        cout << -1 << endl;\n\t        exit(0);\n\t    }\n\t    for (register int i = heads[pt]; i; i = memchi[i].nxt) {\n\t        if (memchi[i].dest == baba)\n\t            continue;\n\t        if (dp[memchi[i].dest] != dpup[pt]) {\n\t            dpup[memchi[i].dest] = dpup[pt] * 233 + _p(ptr);\n\t            efs(memchi[i].dest, pt);\n\t            return;\n\t        }\n\t    }\n\t}\n\tvoid ywymain() {\n\t    n = get();\n\t    for (register int i = 1; i < n; i++) {\n\t        int s = get(), t = get();\n\t        add(s, t);\n\t        add(t, s);\n\t    }\n\t    if (n <= 2) {\n\t        cout << 1 << endl;\n\t        return;\n\t    }\n\t    int rt = 0;\n\t    for (register int i = 1; i <= n; i++) {\n\t        if (deg[i] > 1) {\n\t            rt = i;\n\t            break;\n\t        }\n\t    }\n\t    dfs(rt, 0);\n\t    if (candown[rt]) {\n\t        cout << rt << endl;\n\t        return;\n\t    }\n\t    efs(rt, 0);\n\t    cout << -1 << endl;\n\t}\n}\nint main() {\n    ywy::ywymain();\n    return (0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xfxy5hg1"
+  },
+  {
+   "lid": "jyjng1ed",
+   "title": "题解：CF1182D Complete Mirror",
+   "category": 2,
+   "time": 1728530915,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 755916,
+    "name": "xiazha"
+   },
+   "content": "妙妙神仙题，可爱 qwq\n\n性质一：若一个度数大于 $2$ 的点 $x$ 符合题目要求，则它必定是树的重心。\n\n于是考虑先求出这棵树的重心 $rt$，先暴力 $O(n \\log n)$ 判断它是否符合条件。\n\n性质二：若度数为 $1$ 的点 $l$ 符合题目要求，则从 $l$ 出发向下走，直到途中出现分叉的点 $r$，那么 $l$ 至 $r$ 这条链一定有一个点是重心 $rt$。\n\n所以考虑枚举 $rt$ 的孩子的子树，若有一棵孩子的子树是一条链，那么将链尾取出，判断它是否符合条件即可。\n\n这样会被菊花图卡到 $O(n^2\\log n)$，怎么办呢？\n\n性质三：注意到同样长度的链是只需要判断一次的，又发现当不同长度的链个数大于 $2$ 时，必定无法满足条件。\n\n将性质三的东西判掉即可。\n\n时间复杂度 $O(n\\log n)$，当然，暴力判断其实可以做到 $O(n)$，~~但是我懒了所以直接把距离排序了~~。\n\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nint n,maxn[100001],minn=1e9,in[100001],siz[100001],deg[100001],cnt,rt,flag,vis[100001],len,ed,kk;\nvector<int> g[100001];\nstruct node\n{\n\tint id,deg;\n}d[100001];\nbool cmp(node a,node b){return a.deg<b.deg;}\nvoid dfs(int x,int fa)\n{\n\tsiz[x]=1;\n\tfor(int y:g[x])\n\t\tif(y!=fa)\n\t\t{\n\t\t\tdfs(y,x);\n\t\t\tsiz[x]+=siz[y];\n\t\t\tmaxn[x]=max(maxn[x],siz[y]);\n\t\t}\n\tmaxn[x]=max(maxn[x],n-siz[x]);\n\tif(maxn[x]<minn) minn=maxn[x],rt=x;\n}\nvoid dfs1(int x,int fa)\n{\n\tdeg[x]=deg[fa]+1;d[++cnt]={x,deg[x]};\n\tfor(int y:g[x])\n\t\tif(y!=fa) dfs1(y,x);\n}\nvoid check(int i)\n{\n\tcnt=flag=0;dfs1(i,0);\n\tsort(d+1,d+n+1,cmp);\n\tfor(int j=2;j<=n;j++)\n\t\tif(d[j-1].deg==d[j].deg&&in[d[j-1].id]!=in[d[j].id])\n\t\t{\n\t\t\tflag=1;\n\t\t\tbreak;\n\t\t}\n\tif(!flag){cout<<i;exit(0);}\n}\nvoid dfs2(int x,int fa)\n{\n\tif(g[x].size()>=3){len=-1;return;}\n\tlen++;ed=x;\n\tfor(int y:g[x])\n\t\tif(y!=fa) dfs2(y,x);\n}\nsigned main()\n{\n\tcin>>n;deg[0]=-1;\n\tif(n==1){puts(\"1\");return 0;}\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tint u,v;scanf(\"%d%d\",&u,&v);\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t\tin[v]++;in[u]++;\n\t}\n\tdfs(1,0);\n\tcheck(rt);\n\tfor(int i:g[rt])\n\t{\n\t\tif(kk==2) break;\n\t\tlen=ed=0;dfs2(i,rt);\n\t\tif(len!=-1&&!vis[len])\n\t\t{\n\t\t\tcheck(ed);\n\t\t\tkk++;vis[len]=1;\n\t\t}\n\t}\n\tputs(\"-1\"); \n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jyjng1ed"
+  },
+  {
+   "lid": "wwjrs26i",
+   "title": "题解：CF1182D Complete Mirror",
+   "category": 2,
+   "time": 1795611397,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1135241,
+    "name": "Lyx8058"
+   },
+   "content": "代码能力过弱，凭借 GPT 大哥调代码终于通过。\n\n---\n\n### 思路\n\n我们考虑一棵树（假设根已经确定）是否满足约束：\n\n- 首先它的所有子树肯定需要满足约束。\n\n- 然后对于每一层都要满足同一层的节点的儿子个数一样，那么相当于其子树同构。简单理解，相当于把深度相同的任意两个节点互换不影响答案。\n\n树同构可以使用树哈希线性求解。\n\n根据上述性质，肯定可以枚举根然后跑一遍树哈希进行 check 每一个节点是否为叶子，或者儿子只有一种哈希值。但是这样是 $O(n ^ 2)$ 的。\n\n考虑优化。我们只需要知道定根以后的子树，那么想到换根 dp。\n\n然后换根 dp 正常步骤转移哈希值和合法性就可以了。\n\n判断需要注意细节。细节很多 ~~所以我调不出来很正常~~。\n\n### 代码\n\n:::success[Code]\n```cpp\n#include <bits/stdc++.h>\n\n#define ull unsigned long long\nusing namespace std;\nconst int N = 1e5 + 5;\nconst ull mask = mt19937_64(time(0))();\nconst ull c = 3;\null shift(ull x) {\n\tx ^= mask;\n\tx ^= x << 13;\n\tx ^= x >> 7;\n\tx ^= x << 17;\n\tx ^= mask;\n\treturn x;\n}\nint n;\nvector<int> e[N];\null f[N], up[N];\nbool vis[N]; // up\nbool down[N];\nvoid dfs(int u, int fa) {\n\tf[u] = c;\n\tunordered_set<ull> st;\n\tdown[u] = true;\n\tfor (int v : e[u]) {\n\t\tif (v == fa) continue;\n\t\tdfs(v, u);\n\t\tf[u] += shift(f[v]);\n\t\tst.insert(f[v]);\n\t\tdown[u] &= down[v];\n\t}\n\tdown[u] &= (st.size() <= 1);\n}\nvoid self(int u, int fa) {\n\tunordered_map<ull, int> cnt;\n\tint sum = 0, bad = 0;\n\tull hsh = c;\n\tif (fa) {\n\t\thsh += shift(up[u]);\n\t\tcnt[up[u]]++;\n\t\tsum++;\n\t\tbad += !vis[u];\n\t}\n\tfor (int v : e[u]) {\n\t\tif (v == fa) continue;\n\t\thsh += shift(f[v]);\n\t\tif (!cnt[f[v]]) sum++;\n\t\tcnt[f[v]]++;\n\t\tbad += !down[v];\n\t}\n\tif (sum <= 1 && !bad) {\n\t\tcout << u << '\\n';\n\t\texit(0);\n\t}\n\tfor (int v : e[u]) {\n\t\tif (v == fa) continue;\n\t\tup[v] = hsh - shift(f[v]);\n\t\tcnt[f[v]]--;\n\t\tif (!cnt[f[v]]) sum--;\n\t\tbad -= !down[v];\n\t\tvis[v] = (sum <= 1 && !bad);\n\t\tself(v, u);\n\t\tbad += !down[v];\n\t\tif (!cnt[f[v]]) sum++;\n\t\tcnt[f[v]]++;\n\t}\n}\nsigned main() {\n\tios :: sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> n;\n\tif (n == 1) {\n\t\tcout << 1 << '\\n';\n\t\treturn 0;\n\t}\n\tfor (int i = 1, u, v; i < n; i++) {\n\t\tcin >> u >> v;\n\t\te[u].push_back(v);\n\t\te[v].push_back(u);\n\t}\n\tdfs(1, 0);\n\tvis[1] = true;\n\tself(1, 0);\n\tcout << \"-1\\n\";\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wwjrs26i"
+  },
+  {
+   "lid": "m8scesvg",
+   "title": "题解：CF1182D Complete Mirror",
+   "category": 2,
+   "time": 1785155754,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 729457,
+    "name": "ACehomoxue"
+   },
+   "content": "简单哈希题。\n\n转化一下题意，不难看出提要求找出一个根，使得深度相等的点的子树同构。那么我们可以记 $h_x$ 表示以 $x$ 为根的子树的哈希值和 $is_x$ 表示子树内是否每层的点的子树同构，这样能算出一个根的答案。我们注意到我们钦定的根不一定是答案，于是换根即可。换到点 $x$ 时，设其为根，设儿子集合为 $sub(x)$。对于计算答案，开一个 `map` 统计每个合法哈希值出现次数，记为 $buc$。那么对于每一个 $to \\in sub(x)$，$buc_{h_{to}} \\gets buc_{h_{to}} + [is_{to}]$。然后便利 $buc$，设哈希值为 $col$ 的合法子树有 $cnt$ 个，如果存在 $cnt = |sub(x)|$ 说明 $x$ 可以做根，输出即可；如果出现 $cnt = |sub(x)| - 1$，那么根应在那个唯一的 $to \\in sub(x) \\land h_{to} \\ne col$ 的子树中，继续递归换根即可。做完了。\n\n[code](https://codeforces.com/contest/1182/submission/384509877)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m8scesvg"
+  },
+  {
+   "lid": "rnryiy4e",
+   "title": "题解：CF1182D Complete Mirror",
+   "category": 2,
+   "time": 1779786746,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 911054,
+    "name": "SClan_Official"
+   },
+   "content": "> $root$ 这个取名真的太有提示性了。\n>\n> 这篇题解本应当有图片，但是我不想用洛谷图床，所以请大家自行脑补。另外，所有图片的占位符也被删除。\n\n---\n\n首先很显然的一个事情就是，如果选取的根节点合法，那么每个子树两两同构，且也都要合法（其实这是充要的）。\n\n我们先考虑同构。根据 CF1252F 的结论，显然选取的节点要么是重心，要么是叶子（CF1252F 中规定了不能是叶子，但是其实叶子也是可以的）。如果没做过也没事，显然同构的必要条件就是大小相同，如果有 $\\ge 2$ 个邻居则必然每个邻居的连通块大小都要 $\\le \\dfrac{n}{2}$，这个点就是重心。否则，只有一个邻居，就是叶子。\n\n重心是好解决的，因为最多有两个，只需要暴力判断即可。叶子？\n\n我们考虑以某个叶子 $g$ 为根，从上往下找到第一个子节点个数 $\\ge 2$ 的点，设为 $u$。那么这个叶子合法，当且仅当去掉 $u$ 的严格祖先链（不包括 $u$）中所有节点后，以 $u$ 为根时合法。\n\n我们考虑继续使用必要条件——重心。$u$ 必须是修改后的树的重心。那么，我们考虑修改后的树，在这棵树上，$u$ 的每个邻居的大小都要 $\\ge \\dfrac{m}{2}$，$m$ 是修改后的树的大小，自然也就 $<\\dfrac{n}{2}$。\n\n也就是说，$u$ 要么是重心，要么唯一一个大小 $>\\dfrac{n}{2}$ 的邻居子树就是它到叶子节点 $g$ 的方向的邻居，也就是一条链。\n\n等下，后者可能吗？不行，因为它到 $g$ 的方向的子树大小不然不多于重心（随便选一个）到 $g$ 的方向的大小，必然 $\\ge \\dfrac{n}{2}$。矛盾了！\n\n所以只可能 $u$ 本身就是重心。\n\n阶段性总结一下，合法的根节点有两种可能：\n\n- 这个节点是树的重心。\n- 这个节点是从树的重心开始，沿着某一条纯链（没有任何多余节点的链，除了开头）一直走，走到某一个叶子的节点。\n\n我们还是需要着重处理后者。\n\n后者什么时候合法？假设重心 $c$ 到这个节点的方向上第一个节点是 $u$，那么就相当于删除 $u$ 的子树之后整棵树以 $c$ 为根时合法。\n\n这就非常好做了。注意到纯链也是合法的结构，所以相当于：\n\n- $c$ 的所有邻居均合法。\n- $c$ 的所有除 $u$ 之外的邻居均同构（根节点就是 $c$ 的邻居）。\n\n直接做就行。时间复杂度 $O(n)$。\n\n:::info[sub&code]\n[sub](https://codeforces.com/contest/1182/submission/376162508)。\n\n```cpp\n#include <cstdio>\n#include <vector>\n#include <random>\n// #include <cassert>\n#include <algorithm>\n\nusing namespace std;\n#define assert(x) if(!(x)) printf(\"Line %d\", __LINE__)\n\nconst auto U = [](auto x) { return [x](auto ...y) { return x(x, y...); }; };\n\nvector<int> web[100005];\nbool forbids[100005];\n\nint main()\n{\n\tint n;\n\tscanf(\"%d\", &n);\n\t// n = 6;\n\tif(n == 1)\n\t{\n\t\tprintf(\"1\\n\");\n\t\treturn 0;\n\t}\n\tmt19937_64 mt(random_device{}());\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tint u, v;\n\t\tscanf(\"%d%d\", &u, &v);\n\t\t// v = i;\n\t\t// u = uniform_int_distribution<int>(1, i-1)(mt);\n\t\t// printf(\"%d %d\\n\", u, v);\n\t\tweb[u].push_back(v);\n\t\tweb[v].push_back(u);\n\t}\n\tauto cent = [](int rt) -> vector<int>\n\t{\n\t\t// printf(\"[cent] rt = %d\\n\", rt);\n\t\tint tot = 0;\n\t\tU([&](auto &&self, int u, int fa) -> void { tot++; for(int v : web[u]) if(v != fa && !forbids[v]) self(self, v, u); })(rt, 0);\n\t\tvector<int> ans;\n\t\t// printf(\"tot = %d\\n\", tot);\n\t\tU([&](auto &&self, int u, int fa) -> int { int sum = 1, maxn = 0; for(int v : web[u]) if(v != fa && !forbids[v]) { int res = self(self, v, u); sum += res; maxn = max(maxn, res); } maxn = max(maxn, tot - sum); if(maxn <= tot / 2) ans.push_back(u); return sum; })(rt, 0);\n\t\t// printf(\"sz = %d\\n\", (int)ans.size());\n\t\treturn ans;\n\t};\n\tunsigned long long hvx = ((unsigned long long)random_device{}() << 32) | random_device{}(), hvm;\n\tdo\n\t{\n\t\thvm = ((unsigned long long)random_device{}() << 32) | random_device{}();\n\t} while(hvm % 2 == 0);\n\tauto rootedhash = U([&](auto &&self, int u, int fa) -> unsigned long long\n\t{\n\t\tunsigned long long val = 33550336;\n\t\tfor(int v : web[u])\n\t\t{\n\t\t\tif(v != fa && !forbids[v])\n\t\t\t{\n\t\t\t\tval += (hvx ^ ((hvx ^ self(self, v, u)) * hvm));\n\t\t\t}\n\t\t}\n\t\treturn val;\n\t});\n\tauto thash = [&](int u) -> vector<unsigned long long>\n\t{\n\t\tvector<unsigned long long> res;\n\t\tfor(int x : cent(u))\n\t\t{\n\t\t\tres.push_back(rootedhash(x, 0));\n\t\t}\n\t\tsort(res.begin(), res.end());\n\t\treturn res;\n\t};\n\tauto qtype = [](int rt) -> int\n\t{\n\t\tvector<int> ds;\n\t\tbool flag = true;\n\t\tU([&](auto &&self, int u, int fa, int dep) -> void { int cnt = 0; for(int v : web[u]) if(!forbids[v]) cnt++; if(ds.size() <= dep) ds.push_back(cnt); else if(ds[dep] != cnt) flag = false; for(int v : web[u]) if(v != fa && !forbids[v]) self(self, v, u, dep + 1); })(rt, 0, 0);\n\t\tif(ds.size() == 1) return 1;\n\t\tif(!flag) return -1;\n\t\tfor(int i=0;i<ds.size();i++)\n\t\t{\n\t\t\tif((i == 0 || i + 1 == ds.size()) && ds[i] != 1) return 0;\n\t\t\tif(i > 0 && i + 1 < ds.size() && ds[i] != 2) return 0;\n\t\t}\n\t\treturn 1;\n\t};\n\t// int maxn = -1;\n\tfor(int g : cent(1))\n\t{\n\t\t// printf(\"g = %d\\n\", g);\n\t\tforbids[g] = true;\n\t\t/*\n\t\t1. 所有子树均合法且同构\n\t\t2. 有一棵子树是是链，其余均同构\n\t\t*/\n\t\tunsigned long long X = 0;\n\t\tvector<pair<int, unsigned long long>> Y;\n\t\tbool flag = false;\n\t\tfor(int u : web[g])\n\t\t{\n\t\t\tint res = qtype(u);\n\t\t\tif(res == -1)\n\t\t\t{\n\t\t\t\tflag = true;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\telse if(res == 0)\n\t\t\t{\n\t\t\t\tif(!X) X = rootedhash(u, 0);\n\t\t\t\telse if(X != rootedhash(u, 0))\n\t\t\t\t{\n\t\t\t\t\tflag = true;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\telse Y.push_back({u, rootedhash(u, 0)});\n\t\t}\n\t\tif(flag)\n\t\t{\n\t\t\tforbids[g] = false;\n\t\t\tcontinue;\n\t\t}\n\t\tif(!X)\n\t\t{\n\t\t\t// printf(\"?\\n\");\n\t\t\tunsigned long long a = 0, b = 0;\n\t\t\tint ca = 0, cb = 0, ka = 0, kb = 0;\n\t\t\tfor(const auto &x : Y)\n\t\t\t{\n\t\t\t\tif(!a)\n\t\t\t\t{\n\t\t\t\t\tca = 1;\n\t\t\t\t\ta = x.second;\n\t\t\t\t\tka = x.first;\n\t\t\t\t}\n\t\t\t\telse if(x.second == a) ca++;\n\t\t\t\telse if(!b)\n\t\t\t\t{\n\t\t\t\t\tcb = 1;\n\t\t\t\t\tb = x.second;\n\t\t\t\t\tkb = x.first;\n\t\t\t\t}\n\t\t\t\telse if(x.second == b) cb++;\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tflag = true;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(flag)\n\t\t\t{\n\t\t\t\t// printf(\"!\\n\");\n\t\t\t\tforbids[g] = false;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(ca == 1)\n\t\t\t{\n\t\t\t\t// printf(\"ka = %d\\n\", ka);\n\t\t\t\tint lst = g, nw = ka;\n\t\t\t\twhile(web[nw].size() == 2)\n\t\t\t\t{\n\t\t\t\t\tif(web[nw][0] == lst)\n\t\t\t\t\t{\n\t\t\t\t\t\tlst = nw;\n\t\t\t\t\t\tnw = web[nw][1];\n\t\t\t\t\t}\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tlst = nw;\n\t\t\t\t\t\tnw = web[nw][0];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tforbids[g] = false;\n\t\t\t\t// assert(web[nw].size() == 1);\n\t\t\t\tassert(qtype(nw) != -1);\n\t\t\t\tif(qtype(nw) != -1) printf(\"%d\\n\", nw);\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\telse if(cb == 0)\n\t\t\t{\n\t\t\t\tprintf(\"%d\\n\", g);\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\telse if(cb == 1)\n\t\t\t{\n\t\t\t\t// printf(\"kb = %d\\n\", kb);\n\t\t\t\tint lst = g, nw = kb;\n\t\t\t\twhile(web[nw].size() == 2)\n\t\t\t\t{\n\t\t\t\t\tif(web[nw][0] == lst)\n\t\t\t\t\t{\n\t\t\t\t\t\tlst = nw;\n\t\t\t\t\t\tnw = web[nw][1];\n\t\t\t\t\t}\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tlst = nw;\n\t\t\t\t\t\tnw = web[nw][0];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tforbids[g] = false;\n\t\t\t\tassert(qtype(nw) != -1);\n\t\t\t\tif(qtype(nw) != -1) printf(\"%d\\n\", nw);\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tflag = true;\n\t\t\t\tforbids[g] = false;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t}\n\t\tpair<int, unsigned long long> Z{0, {}};\n\t\t// printf(\"X = {%llu}\\n\", X[0]);\n\t\t// printf(\"Y.size() = %lu\\n\", Y.size());\n\t\tfor(const auto &x : Y)\n\t\t{\n\t\t\t// printf(\"x = {first = %d, second = {%llu, %llu}}\\n\", x.first, x.second[0], x.second[1]); fflush(stdout);\n\t\t\tif(x.second != X)\n\t\t\t{\n\t\t\t\tif(Z.first)\n\t\t\t\t{\n\t\t\t\t\tflag = true;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t\tZ = x;\n\t\t\t}\n\t\t}\n\t\tif(flag)\n\t\t{\n\t\t\tforbids[g] = false;\n\t\t\tcontinue;\n\t\t}\n\t\tif(Z.first == 0)\n\t\t{\n\t\t\tforbids[g] = false;\n\t\t\tassert(qtype(g) != -1);\n\t\t\tif(qtype(g) != -1) printf(\"%d\\n\", g);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint lst = g, nw = Z.first;\n\t\t\twhile(web[nw].size() == 2)\n\t\t\t{\n\t\t\t\tif(web[nw][0] == lst)\n\t\t\t\t{\n\t\t\t\t\tlst = nw;\n\t\t\t\t\tnw = web[nw][1];\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tlst = nw;\n\t\t\t\t\tnw = web[nw][0];\n\t\t\t\t}\n\t\t\t}\n\t\t\tforbids[g] = false;\n\t\t\tassert(qtype(nw) != -1);\n\t\t\tif(qtype(nw) != -1) printf(\"%d\\n\", nw);\n\t\t}\n\t\treturn 0;\n\t\t// forbids[g] = false;\n\t}\n\tprintf(\"%d\\n\", -1);\n\treturn 0;\n}\n// 笑点解析：调试这题代码的时候控制台一直在用 1252F 的代码，**并且通过了两个样例**。\n// 鉴定为：机关算尽太聪明 写成了一坨石山\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rnryiy4e"
+  },
+  {
+   "lid": "i87d88en",
+   "title": "题解 CF1182D 【Complete Mirror】",
+   "category": 2,
+   "time": 1561390408,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 76481,
+    "name": "p_b_p_b"
+   },
+   "content": "[$$\\large \\color{purple}My\\; Blog$$](https://www.cnblogs.com/p-b-p-b/p/11080024.html)\n\n中考考完之后第一个AC，纪念一下qwq\n\n## 思路\n\n简单理解一下题之后就可以发现其实就是要求一个点，使得把它提为根之后整棵树显得非常对称。\n\n很容易想到树哈希来判结构是否相同，而且由于只有完全对称的时候才有用，所以比普通哈希还简单一些……\n\n吗？\n\n你需要求出子树哈希值、祖先哈希值，还要记下来这个点下面是否都相等，还是会有一个捣乱的，还是整个都是乱的。\n\n然后还要特判一个儿子、两个儿子、没有儿子……\n\n于是开开心心地150行了，删掉缺省源之后大概100行。\n\nemmm说的好像不是很清晰，那再说一遍吧。\n\n提为根之后一定是先一段度数为1的点，然后开始分叉，其中每一层的分叉数相同。\n\n如果一个点的儿子的子树全都一样且合法，那就非常好。（~~非常好是什么鬼啊~~）\n\n如果有一个特立独行的儿子，那么根肯定在那里面，要把这个儿子给记下来。\n\n如果有两个以上的不一样的或是不合法的，那么就算是废了。\n\n注意还要换根DP一下搞出一个点上方的哈希值，因为提为根之后上面的就变成了一棵子树了。\n\n注意还要各种特判……\n\n## 代码\n\n哈希值-1表示不合法，$dn,up$表示整棵子树/上方，$W$表示比较普通的儿子的哈希值，$son1$表示记录那个特立独行的儿子。\n\n**感谢@litble神仙指出错误，已经改正。**\n\n```cpp\n#include<bits/stdc++.h>\nclock_t t=clock();\nnamespace my_std{\n    using namespace std;\n    #define pli pair<ll,int>\n    #define fir first\n    #define sec second\n    #define MP make_pair\n    #define rep(i,x,y) for (int i=(x);i<=(y);i++)\n    #define drep(i,x,y) for (int i=(x);i>=(y);i--)\n    #define go(x) for (int i=head[x];i;i=edge[i].nxt)\n    #define templ template<typename T>\n    #define sz 101010\n    #define mod 998244353ll\n    typedef long long ll;\n    typedef double db;\n    mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());\n    templ inline T rnd(T l,T r) {return uniform_int_distribution<T>(l,r)(rng);}\n    templ inline bool chkmax(T &x,T y){return x<y?x=y,1:0;}\n    templ inline bool chkmin(T &x,T y){return x>y?x=y,1:0;}\n    templ inline void read(T& t)\n    {\n        t=0;char f=0,ch=getchar();double d=0.1;\n        while(ch>'9'||ch<'0') f|=(ch=='-'),ch=getchar();\n        while(ch<='9'&&ch>='0') t=t*10+ch-48,ch=getchar();\n        if(ch=='.'){ch=getchar();while(ch<='9'&&ch>='0') t+=d*(ch^48),d*=0.1,ch=getchar();}\n        t=(f?-t:t);\n    }\n    template<typename T,typename... Args>inline void read(T& t,Args&... args){read(t); read(args...);}\n    char __sr[1<<21],__z[20];int __C=-1,__zz=0;\n    inline void Ot(){fwrite(__sr,1,__C+1,stdout),__C=-1;}\n    inline void print(register int x)\n    {\n        if(__C>1<<20)Ot();if(x<0)__sr[++__C]='-',x=-x;\n        while(__z[++__zz]=x%10+48,x/=10);\n        while(__sr[++__C]=__z[__zz],--__zz);__sr[++__C]='\\n';\n    }\n    void file()\n    {\n        #ifdef NTFOrz\n        freopen(\"a.in\",\"r\",stdin);\n        #endif\n    }\n    inline void chktime()\n    {\n        #ifndef ONLINE_JUDGE\n        cout<<(clock()-t)/1000.0<<'\\n';\n        #endif\n    }\n    #ifdef mod\n    ll ksm(ll x,int y){ll ret=1;for (;y;y>>=1,x=x*x%mod) if (y&1) ret=ret*x%mod;return ret;}\n    ll inv(ll x){return ksm(x,mod-2);}\n    #else\n    ll ksm(ll x,int y){ll ret=1;for (;y;y>>=1,x=x*x) if (y&1) ret=ret*x;return ret;}\n    #endif\n//  inline ll mul(ll a,ll b){ll d=(ll)(a*(double)b/mod+0.5);ll ret=a*b-d*mod;if (ret<0) ret+=mod;return ret;}\n}\nusing namespace my_std;\n\nint n;\nstruct hh{int t,nxt;}edge[sz<<1];\nint head[sz],ecnt;\nvoid make_edge(int f,int t)\n{\n    edge[++ecnt]=(hh){t,head[f]};\n    head[f]=ecnt;\n    edge[++ecnt]=(hh){f,head[t]};\n    head[t]=ecnt;\n}\n\nll dn[sz],up[sz];\nint son1[sz];\nll W[sz];\nint son[sz];\n#define v edge[i].t\nvoid dfs1(int x,int fa)\n{\n    int cnt=0;\n    vector<pli>V;int cc=0,s=0;\n    go(x) if (v!=fa)\n    {\n        dfs1(v,x);++cnt;\n        if (dn[v]!=-1) V.push_back(MP(dn[v],v));\n        else ++cc,s=v;\n    }\n    if (cnt==0) return (void)(dn[x]=0,W[x]=son1[x]=-1);\n    sort(V.begin(),V.end());\n    son[x]=cnt;\n    if (cc) dn[x]=-1,son1[x]=s;\n    if (cc>1) return (void)(son1[x]=W[x]=-1);\n    if (cnt==1)\n    {\n        if (cc) W[x]=-1;\n        else dn[x]=(V[0].fir*sz%mod+1)%mod,W[x]=V[0].fir,son1[x]=-1;\n        return;\n    }\n    if (cc) \n    {\n        if (V[0].fir==V[cnt-2].fir) W[x]=V[0].fir;\n        else W[x]=-1;\n        return;\n    }\n    if (V[0].fir==V[cnt-1].fir) dn[x]=((W[x]=V[0].fir)*sz%mod+cnt)%mod,son1[x]=-1;\n    else if (V[0].fir==V[cnt-2].fir) dn[x]=-1,W[x]=V[0].fir,son1[x]=V[cnt-1].sec;\n    else if (V[1].fir==V[cnt-1].fir) dn[x]=-1,W[x]=V[1].fir,son1[x]=V[0].sec;\n    else dn[x]=W[x]=son1[x]=-1;\n}\nvoid dfs2(int x,int fa)\n{\n    go(x) if (v!=fa)\n    {\n        if (son[x]==1)\n        {\n            if (x==1) up[v]=0;\n            else if (up[x]==-1) up[v]=-1;\n            else up[v]=(up[x]*sz%mod+1)%mod;\n        }\n        else if (dn[x]!=-1||son1[x]==v)\n        {\n            if (x==1) up[v]=(W[x]*sz%mod+son[x]-1)%mod;\n            else if (up[x]==W[x]&&up[x]!=-1) up[v]=(W[x]*sz%mod+son[x])%mod;\n            else up[v]=-1;\n        }\n        else if (son[x]==2&&son1[x]!=-1)\n        {\n            ll w=dn[son1[x]];\n            if (w==-1) up[v]=-1;\n            else if (x==1) up[v]=(w*sz%mod+1)%mod;\n            else if (w==up[x]) up[v]=(w*sz%mod+2)%mod;\n            else up[v]=-1;\n        }\n        else up[v]=-1;\n        dfs2(v,x);\n    }\n}\n\nint main()\n{\n    file();\n    read(n);\n    if (n<=3) return puts(\"1\"),0; \n    int x,y;\n    rep(i,1,n-1) read(x,y),make_edge(x,y);\n    dfs1(1,0);\n    rep(i,1,n) up[i]=-1;\n    dfs2(1,0);\n    if (dn[1]!=-1) return puts(\"1\"),0;\n    rep(i,2,n) if (up[i]==W[i]&&dn[i]!=-1&&son[i]) return printf(\"%d\",i),0;\n    rep(i,2,n) if (!son[i]&&up[i]!=-1) return printf(\"%d\",i),0;\n    puts(\"-1\");\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i87d88en"
+  },
+  {
+   "lid": "wzmjnogl",
+   "title": "树哈希-CF1182D Complete Mirror-解题报告",
+   "category": 2,
+   "time": 1560432278,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 58302,
+    "name": "i207M"
+   },
+   "content": "ri，这道水题写完之后我TM调了1h才A，我太蠢了！先是把直径的端点当成直径的中点；然后忘了去特地check直径的中点又调了好久...\n\n首先看到这道题，很容易想到与树的直径有关，假如我们求出来树的一条直径，那么最终答案要么\n\n1. 是直径的端点——跑两遍check即可\n\n2. 是直径的中点——再check一遍（注意如果直径有偶数个点，那么是没有中点的！）\n\n3. 是直径的中点的一个儿子\n\n需要特别考虑的就是3.：\n\n我们先求出每个点子树的Hash值，从直径的中点开始递归。如果递归到点x，它的儿子中，每种都出现了偶数次，那么x就是答案；如果只有一种出现了奇数次，那么递归进行；如果多于一种，那么这个点的子树不可能有答案了。\n\n--------------\n\n这里特别说一下为什么不能把2.归为3.：因为可能出现直径的中点挂了奇数个相同的儿子，这是合法的，但是的确有一个儿子出现了奇数次！\n\n```cpp\n#define N 100005\nil void gun(int ans)\n{\n\tout(ans);\n\texit(0);\n}\nint n;\nvector<int> E[N];\nint mxd,mxdk;\nint fa[N];\nvoid dfs(int x,int _fa,int d)\n{\n\tfa[x]=_fa;\n\tif(ckmax(mxd,d)) mxdk=x;\n\tfor(solid v:E[x])\n\t{\n\t\tif(v==_fa) continue;\n\t\tdfs(v,x,d+1);\n\t}\n}\nconst int bas=233,md[2]= {(int)1e9+7,(int)1e9+9};\npii h[N];\nvoid efs(int x,int _fa)\n{\n\tvector< pii > hv;\n\tfor(solid v:E[x])\n\t{\n\t\tif(v==_fa) continue;\n\t\tefs(v,x);\n\t\thv.pb(h[v]);\n\t}\n\th[x]=mp(1,1);\n\tsort(hv.begin(),hv.end());\n\tfor(solid v:hv)\n\t{\n\t\th[x].fi=((LL)h[x].fi*bas+v.fi)%md[0];\n\t\th[x].se=((LL)h[x].se*bas+v.se)%md[1];\n\t}\n}\nvoid gfs(int x,int _fa)\n{\n\tmap< pii,vector<int> > mt;\n\tfor(solid v:E[x])\n\t{\n\t\tif(v==_fa) continue;\n\t\tmt[h[v]].pb(v);\n\t}\n\tpii nx=mp(-1,-1);\n\tfor(solid it:mt)\n\t\tif(Size(it.se)&1)\n\t\t{\n\t\t\tif(nx.fi!=-1) return;\n\t\t\tnx=it.fi;\n\t\t}\n\tif(nx.fi==-1) gun(x);\n\tfor(solid v:mt[nx]) gfs(v,x);\n}\nbool ok;\nint du[N];\nvoid hfs(int x,int _fa,int d)\n{\n\tif(!ok) return;\n\tif(!du[d]) du[d]=Size(E[x]);\n\telse if(du[d]!=Size(E[x]))\n\t{\n\t\tok=0;\n\t\treturn;\n\t}\n\tfor(solid v:E[x])\n\t{\n\t\tif(v==_fa) continue;\n\t\thfs(v,x,d+1);\n\t}\n}\nil void check(int x)\n{\n\tmem(du,0);\n\tok=1,hfs(x,0,1);\n\tif(ok) gun(x);\n}\nsigned main()\n{\n#ifdef M207\n\tfreopen(\"in.in\",\"r\",stdin);\n\t// freopen(\"ot.out\",\"w\",stdout);\n#endif\n\tin(n);\n\tfor(ri i=1,a,b; i<n; ++i)\n\t{\n\t\tin(a,b);\n\t\tE[a].pb(b),E[b].pb(a);\n\t}\n\tdfs(1,0,1);\n\tcheck(mxdk); mxd=0;\n\tdfs(mxdk,0,1);\n\tcheck(mxdk);\n\tif((mxd&1)==0) gun(-1);\n\tint x=mxdk;\n\tfor(ri i=1; i<=(mxd>>1); ++i) x=fa[x];\n\tcheck(x);\n\tefs(x,0);\n\tgfs(x,0);\n\tgun(-1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wzmjnogl"
+  },
+  {
+   "lid": "j3lh5ula",
+   "title": "题解：CF1182D Complete Mirror",
+   "category": 2,
+   "time": 1765539322,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 930810,
+    "name": "AstralBrahma"
+   },
+   "content": "# CF1182D Complete Mirror 题解\n## 题目分析\n本题要求找出一个根节点，满足**所有与根距离相同的节点度数都相等**。解题的关键是利用树的重心特性和子树结构特征，缩小合法根的范围，避免暴力枚举所有节点。\n\n## 核心观察\n1.  **合法根的子树同构性**\n    若一个节点能作为合法根，那么它的所有子树必须满足“同构”条件——具体表现为，同一深度的节点度数完全一致。\n\n2.  **重心的特殊地位**\n    若合法根有两个及以上子节点，那么这个根一定是树的重心。\n    原因很简单：设根为`rt`，其每个子树的大小为`sz`。删除`rt`后，最大连通块的大小就是`sz`。\n    而如果在某个子树里选点当根，删除这个点后，最大连通块的大小至少是`sz + 1`，显然不可能是重心，更不可能是合法根。\n\n3.  **叶子节点的特殊情况**\n    若合法根不是重心，那么它必然是度数为1的叶子节点。\n    这是因为非重心且有多个子节点的节点，无法满足子树同构的要求。\n\n## 算法思路\n整个算法分为两个阶段，先检查重心，再检查叶子节点，高效锁定合法根。\n\n### 阶段1：检查树的重心是否合法\n1.  **找树的重心**\n    用DFS遍历整棵树，计算每个节点的子树大小，找到删除后最大连通块大小最小的节点，这个节点就是树的重心。\n\n2.  **验证重心合法性**\n    - 计算所有节点到重心的距离（即深度）。\n    - 按深度对节点分组，检查每一组内的所有节点度数是否完全相同。\n    - 若所有组都满足条件，说明重心是合法根，直接输出答案。\n\n### 阶段2：重心不合法时，检查叶子节点\n若重心不满足条件，合法根只能是叶子节点，按以下步骤处理：\n1.  **判断重心邻接子树是否为链**\n    遍历重心的所有邻接节点，递归判断每个邻接节点所在的子树是否是一条链——链的要求是**子树内所有节点的度数都不超过2**。\n\n2.  **收集链的端点**\n    对于每个符合条件的链，记录链的两个端点（端点一定是度数为1的叶子节点）。\n\n3.  **验证链的端点合法性**\n    - 若所有链的长度都相同，任选一个端点验证是否满足题目的度数条件。\n    - 若存在两种不同长度的链，分别验证这两种长度链的端点。\n    - 若所有端点都不满足条件，输出 `-1`。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j3lh5ula"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1182D",
+ "fetched_at": "2026-12-30T15:55:46+08:00",
+ "source": "luogu.com.cn"
+}

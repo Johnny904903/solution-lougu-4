@@ -1,0 +1,96 @@
+{
+ "pid": "CF524D",
+ "type": "CF",
+ "name": "Social Network",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 47,
+ "totalAccepted": 17,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 2 10\n17:05:53\n17:05:58\n17:06:01\n22:39:47\n",
+   "3\n1\n2\n2\n3\n"
+  ],
+  [
+   "1 2 86400\n00:00:00\n",
+   "No solution\n"
+  ]
+ ],
+ "content": {
+  "name": "Social Network",
+  "background": "",
+  "description": "Polycarpus 到某知名社交网络公司实习。他的任务是找出在某天访问网站的不同的人的数量。 Polycarpus 只获得了所有的请求的时间，因为记录请求的用户的数据被他误删了。因此，他现在无法确定两个请求是否是同一个人发出的。\n\n但是，他知道，今天达成了一条记录：在某一时刻，有 $M$ 个人同时在线。除此之外，Polycarpus 相信如果一个用户在第 $s$ 秒发出请求，那么他一定会在线 $T$ 秒（相当是在 $s$ , $s+1$ , $s+2$ , ..., $ s+T-1$ 这段时间在线）。 所以，一个用户的在线时间段可以被表示为若干个集合 $[s,s+T-1]$ 的并集。\n\n被这些思考所引导，Polycarpus 希望给每一条请求分配一个 ID 使得：\n\n- 任意时刻在线的不同的人数不超过 $M$ 个。\n- 在某些时刻在线的不同的人数恰好有 $M$ 个。\n- 一天内访问网站的不同的人的数量越多越好。\n\n请你帮 Polycarpus 完成这个任务。",
+  "formatI": "第一行三个整数 $n$,$M$,$T$ （$1 \\le n,M \\le 20000, 1 \\le T \\le 86400$），分别表示请求的数量, 记录中 $M$ 人同时在线和每个用户在一次请求后在线的时间。 \n\n接下来 $n$ 行，表示每一个请求，格式如下 : `hh:mm:ss` 。表示 $hh$ 点，$mm$ 分, $ss$ 秒的时候。保证请求按照时间顺序给出。保证所有的 $[s,s+T-1]$ 都是同一天内（在 `00:00:00` 到 `23:59:59` 之间的。）",
+  "formatO": "第一行输出 $R$，表示一天内访问网站的不同用户的个数的最大值。\n\n后 $n$ 行，按照输入顺序给出发出请求的 ID。ID 需要在 $1$ 到 $R$ 之间。每一个人有且只能有一个 ID。\n\n如果有多组解，你可以给出任何一个。\n\n如果没有解，输出 `No solution` 。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "69za2sk5",
+   "title": "题解：CF524D Social Network",
+   "category": 2,
+   "time": 1753490105,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 741633,
+    "name": "Ryanhao"
+   },
+   "content": "## 思路\n\n一眼贪心，收到一条请求时，先看看此时有多少个人在线。如果够 $M$ 个了，让最近一条请求发起人顶上，否则加一个人。\n\n使用队列维护现在在线人数，如果到了一个时间点，从队首一直弹掉已经过了在线时间的人。\n\n特判无解：先用差分搞一下每个时间点有多少个在线的请求。如果小于 $M$，除非有共号，无论如何都不能有 $M$ 个人在线。\n\n## AC Code\n\n```cpp line-numbers\n#include <cstdio>\n#include <algorithm>\n#include <deque>\nusing namespace std;\n\nint a[20005],b[88886],c[88886];\nint al[20005];\n// 这个 c 是我本来检测是否有人在同一秒内发起多个请求用的，\n// 但似乎有别的用处\n\nstruct seg {\n  int s,e,holder;\n};\n\nint main() {\n  int n,m,t;\n  scanf(\"%d%d%d\",&n,&m,&t);\n  for (int i = 1; i <= n; i++) {\n    int hh,mm,ss;\n    scanf(\"%d:%d:%d\",&hh,&mm,&ss);\n    a[i] = hh*3600+mm*60+ss+1;\n    // +1 防止差分的时候访问到 -1\n    b[a[i]]++; b[a[i]+t]--;\n    c[a[i]]++;\n  }\n  int max_online = 0;\n  for (int i = 1; i <= 86400; i++) {\n    b[i] += b[i-1]; \n    max_online = max(max_online,b[i]);\n  }\n  if (max_online < m) {\n    puts(\"No solution\"); return 0;\n  }\n  int mk = 0,mc = 0; deque<seg> q;\n  for (int i = 1; i <= 86400; i++) {\n    // 弹掉不在线的\n    while(!q.empty() && i > q.front().e) q.pop_front();\n    for (; c[i] > 0 && q.size() < m; c[i]--) {\n      // 对于这秒的 c[i] 个请求，先用一部分把 q 填满到 m 个\n      al[++mc] = ++mk;\n      q.push_back({i,i+t-1,mk});\n    }\n    if (c[i] > 0) {\n      // 剩下的揽到最近的请求发起人上\n      seg f = q.back(); q.pop_back();\n      while(c[i]--) al[++mc] = f.holder;\n      q.push_back({f.s,i+t-1,f.holder});\n    }\n  }\n  printf(\"%d\\n\",mk);\n  for (int i = 1; i <= n; i++)\n    printf(\"%d\\n\",al[i]);\n  return 0;\n} // 撒花\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/69za2sk5"
+  },
+  {
+   "lid": "bt09a5ak",
+   "title": "题解：CF524D Social Network",
+   "category": 2,
+   "time": 1792669608,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1049376,
+    "name": "rpyluogu"
+   },
+   "content": "[yanjer](https://www.luogu.com.cn/user/741633) 大佬讲的题然后让大家来水经验，所以我就来了。\n\n## 题意\n\n这道题我看了好一会儿才看懂，题意就是对 $n$ 条记录分配用户，要求每个时间点不超过 $m$ 个人在线，并且有一些时间点恰好有 $m$ 个人在线。\n\n## 做法\n\n显然，无解就是每个时刻都小于 $m$ 人在线。用一个差分数组就可以特判。\n\n注意如果超过 $m$ 人在线是合法的，因为 **一个人可以有多个记录**，如果超过了就拿 **最近** 的人来顶号。\n\n至于为什么是最近的，这个我也思考的一下。感性理解，如果是前面的人顶号，那么这个人上线的 **时间跨度** 更大。为了让最多人访问，应该让每个人访问的时间跨度最小。\n\n## code\n\n```cpp\n\n#include<bits/stdc++.h>\n#define mp make_pair\nusing namespace std;\nint n,m,t,p[20005],d[100005],id[100005],c[100005];\nchar cc[10];\nstruct node{\n\tint l,r,id;\n};\nqueue<node>q;\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>n>>m>>t;\n\tfor(register int i=1;i<=n;i++){\n\t\tint ans=0,cnt=2;\n\t\tfor(register int j=1;j<=8;j++){\n\t\t\tcin>>cc[j];\n\t\t}\n\t\tcc[9]=':';\n\t\tfor(register int j=1;j<=9;j++){\n\t\t\tif(cc[j]==':'){\n\t\t\t\tp[i]+=ans*pow(60,cnt);\n\t\t\t\tcnt--;\t\n\t\t\t\tans=0;\n\t\t\t}\n\t\t\telse{\n\t\t\t\tans=ans*10+cc[j]-'0';\n\t\t\t}\n\t\t}\n\t\td[p[i]]++;\n\t\td[p[i]+t+1]--;\n\t}\n\tint f=0;\n\tfor(register int i=0;i<86400;i++){\n\t\td[i]=d[i-1]+d[i];\n\t\tif(d[i]>=m){\n\t\t\tf=1;\n\t\t}\n\t}\n\tif(!f){\n\t\tcout<<\"No solution\";\n\t\treturn 0;\n\t}\n\t//sort(p+1,p+n+1,cmp); 保证按时间顺序输入！ \n\tq.push(node{p[1],p[1]+t-1,1});\n\tid[1]=1; \n\tc[1]++;\n\tint cnt=1,idd=cnt,tot=idd;\n\tfor(register int i=0;i<86400;i++){\n\t\twhile(i==q.front().r+1){\n\t\t\tint pos=q.front().id;\n\t\t\t c[pos]--;\n\t\t\t if(!c[pos]){\n\t\t\t \ttot--;\n\t\t\t }\n\t\t\tq.pop();\n\t\t}\n\t\twhile(i==p[cnt+1]){\n\t\t\tcnt++;\n\t\t\tif(tot+1<=m){\n\t\t\t\tidd++;\n\t\t\t\ttot++;//在线用户数 \n\t\t\t\tid[cnt]=idd;\n\t\t\t\tc[idd]++;\n\t\t\t}\n\t\t\telse{\n\t\t\t\tid[cnt]=idd;\n\t\t\t\tc[idd]++;\n\t\t\t}\n\t\t\tq.push(node{p[cnt],p[cnt]+t-1,idd});\n\t\t}\n\t} \n\tcout<<idd<<'\\n';\n\tfor(register int i=1;i<=n;i++){\n\t\tcout<<id[i]<<'\\n';\n\t}\n\treturn 0;\n}\n```\n\n[AC记录](https://codeforces.com/contest/524/submission/395570432)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bt09a5ak"
+  },
+  {
+   "lid": "bmshpe2t",
+   "title": "CF524D 题解",
+   "category": 2,
+   "time": 1760800590,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1426094,
+    "name": "Furioso_Slient"
+   },
+   "content": ">和朋友在 Duel 决斗时的题  \n>最后凭借提前 3 分钟 AC 惨胜  \n>谨以此题解纪念我区间左闭右开，不先判清空，不判定在线人数 Wa 了 4 发  \n\n## 题意\n给定 $n$ 个长度为 $T$ 的区间，保证按照左端点顺序给入，定义 $cnt_i$ 为包含点 $i$ 的区间个数，你可以选择其中一些有交集的区间进行合并，要求最终使得:\n- $\\forall a \\in [0,86400] \\bigcap \\mathbb{Z}^+,cnt_a \\le m$\n- $\\exists a \\in [0,86400] \\bigcap \\mathbb{Z}^+,cnt_a = m$\n\n求最后剩余区间的最大数量。并给出每一个区间的编号，合并的区间编号为同一个。\n\n## 分析\n首先我们可以用人类智慧得到以下结论：\n\n- 若不考虑两个限制，则答案一定是 $n$，因为无需考虑合并，则不合并的答案数目一定最大。\n- 如果仅考虑第二个限制，则如果在不合并的情况下不存在 $cnt_i = m$ 的点 $i$，则一定无解。\n\n然后，我们开始考虑第一个限制：  \n\n对区间考虑合并是困难的，那我们不妨对时间考虑，暴力遍历 $[0,86400]$ 中的每一个点，然后对每一个点进行探讨，可以发现只会围绕 $m$ 出现两种情况，我们分类讨论一下：\n\n- 若 $cnt_i \\le m$，则我们可以使得刚刚从这里开始的区间均不合并\n- 若 $cnt_i < m$，则我们可以使得 $m$ 个区间不被合并，然后把剩下多余的区间全部堆到最后一个上面。\n\n  正确性也可以稍加证明：假设我们已经合并处理好了 $cnt_{i-1}$，则 $cnt_i > m$ 定然是在点 $i$ 处添加了新的区间，则无论将这段区间如何合并，都无法贡献新的区间（除非有老区间被踢出了这个时间点，这时候需要额外计算一下），所以将它们无论如何合并都是一样的。\n\n所以我们可以使用一个队列维护当前还在的区间，用两个变量统计当前区间个数和目前最大的区间编号。  \n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint sti(char x){\n    return x-'0';\n}\nstruct S{\n    int l,r,x;\n};\nint main(){\n    int n,m,T;\n    cin>>n>>m>>T;\n    if(m>n){\n        cout<<\"No solution\"<<endl;\n        return 0;\n    }\n    vector<int>a(n+1),cnt(86001),b(n+1);\n    vector<int>c(n+1);\n    for(int i=1;i<=n;i++){\n        string s;\n        cin>>s; //打死我也不用scanf\n        a[i] = ((sti(s[0])*10+sti(s[1]))*60+(sti(s[3])*10+sti(s[4])))*60+(sti(s[6])*10+sti(s[7]));\n        cnt[a[i]]++;\n        cnt[a[i]+T+1]--;\n    }\n    bool flag = 0;\n    for(int i=1;i<=86000;i++){\n        cnt[i]+=cnt[i-1];\n        if(cnt[i]>=m)flag = 1;\n    }\n    if(!flag){\n        cout<<\"No solution\"<<endl;\n        return 0;\n    }\n    queue<S>q;\n    int l = 1;\n    int mx = 0,onl = 0;\n    for(int i=0;i<=86000;i++){\n        while(!q.empty()&&q.front().r<i){\n            c[q.front().x]--;\n            if(c[q.front().x] == 0)onl--;\n            q.pop();\n        }\n        \n        while(l<=n&&a[l]<=i){\n            if(onl<m){\n                b[l] = ++mx;\n                q.push({i,i+T,mx});\n                c[mx]++;\n                onl++;\n            }else{\n                b[l] = mx;\n                q.push({i,i+T,b[l]});\n                c[b[l]]++;\n            }\n            l++;\n        }\n    }\n    cout<<mx<<endl;\n    for(int i=1;i<=n;i++){\n        cout<<b[i]<<endl;\n    }\n}\n```\n**Ps:保持良好习惯，拒绝剽窃代，今天Copy欢，明天就见棺**  \n\n::::info[声明]\n本题解的正确性与严谨性借助豆包和 DeepSeek-V3.2-Exp 进行了确认，题解内容为人工手写。   \n原代码已经通过了 CF 的相关题目。\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bmshpe2t"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF524D",
+ "fetched_at": "2026-12-30T15:38:04+08:00",
+ "source": "luogu.com.cn"
+}

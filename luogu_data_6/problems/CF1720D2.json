@@ -1,0 +1,276 @@
+{
+ "pid": "CF1720D2",
+ "type": "CF",
+ "name": "Xor-Subsequence (hard version)",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  300,
+  314
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "字典树 Trie",
+  "位运算"
+ ],
+ "totalSubmit": 640,
+ "totalAccepted": 302,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3\n2\n1 2\n5\n5 2 4 3 1\n10\n3 8 8 2 9 1 6 2 8 3",
+   "2\n3\n6"
+  ]
+ ],
+ "content": {
+  "name": "Xor-Subsequence (hard version)",
+  "background": null,
+  "description": "这是此问题的困难版本。简单版本与困难版本的唯一区别在于：在困难版本中，$a_i\\leq 10^9$。\n\n给你一个长为 $n$ 的整数数组 $a$，从 $0$ 开始编号。\n\n一个长为 $m$ ，从 $0$ 开始编号的整数数组 $b$ 是数组 $a$ 的 subsequence，当且仅当 $0\\leq b_0<b_1<\\dots<b_{m-1}<n$。\n\n若 $b$ 是 $a$ 的 beautiful subsequence，当且仅当满足以下条件：\n\n+ $b$ 是 $a$ 的 subsequence；\n+ $\\forall p\\in[0,m-1)\\cap\\textbf{N},a_{b_p}\\oplus b_{p+1}<a_{b_{p+1}}\\oplus b_p$。\n\n其中 $\\oplus$ 表示位运算中的异或运算。\n\n现在，你需要求出最长的 beautiful subsequence 有多长。",
+  "formatI": "第一行一个整数 $T$，表示数据组数。\n\n对于每组数据，第一行一个整数 $n$，表示数组 $a$ 的长度。\n\n第二行有 $n$ 个整数，表示数组 $a$。",
+  "formatO": "对于每组数据，输出一行一个数，表示最长的 beautiful subsequence 的长度。",
+  "hint": "$1\\leq T\\leq 10^5,2\\leq n\\leq 3\\times 10^5,0\\leq a_i\\leq 10^9,\\sum n\\leq 3\\times 10^5$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "5kplag4h",
+   "title": "CF1720D2 题解",
+   "category": 2,
+   "time": 1661608653,
+   "upvote": 25,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 195198,
+    "name": "E1_de5truct0r"
+   },
+   "content": "## 前言\n\n01Trie 优化 dp 好题，这是我第一道模板性不那么强的 01Trie 题（\n\n注明：下文的 $\\oplus$ 符号均代表异或（$\\operatorname{xor}$，`^`）运算。\n\n## 思路\n\n如果 $a_i \\oplus j<a_j \\oplus i$，那么说明，$a_i \\oplus j$ 和 $a_j \\oplus i$ 一定有前面 $k$ 位都是相同的，第 $k+1$ 位的时候，前者是 $0$ 而后者是 $1$。\n\n但是这样维护的话，是包含两个参数 $i,j$ 的，我们尝试把它变成只有一个参数进行维护。\n\n对于前面 $k$ 位，我们假设 $a_i$ （后面都指在二进制下）第 $k$ 位是 $A$，$j$ 第 $k$ 位是 $B$，$a_j$ 第 $k$ 位是 $C$，$i$ 第 $k$ 位是 $D$。\n\n那么有：$A \\oplus B = C \\oplus D$。\n\n我们进行移项得到，$A \\oplus D=B\\oplus C$，即 $a_i \\oplus i$ 的第 $k$ 位 $=a_j \\oplus j$ 的第 $k$ 位。于是前 $k$ 位我们转化成了一个参数的问题。\n\n而第 $k+1$ 位怎么解决呢？我们现在可以得到，$A \\oplus B=0,C \\oplus  D=1$。也就是说，$A=B=C,D$ 中任意一个。\n\n考虑进行分类讨论：\n\n1. 若 $A=B=C$，则 $A \\oplus D=1,B \\oplus C=0$。\n\n2. 若 $A=B=D$，则 $A \\oplus D=0,B \\oplus C=1$。\n\n所以我们发现它们一定是在相反的那一方更新到的答案。至此，我们把它成功的转化成了只含有一个参数的问题。\n\n剩下的就比较显然了。我们只需要找到所有的满足上述条件的 dp 的最大值即可。显然用 01Trie 即可维护。\n\n查询最大值的时候，我们就从前往后一位一位找，每次用当前位取反的那一边更新答案。然后继续往下找，直到找不到了就停止。\n\n然后我们把当前的值插入 Trie。对 $a_i \\oplus i$ 进行拆位，插入 $01 \\operatorname{Trie}$ 中，对每一个节点更新它的 $\\max$。\n\n最后输出即可。复杂度是 $O(n \\log w)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int MAXN=300005;\nint tr[MAXN*31][2],mx[MAXN*31][2],tot=1; // 空间开 30 倍\nint a[MAXN],dp[MAXN];\nvoid insert(int x,int val){\n\tint now=1,p=a[x]^(x-1); // 这里要减一，因为题目中下标从零开始，我一开始没看到调了好久。 \n\tfor(int j=30;j>=0;j--){\n//\t\tcout<<\"qwq \"<<now<<endl;\n\t\tbool bitp=p&(1<<j),bitx=(x-1)&(1<<j); // 分别记录两个二进制位（要用 bool 存储！） \n//\t\tcout<<bitp<<\" \"<<bitx<<endl;\n\t\tif(!tr[now][bitp]) tr[now][bitp]=++tot; // 如果没有，那么新建节点 \n\t\tmx[tr[now][bitp]][bitx]=max(mx[tr[now][bitp]][bitx],val); // 更新最大值 \n\t\tnow=tr[now][bitp]; // 往后接着找 \n\t}\n}\nint query(int x){\n\tint now=1,p=a[x]^(x-1),ans=0; // 这里减一是同理的 \n\tfor(int j=30;j>=0;j--){\n//\t\tcout<<\"qwq \"<<now<<endl;\n\t\tbool bitp=p&(1<<j),bitx=a[x]&(1<<j); // 这里要用 a[x]，至于是为什么，留给读者思考（其实随便推一推就好了） \n//\t\tcout<<bitp<<\" \"<<bitx<<endl;\n\t\tif(tr[now][!bitp]) ans=max(ans,mx[tr[now][!bitp]][!bitx]); // 如果另一边有数，说明有贡献 \n\t\tif(tr[now][bitp]) now=tr[now][bitp]; // 然后往下走 \n\t\telse break; // 如果没了就撤出 \n\t}\n\treturn ans;\n}\nint main(){\n\tint T; cin>>T;\n\twhile(T--){\n\t\tint n,maxn=-1e9; cin>>n;\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tdp[i]=query(i)+1; // 每次在最大值的基础上加一 \n//\t\t\tcout<<\"dp[\"<<i<<\"]=\"<<dp[i]<<endl;\n\t\t\tinsert(i,dp[i]); // 插入最大值 \n\t\t\tmaxn=max(maxn,dp[i]); // 求 max \n\t\t}\n\t\tcout<<maxn<<endl;\n\t\tfor(int i=1;i<=tot;i++){ // 最后记得清空字典树！ \n\t\t\ttr[i][0]=tr[i][1]=0;\n\t\t\tmx[i][0]=mx[i][1]=0;\n\t\t}tot=1;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5kplag4h"
+  },
+  {
+   "lid": "x0k7s96e",
+   "title": "CF1720D2 Xor-Subsequence (hard version)",
+   "category": 2,
+   "time": 1660904906,
+   "upvote": 17,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 90693,
+    "name": "_•́へ•́╬_"
+   },
+   "content": "看到 Indjy 大佬写了篇四叉 trie 的[题解](https://www.luogu.com.cn/blog/_post/470623)，我来个二叉（就是 01trie）的。\n\n## 思路\n\n设 $f_i$ 表示以 $i$ 为结尾的最长的漂亮子序列长度。\n\n$$f_i=1+\\max(f_j)\\quad a_j\\operatorname{xor}i<a_i\\operatorname{xor}j$$\n\n已知的是 $i$ 和 $a_i$，我们可以操控 $j$ 和 $a_j$。\n\n从高位往低位考虑：\n\n1. 使 $a_j\\operatorname{xor}i=0,a_i\\operatorname{xor}j=1$。这种情况可直接计入 $f_i$。\n2. 使 $a_j\\operatorname{xor}i=a_i\\operatorname{xor}j$。这种情况需要再向低位去判断。\n\n根据需要，把 $\\large a_j\\operatorname{xor}j$ 丢进 trie 树，并在每个节点记录 $\\large a_j$ 的这一位为 $0/1$ 的最大 $f$ 值。\n\n1. 使 $a_j\\operatorname{xor}i=0,a_i\\operatorname{xor}j=1$。查询 $a_j\\operatorname{xor}j=a_i\\operatorname{xor}i\\operatorname{xor}1,a_j=i$。\n2. 使 $a_j\\operatorname{xor}i=a_i\\operatorname{xor}j$。向 $a_j\\operatorname{xor}j=a_i\\operatorname{xor}i$ 走到下一层。\n\n## code\n\n```cpp\n#include<stdio.h>\n#define N 300000\n#define M 9999999\ninline char nc()\n{\n\tstatic char buf[99999],*l,*r;\n\treturn l==r&&(r=(l=buf)+fread(buf,1,99999,stdin),l==r)?EOF:*l++;\n}\ninline void read(int&x)\n{\n\tchar c=nc();for(;c<'0'||'9'<c;c=nc());\n\tfor(x=0;'0'<=c&&c<='9';x=(x<<3)+(x<<1)+(c^48),c=nc());\n}\nint t,n,m,a,f,ans,tre[M][2],maxn[M][2];\ninline void max(int&x,const int&y){if(x<y)x=y;}\nmain()\n{\n\tfor(read(t);t--;)\n\t{\n\t\tfor(;m;maxn[m][0]=maxn[m][1]=tre[m][0]=tre[m][1]=0,--m);\n\t\tmaxn[0][0]=maxn[0][1]=tre[0][0]=tre[0][1]=0;\n\t\tread(n);ans=0;\n\t\tfor(int i=0;i<n;++i)\n\t\t{\n\t\t\tread(a);f=0;\n\t\t\tfor(int j=0,k=29;k>=0&&(j||k==29);j=tre[j][(a>>k&1)^(i>>k&1)],--k)\n\t\t\t\tif(tre[j][(a>>k&1)^(i>>k&1)^1])\n\t\t\t\t\tmax(f,maxn[tre[j][(a>>k&1)^(i>>k&1)^1]][i>>k&1]);\n\t\t\tmax(ans,++f);\n\t\t\tfor(int j=0,k=29;k>=0;j=tre[j][(a>>k&1)^(i>>k&1)],--k)\n\t\t\t{\n\t\t\t\tif(!tre[j][(a>>k&1)^(i>>k&1)])tre[j][(a>>k&1)^(i>>k&1)]=++m;\n\t\t\t\tmax(maxn[tre[j][(a>>k&1)^(i>>k&1)]][a>>k&1],f);\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t}\n}\n```\n\n祭我的第一次 vp。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x0k7s96e"
+  },
+  {
+   "lid": "yihsi3wk",
+   "title": "CF1720D1D2 题解",
+   "category": 2,
+   "time": 1660871758,
+   "upvote": 11,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 196899,
+    "name": "lndjy"
+   },
+   "content": "一眼优化 dp，显然设 $f_i$ 表示以 $i$ 结尾的最长子序列，$f_i=\\max(f_j)+1$，其中 $a_j \\operatorname{xor} i<a_i \\operatorname{xor} j$。\n\n但是这样是 $n^2$ 的，D1 都过不去。\n\n如果你做过一些 dp 优化题的话，你应该了解这种 dp 一般是想办法把和 $i,j$ 有关的项分离开。\n\n但是这个异或，没法分啊？那怎么办？拆位！\n\n考虑对于每一位，将 $(i,a_i)$ 视为一个二元组，重新定义比较：\n\n$$(0,0)=(1,1),(0,1)=(1,0)$$\n\n$$(0,0)>(1,0),(0,1)>(0,0)$$\n\n$$(1,0)>(1,1),(1,1)>(0,1)$$\n\n按照这个规则，$i$ 能从 $j$ 转移的条件就变为了从高到低若干位，$(i,a_i)=(j,a_j)$，且对于下一位，$(i,a_i)>(j,a_j)$。\n\n只分析到这里，就可以通过 D1 了：对于每个数，把它塞进一个 Trie，这个 Trie 是 4 叉的，在哪个儿子对应当前位是哪个二元组。（细节见代码）\n\nTrie 上维护子树 max，查询的时候大力 dfs 这个 Trie 即可。\n\nD1 code:\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<algorithm>\n#include<map>\nusing namespace std;\n#define getchar()(p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int read()\n{\n    char c=getchar();int x=0;bool f=0;\n    for(;!isdigit(c);c=getchar())f^=!(c^45);\n    for(;isdigit(c);c=getchar())x=(x<<1)+(x<<3)+(c^48);\n    if(f)x=-x;return x;\n}\nconst int N=3e5+5;\nint b[N],f[N],n;\nint son[N*32][2][2],maxx[N*32];\nint tot=1;\nbool a[32][2];\nint val;\nvoid ins()\n{\n\tint now=1;\n\tfor(int i=30;i>=0;i--)\n\t{\n\t\tmaxx[now]=max(maxx[now],val);\n\t\tif(!son[now][a[i][0]][a[i][1]]) son[now][a[i][0]][a[i][1]]=++tot;\n\t\tnow=son[now][a[i][0]][a[i][1]];\n\t}\n\tmaxx[now]=max(maxx[now],val);\n}\nint ask(int now,int dep)\n{\n\tint ans=0;\n\tif(a[dep][0]==0&&a[dep][1]==0)\n\t{\n\t\tif(son[now][0][0])\n\t\tans=max(ans,ask(son[now][0][0],dep-1));\n\t\tif(son[now][1][1])\n\t\tans=max(ans,ask(son[now][1][1],dep-1));\n\t\tans=max(ans,maxx[son[now][1][0]]);\n\t\treturn ans;\n\t}\n\tif(a[dep][0]==0&&a[dep][1]==1)\n\t{\n\t\tif(son[now][0][1])\n\t\tans=max(ans,ask(son[now][0][1],dep-1));\n\t\tif(son[now][1][0])\n\t\tans=max(ans,ask(son[now][1][0],dep-1));\n\t\tans=max(ans,maxx[son[now][0][0]]);\n\t\treturn ans;\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==0)\n\t{\n\t\tif(son[now][1][0])\n\t\tans=max(ans,ask(son[now][1][0],dep-1));\n\t\tif(son[now][0][1])\n\t\tans=max(ans,ask(son[now][0][1],dep-1));\n\t\tans=max(ans,maxx[son[now][1][1]]);\n\t\treturn ans;\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==1)\n\t{\n\t\tif(son[now][0][0])\n\t\tans=max(ans,ask(son[now][0][0],dep-1));\n\t\tif(son[now][1][1])\n\t\tans=max(ans,ask(son[now][1][1],dep-1));\n\t\tans=max(ans,maxx[son[now][0][1]]);\n\t\treturn ans;\n\t}\n}\nsigned main()\n{\n\tint T;\n\tcin>>T;\n\twhile(T--)\n\t{\n\t\tcin>>n;n--;\n\t\tfor(int i=0;i<=n;i++)\n\t\tcin>>b[i],f[i]=0;\n\t\tint ans=0;\n\t\tfor(int i=0;i<=n;i++)\n\t\t{\n\t\t\tfor(int j=30;j>=0;j--)\n\t\t\ta[j][0]=i&(1<<j),a[j][1]=b[i]&(1<<j);//,cout<<a[j][0]<<\" \"<<a[j][1]<<endl;\n\t\t\tval=ask(1,30)+1;\n\t\t\t//cout<<val<<endl;\n\t\t\tans=max(ans,val);\n\t\t\tins();\n\t\t}\n\t\tcout<<ans<<endl;\n\t\tfor(int i=1;i<=tot;i++)\n\t\tmaxx[i]=son[i][0][0]=son[i][1][0]=son[i][0][1]=son[i][1][1]=0;\n\t\ttot=1;\n\t}\n \treturn 0;\n}\n```\n\n然后考虑 D2。\n\n你对着 D1 的代码看，发现这个 dfs 的过程很蠢，就像 P4169 KDT dfs 了整个树一样。\n\n回想一下，P4169 是怎么优化的？最优性剪枝！ 在 D1 代码中，我们先 ask 了两个儿子，然后在和当前节点比较，那不如，维护一个全局 ans，每次先用当前节点的更新，然后查询的时候如果子树最大值已经小于答案了，就直接 return。\n\n复杂度还是不对的，但是常数大大减小，考虑这是 div2，没几个人过，过了的不一定叉你，所以它不会 FST，不过可以 hack。\n\nD2 code1：\n\n```\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<algorithm>\n#include<map>\nusing namespace std;\n#define getchar()(p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int read()\n{\n    char c=getchar();int x=0;bool f=0;\n    for(;!isdigit(c);c=getchar())f^=!(c^45);\n    for(;isdigit(c);c=getchar())x=(x<<1)+(x<<3)+(c^48);\n    if(f)x=-x;return x;\n}\nconst int N=3e5+5;\nint b[N],f[N],n;\nint son[N*32][2][2],maxx[N*32];\nint tot=1;\nbool a[32][2];\nint val;\nvoid ins()\n{\n\tint now=1;\n\tfor(int i=30;i>=0;i--)\n\t{\n\t\tmaxx[now]=max(maxx[now],val);\n\t\tif(!son[now][a[i][0]][a[i][1]]) son[now][a[i][0]][a[i][1]]=++tot;\n\t\tnow=son[now][a[i][0]][a[i][1]];\n\t}\n\tmaxx[now]=max(maxx[now],val);\n}\nint ans;\nvoid ask(int now,int dep)\n{\n\tif(maxx[now]<=ans) return;\n\tif(a[dep][0]==0&&a[dep][1]==0)\n\t{\n\t\tans=max(ans,maxx[son[now][1][0]]);\n\t\tif(son[now][0][0])\n\t\task(son[now][0][0],dep-1);\n\t\tif(son[now][1][1])\n\t\task(son[now][1][1],dep-1);\n\t}\n\tif(a[dep][0]==0&&a[dep][1]==1)\n\t{\n\t\tans=max(ans,maxx[son[now][0][0]]);\n\t\tif(son[now][0][1])\n\t\task(son[now][0][1],dep-1);\n\t\tif(son[now][1][0])\n\t\task(son[now][1][0],dep-1);\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==0)\n\t{\n\t\tans=max(ans,maxx[son[now][1][1]]);\n\t\tif(son[now][1][0])\n\t\task(son[now][1][0],dep-1);\n\t\tif(son[now][0][1])\n\t\task(son[now][0][1],dep-1);\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==1)\n\t{\n\t\tans=max(ans,maxx[son[now][0][1]]);\n\t\tif(son[now][0][0])\n\t\task(son[now][0][0],dep-1);\n\t\tif(son[now][1][1])\n\t\task(son[now][1][1],dep-1);\n\t}\n}\nsigned main()\n{\n\tint T;\n\tcin>>T;\n\twhile(T--)\n\t{\n\t\tcin>>n;n--;\n\t\tfor(int i=0;i<=n;i++)\n\t\tcin>>b[i],f[i]=0;\n\t\tint anss=0;\n\t\tfor(int i=0;i<=n;i++)\n\t\t{\n\t\t\tfor(int j=30;j>=0;j--)\n\t\t\ta[j][0]=i&(1<<j),a[j][1]=b[i]&(1<<j);//,cout<<a[j][0]<<\" \"<<a[j][1]<<endl;\n\t\t\tans=0;\n\t\t\task(1,30);\n\t\t\tans++;\n\t\t\t//cout<<val<<endl;\n\t\t\tanss=max(ans,anss);\n\t\t\tval=ans;\n\t\t\tins();\n\t\t}\n\t\tcout<<anss<<endl;\n\t\tfor(int i=1;i<=tot;i++)\n\t\tmaxx[i]=son[i][0][0]=son[i][1][0]=son[i][0][1]=son[i][1][1]=0;\n\t\ttot=1;\n\t}\n \treturn 0;\n}\n```\n\n能不能考虑复杂度正确的做法呢？继续盯着 D1 的代码看，发现：dfs 一个 $(0,0)$ 儿子必然 dfs 一个 $(1,1)$ 儿子，dfs 一个 $(0,1)$ 儿子必然 dfs 一个 $(1,0)$ 儿子！\n\n那么，我们能不能根据这个，压缩四叉树，变成一个真正的 01Trie 呢？\n\n直接根据 $i \\operatorname{xor} a_i$ 建树，似乎是可行的，但是，除去相同的位，不同的位怎么办呢？\n\n我们不仅仅维护子树 max，维护子树且下一位是每个二元组分别的 max 不就好了吗？\n\nD2 code2：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<algorithm>\n#include<map>\nusing namespace std;\n#define getchar()(p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int read()\n{\n    char c=getchar();int x=0;bool f=0;\n    for(;!isdigit(c);c=getchar())f^=!(c^45);\n    for(;isdigit(c);c=getchar())x=(x<<1)+(x<<3)+(c^48);\n    if(f)x=-x;return x;\n}\nconst int N=3e5+5;\nint b[N],f[N],n;\nint son[N*32][2],maxx[N*32][2][2];\nint tot=1;\nbool a[32][2];\nint val;\nvoid ins()\n{\n\tint now=1;\n\tfor(int i=30;i>=0;i--)\n\t{\n\t\tmaxx[now][a[i][0]][a[i][1]]=max(maxx[now][a[i][0]][a[i][1]],val);\n\t\tif(!son[now][a[i][0]^a[i][1]]) son[now][a[i][0]^a[i][1]]=++tot;\n\t\tnow=son[now][a[i][0]^a[i][1]];\n\t}\n}\nint ans;\nvoid ask(int now,int dep)\n{\n//\tif(maxx[now]<=ans) return;\n\tif(now==0) return;\n\tif(a[dep][0]==0&&a[dep][1]==0)\n\t{\n\t\tans=max(ans,maxx[now][1][0]);\n\t\task(son[now][0],dep-1);\n\t}\n\tif(a[dep][0]==0&&a[dep][1]==1)\n\t{\n\t\tans=max(ans,maxx[now][0][0]);\n\t\task(son[now][1],dep-1);\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==0)\n\t{\n\t\tans=max(ans,maxx[now][1][1]);\n\t\task(son[now][1],dep-1);\n\t}\n\tif(a[dep][0]==1&&a[dep][1]==1)\n\t{\n\t\tans=max(ans,maxx[now][0][1]);\n\t\task(son[now][0],dep-1);\n\t}\n}\nsigned main()\n{\n\tint T;\n\tcin>>T;\n\twhile(T--)\n\t{\n\t\tcin>>n;n--;\n\t\tfor(int i=0;i<=n;i++)\n\t\tcin>>b[i],f[i]=0;\n\t\tint anss=0;\n\t\tfor(int i=0;i<=n;i++)\n\t\t{\n\t\t\tfor(int j=30;j>=0;j--)\n\t\t\ta[j][0]=i&(1<<j),a[j][1]=b[i]&(1<<j);//,cout<<a[j][0]<<\" \"<<a[j][1]<<endl;\n\t\t\tans=0;\n\t\t\task(1,30);\n\t\t\tans++;\n\t\t\t//cout<<val<<endl;\n\t\t\tanss=max(ans,anss);\n\t\t\tval=ans;\n\t\t\tins();\n\t\t}\n\t\tcout<<anss<<endl;\n\t\tfor(int i=1;i<=tot;i++)\n\t\tson[i][0]=son[i][1]=maxx[i][0][0]=maxx[i][1][0]=maxx[i][0][1]=maxx[i][1][1]=0;\n\t\ttot=1;\n\t}\n \treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yihsi3wk"
+  },
+  {
+   "lid": "icktzb9k",
+   "title": "CF1720D2 题解",
+   "category": 2,
+   "time": 1661331647,
+   "upvote": 10,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/CF1720D2)\n\n[更好的阅读体验？](https://liangbowen.blog.luogu.org/solution-cf1720d2)\n\n感觉 D1 和 D2 不是同一个难度档次的呀......\n\n## 思路\n\n设 $a_j\\oplus i < a_i \\oplus j$，这意味着数字 $a_j\\oplus i$ 中，从个位起前 $k$ 位和 $a_i \\oplus j$ 相同，之后第 $k+1$ 位就不同了。\n\n两个不同下标的数有点难处理，考虑转化为同一个下标的数之间异或（例如 $a_i \\oplus i$）。\n\n发现，如果 $a_j\\oplus i$ 和 $a_i\\oplus j$ 中的第 $k$ 位相同，那么这些位在 $a_j \\oplus j$ 和 $a_i \\oplus i$ 也是**相同**的。\n\n异或容易联想到 01 trie。考虑对 $a_i \\oplus i$ 拆位，每一位都添加到 trie 里。\n\n可以先计算这个数的贡献值，然后在 trie 中一边插入，一边用这个贡献值更新答案。\n\n发现 $x \\oplus y = 1$，肯定是 $x = 0, y = 1$ 或者 $x = 1, y = 0$。\n\n所以，这一位有贡献，当且仅当两个数位的值不同。因此这时，我们就在 trie 的**另一边**计算贡献。\n\n差不多就这样了。需要注意，应该先计算贡献，再插入。\n\n## 完整代码\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#define space putchar(' ')\n#define endl putchar('\\n')\nusing namespace std;\ntypedef long long LL;\ntypedef long double LD;\nvoid fastio()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n}\nLL read()\n{\n\tchar op = getchar(); LL x = 0, f = 1;\n\twhile (op < 48 || op > 57) {if (op == '-') f = -1; op = getchar();}\n\twhile (48 <= op && op <= 57) x = (x << 1) + (x << 3) + (op ^ 48), op = getchar();\n\treturn x * f;\n}\nvoid write(LL x)\n{\n\tif (x < 0) putchar('-'), x = -x;\n\tif (x > 9) write(x / 10);\n\tputchar(x % 10 + 48);\n}\nconst int N = 3e5 + 5;\nint a[N], n;\nstruct Trie\n{\n\tint ch[N * 31][2], dp[N * 31][2], cur;\n\tvoid init() //多测不清空，爆零两行泪！ \n\t{\n\t\tfor (int i = 0; i <= cur; i++)\n\t\t\tfor (int j = 0; j <= 1; j++)\n\t\t\t\tch[i][j] = dp[i][j] = 0;\n\t\tcur = 0;\n\t}\n\t#define bit(x) (bool)(x & (1 << j)) //求x二进制下的第j位\n\t#define upd(x, y) x = max(x, y) //x = max(x, y)\n\t\n\tint getDP(int i) //i表示下标 \n\t{\n\t\tint x = a[i] ^ i, pos = 0;\n\t\tint maxn = 0; //用于更新dp\n\t\tfor (int j = 30; j >= 0; j--)\n\t\t{\n\t\t\t//printf(\"bit = %d.\\n\", bit(x));\n\t\t\tif (ch[pos][!bit(x)]) upd(maxn, dp[ch[pos][!bit(x)]][!bit(a[i])]); //数位不同，异或才有贡献\n\t\t\tif (ch[pos][bit(x)]) pos = ch[pos][bit(x)];\n\t\t\telse break; //有就继续往下upd maxn，没有就停止 \n\t\t}\n\t\treturn maxn;\n\t}\n\tvoid insert(int i, int maxn) //使用maxn更新字典树与dp \n\t{\n\t\tint x = a[i] ^ i, pos = 0;\n\t\tfor (int j = 30; j >= 0; j--)\n\t\t{\n\t\t\tif (!ch[pos][bit(x)]) ch[pos][bit(x)] = ++cur; //字典树基本操作\n\t\t\tupd(dp[ch[pos][bit(x)]][bit(i)], maxn);\n\t\t\tpos = ch[pos][bit(x)];\n\t\t}\n\t}\n}trie;\nvoid solve()\n{\n\ttrie.init();\n\tint n = read();\n\tfor (int i = 0; i < n; i++) a[i] = read(); //题目要求下标从0开始。 \n\tint maxn = -2147483647; //最终的答案\n\tfor (int i = 0; i < n; i++)\n\t{\n\t\tint mx = trie.getDP(i) + 1;\n\t\tupd(maxn, mx);\n\t\ttrie.insert(i, mx);\n\t}\n\twrite(maxn), endl;\n}\nint main()\n{\n\tint T = read();\n\twhile (T--) solve();\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/icktzb9k"
+  },
+  {
+   "lid": "x75oy14c",
+   "title": "01trie 的简单应用",
+   "category": 2,
+   "time": 1660865701,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 502410,
+    "name": "EnofTaiPeople"
+   },
+   "content": "讲的是 [CF1720D2](/problem/CF1720D2)。\n\n简要题意：\n\n有 $t$ 组数据，对于每组数据，给定 $n$ 和 $a_0,...,a_{n-1}$，均为自然数，求一个最长的自然数列 $b_i$，设其长度为 $m$ 需要满足 $0\\le b_1<...<b_m<n$ 且 $\\forall i\\in[1,m),a_{b_i}\\otimes b_{i+1}<a_{b_{i+1}}\\otimes b_i$。\n\n$t\\le10^5,\\sum n\\le3\\times10^5,0\\le a_i\\le 10^9$.\n\n容易发现这是一个动态规划的模型，我们需要找到 $\\max\\limits_{j<i,a_j\\otimes i<a_i\\otimes j}f_j$，由于只有位运算，不难想到按位考虑。\n\n从高到低考虑每一位，如果 $a_j\\otimes i$ 和 $a_i\\otimes j$ 在该位相同，这等价于 $a_j\\otimes j$ 与 $a_i\\otimes i$ 在该位相同，就继续下一位，否则一定是 $a_i\\otimes j$ 在这一位为一。\n\n将 $i$ 从小到大计算，在求出 $f_i$ 后，可以将 $a_i\\otimes i$ 插入到一棵 $\\text{01trie}$ 内，对于每一个节点记录 $i$ 在上一位为一的最大值，和为零的最大值。\n\n查询就顺着 $a_i\\otimes i$ 走 $\\text{01trie}$，沿途处理相反方向的答案（即该位不同的情况）。\n\n不到 1k 的 AC 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e6+6;\nusing ll=long long;\nll A,B,C,D;\nll T,n,m,f[N],a[N];\nint t[N<<4][2],mx[N<<4][2],ans;\ninline void Mx(int &x,int y){if(x<y)x=y;}\nint cnt,rt,v1,v2,v3,nw;\nvoid ins(int &x,int w=31){\n\tif(!x)x=++cnt;\n\tint p=v1^v2;\n\tMx(mx[x][(v2>>w)&1],v3);\n\tif(w--)ins(t[x][(p>>w)&1],w);\n}\nvoid qry(int &x,int w=31){\n\tif(x&&w--){\n\t\tint k=((v1^v2)>>w)&1;\n\t\tMx(nw,mx[t[x][!k]][((v1>>w)&1)^1]);\n\t\tqry(t[x][k],w);\n\t}\n}\nint main(){\n\tint i,j,k,l,md,r;\n\tios::sync_with_stdio(false);\n\tcin>>T;while(T--){\n\t\tfor(i=1;i<=cnt;++i)\n\t\t\tmx[i][0]=mx[i][1]=t[i][0]=t[i][1]=0;\n\t\tcin>>n,ans=cnt=rt=0;\n\t\tfor(i=1;i<=n;++i)cin>>a[i];\n\t\tfor(i=1;i<=n;++i){\n\t\t\tv1=a[i],v2=i-1,nw=0,qry(rt);\n\t\t\tMx(ans,v3=f[i]=nw+1),ins(rt);\n\t\t}printf(\"%d\\n\",ans);\n\t}return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x75oy14c"
+  },
+  {
+   "lid": "lj44g3n3",
+   "title": "题解 CF1720D2 【Xor-Subsequence (hard version)】",
+   "category": 2,
+   "time": 1660876937,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 201007,
+    "name": "Leasier"
+   },
+   "content": "Update on 2022.8.19：感谢 @[xianggl](https://www.luogu.com.cn/user/201278)。\n\n该题 easy version 中 $0 \\leq a_i \\leq 200$ 的好条件没有了（悲）。\n\n注意到异或运算是可以拆位的，我们不妨逐位考虑。\n\n对于 $i, a_i$ 和 $j, a_j$，若 $i \\operatorname{xor} a_j$ 与 $j \\operatorname{xor} a_i$ 在前 $k - 1$ 位完全相同，在第 $k$ 位恰好出现了前者小于后者的情况，则我们可以得到：\n\n- $i \\operatorname{xor} a_i$ 在前 $k - 1$ 位也与 $j \\operatorname{xor} a_j$ 完全相同。\n- 设 $i$ 的第 $k$ 位为 $u$，$a_i$ 的第 $k$ 位为 $v$，$j$ 的第 $k$ 位为 $w$，$a_j$ 的第 $k$ 位为 $x$，则 $u \\operatorname{xor} x = 0 < 1 = v \\operatorname{xor} w$。进一步地，我们可以得到 $w = v \\operatorname{xor} 1$，$x = u$。\n\n由上述第一个性质，对于前面相等的部分，是否满足条件只与 $i \\operatorname{xor} a_i, j \\operatorname{xor} a_j$ 有关；由上述第二个性质，假如枚举上述的第 $k$ 位，我们可以 $O(1)$ 求出 $j, a_j$ 的第 $k$ 位。\n\n于是可以想到把 $i \\operatorname{xor} a_i$ 扔进一棵 01-Trie 来维护，在树上的每个节点存下 $f_{pos, u, v}$ 表示在 $pos$ 节点，$j$ 的当前位为 $u$，$a_j$ 的当前位为 $v$ 对应的 $dp_j$ 的最大值，每次沿着 $i \\operatorname{xor} a_i$ 的位从高到低遍历，将答案与 $f_{pos, u, v \\operatorname{xor} 1}$ 取 $\\max$，最后再沿着该路径更新 $dp_i$ 的答案即可。时间复杂度为 $O(\\sum n \\log \\max(n, \\max a_i))$。\n\n代码中的 $i$ 是从 $1$ 开始的。\n\n代码：\n```cpp\n#include <stdio.h>\n\nconst int N = 9e6 + 7, M = 1 + 1, K = 29;\nint cnt, root;\nint son[N][M], max_val[N][M][M];\n\ninline int new_node(){\n\tcnt++;\n\tson[cnt][0] = son[cnt][1] = max_val[cnt][0][0] = max_val[cnt][0][1] = max_val[cnt][1][0] = max_val[cnt][1][1] = 0;\n\treturn cnt;\n}\n\ninline int max(int a, int b){\n\treturn a > b ? a : b;\n}\n\ninline int insert(int pos, int val){\n\tint ans = 0;\n\tfor (int i = K, j = root; i >= 0; i--){\n\t\tint u = (pos - 1) >> i & 1, v = val >> i & 1, ch = u ^ v;\n\t\tans = max(ans, max_val[j][v ^ 1][u]);\n\t\tif (son[j][ch] == 0) break;\n\t\tj = son[j][ch];\n\t}\n\tans++;\n\tfor (int i = K, j = root; i >= 0; i--){\n\t\tint u = (pos - 1) >> i & 1, v = val >> i & 1, ch = u ^ v;\n\t\tmax_val[j][u][v] = max(max_val[j][u][v], ans);\n\t\tif (son[j][ch] == 0) son[j][ch] = new_node();\n\t\tj = son[j][ch];\n\t}\n\treturn ans;\n}\n\nint main(){\n\tint t;\n\tscanf(\"%d\", &t);\n\tfor (int i = 1; i <= t; i++){\n\t\tint n, ans = 0;\n\t\tscanf(\"%d\", &n);\n\t\tcnt = 0;\n\t\troot = new_node();\n\t\tfor (int j = 1; j <= n; j++){\n\t\t\tint a;\n\t\t\tscanf(\"%d\", &a);\n\t\t\tans = max(ans, insert(j, a));\n\t\t}\n\t\tprintf(\"%d\\n\", ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lj44g3n3"
+  },
+  {
+   "lid": "mlo1z1fw",
+   "title": "题解 CF1720D2 Xor-Subsequence (hard version)",
+   "category": 2,
+   "time": 1666622735,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 232838,
+    "name": "Crescent_Rose_"
+   },
+   "content": "## 思路\n\n考虑用求最长不下降子序列的 $\\texttt {DP}$ 方法求解。设 $f _ i$ 为以 $a _ i$ 结尾的最长美丽子序列的长度，则 $f _ i = \\max f _ j + 1$，其中 $j < i , a _ j \\operatorname { xor } i < a _ i \\operatorname { xor } j$。考虑优化上述算法：\n\n$a _ j \\operatorname { xor } i < a _ i \\operatorname { xor } j$ 成立的条件是把式子两边的值拆成二进制后，它们有一段相同前缀，而它们的这个前缀的后一位的值分别是 $0$ 和 $1$。\n\n因为式子两边前缀相同可以看成 $a _ j \\operatorname { xor } j$ 和 $a _ i \\operatorname { xor } i$ 前缀相同，所以可以枚举 $a _ i \\operatorname { xor } i$ 的前缀，并找到与它的相同前缀是这个前缀的 $a _ j \\operatorname { xor } j$。确定相同前缀后，就可以确定相同前缀的后一位是第几位，又因为当前的 $a _ i$ 和 $i$ 是确定的，而 $a _ j \\operatorname { xor } i$ 的这一位的值为 $0$，$a _ i \\operatorname { xor } j$ 的这一位的值为 $1$，所以可以确定 $a _ j$ 和 $j$ 的这一位的值，从而找到满足条件的 $a _ j$ 和 $j$。找到满足条件的 $j$ 后，就可以用 $f _ j$ 更新 $f _ i$ 了。\n\n用 $\\texttt {01-Trie}$ 实现上述过程即可。\n\n时间复杂度为 $\\mathcal { O } ( n \\log ( \\max a _ i ) )$。\n\n## 代码\n\n```c++\n#pragma GCC optimize(\"Ofast\")\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 3e5;\nint t, n, ans;\nint a[N + 5], f[N + 5];\nint cld[32 * N + 5][2], mx[32 * N + 5][2], idx;\nint Query(int i)\n{\n\tint ans = 0;\n\tfor(int j = 30, x = !! ((a[i] ^ (i - 1)) & (1 << j)), y = !! (a[i] & (1 << j)), v = cld[1][! x], u = cld[1][x]; ~ (j --) && ! u ? ans = max(ans, mx[v][! y]), 0 : 1;\n\tx = !! ((a[i] ^ (i - 1)) & (1 << j)), y = !! (a[i] & (1 << j)), v = cld[u][! x], u = cld[u][x]) ans = max(ans, mx[v][! y]);\n\treturn ans;\n}\nvoid Insert(int i)\n{\n\tfor(int j = 30, x = !! ((a[i] ^ (i - 1)) & (1 << j)), y = !! ((i - 1) & (1 << j)), u = (! cld[1][x]) ? (cld[1][x] = ++ idx) : cld[1][x]; ~ (j --);\n\tx = !! ((a[i] ^ (i - 1)) & (1 << j)), y = !! ((i - 1) & (1 << j)), u = (! cld[u][x]) ? (cld[u][x] = ++ idx) : cld[u][x]) mx[u][y] = max(mx[u][y], f[i]);\n}\nint main()\n{\n\tscanf(\"%d\", & t);\n\twhile(t --){\n\t\tscanf(\"%d\", & n);\n\t\tfor(int i = 1; i <= n; i ++) scanf(\"%d\", & a[i]);\n\t\twhile(idx --) cld[idx][0] = cld[idx][1] = mx[idx][0] = mx[idx][1] = 0;\n\t\tans = 0, idx = 1;\n\t\tfor(int i = 1; i <= n; i ++){\n\t\t\tf[i] = Query(i) + 1;\n\t\t\tInsert(i);\n\t\t\tans = max(ans, f[i]);\n\t\t}\n\t\tprintf(\"%d\\n\", ans);\n\t}\n\treturn 0;\n}\n```\n\n## 闲话\n\n为了减小常数，这份代码的码风可能有点奇怪。\n\n截止 2022.10.24，这份代码在洛谷的提交记录中运行时间排名第二，运行时间为 $280 ms$，排名第一的是一份运行时间只有 $0 ms$ 的代码。\n\n2022.10.24\n\n2022.10.25 修改了一个错别字",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mlo1z1fw"
+  },
+  {
+   "lid": "1se9skw2",
+   "title": "CF1720D 01-Trie",
+   "category": 2,
+   "time": 1660968089,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 372162,
+    "name": "jrxxx"
+   },
+   "content": "## 前置知识\n\n$\\text{01-trie}$。\n\n## 题意\n\n选出 $\\{a_i\\}$ 的一个最长子序列满足：\n\n对于子序列中相邻两个位置 $i,j(j<i)$，$a_j\\oplus i<a_i\\oplus j$ 。\n\n输出最大长度。\n\n$(1\\le n\\le 3\\times 10^5)$\n\n## 思路\n\n- **easy version** ：$a_i\\le 200$\n\n首先我们有一个 $O(n^2)$ 的 $dp$：$f_i=\\max(f_j)+1\\ (j<i\\land a_j\\oplus i<a_i\\oplus j)$\n\n因为异或满足性质：$|a-b|\\le a\\oplus b\\le a+b$ \n\n故 $i-a_j\\le a_j\\oplus i<a_i\\oplus j\\le j+a_i$\n\n则有 $i-a_j<j+a_i \\iff i-j<a_j+a_i\\le 400$。\n\n因此，只需要枚举到 $400$ 个就够了，复杂度 $O(400n)$。\n\n- **hard version**\n\n$\\text{trick}$ 几乎完全一样： [P7502](https://www.luogu.com.cn/problem/P7502)\n\n对于一个 $i$，计算答案需要查询满足条件的 $j$ 中 $f_j$ 的 $\\max$。\n\n位运算经典思路：拆位。\n\n将 $(a_i,i)$ 两数的二进制位分别拆开，可以得到 $(0,0),(0,1),(1,0),(1,1)$ $4$ 种。\n\n对于 $4\\times 4$ 种组合，根据 $a_j\\oplus i<a_i\\oplus j$ 的条件，定义比较函数 。\n\n|$j / i$  | $(0,0)$ | $(0,1)$ | $(1,0)$ | $(1,1)$ |\n| :----------: | :----------: | :----------: | :----------: | :----------: |\n| $(0,0)$ | $=$ | $>$ | $<$ | $=$ |\n| $(0,1)$ | $<$ | $=$ | $=$ | $>$ |\n| $(1,0)$ | $>$ | $=$ | $=$ | $<$\n| $(1,1)$ | $=$ | $<$ | $>$ | $=$ |\n\n那么对于一个 $(a_i,i)$ 满足条件的 $(a_j,j)$ $(j<i)$ 应该满足从高位开始，有若干位相等后有一个 $(b_{a_j},b_j)<(b_{a_i},b_i)$。($b$ 表示拆位出来的值)（注意理解这里的相等不是相同，而是上表中的\"$=$\"）\n\n在魔改的 $4$ 叉 $\\text{01-trie}$ 上维护 $\\max$，查询时直接往相等的位置走就行了，每走一步查一下在这个位置上比 $(b_{a_i},b_i)$ 小的答案。\n\n完了吗？发现一个很致命的事情——相等的不唯一，这意味着每次查询并不是走了一条链，复杂度无法保证。\n\n不过这也很好办，因为我们并不在乎走过的都是什么，我们只在乎走过的与要查询的相等。于是，我们可以在维护 $\\max$ 时将 $4$ 个儿子分开，但是在树形上将相等的 $(0,0)(1,1)$ 和 $(0,1)(1,0)$ 分别合并起来，这样每次只向一个儿子递归，复杂度就对了。（具体可以看代码，很清晰的）\n\n复杂度：$O(n\\log V)$。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nconst int op[4]={1,3,0,2};//预先存好小于的位置\nconst int N=3e5+7,D=31;\nint f[N];\nnamespace Trie\n{\n\tstruct node{int ch[2],val[4];} tr[N*D];//儿子建2个，但val存4个\n\tint tot=1;\n\tvoid insert(int x,int y,int z)\n\t{\n\t\tint p=1;\n\t\tfor(int i=D,c,d;~i;--i)\n\t\t{\n\t\t\tc=(((x>>i)&1)<<1)|((y>>i)&1);//这一位上拆出来的具体值\n\t\t\td=((x>>i)&1)^((y>>i)&1);//该向哪个儿子走\n\t\t\ttr[p].val[c]=std::max(tr[p].val[c],z);\n\t\t\tif(!tr[p].ch[d]) tr[p].ch[d]=++tot;\n\t\t\tp=tr[p].ch[d];\n \t\t}\n\t}\n\tint query(int x,int y)\n\t{\n\t\tint res=0,p=1;\n\t\tfor(int i=D,c,d;~i;--i)\n\t\t{\n\t\t\tc=(((x>>i)&1)<<1)|((y>>i)&1);\n\t\t\td=((x>>i)&1)^((y>>i)&1);\n\t\t\tres=std::max(res,tr[p].val[op[c]]);//op[c]-小于c的是哪个\n\t\t\tp=tr[p].ch[d];\n\t\t}\n\t\treturn res+1;\n\t}\n}\nint main()\n{\n\tstd::ios::sync_with_stdio(0),std::cin.tie(0);\n\tint T,n,i,x;\n\tfor(std::cin>>T;T--;)\n\t{\n\t\tTrie::tr[1].ch[0]=0;//多测要清空\n\t\tTrie::tr[1].ch[1]=0;\n\t\tstd::cin>>n;\n\t\tfor(i=0;i<n;++i)//注意从0开始\n\t\t{\n\t\t\tstd::cin>>x;\n\t\t\tf[i]=Trie::query(x,i);\n\t\t\tTrie::insert(x,i,f[i]);\n\t\t}\n\t\tstd::cout<<*std::max_element(f,f+n)<<'\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1se9skw2"
+  },
+  {
+   "lid": "yw9411zm",
+   "title": "CF1720D2 Xor-Subsequence (hard version) 题解",
+   "category": 2,
+   "time": 1660879195,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 113181,
+    "name": "滑蒻稽"
+   },
+   "content": "\n### Des\n\n给定 $n$ 个整数 $a_0,a_1,\\dots,a_{n-1}$。称一个递增的下标序列 $b_0,b_1,\\dots,b_{m-1}$ 是美丽的，当其满足对于 $0\\le p<m-1$，$a[b_{p}]\\oplus b_{p+1}< a[b_{p+1}]\\oplus b_p$。求最长的美丽的下标序列的长度。\n\n$n\\le 3\\times 10^{5}$，$a_{i}\\le 10^9$。\n\n### Sol\n\n先考虑本题的弱化版 $a_{i} \\le 200$ 的情况。朴素的 DP 是 $f(i)=\\max\\limits_{j=0,a_{j}\\oplus i<a_{i}\\oplus j}^{i-1}(f(j)+1)$。但 $a_i$ 异或上下标 $j$，最多会改变 $j$ 最低的 8 位。而 $a_{i}\\oplus j$ 与 $a_{j}\\oplus i$ 在比较时，如果 $j$ 在某个高位就比 $i$ 小，那不管 $a_i$ 是什么都没有意义了。不难证明当 $j<i-256$ 的时候，$a_{j}\\oplus i>a_{i}\\oplus j$ 必然成立（因为从低数第 9 位及以上的位必然更小了）。\n\n对于 $a_{i}\\le 10^9$，我们似乎应该用其他的方法优化这个 DP。一般来说这个时候应该上一个数据结构，存点值然后查一下（比如最长上升子序列这里可以用线段树），但这题的条件 $a_j \\oplus i<a_i\\oplus j$ 里面的 $i$ 在式子两边都有，看起来很难搞。\n\n我们尝试转化条件，把和 $i$ 有关的东西都移到式子一边。这个时候直接上位运算的基操，即一位一位的考虑。这道题要按位考虑的话，大概是在 trie 树上以某个值下降，在前 $k$ 位相同的情况下考虑 $k+1$ 位更小的答案。这样做复杂度大概会多个 $\\log V$，所以应该可以拆，那么我们只需要具体的操作即可。\n\n在 trie 树上下降时要求 $a_j\\oplus i=a_i\\oplus j$。分类讨论考虑如何才能做到（下面分类讨论中的等号仅表示一位上的值）：\n\n1. $a_i=0,i=0$，必有 $j=0,a_j=0$ 或 $j=1,a_j=1$。\n2. $a_i=0,i=1$，必有 $j=1,a_j=0$ 或 $j=0,a_j=1$。\n3. $a_i=1,i=0$，必有 $j=0,a_j=1$ 或 $j=1,a_j=0$。\n4. $a_i=1,i=1$，必有 $j=0,a_j=0$ 或 $j=1,a_j=1$。\n\n归纳发现必须满足 $a_i\\oplus i=a_j\\oplus j$。\n\n在 trie 树上查询时，要满足 $a_j \\oplus i<a_i\\oplus j$。分类讨论考虑如何才能做到：\n\n1. $a_i=0,i=0$，要满足 $a_j \\oplus i<a_i\\oplus j$ 必有 $j=1,a_j=0$.\n2. $a_i=0,i=1$，要满足 $a_j \\oplus i<a_i\\oplus j$ 必有 $j=1,a_j=1$。\n3. $a_i=1,i=0$，要满足 $a_j \\oplus i<a_i\\oplus j$ 必有 $j=0,a_j=0$。\n4. $a_i=1,i=1$，要满足 $a_j \\oplus i<a_i\\oplus j$ 必有 $j=0,a_j=1$。\n\n归纳发现 $a_i$  和 $j$ 相反，$i$ 和 $a_j$ 相同，完全可以在 trie 树节点上记录 $a_i$ 和 $i$ 四种情况下的答案。但因为我们下降时用到了 $a_i\\oplus i$，所以可以尝试利用已有的 $a_i\\oplus i$ 省一点力。发现必有 $a_i\\oplus i$ 与 $a_j\\oplus j$ 相反，所以在 trie 树上记录两个值就可以了（代码里选择记录 $i$ 的值）。\n\n### Code\n\n```cpp\n// Problem: D1. Xor-Subsequence (easy version)\n// Contest: Codeforces - Codeforces Round #815 (Div. 2)\n// URL: https://codeforces.com/contest/1720/problem/D1\n// Memory Limit: 512 MB\n// Time Limit: 2000 ms\n// Created: 2022-08-19 08:30:07\n\n#include <bits/stdc++.h>\n\nusing namespace std;\nnamespace FI {\n\t#define getchar() (S == T && (T = (S = B) + fread(B, 1, 1 << 16, stdin), S == T) ? EOF : *S++)\n\tchar B[1 << 16], *S = B, *T = B;\n\ttemplate<typename Tp> inline void read(Tp &o) {\n\t\to = 0; bool s = 0; char c = getchar();\n\t\twhile(c > '9' || c < '0') s |= c == '-', c = getchar();\n\t\twhile(c >= '0' && c <= '9') o = o * 10 + c - '0', c = getchar();\n\t\tif(s) o = -o;\n\t}\n} using FI::read;\nconst int N = 3e5 + 5;\nint T, n, a[N];\nint node_cnt, rt;\nstruct node { // 存 a_i ^ i 建成的 trie 树\n\tint c[2]; // 一个节点的两个儿子\n\tint a[2]; // a_i 这一位是 0/1 情况下的答案\n} c[N * 30];\ninline int new_node() {\n\t++node_cnt;\n\tc[node_cnt].c[0] = c[node_cnt].c[1] = 0;\n\tc[node_cnt].a[0] = c[node_cnt].a[1] = 0;\n\treturn node_cnt;\n}\ninline void cmax(int &a, int b) { if(a < b) a = b; }\ninline int gb(int i, int j) { return (i >> j) & 1;} // getbit\n\nvoid Main() {\n\tread(n);\n\tnode_cnt = 0, rt = new_node();\n\tint ans = 0;\n\tfor(int i = 0; i < n; i++) {\n\t\tread(a[i]);\n\t\tint p = rt, v = a[i] ^ i, mx = 0;\n\t\tfor(int j = 30; j >= 0; j--) {\n\t\t\tif(c[p].c[gb(v, j) ^ 1])\n\t\t\t\tcmax(mx, c[c[p].c[gb(v, j) ^ 1]].a[gb(a[i], j) ^ 1]);\n\t\t\tp = c[p].c[gb(v, j)];\n\t\t\tif(!p) break;\n\t\t}\n\t\tans = max(ans, mx + 1);\n\t\tp = rt;\n\t\tfor(int j = 30; j >= 0; j--) {\n\t\t\tif(!c[p].c[gb(v, j)]) c[p].c[gb(v, j)] = new_node();\n\t\t\tcmax(c[c[p].c[gb(v, j)]].a[gb(i, j)], mx + 1);\n\t\t\tp = c[p].c[gb(v, j)];\n\t\t}\n\t}\n\tcout << ans << '\\n';\n}\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcout.tie(nullptr);\n\tfor(read(T); T; T--) Main();\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yw9411zm"
+  },
+  {
+   "lid": "h2wfsz11",
+   "title": "[题解] CF1720D2 Xor-Subsequence",
+   "category": 2,
+   "time": 1661686118,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 120324,
+    "name": "Yansuan_HCl"
+   },
+   "content": "处理异或问题有三大工具：拆位、01-Trie、线性基。\n\n题目中的不等式并没有很好的处理方法。拆位比较，发现：对于任意 $a<b$，存在一个极小的 $k$ 满足其 $(k,31]$ 位相同，第 $k$ 位上 $a<b$。\n\n枚举 $k$，不等式就被转化为等式。异或等式可以**两边同时异或**进行**移项**。\n\n记 $x_i$ 表示 $x$ 的第 $i$ 位。则有 $\\forall i>k, (a_{p_1})_i \\oplus (p_2)_i=(a_{p_2})_i \\oplus (p_1)_i$。移项，得 $(a_{p_1})_i \\oplus (p_1)_i = (a_{p_2})_i \\oplus (p_2)_i$。这样 $p_1$ 和 $p_2$ 就被**分离开**了。\n\n\n可以把 $a_p \\oplus p$ 插入到 01-Trie 中，以此优化 dp. 每个 Trie 节点需要保存 $a_i$ 是否为 $1$ 以钦定第 $k$ 位的大小关系。\n\n```cpp\nconst int N = 300005;\nstruct Node { int son[2], v[2];} tr[N << 5];\nint ptr;\n\nvoid insert(int x, int j, int v, int p) {\n    for (int i = 30; i + 1; --i) {\n        if (!tr[p].son[((x ^ j) >> i) & 1])\n            tr[p].son[((x ^ j) >> i) & 1] = ++ptr;\n        p = tr[p].son[((x ^ j) >> i) & 1];\n        tr[p].v[(x >> i) & 1] = max(tr[p].v[(x >> i) & 1], v);\n    }\n}\nvoid clear(int p) {\n    if (!p) return;\n    clear(tr[p].son[0]);\n    clear(tr[p].son[1]);\n    tr[p].son[0] = tr[p].son[1] = tr[p].v[0] = tr[p].v[1] = 0;\n}\n\nint n, a[N];\n\nvoid solve() {\n    int ans = 0;\n    for (int i = n - 1; i + 1; --i) {\n        int p = 1, f = 0;\n        D (k, 30, 0) { // [30, k) 位相等\n            int api = (a[i] >> k) & 1, pi = (i >> k) & 1;\n            // a_p,i ^ q_i = a_q,i ^ p_i\n            // a_p,i ^ p_i = q_q,i ^ q_i\n            // a_p,i ^ q_i ^ 1 = a_q,i ^ p_i\n            // a_p,i ^ p_i ^ 1 = a_q,i ^ q_i\n            f = max(f, tr[tr[p].son[api ^ pi ^ 1]].v[pi ^ 1]);\n            p = tr[p].son[api ^ pi];\n        }\n        ++f;\n        ans = max(ans, f);\n        insert(a[i], i, f, 1);\n    }\n    printf(\"%u\\n\", ans);\n}\n\nint main() {    \n    int T; rd(T);\n    while (T--) {\n        clear(1);\n        ptr = 1;\n        rd(n);\n        U (i, 0, n - 1) rd(a[i]);\n        solve();\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h2wfsz11"
+  },
+  {
+   "lid": "iw47e360",
+   "title": "题解 CF1720D2",
+   "category": 2,
+   "time": 1661004804,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 119062,
+    "name": "Lates"
+   },
+   "content": "有暴力的 dp\n\n$$f_i = \\max_{i \\ \\text{xor} \\ a_j < j \\ \\text{xo}r \\ a_i}\\{f_j + 1\\}$$\n\n---\n\nD1 中满足 $a\\le 200$，于是可以得到一个明显的 $j > i-400$ 的限制，因为 $\\text{xor}$ 至多有 $200$ 的正或负增量。\n\n---\n\nD2 中，$a \\le 10^9$。按位从高到低考虑，则以上不等式表明，左右式一段前缀 $k$ 位都相同，第 $k+1$ 位，满足 $(i \\ \\text{xor} \\ a_j)_{k+1} = 0$, ${(j \\ \\text{xor} \\ a_{i})}_{k+1} = 1$。 那么前面 $k$ 位满足都相等，那么 $i\\ \\text{xor} \\ a_i = j \\ \\text{xor} \\ a_j$。\n\n那可以把算完 dp 值的位置 $i\\ \\text{xor} \\ a_i$ 丢到 01trie 上，那么更新的时候，需要求 按自己的走，下一个不是自己应该走的子树，满足上面那个 $k+1$ 位的条件的最大值。\n\n那么记个 $f[x][0/1][0/1]$ 表示 trie 树上 $x$ 子树内，$a[i]$ 的第 $k$ 位为 $0 / 1$，和 $i$ 的 $k$ 位为 $0 / 1$。 $k$ 表示 $x$ 点是第几位。 这个插入时容易维护。\n\n时间复杂度 $\\mathcal{O(n\\log a)}$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iw47e360"
+  },
+  {
+   "lid": "2hionmmc",
+   "title": "CF1720D2 Xor-Subsequence (hard version) 题解",
+   "category": 2,
+   "time": 1660960550,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 271736,
+    "name": "Daidly"
+   },
+   "content": "[Codeforces Round #815 (Div. 2) 全场题解以及更好的阅读体验](https://www.cnblogs.com/Daidly/p/16607199.html)\n\n我们无法再分块 $dp$ 了。\n\n考虑解决异或问题最常见的三种方法：按位讨论，字典树，线性基。这里考虑字典树，按位讨论。\n\n观察这个式子 $a_j\\oplus i<a_i\\oplus j$，我们发现两者从最高位向下一直相等直到第 $k$ 位才不同，而这个不同，一定是：$a_j\\oplus i$ 的第 $k$ 位为 $0$，$a_i\\oplus j$ 的第 $k$ 位为 $1$。\n\n相等？异或虽然不能在不等式里移项，但可以在等式中移项。\n\n所以有：从最高位到第 $k$ 位，$a_j\\oplus i=a_i\\oplus j$，等价于 $a_j\\oplus j=a_i\\oplus i$。\n\n列出满足$a_j\\oplus i$ 第 $k$ 位为 $0$，$a_i\\oplus j$ 第 $k$ 位为 $1$ 的四种有关于 $a_j,i,a_i,j$ 在第 $k$ 位的情况：\n\n | $a_j$ | $i$  | $a_i$ | $j$  |\n | :---: | :--: | :---: | :--: |\n |  $0$  | $0$  |  $0$  | $1$  |\n |  $1$  | $1$  |  $0$  | $1$  |\n |  $0$  | $0$  |  $1$  | $0$  |\n |  $1$  | $1$  |  $1$  | $0$  |\n\n可以发现，$a_i\\oplus i$ 正好与 $a_j\\oplus j$ 相反，而此时正好满足 $a_j\\oplus i<a_i\\oplus j$。  \n\n结合上面两种发现，我们考虑在字典树中插入 $a_i\\oplus i$。\n\n我们记 $nxt[p][0/1]$ 为节点 $p$ 的 $0/1$ 儿子的编号。既然想用字典树优化 $dp$ 的转移，就要统计节点所在子树内的 $f[j]$ 最大值，所以我们插入的时候加上一个参数 $i$ 以便计算子树内 $f$ 最大值。\n\n而想要满足不等式，除了让两者相反，还必须让 $a_i,j$ 相反，要不然第 $k$ 位 $a_j=1,i=0,a_i=0,j=0$ 虽然相反，却无法保证小于。\n\n所以我们在记录节点子树内最大值时还要记录经过该点的数在这一位上的 $0/1$ 值。\n\n记 $g[p][0/1]$ 为插入的 $a_i\\oplus i$ 经过 $p$ 点后，以 $p$ 为根，$i$ 在此位上为 $0/1$ 时的子树内最大 $f$ 值。\n\n寻找时我们将 $a_i\\oplus i$ 的第 $k$ 位取反并且满足 $i$ 与此点表示的 $a_j$ 相反此位相反的 $g$ 值取最大即可，可以看看代码。\n\n每一次先通过字典树寻找最优的 $j$，再插入 $a_i\\oplus i$ 即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n \ninline int read(){\n\tint x=0,f=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')f=-1;\n\t\tc=getchar();\n\t}\n\twhile(c<='9'&&c>='0'){\n\t\tx=(x<<1)+(x<<3)+(c^48);\n\t\tc=getchar();\n\t}\n\treturn x*f;\n}\n \nvoid print(int x){\n\tif(x<0)putchar('-'),x=-x;\n\tif(x>9)print(x/10);\n\tputchar(x%10^48);\n}\n \nconst int N=3e5+5;\nint t,n,a[N],f[N],ans;\nint nxt[N*31][2],g[N*31][2],cnt;\n \nvoid insert(int x,int k){\n\tint p=0;\n\tfor(int i=29;i>=0;--i){\n\t\tif(!nxt[p][x>>i&1])nxt[p][x>>i&1]=++cnt;\n\t\tp=nxt[p][x>>i&1];\n\t\tg[p][k>>i&1]=max(g[p][k>>i&1],f[k]);\n\t}\n}\n \nint find(int x,int k){\n\tint p=0,ans=0;\n\tfor(int i=29;i>=0;--i){\n\t\tans=max(ans,g[nxt[p][!(x>>i&1)]][!(k>>i&1)]);\n\t\tp=nxt[p][x>>i&1];\n\t\tif(!p)break;\n\t}\n\treturn ans; \n} \n \nint main(){\n\tt=read();\n\twhile(t--){\n\t\tn=read(),ans=cnt=0;\n\t\tfor(int i=0;i<=n*30;++i)nxt[i][0]=nxt[i][1]=g[i][0]=g[i][1]=0;\n\t\tfor(int i=0;i<n;++i)a[i]=read();\n\t\tfor(int i=0;i<n;++i){\n\t\t\tf[i]=find(a[i]^i,a[i])+1;\n\t\t\tinsert(a[i]^i,i);\n\t\t\tans=max(ans,f[i]);\n\t\t}\n\t\tprint(ans),puts(\"\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2hionmmc"
+  },
+  {
+   "lid": "ympwwity",
+   "title": "【题解】CF1720D2 Xor-Subsequence (hard version)",
+   "category": 2,
+   "time": 1660922580,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 236523,
+    "name": "cc0000"
+   },
+   "content": "## 题意\n\n给出一段序列 $a_1,a_2,....a_n$ ，要求取出一段 **由 a 的下标** 构成的上升子序列 $b$，使得对任意的 $p$ ,都有 $a_{b_p} \\bigoplus b_{p+1} < a_{b_{p+1}} \\bigoplus b_p$ ,求 $b$ 是最长长度。\n## 题解\n\nDP 优化的题\n\n暴力 $n^2$ 的是 $f_{i}$ 表示 $b$ 数组以 $i$ 为结尾的最长长度，$f_i=max\\{f_j\\}+1 ,(a_j \\bigoplus i < a_i \\bigoplus j)$\n\n显然不行。\n\n异或的题当然要拆位分开算啦\n\n设 $u,v,w,p$ 分别为 $i,a_i,j,a_j$ 的二进制那几位对应的数，而如果前几位都是相等的，那 $ v\\bigoplus u =w \\bigoplus p$ （自己再分类讨论一下就好）。\n\n假如对于一对 $i,j$ , 它们二进制的前几位都是相同的，如果要在这一位决定能否转移出答案，那必然满足 $j \\bigoplus a_i = 0< 1 =i\\bigoplus a_j$，（这里的都是指对于某一二进制的位数），也就是说 $p\\bigoplus v =0 < 1 = w \\bigoplus u$,也就是说 $p=v,w\\not = u$\n\n我们可以考虑用 $i \\bigoplus a_i$ 来表示转移的方式。所以我们建出一颗 01 trie ，用当前位的 $i \\bigoplus a_i$ 作为 0/1 的路径，同时在节点上记录个 $f_{pos,j,k}$，表示在节点 $pos$ 上，$i$ 的二进制位为 $j$ ,$a_i$ 的二进制位为 $k$，的最大答案。\n\n在插入的过程中寻找答案。当找到 $pos$时，设当前位插入的数值 $i$ 的二进制位 为 $u$, $a_i$ 的二进制位为 $v$，用 $f_{pos,v,u\\bigoplus 1}$(上面推了为什么)更新答案。找完答案后就更新沿途对应位置的 $f$ 值就好啦\n\n## code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint T;\nconst int maxn=300002;\nconst int maxm=4000002;\nint a[maxn],n,rt;\nint f[maxm][3][3],ch[maxm][3],tot;\nint newnode()\n{\n\ttot++;\n\tf[tot][0][0]=f[tot][0][1]=f[tot][1][0]=f[tot][1][1]=ch[tot][0]=ch[tot][1]=0;\n\treturn tot;\n}\nint insert(int idx,int x)\n{\n\tint p=rt;int ans=0;\n\tfor(int i=30;i>=0;i--)\n\t{\n\t\tint u=idx>>i&1,v=x>>i&1,w=u^v;\n\t\tans=max(ans,f[p][v^1][u]);\n\t\tif(!ch[p][w])\n\t\t\tbreak;\n\t\tp=ch[p][w];\n\t}\n\tans++;\n\tp=rt;\n\tfor(int i=30;i>=0;i--)\n\t{\n\t\tint u=idx>>i&1,v=x>>i&1,w=u^v;\n\t\tf[p][u][v]=max(ans,f[p][u][v]);\n\t\tif(!ch[p][w])\n\t\t\tch[p][w]=newnode();\n\t\tp=ch[p][w];\n\t}\n\treturn ans;\n}\nint main()\n{\n\tscanf(\"%d\",&T);\n\twhile(T--)\n\t{\n\t\ttot=0;\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tscanf(\"%d\",&a[i]);\n\t\trt=newnode();\n\t\tint ans=0;\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tans=max(ans,insert(i-1,a[i]));\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t}\t\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ympwwity"
+  },
+  {
+   "lid": "vvge41u8",
+   "title": "题解【CF1720D1 Xor-Subsequence (easy version)】",
+   "category": 2,
+   "time": 1661154492,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 360511,
+    "name": "UperFicial"
+   },
+   "content": "$\\text{Update 8.26}$：交错题了。\n\n解决关键在于异或的性质：$x-y\\le x\\operatorname{xor} y\\le x+y$。\n\n那么，序列中两点 $i,j(i<j)$ 匹配的条件 $a_i\\operatorname{xor} j<a_j\\operatorname{xor} i$ 可以转化为 $j-a_i<a_j+i$。\n\n注意到值域很小，那么可以把 $a_i$ 和 $a_j$ 放到一起，$i$ 相对于 $j$ 的范围也就可以得出，即：$j-i<a_i+a_j$。\n\n注意到值域 $0\\le V\\le 200$，所以 $a_i+a_j\\le  400$。\n\n由此我们得到 $j-i<400$ 即 $i>j-400$。\n\n显然我们确定了一个 $j$ 后 $i$ 的范围也随之确定：$[\\max\\{j-400,0\\},j)$。复杂度为 $\\Theta(400n)$，可以通过本题。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vvge41u8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1720D2",
+ "fetched_at": "2026-12-30T15:56:46+08:00",
+ "source": "luogu.com.cn"
+}

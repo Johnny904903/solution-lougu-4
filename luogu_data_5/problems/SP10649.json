@@ -1,0 +1,204 @@
+{
+ "pid": "SP10649",
+ "type": "SP",
+ "name": "MYQ10 - Mirror Number",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 736,
+ "totalAccepted": 159,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1829
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\n0 10\n10 20\n1 4",
+   "3\n1\n1"
+  ]
+ ],
+ "content": {
+  "name": "MYQ10 - Mirror Number",
+  "background": "",
+  "description": "A number is called a Mirror number if on lateral inversion, it gives the same number i.e it looks the same in a mirror. For example 101 is a mirror number while 100 is not.\n\nGiven two numbers a and b, find the number of mirror numbers in between them (inclusive of a and b).",
+  "formatI": "First line contains T, number of testcases <= 10^5.  \nEach testcase is described in a single line containing two numbers a and b.  \n  \n0 <= a<=b <= 10^44",
+  "formatO": "For each test case print the number of mirror numbers between a and b in a single line.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "tas7i7y6",
+   "title": "SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1659960361,
+   "upvote": 5,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 263112,
+    "name": "Y_ATM_K"
+   },
+   "content": "看到题解区都是记忆化搜索，我来讲一下递推的方法。\n## 分析\n显然是数位 DP 题目。首先预处理两个数组：$f_i$，表示只含有 $0,1,8$ 的 $i$ 位数个数；$g_i$，表示只含有 $0,1,8$ 的**首位不是** $\\textbf{0}$ 的 $i$ 位数个数。\n\n显然有 $f_i=3\\times f_{i-1},g_i=2\\times f_{i-1}$.\n\n那么回文该怎么办？容易想到只枚举前 $\\lceil \\dfrac{n}{2} \\rceil$ 位数，同时处理对称的两位即可。\n\n讲一下一些细节（神犇可以跳过）：\n\n首先考虑数位 DP 流程，从高到低枚举数位，计算当前位数贡献时前面的位数取的都是最高位。\n\n所以如果这一位不是镜像数 $0,1,8$，则下一位不需要计算，直接 `break` 掉。\n\n而且如果是首位，就不能算 $0$。因为首位若算 $0$，则末位也是 $0$，但是前面的 $0$ 不算在数里而最后的 $0$ 会算在数里，该数就不是回文数了。\n\n对于有前导零的数，因为首位是前导零，所以肯定达不到上界，只需枚举前导零个数，直接用 $g$ 数组算即可。\n\n不过，同时填前面和后面有个问题。\n\n如计算 $12$，由于你计算时没有算上界，所以你算不到 $11$，而且 $11$ 实际上又没达到上界。\n\n根据上面这个例子，我们知道了要加上第 $\\lceil \\dfrac{n}{2} \\rceil$ 位的答案，显然需要第 $\\lceil \\dfrac{n}{2} \\rceil$ 位是 $0,1,8$，不过这样特判又会错判 $10$，所以记录一个变量 $flg$，记录能不能取最高位即可。\n\n我们这样算的是区间 $[0,R],[0,L]$，得到的是 $[L+1,R]$ 的答案。最后要加上 $L$ 的答案。\n\n细节都讲完了，还有不懂的可以看看代码。\n## Code\n```cpp\n#include <bits/stdc++.h>\n#define N 55\n#define int long long\nusing namespace std;\nint T,numa[N],numb[N];\nvoid read(int *num) {\n\tnum[0]=0;\n\tchar ch=getchar();\n\twhile(!isdigit(ch)) ch=getchar();\n\twhile(isdigit(ch)) {\n\t\tif(num[0]||ch>'0') num[++num[0]]=ch-'0';\n\t\tch=getchar();\n\t}\n}\nbool check(int *num) {\n\tint w=num[0];\n\tfor(int i=1;i<=w;++i) {\n\t\tif(num[i]!=1&&num[i]!=8&&num[i]) return 0;\n\t\tif(num[i]!=num[w-i+1]) return 0;\n\t}\n\treturn 1;\n}\nconst int cnt[10]={1,2,2,2,2,2,2,2,3,3};\nint f[N],g[N];\nint solve(int *num) {\n\tint w=num[0];\n\tbool flg=0;\n\tint ans=0,mid=(w+1)/2;\n\tfor(int i=1;i<=mid;++i) {\n\t\tint lim=num[i];\n\t\tif(lim>0) {\n\t\t\tif(i>1) ans+=cnt[lim-1]*f[mid-i];\n\t\t\telse ans+=(cnt[lim-1]-1)*f[mid-i];\n\t\t}\n\t\tif(num[i]&&num[i]!=1&&num[i]!=8) {\n\t\t\tflg=1;\n\t\t\tbreak;\n\t\t}\n\t\tif(num[i]>num[w-i+1]) flg=1;\n\t\tif(num[i]<num[w-i+1]) flg=0;\n\t}\n\tif(!flg) ans++;\n\tfor(int i=1;i<=w;++i) {\n\t\tans+=g[(w-i+1)/2];\n\t}\n\treturn ans;\n}\nsigned main() {\n//\tfreopen(\"in.in\",\"r\",stdin);\n//\tfreopen(\"out.out\",\"w\",stdout);\n\tscanf(\"%lld\",&T);\n\tf[0]=g[0]=1;\n\tfor(int i=1;i<=25;++i) {\n\t\tf[i]=3*f[i-1];\n\t\tg[i]=2*f[i-1];\n\t}\n\twhile(T--) {\n\t\tread(numa);\n\t\tread(numb);\n\t\tprintf(\"%lld\\n\",solve(numb)+check(numa)-solve(numa));\n\t}\n\treturn 0;\n}\n```\n#### 提示\n如果一直 WA，可以手动模拟算法流程，看看是哪个细节没考虑到。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tas7i7y6"
+  },
+  {
+   "lid": "pxo90mfi",
+   "title": "SP10649 MYQ10 - Mirror Number 题解",
+   "category": 2,
+   "time": 1678714646,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 444040,
+    "name": "Echoternity"
+   },
+   "content": "容易发现，现在的 $x$ 并不是某一段是回文串，而是整个 $x$ 都是回文串，所以那个记录上两位的做法在这里是不适用的。我们现在需要记录整个数字串的状态，但用于记忆化肯定是行不通的。\n\n我们考虑在记忆化的过程中记录一个 $pre[i]$ 表示第 $i$ 位数是多少，如果对于我们当前的搜索已经处于了整个数字串的后半部分，则我们就需要与前半部分进行比较，判断是否有 $pre[i]=pre[len-i]$，否则就不是一个回文串。\n\n而显然的，有前导 $0$ 的情况时，我们并不知道真正的数字串究竟是从多少开始的。所以我们在搜索同时，需要一个参数 $st$ 表示我们的前导 $0$ 是在第 $st+1$ 位结束，也就是我们的字符串最高位是 $st$。这也就是我们比对回文串的终点。\n\n而上下翻转也存在要求，所以数字串中只能出现 $0,1,8$，容易发现答案不超过 $3^{44}$，合法答案又少之又少，所以 `__int128_t` 或者 `long long` 都可以过。\n\n``` c++\n// ----- Eternally question-----\n// Problem: MYQ10 - Mirror Number\n// Contest: Luogu\n// URL: https://www.luogu.com.cn/problem/SP10649\n// Memory Limit: 1 MB\n// Time Limit: 1830 ms\n// Written by: Eternity\n// Time: 2023-03-13 19:45:05\n// ----- Endless solution-------\n\n#include<bits/stdc++.h>\n#define re register\ntypedef long long ll;\ntemplate<class T>\ninline void read(T &x)\n{\n\tx=0;\n\tchar ch=getchar(),t=0;\n\twhile(ch<'0'||ch>'9') t|=ch=='-',ch=getchar();\n\twhile(ch>='0'&&ch<='9') x=(x<<3)+(x<<1)+(ch^48),ch=getchar();\n\tif(t) x=-x;\n}\ntemplate<class T,class ...T1>\ninline void read(T &x,T1 &...x1){ read(x),read(x1...); }\ntemplate<class T>\ninline void write(T x)\n{\n\tif(x<0) putchar('-'),x=-x;\n\tif(x>9) write(x/10);\n\tputchar(x%10+'0');\n}\ntemplate<>\ninline void write(bool x){ putchar(x?'1':'0'); }\ntemplate<>\ninline void write(char c){ putchar(c); }\ntemplate<>\ninline void write(char *s){ while(*s!='\\0') putchar(*s++); }\ntemplate<>\ninline void write(const char *s){ while(*s!='\\0') putchar(*s++); }\ntemplate<class T,class ...T1>\ninline void write(T x,T1 ...x1){ write(x),write(x1...); }\ntemplate<class T>\ninline bool checkMax(T &x,T y){ return x<y?x=y,1:0; }\ntemplate<class T>\ninline bool checkMin(T &x,T y){ return x>y?x=y,1:0; }\nusing int128=__int128_t;\nconst int MAXN=46,MAXS=11;\nint Test;\nint Nums[MAXN],Len,Pre[MAXN];\nint128 Dp[MAXN][MAXN][2];\nint128 Dfs(int pos,int st,bool limit,bool ok)\n{\n\tif(!~pos) return ok;\n\tif(!limit&&~Dp[pos][st][ok]) return Dp[pos][st][ok];\n\tint128 ret=0;int num=limit?Nums[pos]:9;\n\tfor(int i=0;i<=num;++i)\n\t{\n\t\tif(i!=0&&i!=1&&i!=8) continue;\n\t\tPre[pos]=i;\n\t\tif(st==pos&&!i) ret+=Dfs(pos-1,st-1,limit&(i==num),ok);\n\t\telse if(ok&&pos<(st+1)/2) ret+=Dfs(pos-1,st,limit&(i==num),i==Pre[st-pos]);\n\t\telse ret+=Dfs(pos-1,st,limit&(i==num),ok);\n\t}\n\tif(!limit) Dp[pos][st][ok]=ret;\n\treturn ret;\n}\nchar Str[MAXN];\ninline int check()\n{\n\tfor(int i=0;i<Len;++i)\n\t{\n\t\tif(Nums[i]!=0&&Nums[i]!=1&&Nums[i]!=8) return 0;\n\t\tif(Nums[i]!=Nums[Len-i-1]) return 0;\n\t}\n\treturn 1;\n}\ninline int128 solve(int op)\n{\n\t// if(!op) write(\"L:\",' ');\n\t// else write(\"R:\",' ');\n\tscanf(\"%s\",Str);\n\tLen=std::strlen(Str);\n\tfor(int i=0;i<Len;++i) Nums[i]=Str[Len-i-1]-'0';\n\t// for(int i=Len;i;--i) write(Nums[i]);\n\t// puts(\"\");\n\tint delta=0;\n\tif(!op) delta=check();\n\treturn Dfs(Len-1,Len-1,1,1)-delta;\n}\nint main()\n{\n\t// freopen(\".in\",\"r\",stdin);\n\t// freopen(\".out\",\"w\",stdout);\n\tread(Test);\n\tstd::memset(Dp,-1,sizeof(Dp));\n\twhile(Test--)\n\t{\n\t\tll retl=solve(0);\n\t\tll retr=solve(1);\n\t\twrite(retr-retl,'\\n');\n\t}\n\treturn 0;\n}\n/*\n\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pxo90mfi"
+  },
+  {
+   "lid": "3pzbpp5b",
+   "title": "题解：SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1779803884,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 947153,
+    "name": "ZHR100102"
+   },
+   "content": "[Blog](https://www.cnblogs.com/zhr0102/p/20061110)\n\n题意可以转化为：求 $[l, r]$ 中，仅使用 $0, 1, 8$ 能拼出的回文数个数。\n\n第一步前缀和转化是显然的，把 $[l, r]$ 拆为 $[0, r] - [0, l - 1]$。由于本题需要高精度，不方便减 $1$，所以可以转化为 $[0, r] - [0, l] + l$ 进行计数。\n\n\n考虑如何计算一段前缀 $[0, x]$ 的答案。先把所有的回文数按照长度进行分类：\n- 当数字 $i$ 的长度小于 $x$ 的长度时，必然有 $i < x$，此时直接乘法原理进行计算即可。\n- 当数字 $i$ 的长度恰好等于 $x$ 的长度时，为了满足 $i \\le x$ 的限制，类比数位 DP，从高位到低位枚举 Trie 中卡紧的上界前缀，计算第一个不卡紧上界的高位即可。最后需要特判全部都卡紧上界的情况是否是合法回文串。\n\n时间复杂度 $O(T\\log_{D}n)$，其中 $D = 10$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3pzbpp5b"
+  },
+  {
+   "lid": "0438npi6",
+   "title": "题解：SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1753093096,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1476569,
+    "name": "L0_0"
+   },
+   "content": "Mirror Number是只有数字 $0,1,8$ 的回文数字，更严谨的定义是：\n>**定义**&emsp;Mirror Number 是一个自然数 $n$，满足：设\n>$$n=a_0+10a_1+10^2a_2+\\cdots+10^ma_m,\\ m\\in\\N,a_i\\in\\{0,1,2,3,4,5,6,7,8,9\\}\\ (\\forall 0\\le i\\le m\\land i\\in\\N),$$\n>那么对于任意 $0\\le i\\le m\\land i\\in\\N$，有 $a_i\\in\\{0,1,8\\}$，且 $a_i=a_{m-i}$。\n\n设 `dp[i]` 是位数为 `i` 的 Mirror Number 的数量（没有前导零，所以这里 $0$ 的位数是 $0$），可以推出\n$$dp_i=\\begin{cases}2\\times 3^{\\lceil i/2\\rceil-1}&\\text{for}\\ i>0\\\\1&\\text{otherwise}\\end{cases}$$\n\n接下来考虑计算答案，定义一个函数 `get(x)` 表示区间 `[0,x]` 内 Mirror Number 的数量，如果 $x=0$，那么直接返回 $1$。否则，首先考虑位数小于 $x$ 的位数 $\\mathrm{len}$ 的数，它们对返回值的贡献是 $\\displaystyle\\sum_{i=0}^{\\mathrm{len}-1}dp_i$；然后考虑位数为 $\\mathrm{len}$ 的数，从最高位（第 $1$ 高位）开始，枚举到第 $\\lceil \\mathrm{len}/2\\rceil$ 高位，对于枚举的第 $i$ 高位，从小到大填 $0,1,8$ 中的数字，在填的数字小于 $x$ 的第 $i$ 高位数字 $x_i$ 时，将答案增加 $3^{\\lceil r/2\\rceil}$，其中 $r=\\mathrm{len}-2(i+1)$，然后，如果填数字到大于 $x_i$ 时，直接返回答案，否则将这个填的数字**拼接**到一个新的数字 $s$（初始为 $0$）的末尾，然后继续枚举数位，当枚举结束后，如果 $len$ 是奇数，将 $s$ 的除去最后一位的数字的反转拼接到 $s$ 末尾，否则将 $s$ 整体反转得到的数字拼接到 $s$ 末尾，如果发现 $s\\le x$，则将答案增加 $1$，因为在枚举数位的时候没有统计这个数字的答案。\n\n还需要一个函数 `check(x)`，检查 $x$ 是不是 Mirror Number，这直接根据定义去判断即可。\n\n当输入 $a,b$ 时，最终答案等于 `get(b)-get(a)+check(a)`，由于题目范围中 Mirror Number 的自由度不超过 $22$，所以 `get` 返回值不超过 $3^{22}$，可以用 `long long` 返回。\n\n时间复杂度是 $\\mathcal{O}(T\\lg a+T\\lg b)=\\mathcal{O}(T\\lg b)$。（耗时 $0.43\\operatorname{s}$）\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint T, nxt[9] = {1, 8, 0, 0, 0, 0, 0, 0, 10};\nstring a, b;\nll dp[45];\nbool check(string x){\n\tfor(int i=0;i*2<=x.length();i++){\n\t\tif (x[i] != x[x.length()-i-1] || (x[i] != '0' && x[i] != '1' && x[i] != '8'))\n\t\t\treturn 0;\n\t}\n\treturn 1;\n}\nll pow3(ll y){\n    return y?pow3(y-1)*3:1;\n}\nll get(string x){\n    if (x.length() == 1 && x[0] == '0') return 1;\n    // [0, x]\n    ll len = x.length(), ans = 0;\n    // 小于len位\n    for (int i=0;i<len;i++) ans += dp[i];\n    // 等于len位\n    string s;\n    for(int i=0;i*2+1<=len;i++){\n    \tint num = x[i] - '0', c = i==0;\n    \twhile(c < num){\n    \t\t// 已用长度：i+1 => ans += 3^(len-2*(i+1) )\n    \t\tif (2*i+1 == len) ans++;\n    \t\telse {\n                int re = len - 2*(i+1);\n                ans += pow3(re/2 + re%2);\n            }\n    \t\tc = nxt[c];\n\t\t}\n        if (c == num) s += x[i];\n\t\telse return ans;\n\t}\n    string t = s.substr(0, s.length() - len%2);\n    reverse(t.begin(), t.end());\n    s += t;\n    ans += (s <= x);\n    return ans;\n}\n\nint main(){\n    cin>>T;\n    dp[0] = 1;\n    for(int i=1;i<=44;i++){\n        dp[i] = 2 * pow3(i/2 + i%2 - 1);\n    }\n    while(T--){\n        cin>>a>>b;\n        cout << get(b) - get(a) + check(a) << endl;\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0438npi6"
+  },
+  {
+   "lid": "vuedk1qb",
+   "title": "题解：SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1754667770,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1015780,
+    "name": "#SUSPENDED#"
+   },
+   "content": "数位 dp 板题，真没什么好说的。\n\n设 $\\text{dp(x,y)}$ 表示枚举到第 $\\text{x}$ 位，最高位（不是 0 的第一位）为 $\\text{y}$ 时的总方案数。\n\n每次向下一位递归的时候排除所有不合法方案，这样就能保证最后筛选出来的都是合法情况。\n\n向上递归的时候累加下一位所有合法方案。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=50;\nint dp[N][N],a[N],b[N],ans,x;\nstring l,r;\nint dfs(int pos,int st,bool lim){\n\tif(!pos){\n\t\treturn 1;\n\t}\n\tif(!lim&&dp[pos][st]!=-1) return dp[pos][st];\n\tint up=lim?a[pos]:9;\n\tint ans=0;\n\tfor(int i=0;i<=up;++i){\n\t\tif((i!=0&&i!=8&&i!=1)||((pos<=st/2)&&i!=b[st-pos+1])) continue;\n\t\tb[pos]=i;\n\t\tans+=dfs(pos-1,st-(st==pos&&!i),lim&(i==up));\n\t}\n\tif(!lim) dp[pos][st]=ans;\n\treturn ans;\n}\nint sol(string s){\n\treverse(s.begin(),s.end());\n\tint x=s.size();\n\tfor(int i=0;i<x;++i) a[i+1]=s[i]-'0';\n\treturn dfs(x,x,1);\n}\nbool check(string s){\n\tint len=s.size();\n\tfor(int i=0;i<len;i++){\n\t\tif(s[i]!='0'&&s[i]!='1'&&s[i]!='8'){\n\t\t\treturn 0;\n\t\t} \n\t\tif(s[i]!=s[len-i-1]){\n\t\t\treturn 0;\n\t\t} \n\t}\n\treturn 1;\n}\nsigned main(){\n    memset(dp,-1,sizeof(dp));\n    int T;\n    cin>>T;\n    while(T--){\n\t\tcin>>l>>r;\n\t\tcout<<sol(r)-sol(l)+check(l)<<endl;\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vuedk1qb"
+  },
+  {
+   "lid": "dqy5ujcm",
+   "title": "题解：SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1718453460,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1054528,
+    "name": "Fa_Nanf1204"
+   },
+   "content": "### 分析：\n考虑使用数位 dp 计算方案数。\n\n首先题目中有说，回文串只包含 $0,1,8$ 三个数字，所以最多只有 $3^{44}$ 个回文串，不用高精。\n\n令$dp_{x,st,ok}$ 表示当前为第 $x$ 位，并且第 $st$ 位是最高的不是前导零的一位，且当前回文串合法情况为 $ok$ 的回文串方案数。那么每一次 dp 时如果当前的位置已经比回文串的一半还要大了，就要判断是否与前半段构成回文从而更新 $ok$。\n\n最后还有个小技巧：计算 $l$ 到 $r$ 的区间时，可以用 $0$ 到 $r$ 减去 $0$ 到 $l$ 再加上 $l$ 的合法情况。\n### 代码如下：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define N 45\nusing namespace std; \nstring l,r;\nint a[N],p[N],T;\nll dp[N][N][2];\nll dfs(int x,int st,bool lim,bool ok){//st 表示无前导零的位置 \n\tif(x==0) return ok;//表示是否是回文 \n\tif(!lim and dp[x][st][ok]!=-1) return dp[x][st][ok];\n\tint maxn=lim?a[x]:9;\n\tll ret=0;\n\tfor(int i=0;i<=maxn;i++){\n\t\tif(i!=0 and i!=8 and i!=1) continue;\n\t\tp[x]=i;\n\t\tret+=dfs(x-1,st-(st==x and !i),lim&(i==maxn),(ok and x<=st/2)?i==p[st-x+1]:ok);\n\t}\n\tif(!lim) dp[x][st][ok]=ret;\n\treturn ret;\n}\nll solve(string s){\n\tint len=s.size();\n\tfor(int i=0;i<len;i++){\n\t\ta[len-i]=s[i]-'0';\n\t}\n\treturn dfs(len,len,1,1);\n}\nbool check(string s){\n\tint len=s.size();\n\tfor(int i=0;i<len;i++){\n\t\tif(s[i]!='0' and s[i]!='1' and s[i]!='8'){\n\t\t\treturn 0;\n\t\t} \n\t\tif(s[i]!=s[len-i-1]){\n\t\t\treturn 0;\n\t\t} \n\t}\n\treturn 1;\n}\nint main(){\n\tmemset(dp,-1,sizeof dp);\n\tcin>>T;\n\twhile(T--){\n\t\tcin>>l>>r;\n\t\tcout<<solve(r)-solve(l)+check(l)<<'\\n';\n\t} \n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dqy5ujcm"
+  },
+  {
+   "lid": "1h7mt92r",
+   "title": "题解 SP10649 【MYQ10 - Mirror Number】",
+   "category": 2,
+   "time": 1582782471,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 78187,
+    "name": "reyik"
+   },
+   "content": "题意就是$a$到$b$之间由数字$0$,$1$,$8$组成的回文数个数\n\n数位$DP$,先考虑没有前导零的情况怎么做\n\n记忆化搜索，用类似回溯的方法用数组$b$记录下每一位填了什么，$dp[now][flag]$,表示搜索到第$now$位，是否为回文的个数\n\n然后每一步之前按照$b$数组判断填了这个数还是不是回文即可\n\n如果有前导零，那么我们用一个$st$记录当前前导零结束的位置，也相当于告诉你的真实的数的长度，$dp$数组再加一维$st$然后跟上面一样了。为了避免高精度减法，之间把$a$是否满足条件给判断掉\n\n```cpp\n#include <iostream>\n#include <stdio.h>\n#include <string.h>\nusing namespace std;\nconst int N=105;\nchar s[N];\nint a[N],b[N],len,T;\nlong long dp[N][N][2],ret1,ret2;\nlong long check() {\n  for (int i=0;i<=(len/2);++i) {\n    if(a[i]!=0 && a[i]!=1 && a[i]!=8) return 0ll;\n    if(a[i]!=a[len-i-1]) return 0ll;\n  }\n  return 1ll;\n}\nlong long dfs(int now,int st,bool limit,int flag) {\n  if(now<0) return 1ll*flag;\n  if(!limit && dp[now][st][flag]!=-1) return dp[now][st][flag];\n  int mx=limit?a[now]:9;\n  long long ret=0;\n  for (int i=0;i<=mx;++i) {\n    if(i!=0 && i!=1 && i!=8) continue;\n    b[now]=i;\n    if(st==now && i==0) {\n      ret+=dfs(now-1,st-1,limit&(i==mx),flag);\n    }\n    else if(flag && now<(st+1)/2) {\n      ret+=dfs(now-1,st,limit&(i==mx),(i==b[st-now]));\n    }\n    else {\n      ret+=dfs(now-1,st,limit&(i==mx),flag);\n    }\n  }\n  if(!limit) dp[now][st][flag]=ret;\n  return ret;\n}\nint main() {\n  memset(dp,-1,sizeof(dp));\n  scanf(\"%d\",&T);\n  while(T--) {\n    scanf(\"%s\",s);\n    len=strlen(s);\n    memset(a,0,sizeof(a));\n    for (int i=0;i<len;++i) a[i]=s[len-i-1]-'0';\n    memset(b,0,sizeof(b));\n    ret1=dfs(len-1,len-1,1,1)-check();\n    scanf(\"%s\",s);\n    len=strlen(s);\n    memset(a,0,sizeof(a));\n    for (int i=0;i<len;++i) a[i]=s[len-i-1]-'0';\n    memset(b,0,sizeof(b));\n    ret2=dfs(len-1,len-1,1,1);\n    printf(\"%lld\\n\",ret2-ret1);\n  }\n  return 0;\n}\n\n    \n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1h7mt92r"
+  },
+  {
+   "lid": "z8u6sk41",
+   "title": "SP10649 MYQ10 - Mirror Number",
+   "category": 2,
+   "time": 1718353203,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544520,
+    "name": "Departure_"
+   },
+   "content": "[SP10649 MYQ10 - Mirror Number](https://www.luogu.com.cn/problem/SP10649)\n\n以为 SPOJ 能用 `#pragma GCC optimize`，结果 RE 被卡了半小时......\n\n**本文采用记搜的实现方式。**\n\n---\n\n一眼数位 dp。对于 $0,1,8$ 的限制，枚举时跳过即可。关键在于如何限制回文。\n\n容易发现，我们可以记搜时记录搜到的每一位，如果当前位数过半，与先前的记录比较，若不同则跳过。\n\n别忘了前导 $0$！注意到判断回文时前导 $0$ 不能包括在内，于是想到记录最高的非 $0$ 位 $pre0$。令 $pre0$ 初始为 $0$，判断回文时以 $pre0$ 作为实际长度判断过半和冲突，即\n```cpp\nif (!pre0 && i != 0) pre0 = d;\nif (d <= pre0 >> 1 && i != rec[pre0 - d + 1]) continue;\nrec[d] = i;\n```\n还有一个我踩到的坑——记忆数组。原本我设 $f(d)$ 为考虑到第 $d$ 位的方案数，这是不对的。因为前导 $0$ 的缘故，$pre0$ 同样会影响答案。故应设 $f(d,j)$ 为考虑到第 $d$ 位，$pre0=j$，的方案数。\n\n最后，关于方案数的上界，由于只有三种字符，可以快速地胡出 $3^{44}$。但注意到回文的限制，字串的后半段由前半段唯一确定，故方案数减半，即 $3^{22}$，在 `long long` 范围内。\n\n```cpp\n#include <bits/stdc++.h>\n#pragma GCC target(\"abm\",\"avx\",\"avx2\",\"f16c\",\"fma\",\"mmx\",\"popcnt\",\"sse\",\"sse2\",\"sse3\",\"sse4\",\"ssse3\")\n#define inline inline __attribute__((always_inline))\n#define getchar() (_p==_q&&(_q=(_p=_b)+fread(_b,1,_s,stdin),_p==_q)?-1:*_p++)\nusing i64=long long;using db=double;using namespace std;const int _s=1<<20;char _b[_s],*_p=_b,*_q=_b;template<class T>inline constexpr void fr(T&x){x=0;char c=0;do{}while(c=getchar(),c<48||c>57);do x=x*10+c-48;while(c=getchar(),c>47&&c<58);}inline const void debug(){cout<<endl;}template<class T,class...Argv>inline constexpr void debug(const T&x,const Argv...argv){cout<<' '<<x;debug(argv...);}template<class T>inline constexpr void Debug(const string&s,const T l,const T r){cout<<' '<<s;for(T it=l;it!=r;++it)cout<<' '<<*it;cout<<endl;}template<class T>inline constexpr void Debug(const T l,const T r){for(T it=l;it!=r;++it)cout<<' '<<*it;cout<<endl;}\n\nconst int Maxl = 50 + 3;\n\nchar a[Maxl], b[Maxl];\n\nint dig[Maxl];\nint rec[Maxl];\ni64 f[Maxl][Maxl];\ni64 dfs(int d, int pre0, bool full) {\n\tif (d == 0) return 1;\n\tif (!full && ~f[d][pre0]) return f[d][pre0];\n\ti64 res = 0; int top = full ? dig[d] : 9, tpre0 = pre0;\n\tfor (int i : {0, 1, 8}) {\n\t\tif (i > top) break;\n\t\tif (!pre0 && i != 0) pre0 = d;\n\t\tif (d <= pre0 >> 1 && i != rec[pre0 - d + 1]) continue;\n\t\trec[d] = i;\n\t\tres += dfs(d - 1, pre0, full && i == top);\n\t\tpre0 = tpre0;\n\t}\n\tif (!full) f[d][pre0] = res;\n\treturn res;\n}\ni64 calc(char* s) {\n\tint len = 0; for (int i = strlen(s) - 1; i >= 0; --i) dig[++len] = s[i] - 48;\n\treturn dfs(len, 0, 1);\n}\n\nbool isok(char* s) {\n\tint len = strlen(s);\n\tfor (int i = 0; i < len; ++i) {\n\t\tif (s[i] != '0' && s[i] != '1' && s[i] != '8') return 0;\n\t\tif (s[i] != s[len - i - 1]) return 0;\n\t}\n\treturn 1;\n}\n\nsigned main() {\n\tfill(*begin(f), *end(f), -1); \n\tint Case; scanf(\" %d\", &Case); while (Case--) {\n\t\tscanf(\" %s %s\", a, b);\n\t\tprintf(\"%lld\\n\", calc(b) - calc(a) + isok(a)); // 特判 a 是否满足条件，由此可以不用写高精\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z8u6sk41"
+  },
+  {
+   "lid": "r59l677i",
+   "title": "题解 SP10649 【MYQ10 - Mirror Number】",
+   "category": 2,
+   "time": 1600011813,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 115779,
+    "name": "极寒神冰"
+   },
+   "content": "求值时，我们首先可以先把这个字符串变成正常形式(从高位到低位)方便处理、\n\n因为是要回文串，为了方便一点我们先枚举我们的长度\n\n显然首位不能有前导$0$(一位除外)，不然其实就是$len-1$的情况\n\n然后我们用一个$lft$表示现在回文串的左边，$rgh$表示现在回文串的右边，limit表示左半边字符串的数值能不能随便取(数位dp正常套路）\n$mask$表示右半边状态是否合法\n\n然后就数位DP正常套路了。\n\n特判:如果l本身是一个镜子数要在答案+1\n\n以及，数比较大，要用字符串来读入\n\n\n```\n#include<bits/stdc++.h>\n#define pb push_back\n#define int long long\nusing namespace std;\n#define test puts(\"QAQ\");\ninline int read()\n{\n\tint x=0,f=1;\n\tchar c=getchar();\n\twhile(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n\twhile(isdigit(c)){x=(x<<3)+(x<<1)+(c^48);c=getchar();}\n\treturn x*f;\n}\nconst int N=110;\nchar l[N],r[N];\nint a[N],dp[N][N];\nint dfs(int len,int lft,int rgh,int limit,int mask)\n{\n\tif(lft<rgh) return (!limit)||(limit&&mask!=2);\n\tif(!limit&&dp[lft][len]!=-1) return dp[lft][len];\n\tint k=(limit)?a[lft]:9;\n\tint res=0;\n\tint nmask=mask;\n\tfor(int i=0;i<=k;i++)\n\t{\n\t\tif(i!=0&&i!=1&&i!=8) continue;//不是镜子数显然不用考虑(\n\t\tif(lft==len-1&&i==0&&len!=1) continue;直接要构造串的长度，（因为是枚举长度了，所以第一位不能是0\n\t\tnmask=mask;\n\t\tif(i<a[rgh]) nmask=1;\t//仍小于这个数\n\t\tif(i>a[rgh]) nmask=2; //已经大于这个数了\n\t\tres+=dfs(len,lft-1,rgh+1,limit&&i==k,nmask);\n\t}\n\tif(!limit) dp[lft][len]=res;\n\treturn res;\n}\nint solve(char *s)\n{\n\tint len=strlen(s),res=0;\n\tfor(int i=0;i<len;i++) a[len-i-1]=s[i]-'0';\n\tfor(int i=1;i<=len;i++)//直接枚举数字长度\n\t{\n\t\tres+=dfs(i,i-1,0,i==len,0);\n\t\t//cout<<i<<\": \"<<res<<endl;\n\t}\n\treturn res;\n}\nint check(char *s)//特判l是不是镜子数\n{\n\tint len=strlen(s),ismirrror;\n\tfor(int i=0;i<len;i++)\n\t{\n\t\tismirrror=0;\n\t\tif(l[i]==l[len-i-1]&&(l[i]=='8'||l[i]=='1'||l[i]=='0')) ismirrror=1;\n\t\tif(!ismirrror) return 0;\n\t}\n\treturn 1;\n}\nint _;\nsigned main()\n{\n\tmemset(dp,-1,sizeof(dp));\n\tfor(_=read();_;_--)\n\t{\n\t\tscanf(\"%s%s\",l,r);\n\t\tprintf(\"%lld\\n\",solve(r)-solve(l)+check(l));\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r59l677i"
+  },
+  {
+   "lid": "2o8ynztt",
+   "title": "SP10649 MYQ10 - Mirror Number 详解",
+   "category": 2,
+   "time": 1756287116,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 556908,
+    "name": "T0urist"
+   },
+   "content": "## 思路\n\n很板的数位 DP。\n\n相比于其他数位 DP 不同的地方无非就是多了需要记录从哪里开始填数，以及前面填了哪些数。如果填了的数已经过半，则我们只能够按部就班的去验证这个值是否在上限内。另外 $10^{44}$ 这种数据范围连 `long long` 都存不，那么可以不去模拟 $l - 1$ 的过程而是判断 $l$ 是不是符合题意避免减一不好处理的问题。\n\n## Code\n\n```c++\n//# pragma GCC optimize(\"Ofast\")\n# include <bits/stdc++.h>\n# define fr front\n# define il inline\n# define fir first\n# define sec second\n# define vec vector\n# define it iterator\n# define pb push_back\n# define lb lower_bound\n# define ub upper_bound\n# define all(x) x.begin(), x.end()\n# define mem(a, b) memset(a, b, sizeof(a))\n\n# define lc (t[p].l)\n# define rc (t[p].r)\n# define ls(x) (x << 1)\n# define rs(x) (x << 1 | 1)\n# define lson ls(p), l, mid\n# define rson rs(p), mid + 1, r\n\n# define sqr(x) ((x) * (x))\n# define bpc __builtin_popcount\n# define lowbit(x) ((x) & (-(x)))\n# define geti(x, i) (((x) >> (i)) & 1)\n# define set1(x, i) ((x) | (1 << (i)))\n# define set0(x, i) ((x) & (~(1 << (i))))\n\n# define debug1(x) cerr << #x << \" = \" << x << \" \"\n# define debug2(x) cerr << #x << \" = \" << x << \"\\n\"\n# define bug cerr << \"--------------------------\\n\"\n\n# define each1(i, x) for(auto (i) : (x))\n# define each2(i, x) for(auto (&i) : (x))\n# define rep(i, a, b) for(int i = (a); i <= (b); ++ i)\n# define pre(i, a, b) for(int i = (a); i >= (b); -- i)\n# define G(i, h, u, ne) for(int i = (h[(u)]); i; i = (ne[(i)]))\n# define reps(i, a, b, c) for(int i = (a); i <= (b); i += (c))\n# define pres(i, a, b, c) for(int i = (a); i >= (b); i -= (c))\nusing namespace std;\n\nusing DB = double;\nusing LL = long long;\nusing LDB = long double;\nusing PII = pair<int, int>;\nusing ULL = unsigned long long;\n\nconst int INF1 = 0x3f3f3f3f, INF2 = INT_MAX;\nconst LL INF3 = (LL)1e18, INF4 = 0x3f3f3f3f3f3f3f3f, INF5 = LLONG_MAX;\n\nint T, len;\nint a[50], pre[50];\n\nLL ans;\nLL f[50][50];\n\nchar s[50];\n\nLL dfs(int pos, int s, bool limit){\n\tif(!pos) return 1;\n\tif(!limit && ~f[pos][s]) return f[pos][s];\n\t \n\tLL sum = 0;\n\tint range = limit ? a[pos] : 8;\n\t\n\trep(i, 0, range){\n\t\tif(i != 0 && i != 1 && i != 8) continue;\n\t\tpre[pos] = i;\n\t\tif(s == pos && !i) sum += dfs(pos - 1, s - 1, limit & (i == range));\n\t\t\n\t\telse{\n\t\t\tif(pos <= s / 2){\n\t\t\t\tif(i == pre[s - pos + 1]) sum += dfs(pos - 1, s, limit & (i == range));\n\t\t\t}\n\t\t\t\n\t\t\telse sum += dfs(pos - 1, s, limit & (i == range));\n\t\t}\n\t}\n\t\n\tif(!limit) f[pos][s] = sum;\n\treturn sum;\n}\n\nint mirror(){\n\trep(i, 1, len){\n\t\tif(a[i] != 0 && a[i] != 1 && a[i] != 8) return 0;\n\t\tif(a[i] != a[len - i + 1]) return 0;\n\t}\n\t\n\treturn 1;\n}\n\nvoid solve(){\n\tcin >> s + 1;\n\tlen = strlen(s + 1);\n\tpre(i, len, 1) a[len - i + 1] = s[i] - '0';\n\tans = dfs(len, len, 1) - mirror();\n\t\n\tcin >> s + 1;\n\tlen = strlen(s + 1);\n\tpre(i, len, 1) a[len - i + 1] = s[i] - '0';\n\tcout << dfs(len, len, 1) - ans << \"\\n\";\n}\n\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\t\n\tmem(f, -1);\n\tcin >> T;\n\twhile(T --) solve();\n\t\n\treturn 0;\n}\n```\n\nI love you！永遠都不放棄，這愛你的權利…………",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2o8ynztt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP10649",
+ "fetched_at": "2026-12-30T15:42:01+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,87 @@
+{
+ "pid": "UVA1618",
+ "type": "UVA",
+ "name": "弱键 Weak Key",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 126,
+ "totalAccepted": 66,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "弱键 Weak Key",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=825&page=show_problem&problem=4493\n\n[PDF](https://uva.onlinejudge.org/external/16/p1618.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "3bsqr4u3",
+   "title": "【题解】UVA1618 弱键 Weak Key",
+   "category": 2,
+   "time": 1621055020,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 207812,
+    "name": "Chouquet"
+   },
+   "content": "巨佬们都用ST表写，而我只想到暴力……\n\n题目要求确定四个数的大小关系，但数据范围最多支持确定两个数的大小关系，所以只能两两确认，先确认 $q,s$ ，再确认 $s,p$ ，最后确认 $p,r$ ，找到符合要求的四个数。\n\n但是上面最初的想法用代码不好实现，而题目要求的 $Nq>Ns>Np>Nr$ 或 $Nq<Ns<Np<Nr$ 中，$q<s,s>p,p<r$ ，所以枚举 $s,p$ ，再算出一组 $q,r$ ，最后判断是否合法。\n\n这样就需要一个预处理。以 $Nq>Ns>Np>Nr$ 为例，如果按照最初的思路去想，会发现需要一个二维数组 $a[i][j]$ 保存所有小于 $N[i]$ 且符合下标关系的 $N[j]$ 。这里也类似，记 $a[i]$ 保存所有的满足 $i<j,N[i]>N[j]$ 的 $j$ ，$b[i]$ 保存所有的满足 $i>j,N[i]<N[j]$ 的$j$ ，则可以这么处理 $a,b$ ：\n\n```cpp\nstd::vector<int> a[MAXK + 3], b[MAXK + 3];\nfor (int p = 1; p < k; p++)\n        for (int r = p + 1; r <= k; r++)\n            if (N[p] > N[r])\n                a[p].push_back(r);\nfor (int s = k; s >= 2; s--)\n        for (int q = 1; q < s; q++)//这么枚举q更方便下面的查找\n            if (N[q] > N[s])\n                b[s].push_back(q);\n```\n\n然后枚举 $s,p$ ，这时 $q$ 的范围就在 $b[s]$ 中，$r$ 的范围就在 $a[p]$ 中。因为 $q$ 是次小的，所以我们就要在 $b[s]$ 中，找到 $>p$ 且最小的 $q$ （这样更可能存在解），用二分查找就可以了，前提是 $b[s]$ 必须是有序的，这很容易做到。然后再根据 $q$ 查找出 $r$ ，验证是否符合要求就行。**注意：如果查找不到，就要设为一个特殊值与其他下标区分**\n\n求 $Nq<Ns<Np<Nr$ 也是这样，只不过反转一下 $N$ 数组再做就行了。\n\n代码：\n\n```cpp\n#include <cstdio>\n#include <algorithm>\n#include <vector>\n#define MAXK 5000\nstd::vector<int> a[MAXK + 3], b[MAXK + 3];\nint k, N[MAXK + 3], T;\nbool judge(bool reverse) {//reverse表示是否要反转\n    if (reverse)\n        std::reverse(N + 1, N + 1 + k);\n    for (int i = 1; i <= k; i++)\n        a[i].clear(), b[i].clear();//因为做两遍，所以一定要清空\n    //预处理a\n    for (int p = 1; p < k; p++)\n        for (int r = p + 1; r <= k; r++)\n            if (N[p] > N[r])\n                a[p].push_back(r);\n    //预处理b\n    for (int s = k; s >= 2; s--)\n        for (int q = 1; q < s; q++)\n            if (N[q] > N[s])\n                b[s].push_back(q);\n    //枚举s,p\n    for (int s = k; s >= 2; s--)\n        for (int p = s - 1; p >= 1; p--)\n            if (N[s] > N[p]) {\n                int pos = std::upper_bound(b[s].begin(), b[s].end(), p) - b[s].begin();\n                int q = (pos == b[s].size() ? 0 : b[s][pos]);//这里设0为特殊值\n                pos = std::upper_bound(a[p].begin(), a[p].end(), q) - a[p].begin();\n                int r = (pos == a[p].size() ? 0 : a[p][pos]);\n                if (N[q] > N[s] && N[s] > N[p] && N[p] > N[r] && p < q && q < r && r < s)//其实这里的判断可以没有这么多，但是写成这样易于理解\n                    return 1;\n            }\n    return 0;\n}\nint main() {\n    scanf(\"%d\", &T);\n    while (T--) {\n        scanf(\"%d\", &k);\n        for (int i = 1; i <= k; i++)\n            scanf(\"%d\", &N[i]);\n        if (judge(0) || judge(1))\n            puts(\"YES\");\n        else\n            puts(\"NO\");\n    }\n    return 0;\n}\n/*\n3\n6\n10 30 60 40 20 50\n8\n30 40 10 20 80 50 60 70\n4\n1 2 20 9\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3bsqr4u3"
+  },
+  {
+   "lid": "se4x9dhk",
+   "title": "题解：UVA1618 弱键 Weak Key",
+   "category": 2,
+   "time": 1721466324,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 968725,
+    "name": "Maureen0124"
+   },
+   "content": "### 题意：\n给出$k$个互不相同的正整数$(N_1,~N_2,~...~,~N_k)$,要找到$4$个数$N_p,~N_q,~N_r,~N_s~(1 \\le p < q < r < s \\le k)$,使得$N_q > N_s > N_p > N_r$ 或 $N_q < N_s < N_p < N_r$。如果能找到，则输出\"YES\", 否则输出\"NO\"。\n\n（注：具体做法见代码注释）\n\n#### 法一：（二分）\n```cpp\n#include<bits/stdc++.h>\n#define ub(a, b) upper_bound(a.begin(), a.end(), b)\n\nusing namespace std;\n\nconst int N = 5010;\n\nint n, A[N], T;\nvector<int> X[N], Y[N];\n\nbool check(int p){\t//检查是否有A[q]>A[s]>A[p]>A[r]且p<q<r<s\n\tfor(int q : X[p]){\t//p<q且A[q]>A[p]\n\t\tauto rit = ub(Y[p], q);\n\t\tif(rit == Y[p].end()) continue;\n\t\tint r = *rit;\t//A[q]>A[p]>A[r]且p<q<r\n\t\tfor(auto sit = ub(X[p], r); sit < X[p].end(); sit++){\n\t\t\tif(binary_search(Y[q].begin(), Y[q].end(), *sit)) return true;\n\t\t}\t//A[s]>A[r]且p<q<r<s且A[s]<A[q]\n\t}\n\treturn false;\n}\n\nbool solve(){\n\tfor(int i = 0; i < n; i++){\n\t\tX[i].clear(), Y[i].clear();\n\t\tfor(int j = i + 1; j < n; j++){\n\t\t\tif(A[i] < A[j]) X[i].push_back(j);\t//X[i]: i<j且a[i]<a[j]\n\t\t\tif(A[i] > A[j]) Y[i].push_back(j);\t//Y[i]: i<j且a[i]>a[j]\n\t\t}\n\t}\n\tfor(int i = 0; i < n; i++)\n\t\tif(check(i)) return true;\t//将i作为p试试看\n\treturn false;\n}\n\nint main(){\n\tios::sync_with_stdio(false), cin.tie(0);\n\tcin >> T;\n\tfor( ; T && cin >> n; T--){\n\t\tfor(int i = 0; i < n; i++) cin >> A[i];\n        bool flag = solve();\n        reverse(A, A + n);\n        flag |= solve();\t//正向反向只要有一个成立即可\n        puts(flag ? \"YES\" : \"NO\");\n\t}\n\treturn 0;\n}\n```\n### 法二：\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nbool check(int n, vector<int> a){\n    set<int> s;\t//存储s的所有可能值\n    for(int r = n - 1; r >= 0; r--){\n        int mx = 0;\t//倒着枚举可以维护一个(i,j)区间的最大值mx\n        for(int p = r - 1; p >= 0; p--){\n            auto it = s.upper_bound(a[p]);\t//找到最小的合法的A[s]\n            if(it != s.end())\t//如果mx>(*it)就是合法\n                if(mx > (*it) && a[p] > a[r]) return true;\n            mx = max(mx, a[p]);\n        }\n        s.insert(a[r]);\n    }\n    return false;\n}\n\nint main(){\n    ios::sync_with_stdio(false), cin.tie(0);\n    int T;\n    cin >> T;\n    for(int n; T && cin >> n; T--){\n        vector<int> a(n);\n        for(int i = 0; i < n; i++) cin >> a[i];\n        bool flag = check(n, a);\n        reverse(a.begin(), a.end());\n        flag |= check(n, a);\n        puts(flag ? \"YES\" : \"NO\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/se4x9dhk"
+  },
+  {
+   "lid": "anpdoqyi",
+   "title": "题解 UVA1618 【弱键 Weak Key】",
+   "category": 2,
+   "time": 1582102083,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 140852,
+    "name": "tyno夏"
+   },
+   "content": "### 注意字母的顺序！！！这道题不是简单的最大上升序！！！\n\n这道题可以看成是3>1>4>2，或者3<1<4<2，我们这里可以只考虑情况1，情况2可以用reverse函数直接一起处理。\n\n很容易想到的是O(n^4)的遍历做法，但显然是不行的，我们就需要一些技巧，比如不需要遍历每一个数字，而是根据他们之间的关系寻找数量很少的合适的数字。\n\n因为是判断有没有解，数字1肯定是需要遍历的，暂时不考虑。\n\n我们来看数字1和数字2的关系，很明确的是，数字2是最小的，而数字1则处在一个相对尴尬的位置，那么对于每个数字1，首先预处理去找在他之后的所有降序的数字。为什么找降序呢，因为可以知道，数字2是最小的，那么如果一个数字不但大，而且排名靠后，那么首先我们数字3和4的选择就有可能会少，其次由于它大，我们数字4的选择就一定会减少，所以在寻找每个数字1对应的数字2时，按降序寻找即可，代码如下\n\n```cpp\nfor(int i=0;i<n;i++)\n{\n\tint minn=inp[i];\n\tfor(int j=i+1;j<n;j++)\n\t{\n\t\tif(inp[j]<minn)\n\t\t{\n\t\t\tminn=inp[j];\n\t\t\ta1[i].push_back(j);\n\t\t}\n\t}\n}\n```\n\n接下来来看数字2和数字3，可以知道，数字3是最大的，所以对于每个数字2，我们只需要寻找在它之后升序的数字即可，道理同上\n```cpp\nfor(int i=0;i<n;i++)\n\t{\n\t\tint maxx=inp[i];\n\t\tfor(int j=i+1;j<n;j++)\n\t\t{\n\t\t\tif(inp[j]>maxx)\n\t\t\t{\n\t\t\t\tmaxx=inp[j];\n\t\t\t\ta2[i].push_back(j);\n\t\t\t}\n\t\t}\n\t}\n```\n\n接下来是数字3和数字4，对于数字4，他也是处于比较尴尬的位置，它需要小于数字1，但是又需要大于数字2，并且它的前后顺序已经对前三个数字没有影响，所以我们需要找出所有比数字3小的数作为备选。\n```cpp\nfor(int i=0;i<n;i++)\n\t{\n\t\tfor(int j=i+1;j<n;j++)\n\t\t{\n\t\t\tif(inp[j]<inp[i])\n\t\t\t{\n\t\t\t\ta3[i].push_back(j);\n\t\t\t}\n\t\t}\n\t}\n```\n\n现在在vector a1,a2,a3中分别储存了对于每个位置作为数字1，数字2，数字3时数字2，数字3，数字4的备选项，我们遍历即可；\n\n当然也需要一些简单但是大大提高效率的剪枝，比如在数字3的选择上，必须是大于数字1的，否则可以直接跳过\n\n```cpp\nfor(int i=0;i<n;i++)\n{\n\tfor(int j=0;j<a1[i].size();j++)\n\t{\n\t\tint num2=a1[i][j];\n\t\tfor(int k=0;k<a2[num2].size();k++)\n\t\t{\n\t\t\tint num3=a2[num2][k];\n\t\t\tif(inp[num3]<=inp[i])\t\t//简单但有效的剪枝\n\t\t\t\tcontinue;\n\t\t\tfor(int l=0;l<a3[num3].size();l++)\n\t\t\t{\n\t\t\t\tint num4=a3[num3][l];\n\t\t\t\tif(inp[num4]>inp[num2]&&inp[num4]<inp[i])\n\t\t\t\t\treturn true;\n\t\t\t}\n\t\t}\n\t}\n}\n```\n\n\n下面附完整ac代码\n```cpp\n#include<iostream>\n#include<stdio.h>\n#include<algorithm>\n#include<string.h>\n#include<vector>\nusing namespace std;\n#define N 5005\nint q,n;\nint inp[N];\nbool solve()\n{\n\tvector<int>a1[N];\n\tvector<int>a2[N];\n\tvector<int>a3[N];\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tint minn=inp[i];\n\t\tfor(int j=i+1;j<n;j++)\n\t\t{\n\t\t\tif(inp[j]<minn)\n\t\t\t{\n\t\t\t\tminn=inp[j];\n\t\t\t\ta1[i].push_back(j);\n\t\t\t}\n\t\t}\n\t}\n\t\t\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tint maxx=inp[i];\n\t\tfor(int j=i+1;j<n;j++)\n\t\t{\n\t\t\tif(inp[j]>maxx)\n\t\t\t{\n\t\t\t\tmaxx=inp[j];\n\t\t\t\ta2[i].push_back(j);\n\t\t\t}\n\t\t}\n\t}\n\t\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tfor(int j=i+1;j<n;j++)\n\t\t{\n\t\t\tif(inp[j]<inp[i])\n\t\t\t{\n\t\t\t\ta3[i].push_back(j);\n\t\t\t}\n\t\t}\n\t}\n\t\t\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tfor(int j=0;j<a1[i].size();j++)\n\t\t{\n\t\t\tint num2=a1[i][j];\n\t\t\tfor(int k=0;k<a2[num2].size();k++)\n\t\t\t{\n\t\t\t\tint num3=a2[num2][k];\n\t\t\t\tif(inp[num3]<=inp[i])\n\t\t\t\t\tcontinue;\n\t\t\t\tfor(int l=0;l<a3[num3].size();l++)\n\t\t\t\t{\n\t\t\t\t\tint num4=a3[num3][l];\n\t\t\t\t\tif(inp[num4]>inp[num2]&&inp[num4]<inp[i])\n\t\t\t\t\t\treturn true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\nint main()\n{\t\n\tscanf(\"%d\",&q);\n\twhile(q--)\n\t{\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=0;i<n;i++)\n\t\t\tscanf(\"%d\",&inp[i]);\n\t\tif(solve())\n\t\t\tprintf(\"YES\\n\");\n\t\telse\n\t\t{\n\t\t\treverse(inp,inp+n);\n\t\t\tif(solve())\n\t\t\t\tprintf(\"YES\\n\");\n\t\t\telse\n\t\t\t\tprintf(\"NO\\n\");\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/anpdoqyi"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1618",
+ "fetched_at": "2026-12-30T15:45:43+08:00",
+ "source": "luogu.com.cn"
+}

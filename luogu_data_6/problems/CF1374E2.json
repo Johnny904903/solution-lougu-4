@@ -1,0 +1,234 @@
+{
+ "pid": "CF1374E2",
+ "type": "CF",
+ "name": "Reading Books (hard version)",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  7,
+  42,
+  45,
+  50
+ ],
+ "tagNames": [
+  "贪心",
+  "线段树",
+  "二分",
+  "平衡树"
+ ],
+ "totalSubmit": 482,
+ "totalAccepted": 97,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6 3 1\n6 0 0\n11 1 0\n9 0 1\n21 1 1\n10 1 0\n8 0 1",
+   "24\n6 5 1"
+  ],
+  [
+   "6 3 2\n6 0 0\n11 1 0\n9 0 1\n21 1 1\n10 1 0\n8 0 1",
+   "39\n4 6 5"
+  ]
+ ],
+ "content": {
+  "name": "Reading Books (hard version)",
+  "background": "",
+  "description": "做此题前，建议先做 [CF1374E1 Reading Books (easy version)](https://www.luogu.com.cn/problem/CF1374E1) 。\n\nAlice 和 Bob 一共有 $n$ 本书要读。第 $i$ 本书有三个属性：阅读时间 $t_i$ ， $a_i$（为 $1$ 表示 Alice 喜欢这本书，为 $0$ 表示 Alice 不喜欢）， $b_i$ （为 $1$ 表示 Bob 喜欢这本书，为 $0$ 表示 Bob 不喜欢）。\n\n他们需要从这些书中选择 $m$ 本，满足\n- 这些书中至少有 $k$ 本是 Alice 喜欢的，至少有 $k$ 本是 Bob 喜欢的。\n- 阅读的总时间最小（总时间为选中的书的 $t_i$ 的总和）",
+  "formatI": "第一行三个整数 $n,m$ 和 $k$ $(1 \\leq k \\leq n \\leq 2 \\times 10^5)$ 。\n\n之后的 $n$ 行，每行三个整数 $t_i,a_i,b_i$ $(1 \\leq t_i \\leq 10^4,0 \\leq a_i,b_i \\leq 1)$ 。",
+  "formatO": "如果无解，输出 ```-1```。\n\n如果有解，第一行输出 $T$ ——最少的阅读时间，第二行输出 $m$ 个不同的数——阅读的书的编号。\n\ne.g. 由于 SPJ ，可以输出任意一种编号的组合，任意一种顺序。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "r2nudp6j",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1797838965,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 532458,
+    "name": "fragile_cym"
+   },
+   "content": "[AC 记录](https://codeforces.com/contest/1374/submission/403032048)\n\n一共有四种书，分别是 $00$，$01$，$10$，$11$，要求选 $m$ 本使得两个位置的 $1$ 分别至少有 $k$ 个。将四个数组分别排序，最优解一定是前 $x$ 个 $11$，前 $k-x$ 个 $01$ 和 $10$，并从剩下的书中选最小的 $2k-x$ 个。\n\n从大到小枚举 $x$，权值线段树维护“剩下的书”，线段树二分求“剩下的书”中最小的 $2k-x$ 个的和就行了。\n\n求方案只要记录使答案最小的 $x$ 的值在最后还原出选择的书即可。\n\n:::info[代码]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 200010;\n#define ls (idx<<1)\n#define rs ((idx<<1)|1)\n#define mid ((nl+nr)>>1)\n\nnamespace seg_tree{\n\tll cnt[N*4],sum[N*4];\n\tvoid pushup(int idx){\n\t\tcnt[idx] = cnt[ls]+cnt[rs];\n\t\tsum[idx] = sum[ls]+sum[rs];\n\t}\n\tvoid add(int idx,int nl,int nr,int pos,int a){\n\t\tif(nl==nr){\n\t\t\tcnt[idx] += a;\n\t\t\tsum[idx] += 1ll*pos*a;\n\t\t\treturn;\n\t\t}\n\t\tif(pos<=mid) add(ls,nl,mid,pos,a);\n\t\telse add(rs,mid+1,nr,pos,a);\n\t\tpushup(idx);\n\t}\n\tll query(int idx,int nl,int nr,int lim){\n\t\tif(lim==0) return 0;\n\t\tif(nl==nr) return 1ll*lim*nl;\n\t\tif(cnt[ls]>lim) return query(ls,nl,mid,lim);\n\t\telse return sum[ls]+query(rs,mid+1,nr,lim-cnt[ls]);\n\t}\n}\n\nint n,m,k;\nstruct node{int val,id;};\nbool cmp(node a,node b){\n\treturn a.val<b.val;\n}\nnode t0[N],t1[N],t2[N],t3[N];\nint n0,n1,n2,n3;\nnode s[N];\n\nint main(){\n\tcin>>n>>m>>k;\n\tfor(int i = 1;i <= n;i++){\n\t\tint t,a,b;\n\t\tcin>>t>>a>>b;\n\t\tif(a==0&&b==0) t0[++n0] = {t,i};\n\t\tif(a==1&&b==0) t1[++n1] = {t,i};\n\t\tif(a==0&&b==1) t2[++n2] = {t,i};\n\t\tif(a==1&&b==1) t3[++n3] = {t,i};\n\t}\n\tsort(t0+1,t0+n0+1,cmp);\n\tsort(t1+1,t1+n1+1,cmp);\n\tsort(t2+1,t2+n2+1,cmp);\n\tsort(t3+1,t3+n3+1,cmp);\n\t\n\tif(n3+min(n1,n2)<k||2*k-n3>m||m>n) cout<<-1<<'\\n';\n\telse{\n\t\tll ans = 1e18,now = 0;\n\t\tint x = min(n3,k);\n\t\tfor(int i = 1;i <= n0;i++) seg_tree::add(1,1,10000,t0[i].val,1);\n\t\t\n\t\tfor(int i = 1;i <= k-x;i++) now += t1[i].val;\n\t\tfor(int i = n1;i > k-x;i--) seg_tree::add(1,1,10000,t1[i].val,1);\n\t\t\n\t\tfor(int i = 1;i <= k-x;i++) now += t2[i].val;\n\t\tfor(int i = n2;i > k-x;i--) seg_tree::add(1,1,10000,t2[i].val,1);\n\t\t\n\t\tfor(int i = n3;i > x;i--) seg_tree::add(1,1,10000,t3[i].val,1);\n\t\tfor(int i = 1;i <= x;i++) now += t3[i].val;\n\t\t\n\t\tint mink = -1;\n\t\tfor(;x+min(n1,n2) >= k && 2*k-x <= m&& x >= 0;x--){\n\t\t\tll v = now+seg_tree::query(1,1,10000,m-(2*k-x));\n\t\t\tif(v<ans){\n\t\t\t\tmink = x;\n\t\t\t\tans = v;\n\t\t\t}\n\t\t\tseg_tree::add(1,1,10000,t3[x].val,1);\n\t\t\tnow -= t3[x].val;\n\t\t\tseg_tree::add(1,1,10000,t2[k-x+1].val,-1);\n\t\t\tnow += t2[k-x+1].val;\n\t\t\tseg_tree::add(1,1,10000,t1[k-x+1].val,-1);\n\t\t\tnow += t1[k-x+1].val;\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t\tfor(int i = 1;i <= mink;i++) cout<<t3[i].id<<' ';\n\t\tfor(int i = 1;i <= k-mink;i++) cout<<t2[i].id<<' ';\n\t\tfor(int i = 1;i <= k-mink;i++) cout<<t1[i].id<<' ';\n\t\tm -= (2*k-mink);\n\t\tint w = 0;\n\t\tfor(int i = 1;i <= n0;i++) s[++w] = t0[i];\n\t\tfor(int i = k-mink+1;i <= n1;i++) s[++w] = t1[i];\n\t\tfor(int i = k-mink+1;i <= n2;i++) s[++w] = t2[i];\n\t\tfor(int i = mink+1;i <= n3;i++) s[++w] = t3[i];\n\t\tsort(s+1,s+w+1,cmp);\n\t\tfor(int i = 1;i <= m;i++) cout<<s[i].id<<' ';\n\t}\n\t\n\treturn 0;\n}\n\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r2nudp6j"
+  },
+  {
+   "lid": "1ne3v3nt",
+   "title": "题解 CF1374E2 【Reading Books (hard version)】",
+   "category": 2,
+   "time": 1618866804,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 39740,
+    "name": "sdxjzsq"
+   },
+   "content": "### 题目链接  \n[https://www.luogu.com.cn/problem/CF1374E2](https://www.luogu.com.cn/problem/CF1374E2)   \n[https://codeforces.com/contest/1374/problem/E2](https://codeforces.com/contest/1374/problem/E2)  \n\n### 题目大意  \n在 $n$ 本书中选出 $m$ 本，使得至少有 $k$ 本 Alice 喜欢、有 $k$ 本 Bob 喜欢，并且总阅读时间最小。  \n\n### 思路  \n在 [CF1374E1](https://www.luogu.com.cn/problem/CF1374E1) 中，我们可以~~很显然地~~看出直接用贪心即可 AC。根据CF比赛E1与E2一脉相承的传统，我们可以认为这题也可以用贪心来做，区别是本题增加了恰好读 $m$ 本的限制，这就导致不能像 E1 那样无脑贪心地选时最少的书来读，但这并不妨碍我们贪心。  \n\n首先对书的性质进行分类：  \n- $00:$ Alice 和 Bob 都不喜欢  \n- $01:$ Alice 喜欢， Bob 不喜欢  \n- $10:$ Alice 不喜欢， Bob 喜欢  \n- $11:$ Alice 和 Bob 都喜欢  \n\n因为肯定希望优先阅读花费时间更少的书，因此我们可以使用4个优先队列维护上述4类不同的书。\n\n分好类之后，我们像 E1 那样先在 $11$类 和 $01+10$类 中优先选择阅读时间更少的书，直到满足 Alice 和 Bob 喜欢的书都至少有 $k$ 本这一条件，记录当前 $m$ 的消耗情况。为了之后方便调整，我选择将选出来的书从优先队列中弹出，并加入对应的四个答案优先队列中，但将花费时间最长的书放在堆顶（后面将叙述为什么这么做）。  \n\n满足第一个要求后，便分为以下三种情况：  \n1. 如果选出的书数量恰好为 $m$，那么直接输出当前答案即可，因为这已经满足了阅读时间最短。 \n2. 如果选出的书数量大于 $m$，那么说明 $01+10$类选择地太多，将 1 本 $01+10$类 换成 $11$类 可以在满足“两人都至少有 $k$ 本喜欢”的情况下减少 1 本书。因此我们不断将 $01+10$类 换为 $11$类 直到数量等于 $m$ 即可。如果发现 $11$类 的书不够用或者答案队列中已经没有 $01+10$ 类 的书，那么可以判定无解。  \n3. 如果选出的书数量小于 $m$，那么说明还需要更多的书。在这种情况下我们有两种选择：一是将 $11$类 的书换为 $01+10$类 的书，这样可以在满足要求的情况下增加 1 本选出的数量；二是在四类书中选择用时最短的一本直接加入答案队列中。    \n为了保证总阅读时间最小，我们需要从上述两种选择中选出用时较少的一种方案，这里的用时比较难找出：对于第一种选择，对答案的增量为 “ $01+10$类书的最小用时” 减去 “答案序列中 $11$类书的最长用时”；而对于第二种选择，对于答案的增量为 “四类书中的最小用时”。将这两个用时增量都求出选择用时短的那个即可。  \n\n需要注意的是可能有的种类书的数量不够当前操作，需要提前判断优先队列是否为空（似乎用数组会比优先队列好写？）  \n\n~~（我感觉前面整个过程都保证了贪心的正确性，不证自明，证明略）~~    \n\n上述过程中，我们对优先队列最多执行 $O(n)$ 次操作，而优先队列每次插入与弹出操作时间复杂度为 $O(\\log n)$，因此总复杂度为 $O(n\\log n)$。  \n当然，上述操作中的优先队列可以改为数组+预处理排序实现，但预处理复杂度 $O(n\\log n)$，和优先队列复杂度相差不大。  \n\n我的方法和官方不同的是，不需要枚举在 $11$类 书中选择多少本，因此~~可能~~导致了常数上的提升（G++17下我的代码171ms，官方题解592ms，本题洛谷上的另外一篇题解280ms）  \n\n### code\n``` cpp\n#include <cstdio>\n#include <queue>\nusing namespace std;\nconst int maxn = 2e5 + 7;\nint n, m, k, tot, tmp[4], flag = 1;\nstruct node\n{\n    int no, t;\n    bool operator<(const node &rhs) const { return t > rhs.t; }\n};\npriority_queue<node> book[4], ans[4];\nint switchD(int v)\n{\n    node x = book[v].top();\n    tot += x.t, x.t = -x.t;\n    ans[v].push(x), book[v].pop();\n    --m;\n}\nint switchR(int v)\n{\n    node x = ans[v].top();\n    tot += x.t, x.t = -x.t;\n    book[v].push(x), ans[v].pop();\n    ++m;\n}\nint main()\n{\n    scanf(\"%d%d%d\", &n, &m, &k);\n    for (int i = 1, t, a, b; i <= n; ++i) scanf(\"%d%d%d\", &t, &a, &b), book[a << 1 | b].push({i, t});\n    while (k-- && flag)\n    {\n        for (int i = 1; i < 4; ++i) tmp[i] = !book[i].empty();\n        if ((tmp[1] + tmp[2] < 2) && tmp[3])\n            switchD(3); // 01或10类书的数量不够\n        else if ((!tmp[3]) && tmp[1] && tmp[2])\n            switchD(1), switchD(2); // 11类书的数量不够\n        else if (tmp[3] + tmp[2] + tmp[1] == 3)\n            if (book[1].top().t + book[2].top().t > book[3].top().t)\n                switchD(3); // 11类比01+10类用时短\n            else\n                switchD(1), switchD(2); // 11类比01+10类用时长\n        else\n            flag = 0; // 无解的情况下将flag置0\n    }\n    while (m < 0 && flag)\n    {\n        tmp[1] = !ans[1].empty(), tmp[2] = !ans[2].empty(), tmp[3] = !book[3].empty();\n        if (tmp[1] && tmp[2] && tmp[3])\n            switchR(1), switchR(2), switchD(3); // 当前答案本数大于m，将01+10类换成11类\n        else\n            flag = 0;\n    }\n    while (m > 0 && flag)\n    {\n        int now = -1, v = 1e9;\n        for (int i = 0; i < 4; ++i)\n            if ((!book[i].empty()) && v > book[i].top().t) now = i, v = book[i].top().t;\n        tmp[1] = !book[1].empty(), tmp[2] = !book[2].empty(), tmp[3] = !ans[3].empty();\n        if (tmp[1] && tmp[2] && tmp[3] && v - ans[3].top().t > book[2].top().t + book[1].top().t)\n            switchD(1), switchD(2), switchR(3); // 如果当前 11类 换 01+10类 选择用时更短\n        else if (now == -1)                     // 找不到可以换或者加入答案队列中的书\n            flag = 0;\n        else\n            switchD(now);\n    }\n    printf(\"%d\\n\", flag ? tot : -1);\n    for (int i = 0; i < 4 && flag; ++i)\n        while (!ans[i].empty()) printf(\"%d \", ans[i].top().no), ans[i].pop();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ne3v3nt"
+  },
+  {
+   "lid": "0b4znl79",
+   "title": "题解 CF1374E2 【Reading Books (hard version)】",
+   "category": 2,
+   "time": 1593577730,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 220159,
+    "name": "Clouder"
+   },
+   "content": "## 前言\n\n本文亦发表于[笔者博客](https://www.codein.icu/cf1374e2/)\n\n## 前言2\n\n本题为 CF1374E1 的 Hard Version，题意变化不大，解法也是在其基础上调整，因此如果没有做过的话，建议先做 [CF1374E1](https://www.luogu.com.cn/problem/CF1374E1)，或者简单看看 [我的博客](https://www.codein.icu/cfround653/#toc-CF1374E1ReadingBookseasyversion) 中的题解。\n\n## 题意\n\n每本书都有权值，每本书可能被 A 喜欢，可能被 B 喜欢，要求选出的书中，A 与 B 都至少喜欢 $k$ 本，且最少选出 $m$ 本书，求最小权值和。   \n\n相对于 Easy Version，只有一个限定条件的变化：最少选出 $m$ 本书。  \n\n## 解法\n\n依然给书分类：  \n\n0. A 与 B 都不喜欢  \n1. B 喜欢  \n2. A 喜欢  \n3. A 与 B 都喜欢  \n\n考虑强制选定 $m$ 本书对做法产生什么影响。  \n\n设第3种中选出 $i$ 本书，则第1种、第2种中都需要选出 $k - i$ 本书。    \n\n设枚举到 $i$ 时，还需要选出的书本数为 $\\text{need}$，更新其值：\n\n\n\n1. $i \\leq k$ 时，选出了 $i + 2 \\times (k - i)$ 本书，即 $k \\times 2 - i$ 本书，还需要 $m - k \\times 2 + i$ 本书。\n2. $i > k$ 时，选出了 $i$ 本书，还需要 $m - i$ 本书。\n\n所需的书在第0种、第1种未被选择部分、第2种未被选择部分选出。  \n\n由于枚举在第3种中选择 $i$ 本书，因此无需考虑在第3种中再次选择。  \n\n考虑选择范围： \n\n0. 全部可选\n1. $[k - i + 1,R]$ 可选\n2. $[k - i + 1,R]$ 可选\n\n在该范围内选出 $\\text{need}$ 本书，可以维护一个大小为 $\\text{need}$ 的set，在加入、弹出元素时更新 $\\text{sum}$ 值来维护权值和大小。  \n\n由于枚举 $i$ 单调递增，第1种、第2种中可选范围不断扩大，向set中插入元素进行维护。  \n\n$\\text{need}$ 值也会变化，因此可以维护一个可选set以存放可选的元素。   \n\n记选择set为 $\\text{choose}$，可选set为 $\\text{all}$。  \n\n考虑用 $\\text{all}$ 更新 $\\text{choose}$ 的过程：  \n\n1. $\\operatorname{size}(\\text{choose}) > \\text{need}$，将其中最大元素转移到 $\\text{all}$ 中。\n2. $\\operatorname{size}(\\text{choose}) < \\text{need}$，将 $\\text{all}$ 中最小元素转移到其中。\n3. $\\operatorname{size}(\\text{choose}) = \\text{need}$，比较 $\\text{all}$ 中最小元素与 $\\text{choose}$ 中最大元素，若 $\\text{all}$ 中最小元素更小则进行交换。\n\n由于不能保存取得答案时的状态，则保存取得答案时的 $i$ 值，再次运行到后输出所选书号。  \n\n## 代码\n\n也可以看[官方的代码](https://codeforces.com/blog/entry/79517)。\n\n```cpp\n#include <cstdio>\n#include <set>\n#include <algorithm>\nusing namespace std;\ntemplate <typename T>\nvoid read(T &r)\n{\n    static char c; r = 0;\n    for (c = getchar(); c > '9' || c < '0'; c = getchar());\n    for (; c >= '0' && c <= '9'; r = (r << 1) + (r << 3) + (c ^ 48), c = getchar());\n}\nconst int maxn = 2e5 + 100;\nint n, m, k;\nstruct node\n{\n    int t, id;\n    bool operator<(const node &b) const { return t == b.t ? id < b.id : t < b.t; }\n} A[4][maxn];\nint num[4];\nlong long sums[4][maxn];\ninline void init()\n{\n    read(n), read(m), read(k);\n    for (int i = 1; i <= n; ++i)\n    {\n        int t, a, b, p;\n        read(t), read(a), read(b), p = a * 2 + b;\n        A[p][++num[p]].id = i, A[p][num[p]].t = t;\n    }\n    for (int i = 0; i < 4; ++i) sort(A[i] + 1, A[i] + 1 + num[i]);\n    for (int i = 0; i < 4; ++i)  for (int j = 1; j <= num[i]; ++j) sums[i][j] = sums[i][j - 1] + A[i][j].t;\n}\nset<node> all, choose;\nint sum, need;\ninline void updateChoose()\n{\n    if (need < 0) need = 0;\n    set<node>::iterator it;\n    while (choose.size() > need) it = --choose.end(), sum -= it->t,all.insert(*it), choose.erase(it);\n    while (choose.size() < need && !all.empty()) sum += (it = all.begin())->t,choose.insert(*it), all.erase(it);\n    while (!choose.empty() && !all.empty() && (it = --choose.end())->t > all.begin()->t)\n    {\n        sum -= it->t, sum += all.begin()->t;\n        all.insert(*it), choose.erase(it);\n        choose.insert(*all.begin()), all.erase(all.begin());\n    }\n}\ninline void updateRange(int i)\n{\n    if(k - i >= 0)\n    {\n        need = m - k * 2 + i;\n        if(k - i + 1 <= num[1]) all.insert(A[1][k - i + 1]);\n        if(k - i + 1 <= num[2]) all.insert(A[2][k - i + 1]);\n    }\n    else need = m - i;\n}\nint main()\n{\n    init();\n    int start = 0;\n    while (start <= num[3] && (k - start > num[1] || k - start > num[2] || m - start - (k - start) * 2 < 0)) ++start;\n    if (start == num[3] + 1) { puts(\"-1\"); return 0; }\n    for (int i = 0; i < 3; ++i) for (int j = num[i]; j > (i == 0 ? 0 : k - start); --j) all.insert(A[i][j]);\n    long long ans = 1ll << 60;\n    int ansp = -1;\n    for (int i = start; i <= num[3]; ++i)\n    {\n        updateRange(i),updateChoose();\n        int res = sums[3][i] + sum;\n        if (k - i >= 0) res += sums[1][k - i] + sums[2][k - i];\n        if (res < ans && ((k - i >= 0) ? (i + 2 * (k - i) + choose.size() == m) : (i + choose.size() == m))) ans = res, ansp = i;\n    }\n    printf(\"%lld\\n\", ans);\n    all.clear(), choose.clear();\n    for (int i = 0; i < 3; ++i) for (int j = num[i]; j > (i == 0 ? 0 : k - start); --j) all.insert(A[i][j]);\n    for (int i = start; i <= num[3]; ++i)\n    {\n        updateRange(i),updateChoose();\n        if (i == ansp)\n        {\n            for (int j = 1; j <= i; ++j) printf(\"%d \", A[3][j].id);\n            if (k - i > 0) for (int j = 1; j <= k - i; ++j) printf(\"%d %d \", A[1][j].id, A[2][j].id);\n            for (set<node>::iterator it = choose.begin(); it != choose.end(); ++it) printf(\"%d \", it->id);\n            return 0;\n        }\n    }\n    puts(\"-1\");\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0b4znl79"
+  },
+  {
+   "lid": "q7drvg2b",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1797831536,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 756338,
+    "name": "Baifeifei__"
+   },
+   "content": "## 题意\n\n有 $n$ 本书，第 $i$ 本用三个整数描述：$t_i$（阅读时间）、$a_i$ （Alice 是否喜欢，$1/0$）、$b_i$（Bob 是否喜欢，$1/0$）。\n\n要**正好**选出 $m$ 本，使选中的书里\n\n- $a=1$ 的不少于 $k$ 本；\n- $b=1$ 的不少于 $k$ 本；\n\n并最小化 $\\sum t_i$。输出最小总时间与方案；无解输出 `-1`。\n\n## 思路\n很容易想到如果把书本分成4类，每一类分别是 $00,01,10,11$，对每一类从小到大排序后，一定取的是每一类的前缀。\n\n可以优先去满足“喜欢的书不少于 $k$ 本”的限制。\n\n钦定 $11$ 这一组选了 $x$ 个，那么 $01,10$ 这两组就会选择 $k-x$ 个。\n\n剩下的从 $00$ 以及剩下三组未选择的里面选择前 $m-2k+x$ 小的。\n\n考虑到维护这个东西就是 FHQ-Treap 的板子了：\n![image.png](https://cdn.luogu.com.cn/upload/image_hosting/23sxas3w.webp)\n\n如图：蓝色的为平衡树内的部分，红色的为删去的，绿色的为新加入的\n\n $x$ 每次增加 $1$ 那么从平衡树中删去 $11$ 这一组的当前书本。\n 然后从 $01,10$ 这两组里面加入各自加入一本到平衡树里即可。\n\n然后查询前 $k$ 大的和即可。\n\n[code](https://codeforces.com/contest/1374/submission/403012508)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q7drvg2b"
+  },
+  {
+   "lid": "hpbb01wj",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1780104354,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1199534,
+    "name": "ycy1124"
+   },
+   "content": "线段树我喜欢你。\n### 思路\n我们将 ab 都喜欢的叫做一类，a 喜欢的叫做二类，b 喜欢的叫做三类，都不喜欢的叫做四类。\n\n首先对于每类物品从小到大排序是显然的。贪心发现我们的取法就是取一段长度为 $len$ 的一类前缀，然后分别取二类三类的一段长度为 $k-len$ 的前缀。最后在剩下的所有的没取的物品中取一段长度为 $m - 2\\times (k - len) - len$ 的前缀。注意到前三个的值非常好处理，考虑第四个。\n\n我们考虑从小到大枚举 $len$，这样子每次其实就是会多出来两个没取的二三类物品。我们需要动态维护他们的前缀和，在权值线段树上二分即可。\n\n复杂度 $O(n\\log V)$。\n### 代码\n有点史。\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 2e6 + 5;\n\nint n, m, k, ans = 2e9 + 1, id = -1, sum;\n\nstruct Node {\n\tint t, id;\n};\n\nvector <Node> AB, A, B, _, qwq;\n\nvector <int> Ans;\n\nstruct node {\n\tint l, r, sum, w;\n} tr[N << 2];\n\nbool cmp(Node x, Node y) {\n\treturn x.t < y.t;\n}\n\n#define mid (tr[p].l + tr[p].r >> 1)\n#define ls(p) (p << 1)\n#define rs(p) (p << 1 | 1)\n\nvoid Build(int p, int l, int r) {\n\ttr[p].l = l, tr[p].r = r;\n\ttr[p].w = tr[p].sum = 0;\n\n\tif(tr[p].l == tr[p].r) {\n\t\treturn ;\n\t}\n\n\tBuild(ls(p), l, mid);\n\tBuild(rs(p), mid + 1, r);\n}\n\nvoid Push_Date(int p, Node x) {\n\ttr[p].w ++;\n\ttr[p].sum += x.t;\n\n\tif(tr[p].l == tr[p].r) {\n\t\treturn;\n\t}\n\n\tif(x.t > mid) {\n\t\tPush_Date(rs(p), x);\n\t}\n\telse {\n\t\tPush_Date(ls(p), x);\n\t}\n}\n\nint Query(int p, int x) {\n\tif(tr[p].l == tr[p].r) {\n\t\treturn tr[p].l * x;\n\t}\n\n\tif(tr[ls(p)].w <= x) {\n\t\treturn Query(rs(p), x - tr[ls(p)].w) + tr[ls(p)].sum;\n\t}\n\telse {\n\t\treturn Query(ls(p), x);\n\t}\n}\n\nint main() {\n\t// ios::sync_with_stdio(0);\n\t// cin.tie(0), cout.tie(0);\n\n\tBuild(1, 1, 10000);\n\tcin >> n >> m >> k;\n\n\tfor(int i = 1; i <= n; i ++) {\n\t\tint a, b, t;\n\t\tcin >> t >> a >> b;\n\n\t\tif(a & b) {\n\t\t\tAB.push_back({t, i});\n\t\t}\n\t\telse if(a) {\n\t\t\tA.push_back({t, i});\n\t\t}\n\t\telse if(b) {\n\t\t\tB.push_back({t, i});\n\t\t}\n\t\telse {\n\t\t\t_.push_back({t, i});\n\t\t}\n\t}\n\n\tsort(AB.begin(), AB.end(), cmp);\n\tsort(A.begin(), A.end(), cmp);\n\tsort(B.begin(), B.end(), cmp);\n\tsort(_.begin(), _.end(), cmp);\n\n\tfor(auto it : _) {\n\t\tPush_Date(1, it);\n\t}\n\n\tfor(int i = k; i < AB.size(); i ++) {\n\t\tPush_Date(1, AB[i]);\n\t}\n\n\tfor(int i = min(k, min((int)A.size(), (int)B.size())); i < A.size(); i ++) {\n\t\tPush_Date(1, A[i]);\n\t}\n\n\tfor(int i = min(k, min((int)A.size(), (int)B.size())); i < B.size(); i ++) {\n\t\tPush_Date(1, B[i]);\n\t}\n\n\tfor(int i = 0; i < min(k, min((int)A.size(), (int)B.size())); i ++) {\n\t\tsum += A[i].t;\n\t\tsum += B[i].t;\n\t}\n\n\tfor(int i = 0; i <= min(k, (int)AB.size()); i ++) {\n\t\tif(i) {\n\t\t\tsum += AB[i - 1].t;\n\t\t}\n\n\t\tif(k - i < A.size() && k - i < B.size() && i) {\n\t\t\tsum -= A[k - i].t;\t\n\t\t\tsum -= B[k - i].t;\n\t\t\tPush_Date(1, A[k - i]);\n\t\t\tPush_Date(1, B[k - i]);\n\t\t}\n\n\t\tif(i + min(A.size(), B.size()) < k) {\n\t\t\tcontinue;\n\t\t}\n \n\t\tif(m - 2 * (k - i) - i < 0 || m - 2 * (k - i) - i > tr[1].w) {\n\t\t\tcontinue;\t\n\t\t}\n\n\t\tint w = sum + Query(1, max(0, m - 2 * (k - i) - i));\n\n\t\tif(w < ans) {\n\t\t\tans = w;\n\t\t\tid = i;\n\t\t}\n\t}\n\n\tif(id == -1) {\n\t\tcout << -1;\n\t\treturn 0;\n\t}\n\n\tcout << ans << '\\n';\n\n\tfor(auto it : _) {\n\t\tqwq.push_back(it);\n\t}\n\n\tfor(int i = k; i < AB.size(); i ++) {\n\t\tqwq.push_back(AB[i]);\n\t}\n\n\tfor(int i = min(k, min((int)A.size(), (int)B.size())); i < A.size(); i ++) {\n\t\tqwq.push_back(A[i]);\n\t}\n\n\tfor(int i = min(k, min((int)A.size(), (int)B.size())); i < B.size(); i ++) {\n\t\tqwq.push_back(B[i]);\n\t}\n\n\tfor(int i = 0; i <= min(k, (int)AB.size()); i ++) {\n\t\tif(k - i < A.size() && k - i < B.size() && i) {\n\t\t\tqwq.push_back(A[k - i]);\n\t\t\tqwq.push_back(B[k - i]);\n\t\t}\n\n\t\tif(m - 2 * (k - i) - i < 0 || i + min(A.size(), B.size()) < k) {\n\t\t\tcontinue;\t\n\t\t}\n\n\t\tif(i == id) {\n\t\t\tsort(qwq.begin(), qwq.end(), cmp);\n\n\t\t\tfor(int j = 0; j < i; j ++) {\n\t\t\t\tAns.push_back(AB[j].id);\n\t\t\t}\n\n\t\t\tfor(int j = 0; j < k - i; j ++) {\n\t\t\t\tAns.push_back(A[j].id);\n\t\t\t\tAns.push_back(B[j].id);\n\t\t\t}\n\n\t\t\tfor(int j = 0; j < m - 2 * (k - i) - i; j ++) {\n\t\t\t\tAns.push_back(qwq[j].id);\n\t\t\t}\n\t\t}\n\t}\n\n\tfor(auto it : Ans) {\n\t\tcout << it << ' ';\n\t}\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hpbb01wj"
+  },
+  {
+   "lid": "x7ti98bx",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1777474708,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1289859,
+    "name": "Abczzzzz"
+   },
+   "content": "感觉挺有意思的。建议先把 E1 做了。\n\n\n两人当前都有至少 $k$ 本喜欢的书，那么一定存在一个选择书的子集使得两人在选择这些书的情况下都恰好有 $k$ 本书。\n\n如果确定了这个子集，那么剩下的一直选最小的把它凑到 $m$ 就行了。\n\n发现在确定子集大小（这时选共同喜好的和单独喜好的数量也确定了）的情况下，子集内贪心选择最优方案对于全局一定同时也是最优的。可以通过反证法证明，这里就不说了。\n\n\n整理一下，最优的方案一定可以由以下三步构造：\n\n- 选择最小的若干本两人都喜欢的书，设选了 $p$ 本；\n- 对于两人，分别选择最小的 $(k-p)$ 本只有该人喜欢的书，此时两人喜欢的书各有恰好 $k$ 本。\n- 选择剩下的所有书中最小的 $(m-p-2\\times(k-p))$ 本。\n\n枚举 $p$ 模拟这个过程就是 $\\mathcal{O}(n^2)$ 的。\n\n考虑从小往大扫 $p$ 维护当前答案。变化量就只有删除一本书、加进两本书，我们需要求得未选的前 $(m-p-2\\times(k-p))$ 大。可以把未选的所有书的价值放在线段树上，线段树二分即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x7ti98bx"
+  },
+  {
+   "lid": "1a4v6l4y",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1730677059,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 381053,
+    "name": "highkj"
+   },
+   "content": "# 前言\n这个蒟蒻用 E1 的方法做这道题成功一直挂在 $12$ 上而换了一种做法马上就过了，后面发现题解并无此做法就来~~水一篇~~啦。\n# 思路\n我们发现对于 $1,1$ 的情况如果确定了那么 $0,1$ 和 $1,0$ 的数量就都确定了所以可以考虑枚举 $1,1$ 的数量为 $i$ 所以 $0,1$ 与 $1,0$ 的数量就是 $k-i$ 个，那么我们可以算出总的数量 $i+(k-i)\\times 2=2\\times k-i$ 以此来算出还需要选的数量然后就直接在剩下的东西中选那么多个最小的即可。现在便得出了一种 $n^2$ 的做法，考虑优化。\n\n我们发现对于 $1,1$ 和 $0,1$ 还有 $1,0$ 的情况一定只会选其最优的 $x$ 个那么随着 $i$ 的增大我们发现最后剩的 $1,1$ 越来越少而 $0,1$ 和 $1,0$ 会越来越多，所以考虑维护一棵权值线段树在每一次操作后最多只会变 $3$ 个数所以只需要在线段树上修改即可，最终也就转化为了求全局前 $k$ 小的问题了，这个不难解决。\n\n注意判一下边界就行了。\n# 代码\n```cpp\n#include <bits/stdc++.h>\n#include<ext/pb_ds/assoc_container.hpp>\n#include<ext/pb_ds/tree_policy.hpp>\n#include <ext/rope>\nusing namespace __gnu_pbds;\nusing namespace std;\n#define pb push_back\n#define rep(i,x,y) for(register int i=x;i<=y;i++)\n#define rep1(i,x,y) for(register int i=x;i>=y;--i)\n#define int long long\n#define fire signed\n#define il inline\ntemplate<class T> il void print(T x) {\n\tif(x<0) printf(\"-\"),x=-x;\n\tif (x > 9) print(x / 10);\n\tputchar(x % 10 + '0');\n}\nconst int bufsize = 230005;\nchar buf[bufsize], *f1, *f2;\n#define getchar() (f1 == f2 && (f2 = buf + fread(f1 = buf, 1, bufsize, stdin)) == buf? EOF: *f1++)\ntemplate<class T> il void in(T &x) {\n    x = 0; char ch = getchar();\n    int f = 1;\n    while (ch < '0' || ch > '9') {if(ch=='-') f = -1; ch = getchar(); }\n    while (ch >= '0' && ch <= '9') { x = (x << 3) + (x << 1) + (ch ^ 48); ch = getchar(); }\n    x *= f;\n}\nint T=1;\nint n;\nconst int N=2e5+10;\nset<pair<int,int>>q_q,q11,q12;\nint k;\nset<int>v;\nstruct node{\n\tint t,a,b;\n}s[N];\nint m;\nint sum[N],sum1[N],sum2[N];\nint a[N],a1[N],a2[N];\nstruct nodes{\n\tint l,r;\n\tint cnt,sum;\n}tr[N<<2];\nvoid up(int x) {\n\ttr[x].cnt=tr[x<<1].cnt+tr[x<<1|1].cnt;\n\ttr[x].sum=tr[x<<1].sum+tr[x<<1|1].sum;\n}\nvoid build(int u,int l,int r) {\n\ttr[u]={l,r};\n\tif(l==r) return ;\n\tint mid=l+r>>1;\n\tbuild(u<<1,l,mid);\n\tbuild(u<<1|1,mid+1,r);\n}\nvoid modify(int u,int x,int k) {\n\tif(tr[u].l==tr[u].r) {\n\t\ttr[u].cnt+=k;\n\t\ttr[u].sum+=k*tr[u].l;\n\t\treturn ;\n\t}\n\tint mid=tr[u].l+tr[u].r>>1;\n\tif(mid>=x) modify(u<<1,x,k);\n\telse modify(u<<1|1,x,k);\n\tup(u);\n}\nint Ans(int x,int k) {\n\tif(tr[x].l==tr[x].r) {\n\t\treturn tr[x].l*k;\n\t}\n\tint mid=tr[x].l+tr[x].r>>1,res=0;\n\tif(tr[x<<1].cnt>=k)  return Ans(x<<1,k);\n\treturn Ans(x<<1|1,k-tr[x<<1].cnt)+tr[x<<1].sum;\n}\nvoid solve() {\n\tin(n),in(m),in(k);\n\tbuild(1,0,10000);\n\tint ff=0;\n\trep(i,1,n) {\n\t\tint t,a,b;\n\t\tin(t),in(a),in(b);\n\t\ts[i]={t,a,b};\n\t\tif(a&&b) {\n\t\t\tq_q.insert({t,i});\n\t\t}else if(a) q11.insert({t,i});\n\t\telse if(b) q12.insert({t,i});\n\t\telse modify(1,t,1);\n\t}\n\tint cnt=false;\n\tfor(auto to:q_q) {\n\t\tcnt++;\n\t\tsum[cnt]=sum[cnt-1]+to.first;\n\t\ta[cnt]=to.first;\n\t}\n\tint cc=cnt;\n\trep(i,1,cnt) modify(1,a[i],1);\n\tcnt=false;\n\tfor(auto to:q11) {\n\t\tcnt++;\n\t\tsum1[cnt]=sum1[cnt-1]+to.first;\n\t\ta1[cnt]=to.first;\n\t}\n\tint ll=cnt;\n\tcnt=false;\n\tfor(auto to:q12) {\n\t\tcnt++;\n\t\tsum2[cnt]=sum2[cnt-1]+to.first;\n\t\ta2[cnt]=to.first;\n\t}\n\tint l1=cnt;\n\tint res=INT_MAX,id=false;\n\trep(i,k+1,ll) modify(1,a1[i],1);\n\trep(i,k+1,l1) modify(1,a2[i],1);\n\trep(i,0,min(k,cc)) {\n\t\tint dis=false;\n\t\tdis=sum[i];\n\t\tint kk=k-i;\n\t\tif(i!=0) modify(1,a[i],-1);\n\t\tif(kk>l1||kk>ll) {\n\t\t\tif(kk<=ll&&kk!=0) modify(1,a1[kk],1);\n\t\t\tif(kk<=l1&&kk!=0) modify(1,a2[kk],1);\n\t\t\tcontinue;\n\t\t}\n\t\tif(kk>=1) dis+=sum1[kk];\n\t\tif(kk>=1) dis+=sum2[kk];\n\t\tif(max(0ll,kk)*2+i>m) {\n\t\t\tif(kk<=ll&&kk!=0) modify(1,a1[kk],1);\n\t\t\tif(kk<=l1&&kk!=0) modify(1,a2[kk],1);\n\t\t\tcontinue;\n\t\t}\n\t\tif(m-max(0ll,kk)*2-i>=1) {\n\t\t\tif(tr[1].cnt>=m-max(0ll,kk)*2-i) dis+=Ans(1,m-max(0ll,kk)*2-i);\n\t\t\telse dis=INT_MAX;\n\t\t}\n\t\tif(kk<=ll&&kk!=0) modify(1,a1[kk],1);\n\t\tif(kk<=l1&&kk!=0) modify(1,a2[kk],1);\n\t\tif(dis<res) {\n\t\t\tres=dis;\n\t\t\tid=i;\n\t\t}\n\t}\n\tif(res==INT_MAX) puts(\"-1\");\n\telse {\n\t\tcout<<res<<endl;\n\t\tint kk=k-id;\n\t\tint yu=m-id;\n\t\tauto it=q_q.begin();\n\t\twhile(id) {\n\t\t\tid--;\n\t\t\tv.insert(it->second);\n\t\t\tit++;\n\t\t}\n\t\tint k_k=kk;\n\t\tyu-=kk*2;\n\t\tit=q11.begin();\n\t\twhile(kk) {\n\t\t\tkk--;\n\t\t\tv.insert(it->second);\n\t\t\tit++;\n\t\t}\n\t\tkk=k_k;\n\t\tit=q12.begin();\n\t\twhile(kk) {\n\t\t\tkk--;\n\t\t\tv.insert(it->second);\n\t\t\tit++;\n\t\t}\n\t\tset<pair<int,int>>se;\n\t\trep(i,1,n) {\n\t\t\tif(v.find(i)==v.end()) se.insert({s[i].t,i});\n\t\t}\n\t\tit=se.begin();\n\t\twhile(yu) {\n\t\t\tv.insert(it->second);\n\t\t\tit++;\n\t\t\tyu--;\n\t\t}\n\t\tfor(auto to:v) cout<<to<<' ';\n\t}\n}\nfire main() {\n\twhile(T--) {\n\t\tsolve();\n\t}\n\treturn false;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1a4v6l4y"
+  },
+  {
+   "lid": "q0dl6uxx",
+   "title": "【题解】CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1656386134,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 167999,
+    "name": "dd_d"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/dd-d/p/16418812.html)  \n思路比较好想但写起来比较阿拉丁，大分讨。\n大概是记忆中第一次独立做出 \\*2500  \n目前是 cf 最优解 rk1\n### Sol  \n首先把书按时间排序。  \n然后我们假定前 $m$ 本书即为答案。考虑一本书一本书换进去。  \n现在我们的目标是找到一种合法方案，但不要求时间最优。  \n记 $c1$ 表示两者都喜欢的书的数量，$c2$ 为 Alice 喜欢，$c3$ 为 Bob 喜欢，$c4$ 为都不喜欢。  \n若当前这本书只有 Alice 喜欢并且 $c1+c2<k,c1+c3>k$ 那么可以把这本书换进去。  \n只有 Bob 喜欢同理。  \n若当前这本书两者都喜欢，并且 $c1+c2 \\ge k,c1+c3<k$ 或 $c1+c2<k,c1+c3 \\ge k$，那么可以把这本书换进去。  \n是否合法做完了，然后考虑更优的方案。  \n若有一种只有一个人喜欢的多了，那么可以考虑用一本两人都不喜欢的书放进去看看是否更优。  \n一本两人都喜欢的和一本两人都不喜欢的可以替换一本 Alice 喜欢的和一本 Bob 喜欢的。  \n然后大力分讨即可。情况有点多，我 WA 了 $6$ 发。\n[link](https://codeforces.com/contest/1374/submission/162004504 \"link\")",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q0dl6uxx"
+  },
+  {
+   "lid": "cu8fexf7",
+   "title": "题解 CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1634173550,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 112921,
+    "name": "zhimao"
+   },
+   "content": "我们把书分成4类 。\n\n- $a_i=b_i=1$ 记为 A\n- $a_i=1,b_i=0$ 记为 B\n- $a_i=0,b_i=1$ 记为 C\n- $a_i=b_i=0$ 记为 D\n\n显然有一个贪心做法是对每类按 $t_i$ 从小到大排序 ，枚举 A 的数量 $x$ ，则 B,C 的数量为 $k-x$ ，然后从剩下所有书中选 $m-k-k+x$ 本 。复杂度 $O(n\\log n+m^2)$ 。\n\n我们考虑加一本 A 类书对答案的影响 ，加一本 A 的费用（单调不减），减一本 B 类书的费用（单调不增），减一本 C 类书的费用（单调不增），加一本剩下书中的费用 ，这本书要么是减下来的 B 或 C 类书 ，要么是 原先剩下书中费用最小的（单调不减），因此它对答案贡献会逐渐减小（可能依然不严谨 ，但大致就是这样） ，因此它是个单峰函数 ，可以三分 。\n\n代码\n```cpp\n#include<bits/stdc++.h>\n#define inf 10000000000001\n#define int long long\nusing namespace std;\nint n,m,k,ans=inf,p[1000000],m1,m2,m3,m4;\nstruct arr\n{\n\tint x,y;\n}a[200005],b[200005],c[200005],d[200005];\nbool cmp(arr x,arr y)\n{\n\treturn x.x<y.x;\n}\nint check(int x)\n{\n\tif(x<0||x>m1) return inf;\n\tif(k+k-x>m) return inf;\n\tif(k-x>m2) return inf;\n\tif(k-x>m3) return inf;\n\tint p1=1,p2=1,p3=1,p4=1,s=0;\n\tfor(;p1<=x;p1++) s+=a[p1].x;\n\tfor(;p2<=k-x;p2++) s+=b[p2].x;\n\tfor(;p3<=k-x;p3++) s+=c[p3].x;\n\twhile(p1+p2+p3+p4-4<m)\n\t{\n\t\tif(a[p1].x<=b[p2].x&&a[p1].x<=c[p3].x&&a[p1].x<=d[p4].x) s+=a[p1++].x;\n\t\telse\n\t\t{\n\t\t\tif(b[p2].x<=c[p3].x&&b[p2].x<=d[p4].x) s+=b[p2++].x;\n\t\t\telse\n\t\t\t{\n\t\t\t\tif(c[p3].x<=d[p4].x) s+=c[p3++].x; else s+=d[p4++].x;\n\t\t\t}\n\t\t}\n\t}\n\tif(s>=ans) return s;\n\tans=s;\n\tfor(int i=1;i<p1;i++) p[i]=a[i].y;\n\tfor(int i=1;i<p2;i++) p[i+p1-1]=b[i].y;\n\tfor(int i=1;i<p3;i++) p[i+p1+p2-2]=c[i].y;\n\tfor(int i=1;i<p4;i++) p[i+p1+p2+p3-3]=d[i].y;\n\treturn s;\n}\nsigned main()\n{\n\tscanf(\"%lld%lld%lld\",&n,&m,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x,y,z;\n\t\tscanf(\"%lld%lld%lld\",&x,&y,&z);\n\t\tif(y&z) a[++m1]={x,i};\n\t\telse\n\t\t{\n\t\t\tif(y) b[++m2]={x,i};\n\t\t\telse\n\t\t\t{\n\t\t\t\tif(z) c[++m3]={x,i}; else  d[++m4]={x,i};\t\n\t\t\t}\n\t\t}\n\t}\n\ta[++m1]={inf,0};\n\tb[++m2]={inf,0};\n\tc[++m3]={inf,0};\n\td[++m4]={inf,0};\n\tsort(a+1,a+m1+1,cmp);\n\tsort(b+1,b+m2+1,cmp);\n\tsort(c+1,c+m3+1,cmp);\n\tsort(d+1,d+m4+1,cmp);\n\tint l=0,r=m1,mid=(l+r)>>1;\n\twhile(l<=r)\n\t{\n\t\tint t1=check(mid-1),t2=check(mid),t3=check(mid+1);\n\t\tif(t1>t2&&t2<t3) break;\n\t\tif(t1>t2||(t1==t2&&t1==inf)) l=mid+2; else r=mid-2;\n\t\tmid=(l+r)>>1;\n\t}\n\tif(ans==inf)\n\t{\n\t\tputs(\"-1\");\n\t\treturn 0;\n\t}\n\tprintf(\"%lld\\n\",ans);\n\tfor(int i=1;i<=m;i++) printf(\"%lld \",p[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cu8fexf7"
+  },
+  {
+   "lid": "g9nfdlyc",
+   "title": "题解：CF1374E2 Reading Books (hard version)",
+   "category": 2,
+   "time": 1761741432,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 930810,
+    "name": "AstralBrahma"
+   },
+   "content": "# 题解报告\n\n很显然考虑贪心，不难想到，可以把所买玩具分成 $4$ 个种类。\n\n- 二者都不喜欢（对应种类 $1$）\n- 前者喜欢，后者不喜欢（对应种类 $2$）\n- 前者不喜欢，后者喜欢（对应种类 $3$）\n- 二者都喜欢（对应种类 $4$）\n\n为了保证在有解的前提下，答案最小，那么很显然就要从种类 $4$ 和 种类 $2$ 与种类 $3$ 的并集中选出。那么可以考虑维护优先队列，每次暴力判断是选哪一个，时间复杂度为 $\\cal O(k \\log n)$。\n\n这样跑完了之后，有可能会有三种情况：\n\n1. 选多了。\n2. 刚刚好。\n3. 选少了。\n\n对于第一种情况其实很好解决，无非就是从已选的种类 $2$ 和种类 $3$ 中分别选出最大的一个，然后用一个当前未被选择的种类 $4$ 来替换这两个，这样就可以刚刚好增加一个。时间复杂度差不多是 $\\cal O(m \\log n)$ 的。\n\n对于第二种情况，就是直接是答案了，不管。\n\n对于第三种情况就有点复杂了。我们现在有两种情况，一种是从当前的四种种类中选出一个最小的，一种是把一个已选的最大的种类 $4$，拆成两个最小的种类 $3$，和种类 $2$，那么我们直接比较二者谁对答案的影响更小，我们就选哪个就可以了，这样的时间复杂度差不多也是 $\\cal O(m\\log n)$ 的。\n\n综上所述我们只需要维护出每个种类的未选情况和已选情况即可，显然可以开多个优先队列进行维护。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int INF=2e5+10;\nint n,m,k,x,y;\nint p[INF],a[INF],b[INF],cnt;\nbool flag;\nlong long ans;\nbool mp1[INF],mp2[INF];\n\nstruct Node{\n    int id,w;\n    bool operator < (const Node a1)const{return a1.w<w;}\n};\npriority_queue<Node> book[4];\n\nstruct Cho{\n    int id,w;\n    bool operator < (const Cho a1)const {return a1.w>w;}\n};\npriority_queue<Cho> cho[4];\n\nvoid choose(int x){\n    int id=book[x].top().id,w=book[x].top().w;book[x].pop();\n    ans+=w,cho[x].push({id,w}),m--;\n}\n\nvoid del(int x){\n    int id=cho[x].top().id,w=cho[x].top().w;cho[x].pop();\n    ans-=w,book[x].push({id,w}),m++;\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m>>k;\n\tfor (int i=1;i<=n;i++)cin>>p[i];\n\tcin>>x;for (int i=1;i<=x;i++)cin>>a[i],mp1[a[i]]=1;\n\tcin>>y;for (int i=1;i<=y;i++)cin>>b[i],mp2[b[i]]=1;\n\tfor (int i=1;i<=n;i++){\n\t\tif (mp1[i]&&mp2[i])book[3].push({i,p[i]});\n\t\tif (mp1[i]&&!mp2[i])book[2].push({i,p[i]});\n\t\tif (!mp1[i]&&mp2[i])book[1].push({i,p[i]});\n\t\tif (!mp1[i]&&!mp2[i])book[0].push({i,p[i]}); \n\t}\n\twhile (k--&&!flag){\n\t\tbool t1=!book[1].empty(),t2=!book[2].empty(),t3=!book[3].empty();\n\t\tif ((!t1||!t2)&&t3){//只有两个人都喜欢的玩具了\n\t\t\tchoose(3);\n\t\t}else if (!t3&&(t1&&t2)){//没有两个人都喜欢的玩具了\n\t\t\tchoose(1),choose(2);\n\t\t}else if (t1&&t2&&t3){//都有\n\t\t\tif (book[1].top().w+book[2].top().w>book[3].top().w)choose(3);\n\t\t\telse choose(1),choose(2);\n\t\t}else flag=1;//都没有\n\t}\t\n\twhile (m<0&&!flag){//选多了\n\t\tbool t1=!cho[1].empty(),t2=!cho[2].empty(),t3=!book[3].empty();\n\t\tif (t1&&t2&&t3)del(1),del(2),choose(3);\n\t\telse flag=1;\n\t}\n\twhile (m>0&&!flag){//选的玩具不够\n\t\tbool t0=!book[0].empty(),t1=!book[1].empty(),t2=!book[2].empty(),t3=!cho[3].empty();\n\t\tint minn=INT_MAX,pos=-1;\n\t\tfor (int i=0;i<=3;i++)if (!book[i].empty())if (minn>book[i].top().w)minn=book[i].top().w,pos=i;\n\t\tif (t1&&t2&&t3&&book[1].top().w+book[2].top().w-cho[3].top().w<minn)choose(1),choose(2),del(3);\n\t\telse if (pos==-1)flag=0;//如果上述条件不成立的话，就说明minn可能特别大\n\t\telse choose(pos);\n\t}\n\tif (flag)cout<<-1;\n\telse cout<<ans;\n\treturn 0;\n}\n```\n\n注：为防止抄代码，代码的读入部分有所更改。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g9nfdlyc"
+  },
+  {
+   "lid": "1fk2186y",
+   "title": "CF1374E2  Reading Books(hard version) 题解",
+   "category": 2,
+   "time": 1694069303,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 772592,
+    "name": "shuangmu"
+   },
+   "content": "# CF1374E2  Reading Books(hard version)\n\n[广告](https://www.cnblogs.com/frostwood/p/17684907.html)\n\n这道题是在 [CF1374E1 Reading Books(easy version)](https://www.luogu.com.cn/problem/CF1374E1) 的基础上出的，而且仅仅增加了一个 $m$ 的限制，下面的做法也是基于简单版的思路而想到的。建议先尝试简单版，然后尝试此题。\n\n## 题意简述：\n\n有 $n$ 本书，每本书有一个阅读时间 $t_i$，和属性 $a_i$、$b_i$，代表是否被 Alice 和 Bob 喜欢。要求两人**恰好读 $m$ 本书**，其中必须有至少 $k$ 本被 Alice 喜欢，至少 $k$ 本被 Bob 喜欢，求最小的总阅读时间，并输出读书方案。总阅读时间为这 $m$ 本书的时间和。\n\n## 思路：\n\n### 简单版\n\n先不考虑 $m$。我们可以把书分为四类：被 Alice 喜欢，被 Bob 喜欢，两人都喜欢，两人都不喜欢。我们设这四类分别为 $a$、$b$、$ab$、$none$。显然，两人都不喜欢的书没必要去选，满足了 $k$ 的限制后，也没必要去多选书。因此，问题转换为了要选多少 $ab$ 与 $a$、$b$。每多选一本 $ab$ 就可以少选一本 $a$ 和和一本 $b$，所以我们可以枚举选 $i$ 本 $ab$，那么 $a$ 和 $b$ 的数量就是 $k-i$。我们只需要知道阅读时间前 $i$ 小的 $ab$ 的阅读时间和以及前 $k-i$ 小的 $a$ 和 $b$ 的阅读时间和即可。这三类书的选择相互独立，因此可以分别排序，求前缀和即可。\n\n### 困难版\n\n和简单版唯一的不同在于，简单版可以读任意数量的书，而困难版必须读 $m$ 本。也就是说，如果已经满足了 $k$ 的限制后，读的书数量不够多，必须从未选择的书中再选出几本。\n\n我们来分析一下刚才过程中，未选择的书有哪些。还是设选择 $i$ 本 $ab$，设 $ab$、$a$、$b$、$none$ 四种书的总数为 $totab$、$tota$、$totb$、$totn$。\n\n- $ab$ 中有 $totab - i$ 本未被选择；\n- $a$ 中有 $tota - k + i$ 本书未被选择；\n- $b$ 中有 $totb - k + i$ 本书未被选择；\n- $none$ 中的我们都没有选。\n\n我们设没有选的书的集合为 $S$，那么我们只需要找到 $S$ 中阅读时间前 $m-k*2+i$ 小的书的阅读时间和。这个可以用平衡树做。\n\n我们来理一下这个过程。首先从小到大枚举选 $i$ 本 $ab$，然后维护 $S$ 内的元素，计算答案，如果答案可以更新，则记录一下得到答案时 $i$ 是多少（因为还要输出方案）。\n\n至于输出方案，首先 $ab$、$a$、$b$ 都好处理，从小到大输出即可；对于 $S$ 中我们选择的元素，可以先恢复 $S$ 在得到答案的 $i$ 时的状态，然后把得到答案的那部分输出出来即可。\n\n总时间复杂度 $O(n \\log n)$。细节见代码注释。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N = 2e5+100;\n\ninline int read(){\n\tint x = 0; char ch = getchar();\n\twhile(ch<'0' || ch>'9') ch = getchar();\n\twhile(ch>='0'&&ch<='9') x = x*10+ch-48, ch = getchar();\n\treturn x;\n}\n\nstruct xwx {\n\tll val;\n\tint id;int v;\n\tbool operator < (const xwx &b ) const{\n\t\treturn val < b.val;\n\t}\n};// 用来存储 a、b、ab、none 中的书\nstruct qwq{\n\tint v, id;\n\tbool operator <(const qwq &b) const{\n\t\tif(v == b.v){\n\t\t\treturn id < b.id;\n\t\t}\n\t\treturn v < b.v;\n\t}\n\tbool operator >(const qwq &b) const{\n\t\tif(v == b.v){\n\t\t\treturn id > b.id;\n\t\t}\n\t\treturn v >b.v;\n\t}\n};//作为 FHQ 上元素的权值，重载运算符便于删除操作。\nxwx a[N], b[N], ab[N], no[N];//A喜欢，B喜欢，都喜欢，都不喜欢。\n\nstruct node{\n\tqwq val;\n\tll sum;//sum 记录子树内的权值和。\n\tint siz;\n\tint ls, rs;\n\tint rnd;\n};\nint root;\nmt19937 getrand(time(0));\nstruct FHQ_Treap{\n\tnode tree[N];\n\tint idx;\n\t#define ls(x) tree[x].ls\n\t#define rs(x) tree[x].rs\n\tvoid push_up(int tr){\n\t\ttree[tr].sum = tree[ls(tr)].sum+tree[rs(tr)].sum+tree[tr].val.v;\n\t\ttree[tr].siz = tree[ls(tr)].siz+tree[rs(tr)].siz+1;\n\t}\n\tint New(qwq val){\n\t\ttree[++idx] = (node){val, val.v, 1, 0, 0, (int)getrand()};\n\t\treturn idx;\n\t}\n\tvoid split_by_size(int pos, int &l, int &r, int K){//按大小分裂，也就是取出前 K 小的元素\n\t\tif(!pos) return l = r = 0, void();\n\t\tint tmp = tree[ls(pos)].siz+1;\n\t\tif(K>=tmp){\n\t\t\tl = pos;\n\t\t\tsplit_by_size(rs(pos), rs(pos), r, K-tmp);\n\t\t\tpush_up(l);\n\t\t} else{\n\t\t\tr = pos;\n\t\t\tsplit_by_size(ls(pos), l, ls(pos), K);\n\t\t\tpush_up(r);\n\t\t}\n\t}\n\tvoid split_by_val(int pos, int &l, int &r, qwq K){//按权值大小分裂，主要用于插入元素。\n\t\tif(!pos) return l = r = 0, void();\n\t\tif(K>tree[pos].val){\n\t\t\tl = pos;\n\t\t\tsplit_by_val(rs(pos), rs(pos), r, K);\n\t\t\tpush_up(l);\n\t\t} else{\n\t\t\tr = pos;\n\t\t\tsplit_by_val(ls(pos), l, ls(pos), K);\n\t\t\tpush_up(r);\n\t\t}\n\t}\n\tint merge(int l, int r) {\n\t\tif((!l) || (!r)) return l | r;\n\t\tif(tree[l].rnd < tree[r].rnd){\n\t\t\trs(l) = merge(rs(l), r);\n\t\t\tpush_up(l);\n\t\t\treturn l;\n\t\t} else{\n\t\t\tls(r) = merge(l, ls(r));\n\t\t\tpush_up(r);\n\t\t\treturn r;\n\t\t}\n\t}\n\tvoid insert(int val, int id){\n\t\tint dl, dr;\n\t\tsplit_by_val(root, dl, dr, (qwq){val, id});\n\t\troot = merge(merge(dl, New((qwq){val, id})), dr);\n\t}\n\tvoid del(int val, int id){\n\t\tint dl, md, dr;\n\t\tsplit_by_val(root, dl, dr, (qwq){val, id});\n\t\tsplit_by_val(dr, md, dr, (qwq){val, id+1});//将目标节点分裂出来，合并两边。\n\t\troot = merge(dl, dr);\n\t}\n\tll query(int K){\n\t\tint dl, dr;\n\t\tsplit_by_size(root, dl, dr, K);//分裂出前 K 小的元素。\n\t\tll tmp = tree[dl].sum;\n\t\troot = merge(dl,dr);\n\t\treturn tmp;\n\t}\n\tvoid clear(){\n\t\troot = 0;\n\t\tidx = 0;\n\t\tmemset(tree, 0, sizeof(tree));\n\t}\n\tvoid output(int pos){\n\t\tif(ls(pos)){\n\t\t\toutput(ls(pos));\n\t\t}\n\t\tprintf(\"%d \", tree[pos].val.id);\n\t\tif(rs(pos)){\n\t\t\toutput(rs(pos));\n\t\t}\n\t}//遍历子树，输出方案\n\tvoid print(int K){\n\t\tint dl,dr;\n\t\tsplit_by_size(root, dl, dr, K);\n\t\tif(dl) output(dl);\n\t}\n}s;\nint ta, tb, tab, tn;\nint n, m, K;\nint main(){\n\tn = read(), m = read(), K = read();\n\tfor(int i = 1, ar, br, t; i<=n; ++i){\n\t\tt = read(), ar = read(), br = read();\n\t\tif(ar && br){\n\t\t\tab[++tab] = (xwx){t, i, t};\n\t\t\ts.insert(t, i);\n\t\t} else if(ar){\n\t\t\ta[++ta] = (xwx){t, i, t};\n\t\t} else if(br){\n\t\t\tb[++tb] = (xwx){t, i, t};\n\t\t} else{\n\t\t\tno[++tn] = (xwx){t, i, t};\n\t\t\ts.insert(t, i);//没人喜欢的直接插入到 S 里\n\t\t}\n\t}\n\tsort(a+1, a+ta+1);\n\tsort(b+1, b+tb+1);\n\tsort(ab+1, ab+tab+1);\n\t// sort(no+1, no+tn+1);\n\tfor(int i = 1; i<=ta; ++i){\n\t\ta[i].val+=a[i-1].val;\n\t}\n\tfor(int i = 1; i<=tb; ++i){\n\t\tb[i].val+=b[i-1].val;\n\t}\n\tfor(int i = 1; i<=tab; ++i){\n\t\tab[i].val+=ab[i-1].val;\n\t}\n\t// 求前缀和。\n\tll ans = 0x3f3f3f3f3f3f3f3f;\n\tint num = -1;//记录答案在哪里产生\n\tint tota = ta, totb = tb, totab = tab;\n\tfor(int i = 0; i<=min(K, tab); ++i){\n\t\tif(i > 0){\n\t\t\ts.del(ab[i].v, ab[i].id);\n\t\t}//枚举到的 ab 必须要选，所以就从 S 中删除。\n\t\tif((K-i)>ta || (K-i)>tb || K*2-i > m) continue;\n\n\t\twhile(ta > (K-i)){\n\t\t\ts.insert(a[ta].v, a[ta].id);\n\t\t\t--ta;\n\t\t}\n\t\twhile(tb > (K-i)){\n\t\t\ts.insert(b[tb].v, b[tb].id);\n\t\t\t--tb;\n\t\t}//将选不上的 a 和 b 都加入 S\n\n\t\tll tmp = ab[i].val + a[ta].val + b[tb].val + s.query(m-K*2+i);\n\t\tif(ans > tmp){\n\t\t\tnum = i;\n\t\t\tans = tmp;\n\t\t}\n\t}\n\tif(ans == 0x3f3f3f3f3f3f3f3f){\n\t\tputs(\"-1\");\n\t\treturn 0;\n\t}\n\tprintf(\"%lld\\n\", ans);\n\ts.clear();\n\tfor(int i = num+1; i<=totab; ++i){\n\t\ts.insert(ab[i].v, ab[i].id);\n\t}\n\tfor(int i = (K-num+1); i<=tota; ++i){\n\t\ts.insert(a[i].v, a[i].id);\n\t}\n\tfor(int i = (K-num+1); i<=totb; ++i){\n\t\ts.insert(b[i].v, b[i].id);\n\t}\n\tfor(int i = 1; i<=tn; ++i){\n\t\ts.insert(no[i].v, no[i].id);\n\t}//将 S 恢复到 i = num 时的状态\n\n\tfor(int i = 1; i<=num; ++i){\n\t\tprintf(\"%d \", ab[i].id);\n\t}\n\tfor(int i = 1; i<=K-num; ++i){\n\t\tprintf(\"%d \", a[i].id);\n\t}\n\tfor(int i = 1; i<=K-num; ++i){\n\t\tprintf(\"%d \", b[i].id);\n\t}//顺序输出 ab、a、b\n\ts.print(m-K*2+num);//输出 S 中选择的元素。\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1fk2186y"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1374E2",
+ "fetched_at": "2026-12-30T15:56:15+08:00",
+ "source": "luogu.com.cn"
+}

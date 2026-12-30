@@ -1,6 +1,6 @@
 # AT_abc373_e [ABC373E] How to Win the Election
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 二分
 - 提供者：洛谷
 - 时间限制：2500 ms

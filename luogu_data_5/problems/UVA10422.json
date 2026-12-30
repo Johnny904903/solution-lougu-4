@@ -1,0 +1,108 @@
+{
+ "pid": "UVA10422",
+ "type": "UVA",
+ "name": "Knights in FEN",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 178,
+ "totalAccepted": 44,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2\n01011\n110 1\n01110\n01010\n00100\n10110\n01 11\n10111\n01001\n00000",
+   "Unsolvable in less than 11 move(s).\nSolvable in 7 move(s)."
+  ]
+ ],
+ "content": {
+  "name": "Knights in FEN",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=16&page=show_problem&problem=1363\n\n[PDF](https://uva.onlinejudge.org/external/104/p10422.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10422/3265c846ddd580dc8afd2fafe2c8ca8fbadda0f2.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10422/79de21faaeeda46febda42dcd129a8d6ebda9c3d.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10422/29ff614ea5e7ef8dd5a6c7639777b352ed9b07ca.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "rtncj1mi",
+   "title": "题解",
+   "category": 2,
+   "time": 1716694244,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1248522,
+    "name": "safpnzaw"
+   },
+   "content": "[骑士精神](https://www.luogu.com.cn/problem/P2324)的双倍经验。\n\n---\n\n本题要在 $11$ 步**以内**达到目标状态。\n\n步数限制较少，也可以进行广搜。\n\n本篇题解采用迭代加深以及估价函数优化的方法。\n\n## 迭代加深\n\n由于马的数量较多，但是空格只有一个。所以我们让空格走。\n\n因为 dfs 是一条路走到底的，所以可能会进入一条错误的路浪费很多时间。\n\n而 bfs 是把当前步数的情况都枚举完，再进行更大的步数的枚举的。\n\n也就是说，假设当前状态的步数为 $step$，bfs 是把步数为 $step$ 的所有情况都枚举完，再枚举步数为 $step+1$ 的情况。\n\n但是 dfs 不同，dfs 是从步数 $step$ 为的状态出发，一直向下枚举，直到无路可走，再回到 $step$ 的状态，换一条路向下枚举。\n\n那我们能否让 dfs 像广搜一样先枚举深度小的，再枚举深度大的呢？\n\n我们可以加上一个深度限制，只要深度超过了限制，直接返回即可。等到这一层搜完后，就下调深度限制。\n\n```cpp\nvoid dfs(int x,int y,int step,int ms){\n\tif(step>ms)return;\n\tfor(int i=0;i<8;i++){\n\t\tint tx=x+dx[i],ty=y+dy[i];\n\t\tif(tx>=0&&ty>=0&&tx<5&&ty<5)swap(c[x][y],c[tx][ty]),dfs(tx,ty,step+1,ms),swap(c[x][y],c[tx][ty]);\n\t}\n}\n```\n\n## 估价函数\n\n所谓估价，就是对后面的步数进行一个粗略的估计。\n\n只要当前步数加上估计出的步数已经超过深度限制了，那么也就没有必要再搜下去了。\n\n注意，这里**只能估少，不能估多**。\n\n为什么呢？\n\n假设当前步数为 $step$，深度限制为 $maxstep$，我们估的步数为 $s$。\n\n那么接下来的步数就是 $maxstep-step$。\n\n如果估多了，即 $s>maxstep-step$，那么两边同时加上 $step$ 得 $step+s>maxstep$。\n\n虽然这个状态是可行的，但是如果估大了，那么这个状态就会被舍弃掉。\n\n考虑本题的估价函数如何实现。\n\n由于每一步空白格子只能和一个棋子进行交换，所以估价函数可以设计为当前棋盘与目标棋盘有多少不同的格子。\n\n## 代码实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int dx[8]={-2,-2,-1,-1,1,1,2,2},dy[8]={-1,1,-2,2,-2,2,-1,1};\nconst char ans[5][5]={{'1','1','1','1','1'},{'0','1','1','1','1'},{'0','0',' ','1','1'},{'0','0','0','0','1'},{'0','0','0','0','0'}};\nint T,x,y,flag;char c[5][5];string s;\nint g(int ret=0){for(int i=0;i<5;i++)for(int j=0;j<5;j++)ret+=c[i][j]!=ans[i][j];return ret;}\nvoid dfs(int x,int y,int step,int ms){\n\tif(step>ms)return;\n\tif(!g())return flag=1,void();\n\tfor(int i=0;i<8;i++){\n\t\tint tx=x+dx[i],ty=y+dy[i];\n\t\tif(tx>=0&&ty>=0&&tx<5&&ty<5){\n\t\t\tswap(c[x][y],c[tx][ty]);\n\t\t\tif(step+g()<=ms)dfs(tx,ty,step+1,ms);\n\t\t\tswap(c[x][y],c[tx][ty]);\n\t\t}\n\t}\n}int main(){\n\tcin>>T,getchar();\n\twhile(T--){\n\t\tflag=0;\n\t\tfor(int i=0;i<5;i++){\n\t\t\tgetline(cin,s);\n\t\t\tfor(int j=0;j<5;j++)c[i][j]=s[j],s[j]==' '&&(x=i,y=j);\n\t\t}for(int ms=0;ms<11;ms++){\n\t\t\tdfs(x,y,0,ms);\n\t\t\tif(flag){printf(\"Solvable in %d move(s).\\n\",ms);break;}\n\t\t}if(!flag)puts(\"Unsolvable in less than 11 move(s).\");\n\t}return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rtncj1mi"
+  },
+  {
+   "lid": "eq09dqsc",
+   "title": "UVa10422 - Knights in FEN & luogu P2324 [SCOI2005] 骑士精神 题解",
+   "category": 2,
+   "time": 1631375272,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 143271,
+    "name": "HohleFeuerwerke"
+   },
+   "content": "[引流](https://www.cnblogs.com/AllWeKnow/p/15257149.html)。\n\n## 前言\n\n其实是同一道题。在 vjudge 上搜 `Knights in FEN` 还有两题一模一样的。\n\n由于数据范围不同，先讲 UVa10422，再讲骑士精神。\n\n## 题目大意\n\n给定一张 $5\\times 5$ 的棋盘，求给定状态移动到固定目标状态的最少步数。\n\n多测。超过指定步数不予计算。\n\n目标状态如下：![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10422/3265c846ddd580dc8afd2fafe2c8ca8fbadda0f2.png)\n\n## Knights in FEN\n\n### 分析\n\n在棋盘上跳马的问题，又发现目标状态固定且数据范围比较小，那么自然联想到搜索。这里多测数据组数 $T\\leq 13$，规定步数阈值是 $10$ 步。\n\n那么很简单，直接对其进行 bfs 即可。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define HohleFeuerwerke using namespace std\n#pragma GCC optimize(3,\"Ofast\",\"-funroll-loops\",\"-fdelete-null-pointer-checks\")\n#pragma GCC target(\"ssse3\",\"sse3\",\"sse2\",\"sse\",\"avx2\",\"avx\")\n#define int long long\nHohleFeuerwerke;\ninline int read(){\n\tint s=0,f=1;char c=getchar();\n\tfor(;!isdigit(c);c=getchar()) if(c=='-') f=-1;\n\tfor(;isdigit(c);c=getchar()) s=s*10+c-'0';\n\treturn s*f;\n}\ninline void write(int x){\n\tif(x<0) putchar('-'),x=-x;\n\tif(x>=10) write(x/10);\n\tputchar('0'+x%10);\n}\nconst int MAXN=15;\nconst string dest=\"111110111100 110000100000\";//目标状态\nstruct node{\n\tstring cur;\n\tint stp;\n};\nint dx[8]={1,2,2,1,-1,-2,-2,-1};\nint dy[8]={2,1,-1,-2,-2,-1,1,2};\ninline int bfs(string str){\n\tqueue<node> q; q.push({str,0});\n\tunordered_map<string,bool> mem;\n\twhile(!q.empty()){\n\t\tnode tmp=q.front(); q.pop();\n\t\tif(tmp.cur==dest) return tmp.stp;\n\t\tif(mem[tmp.cur]) continue;//记忆化\n\t\tif(tmp.stp>=11) return 11;//阈值\n\t\tmem[tmp.cur]=true;\n                //求空格位置\n\t\tint blksp;\n\t\tfor(int i=0;i<tmp.cur.size();i++)\n\t\t\tif(tmp.cur[i]==' ') blksp=i;\n\t\tblksp++;\n\t\tint x=(blksp-1)/5+1,y=(blksp-1)%5+1;\n                //枚举八个方向\n\t\tfor(int i=0;i<8;i++){\n\t\t\tstring nxt=tmp.cur;\n\t\t\tint qx=dx[i]+x,qy=dy[i]+y;\n\t\t\tif(qx>5||qx<=0||qy>5||qy<=0) continue;\n\t\t\tswap(nxt[(qx-1)*5+qy-1],nxt[blksp-1]);//马跳过来后会在原位置留下空格，直接 swap 即可。\n\t\t\tq.push({nxt,tmp.stp+1});\n\t\t}\n\t}\n}\nsigned main()\n{\n\tint T=read();\n\twhile(T--){\n\t\tstring tmp,x=\"\";\n\t\tfor(int i=1;i<=5;i++) getline(cin,tmp),x+=tmp;\n\t\tint ans=bfs(x);\n\t\tif(ans<=10) printf(\"Solvable in \"),write(ans),puts(\" move(s).\");\n\t\telse puts(\"Unsolvable in less than 11 move(s).\");\n\t}\n}\n\n//Unsolvable in less than 11 move(s).\n//Solvable in 7 move(s).\n```\n\n## 骑士精神\n\n### 分析\n\n当步数阈值上升到 $15$ 的时候很明显单向搜索的复杂度是飙升的，这时候可以使用双向搜索，分别从目标和起始状态开始搜索，当搜索到同一状态时结束。这种做法的优势是，只需要搜到阈值一半即可。\n\n需要记录好每个状态是由哪里（目标/起点）转移过来的。\n\n值得注意的是如果两边中如果有一边只动了一步，那么会多搜，这是因为 `unordered_map` 不能在第一轮更新。这个时候需要额外的判断是否直接到了终点即可。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define HohleFeuerwerke using namespace std\n#pragma GCC optimize(3,\"Ofast\",\"-funroll-loops\",\"-fdelete-null-pointer-checks\")\n#pragma GCC target(\"ssse3\",\"sse3\",\"sse2\",\"sse\",\"avx2\",\"avx\")\n#define int long long\nHohleFeuerwerke;\ninline int read(){\n\tint s=0,f=1;char c=getchar();\n\tfor(;!isdigit(c);c=getchar()) if(c=='-') f=-1;\n\tfor(;isdigit(c);c=getchar()) s=s*10+c-'0';\n\treturn s*f;\n}\ninline void write(int x){\n\tif(x<0) putchar('-'),x=-x;\n\tif(x>=10) write(x/10);\n\tputchar('0'+x%10);\n}\nconst int MAXN=15;\nconst string dest=\"111110111100*110000100000\";\nstruct node{\n\tstring cur;\n\tint stp,type;\n};\nchar a[MAXN][MAXN];\nint dx[8]={1,2,2,1,-1,-2,-2,-1};\nint dy[8]={2,1,-1,-2,-2,-1,1,2};\ninline int bfs(string str){\n\tqueue<node> q; q.push({str,0,1});\n\tq.push({dest,0,2});\n\tunordered_map<string,int> mem1,mem2;\n\twhile(!q.empty()){\n\t\tnode tmp=q.front(); q.pop();\n                //从起点\n\t\tif(tmp.type==1){\n\t\t\tif(mem2[tmp.cur]) return mem2[tmp.cur]+tmp.stp;//如果终点来过，直接返回\n\t\t\tif(tmp.cur==dest) return tmp.stp;\n\t\t\tif(mem1[tmp.cur]) continue;\n\t\t\tmem1[tmp.cur]=tmp.stp;\n\t\t}\n                //从终点\n\t\tif(tmp.type==2){\n\t\t\tif(mem1[tmp.cur]) return mem1[tmp.cur]+tmp.stp;//如果起点来过，直接返回\n\t\t\tif(tmp.cur==str) return tmp.stp;\n\t\t\tif(mem2[tmp.cur]) continue;\n\t\t\tmem2[tmp.cur]=tmp.stp;\n\t\t}\n\t\tif(tmp.stp>=9) return 16; // 注意这里要多搜一点，防止两边不均衡直接返回了\n\t\tint blksp;\n\t\tfor(int i=0;i<tmp.cur.size();i++)\n\t\t\tif(tmp.cur[i]=='*') blksp=i;\n\t\tblksp++;\n\t\tint x=(blksp-1)/5+1,y=(blksp-1)%5+1;\n\t\tfor(int i=0;i<8;i++){\n\t\t\tstring nxt=tmp.cur;\n\t\t\tint qx=dx[i]+x,qy=dy[i]+y;\n\t\t\tif(qx>5||qx<=0||qy>5||qy<=0) continue;\n\t\t\tswap(nxt[(qx-1)*5+qy-1],nxt[blksp-1]);\n\t\t\tq.push({nxt,tmp.stp+1,tmp.type});\n\t\t}\n\t}\n}\nsigned main()\n{\n\tint T=read();\n\twhile(T--){\n\t\tstring x;\n\t\tfor(int i=1;i<=5;i++)\n\t\t\tfor(int j=1;j<=5;j++) cin>>a[i][j],x+=a[i][j];\n\t\tint ans=bfs(x);\n\t\tif(ans<=15) write(ans),puts(\"\");\n\t\telse puts(\"-1\");\n\t}\n}\n```\n\n另外还有 A\\*，IDA\\*，IDDFS 等做法。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eq09dqsc"
+  },
+  {
+   "lid": "9fg32mf4",
+   "title": "题解 UVA10422 【Knights in FEN】",
+   "category": 2,
+   "time": 1566997475,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 145669,
+    "name": "zhihaop"
+   },
+   "content": "**题意**：给你一个状态图，问你能不能在11步之内，到达给定的末状态。\n\n**思路**：这种题一般都是用 _BFS_ 做。注意到末状态是给定的，于是可以倒着搜，用 `unordered_map` 记录走过的状态节点，并且记录答案。最后直接在 `unordered_map` 中查询答案即可。\n\n**代码**：\n\n\n```cpp\n#include <unordered_map>\n#include <iostream>\n#include <string>\n#include <queue>\n\n\nusing namespace std;\n\nconst int dx[] = {1, 2, 2, 1, -1, -2, -2, -1}, dy[] = {2, 1, -1, -2, -2, -1, 1, 2};  //骑士的移动规则\nconst string dst = \"111110111100 110000100000\";                                      //给定的末状态\nunordered_map<string, int> ans;\n\nvoid bfs() {\n    queue<string> que;\n    queue<int> qx, qy, dep;\n    que.emplace(dst);\n    qx.emplace(2), qy.emplace(2), dep.emplace(0);\n    ans[dst] = 0;\n    while (!que.empty()) {\n        string now = que.front();\n        int x = qx.front(), y = qy.front(), h = dep.front();\n        que.pop(), dep.pop(), qx.pop(), qy.pop();\n        if (h == 10) continue;\n        for (int k = 0; k < 8; ++k) {\n            int i = x + dx[k], j = y + dy[k];\n            if (i < 0 || j < 0 || i >= 5 || j >= 5) continue;\n            swap(now[i * 5 + j], now[x * 5 + y]);\n            if (ans.find(now) == ans.end()) {                                       //相当于!vis[now], 记录是否走过该状态\n                ans[now] = h + 1;                                                   //记录答案\n                que.emplace(now);\n                dep.emplace(h + 1), qx.emplace(i), qy.emplace(j);\n            }\n            swap(now[i * 5 + j], now[x * 5 + y]);\n        }\n    }\n}\n\nint main() {\n    int t;\n    (cin >> t).get();\n    bfs();\n    while (t--) {\n        string s, t;\n        for (int i = 0; i < 5; ++i) {\n            getline(cin, t);\n            s += t;\n        }\n        auto it = ans.find(s);                                                      \n        if (it != ans.end()) {\n            cout << \"Solvable in \" << it->second << \" move(s).\" << endl;\n        } else {\n            cout << \"Unsolvable in less than 11 move(s).\" << endl;\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9fg32mf4"
+  },
+  {
+   "lid": "zr75xx73",
+   "title": "题解：UVA10422 Knights in FEN",
+   "category": 2,
+   "time": 1723438464,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 799536,
+    "name": "The_Final_Journey"
+   },
+   "content": "[双倍经验](https://www.luogu.com.cn/problem/P2324)。\n\n我们先遍历期望步数然后进行搜索，如果当前步数加上最少步数已经大于期望步数，则结束搜索。\n\n这种方法就是 [IDA*](https://baike.baidu.com/item/IDA%2A%E7%AE%97%E6%B3%95/3683332?fr=ge_ala)，是一种十分高效的搜索，而且克制重复走。\n\n把这题的双倍经验的代码贴出来吧。\n\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\nchar ch[6][6]={' ',' ',' ',' ',' ',' ',' ','1','1','1','1','1',' ','0','1','1','1','1',' ','0','0','*','1','1',' ','0','0','0','0','1',' ','0','0','0','0','0'};\nchar ch1[1001][1001];\n//map<vector<string>,int> f;\nint minn=1e9;\nint n=5;\nint dfs1()\n{\n\tint cnt=0;\n\tfor(int i=1;i<=5;i++)\n\t{\n\t\tfor(int j=1;j<=5;j++)\n\t\t{\n\t\t\tif(ch[i][j]==ch1[i][j]||ch1[i][j]=='*')\n\t\t\t{\n\t\t\t\tcnt++;\n\t\t\t}\n\t\t}\n\t}\n\treturn cnt;\n}\nbool dfs(int x,int y,int cnt,int qwq)\n{\n//    vector<string>qwq;\n//    for(int i=1;i<=n;i++)\n//    {\n//        string s;\n//        for(int j=1;j<=n;j++)\n//        {\n//            if(ch1[i][j]=='1')\n//            {\n//                s+=\"1\";\n//            }\n//            if(ch1[i][j]=='0')\n//            {\n//                s+=\"0\";\n//            }\n//            if(ch1[i][j]=='*')\n//            {\n//                s+=\"*\";\n//            }\n//        }\n//        qwq.push_back(s);\n//    }\n    if(cnt+25-dfs1()>qwq)\n    {\n        return 0;\n    }\n//    f[qwq]=cnt;\n    if(dfs1()==25)\n    {\n\t\treturn 1;\n//        minn=min(minn,cnt);\n//        return 1;\n    }\n//    f[dfs]=cnt;\n//\tif(cnt==16)\n//\t{\n//\t\treturn;\n//\t}\n    if(x+1<=n&&y+2<=n)\n    {\n    \tswap(ch1[x][y],ch1[x+1][y+2]);\n\t    bool f1=dfs(x+1,y+2,cnt+1,qwq);\n\t    if(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n\t    swap(ch1[x][y],ch1[x+1][y+2]);\n\t}\n\tif(x-1>=1&&y+2<=n)\n\t{\n\t\tswap(ch1[x][y],ch1[x-1][y+2]);\n    \tbool f1=dfs(x-1,y+2,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n\t\tswap(ch1[x][y],ch1[x-1][y+2]);\n\t}\n    if(x+1<=n&&y-2>=1)\n    {\n    \tswap(ch1[x][y],ch1[x+1][y-2]);\n    \tbool f1=dfs(x+1,y-2,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n    \tswap(ch1[x][y],ch1[x+1][y-2]);\n\t}\n    if(x-1>=1&&y-2>=1)\n    {\n    \tswap(ch1[x][y],ch1[x-1][y-2]);\n    \tbool f1=dfs(x-1,y-2,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n    \tswap(ch1[x][y],ch1[x-1][y-2]);\n\t}\n    if(x+2<=n&&y+1<=n)\n    {\n    \tswap(ch1[x][y],ch1[x+2][y+1]);\n    \tbool f1=dfs(x+2,y+1,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n    \tswap(ch1[x][y],ch1[x+2][y+1]);\n\t}\n    if(x-2>=1&&y+1<=n)\n    {\n    \tswap(ch1[x][y],ch1[x-2][y+1]);\n    \tbool f1=dfs(x-2,y+1,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n    \tswap(ch1[x][y],ch1[x-2][y+1]);\n\t}\n    if(x+2<=n&&y-1>=1)\n    {\n\t    swap(ch1[x][y],ch1[x+2][y-1]);\n\t    bool f1=dfs(x+2,y-1,cnt+1,qwq);\n\t    if(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n\t    swap(ch1[x][y],ch1[x+2][y-1]);\t\n\t}\n    if(x-2>=1&&y-1>=1)\n    {\n    \tswap(ch1[x][y],ch1[x-2][y-1]);\n    \tbool f1=dfs(x-2,y-1,cnt+1,qwq);\n    \tif(f1)\n\t    {\n\t    \treturn 1;\n\t\t}\n    \tswap(ch1[x][y],ch1[x-2][y-1]);\n\t}   \n\treturn 0;\n}\nint main()\n{\n    int t;\n    cin>>t;\n    while(t--) \n    {\n        minn=1e9;\n        int x,y;\n        for(int i=1;i<=5;i++)\n        {\n            for(int j=1;j<=5;j++)\n            {\n                cin>>ch1[i][j];\n                if(ch1[i][j]=='*') x=i,y=j;\n            }\n        }\n//        f.clear();\n//        vector<string>qwq;\n//        for(int i=1;i<=n;i++)\n//        {\n//            string s;\n//            for(int j=1;j<=n;j++)\n//            {\n//                if(ch1[i][j]=='1')\n//                {\n//                    s+=\"1\";\n//                }\n//                if(ch1[i][j]=='0')\n//                {\n//                    s+=\"0\";\n//                }\n//                if(ch1[i][j]=='*')\n//                {\n//                    s+=\"*\";\n//                }\n//            }\n//            qwq.push_back(s);\n//        }\n////        cout<<f[qwq]<<endl; \n//        f[qwq]=1;\n\t\tbool f=0;\n        for(int i=0;i<=15;i++)\n        {\n        \tbool f1=dfs(x,y,0,i);\t\n        \tif(f1!=0)\n        \t{\n        \t\tcout<<i<<endl;\n        \t\tf=1;\n        \t\tbreak;\n\t\t\t}\n\t\t}\n        \n        if(!f) cout<<-1<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zr75xx73"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10422",
+ "fetched_at": "2026-12-30T15:43:54+08:00",
+ "source": "luogu.com.cn"
+}

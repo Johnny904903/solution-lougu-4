@@ -1,0 +1,328 @@
+{
+ "pid": "CF1117G",
+ "type": "CF",
+ "name": "Recursive Queries",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  42,
+  53,
+  298,
+  368,
+  385
+ ],
+ "tagNames": [
+  "线段树",
+  "树状数组",
+  "扫描线",
+  "笛卡尔树",
+  "单调栈"
+ ],
+ "totalSubmit": 517,
+ "totalAccepted": 224,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 5\n3 1 4 2\n2 1 1 2 1\n2 3 4 4 1\n",
+   "1 6 8 5 1 \n"
+  ]
+ ],
+ "content": {
+  "name": "Recursive Queries",
+  "background": "",
+  "description": "有一个长度为 $n$ 的排列 $p_1,p_2,\\dots,p_n$，还有 $q$ 次询问，每次询问一段区间 $[l_i, r_i]$，你需要计算出 $f(l_i, r_i)$。\n\n定义 $m_{l, r}$ 表示 $p_l, p_{l+1}, \\dots, p_r$ 这一段数列的最大值的出现位置，则\n\n$$f(l, r) =\\begin{cases}(r-l+1)+f(l,m_{l,r}-1)+f(m_{l,r}+1,r)&\\text{if $l\\le r$}\\\\0&\\text{else}\\end{cases}$$",
+  "formatI": "第一行两个整数 $n$ 和 $q$，表示排列的长度和询问的个数 $(1\\le n\\le 10^6,1\\le q\\le 10^6)$。\n\n第二行 $n$ 个整数，表示排列 $p$ 。\n\n第三行 $q$ 个整数，依次表示每一次询问的左端点。\n\n第四行 $q$ 个整数，依次表示每一次询问的右端点。\n\n数据保证 $1\\le l_i\\le r_i\\le n$。",
+  "formatO": "输出一行 $q$ 个整数，表示每一次询问的答案。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 17,
+ "solutions_fetched": 17,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "9puue04t",
+   "title": "题解 CF1117G 【Recursive Queries】",
+   "category": 2,
+   "time": 1598270899,
+   "upvote": 17,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 52243,
+    "name": "RenaMoe"
+   },
+   "content": "\n\n> 给出一个长为 n 的排列，每次给出询问 $[l_i,r_i]$（可以离线），求 $f(l_i,r_i)$：\n> $$\n> f(l,r)=\\begin{cases}\n> (r-l+1)+f(l,m_{l,r}-1)+f(m_{l,r}+1,r)\\quad &(l\\le r)\\\\\n> 0\\quad &(l > r)\n> \\end{cases}\n> $$\n>\n> $m_{l,r}$ 为 $[l,r]$ 的最大值的位置。\n\n## 思路\n\n### 转化题意\n\n给出的式子应该很好理解吧，就是区间最大值将区间分开，递归下去。\n\n那么一个区间的最大值也就代表这个区间，其贡献为区间长度。\n\n最后该区间的答案就是每个点的贡献之和。\n\n设 i 左边第一个大于 $a_i$ 的位置为 $lb(i)$，右边第一个大于 $a_i$ 的位置为 $rb(i)$，（若无该位置，$lb(i)=0,rb(i)=n+1$）。\n\n其实就是要统计：\n\n$$\n\\sum_{i=l}^r\\min(rb(i)-1,r)-\\max(lb(i)+1,l)+1\n$$\n\n### 预处理 $lb(i),rb(i)$\n\n利用**单调栈** $O(n)$ 处理即可。\n\n```cpp\nint top = 0;\nfor (int i = 1; i <= n; ++i) {\n    while (top && a[stk[top]] < a[i])\n        rb[stk[top--]] = i;\n    lb[i] = stk[top];\n    stk[++top] = i;\n}\nwhile (top) rb[stk[top--]] = n + 1;\n```\n\n### 离线统计\n\n现将每个点的贡献**拆开**，分别统计 $lb(i),rb(i)$，需要区间求和。\n\n以统计 $lb(i)$ 为例：\n\n注意到如果 $i\\in [l,r],lb(i)+1<l$，该点贡献为 $l$。\n\n我们将所有询问离线下来，固定 l，对每个 r 区间求和。\n\n每次向右移动 l，所有 $lb(i)=l$ 的位置的贡献都应该改为 l。\n\n那么就把这些位置去掉贡献，打上 tag，每次统计答案时，统计区间有 tag 的个数另外计算。\n\n单点修改，区间查询，开两棵**树状数组**分别维护 $lb(i)$ 的贡献和 tag 个数。\n\n统计 $rb(i)$ 的贡献同理，**倒着**做就行。\n\n## 代码\n\n```cpp\n#include <vector>\n#include <cstdio>\n#include <cctype>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\n\nnamespace RenaMoe {\ntemplate <typename TT> inline void read(TT &x) {}\n\ntypedef long long LL;\nconst int N = 1e6 + 9;\n\nstruct Ask {\n\tint l, r;\n};\n\nint n, m;\nint a[N], lb[N], rb[N], stk[N];\nLL ans[N];\nAsk q[N];\nvector<int> qry[N], del[N]; // qry[i]：左端点为i的询问，del[i]：lb为i的位置\n\nstruct Bit {\n\tLL tr[N];\n\tinline void clear() {\n\t\tmemset(tr, 0, sizeof tr);\n\t}\n\tinline void update(int x, LL k) {\n\t\tfor (int i = x; i <= n; i += i & -i)\n\t\t\ttr[i] += k;\n\t}\n\tinline LL query(int x) {\n\t\tLL re = 0;\n\t\tfor (int i = x; i; i -= i & -i)\n\t\t\tre += tr[i];\n\t\treturn re;\n\t}\n} tr1, tr2;\n\nint main() {\n\tread(n), read(m);\n\tfor (int i = 1; i <= n; ++i) read(a[i]);\n\tfor (int i = 1; i <= m; ++i) read(q[i].l);\n\tfor (int i = 1; i <= m; ++i) read(q[i].r);\n\t\n    // 单调栈求lb[i],rb[i]\n\tint top = 0;\n\tfor (int i = 1; i <= n; ++i) {\n\t\twhile (top && a[stk[top]] < a[i])\n\t\t\trb[stk[top--]] = i;\n\t\tif (top) lb[i] = stk[top];\n\t\tstk[++top] = i;\n\t}\n\twhile (top) rb[stk[top--]] = n + 1;\n\n\tfor (int i = 1; i <= n; ++i)\n\t\tdel[lb[i]].push_back(i);\n\tfor (int i = 1; i <= m; ++i)\n\t\tqry[q[i].l].push_back(i);\n\tfor (int i = 1; i <= n; ++i)\n\t\ttr1.update(i, lb[i]); // 注意+1-1的细节\n\tfor (int i = 1; i <= n; ++i) {\n        // 清除贡献，打tag\n\t\tfor (int j = 0; j < del[i-1].size(); ++j) {\n\t\t\ttr1.update(del[i-1][j], -lb[del[i-1][j]]);\n\t\t\ttr2.update(del[i-1][j], 1);\n\t\t}\n\t\tfor (int j = 0; j < qry[i].size(); ++j) {\n\t\t\tint id = qry[i][j];\n\t\t\tans[id] -= tr1.query(q[id].r) - tr1.query(q[id].l-1);\n\t\t\tans[id] -= (LL)(i - 1) * (tr2.query(q[id].r) - tr2.query(q[id].l-1));\n\t\t}\n\t}\n    \n\tfor (int i = 0; i <= n; ++i)\n\t\tdel[i].clear(), qry[i].clear();\n\tfor (int i = 1; i <= n; ++i)\n\t\tdel[rb[i]].push_back(i);\n\tfor (int i = 1; i <= m; ++i)\n\t\tqry[q[i].r].push_back(i);\n\ttr1.clear(), tr2.clear();\n\tfor (int i = 1; i <= n; ++i)\n\t\ttr1.update(i, rb[i]-1);\n\tfor (int i = n; i; --i) {\n\t\tfor (int j = 0; j < del[i+1].size(); ++j) {\n\t\t\ttr1.update(del[i+1][j], -rb[del[i+1][j]]+1);\n\t\t\ttr2.update(del[i+1][j], 1);\n\t\t}\n\t\tfor (int j = 0; j < qry[i].size(); ++j) {\n\t\t\tint id = qry[i][j];\n\t\t\tans[id] += tr1.query(q[id].r) - tr1.query(q[id].l-1);\n\t\t\tans[id] += (LL)i * (tr2.query(q[id].r) - tr2.query(q[id].l-1));\n\t\t}\n\t}\n\n\tfor (int i = 1; i <= m; ++i)\n\t\tprintf(\"%lld \", ans[i]);\n\tputs(\"\");\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9puue04t"
+  },
+  {
+   "lid": "yy02zp6c",
+   "title": "CF1117G Recursive Queries 题解",
+   "category": 2,
+   "time": 1621697550,
+   "upvote": 15,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 154520,
+    "name": "chen_03"
+   },
+   "content": "因为我比较菜，所以我用的是笛卡尔树。\n\n观察 $f(l,r)$ 的式子，可以发现它就是把区间 $[l,r]$ 中的数拿出来建笛卡尔树，树上所有节点的深度之和。\n\n显然我们不能对于每次询问都建一棵笛卡尔树，所以我们尝试在整个数组的笛卡尔树上做些文章。但如果我们把一个区间在整个数组的笛卡尔树上表示出来，区间中的节点可能非常分散，不好处理。那该怎么办呢 qwq\n\n观察[线性构建笛卡尔树的算法](https://www.luogu.com.cn/problem/P5854)，它是一个在线算法。也就是说，我们可以得到所有区间 $[1,r]\\ (1\\le r\\le n)$ 的笛卡尔树。我们尝试把区间 $[l,r]$ 在 $[1,r]$ 的笛卡尔树上表示出来。\n\n记区间 $[l,r]$ 中最大值的出现位置为 $m$，则对于区间 $[l,r]$ 的笛卡尔树，$m$ 是它的根节点，根节点的右子树是区间 $[m+1,r]$ 的笛卡尔树。\n\n考虑另一种构建笛卡尔树的算法：每次取出当前区间的最大值，然后递归处理左右区间。那么对于区间 $[1,r]$ 的笛卡尔树，$m$ 一定是 $[l,r]$ 中最先被取出的，即 $m$ 的深度是 $[l,r]$ 中最小的。$m$ 被取出后，$[m+1,r]$ 就成为了它的右区间，即 $m$ 的右子树是区间 $[m+1,r]$ 的笛卡尔树。\n\n可以发现，我们可以在区间 $[1,r]$ 的笛卡尔树上得到区间 $[m+1,r]$ 的笛卡尔树。对于区间 $[l,m-1]$ 的笛卡尔树，可以把整个数组翻转，用同样的方法得到。它们合起来就是区间 $[l,r]$ 的笛卡尔树。\n\n那么我们在构建笛卡尔树时，要动态修改每个节点的深度，并查询区间 $[m+1,r]$ 中所有节点的深度之和以及 $m$ 的深度（由于 $m$ 的深度不一定为 $1$，要注意减掉 $m$ 的深度带来的影响）。这是一个区间加、区间求和的问题，用树状数组或线段树维护即可。\n\n还有一个问题就是如何快速找到 $m$。考虑单调栈维护的是从根节点开始不断往右儿子走形成的链。由于 $r$ 一定在这条链上，且 $r$ 在 $m$ 的右子树中，所以 $m$ 也在这条链上。由于 $m$ 的深度是 $[l,r]$ 中最小的，所以我们在单调栈上二分，第一个满足编号 $\\ge l$ 的节点就是 $m$。\n\n时间复杂度 $\\mathcal{O}((n+q)\\log n)$。\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\ntypedef long long ll;\nint n,m,a[1000005],stk[1000005],top; //连左右儿子都不用记录\nll sum[1000005],sum2[1000005],ans[1000005];\nstruct qry{\n\tint l,r,id;\n}q[1000005];\ninline bool cmp(qry x,qry y){\n\treturn x.r<y.r;\n}\ninline void modify(ll *a,int x,ll y){\n\tfor(;x<=n;x+=x&-x)a[x]+=y;\n}\ninline ll query(ll *a,int x){\n\tll res=0;\n\tfor(;x;x&=x-1)res+=a[x];\n\treturn res;\n}\ninline void Modify(int l,int r,ll x){\n\tmodify(sum,l,x);\n\tmodify(sum2,l,x*l);\n\tmodify(sum,r+1,-x);\n\tmodify(sum2,r+1,-x*(r+1));\n}\ninline ll Query(int l,int r){\n\treturn (r+1)*query(sum,r)-query(sum2,r)-l*query(sum,l-1)+query(sum2,l-1);\n}\nint main(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;++i)\n\t\tscanf(\"%d\",a+i);\n\tfor(int i=1;i<=m;++i)\n\t\tscanf(\"%d\",&q[i].l);\n\tfor(int i=1;i<=m;++i){\n\t\tscanf(\"%d\",&q[i].r);\n\t\tq[i].id=i;\n\t\tans[i]=q[i].r-q[i].l+1;\n\t}\n\tsort(q+1,q+1+m,cmp);\n\tfor(int i=1,j=1,pre,x;i<=n;++i){\n\t\tpre=top;\n\t\twhile(top && a[i]>a[stk[top]])--top;\n\t\tif(top)Modify(i,i,Query(stk[top],stk[top])+1);\n\t\telse Modify(i,i,1);\n\t\tif(top!=pre)Modify(stk[top]+1,i-1,1);\n\t\tstk[++top]=i;\n\t\twhile(j<=m && q[j].r==i){\n\t\t\tx=*lower_bound(stk+1,stk+1+top,q[j].l);\n\t\t\tans[q[j].id]+=Query(x+1,i)-(i-x)*Query(x,x);\n\t\t\t++j;\n\t\t}\n\t}\n\treverse(a+1,a+1+n);\n\tfor(int i=1;i<=m;++i){\n\t\tswap(q[i].l,q[i].r);\n\t\tq[i].l=n-q[i].l+1;\n\t\tq[i].r=n-q[i].r+1;\n\t}\n\tsort(q+1,q+1+m,cmp);\n\tmemset(sum,0,sizeof(sum));\n\tmemset(sum2,0,sizeof(sum2));\n\ttop=0;\n\tfor(int i=1,j=1,pre,x;i<=n;++i){\n\t\tpre=top;\n\t\twhile(top && a[i]>a[stk[top]])--top;\n\t\tif(top)Modify(i,i,Query(stk[top],stk[top])+1);\n\t\telse Modify(i,i,1);\n\t\tif(top!=pre)Modify(stk[top]+1,i-1,1);\n\t\tstk[++top]=i;\n\t\twhile(j<=m && q[j].r==i){\n\t\t\tx=*lower_bound(stk+1,stk+1+top,q[j].l);\n\t\t\tans[q[j].id]+=Query(x+1,i)-(i-x)*Query(x,x);\n\t\t\t++j;\n\t\t}\n\t}\n\tfor(int i=1;i<=m;++i)\n\t\tprintf(\"%lld%c\",ans[i],\" \\n\"[i==m]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yy02zp6c"
+  },
+  {
+   "lid": "bcxn5lc2",
+   "title": "CF1117G题解",
+   "category": 2,
+   "time": 1668497761,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 304222,
+    "name": "jucason_xu"
+   },
+   "content": "题解区里好多树状数组啊。\n\n但是想提供一种 ST 表 + 笛卡尔树上树形 dp $O(n\\log n)$ 预处理，然后在线 $O(1)$ 查询的做法。（瓶颈在于 ST 表预处理）\n\n首先 $O(n)$ 建笛卡尔树，不清楚的右转 [P5854 【模板】笛卡尔树](https://www.luogu.com.cn/problem/P5854)。\n\n然后考虑每一次的贡献。假设当前的询问区间是 $[l,r]$，那么先把这个区间的最大值 $m$ 找出来，笛卡尔树的性质告诉我们，$m$ 同时也是 $l,r$ 两点在笛卡尔树上的最近公共祖先。\n\n首先让我们思考如果暴力做应该怎么做。先只考虑左半边。那么就是从 $l$ 开始暴力跳，如果 $l$ 在 $f$ 当前的左子树上，设右子树的最大值是 $rm_f$，这一层对答案的贡献就是\n\n$$(rm_f-l+1)+f(m+1,r)$$\n\n我们发现 $f(m+1,r)$ 是一个完整的子树，那么就可以第一次就预处理出来。\n\n而如果 $l$ 在 $f$ 的右子树上，则这一层已经超出了 $[l,r]$ 的区间，不会对答案有任何贡献。这样跳链直到 $f=m$，退出。\n\n所以我们得到一种 $O(nq)$ 的做法。\n\n我们发现其实在从下往上推答案的时候，除了减了几个 $l$ 以外，没有别的和 $l$ 有关的项。那么，我们重新改写一下这个式子。假设从 $l$ 跳到 $m$ 一共有 $k$ 次是走的左儿子（包括自己），分别是在节点 $v_1,v_2,\\cdots,v_k$，那么\n\n$$f(l,m-1)=\\sum_{i=1}^{k}{rm_{v_i}}-k(l-1)+\\sum_{i=1}^{k}{f(rightson_{v_i})}$$\n\n所以，我们可以维护这三个东西：\n\n路径上所有走了它的左儿子的点的右子树的最大值之和 $sum_i$。（还有 $i$ 的右子树）\n\n上述情况出现的次数 $k_i$。\n\n路径上所有走了它的左儿子的点的右子树的区间贡献之和 $ans_i$。\n\n转移的时候，先把当前节点的值赋给右子树，然后加入它的右子树对答案的贡献，再把当前节点的值赋给左子树。\n\n注意到这三个量都是相当于前缀和的形式（从根到 $i$ 的累计总和）。那么用 $l$ 的值减去 $m$ 的值就能得到正确的三个量，然后根据公式 $O(1)$ 计算答案。\n\n对于 $f(m+1,r)$，如法炮制即可。但是注意答案应当是\n\n\n$$f(m+1,r)=k(r-1)-\\sum_{i=1}^{k}{lm_i}+\\sum_{i=1}^{k}{f(leftson_i)}$$\n\n也就是，计算答案的时候要记得用 $r$ 的和去减左端点值和。\n\n左右的数据要分开存储。\n\n\n\n小 Trick：在计算过程中 $ans$ 和 $sum$ 的传递过程是完全一样的，可以直接存储它们两个的和。\n\n```cpp\n/*\n\n一些声明：\n1.本代码使用了FastIO，因为这一部分过于冗长，所以去掉了。\n2.使用0代表左，1代表右\n3.为了抢最优解（虽然没抢到），有一定卡常，但是应该不影响可读性\n4.现在是cf最优解 rk2，576ms\n\n*/\n#pragma GCC optimize(2)\n#pragma GCC optimize(\"Ofast\")\n#pragma GCC optimize(\"unroll-loops\")\n#pragma GCC target(\"sse,sse2,sse3,ssse3,sse4,popcnt,abm,mmx,avx,avx2,tune=native\")\n#include<bits/stdc++.h>\nusing namespace std;\n#define rd(i,n) for(int i=0;i<n;i++)\n#define rp(i,n) for(int i=1;i<=n;i++)\n#define rep(i,a,b) for(int i=a;i<=b;i++)\ntypedef long long ll;\nint n,a[1000005],s[1000005],top,q,rt,L[1000005],R[1000005];\nint m[2][1000005];\nint sn[2][1000005],sr[1000005][21];\nll ans[2][1000005],f[1000005];\nint cnt[2][1000005];\nusing namespace FastIO;\ninline int cmp(int &x,int &y){\n\tif(a[x]>a[y])return x;\n\treturn y;\n}\ninline void init(){\n\trep(i,1,n)sr[i][0]=i;\n\trp(j,19)rep(i,1,n)if(i+(1<<j)-1<=n)sr[i][j]=cmp(sr[i][j-1],sr[i+(1<<(j-1))][j-1]);\n}\ninline int rmq(int l,int r){\n\tint x=__lg(r-l+1);\n\treturn cmp(sr[l][x],sr[r-(1<<x)+1][x]);\n}\ninline void build(){// 笛卡尔树的建树 \n\trt=1,s[top=1]=1;\n\trep(i,2,n){\n\t\tint lst=0;\n\t\twhile(top&&a[s[top]]<a[i])lst=s[top--];\n\t\tsn[0][i]=lst;\n\t\tif(lst==rt)rt=i;\n\t\tif(top)sn[1][s[top]]=i;\n\t\ts[++top]=i;\n\t}\n}\ninline void calc(int x){// 第一次dp，处理出 f 和左右最小值\n\tm[0][x]=m[1][x]=x;\n\tif(sn[0][x])calc(sn[0][x]),m[0][x]=min(m[0][x],m[0][sn[0][x]]),f[x]+=f[sn[0][x]];\n\tif(sn[1][x])calc(sn[1][x]),m[1][x]=max(m[1][x],m[1][sn[1][x]]),f[x]+=f[sn[1][x]];\n\tf[x]+=m[1][x]-m[0][x]+1;\n}\ninline void psh(int p,int x,int f){\n\tans[p][x]=ans[p][f];\n\tcnt[p][x]=cnt[p][f];\n}\ninline void c(int x){// 第二次dp，处理出计算答案需要的值\n\tif(sn[0][x])psh(1,sn[0][x],x);\n\tif(sn[1][x])psh(0,sn[1][x],x);\n\tans[0][x]+=f[sn[1][x]]+m[1][x],cnt[0][x]++;\n\tans[1][x]+=f[sn[0][x]]-m[0][x],cnt[1][x]++;\n\tif(sn[0][x])psh(0,sn[0][x],x);\n\tif(sn[1][x])psh(1,sn[1][x],x);\n\tif(sn[0][x])c(sn[0][x]);\n\tif(sn[1][x])c(sn[1][x]);\n}\nsigned main(){\n\tn=in(),q=in();\n\trp(i,n)a[i]=in();\n\tbuild();\n\tinit();\n\tcalc(rt);c(rt);\n\trp(i,q)L[i]=in();\n\trp(i,q)R[i]=in();\n\trp(i,q){\n\t\tint p=rmq(L[i],R[i]);\n\t\tout(R[i]-L[i]+1+\n\t\t\tans[0][L[i]]-ans[0][p]+ans[1][R[i]]-ans[1][p]-\n\t\t    1ll*(cnt[0][L[i]]-cnt[0][p])*(L[i]-1)+\n\t\t    1ll*(cnt[1][R[i]]-cnt[1][p])*(R[i]+1))(' ');\n\t}\n\tout('\\n');\n\treturn 0;\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bcxn5lc2"
+  },
+  {
+   "lid": "ykaaemm4",
+   "title": "题解 CF1117G 【Recursive Queries】",
+   "category": 2,
+   "time": 1583737735,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115194,
+    "name": "tzc_wk"
+   },
+   "content": "> CF1117G\n\n> 题意：给出长度为 $n$ 的排列，假设 $m_{l,r}$ 为区间 $[l,r]$ 中最大值对应的**下标**，定义函数 $f(l,r)=$\n\n> $$\\begin{cases}(r-l+1)+f(l,m_{l,r}-1)+f(m_{l,r}+1,r)&\\text{$l \\leq r$}\\\\0&\\text{l > r}\\end{cases}$$\n\n> 有 $q$ 次询问，每一次让你求出 $f(l_i,r_i)$ 的值。\n\n> $1 \\leq n,q \\leq 10^6$\n\n又是树状数组的神仙操作。\n\n我们记 $L_i$ 为满足 $j<i,a_j>a_i$ 的最大的 $j$，如果不存在这样的 $j$，$L_i=0$。\n\n同理，记 $R_i$ 为满足 $j>i,a_j>a_i$ 的最小的 $j$，如果不存在这样的 $j$，$R_i=n+1$。\n\n那么经过我们这么一转换，可以得到 \n\n$$f(l,r)=\\sum\\limits_{i=l}^r\\min(R_i-1,r)-\\max(L_i+1,l)+1$$\n\n进一步转化可以得到\n\n$$f(l,r)=\\sum\\limits_{i=l}^r(\\min(i-L_i-1,i-l)+\\min(R_i-i-1,r-i))+r-l+1$$\n\n我们只需各求出 sigma 里面的两个东西就可以了。\n\n以 $\\min(i-L_i-1,i-l)$ 为例，$\\min(R_i-i-1,r-i)$ 也同理。我们枚举右端点。开两个树状数组 $sum,cnt$，位置 $i$ 上的数表示当 $l=i$ 时候的情况，由于上面的式子里既包含 $i$ 也包含 $l$ 所以 $sum$ 表示对应的 $\\min(i-L_i-1,i-l)$ 与 $i$ 有关的部分的和，$cnt$ 表示有多少个 $i$ 满足 $i-l<i-L_i+1$，那么最终对答案的贡献一定是 $sum_i-l \\times cnt_i$。\n\n那么怎么加呢？我们考虑右端点从 $r-1$ 变为 $r$ 会带来什么影响，由于我们是在对应的 $l$ 的位置上添加，那么可以根据 $l$ 的大小分出两大类：\n\n1. 如果 $r-l \\leq r-L_r-1$，即 $l \\geq L_r+1$，那么与 $r$ 有关的部分就只有一个 $r$，此时我们对 $sum$ 中 $[L_r+1,r]$ 的部分执行区间加 $r$，$cnt$ 中对应部分区间加 $1$。\n\n2. 如果 $r-l > r-L_r-1$，即 $l \\leq L_i$，那么与 $r$ 有关的部分就是 $r-L_r-1$，我们对 $sum$ 中 $[1,L_r]$ 的部分执行区间加 $r$ 就好了。\n\n我们开一个桶记录右端点为 $r$ 的时候的询问编号，那么对于询问 $i$ 第一部分对答案的贡献就是 $sum_l-l \\times cnt_l$。\n\n另外一个部分同理。最后两部分答案加起来，再加上区间长度就是答案。\n\n```cpp\n//Coded by tzc_wk\n/*\n数据不清空，爆零两行泪。\n多测不读完，爆零两行泪。\n边界不特判，爆零两行泪。\n贪心不证明，爆零两行泪。\nD P 顺序错，爆零两行泪。\n大小少等号，爆零两行泪。\n变量不统一，爆零两行泪。\n越界不判断，爆零两行泪。\n调试不注释，爆零两行泪。\n溢出不 l l，爆零两行泪。\n*/\n#include <bits/stdc++.h>\nusing namespace std;\n#define fi\t\t\tfirst\n#define se\t\t\tsecond\n#define fz(i,a,b)\tfor(int i=a;i<=b;i++)\n#define fd(i,a,b)\tfor(int i=a;i>=b;i--)\n#define foreach(it,v) for(__typeof(v.begin()) it=v.begin();it!=v.end();it++)\n#define all(a)\t\ta.begin(),a.end()\n#define giveup(...) return printf(__VA_ARGS__),0;\n#define fill0(a)\tmemset(a,0,sizeof(a))\n#define fill1(a)\tmemset(a,-1,sizeof(a))\n#define fillbig(a)\tmemset(a,0x3f,sizeof(a))\n#define fillsmall(a) memset(a,0xcf,sizeof(a))\n#define mask(a)\t\t(1ll<<(a))\n#define maskx(a,x)\t((a)<<(x))\n#define _bit(a,x)\t(((a)>>(x))&1)\n#define _sz(a)\t\t((int)(a).size())\n#define filei(a)\tfreopen(a,\"r\",stdin);\n#define fileo(a)\tfreopen(a,\"w\",stdout);\n#define fileio(a) \tfreopen(a\".in\",\"r\",stdin);freopen(a\".out\",\"w\",stdout)\n#define eprintf(...) fprintf(stderr,__VA_ARGS__)\n#define put(x)\t\tputchar(x)\n#define eoln        put('\\n')\n#define space\t\tput(' ')\n#define y1\t\t\ty_chenxiaoyan_1\n#define y0\t\t\ty_chenxiaoyan_0\n#define int long long\ntypedef pair<int,int> pii;\ninline int read(){\n\tint x=0,neg=1;char c=getchar();\n\twhile(!isdigit(c)){\n\t\tif(c=='-')\tneg=-1;\n\t\tc=getchar();\n\t}\n\twhile(isdigit(c))\tx=x*10+c-'0',c=getchar();\n\treturn x*neg;\n}\ninline void print(int x){\n\tif(x<0){\n\t\tputchar('-');\n\t\tprint(abs(x));\n\t\treturn;\n\t}\n\tif(x<=9)\tputchar(x+'0');\n\telse{\n\t\tprint(x/10);\n\t\tputchar(x%10+'0');\n\t}\n}\ninline int qpow(int x,int e,int _MOD){\n\tint ans=1;\n\twhile(e){\n\t\tif(e&1)\tans=ans*x%_MOD;\n\t\tx=x*x%_MOD;\n\t\te>>=1;\n\t}\n\treturn ans;\n}\nint n=read(),m=read();\nint a[1000005],l[1000005],r[1000005];\nvector<int> ql[1000005],qr[1000005];\nstruct Fenwick_Tree{\n\tint bit[1500005];\n\tinline int lowbit(int x){\n\t\treturn x&(-x);\n\t}\n\tinline void add(int x,int val){\n\t\tfor(int i=x;i<=1500005;i+=lowbit(i))\tbit[i]+=val;\n\t}\n\tinline int query(int x){\n\t\tint ans=0;\n\t\tfor(int i=x;i;i-=lowbit(i))\tans+=bit[i];\n\t\treturn ans;\n\t}\n\tinline void add_range(int l,int r,int val){\n\t\tadd(l,val);add(r+1,-val);\n\t}\n\tinline void clear(){\n\t\tfill0(bit);\n\t}\n} cnt,sum;\nint L[1000005],R[1000005],ans[1000005];\nsigned main(){\n\tfz(i,1,n)\ta[i]=read();\n\tfz(i,1,m)\tl[i]=read(),qr[l[i]].push_back(i);\n\tfz(i,1,m)\tr[i]=read(),ql[r[i]].push_back(i);\n\tfz(i,1,m)\tans[i]=r[i]-l[i]+1;\n\tstack<pii> stk;\n\tfz(i,1,n){\n\t\twhile(!stk.empty()&&stk.top().fi<a[i]){\n\t\t\tR[stk.top().se]=i;\n\t\t\tstk.pop();\n\t\t}\n\t\tif(!stk.empty()){\n\t\t\tL[i]=stk.top().se;\n\t\t}\n\t\tstk.push({a[i],i});\n\t}\n\tfz(i,1,n){\n\t\tif(!R[i])\tR[i]=n+1;\n\t}\n//\tfz(i,1,n)\tcout<<L[i]<<\" \"<<R[i]<<endl;\n\tfz(i,1,n){\n\t\tcnt.add_range(L[i]+1,i,1);\n\t\tsum.add_range(L[i]+1,i,i);\n\t\tsum.add_range(1,L[i],i-L[i]-1);\n\t\tforeach(it,ql[i]){\n\t\t\tint ind=*it;\n\t\t\tint j=l[ind];\n\t\t\tans[ind]+=sum.query(j)-cnt.query(j)*j;\n\t\t}\n\t}\n\tcnt.clear();sum.clear();\n\tfd(i,n,1){\n\t\tsum.add_range(i,R[i]-1,-i);\n\t\tcnt.add_range(i,R[i]-1,1);\n\t\tsum.add_range(R[i],n,R[i]-i-1);\n\t\tforeach(it,qr[i]){\n\t\t\tint ind=*it;\n\t\t\tint j=r[ind];\n\t\t\tans[ind]+=sum.query(j)+cnt.query(j)*j;\n\t\t}\n\t}\n\tfz(i,1,m)\tcout<<ans[i]<<\" \";\n\treturn 0;\n}\n/*\nr-1 -> r\nmin(r-L[r]-1,r-l)\n\nr-l<r-L[r]-1  ->  L[r]+1<l\n\n1. l>=L[r]+1   r-l        sum.add(L[r]+1,r,r),cnt.add(L[r]+1,r,1)\n2. l<=L[r]     r-L[r]-1   sum.add(1,L[r],r-L[r]-1)\n*/\n/*\nl+1 -> l\nmin(R[l]-l-1,r-l)\n\nr-l<R[l]-l-1 -> R[l]-1>r\n\n1. r<=R[l]-1   r-l        sum.add(l,R[l]-1,l),cnt.add(l,R[l]-1,1)\n2. l>=R[l]     R[l]-l-1   sum.add(R[l],n,R[l]-l-1)\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ykaaemm4"
+  },
+  {
+   "lid": "yyrwxqyp",
+   "title": "数据结构 笛卡尔树+树状数组 CF1117G题解",
+   "category": 2,
+   "time": 1622278010,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 160839,
+    "name": "Prean"
+   },
+   "content": "题意：区间建笛卡尔树，求每个节点的siz之和。\n\n首先看到笛卡尔树，就应该想到，因为这是一个排列，可以找到通过左边和右边第一个比自己大的元素来“建立”笛卡尔树。\n\n设 $ l(u) $ 为下标是 $ u $ 的元素左边第一个比自身大的元素，$ r(u) $ 同理。\n\n答案就是\n$$ \\sum_{i=L}^R \\min(r(i)-1,R)-\\max(l(i)+1,L)+1 $$\n将两部分拆开计算，本质是一样的。下面以右端为例\n\n对于一个 $ \\sum $，答案由两部分组成：\n\n1. $ r(i) $\n2. $ R $\n\n我们只需要对其分别求和就好了\n\n我们从 $ n $ 扫到 $ 1 $，对于一个 $ r(i) $ 会在扫到 $ r(i) $ 时变成 $ R $，且只会变一次。\n\n用两颗树状数组和即可。复杂度 $ O(n\\log n) $\n\ncode:\n```cpp\n#include<cstdio>\n#include<vector>\nconst int M=1e6+6;\nint n,m,a[M],l[M],r[M],L[M],R[M],num[M];long long BIT[M],ans[M];\nstd::vector<int>qL[M],qR[M],idL[M],idR[M];\nint top,stk[M];\ninline void Add1(int x,int val){\n\tfor(;x<=n;x+=1<<__builtin_ctz(x))BIT[x]+=val;\n}\ninline void Add2(int x,int val){\n\tfor(;x<=n;x+=1<<__builtin_ctz(x))num[x]+=val;\n}\ninline long long Query1(int x){\n\tlong long ans=0;\n\tfor(;x>=1;x-=1<<__builtin_ctz(x))ans+=BIT[x];\n\treturn ans;\n}\ninline int Query2(int x){\n\tint ans=0;\n\tfor(;x>=1;x-=1<<__builtin_ctz(x))ans+=num[x];\n\treturn ans;\n}\nsigned main(){\n\tregister int i,x;\n\tscanf(\"%d%d\",&n,&m);\n\tfor(i=1;i<=n;++i)scanf(\"%d\",a+i);\n\tfor(i=1;i<=n;++i){\n\t\twhile(top&&a[i]>=a[stk[top]])--top;\n\t\tidL[(L[i]=top?stk[top]:0)+1].push_back(i);stk[++top]=i;\n\t}\n\ttop=0;\n\tfor(i=n;i>=1;--i){\n\t\twhile(top&&a[i]>=a[stk[top]])--top;\n\t\tidR[(R[i]=top?stk[top]:n+1)-1].push_back(i);stk[++top]=i;\n\t}\n\tfor(i=1;i<=m;++i)scanf(\"%d\",l+i),qL[l[i]].push_back(i);\n\tfor(i=1;i<=m;++i)scanf(\"%d\",r+i),qR[r[i]].push_back(i);\n\tfor(i=1;i<=n;++i)Add1(i,R[i]-1);\n\tfor(i=n;i>=1;--i){\n\t\tfor(int&id:idR[i])Add1(id,-R[id]+1),Add2(id,1);\n\t\tfor(int&id:qR[i]){\n\t\t\tans[id]+=(Query1(r[id])-Query1(l[id]-1))+1ll*i*(Query2(r[id])-Query2(l[id]-1));\n\t\t}\n\t}\n\tfor(i=1;i<=n;++i)BIT[i]=num[i]=0;\n\tfor(i=1;i<=n;++i)Add1(i,L[i]+1);\n\tfor(i=1;i<=n;++i){\n\t\tfor(int&id:idL[i])Add1(id,-L[id]-1),Add2(id,1);\n\t\tfor(int&id:qL[i]){\n\t\t\tans[id]-=(Query1(r[id])-Query1(l[id]-1))+1ll*i*(Query2(r[id])-Query2(l[id]-1));\n\t\t}\n\t}\n\tfor(i=1;i<=m;++i)printf(\"%lld \",ans[i]+r[i]-l[i]+1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yyrwxqyp"
+  },
+  {
+   "lid": "4k3fxw4u",
+   "title": "题解：CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1752649491,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1023189,
+    "name": "wangtairan114"
+   },
+   "content": "[洛谷传送门](https://www.luogu.com.cn/problem/CF1117G)\n\n[CF 传送门](https://codeforces.com/problemset/problem/1117/G)\n## 题意\n有函数 $f_{l,r}$，记区间最大值位置为 $m$，则 $f_{l,r}=f_{l,m-1}+f_{m+1}+(r-l+1)$。当区间不存在时，返回值为 0。\n\n## 思路\n感谢 @[tjsyykkk](https://www.luogu.com.cn/user/553423) 教会了我这道题。\n\n考虑区间中每个点对答案的贡献。每次取区间最大值并递归两侧的过程类似笛卡尔树的建立，发现答案即为该区间建笛卡尔树后每个点的深度和。\n\n我们取出询问区间的最大值位置 $m$，记左侧区间为 $[l,m]$，右侧区间为 $[m,r]$。此时，区间 $[1,r]$ 建出来的笛卡尔树包含 $[m,r]$ 所建出的笛卡尔树。同理，区间 $[l,n]$ 建出的笛卡尔树包含 $[l,m]$。\n\n我们先讨论维护原序列的前缀。从前到后枚举位置，用单调栈维护前缀笛卡尔树的右链。用一棵线段树维护每个点此时的深度。由于笛卡尔树的性质，每次被修改深度的点是一段连续的区间，支持区间修改和区间求和即可。同时，我们将每次询问的后半部分离线下来，遍历到以当前点为结尾的询问时，查询每个点减去根的深度的区间和。对于后缀，用同样方法维护即可。\n\n时间复杂度 $O(q\\log n)$。\n## 代码\n```\n#pragma pack(1)\n#pragma GCC optimize(3)\n#pragma GCC optimize(2,3,\"Ofast\",\"inline\")\n#pragma GCC optimize(2)\n#include <bits/stdc++.h>\nusing namespace std;\n#define INF 0x3f3f3f3f3f3f3f3fll\n#define IINF 0x3f3f3f3f\n#define DINF 10000000\n#define ll long long\n#define sc scanf\n#define pr printf\n#define v1 first\n#define v2 second\n#define lowbit(x) ((x)&(-x))\nconst int N=1e6+5;\n#define lson k*2,l,mid\n#define rson k*2+1,mid+1,r\n#define mid ((l+r)>>1)\nnamespace fast_io {\n    inline char read(){static const int IN_LEN=1000000;static char buf[IN_LEN],*s,*t;return s==t?(((t=(s=buf)+fread(buf,1,IN_LEN,stdin))==s)?-1:*s++) : *s++;}\n    inline void read(int &x){static bool iosig;static char c;for (iosig=false,c=read();!isdigit(c);c=read()){if(c=='-')iosig=true;if(c==-1)return;}for(x=0;isdigit(c);c=read())x=((x+(x<<2))<<1)+(c^'0');if(iosig)x=-x;}\n    inline void read(ll &x){static bool iosig;static char c;for (iosig=false,c=read();!isdigit(c);c=read()){if(c=='-')iosig=true;if(c==-1)return;}for(x=0;isdigit(c);c=read())x=((x+(x<<2))<<1)+(c^'0');if(iosig)x=-x;}\n    inline void read(char *a){static char c = read();while(c!=-1&&(c==' '||c=='\\n'||c=='\\r'))c=read();while(c!=-1&&c!='\\r'&&c!=' '&&c!='\\n') *a++=c,c=read();*a=0;}\n    const int OUT_LEN=1000000;char obuf[OUT_LEN],*ooh=obuf;\n    inline void print(char c){if(ooh==obuf+OUT_LEN) fwrite(obuf,1,OUT_LEN,stdout),ooh=obuf;*ooh++ = c;}\n    inline void print(ll x){static int buf[80],cnt;if(x==0)print('0');else{if(x<0)print('-'),x=-x;for(cnt=0;x;x/=10)buf[++cnt]=x%10+48;while (cnt) print((char)buf[cnt--]);}}\n    inline void print(char *a){while(*a) print(*a++);}inline void print(const char *a){while(*a) print(*a++);}\n    inline void flush(){fwrite(obuf,1,ooh-obuf,stdout);}\n}using namespace fast_io;//快读模板\nnamespace sg {//第一棵线段树维护笛卡尔树上点的深度\n    ll val[N<<2],lazy[N<<2];\n    inline void push_up(int k) {val[k]=val[k*2]+val[k*2+1];}\n    inline void build(int k,int l,int r) {\n        val[k]=lazy[k]=0;\n        if (l==r)\n            return;\n        build(lson);\n        build(rson);\n    }\n    inline void push_tg(int k,int l,int r,ll va){\n        lazy[k]+=va;\n        val[k]+=va*(r-l+1);\n    }\n    inline void push_down(int k,int l,int r) {\n        if (!lazy[k])return;\n        push_tg(lson,lazy[k]);\n        push_tg(rson,lazy[k]);\n        lazy[k]=0;\n    }\n    inline void modify(int k,int l,int r,const int lbor,const int rbor,int va) {\n        if (lbor>rbor)return;\n        if (lbor<=l&&r<=rbor) {\n            push_tg(k,l,r,va);\n            return;\n        }\n        push_down(k,l,r);\n        if (mid>=lbor)modify(lson,lbor,rbor,va);\n        if (mid<rbor)modify(rson,lbor,rbor,va);\n        push_up(k);\n    }\n    inline ll query(int k,int l,int r,const int lbor,const int rbor) {\n        if (lbor>rbor)return 0;\n        if (lbor<=l&&r<=rbor)\n            return val[k];\n        push_down(k,l,r);\n        ll ans=0;\n        if (mid>=lbor)ans+=query(lson,lbor,rbor);\n        if (mid<rbor)ans+=query(rson,lbor,rbor);\n        return ans;\n    }\n}\nint a[N];\nnamespace sg2 {//第二棵线段树维护区间最大值的位置\n    pair<int,int> val[N<<2];\n    inline pair<int,int> merge(pair<int,int> x,pair<int,int> y) {\n        if (x.v1>y.v1)\n            return x;\n        return y;\n    }\n    inline void push_up(int k){val[k]=merge(val[k*2],val[k*2+1]);}\n    inline void build(int k,int l,int r) {\n        if (l==r) {\n            val[k]={a[l],l};\n            return;\n        }\n        build(lson);\n        build(rson);\n        push_up(k);\n    }\n    inline pair<int,int> query(int k,int l,int r,const int lbor,const int rbor) {\n        if (lbor<=l&&r<=rbor)return val[k];\n        if (mid>=lbor&&mid<rbor)return merge(query(lson,lbor,rbor),query(rson,lbor,rbor));\n        if (mid>=lbor)return query(lson,lbor,rbor);\n        return query(rson,lbor,rbor);\n    }\n}\n#undef lson\n#undef rson\n#undef mid\nint n,m;\npair<int,int> ed[N];\nint mid[N];\nll ans[N];\nvector<pair<int,int>> v[N],vv[N];\nint st[N];\nint top;\nint main() {\n    read(n);\n    read(m);\n    for (int i=1; i <= n; i++)read(a[i]);\n    sg2::build(1,1,n);\n    for (int i=1; i <= m; i++)read(ed[i].v1);\n    for (int i=1; i <= m; i++)read(ed[i].v2);\n    for (int i=1; i <= m; i++) {\n        mid[i]=sg2::query(1,1,n,ed[i].v1,ed[i].v2).v2;//查询区间最大值，分成前后两部分\n        v[ed[i].v2].push_back({mid[i],i});\n        vv[ed[i].v1].push_back({mid[i],i});//离线处理\n    }\n    sg::build(1,1,n);\n    top=0;\n    for (int i=1; i <= n; i++) {//从前到后遍历\n        while (top&&a[st[top]]<a[i])//用单调栈维护笛卡尔树的右链\n            top--;\n        sg::modify(1,1,n,st[top]+1,i-1,1);//将左子树内点的深度都加一\n        sg::modify(1,1,n,i,i,top+1);//设置深度为右链长度加一\n        st[++top]=i;\n        for (auto y:v[i])\n            ans[y.v2]+=sg::query(1,1,n,y.v1,i)-sg::query(1,1,n,y.v1,y.v1)*(i-y.v1+1);//查询后缀的深度和\n    }\n    sg::build(1,1,n);\n    top=0;\n    for (int i=n; i >= 1; i--) {//从后往前遍历，同理\n        while (top&&a[st[top]]<a[i])\n            top--;\n        sg::modify(1,1,n,i+1,st[top]-1,1);\n        sg::modify(1,1,n,i,i,top+1);\n        st[++top]=i;\n        for (auto y:vv[i])\n            ans[y.v2]+=sg::query(1,1,n,i,y.v1)-sg::query(1,1,n,y.v1,y.v1)*(y.v1-i+1);\n    }\n    for (int i=1; i <= m; i++) {\n        ans[i]+=ed[i].v2-ed[i].v1+1;\n        print(ans[i]);\n        print(' ');\n    }\n    flush();\n    return 0;\n}\n```\n我第一次交这道题时被卡常了，用了快读快写加上 O2，O3 可以[通过此题](https://codeforces.com/contest/1117/submission/329148667)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4k3fxw4u"
+  },
+  {
+   "lid": "7d512nq6",
+   "title": "CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1769151747,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1348260,
+    "name": "Eterna"
+   },
+   "content": "提供一个比较复杂的做法，大家可以当乐子看。\n\n考虑将所有询问挂在 $r$ 上扫描线，扫描到 $R$ 的时候维护所有形如 $[i,R]$ 的区间的答案 $\\mathrm{ans}_{i}$。\n\n此时我们需要考虑一个 $f(L,R)$ 的值在末尾追加一个 $a_{R+1}$ 会如何变化。我们设加入 $a_{R+1}$ 后 $f(L,R)$ 的增量为 $d_L$。\n\n1. 假如 $a_{R+1}>\\max \\limits _{i=L}^{R}a_i$，此时 $f(L,R+1)=(R-L+2)+f(L,R)$。所以 $d_L=R-L+2$。\n2. 假如 $a_{R+1}<\\max \\limits _{i=L}^{R}a_i$，此时 $f(L,R+1)=(R-L+2)+f(L,m_{L,R}-1)+f(m_{L,R}+1,R+1)$。\n\n\n    我们发现 $f(L,m_{L,R}-1)$ 是不变的，此时我们只需要考虑 $f(m_{L,R}+1,R)$ 追加 $a_{R+1}$ 发生的变化。\n\n    由定义我们可以知道此时 $d_L=d_{m_{L,R}+1}+1$。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/im7jegf7.png)\n\n两种情况显然会在一个位置 $t$ 交接，$L > t$ 的部分需要给每个位置的 $\\mathrm{ans}_L$ 加上 $d_L=R-L+2$，用线段树维护差分数组即可。\n\n对于 $L \\le t$ 的部分考虑 $m_{L,R}$ 会怎么变，考虑 $L$ 从 $R$ 开始逐渐向前移动的过程，$m_{L,R}$ 一定也是越来越前的，不然最大值一定不会更新。\n\n维护前缀 $[1,R]$ 递减的单调栈，向前移动时 $m_{L,R}$ 变化就是遇到了单调栈中的元素，且每碰见一个当前的 $d$ 就会变大 $1$。\n\n考虑用两步构造出 $L \\le t$ 的 $d$ 数组：\n\n1. 先对 $L\\in [1,t]$ 的 $d_L$ 全部加上 $d_{t+1}+1$。即 $\\mathrm{ans}_L \\gets \\mathrm{ans}_L +d_{t+1}+1$。\n2. 然后对于每个在单调栈中的位置 $x$，将 $L \\in [1,x]$ 加上 $1$。\n\n第一步可以用第一种情形的线段树维护。\n\n第二步因为单调栈中可能有大量数未弹出不可以直接做。考虑实时维护**只构造第二步**时的 $d$，称其为 $d'$。只需要在单调栈压入和弹出的时候对 $[1,x]$ 中的 $d' \\gets d'\\pm 1$ 即可。\n\n每过一个时刻需要将 $\\mathrm{ans}_L\\gets \\mathrm{ans}_L+d'_L$。使用历史版本和的方式维护即可。\n\n时间复杂度为 $\\mathcal{O}((n+q) \\log n)$，空间复杂度为 $\\mathcal{O}(n+q)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7d512nq6"
+  },
+  {
+   "lid": "lbw0jdnz",
+   "title": "题解：CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1752409218,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 671756,
+    "name": "chenhouyuan"
+   },
+   "content": "首先观察发现 $f(l,r)$ 其实就是对区间建笛卡尔树并求其深度总和，其中根的深度为 $1$。考虑如何快速建出区间的笛卡尔树。\n\n定义右链为从根一直走右儿子形成的链。回顾建笛卡尔树的过程发现：设当前已经建出 $[1,r]$ 的笛卡尔树，$m$ 为右链上不为 $r$ 的任意一节点，则它的右子树即为区间 $[m+1,r]$ 的笛卡尔树且 $m$ 为区间 $[m,r]$ 中的最大值。\n\n那么这题的思路就清晰了：将询问离线并按右端点排序并在建笛卡尔树的过程中将询问 $[l,r]$ 的 $[m+1,r]$ 部分的答案计算，其中 $m$ 为区间最大值。因为 $m$ 在右链上所以我们在建树过程中用栈维护右链上的节点，又因为 $m$ 为区间最大值，其深度一定是 $[l,r]$ 中最小的，即最接近栈底，所以可以直接二分得到。同时还需要维护每个点的深度和区间和并支持区间加操作，使用线段树即可。\n##### AC Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll N=1e6+5;\nll n,q,a[N],st[N];\nstruct ques{\n\tll l,r,id,ans;\n}qs[N];\nbool cmp(ques x,ques y){\n\treturn x.r<y.r;\n}\nbool cmp2(ques x,ques y){\n\treturn x.id<y.id;\n}\nll tr[N<<2],ad[N<<2];\nvoid mt(ll rt,ll l,ll r){\n\tif(l==r||!ad[rt])return;\n\tll mid=(l+r)/2;\n\ttr[rt*2]+=ad[rt]*(mid-l+1);\n\ttr[rt*2+1]+=ad[rt]*(r-mid);\n\tad[rt*2]+=ad[rt];\n\tad[rt*2+1]+=ad[rt];\n\tad[rt]=0;\n}\nvoid add(ll rt,ll l,ll r,ll le,ll ri,ll val){\n\tif(le>ri)return;\n\tif(r<le||l>ri)return;\n\tif(l==r){\n\t\ttr[rt]+=val;\n\t\treturn;\n\t}\n\tif(le<=l&&r<=ri){\n\t\ttr[rt]+=val*(r-l+1);\n\t\tad[rt]+=val;\n\t\treturn;\n\t}\n\tll mid=(l+r)/2;\n\tmt(rt,l,r);\n\tadd(rt*2,l,mid,le,ri,val);\n\tadd(rt*2+1,mid+1,r,le,ri,val);\n\ttr[rt]=tr[rt*2]+tr[rt*2+1];\n}\nll qry(ll rt,ll l,ll r,ll le,ll ri){\n\tif(le>ri)return 0;\n\tif(r<le||l>ri)return 0;\n\tif(l==r||(le<=l&&r<=ri)){\n\t\treturn tr[rt];\n\t}\n\tll mid=(l+r)/2;\n\tmt(rt,l,r);\n\treturn qry(rt*2,l,mid,le,ri)+qry(rt*2+1,mid+1,r,le,ri);\n}\nvoid solve(){\n\tmemset(tr,0,sizeof(tr));\n\tmemset(ad,0,sizeof(ad));\n\tsort(qs,qs+q,cmp);\n\tll z=0;\n\tst[0]=0;\n\tfor(ll i=1;i<=n;i++){\n\t\tll fl=0;\n\t\twhile(st[0]&&a[st[st[0]]]<a[i]){\n\t\t\tfl=1;\n\t\t\tst[0]--;\n\t\t}\n\t\tif(fl){\n\t\t\tadd(1,1,n,st[st[0]]+1,i-1,1);\n\t\t}\n\t\tif(st[0])add(1,1,n,i,i,1+qry(1,1,n,st[st[0]],st[st[0]]));\n\t\telse add(1,1,n,i,i,1);\n\t\tst[++st[0]]=i;\n\t\twhile(z<q&&qs[z].r==i){\n\t\t\tll l=lower_bound(st+1,st+st[0]+1,qs[z].l)-st;\n\t\t\tqs[z].ans+=qry(1,1,n,st[l]+1,i)-(qry(1,1,n,st[l],st[l])-1)*(i-st[l]);\n\t\t\tz++;\n\t\t}\n\t}\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>n>>q;\n\tfor(ll i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t}\n\tfor(ll i=0;i<q;i++){\n\t\tcin>>qs[i].l;\n\t}\n\tfor(ll i=0;i<q;i++){\n\t\tcin>>qs[i].r;\n\t\tqs[i].id=i;\n\t}\n\tsolve();\n\treverse(a+1,a+1+n);\n\tfor(ll i=0;i<q;i++){\n\t\tswap(qs[i].l,qs[i].r);\n\t\tqs[i].l=n-qs[i].l+1;\n\t\tqs[i].r=n-qs[i].r+1;\n\t}\n\tsolve();\n\tsort(qs,qs+q,cmp2);\n\tfor(ll i=0;i<q;i++){\n\t\tcout<<qs[i].ans+1<<' ';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lbw0jdnz"
+  },
+  {
+   "lid": "6bi59qgk",
+   "title": "CF1117G Recursive Queries 题解",
+   "category": 2,
+   "time": 1698049393,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553659,
+    "name": "Roy_Kafe"
+   },
+   "content": "这是无修区查，考虑是否能够差分。\n\n发现不能直接对区间差分，因为前后两个区间可能有相互贡献。但是换个角度想，如果贡献有顺序，我们就可以对时间差分了。于是先用单调栈统计每个数为极大值的极大区间，这一部分就是有贡献的。再对询问差分成两个从一开始的区间。统计答案时，按照从左到右的顺序一边加贡献一边统计答案。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define lowbit(x) (x & (-x))\nusing namespace std;\nconst int N = 1000010;\nint n, m, a[N], l[N], r[N], sta[N], top;\nint head[N], tail[N], sign, tot;\nstruct query {int pos, id, opt;} q[N * 2];\nstruct node {int head, tail, pos;} s[N * 2];\nlong long ans[N];\nstruct BIT\n{\n\tlong long c[2][N];\n\tinline void add(int id, int pos, long long num) {for(int i = pos; i <= n; i += lowbit(i)) c[id][i] += num;}\n\tinline long long ask(int id, int pos)\n\t{\n\t\tlong long ans = 0;\n\t\tfor(int i = pos; i; i -= lowbit(i)) ans += c[id][i];\n\t\treturn ans;\n\t}\n\tinline void insert(int l, int r, long long num)\n\t{\n\t\tif(l > r) return ;\n\t\tadd(0, l, num), add(0, r + 1, -num);\n\t\tadd(1, l, num * l), add(1, r + 1, -num * (r + 1));\n\t}\n\tinline int sum(int l, int r)\n\t{return ((r + 1) * ask(0, r) - ask(1, r)) - (l * ask(0, l - 1) - ask(1, l - 1));}\n};\nBIT T;\ninline bool cmp(query u, query v) {return u.pos < v.pos;}\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n >> m;\n\tfor(int i = 1; i <= n; ++i) l[i] = 0, r[i] = n + 1;\n\tfor(int i = 1; i <= n; ++i) cin >> a[i];\n\tfor(int i = 1; i <= n; ++i)\n\t{\n\t\twhile(top && a[sta[top]] < a[i]) r[sta[top]] = i, --top;\n\t\tsta[++top] = i;\n\t}\n\ttop = 0;\n\tfor(int i = n; i >= 1; --i)\n\t{\n\t\twhile(top && a[sta[top]] < a[i]) l[sta[top]] = i, --top;\n\t\tsta[++top] = i;\n\t}\n\tfor(int i = 1; i <= m; ++i) cin >> head[i];\n\tfor(int i = 1; i <= m; ++i) cin >> tail[i];\n\tfor(int i = 1; i <= m; ++i)\n\t{\n\t\tif(head[i] != 1)\n\t\t{\n\t\t\tq[++sign].pos = head[i] - 1;\n\t\t\tq[sign].opt = -1, q[sign].id = i;\n\t\t}\n\t\tq[++sign].pos = tail[i];\n\t\tq[sign].opt = 1, q[sign].id = i;\n\t}\n\tsort(q + 1, q + sign + 1, cmp);\n\tfor(int i = 1; i <= n; ++i)\n\t{\n\t\ts[++tot].pos = i, s[tot].head = l[i] + 1, s[tot].tail = i - 1;\n\t\ts[++tot].pos = i, s[tot].head = i + 1, s[tot].tail = r[i] - 1;\n\t}\n\tint p1, p2; p1 = p2 = 1;\n\tfor(int i = 1; i <= n; ++i)\n\t{\n\t\tT.insert(i, i, 1);\n\t\twhile(p1 <= tot && s[p1].pos == i)\n\t\t{\n\t\t\tT.insert(s[p1].head, s[p1].tail, 1);\n\t\t\t++p1;\n\t\t}\n\t\twhile(p2 <= sign && q[p2].pos == i)\n\t\t{\n\t\t\tans[q[p2].id] += q[p2].opt * T.sum(head[q[p2].id], tail[q[p2].id]);\n\t\t\t++p2;\n\t\t}\n\t}\n\tfor(int i = 1; i <= m; ++i) cout << ans[i] << \" \";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6bi59qgk"
+  },
+  {
+   "lid": "dawbf8nt",
+   "title": "题解：CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1752388944,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 999244,
+    "name": "Aurie"
+   },
+   "content": "可以发现，题面中 $f(l,r)$ 的值等于把 $[l,r]$ 内的节点建成一颗大根笛卡尔树，以树内所有节点为根的子树的子树大小之和，也是所有节点的深度之和（根节点深度为 $1$）。这两个值是相等的。先继续往下想，哪个好求就用哪个。\n\n如果将整个排列的笛卡尔树全部构建出来，那么 $[l,r]$ 区间内的点可能会被打散在整个笛卡尔树上，并不能直接从笛卡尔树内拆出来。题目没有要求强制在线，直接开始离线，不妨先把所有区间按照 $r$ 排一下序，从 $1$ 至 $n$ 建笛卡尔树，如果建到了某个区间的 $r$，那不妨先暂停，看看有没有方法能够求出答案，此时已经建出了 $[1,r]$ 节点所构成的笛卡尔树，记 $[l,r]$ 内最大值为 $m$，位置为 $p$，会发现 $[p + 1,r]$ 这些点在 $p$ 的右子树，并且 $p$ 的右子树内有且仅有 $[p+1,r]$ 这些点，此时就把这些点分离出来了，只需要再把排列反过来考虑这个过程就能将 $[l,p-1]$ 这些点也全部分离出来，把他们全部拼在一起就能得到区间 $[l,r]$ 的笛卡尔树，现在考虑如何求出 $f(l,r)$，可以将树分成三个部分求 $[p+1,r]$ 求一次、$[l,p-1]$ 求一次、$p$ 单独求一次。此时，我们考虑维护每个节点的深度，因为建树的过程中需要对处于一个子树内的所有节点的深度进行统一修改和区间查询子树内节点深度之和，因为位于同一子树内的点对应在原序列上总是连续的，所以这时维护深度是比维护子树大小更优的做法。需要实现区间加和区间求和，可以使用朴素线段树，或两个树状数组，我使用的是 ZKW 线段树。\n\n代码：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1e6 + 10;\nint a[N], n, q, l, r, ls[N], rs[N], fa[N], root;\nstruct opt {\n    int l, r, id;\n    long long ans;\n    opt(int __l = 0, int __r = 0, int __id = 0): l(__l), r(__r), id(__id), ans(0) {}\n    bool operator<(const opt& o) const {\n        return id < o.id;\n    }\n};\nbool cmp(const opt& a, const opt& b) {\n    return a.r < b.r;\n}\n\nlong long tr[N << 2], tag[N << 2];\nint st;\nvoid build(int sz) {\n\tfor (st = 1; st <= sz + 1; st <<= 1);\n}\n\nlong long query(int l, int r) {\n\tlong long res = 0;\n//\tfor (int i = l; i <= r; i++) res += tr[i];\n//\treturn res;\n\tint lsz = 0, rsz = 0, now = 1;\n\tfor (l += st - 1, r += st + 1; l ^ r ^ 1; now <<= 1, l >>= 1, r >>= 1) {\n\t\tres += tag[l] * lsz + tag[r] * rsz;\n\t\tif (~l & 1) res += tr[l ^ 1], lsz += now;\n\t\tif (r & 1) res += tr[r ^ 1], rsz += now;\n\t}\n\tres += tag[l] * lsz + tag[r] * rsz; \n\tl >>= 1;\n\tlsz += rsz;\n\tfor (; l; l >>= 1) res += tag[l] * lsz; \n\treturn res;\n}\n\nvoid add(int l, int r, long long v) {\n//\tfor (int i = l; i <= r; i++) tr[i] += v;\n//\treturn;\n\tint lsz = 0, rsz = 0, now = 1;\n\tfor (l += st - 1, r += st + 1; l ^ r ^ 1; now <<= 1, l >>= 1, r >>= 1) {\n\t\ttr[l] += lsz * v;\n\t\ttr[r] += rsz * v;\n\t\tif (~l & 1) tag[l ^ 1] += v, tr[l ^ 1] += v * now, lsz += now;\n\t\tif (r & 1) tag[r ^ 1] += v, tr[r ^ 1] += v * now, rsz += now;\n\t}\n\ttr[l] += lsz * v; tr[r] += rsz * v;\n\tl >>= 1;\n\tlsz += rsz;\n\tfor (; l; l >>= 1) tr[l] += lsz * v; \n}\n\nint stk[N], top;\nvector<opt> opts;\nvoid solve() {\n\tsort(opts.begin(), opts.end(), cmp);\n\ttop = 0;\n\tint idx = 0;\n\tfor (int i = 1; i <= n; i++) {\n\t\twhile (top && a[i] > a[stk[top]]) top--;\n\t\tif (top) add(i, i, query(stk[top], stk[top]) + 1);\n\t\telse add(i, i, 1);\n\t\tif (stk[top] + 1 <= i - 1) add(stk[top] + 1, i - 1, 1);\n\t\tstk[++top] = i;\n\t\twhile (idx < opts.size() && opts[idx].r == i) {\n\t\t\tint p = *lower_bound(stk + 1, stk + 1 + top, opts[idx].l);\n\t\t\topts[idx].ans += query(p + 1, i) - (i - p) * query(p, p);\n\t\t\tidx++;\n\t\t}\n\t}\n}\n\nint main() {\n\tios::sync_with_stdio(0); cin.tie(0);\n    cin >> n >> q;\n    for (int i = 1; i <= n; i++) cin >> a[i];\n    for (int i = 1; i <= q; i++) {\n        cin >> l;\n        opts.emplace_back(l, 0, i);\n    }\n    for (int i = 0; i < q; i++) {\n    \tcin >> r;\n    \topts[i].r = r;\n\t}\n\tbuild(n);\n    solve();\n    reverse(a + 1, a + 1 + n);\n    for (auto& i: opts) i.l = n - i.l + 1, i.r = n - i.r + 1, swap(i.l, i.r);\n\tmemset(tr, 0, sizeof tr);\n    memset(tag, 0, sizeof tag);\n    solve();\n    sort(opts.begin(), opts.end());\n    for (auto& i: opts) cout << i.ans + i.r - i.l + 1 << ' '; \n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dawbf8nt"
+  },
+  {
+   "lid": "vfw4m30v",
+   "title": "题解：CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1752241385,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 369181,
+    "name": "bamboo12345"
+   },
+   "content": "2500* 不会做还假算了，这个人真是菜完了。\n\n题意：很简单了，不再赘述。\n\n做法：\n\n一看到这种最大值将区间分成两边再分开算，这种东西就很笛卡尔树，我们直接将区间 $[l,r]$ 的笛卡尔树建出来，那么答案就是树上所有结点的子树规模之和，拆拆贡献就可以得到是所有节点的深度值和（这里认为根节点深度为 1）。\n\n但是我们显然直接构建是很困难的，这里我想过去在 $[1,n]$ 的树上直接去进行一定的分讨 + 拆贡献，然后成功地消耗 3h 并且假算。\n\n下面我们来思考一个很有趣的方法，我们考虑把这颗树从 $m$ 也就是最大值的位置劈开，分成 $[l,m-1]$ 和 $[m+1,r]$。考虑一种生成笛卡尔树的方式，我们从左到右扫并加入元素 $a_i$，并且同时维护这棵树最右的一条链，每次加入新节点时，我们沿右链向上一路将值比 $a_i$ 小的数顶掉，然后将顶掉的子树直接接到 $a_i$ 左儿子。容易发现，当我们加入完元素 $a_r$ 的时候，此时 $[m+1,r]$ 的这个子树一定是和我们要的一样的！首先 $a_m$ 比 $a_{m,m+1\\cdots r}$ 都要大，并且下标更小，所以可以认为就是对 $[m+1,r]$ 做上述算法然后拼上去。类似地，$[l,m-1]$ 也可以同样表示出来。\n\n那么我们就考虑在上述算法的过程中同时维护每个节点的深度变化就可以了。直接维护 $[m+1,r]$ 深度很麻烦，我们考虑节点 $[m+1,r]$ 在构建 $[1,r]$ 的笛卡尔树的时候的深度，然后同时减掉 $m$ 的深度就可以了。\n\n考虑如何维护深度变化。\n\n一个节点深度变化有两种：\n\n1. 一个节点第一次被加入时，这个我们可以通过此时右链长度直接得到。\n\n2. 当一个元素加入时把右链的一部分给顶掉了，并成为该元素的左子，这时成为左子树的这个子树整体的大小都大了 $1$。\n\n考虑我们需要询问什么，询问的是一段连续的点的深度之和。\n\n那么维护方法已经呼之欲出了，我们考虑用线段树维护这个深度的变化即可。\n\n最终答案就是对 $[l, m-1],[m+1,r]$ 分别算出答案后再加上 $r-l+1$ 即可。\n\n代码：\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 1e6 + 5;\nint n, q, a[maxn], l[maxn], r[maxn], m[maxn];\nstruct query {\n\tint l, r, id;\n\tquery() {\n\t\t\n\t}\n\tquery(int L, int R, int ID) {\n\t\tl = L, r = R, id = ID;\n\t}\n};\nvector<query> vl[maxn], vr[maxn];\nint ans[maxn];\nstruct Segtree {\n\tlong long tr[maxn << 2], tag[maxn << 2];\n\tvoid pushup(int t) {\n\t\ttr[t] = tr[t << 1] + tr[t << 1 | 1];\n\t}\n\tvoid addtag(int l, int r, int t, int val) {\n\t\ttag[t] += val, tr[t] += val * (r - l + 1);\n\t}\n\tvoid pushdown(int l, int r, int t) {\n\t\tint mid = l + r >> 1;\n\t\taddtag(l, mid, t << 1, tag[t]);\n\t\taddtag(mid + 1, r, t << 1 | 1, tag[t]);\n\t\ttag[t] = 0;\n\t}\n\tvoid build(int l, int r, int t) {\n\t\ttr[t] = tag[t] = 0;\n\t\tif(l == r)\n\t\t\treturn ;\n\t\tint mid = l + r >> 1;\n\t\tbuild(l, mid, t << 1), build(mid + 1, r, t << 1 | 1);\n\t}\n\tvoid update(int l, int r, int x, int y, int t, int val) {\n\t\tif(x > y)\n\t\t\treturn ;\n\t\tif(x <= l && r <= y) {\n\t\t\taddtag(l, r, t, val);\n\t\t\treturn ;\n\t\t}\n\t\tint mid = l + r >> 1;\n\t\tpushdown(l, r, t);\n\t\tif(x <= mid)\n\t\t\tupdate(l, mid, x, y, t << 1, val);\n\t\tif(mid < y)\n\t\t\tupdate(mid + 1, r, x, y, t << 1 | 1, val);\n\t\tpushup(t);\n\t}\n\tint query(int l, int r, int x, int y, int t) {\n\t\tif(x > y)\n\t\t\treturn 0;\n\t\tif(x <= l && r <= y)\n\t\t\treturn tr[t];\n\t\tint mid = l + r >> 1;\n\t\tpushdown(l, r, t);\n\t\tif(y <= mid)\n\t\t\treturn query(l, mid, x, y, t << 1);\n\t\tif(mid < x)\n\t\t\treturn query(mid + 1, r, x, y, t << 1 | 1);\n\t\treturn query(l, mid, x, y, t << 1) + query(mid + 1, r, x, y, t << 1 | 1);\n\t}\n} tree;\nint st[maxn], top;\nsigned main() {\n\tios::sync_with_stdio(false);\n\tcin >> n >> q;\n\tfor (int i = 1; i <= n; i++)\n\t\tcin >> a[i];\n\ttree.build(1, n, 1);\n\tfor (int i = 1; i <= q; i++)\n\t\tcin >> l[i];\n\tfor (int i = 1; i <= q; i++)\n\t\tcin >> r[i], ans[i] += r[i] - l[i] + 1;\n\tfor (int i = 1; i <= q; i++)\n\t\tvr[r[i]].push_back(query(l[i], r[i], i)), vl[l[i]].push_back(query(l[i], r[i], i));\n\tfor (int i = 1; i <= n; i++) {\n\t\twhile(top && a[st[top]] < a[i])\n\t\t\ttop--;\n\t\ttree.update(1, n, st[top] + 1, i - 1, 1, 1);\n\t\tst[++top] = i;\n\t\ttree.update(1, n, i, i, 1, top);\n\t\tfor (int j = 0; j < vr[i].size(); j++) {\n\t\t\tint lx = vr[i][j].l;\n\t\t\tint pos = lower_bound(st + 1, st + top + 1, lx) - st;\n\t\t\tans[vr[i][j].id] += tree.query(1, n, st[pos] + 1, i, 1) - pos * (i - st[pos]);\n\t//\t\tif(vr[i][j].id == 2)\n\t//\t\t\tcout << st[pos] << endl;\n\t\t}\n\t}\n//\tcout << 123 << \" \" << ans[2] << endl;\n\ttree.build(1, n, 1);\n\ttop = 0;\n\tfor (int i = n; i >= 1; i--) {\n\t\twhile(top && a[-st[top]] < a[i])\n\t\t\ttop--;\n\t\ttree.update(1, n, i + 1, -st[top] - 1, 1, 1);\n\t\tst[++top] = -i;\n\t\ttree.update(1, n, i, i, 1, top);\n\t\tfor (int j = 0; j < vl[i].size(); j++) {\n\t\t\tint rx = vl[i][j].r;\n\t\t\tint pos = lower_bound(st + 1, st + top + 1, -rx) - st;\n\t\t\tans[vl[i][j].id] += tree.query(1, n, i, -st[pos] - 1, 1) - pos * (-st[pos] - i);\n\t\t}\n\t}\n\tfor (int i = 1; i <= q; i++)\n\t\tcout << ans[i] << \" \";\n    return 0;\n} \n/*\n20 1\n16 7 2 14 11 19 9 6 20 12 3 13 5 17 10 8 4 18 15 1\n1 12\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vfw4m30v"
+  },
+  {
+   "lid": "q6cmirtm",
+   "title": "题解：CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1732018640,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "考虑一下式子的意义。\n\n你发现就是区间建出笛卡尔树后所有点的子树大小之和。\n\n不妨令 $L_i,R_i$ 分别表示 $p_i$ 左边第一个大于其的数的编号加 $1$ 与右边第一个大于其的数编号减 $1$。\n\n那么一个数 $i$ 在区间 $[l,r]$ 中的子树大小就是 $\\min(r,R_i) - \\max(l,L_i) + 1$。\n\n也就是我们要计算 $\\sum_{i=l}^r \\min(r,R_i) - \\max(l,L_i) + 1$。\n\n考虑拆开维护，这里以计算 $\\sum_{i=l}^r \\min(r,R_i)$ 为例。\n\n考虑把询问挂在 $r$ 上，再从大到小枚举 $r$，倒着扫描线，好处是一个点的贡献一定是先为 $R_i$ 然后当扫描线 $r = R_i$ 后永久地变成 $r$，我们可以在每个分界点 $R_i$ 处挂上修改贡献形式的操作，用两个树状数组维护两种贡献即可做到 $O((n+q) \\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n//#define lowbit(x) (x&(-x))\n//#define bp push_back\n//#define sz size\n//#define cl clear\nconst int maxn = 1e6+114;\nint tr[maxn][2];\nint p[maxn],n,q;\nint answer[maxn];\nint l[maxn],r[maxn];\nvector<int> askR[maxn],askL[maxn];\nint R[maxn],L[maxn];\nvector<int> indR[maxn],indL[maxn]; \nvoid add(int u,int c,int ty){\n\twhile(u<maxn) tr[u][ty]+=c,u+=(u&(-u));\t\n}\nint pre(int u,int ty){\n\tint res=0;\n\twhile(u>0) res+=tr[u][ty],u-=(u&(-u));\n\treturn res;\n}\nint stk[maxn],tp;\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>q;\n\tfor(int i=1;i<=n;i++) cin>>p[i];\n\tfor(int i=1;i<=q;i++) cin>>l[i],askL[l[i]].push_back(i);\n\tfor(int i=1;i<=q;i++) cin>>r[i],askR[r[i]].push_back(i),answer[i]=r[i]-l[i]+1;\n\tfor(int i=1;i<=n;i++){\n\t\twhile(tp>0&&p[stk[tp]]<p[i]) tp--;\t\t\n\t\tif(tp==0) L[i]=1;\n\t\telse L[i]=stk[tp]+1;\n\t\tindL[L[i]].push_back(i);\n\t\tstk[++tp]=i;\n\t}\n\ttp=0;\n\tfor(int i=n;i>=1;i--){\n\t\twhile(tp>0&&p[stk[tp]]<p[i]) tp--;\t\t\n\t\tif(tp==0) R[i]=n;\n\t\telse R[i]=stk[tp]-1;\n\t\tindR[R[i]].push_back(i);\n\t\tstk[++tp]=i;\n\t}\n\tfor(int i=1;i<=n;i++) add(i,R[i],0);\n\tfor(int i=n;i>=1;i--){\n\t\tfor(int id:indR[i]) add(id,-R[id],0),add(id,1,1);\n\t\tfor(int id:askR[i]) answer[id]+=((pre(r[id],0)-pre(l[id]-1,0))+(pre(r[id],1)-pre(l[id]-1,1))*i);\n\t}\n\tmemset(tr,0,sizeof(tr));\n\tfor(int i=1;i<=n;i++) add(i,L[i],0);\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int id:indL[i]) add(id,-L[id],0),add(id,1,1);\n\t\tfor(int id:askL[i]) answer[id]-=((pre(r[id],0)-pre(l[id]-1,0))+(pre(r[id],1)-pre(l[id]-1,1))*i);\n\t}\n\tfor(int i=1;i<=q;i++) cout<<answer[i]<<' ';\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q6cmirtm"
+  },
+  {
+   "lid": "lme71qy6",
+   "title": "Solution CF1117G",
+   "category": 2,
+   "time": 1703154088,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 334727,
+    "name": "BreakPlus"
+   },
+   "content": "给一个全题解区最菜的做法。\n\n---\n\n+ 我们考虑预处理出每个数左边第一个比它大的数的位置 $L_i$，右边同理有 $R_i$，同时求出 $(L_i, i-1)$ 和 $(R_i, i+1)$ 的 $f$ 值，令为 $F_i$ 和 $G_i$。\n\n+ 这么做是因为**一个数前/后第一个比它大的数**可以作为划分的断点，来帮助我们求解问题。\n\n+ 至于怎么预处理，可以模拟单调栈的过程：每次弹出一个之前比它小的数，累加弹出的数的 $F_i$，以及弹出这个数后，栈顶数的位置到当前位置之间的元素个数也要累加。通过模拟 $f$ 函数的求值过程即可。\n\n+ 此时一个直观的思路是，对于询问 $(l,r)$，从 $l$ 开始顺着 $R_i$ 倍增跳。但是问题也是显然的：这么跳不一定刚好跳到 $r$。\n\n+ 这就是前面我们还要处理 $L_i$ 和 $F_i$ 的原因：假设这段区间最大值位于 $m$，则我们可以从 $l$ 跳到 $m$，再从 $r$ 跳到 $m$，答案再加上 $r-l+1$ 就可以了。\n\n+ 关于倍增求和的细节可以参考前面预处理的方式，通过模拟不难发现很好维护。\n\n+ 值得一提的是这个做法很菜，空间是 $\\mathcal{O}(n \\log n)$。其实只要离线下来，向左跳和向右跳依次预处理并计算，二者共用两个倍增数组（一个指针，一个求和）。跳指针的倍增数组开 $\\texttt{int}$，就能卡过了。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/13b6q3ke.png)\n\n这波压空间有点难评。\n\n```cpp\nint n,q,a[1000002]; ll g[20][1000002];\nint wg[20][1000002]; \nint stk[1000002], tp;\nint lll[1000002], rrr[1000002]; ll ans[1000002];\nvoid solve(){\n\tn=read(), q=read();\n\tfor(ll i=1;i<=n;i++) a[i]=read();\n\tfor(ll i=1;i<=q;i++) lll[i]=read();\n\tfor(ll i=1;i<=q;i++) rrr[i]=read();\n\ta[0] = a[n+1] = n+1; stk[tp=1] = 0;\n\tfor(ll i=1;i<=n;i++){\n\t\twhile(tp && a[stk[tp]] < a[i]){\n\t\t\tg[0][i] += g[0][stk[tp]];\n\t\t\t--tp; g[0][i] += i - stk[tp] - 1;\n\t\t}\n\t\twg[0][i] = stk[tp];\n\t\tstk[++tp] = i;\n\t}\n\tfor(ll i=1;i<=n;i++) g[0][i] -= wg[0][i];\n\tfor(ll i=1;i<=19;i++)\n\t\tfor(ll j=0;j<=n;j++) wg[i][j] = wg[i-1][wg[i-1][j]];\t\n\tfor(ll i=1;i<=19;i++)\n\t\tfor(ll j=0;j<=n;j++) g[i][j] = g[i-1][j] + g[i-1][wg[i-1][j]];\n\tfor(ll i=1;i<=q;i++){\n\t\tll l=lll[i], r=rrr[i];\n\t\tll R=r;\n\t\tfor(ll j=19;j>=0;j--){\n\t\t\tif(wg[j][R]>=l){\n\t\t\t\tans[i] += (1ll<<j) * r + g[j][R];\n\t\t\t\tR = wg[j][R];\n\t\t\t}\n\t\t}\n\t}\n\t\n\t\n\t// --------------------\n\t\t\n\tmemset(g, 0, sizeof(g)); memset(wg, 0, sizeof(wg));\n\twg[0][n+1] = n+1;\n\tstk[tp=1] = n+1;\n\tfor(ll i=n;i>=1;i--){\n\t\twhile(tp && a[stk[tp]] < a[i]){\n\t\t\tg[0][i] += g[0][stk[tp]];\n\t\t\t--tp; g[0][i] += stk[tp] - i - 1;\n\t\t}\n\t\twg[0][i] = stk[tp];\n\t\tstk[++tp] = i;\n\t}\n\tfor(ll i=1;i<=n;i++) g[0][i] += wg[0][i];\n\tfor(ll i=1;i<=19;i++)\n\t\tfor(ll j=1;j<=n+1;j++) wg[i][j] = wg[i-1][wg[i-1][j]];\n\tfor(ll i=1;i<=19;i++)\n\t\tfor(ll j=0;j<=n+1;j++) g[i][j] = g[i-1][j] + g[i-1][wg[i-1][j]];\n\tfor(ll i=1;i<=q;i++){\n\t\tll l=lll[i], r=rrr[i];\n\t\tll L=l;\n\t\tfor(ll j=19;j>=0;j--){\n\t\t\tif(wg[j][L]<=r){\n\t\t\t\tans[i] += ( - (1ll<<j) * l + g[j][L] ) ;\n\t\t\t\tL = wg[j][L];\n\t\t\t}\n\t\t}\n\t}\n\tfor(ll i=1;i<=q;i++) printf(\"%lld \", ans[i] + (rrr[i] - lll[i] + 1));\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lme71qy6"
+  },
+  {
+   "lid": "cml4ypx2",
+   "title": "CF1117G Recursive Queries 题解",
+   "category": 2,
+   "time": 1695301689,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "题意相当于，对 $[l,r]$ 建出大根笛卡尔树后，求每个点的子树大小的和。\n\n考虑点 $i$ 的子树大小的意义是什么？笛卡尔树上每个点的子树的编号连续。\n\n设 $L_i$ 表示 $i$ 左边第一个大于 $a_i$ 的位置，$R_i$ 表示右边第一个大于 $a_i$ 的位置。同时，设 $a_0 = a_{n+1} = +\\infty$。\n\n点 $i$ 的子树大小为 $\\min\\{r,R_i-1\\}-\\max\\{l,L_i+1\\}+1$。即，点 $i$ 的子树包括这一段连续的，容易发现点权是满足堆的性质的。\n\n故答案为 $\\sum \\limits_{i=l}^r \\min\\{r,R_i-1\\}-\\max\\{l,L_i+1\\}+1$。\n\n$+1$ 可以直接拆出来，$\\min$ 和 $\\max$ 分别计算，方法相同。\n\n考虑离线，逆序枚举 $r$，随着 $r$ 递减，$r$ 和 $R_i-1$ 的最小值发生改变只会进行至多 $1$ 次，使用树状数组维护即可。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <cstring>\n#include <string>\n#include <vector>\n#include <stack>\nusing namespace std;\n\nconst int N = 1e6 + 5;\n\nint n, m, a[N];\nint l[N], r[N];\nint L[N], R[N];\n\nlong long res1[N], res2[N];\nvector<int> v[N], v2[N];\n\nclass SegmentTree\n{\npublic:\n\tlong long tr[N];\n\tint lowbit(int x)\n\t{\n\t\treturn x & -x;\n\t}\n\tvoid CLEAR()\n\t{\n\t\tfor (int i = 0; i < N; i++) tr[i] = 0;\n\t}\n\tvoid update(int u, long long x)\n\t{\n\t\twhile (u < N)\n\t\t{\n\t\t\ttr[u] += x;\n\t\t\tu += lowbit(u);\n\t\t}\n\t}\n\tlong long query(int u)\n\t{\n\t\tlong long res = 0LL;\n\t\twhile (u)\n\t\t{\n\t\t\tres += tr[u];\n\t\t\tu -= lowbit(u);\n\t\t}\n\t\treturn res;\n\t}\n}s1, s2;\n\nvector<int> qr[N], qr2[N];\n\nint main()\n{\n\tios::sync_with_stdio(0), cin.tie(0);\n\tcin >> n >> m;\n\tfor (int i = 1; i <= n; i++) cin >> a[i], L[i] = 0, R[i] = n + 1;\n\tfor (int i = 1; i <= m; i++) cin >> l[i], qr2[l[i]].emplace_back(i);\n\tfor (int i = 1; i <= m; i++) cin >> r[i], qr[r[i]].emplace_back(i);\n\tstack<int> st;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\twhile (st.size() && a[st.top()] < a[i])\n\t\t{\n\t\t\tR[st.top()] = i;\n\t\t\tst.pop();\n\t\t}\n\t\tif (st.size()) L[i] = st.top();\n\t\tst.push(i);\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tL[i]++, R[i]--;\n\t\tv[R[i]].emplace_back(i);\n\t\tv2[L[i]].emplace_back(i);\n\t\ts1.update(i, R[i]);\n\t}\n\t// min(r, R[i])\n\tfor (int i = n; i >= 1; i--) // 枚举 r\n\t{\n\t\tfor (auto& j : v[i])\n\t\t{\n\t\t\ts1.update(j, -R[j]);\n\t\t\ts2.update(j, 1);\n\t\t}\n\t\tfor (auto& j : qr[i])\n\t\t{\n\t\t\tres1[j] = s1.query(r[j]) - s1.query(l[j] - 1) + 1LL * r[j] * (s2.query(r[j]) - s2.query(l[j] - 1));\n\t\t}\n\t}\n\ts1.CLEAR();\n\ts2.CLEAR();\n\tfor (int i = 1; i <= n; i++) s1.update(i, L[i]);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (auto& j : v2[i])\n\t\t{\n\t\t\ts1.update(j, -L[j]);\n\t\t\ts2.update(j, 1);\n\t\t}\n\t\tfor (auto& j : qr2[i])\n\t\t{\n\t\t\tres2[j] = s1.query(r[j]) - s1.query(l[j] - 1) + 1LL * l[j] * (s2.query(r[j]) - s2.query(l[j] - 1));\n\t\t}\n\t}\n\tfor (int i = 1; i <= m; i++)\n\t{\n\t\tcout << res1[i] - res2[i] + (r[i] - l[i] + 1) << \" \";\n\t}\n\tcout << \"\\n\";\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cml4ypx2"
+  },
+  {
+   "lid": "r907ls4o",
+   "title": "【题解】CF1117G",
+   "category": 2,
+   "time": 1693061124,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "不难发现答案就是把 $[l, r]$ 拉出来建笛卡尔树后每个点的子树大小之和。\n\n考虑建立笛卡尔树的过程，不难发现对于 $p_i$ 来说 $[\\max(l, L_i + 1), \\min(r, R_i - 1)]$ 这一段区间都是它的子树，其中 $L_i, R_i$ 分别表示 $i$ 左右第一个大于它的下标，于是我们要求的就是\n$$\n\\sum_{i = l}^r [\\min(r, R_i - 1) - \\max(l, L_i + 1) + 1]\n$$\n将 $\\max$ 和 $\\min$ 拆开来变成二维偏序形式，即可 $O(n\\log n)$ 解决。\n\n[Code](https://codeforces.com/contest/1117/submission/220340792)\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r907ls4o"
+  },
+  {
+   "lid": "squ7ding",
+   "title": "CF1117G Recursive Queries",
+   "category": 2,
+   "time": 1571116787,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 43697,
+    "name": "cccgift"
+   },
+   "content": "## 这里给出一种更加方便、更快的做法\n\n如另一篇题解所说，对于每一个$[l,r]$，每个点$i$的贡献是$min(R[i],r)-max(L[i],l)+1$，其中$L[i],R[i]$表示每个点向左右延伸遇到的第一个最小值的位置$+1$。这个可以用单调栈来维护。\n\n我们把$max(L[i],l)$提出来，$min(R[i],r)$同理。\n\n然后我们考虑枚举$l$，对于每一个点，它对答案的贡献只有两种：$l$和$L[i]$，那么从$l$到$l+1$，贡献有改变的只可能是$L[i]=l$的$i$，那么我们直接对这些点进行修改就好了。\n\n我们考虑如下算法：\n\n开两棵树状数组，一棵维护表示这个点对于答案的贡献是属于$L[i]$的，设为$tr1$，另一棵维护这个点对答案的贡献是属于$l$的，设为$tr2$，刚开始$tr2$清空，$tr1$把所有$L[i]$加入。每次从$l$到$l+1$的时候，把$tr1$中的所有$L[i]=l$的点设为$0$，而往$tr2$中加入这些点就好了，最后询问时直接区间询问就好了。\n\nQ：每次询问$l$都不同，怎么办？\n\nA：$tr2$维护每个点是否有$l$的贡献，询问时直接区间询问$*l$就好了。\n\n至于怎么找到所有$L[i]=l$的点，发现$l$是递增的，直接把$L[i]$排序后指针扫描即可。\n\n时间复杂度$O(nlogn)$，~~但是我们要坚信树状数组常数小于1……~~\n\n### 代码如下：\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<cctype>\n#include<utility>\n#include<algorithm>\n#include<cmath>\nusing namespace std;\n#define res register int\n#define ll long long\n#define lowbit(x) ((x)&-(x))\n//#define cccgift\n#define getchar()(p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\nnamespace wode{\n    template<typename T>\n    inline void read(T &x)\n    {\n        static char ch;bool f=1;\n        for(x=0,ch=getchar();!isdigit(ch);ch=getchar()) if(ch=='-') f=0;\n        for(;isdigit(ch);x=(x<<1)+(x<<3)+(ch^48),ch=getchar());x=f?x:-x;\n    }\n    template<typename T>\n    void print(T x)\n    {\n        if (x<0) putchar('-'),x=-x;\n        if (x>=10) print(x/10);\n        putchar(x%10+'0');\n    }\n    template<typename T>\n    inline void print(T x,char ap) {print(x);if (ap) putchar(ap);}\n    template<typename T>\n    inline T max(const T &x,const T &y) {return x<y?y:x;}\n    template<typename T>\n    inline T min(const T &x,const T &y) {return x<y?x:y;}\n    template<typename T>\n    inline void chkmax(T &x,const T &y) {x=x<y?y:x;}\n    template<typename T>\n    inline void chkmin(T &x,const T &y) {x=x<y?x:y;}\n}\nusing wode::read;using wode::chkmin;using wode::chkmax;using wode::print;\nstruct node{\n\tint x,id;\n\tbool operator <(const node &b)const {return x<b.x;}\n} L[1000010],R[1000010];\nint n;\nstruct tree{\n\tll c[1000001];\n\tvoid clear() {memset(c,0,sizeof(c));}\n\tvoid modify(int b,int d) {for(;b<=n;c[b]+=d,b+=lowbit(b));}\n\tll query(int b) {ll tot=0;for(;b;tot+=c[b],b^=lowbit(b));return tot;}\n} tr1,tr2;\nint m,a[1000001],a1[1000001],a2[1000001],ver[1000010],edge[1000010],nxt[1000010],head[1000010],ans,ver1[1000010],edge1[1000010],nxt1[1000010],head1[1000010],ans1,stack[1000010],top;\nll tot[1000010];\ninline void add(int x,int y,int z) {ver[++ans]=y,edge[ans]=z,nxt[ans]=head[x],head[x]=ans;}\ninline void add1(int x,int y,int z) {ver1[++ans1]=y,edge1[ans1]=z,nxt1[ans1]=head1[x],head1[x]=ans1;}\nint main()\n{\n\tread(n),read(m);\n\tfor(res i=1;i<=n;++i) read(a[i]);\n\tfor(res i=1;i<=m;++i) read(a1[i]);\n\tfor(res i=1;i<=m;++i) read(a2[i]),add(a2[i],a1[i],i),add1(a1[i],a2[i],i),tot[i]=a2[i]-a1[i]+1; //注意答案初始化！\n\tfor(res i=1;i<=n;++i) {\n\t\tL[i].id=R[i].id=i;\n\t\tfor(;top&&a[i]>a[stack[top]];R[stack[top--]].x=i);\n\t\tstack[++top]=i;\n\t}\n\ttop=0;\n\tfor(res i=n;i;--i) {\n\t\tfor(;top&&a[i]>a[stack[top]];L[stack[top--]].x=i);\n\t\tstack[++top]=i;\n\t}\n\tfor(res i=1;i<=n;++i) if(!R[i].x) R[i].x=n+1;\n\tfor(res i=1;i<=n;++i) ++L[i].x,--R[i].x;\n//\tfor(res i=1;i<=n;++i) printf(\"%d %d\\n\",L[i].x,R[i].x);\n\tsort(L+1,L+1+n);\n\tfor(res i=1;i<=n;++i) tr1.modify(L[i].id,L[i].x); //注意！要记录原来的编号，否则答案错误。\n\tint p=1;\n\tfor(res i=1;i<=n;++i) {\n\t\tfor(;p<=n&&L[p].x<=i;++p) tr1.modify(L[p].id,-L[p].x),tr2.modify(L[p].id,1); //指针扫描\n\t\tfor(res j=head1[i];j;j=nxt1[j]) tot[edge1[j]]-=tr1.query(ver1[j])-tr1.query(i-1)+(tr2.query(ver1[j])-tr2.query(i-1))*i;\n\t}\n\ttr1.clear(),tr2.clear(),sort(R+1,R+1+n),p=n;\n\tfor(res i=1;i<=n;++i) tr1.modify(R[i].id,R[i].x);\n\tfor(res i=n;i;--i) {\n\t\tfor(;p&&R[p].x>=i;--p) tr1.modify(R[p].id,-R[p].x),tr2.modify(R[p].id,1);\n\t\tfor(res j=head[i];j;j=nxt[j]) tot[edge[j]]+=tr1.query(i)-tr1.query(ver[j]-1)+(tr2.query(i)-tr2.query(ver[j]-1))*i;\n\t}\n\tfor(res i=1;i<=m;++i) print(tot[i],' ');puts(\"\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/squ7ding"
+  },
+  {
+   "lid": "w5ddtp8i",
+   "title": "题解 CF1117G 【Recursive Queries】",
+   "category": 2,
+   "time": 1559354580,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115514,
+    "name": "cbyybccbyybc"
+   },
+   "content": "```cpp\n刚开始想复杂了, 还以为是个笛卡尔树....\n\n实际上我们发现, 对于询问(l,r)每个点的贡献是min(r,R[i])−max(l,L[i])+1\n\n数据范围比较大在线树套树的话明显过不了, 还是想离线的算法好了, 只考虑求∑min(r,R[i]), 对于∑max(l,L[i])同理\n\n将询问按l从大到小排, 将点x的贡献转化为[x,R[x]−1]区间加等差, [R[x],n]区间加R[x], 这样∑min(r,R[i])就变成对位置r单点求和了\n\n离线的代码如下 \n```\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <cstdio>\n#include <math.h>\n#include <set>\n#include <map>\n#include <queue>\n#include <string>\n#include <string.h>\n#define REP(i,a,n) for(int i=a;i<=n;++i)\n#define PER(i,a,n) for(int i=n;i>=a;--i)\n#define hr putchar(10)\n#define pb push_back\n#define lc (o<<1)\n#define rc (lc|1)\n#define mid ((l+r)>>1)\n#define ls lc,l,mid\n#define rs rc,mid+1,r\n#define x first\n#define y second\n#define io std::ios::sync_with_stdio(false)\n#define endl '\\n'\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pii;\nconst int P = 1e9+7, INF = 0x3f3f3f3f;\nll gcd(ll a,ll b) {return b?gcd(b,a%b):a;}\nll qpow(ll a,ll n) {ll r=1%P;for (a%=P;n;a=a*a%P,n>>=1)if(n&1)r=r*a%P;return r;}\nll inv(ll x){return x<=1?1:inv(P%x)*(P-P/x)%P;}\n//head\n \nconst int N = 1e6+10;\nint n, q;\nint a[N], L[N], R[N];\nstruct _ {int l,r,id;} e[N];\nint v1[N<<2], t1[N<<2];\nll v2[N<<2], t2[N<<2], ans[N];\n \nvoid pd1(int o) {\n    if (t1[o]) {\n        v1[lc]+=t1[o];\n        v1[rc]+=t1[o];\n        t1[lc]+=t1[o];\n        t1[rc]+=t1[o];\n        t1[o]=0;\n    }\n}\nvoid pd2(int o) {\n    if (t2[o]) {\n        v2[lc]+=t2[o];\n        v2[rc]+=t2[o];\n        t2[lc]+=t2[o];\n        t2[rc]+=t2[o];\n        t2[o]=0;\n    }\n}\nvoid upd1(int o, int l, int r, int ql, int qr, int v) {\n    if (ql<=l&&r<=qr) return v1[o]+=v,t1[o]+=v,void();\n    pd1(o);\n    if (mid>=ql) upd1(ls,ql,qr,v);\n    if (mid<qr) upd1(rs,ql,qr,v);\n}\nvoid upd2(int o, int l, int r, int ql, int qr, int v) {\n    if (ql<=l&&r<=qr) return v2[o]+=v,t2[o]+=v,void();\n    pd2(o);\n    if (mid>=ql) upd2(ls,ql,qr,v);\n    if (mid<qr) upd2(rs,ql,qr,v);\n}\nll qry1(int o, int l, int r, int x) {\n    if (l==r) return (ll)l*v1[o];\n    pd1(o);\n    if (mid>=x) return qry1(ls,x);\n    return qry1(rs,x);\n}\nll qry2(int o, int l, int r, int x) {\n    if (l==r) return (ll)v2[o];\n    pd2(o);\n    if (mid>=x) return qry2(ls,x);\n    return qry2(rs,x);\n}\n \nint main() {\n    scanf(\"%d%d\", &n, &q);\n    REP(i,1,n) scanf(\"%d\", a+i);\n    REP(i,1,n) {\n        L[i] = i-1;\n        while (L[i]&&a[i]>a[L[i]]) L[i]=L[L[i]];\n    }\n    PER(i,1,n) {\n        R[i] = i+1;\n        while (R[i]<=n&&a[i]>a[R[i]]) R[i]=R[R[i]];\n    }\n    REP(i,1,n) ++L[i],--R[i];\n    REP(i,1,q) scanf(\"%d\", &e[i].l);\n    REP(i,1,q) scanf(\"%d\", &e[i].r),e[i].id=i;\n    sort(e+1,e+1+q,[](_ a,_ b){return a.l>b.l;});\n    int now = n;\n    REP(i,1,q) {\n        while (now>=e[i].l) {\n            if (now<=R[now]-1) upd1(1,1,n,now,R[now]-1,1);\n            upd2(1,1,n,R[now],n,R[now]);\n            --now;\n        }\n        ans[e[i].id] += qry1(1,1,n,e[i].r)+qry2(1,1,n,e[i].r)+e[i].r-e[i].l+1;\n    }\n    memset(v1,0,sizeof v1);\n    memset(v2,0,sizeof v2);\n    memset(t1,0,sizeof t1);\n    memset(t2,0,sizeof t2);\n    sort(e+1,e+1+q,[](_ a,_ b){return a.r<b.r;});\n    now = 1;\n    REP(i,1,q) {\n        while (now<=e[i].r) {\n            if (L[now]+1<=now) upd1(1,1,n,L[now]+1,now,1);\n            upd2(1,1,n,1,L[now],L[now]);\n            ++now;\n        }\n        ans[e[i].id] -= qry1(1,1,n,e[i].l)+qry2(1,1,n,e[i].l);\n    }\n    REP(i,1,q) printf(\"%lld \", ans[i]);hr;\n}\n在线的代码如下, RE on test 8.\n\n#include <iostream>\n#include <algorithm>\n#include <cstdio>\n#include <math.h>\n#include <set>\n#include <map>\n#include <queue>\n#include <string>\n#include <string.h>\n#define REP(i,a,n) for(int i=a;i<=n;++i)\n#define PER(i,a,n) for(int i=n;i>=a;--i)\n#define hr putchar(10)\n#define pb push_back\n#define lc TL[o]\n#define rc TR[o]\n#define mid ((l+r)>>1)\n#define ls lc,l,mid\n#define rs rc,mid+1,r\n#define x first\n#define y second\n#define io std::ios::sync_with_stdio(false)\n#define endl '\\n'\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pii;\nconst int P = 1e9+7, INF = 0x3f3f3f3f;\nll gcd(ll a,ll b) {return b?gcd(b,a%b):a;}\nll qpow(ll a,ll n) {ll r=1%P;for (a%=P;n;a=a*a%P,n>>=1)if(n&1)r=r*a%P;return r;}\nll inv(ll x){return x<=1?1:inv(P%x)*(P-P/x)%P;}\n//head\n \nconst int N = 1e6+10, M = 1e7+10;\nint n, q, tot;\nint a[N], L[N], R[N], ql[N], qr[N];\nint cntL[N], cntR[N], sumL[N], sumR[N];\nint TL[M], TR[M];\nll val[M];\n \nvoid add(int &o, int l, int r, int x, int v) {\n    if (!o) o=++tot;\n    val[o] += v;\n    if (l==r) return;\n    if (mid>=x) add(ls,x,v);\n    else add(rs,x,v);\n}\nll query(int o, int l, int r, int ql, int qr) {\n    if (!o) return 0;\n    if (ql<=l&&r<=qr) return val[o];\n    ll ans = 0;\n    if (mid>=ql) ans += query(ls,ql,qr);\n    if (mid<qr) ans += query(rs,ql,qr);\n    return ans;\n}\n \nint main() {\n    scanf(\"%d%d\", &n, &q);\n    REP(i,1,n) scanf(\"%d\", a+i);\n    REP(i,1,n) {\n        L[i] = i-1;\n        while (L[i]&&a[i]>a[L[i]]) L[i]=L[L[i]];\n    }\n    PER(i,1,n) {\n        R[i] = i+1;\n        while (R[i]<=n&&a[i]>a[R[i]]) R[i]=R[R[i]];\n    }\n    REP(i,1,n) ++L[i],--R[i];\n    REP(i,1,n) {\n        for (int j=R[i]; j<=n; j+=j&-j) {\n            add(cntR[j],1,n,i,1);\n            add(sumR[j],1,n,i,R[i]);\n        }\n        for (int j=L[i]; j; j^=j&-j) {\n            add(cntL[j],1,n,i,1);\n            add(sumL[j],1,n,i,L[i]);\n        }\n    }\n    REP(i,1,q) scanf(\"%d\", ql+i);\n    REP(i,1,q) scanf(\"%d\", qr+i);\n    REP(i,1,q) {\n        ll sumr=0,suml=0,cntr=0,cntl=0;\n        int l=ql[i], r=qr[i];\n        for (int j=r; j; j^=j&-j) {\n            sumr += query(sumR[j],1,n,l,r);\n            cntr += query(cntR[j],1,n,l,r);\n        }\n        for (int j=l; j<=n; j+=j&-j) {\n            suml += query(sumL[j],1,n,l,r);\n            cntl += query(cntL[j],1,n,l,r);\n        }\n        ll ans = (ll)(r-l+1-cntr)*r+sumr;\n        ans -= (ll)(r-l+1-cntl)*l+suml;\n        ans += r-l+1;\n        printf(\"%lld \", ans);\n    } hr;\n}\n```\n# https://www.cnblogs.com/uid001/p/10519900.html",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w5ddtp8i"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1117G",
+ "fetched_at": "2026-12-30T15:55:37+08:00",
+ "source": "luogu.com.cn"
+}

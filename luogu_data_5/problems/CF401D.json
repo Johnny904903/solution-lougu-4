@@ -1,0 +1,256 @@
+{
+ "pid": "CF401D",
+ "type": "CF",
+ "name": "Roman and Numbers",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  111,
+  151,
+  244,
+  318
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "枚举",
+  "状态合并",
+  "进制",
+  "构造"
+ ],
+ "totalSubmit": 1761,
+ "totalAccepted": 749,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "104 2\n",
+   "3\n"
+  ],
+  [
+   "223 4\n",
+   "1\n"
+  ],
+  [
+   "7067678 8\n",
+   "47\n"
+  ]
+ ],
+ "content": {
+  "name": "Roman and Numbers",
+  "background": null,
+  "description": "Roman 是乌兹兰的一位年轻数学家，非常有名。不幸的是，Sereja 并不这么认为。为了让 Sereja 改变想法，Roman 准备好解决任何数学问题。经过一番思考后，Sereja 要求 Roman 求出有多少个数字与数字 $n$ 在模 $m$ 意义下是“接近”的。\n\n如果一个数字 $x$ 满足以下条件，则称其与数字 $n$ 在模 $m$ 意义下是“接近”的：\n\n- 可以通过重新排列数字 $n$ 的各位数字得到 $x$；\n- $x$ 没有前导零；\n- $x$ 被 $m$ 整除，即 $x \\bmod m = 0$。\n\nRoman 虽然是个好数学家，但这样的数字太多了，他无力计算。因此，他请求你帮助他解决这个问题。",
+  "formatI": "第一行包含两个整数：$n$ $(1 \\leq n \\leq 10^{18})$ 和 $m$ $(1 \\leq m \\leq 100)$。",
+  "formatO": "输出一个整数，表示与数字 $n$ 在模 $m$ 意义下“接近”的数字个数。",
+  "hint": "在第一个样例中，符合条件的数字有：104、140、410。\n\n在第二个样例中，符合条件的数字是：232。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "15x3zb6p",
+   "title": "CF401D Roman and Numbers",
+   "category": 2,
+   "time": 1524193598,
+   "upvote": 19,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 56672,
+    "name": "枫林晚"
+   },
+   "content": "### 题意：\n将n(n<=10^18)的各位数字重新排列（不允许有前导零） 求 可以构造几个mod m等于0的数字 \n\n### 分析：\n\n状态压缩\n\n#### 状态：\n\n设f[s][k]表示对于选择数字组合的s来说，%m等于k的排列数量。\n\n第一维大小：2^18\n第二维大小：100\n\n#### 阶段：\n\n对于s的选择的枚举。s直接从1枚举到1<<（cnt+1） 这样到了s（n）时，所有能转移到s(n)的状态都已经处理完毕。不会有后效性。\n\n由于对于1~n的所有排列，可以考虑是从中选择任意的n-1个数的所有排列，再在最末尾选上剩余的一个数。\n所以之后的s(n)所能转移到的最优解，都是与s(n)有关系的（都是通过在s(n)末尾接上一个数转移的），所以满足最优子结构性质。\n\n#### 转移：\n\n对于给定的s，它的18位二进制表示中的每一位是0或者是1表示这一位上的数选择或者不选择。\n我们将i从0循环到cnt，（cnt=n的位数-1）想要枚举的是s的每一位1，即枚举出来这个s所选的所有的数的位置，也就知道了所选择的数。\n\n再枚举一下余数j，这样，可以写出这样的状态转移方程：\n\nf[s][(j x 10+w[i])%m]+=f[s^(1<<i)][j]\n\n意义是：每一位的选择都是通过这一位不选择的剩下状态，再把这一位放在末尾组成状态s转移的。\n\n设之前的数为X,X=km+j;\n\n选择了w[i]之后，X=10km+10j+w[i];\n余数就变成了:(10j+w[i])%m\n\n#### 然而有一个缺陷。。。\n\n在于对于有重复数字时，会将一个状态转移从“其实是同一个组合”转移多遍，\n\n举例：n=221\n111会从101 转移一次，还会从011转移一次。然而这两个组合其实都是2、1,所以会算重。\n\n所以可以在最后的时候进行多重集合的处理。\n也可以每次枚举的时候，判断这一位的值是否之前已经处理过了。\n\nif(vis[w[i]]) continue；\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nconst int maxs=(1<<18)+5;\nconst int maxn=110;\nusing namespace std;\nint cnt=-1,w[20],m;\nll f[maxs][maxn],n;\nbool vis[10];\nint main()\n{\n\tfor(cin>>n>>m;n;n/=10)\n\t w[++cnt]=n%10;\n\tf[0][0]=1;\n\tfor(int s=1;s<1<<cnt+1;s++)\n\t{ memset(vis,0,sizeof vis);//注意清空\n\t  for(int i=0;i<=cnt;i++)\n\t  {\n\t\tif(s==(1<<i)&&!w[i]) break;//去掉前导零\n\t\tif(!(s&(1<<i))||vis[w[i]]) continue;//判断是否选择了这一位，并且跳过已经处理过删去w[i]之后转移的情况。\n\t\tvis[w[i]]=1;//标记处理过这个数了。\n\t\tfor(int j=0;j<m;j++)\n\t\t f[s][(j*10+w[i])%m]=(f[s][(j*10+w[i])%m]+f[s^(1<<i)][j]);\t\n\t  }\t\t\n\t}\n\tcout<<f[(1<<cnt+1)-1][0];//f[11..1][0]\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15x3zb6p"
+  },
+  {
+   "lid": "wmyi9mv4",
+   "title": "题解 CF401D 【Roman and Numbers】",
+   "category": 2,
+   "time": 1595576380,
+   "upvote": 16,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 247540,
+    "name": "tongyf"
+   },
+   "content": "[题面](https://www.luogu.com.cn/problem/CF401D)\n\n数的个数一共就$18$个，而且模数也很小，那么考虑状压$DP$\n\n状态设计：\n\n$i$ 每个数选或者不选构成的集合，状压肯定要有这个东西\n\n$j$ 对$m$取模的值为$j$的方案数，这么设计是因为选好所有的数之后再判断是否整除比较麻烦，可以通过余数为$0$来判断整除\n\n$0/1$当前是否已经选了非$0$的数，$0$表示没有选，$1$表示选了。不妨选数是从高位向低位选，那么某个时候选$0$的前提是之前已经选过非$0$的数（似乎题解里没有像我这么处理前导$0$的）\n\n$f(i,j,0/1)$表示方案数\n\n经过计算，本题的空间限制刚好允许这样的状态设计\n\n设$a(k)$表示原数第$k$位的数\n\n根据选数的时候从高位到低位选数的方式，可以得到如下转移方程：\n\n当$a(k)$非零时，$f(i\\ or\\ 2^k,(j*10+a(k))\\ mod\\ m,1)=\\sum f(i,j,0/1)$\n\n当$a(k)=0$时，$f(i\\ or\\ 2^k,(j*10+a(k))\\ mod\\ m,1)=\\sum f(i,j,1)$\n\n但是注意，对于原数中多次出现的数，有可能重复转移，那么不妨用$vis$数组记录某个数是否用过，枚举新的状态是清空$vis$\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,m,f[(1<<18)+10][105][2],a[20],cnt;\nbool vis[10];\nsigned main(){\n\tcin>>n>>m;\n\tf[0][0][0]=1;\n\twhile(n){\n\t\ta[cnt++]=n%10;\n\t\tn/=10;\n\t}\n\tfor(int i=0;i<(1<<cnt);i++){\n\t\tmemset(vis,0,sizeof(vis));\n\t\tfor(int j=0;j<cnt;j++){\n\t\t\tif(i&(1<<j)||vis[a[j]]) continue;\n\t\t\tvis[a[j]]=1;\n\t\t\tfor(int k=0;k<m;k++){\n\t\t\t\tif(a[j]){\n\t\t\t\t\tf[i|(1<<j)][(k*10+a[j])%m][1]+=f[i][k][0];\n\t\t\t\t\tf[i|(1<<j)][(k*10+a[j])%m][1]+=f[i][k][1];\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tf[i|(1<<j)][(k*10+a[j])%m][1]+=f[i][k][1];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout<<f[(1<<cnt)-1][0][1]<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wmyi9mv4"
+  },
+  {
+   "lid": "a4ho3zj9",
+   "title": "CF401D Roman and Numbers（变进制状压）",
+   "category": 2,
+   "time": 1635506205,
+   "upvote": 12,
+   "replyCount": 3,
+   "favorCount": 2,
+   "author": {
+    "uid": 375208,
+    "name": "LawrenceSivan"
+   },
+   "content": "# CF401D Roman and Numbers\n\n> 将 $n,n\\le 10^{18}$ 的各位数字重新排列（不允许有前导零） 求 可以构造几个 $\\bmod\\  m$ 等于 $0$ 的数字 $(m\\le 100)$\n\n变进制状压。\n\n为啥没人写变进制状压啊，~~比二进制状压高到不知道到哪里去了。~~\n\n截至 2021.10.29 是 lg 最优解。\n\n---\n\n发现要重新排列 $n$ ，于是肯定和 $n$ 的位数有关。\n\n$n\\le10^{18}$ ，可以考虑状压。\n\n先说一下比较常见的二进制状压。\n\n设 $f_{S,i}$ 表示 使用了 $S$ 这个状态中的数字，并且 $\\bmod \\ m$ 等于 $i$ 的方案数。\n\n每次枚举一个数字填在已经填好的数字后面进行转移。\n\n`f[S|(1<<(i-1))][(j*10+a[i])%m]+=f[S][j];`\n\n对于前导零，只需要在放入第一个数字的时候特判一下是不是 $0$  即可。\n\n考虑到相同数字的排列顺序并不重要，需要去重。\n\n去重也很简单，直接除以所有数字的出现次数的阶乘就好了。\n\n或者标记一下使用过的数字。\n\n[二进制状压代码](https://gitee.com/lawrencesivan/code-clipboard/blob/master/CF401D%20Roman%20and%20Numbers%EF%BC%88%E4%BA%8C%E8%BF%9B%E5%88%B6%E7%8A%B6%E5%8E%8B%EF%BC%89)\n\n设 $N=\\log_{10}n$ \n\n复杂度为 $\\mathcal{O(2^NNm)}$ 。\n\n---\n\n发现上面的状态量很大的。\n\n考虑另外一种状态定义，从每个数字出现次数入手。\n\n对于每一种数字，他在 $n$ 中出现的最多次数可能是 $18$ 次。\n\n那么状态量就是 $19^1=19$  。\n\n考虑极端情况，十种数字出现次数相同。\n\n每个数字出现 $\\dfrac{9}{5}$ 次（近似认为是 $2$ 次）。\n\n状态量是 $3^{10}$ （每种数字有三种情况，$0$：一次都不出现，$1$:出现一次：$2$:出现两次）\n\n远远小于刚才的 $2^N$ 。\n\n按照上面的状态定义设计转移：\n\n设 $f_{S,i}$ 表示已经填进去的数字的**次数**的状态为 $S$，并且填出来的数字 $\\bmod \\ m$ 等于 $i$  的方案数。\n\n之后你会发现每个数字出现次数可能不一样，那么我们不能使用二进制进行状压。\n\n考虑变进制数，以每一种数字的**可以选择的出现次数**作为进制\n\n不熟悉可以去做做[康托展开模板题](https://www.luogu.com.cn/problem/P5367)和[火星人](https://www.luogu.com.cn/problem/P1088)。\n\n先来看看熟悉的进制。\n\n十进制数：$x=x_0×10^0+x_1×10^1+x_2×10^2+x_3×10^3+…$\n\n二进制数：$x=x_0×2^0+x_1×2^1+x_2×2^2+x_3×2^3+…$\n\n他们都可以表示为一个多项式。\n\n每一个变量前面的系数和进制有关（可以发现，定进制数的进制就是系数的底数）。\n\n每一个变量的去取值范围都是 $[0,进制-1]$ ，多余则进位。\n\n一般的，我们可以类似地定义 $m$ 进制数。 \n\n> $m$ 进制数：$x=x_0×m^0+x_1×m^1+x_2×m^2+x_3×m^3+…$\n\n变进制数就是每一位进制不一样。\n\n我们可以向下面这样定义变进制数：\n\n其中每一位的进制是 $p_i$。\n\n> $x=x_0+x_1p_0+x_2p_0p_1+x_3p_0p_1p_2+...$\n\n其中每一位的范围依然是 $[0,进制-1]$ ，即 $[0,p_i-1]$。\n\n发现系数 $k_i$ 就是 $k_i=\\prod\\limits^{i-1}_{j=0}p_j$。\n\n于是你发现你做到了变进制数与 $10$ 进制数的转化。\n\n$x=x_0+x_1k_1+x_2k_2+x_3k_3+...$\n\n其实和二进制状压差的不怎么多，就是进制不太一样了，该怎么状压还怎么状压。\n\n如何取出变进制的第 $i$ 位？\n\n想想 $10$ 进制。\n\n比如 $10202$ 取出第三位咋取？\n\n是不是可以 `(10202/100)%10` ？\n\n写成变进制形式是什么？\n\n`x/p[i-1]%(a[i]+1)`\n\n但是这样是有问题的。\n\n要是让你取出第 $0$ 位呢？\n\n会出现负下标。\n\n我们用一种等价形式来代替：\n\n`x%p[i+1]/p[i]`\n\n可以用十进制帮助理解：\n\n$10202 \\rightarrow 202 \\rightarrow 2$。\n\n并且可以很方便的判断前导零，同样是填入第一个数字的时候去掉。\n\n极限状态下复杂度 $\\mathcal{O(3^{10}\\times10m)}$\n\n代码：\n\n```cpp\nread(n,m);\nwhile(n){\n    a[n%10]++;\n    n/=10;\n}\n\nfrac[0]=1;\nfor(int i=1;i<=10;i++){//按照上面说的记录一下每一位的系数    \n    frac[i]=frac[i-1]*(a[i-1]+1);\n}\n\nf[0][0]=1;\n\nfor(int S=0;S<frac[10]-1;S++){//就像是你二进制状压写的是 1<<n 一样，，是全 1 状态\n    for(int i=(S==0);i<10;i++){//在填入第一个数字的时候去除前导零，枚举选择哪一种数字\n        if(S%frac[i+1]/frac[i]<a[i]){//填入数量限制\n            for(int j=0;j<m;j++){//枚举余数\n                f[S+frac[i]][(j*10+i)%m]+=f[S][j];\n            }\n        }\n    }\n}\n\nwrite(f[frac[10]-1][0]),puts(\"\");\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a4ho3zj9"
+  },
+  {
+   "lid": "g8yabana",
+   "title": "CF401D 题解",
+   "category": 2,
+   "time": 1663850221,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 140360,
+    "name": "MeowScore"
+   },
+   "content": "一道综合状压 dp 和数位 dp 的题目。\n\n我们在转移的时候需要关注已经取用了哪些数字，这样才能判断哪些数是当前可选的。数据范围是 $10^{18}$，数字个数很少，我们可以考虑状压（把 $n$ 拆解后对每个数字编号，然后对编号状压）。如何判断填完之后是否有解？我们还要考虑当前拼出来的数字取模之后的余数，也设到状态里。于是我们设 $f_{s,p}$ 表示当前选取的数字集合为 $s$，当前拼起来得到的数字模 $m$ 意义下等于 $p$ 的方案数。我写的是记忆化搜索，对于一个状态，枚举所有数字，没有被选入当前集合的数字就尝试填到下一位，注意不能有前导零，这个需要特判。\n\n但是写完发现样例都过不了，原因是同种数字内部的顺序是无所谓的，但是我们却计算了多次，解决方案是算完之后除以每种数字的全排列数（也就是个数的阶乘）。\n\n然而超时了，因为先算完再除掉是低效的，怎么做到直接不多算呢？搜索的时候我们规定：如果这一位填入了数字 $i$，这个 $i$ 必须是当前可用的数字 $i$ 中编号最小的那个。于是重复计算的问题解决了。\n\n代码：\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nll f[1<<18][110];\nint tot,a[30];\nll mi[30];\nll n;\nint m;\nll dfs(int x,int s,int p){//s:选数的集合; p:当前余数 \n\tif(!x){\n\t\tif(!p)\n\t\t\treturn 1;\n\t\treturn 0;\n\t}\n\tif(f[s][p]!=-1)\n\t\treturn f[s][p];\n\tll ans=0;\n\tint b[10]={0};\n\tfor(int i=0;i<tot;i++){\n\t\tif((s>>i)&1)\n\t\t\tcontinue;\n\t\tif(a[i+1]==0&&x==tot)\n\t\t\tcontinue;\n\t\tif(b[a[i+1]])//这个数字不是第一次出现了,不能填 \n\t\t\tcontinue;\n\t\tb[a[i+1]]=1;\n\t\tans+=dfs(x-1,(s|(1<<i)),(p+mi[x-1]*a[i+1])%m);\n\t}\n\tf[s][p]=ans;\n\treturn ans;\n}\nll solve(ll x){\n\twhile(x){\n\t\ttot++;\n\t\ta[tot]=x%10;\n\t\tx/=10;\n\t}\n\tmemset(f,-1,sizeof(f));\n\tll ans=dfs(tot,0,0);\n\treturn ans;\n}\nsigned main(){\n\tcin>>n>>m;\n\tmi[0]=1;\n\tfor(int i=1;i<=18;i++)\n\t\tmi[i]=mi[i-1]*10;\n\tcout<<solve(n);\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g8yabana"
+  },
+  {
+   "lid": "m3bp8mey",
+   "title": "题解 CF401D 【Roman and Numbers】",
+   "category": 2,
+   "time": 1536152692,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 47378,
+    "name": "柏木由纪AKB48"
+   },
+   "content": "P4163 [SCOI2007]排列 的升级版，这道题出题者的本意应该是让状压dp的,但是大多数人都用搜索水过了\n\n不同于其他题解里的dp方式，我的dp方式是在前面加数字，数组和楼下的一样\n\nf[ i ][ j ] 其中i表示状态：用a（十进制）下的对应位构造出的mod b == j 的数字有多少 \n\n对于看不懂楼下代码的同学们解释一波：\n\n楼下的状态转移：如38996923 在后面加上3\n\n他现将38996923*10---> 389969230 膜上模数后加上3再膜模数\n\n这种方法思路固然好，但是去除前导零的话就有点复杂\n\n我的方法不同，在这个方程中也要算上所有前导零的情况，只有在最后在祛除一次，例如：\n\n008676876 这在我的方程里面也是一种合法情况，应为我将在前面加上一个状态里面选择的数 比如3，则此数变成 3008676876\n\n状态转移方程：f[i][(sd[t-1]*w[j+1]+u)%b]+=f[i^(1<<j)][u];\n\n其中:\n\nj是状态里所选择的加在数字前面的数\n\nt表示这个数字（新构成的数字）一共有几位\n\nsd[i]表示i所对应的十进制位在mod 模数的情况下需要乘的数(其实就是10^i%mod)\n\nu是转移时循环的模数\n\n上代码，语言表述能力不佳，有疑问欢迎私信，我一定尽全力解答\n\n```cpp\n#include<cstdio>\n#include<string.h>\nlong long a,b,sd[20],w[20],cnt,f[262146][102],p;\nbool vis[20];\nint main(){\n    sd[0]=1;for(int i=1;i<=18;i++) sd[i]=sd[i-1]*10;\n    scanf(\"%lld%lld\",&a,&b);\n    for(int i=1;i<=18;i++) sd[i]=sd[i]%b;\n    long long t=a;f[0][0]=1;\n    while(t){w[++cnt]=t%10;t/=10;}\n    for(int i=1;i<(1<<cnt);i++){\n    \tmemset(vis,false,sizeof(vis));int t=0;\n        for(int j=0;j<cnt;j++) if(i&(1<<j)) t++;\n        for(int j=0;j<cnt;j++){\n        \tif(!(i&(1<<j))||vis[w[j+1]]) continue;\n        \tvis[w[j+1]]=true;\n        \tfor(int u=0;u<b;u++) f[i][(sd[t-1]*w[j+1]+u)%b]+=f[i^(1<<j)][u];\n        } \n    }\n    for(int j=1;j<=cnt;j++) if(w[j]==0){p=j;break;}\n    if(p!=0) f[(1<<cnt)-1][0]-=f[((1<<cnt)-1)^(1<<(p-1))][0];\n    printf(\"%lld\\n\",f[(1<<cnt)-1][0]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m3bp8mey"
+  },
+  {
+   "lid": "15k8a36n",
+   "title": "题解 CF401D",
+   "category": 2,
+   "time": 1629271752,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 94777,
+    "name": "Jsxts_"
+   },
+   "content": "一种比较特别的数位 DP。\n\n因为 $n$ 只有 $19$ 位，所以我们考虑用一个二进制的状态表示每一位数字有没有出现过。我们拆出 $n$ 的每一位后，要进行排序，否则不方便后面的去重。\n\n设 $f_{i,j}$ 表示当前状态为 $i$，状态 $i$ 组成的数模 $m$ 余 $j$ 的方案数。显然，$f_{0,0}=1$。\n\n对于每一位，我们枚举 $n$ 的每一位数字来填这一位。因为有重复的，所以要看这个数字有没有在状态里出现，即 $a_i\\ne a_{i-1}$ 或 $a_{i-1}$ 没有出现。$f$ 数组可以用来记忆化。\n\n注意：本题的数位 DP 枚举的是状态，所以没有最高位的限制（就是选数范围的限制），并且第一位要非 0，所以要单独一个循环。\n\n代码（数位 DP 跑得挺快）：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nll read() {\n\tll s = 0,f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) f = ch == '-' ? -1 : 1, ch = getchar();\n\twhile (isdigit(ch)) s = s * 10 + ch - '0', ch = getchar();\n\treturn s*f;\n}\nll f[(1<<18)+5][105];\nint a[20],m,cnt;\nll dfs(int x,int s,int st) {\n\tif (!x) return s == 0;//边界 \n\tif (f[st][s] >= 0) return f[st][s];\n\tll ans = 0;\n\tfor (int i = 0;i < cnt;i ++ ) {\n\t\tif (st & (1 << i)) continue;\n\t\tif (!i || a[i] != a[i-1] || (st & (1<<i-1)))//上面提到的限制 \n\t\t\tans += dfs(x-1,(s*10+a[i])%m,st|(1<<i));\n\t}\n\treturn f[st][s] = ans;\n}\nll sol(ll x) {\n\tcnt = 0;\n\twhile (x) a[cnt++] = x % 10, x /= 10;\n\tsort(a,a+cnt);//排序去重 \n\tmemset(f,-1,sizeof f);\n\tll res = 0,t = 0;\n\twhile (!a[t]) t ++;//首位非0 \n\tfor (int i = t;i < cnt;i ++ ) \n\t\tif (a[i] != a[i-1]) res += dfs(cnt-1,a[i]%m,1 << i);\n\treturn res;\n}\nint main() {\n\tll n = read();\n\tm = read();\n\tprintf(\"%lld\",sol(n));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15k8a36n"
+  },
+  {
+   "lid": "m6yoi24q",
+   "title": "题解 CF401D 【Roman and Numbers】",
+   "category": 2,
+   "time": 1585290730,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118365,
+    "name": "George1123"
+   },
+   "content": "# 题解-Roman and Numbers\n\n[$\\Huge\\color{#7788cc}{\\texttt{In Cnblogs}}$](https://www.cnblogs.com/Wendigo/p/12581251.html)\n\n---\n\n**前置知识：**\n\n> **数位 $\\texttt{dp}$ [</>](https://www.cnblogs.com/Wendigo/p/12523331.html)**\n\n---\n> [$\\color{#9933cc}{\\texttt{Roman and Numbers}}$](https://www.luogu.com.cn/problem/CF401D)\n\n> 给定 $n$ 和 $m$，求将 $n$ 的各位数字重新排列（不允许有前导 $0$），求可以构造几个能被 $m$ 整除。\n\n> 数据范围：$1\\le n\\le 10^{18}$，$1\\le m\\le 100$。\n\n---\n用数位 $\\texttt{dp}$ 代码又短时间又优又好理解，为什么没人玩呢？\n\n---\n把 $n$ 的各位数字拿出来排序一下，然后把每个数有没有用过状压。\n```cpp\nfor(;n;n/=10) d.pb(n%10);\nsort(d.begin(),d.end()),len=d.size();\n```\n**选数字的时候只允许用相同数字中第一个没用过的。**\n\n---\n\n**$\\texttt{Dfs}$ 中：**\n\n1. $w$：要找从右往左第几位。\n2. $st$：当前数字使用状态。\n3. $sum$：左 $len-w$ 位数字形成的数 $\\bmod m$ 的余数。 \n\n```cpp\nil lng Dfs(re int w,re int st,re int sum){\n\tif(!w) return sum==0;//判断被 m 整除\n\tif(~f[st][sum]) return f[st][sum];\n\tre lng res=0;\n\tfor(re int i=0;i<len;i++)\n\t\tif(!((1<<i)&st)&&(i==0||d[i]!=d[i-1]||((1<<(i-1))&st))) //*\n\t\t\tres+=Dfs(w-1,st|(1<<i),(sum*10+d[i])%m);\n\treturn f[st][sum]=res; //记忆化，记录答案\n}\n```\n\n**其中 $*$ 处的判断：**\n\n1. 该数字未用过。\n2. 该数字前的相同数字都用过。\n\n以保证使用顺序，防止重复统计。\n\n**关于 $f$ 记忆化数组：**\n\n现在是 $f_{st,sum}$，本来应该是 $f_{w,st,sum}$。这里就讲讲 $f_{w,st,sum}$ 记忆化的缺点：\n\n1. $1\\le w\\le 18$，$1\\le st\\le 2^{18}$，$1\\le sum<m\\le 100$，必然 $\\color{#117}{\\texttt{MLE}}$。\n2. $st$ 中 $1$ 的数量 $cnt$ 必然满足 $cnt=len-w$，所以只记录 $st$ 不会重合答案。\n\n---\n\n**时间复杂度 $\\Theta(2^{len}m)$。**\n\n---\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n//&Start\n#define re register\n#define il inline\n#define mk make_pair\n#define pb push_back\n#define db double\n#define lng long long\n#define fi first\n#define se second\n#define inf 0x3f3f3f3f\n\n//&Data\nconst int W=18,M=100;\nint m,len;\nlng n,f[1<<W|7][M|7];\nvector<int> d;\n\n//&Digitdp\nil void Pre(){memset(f,-1,sizeof f);}\nil lng Dfs(re int w,re int st,re int sum){\n\tif(!w) return sum==0;\n\tif(~f[st][sum]) return f[st][sum];\n\tre lng res=0;\n\tfor(re int i=0;i<len;i++)\n\t\tif(!((1<<i)&st)&&(i==0||d[i]!=d[i-1]||((1<<(i-1))&st)))\n\t\t\tres+=Dfs(w-1,st|(1<<i),(sum*10+d[i])%m);\n\treturn f[st][sum]=res;\n}\nil lng DP(){\n\tfor(;n;n/=10) d.pb(n%10);\n\tsort(d.begin(),d.end()),len=d.size();\n\tre lng res=0;\n\tfor(re int i=0;i<len;i++)\n\t\tif(d[i]&&(i==0||d[i]!=d[i-1])) // 这里也要判断！这是最容易错的地方\n\t\t\tres+=Dfs(len-1,1<<i,d[i]%m);\n\treturn res;\n}\n\n//&Main\nint main(){\n\tscanf(\"%lld%d\",&n,&m),Pre();\n\tprintf(\"%lld\\n\",DP());\n\treturn 0;\n}\n```\n---\n\n**祝大家学习愉快！**\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m6yoi24q"
+  },
+  {
+   "lid": "heyf569l",
+   "title": "CF401D Roman and Numbers",
+   "category": 2,
+   "time": 1690288867,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 685162,
+    "name": "NBest"
+   },
+   "content": "[原题链接](https://www.luogu.com.cn/problem/CF401D)\n# 思路\n看到这个数据和范围，果断数位 dp。\n\n因为同一个数字交换顺序是一样的，所以我们直接把它们合并即可。\n\n设计状态，观察到每个数字的个数不一定相同，今天集训的时候学到了一个小技巧，\n\n对于一个哈密顿回路（每个点恰好经过一次），我们可以用二进制表示其状态。\n\n那对于一个广义哈密顿回路（好像没有这个概念，我自己编的），每个点恰好经过 $a_i$ 次。\n\n通常来说，状压是指的二进制状压，因为二进制状压可以方便进行 `and`,`or`,`xor` 等位运算。但是也会有像本题这样非二进制的情况，有些甚至要爆搜出所有情况进行 dp。\n\n但是其实是和二进制同样的状态压缩方式，只是把每个位进位的阈值改了，参考了一下上面巨佬的题解，就叫它变进制数吧。\n\n对于一个二进制数 $x$，我们可以将它表示为：\n\n$x=x_0\\times 2^0+x_1\\times 2^1+...+x_n\\times 2^{n-1}$。\n\n那么设 $n$ 中各个数字出现的次数分别为 $A[i]$，那么可以把第 $i$ 为看为一个 $A[i]+1$ 进制数。\n\n那么我们可以将状态压缩为 $s$，则：\n\n$s=x_0\\times 1+x_1\\times (A[0]+1)+x_2\\times (A[0]+1)\\times(A[1]+1)+...$。\n\n然后就可以状态压缩加数位 dp 了。\n## $Code1$\n```cpp\nint A[10],m,p[12];\nll n,f[100][60004];\nll dfs(int zt,int mv){\n    if(!zt)return !mv;//没数了就返回\n    if(~f[mv][zt])return f[mv][zt];\n    ll ans=0;\n    for(int i=9;~i;--i){//从大到小枚举数\n        if(zt==p[10]-1&&!i)continue;//首位不能为0\n        if(zt%p[i+1]<p[i])continue;//去掉前面的位判断是否还有数\n        ans+=dfs(zt-p[i],(mv*10+i)%m);//转移\n    }\n    return f[mv][zt]=ans;\n}\nint main(){\n    cin>>n>>m;\n    memset(f,-1,sizeof(f));\n    while(n){\n        A[n%10]++;\n        n/=10;\n    }\n    p[0]=1;\n    for(int i=1;i<=10;i++){\n        p[i]=p[i-1]*(A[i-1]+1);//前缀积预处理\n    }\n    cout<<dfs(p[10]-1,0);//p[10]-1是一开始状态\n}\n```\n## 相似题 P4163 排列\n只需要把去前导 $0$ 的步骤删除，然后加点细节即可。\n## $Code2$\n```cpp\nint A[10],m,p[12],T;\nint f[1000][1<<10];\nint dfs(int zt,int mv){\n    if(!zt)return !mv;\n    if(~f[mv][zt])return f[mv][zt];\n    int ans=0;\n    for(int i=9;~i;--i){\n        if(zt%p[i+1]<p[i])continue;\n        ans+=dfs(zt-p[i],(mv*10+i)%m);\n    }\n    return f[mv][zt]=ans;\n}\nint main(){\n    scanf(\"%d\",&T);\n    while(T--){\n        string n;\n        cin>>n;\n        scanf(\"%d\",&m);\n        memset(f,-1,sizeof(f));\n        memset(A,0,sizeof(A));\n        for(int i=0;i<n.length();i++){\n            A[n[i]^48]++;\n        }\n        p[0]=1;\n        for(int i=1;i<=10;i++){\n            p[i]=p[i-1]*(A[i-1]+1);\n        }\n        printf(\"%d\\n\",dfs(p[10]-1,0));\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/heyf569l"
+  },
+  {
+   "lid": "om5s9v74",
+   "title": "CF401D Roman and Numbers 题解",
+   "category": 2,
+   "time": 1696423201,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 520333,
+    "name": "SunnyYuan"
+   },
+   "content": "## 思路\n\n1. 把 $n$ 放在二进制下研究每一个数位是否选取，最多有 18 位；\n2. 每次可以枚举选取的数字并拼接在原来的数字的最后；\n3. 设状态 $f_{i, j}$ 表示选取的数字的状态在二进制下为 $i$，拼成的整数模上 $m$ 的余数为 $j$ 的方案数；\n4. 答案为 $f_{2^n - 1, 0}$。\n5. 状态转移：$f_{i, (10r + v_x) \\bmod m} = f_{i - 2^x, r}$，假设选取第 $x$ 个数字，之前的余数为 $r$，现在的余数为 $10r + v_x$，现在的状态为 $i$，之前的状态没有包括 $x$，为 $i - 2^x$。\n6. 初始状态：$f_{0, 0} = 1$；\n7. 去重：设置 $vis$ 数组，每次有新状态的时候清空，使用的时候标记该数字。\n\n## 代码\n\n```cpp\n/*******************************\n| Author:  SunnyYuan\n| Problem: Roman and Numbers\n| Contest: Luogu\n| URL:     https://www.luogu.com.cn/problem/CF401D\n| When:    2023-10-04 18:49:29\n| \n| Memory:  500 MB\n| Time:    4000 ms\n*******************************/\n\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing i64 = long long;\n\nconst int N = 18, M = 100;\n\ni64 n, m;\ni64 f[1 << N][M];\nbool vis[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    cin >> n >> m;\n    vector<int> v;\n    while (n) v.push_back(n % 10), n /= 10;\n    f[0][0] = 1;\n    int sz = v.size();\n    for (int i = 1; i < (1 << sz); i++) {\n        memset(vis, 0, sizeof(vis));\n        for (int j = 0; j < sz; j++) {\n            if (i == (1 << j) && (!v[j])) continue;\n            if (i >> j & 1) {\n                if (vis[v[j]]) continue;\n                vis[v[j]] = true;\n                for (int k = 0; k < m; k++) {\n                    f[i][(10 * k + v[j]) % m] += f[i - (1 << j)][k];\n                }\n            }\n        }\n    }\n    cout << f[(1 << sz) - 1][0] << '\\n';\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/om5s9v74"
+  },
+  {
+   "lid": "xcporl4z",
+   "title": "CF401D题解",
+   "category": 2,
+   "time": 1693112088,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 783170,
+    "name": "liaiyang"
+   },
+   "content": "很明显的状压 dp。\n\n我们设 $dp_{S,k}$ 表示选的数位状态为 $S$，模 $m$ 为 $k$ 的方案数。\n\n时间复杂度 $O(m\\log_{10}n)$ \n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define min(a,b) (a<b?a:b) \n#define P pair<int,int>\n#define x first\n#define y second\n#define modd(x) (((x)%mod+mod)%mod) \n#define rd read()\n#define lowbit(x) ((x)&(-x))\nmt19937 rnd(time(0));\ninline int read(int u=0, char c=getchar(), bool f=false){\n    for (;!isdigit(c);c=getchar()) f|=c=='-';\n    for (;isdigit(c);c=getchar()) u=(u<<1)+(u<<3)+c-'0';\n    return f?-u:u;\n}\ninline void wt(int x){\n    if(x<0) x=-x,putchar('-');\n    if(x>9) wt(x/10);\n    putchar(x%10+48);\n}\ninline void wt(int x,char k){wt(x),putchar(k);}\nconst int inf=~0U>>1,linf=~0ULL>>1; \nconst int mod=998244353;\nint n,m,vis,dp[(1<<18)][110],a[20],cnt;\nmain(){\n    n=rd,m=rd;\n    for(;n;n/=10) a[cnt++]=n%10;\n    dp[0][0]=1;\n    for(int i=1;i<(1<<cnt);i++){\n        vis=0;\n        for(int j=0;j<cnt;j++){\n            if(i==(1<<j)&&!a[j]) break;\n            if(!(i&(1<<j))||(vis&(1<<a[j]-1))) continue;\n            vis^=(1<<a[j]-1);\n            for(int k=0;k<m;k++) dp[i][(k*10+a[j])%m]+=dp[i^(1<<j)][k];\n        }\n    }\n    wt(dp[(1<<cnt)-1][0],'\\n');\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xcporl4z"
+  },
+  {
+   "lid": "npd5xpwc",
+   "title": "CF401D Roman and Numbers",
+   "category": 2,
+   "time": 1662894395,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 150956,
+    "name": "#SUSPENDED#"
+   },
+   "content": "**好多篇题解都是常规01状压dp，我有个渐进复杂度更优的思路。**\n\n我的dp状态是 $f_{st, r}$， 其中 $st$ 是一个下标 $[0, 9]$ 的数组。$f_{st, r}$ 的意思是：满足 $0$ 在数位上出现 $st_0$ 次，$1$ 在数位上出现 $st_1$ 次，$2$ 在数位上出现 $st_2$ 次……，且 $\\mod m = r$ 的数的数量（假设前导 $0$ 合法）。转移的时候我们可以枚举该数最高位是几，那么除去最高位的数的余数唯一确定，即可转移（相当于我们隐含了一维dp阶段 $\\sum st$，因为 $\\sum st = s$ 的情况下只会从 $\\sum st = s-1$ 那里转移）。转移伪代码：\n```\nf(s, r) = 0;\nfor(int i = 0; i < 10; ++i) {\n    if(s[i] == 0) continue;\n    --s[i];\n    f(s, r) += f(s, (r+m-(10^(sum-1))*i%m)%m);\n    ++s[i];\n}\n```\n\n（下文 `st` 均指 $n$ 的 $st$，$l$ 指 $\\sum st$\n\n我们还要减去一下有前导 $0$ 的情况，其实就是第一位为 $0$，后面随意，那么 `--st[0]` 再跑一遍dp相减就行了。\n\n复杂度为 $\\Theta(m\\prod st)$，渐进最劣情况是 $O(m(\\frac{l}{10})^{10})$。$n \\leq 10^{18}$ 时由于常数，可能没有01状压快，但 $n$ 但凡再大一点就吊打01状压。\n\n```cpp\n#include <bits/stdc++.h>\ntypedef long long ll;\nusing namespace std;\n\nstruct state {\n    int data[10];\n    int &operator[](const size_t &i) {return data[i];}\n};\n\nconst int L = 18, M = 100;\nint m, pwrem[L+1]; state tot;\nstring str;\nll dp[59050][M];\n\ninline int access(state s) {\n    int ret = 0, mul = 1;\n    for(int i = 0; i < 10; ++i) {\n        ret += mul*s[i]; mul *= tot[i]+1;\n    }\n    return ret;\n}\nll f(state s, const int &rem) {\n    int ac = access(s);\n    if(dp[ac][rem] != -1) return dp[ac][rem];\n    int sum = 0;\n    for(int i = 0; i < 10; ++i) sum += s[i];\n    ll ret = 0;\n    for(int i = 0; i < 10; ++i) {\n        if(s[i] == 0) continue;\n        --s[i];\n        ret += f(s, (rem+m-pwrem[sum-1]*i%m)%m);\n        ++s[i];\n    }\n    dp[ac][rem] = ret;\n    return ret;\n}\n\nint main() {\n    cin >> str >> m;\n    for(int i = 0; i < str.size(); ++i) ++tot[str[i]-'0'];\n    memset(dp, 0xff, sizeof(dp));\n    pwrem[0] = 1%m;\n    for(int i = 1; i <= L; ++i) pwrem[i] = pwrem[i-1]*10%m;\n    for(int i = 0; i < 10; ++i) {\n        if(tot[i] == 0) continue;\n        state tmp; memset(tmp.data, 0, sizeof(tmp.data)); tmp[i] = 1;\n        dp[access(tmp)][i%m] = 1;\n    }\n    ll ans = f(tot, 0), tmp;\n    if(tot[0] == 0) {\n        tmp = 0; goto Q;\n    }\n    --tot[0]; memset(dp, -1, sizeof(dp));\n    for(int i = 0; i < 10; ++i) {\n        if(tot[i] == 0) continue;\n        state tmp; memset(tmp.data, 0, sizeof(tmp.data)); tmp[i] = 1;\n        dp[access(tmp)][i%m] = 1;\n    }\n    tmp = f(tot, 0);\n    Q: cout << ans-tmp << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/npd5xpwc"
+  },
+  {
+   "lid": "8qk5gb3c",
+   "title": "题解 CF401D Roman and Numbers",
+   "category": 2,
+   "time": 1632878637,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 234775,
+    "name": "Tenderfoot"
+   },
+   "content": "判断当前长度是否选原数中的第 $i$ 为来作为当前长度的最后一位。选择一个数字之后，枚举所有余数并计算出新的余数。最后的长度为原长的余数为 $0$ 的数量。注意需要避免选择相同数字。\n\n虚假の状态转移方程\n\n$$Dp_{now,(j \\times10+Num_i)\\mathrm{mod}\\ n}=\\sum Dp_{N,j}$$\n\n代码\n```cpp\n#include<bits/stdc++.h>\n\n#define Mod 1000000009\n#define int long long\n#define MAXN 1000010\n#define Enter puts(\"\")\n#define Space putchar(' ')\n#define Test_Begin Enter , puts(\"Test--------------\")\n#define Test_End Enter , puts(\"--------------------\")\n\nusing namespace std;\n\nconstexpr int INF = 2147483647;\n\nstatic inline int Read()\n{\n\tint Ans = 0;\n\tchar Ch = getchar(), Las = ' ';\n\twhile (!isdigit(Ch))\n\t{\n\t\tif (Ch == '-')\n\t\t\tLas = '-';\n\t\tCh = getchar();\n\t}\n\twhile (isdigit(Ch))\n\t{\n\t\tAns = Ans * 10 + Ch - '0';\n\t\tCh = getchar();\n\t}\n\tif (Las == '-')\n\t\tAns = -Ans;\n\treturn Ans;\n}\n\nstatic inline void Write(int x)\n{\n\tif (x < 0)\n\t{\n\t\tx = -x;\n\t\tputchar('-');\n\t}\n\tif (x >= 10)\n\t\tWrite(x / 10);\n\tputchar(x % 10 + '0');\n}\n\nint Dp[1 << 18][110];\nbool Vis[1 << 18] , Chk[MAXN];\nint Num[MAXN];\nchar C[MAXN];\nint n , Len;\nqueue <int> Q;\nstack <int> S;\n\nstatic inline void BFS()\n{\n    while(!Q.empty())\n    {\n        int N = Q.front();\n        Q.pop();\n        memset(Chk , false , sizeof(Chk));\n        for(register int i = 0; i < Len; i++)\n        {\n            if(N & (1 << i))\n                continue;\n            if(N == 0 and Num[i] == 0)\n                continue;\n            if(Chk[Num[i]])\n                continue;\n            else\n                Chk[Num[i]] = true;\n            int _N = N | (1 << i);\n            for(register int j = 0; j < n; j++)\n                Dp[_N][(j * 10 + Num[i]) % n] += Dp[N][j];\n            if(!Vis[_N])\n            {\n                Vis[_N] = true;\n                S.push(_N);\n            }\n        }\n        if(Q.empty())\n            while(!S.empty())\n            {\n                Q.push(S.top());\n                S.pop();\n            }\n    }\n}\n\nsigned main()\n{\n    ios :: sync_with_stdio(false);\n    cin >> C >> n;\n    Len = strlen(C);\n    Dp[0][0] = 1;\n    for(register int i = 0; i < Len ; i++)\n        Num[i] = C[i] - '0';\n    Q.push(0);\n    BFS();\n    Write(Dp[(1 << Len) - 1][0]) , Enter;\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8qk5gb3c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF401D",
+ "fetched_at": "2026-12-30T15:37:07+08:00",
+ "source": "luogu.com.cn"
+}

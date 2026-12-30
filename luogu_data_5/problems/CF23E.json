@@ -1,0 +1,170 @@
+{
+ "pid": "CF23E",
+ "type": "CF",
+ "name": "Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  152
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "树形 DP"
+ ],
+ "totalSubmit": 548,
+ "totalAccepted": 139,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5\n1 2\n2 3\n3 4\n4 5\n",
+   "6"
+  ],
+  [
+   "8\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7\n6 8\n",
+   "18"
+  ],
+  [
+   "3\n1 2\n1 3\n",
+   "3"
+  ]
+ ],
+ "content": {
+  "name": "Tree",
+  "background": null,
+  "description": "最近，Bob 发明了一个与树相关的新游戏（这里需要提醒你，树是一个无环连通图）：他可以删除树上的任意数量（也可以不删除）的边，然后计算删除后剩下的所有连通分量的大小的乘积。你的任务是，对于给定的一棵树，求出 Bob 通过这种操作能够得到的连通分量大小乘积的最大值。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 700$），表示树的顶点数。接下来的 $n-1$ 行描述树的边。每行包含两个通过边相连的顶点编号 $a_{i}$、$b_{i}$（$1 \\leq a_{i}, b_{i} \\leq n$）。保证输入给出的是一棵树。",
+  "formatO": "输出一个整数，表示 Bob 能够通过删除树的某些边得到的连通分量大小乘积的最大值。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "49bwxwqp",
+   "title": "CF23E Tree 题解",
+   "category": 2,
+   "time": 1696930231,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 481153,
+    "name": "YxYe"
+   },
+   "content": "# [CF23E](https://www.luogu.com.cn/problem/CF23E)\n\n## Pre\n\n观察题目很容易得到一个结论：分割后每个连通块中直径长度不大于 $3$ 一定可行。因为如果出现直径大于 $3$ 的连通块，那么将它沿直径割成两部分相乘显然不劣（任取 $a,b$ 大于等于 $2$，有 $a+b\\le a\\times b$）。\n\n## Sol\n\n考虑树形 dp。对于这种祖辈间有约束关系的 dp，考虑记录子节点对父亲的依赖关系。\n\n我们记 $f[u][i]$ 表示以 $u$ 为根的子树最多还可以使用 $i$ 个来自非本子树节点的支援的答案，此时 $0\\le i\\le 2$。\n\n那么答案记录什么好呢？\n\n假如都记录支援后将要得到的最大价值，推了半天发现很难转移。\n\n假如都记录支援前已经得到的最大价值，貌似也不好做。\n\n于是我们可以两者结合，同时为了方便结点知道孙子的约束，我们记录最多的支援数：\n\n- $f[u][1]$ 表示以 $u$ 为根的子树**最多**使用 $1$ 个支援组成连通块**将要**得到的最大贡献。\n\n- $f[u][2]$ 表示以 $u$ 为根的子树**最多**使用 $2$ 个支援组成连通块**已经**得到的最大贡献。\n\n- $f[u][0]$ 没有将要，所以只能已经。\n\n如何转移呢？（记 $v$ 为 $u$ 的子节点）\n\n- 对于 $f[u][2]$，显然它是所有 $f[v][0]$ 的乘积。\n\n- 对于 $f[u][1]$，它可以与每个子节点连接或不连（即乘 $f[v][0]$，连通块节点数不变 或 乘 $f[v][2]$，连通块节点数 $+1$）。而通过贪心的思想我们可以知道，肯定优先选择一个大的 $f[v][2]$ 来换取节点数 $+1$ 的贡献。所以我们可以将子节点答案按照 $f[v][2]$ 降序排序，然后线性求解。\n\n- 对于 $f[u][0]$，它同样可以与每个子节点连接或不连（同上）。同时，它也可以与它的孙子结点相连换取连通块节点数 $+1$，但是只能连一个（否则不满足直径限制），那么取最大的 $f[v][1]$ 即可。\n\n答案就是 $f[1][0]$ 啦~\n\n注意本题要写高精度（崩溃！！！\n\n## Code\n\n这里给出本蒟蒻没有高精度的又臭又长的代码~\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<vector>\n#define fo(i,a,b) for(int i=(a);i<=(b);i++)\n#define fs(x,i,u) for(int i=x.head[u];i;i=x.nxt[i])\n#define pb push_back\nusing namespace std;\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int getc(){\n\treturn p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++;\n}\ninline int read(){\n\tint x=0,f=1;char ch=getc();\n\twhile(!isdigit(ch)){\n\t\tif(ch=='-')f=-1;\n\t\tch=getc();\n\t}\n\twhile(isdigit(ch)){\n\t\tx=(x<<1)+(x<<3)+(ch^48);\n\t\tch=getc();\n\t}\n\treturn x*f;\n}\nconst int maxn=800+10;\nint n;\nstruct Edge{\n\tint head[maxn],to[maxn<<1],nxt[maxn<<1],cnt;\n\tvoid add(int u,int v){\n\t\tto[++cnt]=v;nxt[cnt]=head[u];head[u]=cnt;\n\t}\n}e;\n#define add_e e.add\nint f[maxn][3];\nbool cmp2(int x,int y){\n\t//f[x][2]/f[x][0]>f[y][2]/f[y][0]\n\treturn f[x][2]*f[y][0]>f[y][2]*f[x][0];\n}\nbool cmp1(int x,int y){\n\t//f[x][1]/f[x][0]>f[y][1]/f[y][0]\n\treturn f[x][1]*f[y][0]>f[y][1]*f[x][0];\n}\nvoid dfs(int u,int fa){\n\tvector<int>son[maxn];\n\tbool leaf=1;\n\tf[u][2]=1;\n\tfs(e,i,u){\n\t\tint v=e.to[i];\n\t\tif(v==fa)continue;\n\t\tdfs(v,u);leaf=0;\n\t\tf[u][2]*=f[v][0];\n\t\tson[u].pb(v);\n\t}\n\tif(leaf){\n\t\tf[u][2]=1;\n\t\tf[u][1]=2;\n\t\tf[u][0]=1;\n\t\treturn;\n\t}\n\t\n\tf[u][1]=2*f[u][2];\n\tf[u][0]=f[u][2];\n\tsort(son[u].begin(),son[u].end(),cmp2);\n\tint siz=0,val=f[u][2];\n\tfor(int v:son[u]){\n\t\tsiz++;\n\t\tval=val*f[v][2]/f[v][0];//除法抵消（偷懒\n\t\tf[u][1]=max(f[u][1],val*(siz+2));\n\t\tf[u][0]=max(f[u][0],val*(siz+1)); \n\t}\n\t\n\tsort(son[u].begin(),son[u].end(),cmp1);\n\tf[u][0]=max(f[u][0],f[u][2]*f[son[u][0]][1]/f[son[u][0]][0]);\n\t\n}\nint main(){\n\tn=read();\n\tfo(i,1,n-1){\n\t\tint u=read(),v=read();\n\t\tadd_e(u,v);\n\t\tadd_e(v,u);\n\t}\n\tdfs(1,0);\n\tcout<<f[1][0];\n\treturn 0;\n}\n```\n\n完结撒花 * ★,°*:.☆(￣▽￣)/$:*.°★ * 。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/49bwxwqp"
+  },
+  {
+   "lid": "04h99lxh",
+   "title": "CF23E Tree 题解",
+   "category": 2,
+   "time": 1697337290,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 595948,
+    "name": "Sky_Maths"
+   },
+   "content": "# 前言\n个人认为这是一道比较好的贪心思想优化树形 DP 的题目，细节也不多，而且我的状态设计和其他题解也不太一样，故来写一篇题解。\n\nUP1：发现 DP 方程存在一个错误\n\n# 正文\n## 简要题意\n（虽然原本就已经很简单）\n\n给定一棵有 $N$ 个节点的树 $(N\\le 700)$，你可以删除树的**任意**条边，求最终剩下联通块的大小的**乘积**的**最大值**。\n## 分析\n### 最初想法\n首先有一种很简单的 DP 方法。\n\n设 $f_{u,i}$ 代表以 $u$ 为根的子树中向上提供一个 $i$ 大小的联通块的最大乘积，其中 $i$ 是可以用于合并的，即 $u$ 处在连通块中。\n\n写出 DP 方程。\n$$f_{u,i}={\\max\\{\\prod\\limits_{u\\to v}}f_{v,c_v}(\\sum c_v=i-1)\\},i>0$$\n$$f_{u,0}=\\max\\limits_{i>0}\\{f_{u,i}\\cdot i\\}$$\n\n这是 $O(n^3)$ 的，可以通过前十四个点，代码在最后，但会 TLE\n\n于是考虑优化，发现很难优化 DP 的过程，再分析，发现最终的联通块的直径都不超过 $3$，接下来给出证明。\n### 证明\n对于一棵树，若不存在一条边，使得删去后两个联通块的大小分别为 $a,b$，且若 $ab\\le a+b$ 时我们称这棵树为优树，而对于任意直径 $\\ge 4$ 的树，必然存在一条边（直径的中间边），使得删掉后 $a,b\\ge2$，而 $\\forall a,b\\ge 2,a+b\\le ab$ 等价于 $\\forall a,b\\ge 2,(a-1)(b-1)\\ge 1$，故原命题成立。\n### 借助贪心思想优化\n所以发现最终的连通块最多只有 $fa_u,u,son_u$ 这样一个三层关系。\n\n于是 DP 状态可以这样设：\n- $f_{u,0}$ 代表**向上给一个**的最大乘积\n- $f_{u,1}$ 代表**恰好**的最大乘积\n- $f_{u,2}$ 代表**向上拿一个**的最大乘积\n\n### DP 方程\n\n$$f_{u,0}=\\prod_{u\\to v}f_{v,1}$$\n\n$$f_{u,1}=\\max\\{\\text{取}i\\text{个}f_{v,0}\\cdot (i+1)\\cdot \\text{其余的 }f_{v,1},\\text{取一个}f_{v,2}\\cdot 2\\cdot \\text{其余的}f_{v,1}\\}$$\n\n$$f_{u,2}=\\max\\{\\text{取}i\\text{个}f_{v,0}\\cdot(i+2)\\cdot\\text{其余}f_{v,1}\\}$$\n\n然后可以再利用贪心，即将 $\\frac{f_{v,0}}{f_{v,1}}$ 大的放到前面取。\n\n别忘了使用高精度。\n# 代码\n$O(n^3)$\n```cpp\nvoid dfs(int u,int la) {\n\tsiz[u]=1;\n\tfor(int v:e[u]) {\n\t\tif(v==la) continue;\n\t\tdfs(v,u);\n\t}\n\tf[u][0]=f[u][1]=1;\n\tfor(int v:e[u]) {\n\t\tif(v==la) continue;\n\t\tsiz[u]+=siz[v];\n\t\tper(i,siz[u],1) {\n\t\t\tf[u][i]=f[u][i]*f[v][0];\n\t\t\trep(j,1,min(i,siz[v])) {\n\t\t\t\tcmax(f[u][i],f[u][i-j]*f[v][j]);\n\t\t\t}\n\t\t}\n\t}\n\trep(i,1,siz[u]) cmax(f[u][0],f[u][i]*i);\n}\n```\n\nAC 代码\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,l,r) for(register int i(l),i##end(r);i<=i##end;++i)\n#define per(i,r,l) for(register int i(r),i##end(l);i>=i##end;--i)\n#define nex(i,u) for(int i(e.head[u]);i;i=e.nxt[i])\nusing namespace std;\n#define gc getchar\n#define pc putchar\n#define be begin\n#define ed end\n#define ci const int\ninline void rd(int &x) {\n\tx=0; char ch=gc(); bool f=0;\n\twhile((ch<'0'||ch>'9')&&ch!='-') ch=gc();\n\tif(ch=='-') f=true,ch=gc();\n\twhile(ch<='9'&&ch>='0') x=x*10+ch-'0',ch=gc();\n\tif(f) x=-x;\n}\n\nci T = 500;\nci P = 10;\nstruct ll {\n\tint a[T],len;\n\tll* operator = (const int b) {\n\t\ta[len=1]=b;\n\t\treturn this;\n\t}\n}E;\nvoid ms(ll &res) {\n\trep(i,1,T-2) res.a[i+1]+=res.a[i]/P,res.a[i]%=P;\n\tint len=T-1;\n\twhile(!res.a[len]) --len;\n\tres.len=len;\n}\nll operator * (ll u,ll v) {\n\tll res(E);\n\trep(i,1,u.len) rep(j,1,v.len) res.a[i+j-1]+=u.a[i]*v.a[j];\n\tms(res);\n\treturn res;\n}\nll operator * (ll u,int v) {\n\tll res(E);\n\trep(i,1,u.len) res.a[i]=u.a[i]*v;\n\tms(res);\n\treturn res;\n}\nbool operator < (ll u,ll v) {\n\tif(u.len!=v.len) return u.len<v.len;\n\tper(i,u.len,1) if(u.a[i]!=v.a[i]) return u.a[i]<v.a[i];\n\treturn 0;\n}\nbool operator > (ll u,ll v) {\n\tif(u.len!=v.len) return u.len>v.len;\n\tper(i,u.len,1) if(u.a[i]!=v.a[i]) return u.a[i]>v.a[i];\n\treturn 0;\n}\n\nci N = 709;\nvector<int>e[N],son[N];\nint n;\nll f[N][3],F[N],G[N];\nbool cmp1(int a,int b) {\n\treturn f[a][0]*f[b][1]>f[b][0]*f[a][1];\n}\nbool cmp2(int a,int b) {\n\treturn f[a][2]*f[b][1]>f[b][2]*f[a][1];\n}\nvoid cmax(ll &a,ll b) {if(a<b) a=b;}\nvoid dfs(int u,int la) {\n\tson[u].push_back(0);\n\tfor(int v:e[u]) {\n\t\tif(v==la) continue;\n\t\tdfs(v,u);\n\t\tson[u].push_back(v);\n\t}\n\tsort(son[u].be()+1,son[u].ed(),cmp1);\n\tF[0]=1; rep(i,1,son[u].size()-1) F[i]=F[i-1]*f[son[u][i]][0];\n\tG[son[u].size()]=1; per(i,son[u].size()-1,1) G[i]=G[i+1]*f[son[u][i]][1];\n\tf[u][1]=G[1]; f[u][2]=G[1]*2;\n\trep(i,1,son[u].size()-1) {\n\t\tcmax(f[u][1],F[i]*(i+1)*G[i+1]);\n\t\tcmax(f[u][2],F[i]*(i+2)*G[i+1]);\n\t}\n\tif(son[u].size()>1) {\n\t\tsort(son[u].be()+1,son[u].ed(),cmp2);\n\t\tG[son[u].size()]=1; per(i,son[u].size()-1,1) G[i]=G[i+1]*f[son[u][i]][1];\n\t\tcmax(f[u][1],f[son[u][1]][2]*G[2]);\n\t}\n\tf[u][0]=G[1];\n}\nmain() {\n\trd(n);\n\tint u,v; rep(i,2,n) {\n\t\trd(u); rd(v);\n\t\te[u].emplace_back(v);\n\t\te[v].emplace_back(u);\n\t}\n\tdfs(1,0);\n\tper(i,f[1][1].len,1) putchar(48+f[1][1].a[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04h99lxh"
+  },
+  {
+   "lid": "fj45ph0x",
+   "title": "CF23E",
+   "category": 2,
+   "time": 1661929684,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 571229,
+    "name": "__stick"
+   },
+   "content": "## 题意\n\n可以断开一棵树上的若干条边，求所有最后剩下的联通块大小的乘积的最大值。\n\n## 思路\n\n不难想到树上背包 $F[u][j]$ 表示在节点 $u$ 与 $u$ 父亲相连的联通块大小为 $j$ 的最大乘积（注意此时 u 所在的联通快的贡献没有被计算，因为还连在父亲节点上）。\n\n想到状态了转移就不难了，然后就是暴力枚举子树部联通快的大小进行转移了，这个不太好描述，但是会树上背包的应该都会，不过是两个子树大小相乘，具体可以看代码。\n\n不同的是还要考虑断开这条边的情况，也就是 $F[u][0]$ 这时候在每个节点计算完后处理就行了，就是 $\\max\\{F[u][i]\\times i\\}$ 。\n## 代码\n高精度就免了，只放主要程序，[完整代码](https://www.luogu.com.cn/paste/0jzjtibp)。\n```cpp\nint main()\n{\n\tios_base::sync_with_stdio(0),cin.tie(0),cout.tie(0);cout<<fixed<<setprecision(20);\n\tint n;cin>>n;\n\tvii e(n+1);\n\tint u,v;\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tcin>>u>>v,e[u].push_back(v);\n\t\te[v].push_back(u);\n\t}\n\tvi siz(n+1);\n\tvector<vector<node> >F(n+1,vector<node>(n+1));\n\tfunction<void(int,int)>dfs=[&](int u,int fa)\n\t{\n\t\tsiz[u]=1,F[u][1]=1;\n\t\tfor(const int& v:e[u])\n\t\t{\n\t\t\tif(v==fa)continue;\n\t\t\tdfs(v,u);\n\t\t\tfor(int j=siz[u];j>=0;j--)\n\t\t\t\tfor(int k=siz[v];k>=0;k--)\n\t\t\t\t\tcmax(F[u][j+k],F[u][j]*F[v][k]);\n\t\t\tsiz[u]+=siz[v];\n\t\t}\n\t\tfor(int i=1;i<=siz[u];i++)cmax(F[u][0],F[u][i]*i);\n\t};\n\tdfs(1,0);\n\tcout<<F[1][0];\n \treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fj45ph0x"
+  },
+  {
+   "lid": "6bkdhygo",
+   "title": "题解：CF23E Tree",
+   "category": 2,
+   "time": 1763717917,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1299558,
+    "name": "plk5418"
+   },
+   "content": "### 题目大意\n给一棵 $n$ 个点的树，删除若干条边将树分成若干连通块，求这些连通块大小的乘积的最大值。\n\n### 思路\n典型的**树上背包**问题。\n我们定义两个数组：\n- $siz_u$：以 $u$ 为根的子树大小。\n- $dp_{u,k}$：以 $u$ 为根的子树中，保留一个包含 $u$ 的大小为 $k$ 的连通块时，其余部分分割后的最大乘积。\n\n**初始化**：$dp_{u,1} = 1$。\n\n**背包部分**：对于节点 $u$ 的子节点 $v$，需要将 $v$ 的状态合并到 $u$ 中。我们倒序枚举 $u$ 已有的连通块大小 $j$ 和 $v$ 的连通块大小 $k$，合并成新的连通块大小为 $j+k$：\n$$dp_{u,j+k} = \\max(dp_{u,j+k}, dp_{u,j} \\times dp_{v,k})$$\n合并后更新 $siz_u += siz_v$。\n\n处理完所有子节点后，考虑将以 $u$ 为根的子树分割为一个大小为 $i$ 的连通块和其余部分：\n$$dp_{u,0} = \\max(dp_{u,0}, dp_{u,i} \\times i) \\quad (1 \\leq i \\leq siz_u)$$\n\n答案为 $dp_{1,0}$。\n\n注意要高精度，我的代码就不展示高精度部分了。\n\n### code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define N 705\nusing namespace std;\nint head[N], to[2 * N], nex[2 * N], tot = 0;\nint dp[N][N], siz[N];\nvoid add(int x, int y){\n\tto[++tot] = y;\n\tnex[tot] = head[x];\n\thead[x] = tot;\n}\nvoid dfs(int u, int fa){\n\tsiz[u] = 1;\n\tdp[u][1] = 1;\n\tfor(int i = head[u]; i; i = nex[i]){\n\t\tint v = to[i];\n\t\tif(v == fa)continue;\n\t\tdfs(v, u);\n\t\tfor(int j = siz[u]; j >= 0; j--){\n\t\t\tfor(int k = siz[v]; k >= 0; k--){\n\t\t\t\tdp[u][j + k] = max(dp[u][j + k], dp[u][j] * dp[v][k]);\n\t\t\t}\n\t\t}\n\t\tsiz[u] += siz[v];\n\t}\n\tfor(int i = 1; i <= siz[u]; i++)dp[u][0] = max(dp[u][0], dp[u][i] * i);\n}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\tint n;\n\tcin >> n;\n\tfor(int i = 2; i <= n; i++){\n\t\tint u, v; \n\t\tcin >> u >> v;\n\t\tadd(u, v);\n\t\tadd(v, u);\n\t}\n\tdfs(1, 0);\n\tcout << dp[1][0];\n\treturn 0; \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6bkdhygo"
+  },
+  {
+   "lid": "lg0baxt6",
+   "title": "题解 CF23E 【Tree】",
+   "category": 2,
+   "time": 1600159503,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 42156,
+    "name": "feecle6418"
+   },
+   "content": "一个简单的树形 dp 题，但是要用高精度。\n\n设 $f_{i,j}$ 为 $i$ 的子树内的答案，$i$ 这个联通块大小为 $j$。两种转移：\n\n- 断掉和 $y$ 这个子树间的边。$f_{i,j}=f_{i,j}\\times \\max f_{y,k}$。\n- 连接这个子树。$f_{i,j}=\\max\\{\\dfrac{f_{i,j-k}f_{y,k}}{k}\\}$\n\n最后让 $f_{i,j}\\times j\\to f_{i,j+1}$。\n\n时间复杂度 $O(n^2B)$，$B$ 为高精度乘法复杂度。\n\nAC 代码由于高精度的原因过长不好看，需要的话可以去[这里](https://codeforces.ml/contest/23/submission/92886021)看完整代码。这里只给出主要的 dp 部分。\n\n```cpp\nint n,cnt,h[705],size[705];\nstruct Edge{\n\tint to,next;\n}e[1405];\nvoid Add_Edge(int x,int y){\n\te[++cnt]={y,h[x]},h[x]=cnt;\n}\nvoid DP(int x,int fa){\n\tf[x][0]=1;\n\tfor(int i=h[x];i;i=e[i].next){\n\t\tint y=e[i].to;\n\t\tif(y==fa)continue;\n\t\tDP(y,x),size[x]+=size[y];\n\t\tWint t=1,t2;\n\t\tfor(int k=size[y];k>0;k--)t=max(t,f[y][k]*k);\n\t\tfor(int j=size[x];j>=0;j--){\n\t\t\tt2=t*f[x][j];\n\t\t\tfor(int k=min(j,size[y]);k>0&&j-k<=size[x]-size[y];k--)f[x][j]=max(f[x][j],f[x][j-k]*f[y][k]);\n\t\t\tf[x][j]=max(f[x][j],t2);\n\t\t}\n\t}\n\tfor(int i=n;i>=1;i--)f[x][i]=f[x][i-1],ans=max(ans,f[x][i]*i);\n\tsize[x]++;\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1,x,y;i<n;i++)scanf(\"%d%d\",&x,&y),Add_Edge(x,y),Add_Edge(y,x);\n\tDP(1,0),writeX(ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lg0baxt6"
+  },
+  {
+   "lid": "osqwog7e",
+   "title": "题解 CF23E 【Tree】",
+   "category": 2,
+   "time": 1600158779,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 112569,
+    "name": "Time_tears"
+   },
+   "content": "~~本题出题人站出来！！！~~\n\n首先看完这道题大家一定会觉得这是一个树形 Dp ，事实上，它就是一个树形 Dp 。\n\n我们设 $f_{i,j}$ 表示 以 $i$ 为根，根所在的联通块大小为 $j$ 的方案数。\n\n再设 $g_i$ 表示 以 $i$ 为根能得到的最大分值。\n\n然后我们就可以得出状态转移方程：$f_{i,j}=max(f_{i,j} \\times g_y,\\dfrac{f_{i,j-k} \\times f_{y,k} \\times j}{(j-k) \\times k})$\n\n然后转移走就行了，最后输出 $g_1$ 。\n\n你以为结束了吗？~~快打高精度吧~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/osqwog7e"
+  },
+  {
+   "lid": "99ioecnu",
+   "title": "CF23E Tree",
+   "category": 2,
+   "time": 1648666226,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 420306,
+    "name": "xindubawukong"
+   },
+   "content": "退役n年的老人来写个$O(n\\log{n})$的做法\n\n在答案的联通块中，最长路径最多只有3个节点。因为如果有一条4个节点的路径的话，把它从中间劈开，一定能得到乘积更大的解。\n\n因此，设 $f[x][0..2]$ 表示以 $x$ 为根的子树，$x$ 向上延伸 $0..2$ 长度时的最大乘积。\n- 显然 $f[x][2]$ = 所有 $f[y][0]$ 的乘积\n- 对于 $f[x][1]$：\n\t- $x$ 可以向上延伸到 $father[x]$，但不能继续延伸了。因此初始值为 $f[x][2]\\times2$（增加了一个 $x$ 和 $father[x]$ 组成的联通块）。\n\t- 而向下可以延伸到若干个子节点。对于子节点 $y$，如果将 $y$ 放到 $x$ 的这个联通块里，相当于将原来的答案除以 $f[y][0]$，再乘以 $f[y][2]$（对 $y$ 来说是向上延伸了2步）。因此，将所有子节点按 $f[y][2] / f[y][0]$ 从大到小排序，枚举选取前 $i$ 个即可（新的联通块大小为 $i + 2$）。\n- 对于 $f[x][0]$：有两种方案。一种是跟上面一样，选取若干个子节点与 $x$ 连接。另一种方案是，将 $x$ 与某个子节点 $y$ 连接，然后 $y$ 再与它的子节点连接。\n\t- 第一种方案，计算过程同上。但注意新的联通块大小为 $i+1$。\n\t- 第二种方案，显然选取 $f[y][1]/f[y][0]$ 最大的 $y$ 即可。\n\n最后输出 $f[1][0]$。因为需要排序，所以时间复杂度 $O(n\\log{n})$（还要乘上高精度复杂度）。\n\n```cpp\nvoid Dfs(int x, int fa) {\n  for (int y : go[x]) {\n    if (y == fa) continue;\n    Dfs(y, x);\n  }\n  vector<int> a;\n  for (int y : go[x]) {\n    if (y == fa) continue;\n    a.push_back(y);\n  }\n  int len = a.size();\n  if (len == 0) {\n    f[x][2] = 1;\n    f[x][1] = 2;\n    f[x][0] = 1;\n    return;\n  }\n  std::sort(a.begin(), a.end(), [&](int x, int y) {\n    // f[x][2] / f[x][0] > f[y][2] / f[y][0]\n    return f[x][2] * f[y][0] > f[y][2] * f[x][0];\n  });\n  vector<BigInt<int, 1000>> b(len), c(len);\n  b[0] = f[a[0]][2];\n  for (int i = 1; i < len; i++) b[i] = b[i - 1] * f[a[i]][2];\n  c[len - 1] = f[a[len - 1]][0];\n  for (int i = len - 2; i >= 0; i--) c[i] = c[i + 1] * f[a[i]][0];\n  f[x][2] = c[0];\n  f[x][1] = 2 * f[x][2];\n  f[x][0] = f[x][2];\n  for (int i = 0; i < len; i++) {\n    auto left = b[i];\n    auto right = i == len - 1 ? 1 : c[i + 1];\n    f[x][1] = max(f[x][1], left * right * (i + 3));\n    f[x][0] = max(f[x][0], left * right * (i + 2));\n  }\n  std::sort(a.begin(), a.end(), [&](int x, int y) {\n    // f[x][1] / f[x][0] > f[y][1] / f[y][0]\n    return f[x][1] * f[y][0] > f[y][1] * f[x][0];\n  });\n  BigInt<int, 1000> t = 1;\n  for (int i = len - 1; i >= 1; i--) t = t * f[a[i]][0];\n  t = t * f[a[0]][1];\n  f[x][0] = max(f[x][0], t);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/99ioecnu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF23E",
+ "fetched_at": "2026-12-30T15:35:37+08:00",
+ "source": "luogu.com.cn"
+}

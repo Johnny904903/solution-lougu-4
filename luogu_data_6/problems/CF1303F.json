@@ -1,0 +1,114 @@
+{
+ "pid": "CF1303F",
+ "type": "CF",
+ "name": "Number of Components",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  47,
+  447
+ ],
+ "tagNames": [
+  "并查集",
+  "离线处理"
+ ],
+ "totalSubmit": 344,
+ "totalAccepted": 147,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 2 10\n2 1 1\n1 2 1\n2 2 1\n1 1 2\n3 1 2\n1 2 2\n2 2 2\n2 1 2\n3 2 4\n2 1 5",
+   "2\n4\n3\n3\n4\n4\n4\n2\n2\n4"
+  ]
+ ],
+ "content": {
+  "name": "Number of Components",
+  "background": null,
+  "description": "给定一个 $n \\times m$ 的矩阵，初始时所有元素均为 $0$。我们用 $a_{i, j}$ 表示矩阵第 $i$ 行第 $j$ 列的元素。\n\n如果两个格子有公共边且它们的元素值相等，则称这两个格子是连通的。如果存在一个序列 $s_1, s_2, \\ldots, s_k$，使得 $s_1$ 是第一个格子，$s_k$ 是第二个格子，且对于每个 $i \\in [1, k-1]$，$s_i$ 和 $s_{i+1}$ 是连通的，则称这两个格子属于同一个连通块。\n\n你将得到 $q$ 个操作，每个操作为 $x_i$ $y_i$ $c_i$（$i \\in [1, q]$）。对于每个操作，你需要执行以下两步：\n\n1. 将 $a_{x, y}$ 替换为 $c$；\n2. 统计当前矩阵中的连通块数量。\n\n还有一个额外的限制：对于每个 $i \\in [1, q-1]$，有 $c_i \\le c_{i+1}$。",
+  "formatI": "第一行包含三个整数 $n$、$m$ 和 $q$（$1 \\le n, m \\le 300$，$1 \\le q \\le 2 \\times 10^6$），分别表示矩阵的行数、列数和操作数。\n\n接下来 $q$ 行，每行包含三个整数 $x_i$、$y_i$ 和 $c_i$（$1 \\le x_i \\le n$，$1 \\le y_i \\le m$，$1 \\le c_i \\le \\max(1000, \\lceil \\frac{2 \\times 10^6}{nm} \\rceil)$）。对于每个 $i \\in [1, q-1]$，有 $c_i \\le c_{i+1}$。",
+  "formatO": "输出 $q$ 个整数，第 $i$ 个整数表示执行前 $i$ 次操作后，矩阵中的连通块数量。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "96mazeey",
+   "title": "题解 CF1303F 【Number of Components】",
+   "category": 2,
+   "time": 1581566821,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 119621,
+    "name": "Kubic"
+   },
+   "content": "~~晚上打比赛有点困，没看到 $c_i\\le c_{i+1}$，炸了。~~\n\n进入正题：\n\n发现每一次操作有可能会把两个连通块连起来，合为一个。\n\n我们考虑与当前操作修改的格子相邻的四个格子，并将这四个格子所在的可以与当前格子合并的连通块都合并起来，然后统计答案。\n\n发现这就是一个简单的并查集应用，于是直接套上模板，开心地发现样例都过不去..........\n\n那这个做法错在哪里呢？相信很多人都已经发现了。\n\n有一些修改操作可能会把一个连通块拆成多个连通块，但是上述做法并没有考虑这种情况。\n\n但是并查集不能分裂，只能合并。\n\n考虑将原矩阵 $A$ 中的某一点 $A_{i,j}$ 从 $x$ 变为 $y$，记新的矩阵为 $B$，我们发现：\n\n$A\\rightarrow B$ 对连通块总数产生的贡献等于 $B\\rightarrow A$ 对连通块总数产生的贡献的相反数。（废话）\n\n但是，我们可以利用这句废话，将分裂操作变为合并操作。\n\n我们考虑以最终的矩阵为起点，倒着撤销修改操作。如果当前修改操作是将 $x$ 变为 $y$，那我们在撤销它的时候就是将 $y$ 变为 $x$。统计贡献时就只需要减去当前贡献就好了（由废话）。\n\n我们这样就把分裂操作转变为了合并操作。\n\n此时有人可能会问，我们到底在哪里用到了 $c_i\\le c_{i+1}$？\n\n注意，如果每一种数字的修改操作不是全部并在一起，此时如果我们按照数字来给操作排序，就不能保证操作顺序的正确性。\n\n代码：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define N 305\n#define Q 2000005\n#define set(a,v) memset(a,v,sizeof(a))\nconst int X[]={1,-1,0,0},Y[]={0,0,1,-1};\nint n,m,q,lim,ans[Q],fa[N*N],nw[N][N];struct Query {int id,x,y;};\nvector<Query> q1[Q],q2[Q];\nint f(int x,int y) {return (x-1)*m+y;}\nbool chk(int x,int y) {return x>0 && x<=n && y>0 && y<=m;}\nvoid clear(int n) {for(int i=1;i<=n;++i) fa[i]=i;}\nint rt(int x) {return x==fa[x]?x:fa[x]=rt(fa[x]);}\nbool merge(int x,int y) {x=rt(x);y=rt(y);if(x==y) return 0;fa[x]=y;return 1;}\nint main()\n{\n\tscanf(\"%d %d %d\",&n,&m,&q);\n\tfor(int i=1,x,y,c;i<=q;++i)\n\t{\n\t\tscanf(\"%d %d %d\",&x,&y,&c);lim=c;\n\t\tq2[nw[x][y]].push_back((Query) {i,x,y});\n\t\tq1[nw[x][y]=c].push_back((Query) {i,x,y});\n\t}\n\tfor(int i=1;i<=n;++i) for(int j=1;j<=m;++j)\n\t\tq2[nw[i][j]].push_back((Query) {0,i,j});set(nw,-1);\n\tfor(int i=0,sz,id,x,y;i<=lim;++i)\n\t{\n\t\tsz=q1[i].size();if(!sz) continue;clear(n*m);\n\t\tfor(int j=0;j<sz;++j)\n\t\t{\n\t\t\tid=q1[i][j].id;x=q1[i][j].x;y=q1[i][j].y;nw[x][y]=i;++ans[id];\n\t\t\tfor(int k=0,gX,gY;k<4;++k)\n\t\t\t{\n\t\t\t\tgX=x+X[k];gY=y+Y[k];\n\t\t\t\tif(chk(gX,gY) && nw[gX][gY]==i) ans[id]-=merge(f(x,y),f(gX,gY));\n\t\t\t}\n\t\t}\n\t}set(nw,-1);\n\tfor(int i=0,sz,x,y,id;i<=lim;++i)\n\t{\n\t\tsz=q2[i].size();if(!sz) continue;clear(n*m);\n\t\tfor(int j=sz-1;j>=0;--j)\n\t\t{\n\t\t\tx=q2[i][j].x;y=q2[i][j].y;id=q2[i][j].id;nw[x][y]=i;--ans[id];\n\t\t\tfor(int k=0,gX,gY;k<4;++k)\n\t\t\t{\n\t\t\t\tgX=x+X[k];gY=y+Y[k];\n\t\t\t\tif(chk(gX,gY) && nw[gX][gY]==i) ans[id]+=merge(f(x,y),f(gX,gY));\n\t\t\t}\n\t\t}\n\t}ans[0]=1;for(int i=1;i<=q;++i) printf(\"%d\\n\",ans[i]+=ans[i-1]);return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/96mazeey"
+  },
+  {
+   "lid": "2ayq6g08",
+   "title": "题解 CF1303F 【Number of Components】",
+   "category": 2,
+   "time": 1595657961,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 114320,
+    "name": "Sai0511"
+   },
+   "content": "这种题目第一眼想到的就是并查集。     \n本质上就是加边/删边后的联通块个数问题。     \n可以把增加的联通块和减少的联通块分开来算。  \n一个小结论：$A$ 图变为 $B$ 图后增加的联通块个数等于 $B$ 图变为 $A$ 图后增加的联通块个数的相反数。（显然）。  \n所以虽然并查集不支持分裂，但是我们可以逆序来做，从最终状态推到原始状态，每次的删边也就变成了加边。   \n所以我们相当于只用处理加边的问题，容易发现某一点变为新的颜色后，增加的联通块个数就是 $1-M$，$M$ 表示和相邻点的并查集合并次数。（因为 $\\forall c_i \\leq c_{i+1}$ 所以一定正确）。     \n最后我们就可以算出来 $\\Delta_{ans}$($ans(i)$表示第 $i$ 时刻的答案)，这题就做完了。    \n```cpp\n#include <bits/stdc++.h>    \n\nconst int N = 305;\nconst int C = 2e6 + 10;\nconst int Q = 2e6 + 5;  \nconst int dir[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  \ntypedef std::pair<int, int> pii;\n\nint n, m, i, j, k, lim, q;\nstd::vector<pii> add[C], del[C];\nbool vst[N][N];\nint a[N][N], pnt[N * N], ans[Q];\n\ninline int ind(int x, int y) {\n  return (x - 1) * m + y;  \n}\ninline pii unid(int z) {\n  int y = z % m == 0 ? m : z % m;\n  int x = (z - y) / m + 1;\n  return std::make_pair(x, y);   \n}\nint find(int x) {\n  return x == pnt[x] ? x : pnt[x] = find(pnt[x]);  \n}\nint merge(int x, int y) {\n  int rx = find(x), ry = find(y);\n  if (rx == ry) {\n    return 0;\n  }\n  pnt[rx] = ry;\n  return 1;  \n}\nvoid solve(std::vector<pii> &V, int sym) {\n  for (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= m; j++) {\n      vst[i][j] = 0;\n      pnt[ind(i, j)] = ind(i, j);   \n    }\n  }\n  for (auto p : V) {\n    int loc = p.first, id = p.second;\n    pii P = unid(loc);\n    int x = P.first, y = P.second, conb = 1;    \n    vst[x][y] = 1;    \n    for (int i = 0; i < 4; i++) {\n      int nx = x + dir[i][0], ny = y + dir[i][1];\n      if (nx >= 1 && nx <= n && ny >= 1 && ny <= m && vst[nx][ny]) {\n        conb -= merge(loc, ind(nx, ny));\n      }\n    }\n    ans[id] += sym * conb;  \n  }\n}\n\nint main() {\n  scanf(\"%d %d %d\", &n, &m, &q);\n  for (int i = 1, x, y, c; i <= q; i++) {\n    scanf(\"%d %d %d\", &x, &y, &c); \n    if (i == q) {\n      lim = c;\n    }\n    if (a[x][y] == c) {\n      continue;\n    }\n    del[a[x][y]].push_back(std::make_pair(ind(x, y), i));\n    add[a[x][y] = c].push_back(std::make_pair(ind(x, y), i));    \n  }\n  for (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= m; j++) {\n      del[a[i][j]].push_back(std::make_pair(ind(i, j), 0));  \n    }\n  }\n  for (int i = 0; i <= lim; i++) {\n    std::reverse(del[i].begin(), del[i].end());\n  }\n  for (int i = 0; i <= lim; i++) {   \n    solve(add[i], 1);\n    solve(del[i], -1);  \n  }\n  ans[0] = 1;\n  for (int i = 1; i <= q; i++) {\n    ans[i] += ans[i - 1];\n    printf(\"%d\\n\", ans[i]);\n  }\n  return 0;  \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2ayq6g08"
+  },
+  {
+   "lid": "ue1eu0ah",
+   "title": "题解 CF1303F 【Number of Components】",
+   "category": 2,
+   "time": 1581555419,
+   "upvote": 2,
+   "replyCount": 10,
+   "favorCount": 0,
+   "author": {
+    "uid": 113546,
+    "name": "ix35"
+   },
+   "content": "因为我实在太菜，这篇题解会在 #33 MLE，但是正确性是对的。\n\n发现题目要维护连通块的个数，而且改变颜色其实就是支持加边和删边，所以我们可以考虑动态图。\n\n先建边，最后来一波线段树分治+并查集即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int MAXN=2000010,MAXT=310;\nint n,m,q,hd,x,y,z,f[MAXT*MAXT],d[MAXT*MAXT],ans[MAXN];\nint dir[4][2]={{0,1},{0,-1},{1,0},{-1,0}},col[MAXT][MAXT];\nmap < pair<int,int>,int > mp;\nvector < pair<int,int> > v[MAXN*4];\npair <int,int> st[MAXN];\nvoid modify (int p,int l,int r,int xl,int xr,pair<int,int> val) {\n\tif (xl>xr) {return;}\n\tif (xr<l||r<xl) {return;}\n\tif (xl<=l&&r<=xr) {v[p].push_back(val);return;}\n\tint mid=(l+r)>>1;\n\tmodify(p<<1,l,mid,xl,xr,val),modify((p<<1)|1,mid+1,r,xl,xr,val);\n\treturn;\n}\nint findr (int x) {return (x==f[x]?x:findr(f[x]));}\nvoid dfs (int p,int l,int r,int siz) {\n\tint sz=v[p].size(),nw=hd;\n\tfor (int i=0;i<sz;i++) {\n\t\tint x=findr(v[p][i].first),y=findr(v[p][i].second);\n\t\tif (x==y) {continue;}\n\t\tif (d[x]>d[y]) {swap(x,y);}\n\t\tst[++hd]=make_pair(x,d[y]);\n\t\tf[x]=y,d[y]=max(d[y],d[x]+1),siz--;\n\t}\n\tif (l==r) {\n\t\tans[l]=siz;\n\t} else {\n\t\tint mid=(l+r)>>1;\n\t\tdfs(p<<1,l,mid,siz),dfs((p<<1)|1,mid+1,r,siz);\n\t}\n\twhile (hd>nw) {\n\t\tint x=st[hd].first,z=st[hd].second;\n\t\td[f[x]]=z;\n\t\tf[x]=x,hd--;\n\t}\n\treturn;\n}\nint hs (int x,int y) {return (x-1)*m+y;}\nint chk (int x,int y) {\n\tif (x<1||y<1||x>n||y>m) {return 0;}\n\treturn 1;\n}\nint main () {\n\tscanf(\"%d%d%d\",&n,&m,&q);\n\tfor (int i=1;i<=n*m;i++) {f[i]=i;}\n\tfor (int i=1;i<=n;i++) {\n\t\tfor (int j=1;j<=m;j++) {\n\t\t\tfor (int k=0;k<=3;k++) {\n\t\t\t\tint x=i,y=j;\n\t\t\t\tint dx=x+dir[k][0],dy=y+dir[k][1];\n\t\t\t\tif (chk(dx,dy)) {\n\t\t\t\t\tint hs1=hs(dx,dy),hs2=hs(x,y);\n\t\t\t\t\tif (hs1<hs2) {swap(hs1,hs2);}\n\t\t\t\t\tmp[make_pair(hs1,hs2)]=1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tfor (int i=1;i<=q;i++) {\n\t\tscanf(\"%d%d%d\",&x,&y,&z);\n\t\tif (col[x][y]==z) {continue;}\n\t\tfor (int j=0;j<=3;j++) {\n\t\t\tint dx=x+dir[j][0],dy=y+dir[j][1];\n\t\t\tif (chk(dx,dy)) {\n\t\t\t\tint hs1=hs(dx,dy),hs2=hs(x,y);\n\t\t\t\tif (hs1<hs2) {swap(hs1,hs2);}\n\t\t\t\tif (col[dx][dy]==col[x][y]) {\n\t\t\t\t\tint tmp=mp[make_pair(hs1,hs2)];\n\t\t\t\t\tmodify(1,1,q,tmp,i-1,make_pair(hs1,hs2));\n\t\t\t\t}\n\t\t\t\tif (col[dx][dy]==z) {\n\t\t\t\t\tmp[make_pair(hs1,hs2)]=i;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tcol[x][y]=z;\n\t}\n\tfor (int i=1;i<=n;i++) {\n\t\tfor (int j=1;j<=m;j++) {\n\t\t\tfor (int k=0;k<=3;k++) {\n\t\t\t\tint x=i,y=j;\n\t\t\t\tint dx=x+dir[k][0],dy=y+dir[k][1];\n\t\t\t\tif (chk(dx,dy)) {\n\t\t\t\t\tint hs1=hs(dx,dy),hs2=hs(x,y);\n\t\t\t\t\tif (hs1<hs2) {swap(hs1,hs2);}\n\t\t\t\t\tif (col[x][y]==col[dx][dy]) {\n\t\t\t\t\t\tmodify(1,1,q,mp[make_pair(hs1,hs2)],q,make_pair(hs1,hs2));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tdfs(1,1,q,n*m);\n\tfor (int i=1;i<=q;i++) {\n\t\tprintf(\"%d\\n\",ans[i]);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ue1eu0ah"
+  },
+  {
+   "lid": "d81yskub",
+   "title": "题解：CF1303F Number of Components",
+   "category": 2,
+   "time": 1721565344,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 830329,
+    "name": "Mashu77"
+   },
+   "content": "我们将一次修改操作（将 \n$a_{\nx\n,\ny}$\n 从 \n$z$\n 改为 \n$w$）分为两步考虑：在\n$w$\n 的导出子图中加入 \n$a_{\nx\n,\ny}$，在 \n$z$\n 的导出子图中删除 \n$a_{\nx\n,\ny}$。加入操作可以用并查集，但删除操作不好处理。但由于此题的特殊性质，$z$\n 一定小于 \n$w$\n（这里不考虑相等的情况）。我们考虑规避删除。\n\n逆着做一遍。那么就是将 \n$w$\n 改为 \n$z$。此时，在 \n$z$\n 的导出子图中加入 \n$a_{\nx\n,\ny}$\n 增加的连通块个数与 上段操作中在 \n$z$\n 的导出子图中删除 \n$a_{\nx\n,\ny}$\n 增加的连通块个数互为相反数。正确性易证。于是此题得解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d81yskub"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1303F",
+ "fetched_at": "2026-12-30T15:56:04+08:00",
+ "source": "luogu.com.cn"
+}

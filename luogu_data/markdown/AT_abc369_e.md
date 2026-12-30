@@ -1,6 +1,6 @@
 # AT_abc369_e [ABC369E] Sightseeing Tour
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：最短路
 - 提供者：洛谷
 - 时间限制：4000 ms

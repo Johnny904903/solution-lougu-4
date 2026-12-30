@@ -1,6 +1,6 @@
 # AT_abc452_e [ABC452E] You WILL Like Sigma Problem
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 前缀和
 - 提供者：洛谷
 - 时间限制：2000 ms

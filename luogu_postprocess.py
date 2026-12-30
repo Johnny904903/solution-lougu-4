@@ -33,7 +33,22 @@ def main():
     ap.add_argument("--jsonl", action="store_true", help="also build all_problems.jsonl")
     ap.add_argument("--no-markdown", action="store_true")
     ap.add_argument("--no-rewrite", action="store_true")
+    ap.add_argument("--difficulty", type=int, default=4)
+    ap.add_argument("--data-dir", default="")
     args = ap.parse_args()
+
+    global DATA, PROB, MD
+    ls.DIFFICULTY = args.difficulty
+    if args.data_dir:
+        DATA = os.path.abspath(args.data_dir)
+    elif args.difficulty == 4:
+        DATA = os.path.join(BASE_DIR, "luogu_data")
+    else:
+        DATA = os.path.join(BASE_DIR, f"luogu_data_{args.difficulty}")
+    ls.DATA_DIR = DATA
+    ls.LIST_DIR = os.path.join(DATA, "problems")
+    ls.MD_DIR = os.path.join(DATA, "markdown")
+    PROB, MD = ls.LIST_DIR, ls.MD_DIR
 
     tags = {}
     tp = os.path.join(DATA, "tags.json")
@@ -56,6 +71,7 @@ def main():
     for rec in recs:
         if not rec.get("tagNames") or not all(rec.get("tagNames")):
             rec["tagNames"] = [tags.get(x) for x in rec.get("tags", [])]
+        rec["difficultyName"] = ls.DIFF_NAMES.get(rec.get("difficulty"))
         if not args.no_rewrite:
             with open(os.path.join(PROB, f"{rec['pid']}.json"), "w", encoding="utf-8") as f:
                 json.dump(rec, f, ensure_ascii=False, indent=1)
@@ -83,7 +99,8 @@ def main():
 
     summary = {
         "scrapedAt": ls.now_iso(),
-        "target": {"site": "luogu.com.cn", "difficulty": 4, "difficultyName": "提高+/省选−", "type": "all"},
+        "target": {"site": "luogu.com.cn", "difficulty": ls.DIFFICULTY,
+                   "difficultyName": ls.DIFF_NAMES.get(ls.DIFFICULTY), "type": "all"},
         "indexTotal": len(index),
         "scrapedProblems": len(recs),
         "missingProblems": len(missing),

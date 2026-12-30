@@ -1,0 +1,136 @@
+{
+ "pid": "CF558D",
+ "type": "CF",
+ "name": "Guess Your Way Out! II",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 155,
+ "totalAccepted": 61,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 1\n3 4 6 0\n",
+   "7"
+  ],
+  [
+   "4 3\n4 10 14 1\n3 6 6 0\n2 3 3 1\n",
+   "14"
+  ],
+  [
+   "4 2\n3 4 6 1\n4 12 15 1\n",
+   "Data not sufficient!"
+  ],
+  [
+   "4 2\n3 4 5 1\n2 3 3 1\n",
+   "Game cheated!"
+  ]
+ ],
+ "content": {
+  "name": "Guess Your Way Out! II",
+  "background": "",
+  "description": "问题描述\n\nAmr 买来了一个新的游戏，名叫 Guess Your Way Out! II。这个游戏需要你找到迷宫的出口。迷宫是一个高度为h的满二叉树，一开始你在根节点，迷宫的唯一出口在某一个叶子节点处。\n\n这棵树的节点编号是这样规定的，根节点编号为 $1$，编号为 $i$ 的节点的左儿子编号为 $2\\times i$，右儿子编号为 $2 \\times i + 1$。每个节点的层次是这样定义的，根节点在第一层，儿子节点的层数在它的父亲节点的基础上增加 $1$。\n\n一开始玩家并不知道迷宫的出口在哪里，于是就只能向游戏提问，每次的提问都是这样的：“出口节点的层数为 $i$ 的祖先节点的编号是否在区间 $[L,R]$ 内？”这时游戏会给出回答“是”或“不是”，不过这个游戏又是会出错，就会给出错误的回答。\n\nAmr 已经进行了若干次提问，并记录下了每次的提问和回答，他想知道，游戏是否一定给出过错误的回答，通过这些答案能不能唯一确定出口的位置。于是 Amr 就来求助于你了。",
+  "formatI": "第一行两个整数 $h$, $q$，表示完全二叉树迷宫的总层数和 Amr 的提问次数。\n接下来 $q$ 行，每行四个整数 $i$, $L$, $R$, $ans$，表示 Amr 的一次提问和游戏给出的回答（$ans=1$表示“是”，$ans=0$表示“不是”）。",
+  "formatO": "如果游戏一定给出过错误的回答，输出“Game cheated!”，不含引号；\n\n如果有了这些问答可能的出口仍然有多个，输出“Data not sufficient!”，不含引号；\n\n否则输出出口节点唯一可能的编号。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "0dno1it8",
+   "title": "题解 CF558D 【Guess Your Way Out! II】",
+   "category": 2,
+   "time": 1586683530,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 92602,
+    "name": "SIGSEGV"
+   },
+   "content": "首先预处理出每一层的结点编号范围，然后处理每一个询问时先将$L$和$R$的范围缩小到$i$层的编号范围内(即取交集)，然后对$L$和$R$映射到$h$层的位置进行差分，在符合本次询问的点的位置处+1。最后统计有多少个位置的值是$q$即可。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 400005;\nusing ll = long long;\nint h,q,idx,ptr;\nll idl[N],idr[N];\nstruct Query {ll pos;int v;} d[N],dd[N];\nll lleaf(ll num)\n{\n    while (idl[h] > num) num = num << 1;\n    return num;\n}\nll rleaf(ll num)\n{\n    while (idl[h] > num) num = num << 1 | 1;\n    return num;\n}\nint main ()\n{\n    ios::sync_with_stdio(false);\n    cin >> h >> q;\n    idl[1] = idr[1] = 1;\n    for (int i = 2;i <= h;i++) idl[i] = idl[i - 1] << 1,idr[i] = idr[i - 1] << 1 | 1;\n    int t1,op;ll t2,t3;\n    d[++idx] = {idl[h],0};d[++idx] = {idr[h] + 1,0};\n    for (int i = 1;i <= q;i++)\n    {\n        cin >> t1 >> t2 >> t3 >> op;\n        t2 = max(t2,idl[t1]);t3 = min(t3,idr[t1]);\n        if (op == 1)\n        {\n            d[++idx] = {lleaf(t2),1};d[++idx] = {rleaf(t3) + 1,-1};\n        }\n        else\n        {\n            d[++idx] = {idl[h],1};d[++idx] = {lleaf(t2),-1};\n            d[++idx] = {rleaf(t3) + 1,1};d[++idx] = {idr[h] + 1,-1};\n        }\n    }\n    sort(d + 1,d + idx + 1,[](Query a,Query b) {return a.pos < b.pos;});\n    for (int i = 1;i <= idx;i++)\n        if (i == 1 || d[i].pos != d[i - 1].pos) dd[++ptr] = d[i];\n        else dd[ptr].v += d[i].v;\n    ll cnt = 0,ans = 0;int cur = dd[1].v;\n    for (int i = 2;i <= ptr;i++)\n    {\n        ll diff = dd[i].pos - dd[i - 1].pos;\n        if (cur == q) cnt += diff,ans = dd[i - 1].pos;\n        cur += dd[i].v;\n    }\n    if (cnt > 1) cout << \"Data not sufficient!\" << endl;\n    else if (cnt == 1) cout << ans << endl;\n    else cout << \"Game cheated!\" << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0dno1it8"
+  },
+  {
+   "lid": "9fc9yh6d",
+   "title": "题解：CF558D Guess Your Way Out! II",
+   "category": 2,
+   "time": 1765875119,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 692647,
+    "name": "tanghg"
+   },
+   "content": "不知道为什么紫。\n\n考虑对于层 $i$ 的操作 $l,r$，先将其转化为第 $h$ 层对应的第几个叶子 $L,R$，显然是连续的。\n\n之后对于真操作，我们可以转化成 $[1,L-1],[R+1,n]$ 的假操作。那么就变成模拟了，动态开点线段树区间覆盖区间有值个数查询即可。对于说谎，显然为不存在没有被覆盖的位置。对于不确定，没被覆盖个数大于 $1$。对于确定，递归找输出即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a);i<=(b);++i)\nusing namespace std;\ntypedef long long ll;\nconst int MAXN=1e5+5;\nstruct node{\n    bool fm;ll sz;\n    int l,r;\n    #define lc(u) t[u].l\n    #define rc(u) t[u].r\n}t[MAXN*100];\nvoid push_up(int u){\n    t[u].fm|=(t[lc(u)].fm&&t[rc(u)].fm);\n    t[u].sz=t[lc(u)].sz+t[rc(u)].sz;\n}\nint tot=0,rt;\nvoid modify(int &u,ll l,ll r,ll ql,ll qr){\n    if(!u){\n        u=++tot;\n    }\n    if(ql<=l&&r<=qr){\n        t[u].fm=true;\n        t[u].sz=(r-l+1);\n        return;\n    }\n    ll mid=(l+r)>>1ll;\n    if(t[u].fm){\n        if(!lc(u)){\n            lc(u)=++tot;\n        }\n        if(!rc(u)){\n            rc(u)=++tot;\n        }\n        if(lc(u)){\n            t[lc(u)].fm=true;\n            t[lc(u)].sz=mid-l+1;\n        }\n        if(rc(u)){\n            t[rc(u)].fm=true;\n            t[rc(u)].sz=r-mid;\n        }\n    }\n    if(ql<=mid){\n        modify(lc(u),l,mid,ql,qr);\n    }\n    if(mid+1<=qr){\n        modify(rc(u),mid+1,r,ql,qr);\n    }\n    push_up(u);\n}\nll sz(int u,ll l,ll r,ll ql,ll qr){\n    if(!u){\n        return 0;\n    }\n    if(ql<=l&&r<=qr){\n        return t[u].sz;\n    }\n    ll mid=(l+r)>>1ll;\n    if(t[u].fm){\n        if(!lc(u)){\n            lc(u)=++tot;\n        }\n        if(!rc(u)){\n            rc(u)=++tot;\n        }\n        if(lc(u)){\n            t[lc(u)].fm=true;\n            t[lc(u)].sz=mid-l+1;\n        }\n        if(rc(u)){\n            t[rc(u)].fm=true;\n            t[rc(u)].sz=r-mid;\n        }\n    }\n    ll ans=0;\n    if(ql<=mid){\n        ans+=sz(lc(u),l,mid,ql,qr);\n    }\n    if(mid+1<=qr){\n        ans+=sz(rc(u),mid+1,r,ql,qr);\n    }\n    return ans;\n}\nll ans;\nint h;\nvoid build(int u,ll l,ll r){\n    if(t[u].fm){\n        return;\n    }\n    if(l==r){\n        cout<<l+((1ll<<h)-1-(1ll<<(h-1)))<<\"\\n\";\n        exit(0);\n        return;\n    }\n    ll mid=(l+r)>>1ll;\n    build(lc(u),l,mid);\n    build(rc(u),mid+1,r);\n}\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    int q;\n    cin>>h>>q;\n    ll n=(1ll<<(h-1)),al=1,ar=n;\n    rep(i,1,q){\n        int p,g;\n        ll l,r;\n        cin>>p>>l>>r>>g;\n        while(p<h){\n            ++p;\n            l*=2;\n            r=r*2+1;\n        }\n        l-=((1ll<<h)-1-(1ll<<(h-1)));\n        r-=((1ll<<h)-1-(1ll<<(h-1)));\n        if(g){\n            if(ar<l||r<al){\n                cout<<\"Game cheated!\"<<\"\\n\";\n                return 0;\n            }\n            al=max(l,al);\n            ar=min(r,ar);\n            if(al>1){\n                modify(rt,1,n,1,al-1);\n            }\n            if(ar<n){\n                modify(rt,1,n,ar+1,n);\n            }\n            if(sz(rt,1,n,al,ar)==ar-al+1){\n                cout<<\"Game cheated!\"<<\"\\n\";\n                return 0;\n            }\n            continue;\n        }\n        modify(rt,1,n,l,r);\n        \n        if(sz(rt,1,n,al,ar)==ar-al+1){\n            cout<<\"Game cheated!\"<<\"\\n\";\n            return 0;\n        }\n    }\n    if(al==ar){\n        cout<<al+((1ll<<h)-1-(1ll<<(h-1)))<<\"\\n\";\n        return 0;\n    }\n    if(t[1].sz!=n-1){\n        cout<<\"Data not sufficient!\\n\";\n        return 0;\n    }\n    build(1,1,n);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9fc9yh6d"
+  },
+  {
+   "lid": "i5lqy70i",
+   "title": "题解：CF558D Guess Your Way Out! II",
+   "category": 2,
+   "time": 1711621122,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 341650,
+    "name": "tribool4_in"
+   },
+   "content": "给出深度为 $d$ 的节点区间 $[l,r]$，显然容易求出其对应的叶子节点区间。因此问题变为了给出 $q$ 个信息，形如 $x$ 在或不在某个区间内，求最终的合法 $x$ 的情况。\n\n首先对于“在”的信息容易处理，直接对于所有询问区间求交，得到 $[l', r']$。考虑对于“不在”的信息，相当于最终答案在这些区间的并集的补集中。于是将所有“不在”的区间排序并将所有相交区间合并，然后求个补集。最终直接遍历一遍所有区间，搞出其与 $[l', r']$ 的交，如果有多处有交或交长度大于 1 则为多解，无交无解，否则搞出来直接输出即可。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint h, q, L, R;\nvector<pair<int, int>> v0, v1, v;\nsigned main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    cin >> h >> q;\n    int iL = L = 1ll << (h - 1), iR = R = (1ll << h) - 1;\n    for (int i = 1, d, l, r, o; i <= q; i++) {\n        cin >> d >> l >> r >> o;\n        l <<= (h - d), r = (r + 1 << h - d) - 1;\n        if (o == 1) iL = max(iL, l), iR = min(iR, r);\n        else v0.emplace_back(l, r);\n    }\n    if (iL > iR) return cout << \"Game cheated!\\n\", 0;\n    if (v0.empty()) {\n        if (iR - iL > 0) return cout << \"Data not sufficient!\\n\", 0;\n        return cout << iL << '\\n', 0;\n    }\n    sort(v0.begin(), v0.end());\n    int cl = v0.front().first, cr = v0.front().second, lst = L;\n    for (auto [l, r] : v0) {\n        if (l > cr) {\n            if (lst < cl) v.emplace_back(lst, cl - 1);\n            lst = cr + 1, cl = l, cr = r;\n        } else cr = max(cr, r);\n    }\n    if (lst < cl) v.emplace_back(lst, cl - 1);\n    if (cr < R) v.emplace_back(cr + 1, R);\n    int ans = 0;\n    for (auto [l, r] : v) {\n        if (r < iL || l > iR) continue;\n        int lp = max(l, iL), rp = min(r, iR);\n        if (rp - lp > 0 || ans) return cout << \"Data not sufficient!\\n\", 0;\n        ans = lp;\n    }\n    if (ans == 0) return cout << \"Game cheated!\\n\", 0;\n    return cout << ans << '\\n', 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i5lqy70i"
+  },
+  {
+   "lid": "nt0v7vxm",
+   "title": "题解：CF558D Guess Your Way Out! II",
+   "category": 2,
+   "time": 1760429794,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 531731,
+    "name": "Celestial_player"
+   },
+   "content": "板题。\n\n层级为 $i$ 的区间 $[L,R]$ 往下扩张就是第 $h$ 层的区间 $[L\\times2^{h-i},R\\times2^{h-i}+2^{h-i}-1]$。\n\n然后差分，结果是 $1$ 的左端点加一右端点下一个减一，结果是 $0$ 的点就左端点减一右端点下一个加一，然后前缀和算一下，算出来点的值是结果是 $1$ 的次数就满足要求。\n\n虽然值域是 $2^{50}$ 但是只有 $2\\times10^5$ 个点是有用的，类似离散化一下就完事了。\n\n注意边界条件，我挂了 $8$ 发。\n\n展示代码:\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define rep(i,a,b) for(int i = a;i <= b;++i)\n#define per(i,a,b) for(int i = b;i >= a;--i)\ntypedef long long ll;\nconst ll mod = 1e9+7;\ninline ll read(){\n    ll x = 0,f = 1;\n    char ch = getchar();\n    while(ch < '0' || ch > '9'){\n        if(ch == '-')f = -1;\n        ch = getchar();\n    }\n    while(ch >= '0' && ch <= '9')x = x * 10 + ch - '0',ch = getchar();\n    return x * f;\n} \nvoid write(ll x){\n    if(x < 0)putchar('-'),x = -x;\n    if(x > 9)write(x / 10);\n    putchar(x % 10 + '0');\n    return;\n} \n#define N 200005\nll h,q,I,l,r,a,pos[N],num[N],cnt,addcnt; \nvector<ll> x;\nmap<ll,int> mp; \nmap<ll,bool> vis;\nint main(){\n\th = read(),q = read();\n\tif(q == 0){//没询问特判\n\t\tif(h == 1)puts(\"1\");\n\t\telse puts(\"Data not sufficient!\");\n\t\treturn 0;\n\t}\n\twhile(q--){\n\t\tI = read(),l = read(),r = read(),a = read();\n\t\tl <<= (h - I);\n\t\tr <<= (h - I);\n\t\tr += (1ll << (h - I)) - 1;\n\t\tif(!vis[l])x.push_back(l);\n\t\tif(!vis[r + 1])x.push_back(r + 1);\n\t\tvis[l] = vis[r + 1] = 1;addcnt += a; \n\t\tmp[l] += (2 * a - 1);\n\t\tmp[r + 1] -= (2 * a - 1); \n\t}\n\tsort(x.begin(),x.end());\n\tfor(auto v : x){\n\t\tif(mp[v])pos[++cnt] = v,num[cnt] = mp[v];\n\t}\n\trep(i,1,cnt)num[i] += num[i - 1];\n\tpos[cnt + 1] = (1ll << h);\n\tll ansc = 0,ans;\n\trep(i,1,cnt){\n\t\tif(pos[i] == (1ll << h))continue;\n\t\tif(num[i] == addcnt){\n\t\t\tansc += pos[i + 1] - pos[i];\n\t\t\tans = pos[i];\n\t\t}\n\t}\n\tif(ansc == 0)puts(\"Game cheated!\");\n\telse if(ansc > 1)puts(\"Data not sufficient!\");\n\telse write(ans);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nt0v7vxm"
+  },
+  {
+   "lid": "53zg2orf",
+   "title": "题解 CF558D 【Guess Your Way Out! II】",
+   "category": 2,
+   "time": 1615207263,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 66511,
+    "name": "DPair"
+   },
+   "content": "提供一种珂朵莉树的写法。\n\n## 【思路】\n首先考虑每一次操作的本质，实际上是确定了答案在某一段区间内，当然也可以理解成答案不在某一段区间内。\n\n然后每一层的元素所代表的区间显然是可以预处理出来的，实际上就是 $[2^{i-1},2^i-1]$ 这段区间，用位运算十分方便。\n\n考虑每一次询问先与对应层的区间取一个交，特判一下空区间的情况，然后就可以直接扩展到对应的叶子。\n\n考虑如果答案返回值是 $1$ 那么剩下的左右两个区间都无解，直接推平成 $0$ 即可。返回值是 $0$ 的话那么推平给出的区间即可。\n\n然后扩展到对应的叶子就是左端点扩展到最左的儿子，右端点扩展到最右的儿子。这个左端点乘上一个 $2^{h-i}$ ，右端点 $+ 1$ 之后乘上 $2^{h-i}$ 再 $-1$ 就是对应的左右右端点。\n\n然后珂朵莉树区间推平即可，由于只有推平复杂度是对的，理论上可以卡到 $O(n\\log n)$ （但也是对的），不过实测很快。\n\n最后判断剩下的为 $1$ 的点数即可，若没有则无解，否则要么多解要么唯一解。\n\n正确性显然。\n\n## 【代码】\n```cpp\n/*\n    author: DPair\n    language: C++11\n\n    description:\n    明镜止水之心\n*/\n#include <cstdio>\n#include <cstring>\n#include <set>\nusing std :: set;\n#define rep(i,s,t) for(int i=s;i<=t;++i)\nnamespace MyMinMax{\n    template <typename T>\n    inline T mn(T x, T y) {return x < y ? x : y;}\n    template <typename T>\n    inline T mx(T x, T y) {return x > y ? x : y;}\n    template <typename T>\n    inline void chmin(T &x, T y) {(x > y) && (x = y);}\n    template <typename T>\n    inline void chmax(T &x, T y) {(x < y) && (x = y);}\n}\nusing namespace MyMinMax;\n//删去了不重要的快读\ntypedef long long LL;\nstruct NODE{\n    LL l, r;\n    int val;\n    NODE(LL l, LL r, int val) : l(l), r(r), val(val){}\n    inline bool operator < (const NODE &tmp) const{return l < tmp.l;}\n};\nstruct Inter{\n    LL l, r;\n    Inter(){}\n    Inter(LL l, LL r) : l(l), r(r){}\n    inline Inter operator + (const Inter &b) const{return Inter(mx(l, b.l), mn(r, b.r));}\n    inline void operator += (const Inter &b){chmax(l, b.l);chmin(r, b.r);}\n    inline bool empty(){return l > r;}\n}lay[55];\nint h, q;\nset <NODE> t;\ntypedef set <NODE> :: iterator IT;\ninline IT split(LL x){\n    if(x > lay[h].r) return t.end();\n    IT it = t.lower_bound(NODE(x, 0, 0));\n    if(it != t.end() && it -> l == x) return it;\n    -- it;\n    LL l = it -> l, r = it -> r;int val = it -> val;\n    t.erase(it);t.emplace(NODE(l, x - 1, val));\n    return t.emplace(NODE(x, r, val)).first;\n}\ninline void assign(LL l, LL r){\n    IT R = split(r + 1), L = split(l);\n    t.erase(L, R);\n    t.emplace(NODE(l, r, 0));\n}\n\nint main(){\n    read(h, q);\n    rep(i, 1, h) lay[i] = Inter(1ll << (i - 1), (1ll << i) - 1);\n    t.emplace(NODE(1ll << (h - 1), (1ll << h) - 1, 1));\n    while(q --){\n        LL l, r;int p, x;read(p, l, r, x);\n        Inter inv = Inter(l, r);\n        inv += lay[p];\n        if(inv.empty()){\n            if(x) return put(\"Game cheated!\"), 0;\n            continue;\n        }\n        l = inv.l, r = inv.r;\n        if(!x) assign(l << (h - p), ((r + 1) << (h - p)) - 1);\n        else {\n            if(lay[h].l <= (l << (h - p)) - 1) assign(lay[h].l, (l << (h - p)) - 1);\n            if(((r + 1) << (h - p)) <= lay[h].r) assign(((r + 1) << (h - p)), lay[h].r);\n        }\n    }\n    LL ans = 0;\n    for (auto it : t){\n        if(it.val){\n            if(it.r ^ it.l) return put(\"Data not sufficient!\"), 0;\n            if(ans) return put(\"Data not sufficient!\"), 0;\n            ans = it.l;\n        }\n    }\n    if(!ans) put(\"Game cheated!\");\n    else print(ans);\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/53zg2orf"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF558D",
+ "fetched_at": "2026-12-30T15:38:21+08:00",
+ "source": "luogu.com.cn"
+}

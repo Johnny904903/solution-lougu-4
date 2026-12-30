@@ -1,0 +1,282 @@
+{
+ "pid": "CF1209F",
+ "type": "CF",
+ "name": "Koala and Notebook",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  126,
+  160
+ ],
+ "tagNames": [
+  "广度优先搜索 BFS",
+  "最短路"
+ ],
+ "totalSubmit": 1052,
+ "totalAccepted": 297,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "11 10\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n10 11\n",
+   "1\n12\n123\n1234\n12345\n123456\n1234567\n12345678\n123456789\n345678826\n"
+  ],
+  [
+   "12 19\n1 2\n2 3\n2 4\n2 5\n2 6\n2 7\n2 8\n2 9\n2 10\n3 11\n11 12\n1 3\n1 4\n1 5\n1 6\n1 7\n1 8\n1 9\n1 10\n",
+   "1\n12\n13\n14\n15\n16\n17\n18\n19\n1210\n121011\n"
+  ],
+  [
+   "12 14\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n10 11\n11 12\n1 3\n1 4\n1 10\n",
+   "1\n12\n13\n134\n1345\n13456\n1498\n149\n14\n1410\n141011\n"
+  ]
+ ],
+ "content": {
+  "name": "Koala and Notebook",
+  "background": null,
+  "description": "考拉之国有 $m$ 条双向道路连接着 $n$ 座城市。道路按输入顺序编号为 $1$ 到 $m$。保证任意两座城市之间都可以互相到达。\n\n考拉从第 $1$ 座城市出发旅行。每当他经过一条道路时，他会把这条道路的编号记在笔记本上。考拉不会在编号之间加空格，因此所有编号会被直接拼接成一个数字。\n\n在出发前，考拉很好奇，对于所有可能的目的地，他最终写下的数字分别是多少。对于每一个目的地，考拉想知道他可能写下的最小数字是多少。\n\n由于这些数字可能非常大，请输出它们对 $10^9+7$ 取模的结果。请注意，你需要输出最小可能数字的余数，而不是最小余数。",
+  "formatI": "第一行包含两个整数 $n$ 和 $m$（$2 \\le n \\le 10^5,\\, n-1 \\le m \\le 10^5$），分别表示城市数量和道路数量。\n\n接下来的 $m$ 行中，第 $i$ 行包含两个整数 $x_i$ 和 $y_i$（$1 \\le x_i, y_i \\le n,\\, x_i \\ne y_i$），表示一条连接城市 $x_i$ 和 $y_i$ 的双向道路。\n\n保证任意两座城市之间至多有一条道路直接相连，且任意两座城市之间都可以互相到达。",
+  "formatO": "输出 $n-1$ 个整数，第 $i$ 个整数表示到达第 $i+1$ 座城市时，考拉可能写下的最小数字对 $10^9+7$ 取模的结果。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6lph2v8l",
+   "title": "CF1209F Koala and Notebook",
+   "category": 2,
+   "time": 1657625135,
+   "upvote": 16,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "> [CF1209F Koala and Notebook](https://www.luogu.com.cn/problem/CF1209F)\n\n无脑小丑做法。\n\n不拆边，而是类似 [CF464E](https://www.luogu.com.cn/problem/CF464E) 用可持久化线段树维护从 $1$ 开始每个点的最短路，跑 dijkstra。\n\n区间维护十进制数哈希值，比较两个 $dist$ 只需线段树上从右往左二分。时间复杂度 $\\mathcal{O}(m\\log ^ 2 m)$，注意线段树大小要开 $m\\log_{10} m$ 即 $5\\times 10 ^ 5$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nbool Mbe;\nconstexpr int N = 1e5 + 5;\nconstexpr int mod = 1e9 + 7;\nconstexpr int mod2 = 998244353;\nconstexpr int L = 5e5;\nconstexpr int K = L << 5;\nint n, m, pw[L], pw2[L], lg[N];\nvector<pair<int, int>> e[N];\nint node, ls[K], rs[K];\nstruct dat {\n  int val, val2, len;\n  dat operator + (const dat &rhs) const {\n    dat res = {rhs.val, rhs.val2, len + rhs.len};\n    res.val = (res.val + 1ll * val * pw[rhs.len]) % mod;\n    res.val2 = (res.val2 + 1ll * val2 * pw2[rhs.len]) % mod;\n    return res;\n  }\n} val[K];\nvoid modify(int pre, int &x, int l, int r, int ql, int qr, int v) {\n  x = ++node, ls[x] = ls[pre], rs[x] = rs[pre];\n  if(l == r) return val[x] = {v / pw[qr - l] % 10, v / pw[qr - l] % 10, 1}, void();\n  int m = l + r >> 1;\n  if(ql <= m) modify(ls[pre], ls[x], l, m, ql, qr, v);\n  if(m < qr) modify(rs[pre], rs[x], m + 1, r, ql, qr, v);\n  val[x] = val[ls[x]] + val[rs[x]];\n}\ndat query(int l, int r, int ql, int qr, int x) {\n  if(!x || ql <= l && r <= qr) return val[x];\n  int m = l + r >> 1;\n  dat ans = {0, 0};\n  if(ql <= m) ans = query(l, m, ql, qr, ls[x]);\n  if(m < qr) ans = ans + query(m + 1, r, ql, qr, rs[x]);\n  return ans;\n}\nint binary(int l, int r, int x, int y) {\n  if(val[x].val == val[y].val && val[x].val2 == val[y].val2) return -1;\n  if(l == r) return l;\n  int m = l + r >> 1;\n  int res = binary(l, m, ls[x], ls[y]);\n  if(res != -1) return res;\n  return binary(m + 1, r, rs[x], rs[y]);\n}\nint querybit(int p, int x) {\n  int l = 1, r = L;\n  while(l != r) {\n    int m = l + r >> 1;\n    if(p <= m) r = m, x = ls[x];\n    else l = m + 1, x = rs[x];\n  }\n  return val[x].val;\n}\nstruct dist {\n  int id, R, len;\n  bool operator > (const dist &rhs) const {\n    if(len != rhs.len) return len > rhs.len;\n    int v = binary(1, L, R, rhs.R);\n    if(v == -1) return 0;\n    return querybit(v, R) > querybit(v, rhs.R);\n  }\n} dis[N];\npriority_queue<dist, vector<dist>, greater<dist>> q;\nbool Med;\nint main() {\n  fprintf(stderr, \"%.4lf\\n\", (&Mbe - &Med) / 1048576.0);\n#ifdef ALEX_WEI\n  freopen(\"1.in\", \"r\", stdin);\n  freopen(\"1.out\", \"w\", stdout);\n#endif\n  cin >> n >> m;\n  for(int i = 1; i <= m; i++) {\n    int x, y;\n    scanf(\"%d%d\", &x, &y);\n    e[x].push_back({y, i});\n    e[y].push_back({x, i});\n  }\n  for(int i = 10; i <= m; i++) lg[i] = lg[i / 10] + 1;\n  for(int i = pw[0] = 1; i < L; i++) pw[i] = pw[i - 1] * 10ll % mod;\n  for(int i = pw2[0] = 1; i < L; i++) pw2[i] = pw2[i - 1] * 10ll % mod2;\n  q.push(dis[1] = {1, 0, 0});\n  while(!q.empty()) {\n    dist t = q.top();\n    q.pop();\n    int id = t.id, le = t.len;\n    if(dis[id].R != t.R) continue;\n    for(auto it : e[id]) {\n      int tmpR, to = it.first, eid = it.second;\n      modify(t.R, tmpR, 1, L, le + 1, le + lg[eid] + 1, eid);\n      dist d = {to, tmpR, le + lg[eid] + 1};\n      if(to != 1 && (!dis[to].R || dis[to] > d)) q.push(dis[to] = d);\n    }\n  }\n  for(int i = 2; i <= n; i++) printf(\"%d\\n\", query(1, n, 1, dis[i].len, dis[i].R).val);\n  return cerr << \"Time: \" << clock() << endl, 0;\n}\n/*\n2022/6/17\nstart coding at 20:09\nfinish debugging at 21:06\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6lph2v8l"
+  },
+  {
+   "lid": "zw2f5h02",
+   "title": "题解 CF1209F 【Koala and Notebook】",
+   "category": 2,
+   "time": 1583751544,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 123369,
+    "name": "xtx1092515503"
+   },
+   "content": "~~冬令营上碰到，不会，过来水题解~~\n\n非常直观的思路就是将每条边$c$拆成$\\lg c$个点，这样就可以保证每条边的边权都是一位数。\n\n\n然后贪心的想，发现我们的最优路径一定经过的边的数量一定是**最少的**（因为最小的$x+1$位数一定大于最大的$x$位数）。那么就可以bfs爆搜了（bfs保证距离起始状态更近的状态会被先搜到），优先更新那些边权更小的边。\n\n如果不出所料的话，你应该会WA10。\n\n为什么呢？因为我们这样bfs是保证了距离较小的点先被访问，但并不能保证距离相等的点之间的关系。对于距离相等的点，我们应该同时查看它们的$0$权边，然后是$1$权边……最后是$9$权边。\n\n如果按照我们之前的做法，我们则是先查看了某个点的所有边，然后是第二个点的……\n\n这样的话，举个例子，有可能$5$号点本来可以被从$3$号节点来的一条权值为$5$的路径更新的，但是因为在队列里$2$在$3$前面，因此$5$号点就被$2$号点来的权值为$7$的路径更新了！如果$2$号点和$3$号点到$1$号点的距离都为$2$的话，则我们很明显是错了！明明人家$5$号点的距离可以达到$25$，但这样跑下来就是$27$了！\n\n我们这时就需要把距离相同的点全都打包到一个```std::vector<int>```里面，一起更新。因此，我们bfs时应该用的数据结构是```std::queue<vector<int>>```。\n\n除了这个“一起更新”的要求比较难注意到，其它部分还是很简单的~~\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int mod=1e9+7;\nint n,m,num[10],tot,res[2001000];\nvector<int>v[2001000][10];\nqueue<vector<int> >q;\nint main(){\n\tscanf(\"%d%d\",&n,&m),tot=n,memset(res,-1,sizeof(res));\n\tfor(int i=1,x,y;i<=m;i++){\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tint tmp=i,sz=0;\n\t\twhile(tmp)num[++sz]=tmp%10,tmp/=10;\n\t\tif(sz==1)v[x][num[sz]].push_back(y);\n\t\telse v[x][num[sz]].push_back(tot+1),v[tot+sz-1][num[1]].push_back(y);\n\t\tfor(int j=2;j<sz;j++)v[tot+j-1][num[sz-j+1]].push_back(tot+j);\n\t\t\n\t\tif(sz==1)v[y][num[sz]].push_back(x);\n\t\telse v[y][num[sz]].push_back(tot+sz-1),v[tot+1][num[1]].push_back(x);\n\t\tfor(int j=2;j<sz;j++)v[tot+sz-j+1][num[sz-j+1]].push_back(tot+sz-j);\n\t\t\n\t\ttot+=sz;\n\t}\n\tq.push({1}),res[1]=0;\n\twhile(!q.empty()){\n\t\tvector<int>x=q.front();q.pop();\n//\t\tfor(int i=0;i<x.size();i++)printf(\"%d \",x[i]);puts(\"\");\n\t\tfor(int i=0;i<10;i++){\n\t\t\tvector<int>y;\n\t\t\tfor(int j=0;j<x.size();j++)for(int k=0;k<v[x[j]][i].size();k++)if(res[v[x[j]][i][k]]==-1)res[v[x[j]][i][k]]=(10ll*res[x[j]]+i)%mod,y.push_back(v[x[j]][i][k]);\n\t\t\tif(!y.empty())q.push(y);\n\t\t}\n\t}\n\tfor(int i=2;i<=n;i++)printf(\"%d\\n\",res[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zw2f5h02"
+  },
+  {
+   "lid": "hiw9s8cg",
+   "title": "【CF1209F】 Koala and Notebook 题解",
+   "category": 2,
+   "time": 1692099619,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 342494,
+    "name": "wxh666"
+   },
+   "content": "这题细节很多，但是思路还是很好想的。\n\n考虑贪心，先考虑 $m<10$ 的情况。\n\n肯定是优先走经过边最少的情况。\n\n经过边相同在按小到大排序。\n\n就可以规避调 $mod$ 之后无法判断大小的的问题。\n\n\n------------\n\n拓展到 $m>10$ 的情况。\n\n可以考虑把一条大于 $10$ 的边 $w$ 拆成 $\\lg_{}{(w+1)}$ 个边，而且由于是双向边，所以每个边与其对应的反边可能不会相同，例如一条边 $10$ 会被拆成边 $1,0$ 与边 $0,1$，再使用 BFS 进行搜索。\n\n但是，可能会出现如下图所示的情况：\n![](https://cdn.luogu.com.cn/upload/image_hosting/fm43gn5m.png)\n\n从点 $1$ 开始遍历，如果按照点 $2$ 先遍历的顺序，点 $4$ 会先被点 $2$ 更新为 $11$ 而得不到正确的答案 $10$。\n\n因此，我们需要进行分布 BFS，把目前所有到起点距离相等的点放在一起处理，按照这些点的所有出边的边权从小到大排序，就能得到正确的答案。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nstruct wxh{\n    int v,w;\n};\nvector<wxh>q[2000005];\nint dcnt;\nint n,m;\nint x,y;\nint dis[2000005];\nint vis[2000005];\nstruct wxh666{\n    int u,v,w;\n    bool operator <(wxh666 x)const\n    {\n        return w>x.w;\n    }\n};\nvoid BFS()\n{\n    queue<vector<int> >p;\n    p.push({1});vis[1]=1;\n    while(!p.empty())\n    {\n        priority_queue<wxh666>to;\n        vector<int>k;\n        vector<int>in;\n        k=p.front();p.pop();\n        for(auto i:k)\n            for(auto j:q[i])\n                if(!vis[j.v])\n                    to.push(wxh666{i,j.v,j.w});\n        int g=0;\n        if(!to.empty())\n            g=to.top().w;\n        while(!to.empty())\n        {\n            wxh666 w=to.top();to.pop();\n            if(vis[w.v]) continue;\n            if(g!=w.w)\n            {\n                if(!in.empty())\n                    p.push(in);\n                in.clear();\n                g=w.w;\n            }\n            vis[w.v]=1;\n            dis[w.v]=(dis[w.u]*10+w.w)%mod;\n            in.push_back(w.v);\n        }\n        if(!in.empty())\n            p.push(in);\n        in.clear();\n    }\n}\nsigned main()\n{\n\tcin>>n>>m;\n    dcnt=n;\n    for(int i=1;i<=m;i++)\n    {\n        scanf(\"%d%d\",&x,&y);\n        stack<int>s;\n        queue<int>sq;\n        int _=i;\n        while(_) s.push(_%10),sq.push(_%10),_/=10;//拆边\n        if(s.size()==1)\n        {\n            q[x].push_back(wxh{y,i});\n            q[y].push_back(wxh{x,i});\n        }\n        else\n        {\n            q[x].push_back(wxh{++dcnt,s.top()});\n            q[dcnt].push_back(wxh{x,sq.front()});\n            s.pop();sq.pop();\n            while(s.size()>1)\n            {\n                q[dcnt].push_back(wxh{dcnt+1,s.top()});\n                q[dcnt+1].push_back(wxh{dcnt,sq.front()});\n                dcnt++;s.pop();sq.pop();\n            }\n            q[y].push_back(wxh{dcnt,sq.front()});\n            q[dcnt].push_back(wxh{y,s.top()});\n            ++dcnt;s.pop();sq.pop();\n        }\n    }\n    for(int i=1;i<=dcnt;i++)\n        sort(q[i].begin(),q[i].end(),[&](auto x,auto y){return x.w<y.w;});\n    BFS();\n    for(int i=2;i<=n;i++)\n        printf(\"%d\\n\",dis[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hiw9s8cg"
+  },
+  {
+   "lid": "ekyqpsa6",
+   "title": "【Solution】Koala and Notebook",
+   "category": 2,
+   "time": 1691834255,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 396146,
+    "name": "xcrr"
+   },
+   "content": "这题做法不止一种，我这里讲下 Dijkstra 的做法。\n\n首先拆边，每个边最多拓展 $\\log_{10}m=5$ 个边。\n\n距离点 1 相同的点，**同时扩展**同样的边，扩展出来的点同样距离点 1 相同。（这里距离指的是按照题面方法拼接出的数）。实现就是距离点 1 相同的点放在一个 vector 里，剩下搜索即可。\n\n```cpp\nconst int mod=1e9+7;\nint nn,n,m,T;\nconst int N=1e6+10;\nvector<int>q[N],G[12][N];\nbool vis[N];\nint ans[N];\ninline void solve(){\n\tcin>>n>>m;\n\tnn=n;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tint t=0,t2=0;\n\t\tint c[7],b[7];\n\t\tint j=i;\n\t\tb[++t2]=u;\n\t\twhile(j){c[++t]=j%10;j/=10;}\n\t\tfor(int k=1;k<t;k++) b[++t2]=++n;\n\t\tb[++t2]=v;\n\t\tfor(int k=1;k<=t;k++)\n\t\tG[c[t-k+1]][b[k]].push_back(b[k+1]);\n\t\tb[1]=v,b[t2]=u;\n\t\tfor(int k=1;k<=t;k++)\n\t\tG[c[t-k+1]][b[k]].push_back(b[k+1]);\n\t}//以上拆边\n\t//同一个 T 的 q 存的是距离1同“距离”的点。\n\tq[++T].push_back(1);\n\tvis[1]=1;\n\tfor(int i=1;i<=T;i++)\n\t{\n\t\tfor(int j=0;j<=9;j++)\n\t\t{\n\t\t\tbool flag=0;\n\t\t\tfor(auto u:q[i])\n\t\t\tfor(auto v:G[j][u])\n\t\t\t{\n\t\t\t\tif(vis[v])continue;\n\t\t\t\tflag=vis[v]=1;\n\t\t\t\tq[T+1].push_back(v);\n\t\t\t\tans[v]=(ans[u]*10+j)%mod;\n\t\t\t}\n\t\t\tif(flag)++T;//是否产生了更新。\n\t\t}\n\t}\n\tfor(int i=2;i<=nn;i++)\n\tcout<<ans[i]<<'\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ekyqpsa6"
+  },
+  {
+   "lid": "b5l8ljly",
+   "title": "「找性质+比较强的分层图」 [Codeforces 1209F] Koala and Notebook",
+   "category": 2,
+   "time": 1592314121,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 28313,
+    "name": "皎月半洒花"
+   },
+   "content": "这题是真的有趣。虽然场上并没有去写（感觉写了也是不可能过的，因为细节比较多）。\n\n一开始觉得「难道不是把出边 xjb 排个序就做完了嘛」。然后发现被叉了，心情郁闷(x\n\n考虑如何比较「编号相连得到的十进制数」的大小，那必然是先比较位数，再从头开始比较权值。于是就有个特别强的建图技巧：拆边。考虑把一条编号为 $(\\overline{a_1a_2\\cdots a_k})_{10}$ 的边拆成两条有向链，链上的边的边权分别为 $a_1,a_2\\cdots a_k$。\n\n然后考虑进行类似分层图的 BFS。这个分层图的细节很丰富：\n\n0、分层的目的是，控制遍历顺序，使得 BFS 的最优性也在当前问题中体现。即使得对于每个点，最先被遍历时一定是最短路。\n\n1、首先要先忽略边权进行分层。\n\n2、其次考虑如果存在多条出边，必然是走权最小的那条边。\n\n3、只符合上面两条还是不对的。因为考虑如果某个点 $t$ 有两条入边 $e_1,e_2$ 满足 $val(e_1)<val(e_2)$，他们在 BFS 树上的深度相同，那么如果单纯按点来转移，可能会出现先走 $e_2$ 再走 $e_1$ 的情况，而此时 $t$ 已经被更新完毕就会导致出错。所以还要按照边权从 $0$ 到 $9$ 进行再分层。\n\n可以知道这样做最后复杂度一定不会超过 $O(10\\times m)$ 。\n\n```[cpp\nint ob ;\nint cnt ;\nint n, m ;\nint arr[M] ;\nint f[N] ;\nint g[N] ;\nint T ;\n \nvector <int> q[N] ;\nvector <int> E[N][10] ;\n \nint main(){\n    cin >> n >> m ;\n    int x, y, z ; cnt = n ;\n    for (int i = 1 ; i <= m ; ++ i){\n        x = qr(), y = qr() ; ob = 0 ; z = i ;\n        while (z) arr[++ ob] = z % 10, z /= 10 ; z = x ;\n        for (int j = ob ; j > 1 ; -- j)\n            E[x][arr[j]].push_back(++ cnt), x = cnt ;\n        E[x][arr[1]].push_back(y) ;\n        for (int j = ob ; j > 1 ; -- j)\n            E[y][arr[j]].push_back(++ cnt), y = cnt ;\n        E[y][arr[1]].push_back(z) ;\n    }\n    g[1] = T = 1 ;\n    q[1].push_back(1) ;\n    for (int d = 1 ; d <= T ; ++ d){\n//        if (!q[d].size()) break ;\n        for (z = 0 ; z < 10 ; ++ z){\n            auto t = q[d].begin() ;\n            while (t != q[d].end()){\n                x = *t ;\n                for (auto y : E[x][z]){\n                    if (g[y]) continue ;\n                    f[y] = (f[x] * 10ll + z) % P ;\n                    g[y] = 1, q[T + 1].push_back(y) ;\n                }\n                ++ t ;\n            }\n            if (q[T + 1].size()) ++ T ;\n        }\n    }\n    for (int i = 2 ; i <= n ; ++ i)\n        printf(\"%d\\n\", f[i]) ; return 0 ;\n}\n```\n\n# ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b5l8ljly"
+  },
+  {
+   "lid": "hfsghp7r",
+   "title": "题解 CF1209F 【Koala and Notebook】",
+   "category": 2,
+   "time": 1568534044,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 26937,
+    "name": "_soul_"
+   },
+   "content": "将每一条边按 $10$ 进制位拆开，然后BFS 贪心，用优先队列维护即可。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod = 1e9 + 7;\nvector<int> son[2000010][10];\nint n, m, cnt, vis[2000010];\nint dis[2000010];\ninline void addedge(int u, int v, int w) {\n    while(w >= 10) {\n        cnt++;\n        son[cnt][w % 10].push_back(v);\n        v = cnt;\n        w /= 10;\n    }\n    son[u][w].push_back(v);\n}\nvector<vector<int> > q1, q2;\nint main() {\n    scanf(\"%d%d\", &n, &m);\n    cnt = n;\n    for(int i = 1; i <= m; i++) {\n        int u, v;\n        scanf(\"%d%d\", &u, &v);\n        addedge(u, v, i);\n        addedge(v, u, i);\n    }\n    dis[1] = 0;\n    vector<int> tmp;\n    tmp.push_back(1);\n    q1.push_back(tmp);\n    vis[1] = 1;\n    while(1) {\n        if(q1.empty()) break;\n        for(auto x : q1) {\n            for(int d = 0; d < 10; d++) {\n                tmp.clear();\n                for(auto i : x) {\n                    for(auto v : son[i][d]) {\n                        if(vis[v]) continue;\n                        vis[v] = 1, dis[v] = (dis[i] * 10ll + d) % mod;\n                        tmp.push_back(v);\n                    }\n                }\n                if(!tmp.empty()) q2.push_back(tmp);\n            }\n        }\n        q1 = q2;\n        q2.clear();\n    }\n    for(int i = 2; i <= n; i++) printf(\"%d\\n\", dis[i]);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hfsghp7r"
+  },
+  {
+   "lid": "6ogd3a0w",
+   "title": "CF1209F Koala and Notebook 题解",
+   "category": 2,
+   "time": 1693805455,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 188286,
+    "name": "cjZYZtcl"
+   },
+   "content": "~~真正的无脑小丑做法~~\n\n## 思路\n\n不拆边，以编号数字串总长度作为路径长度，跑 Dijkstra。\n\n同时建一颗字典树，对于一次成功的松弛，在字典树上添加一些新节点，同时更新字典树上的倍增数组。\n\n如果松弛的时候遇到路径长度相同的情况，需要比较两个数字串的字典序，这个可以通过字典树上求 LCA 快速比较。\n\n实现细节见代码。\n\n[Code](https://codeforces.com/contest/1209/submission/221773359)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6ogd3a0w"
+  },
+  {
+   "lid": "6j143q4g",
+   "title": "题解：CF1209F Koala and Notebook",
+   "category": 2,
+   "time": 1790930058,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 551917,
+    "name": "二阶堂希罗"
+   },
+   "content": "如果做平凡的 dijkstra 会因为数值太大复杂度飙到 $O(n^2\\log n)$，如何优化数值比较？\n\n考虑到数字比较的本质是判长度再找相同前缀，尝试把数值套进 trie 树里。也就是说从直接存储数值改为存储数值在 trie 树上的节点编号。比较两个数值即是在 trie 树上找 LCA，那么使用倍增维护 LCA 即可。\n\n最后遍历一遍 trie 树即可求出所有的答案。\n\n下面是代码：\n\n::::info[代码]\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<queue>\n#include<algorithm>\n// #define int long long\n#define PII pair<int,int>\n#define PIS pair<int,string>\nusing namespace std;\nconst int mod=1000000007;\nint n,m,tot,ch[2000005][10],dep[2000005],sum[2000005],ans[100005],vis[100005],fa[2000005][22],g[2000005][22];\nvector<PIS>s[100005];\nvector<int>cnt[2000005];\nbool cmp(int x,int y){\n    int res1=0,res2=0;\n    for(int i=20;i>=0;i--){\n        if(dep[fa[x][i]]>=dep[y]) res1=g[x][i],x=fa[x][i];\n        else if(dep[fa[y][i]]>=dep[x]) res2=g[y][i],y=fa[y][i];\n    }\n    if(x==y) return res1<res2;\n    for(int i=20;i>=0;i--){\n        if(fa[x][i]!=fa[y][i]) x=fa[x][i],y=fa[y][i];\n    }\n    return g[x][0]<g[y][0];\n}\nstruct node{\n    int len,id,pid;\n    inline bool operator<(const node &x)const{\n        if(len!=x.len) return len>x.len;\n        return cmp(x.id,id);\n    }\n}dis[100005];\nnode insert(int k,string str){\n    for(int i=0;i<str.size();i++){\n        if(!ch[k][str[i]-'0']){\n            ch[k][str[i]-'0']=++tot,fa[tot][0]=k,dep[tot]=dep[k]+1;g[tot][0]=str[i]-'0';\n            for(int j=1;j<=20;j++) fa[tot][j]=fa[fa[tot][j-1]][j-1],g[tot][j]=g[fa[tot][j-1]][j-1];\n        }\n        k=ch[k][str[i]-'0'];\n    }\n    return {dep[k],k};\n}\nvoid dij(){\n    for(int i=1;i<=n;i++) dis[i]={(int)1e9,(int)1e9,0},vis[i]=0;\n    priority_queue<node>q;\n    dis[1]={0,0,1};q.push(dis[1]);\n    while(q.size()){\n        int x=q.top().pid;q.pop();\n        if(vis[x]) continue;\n        // cout<<x<<'\\n';\n        vis[x]=1;\n        for(int i=0;i<s[x].size();i++){\n            int y=s[x][i].first;string str=s[x][i].second;\n            node res=insert(dis[x].id,str);\n            // cout<<y<<'\\n';\n            if((dis[y].len==1e9&&dis[y].id==1e9)||dis[y]<res){\n            // cout<<x<<' '<<y<<' '<<res.len<<' '<<res.id<<'\\n';\n                dis[y]=res;dis[y].pid=y;\n                q.push(dis[y]);\n            }\n        }\n    }\n}\nvoid dfs(int x){\n    for(auto y:cnt[x]) ans[y]=sum[x];\n    for(int i=0;i<10;i++){\n        if(!ch[x][i]) continue;\n        sum[ch[x][i]]=(1ll*sum[x]*10+i)%mod;\n        dfs(ch[x][i]);\n    }\n}\nsigned main(){\n    cin>>n>>m;\n    for(int i=1;i<=m;i++){\n        int x,y;cin>>x>>y;\n        int u=i;string str;str.clear();\n        while(u>0) str+=(char)(u%10+'0'),u/=10;\n        reverse(str.begin(),str.end());\n        s[x].push_back({y,str});\n        s[y].push_back({x,str});\n    }\n    dij();\n    for(int i=2;i<=n;i++) cnt[dis[i].id].push_back(i);\n    // for(int i=2;i<=n;i++) cout<<dis[i].id<<' ';cout<<'\\n';\n    dfs(0);\n    for(int i=2;i<=n;i++) cout<<ans[i]<<'\\n';\n    return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6j143q4g"
+  },
+  {
+   "lid": "n6s2sd7l",
+   "title": "题解：CF1209F Koala and Notebook",
+   "category": 2,
+   "time": 1763539582,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 947153,
+    "name": "ZHR100102"
+   },
+   "content": "[Blog](https://www.cnblogs.com/zhr0102/p/19242985)\n\n神秘题。\n\n最小化数字的条件可以拆成：\n- 先**最小化数字长度**。\n- 在此基础上，最小化字典序。\n\n直接建长度的最短路 DAG，然后在 DAG 上贪显然是不对的，因为对于长度不同的两个数字我们没办法判断接哪个更优秀。于是考虑一个图论建模的常用技巧：**拆边**。我们把 $w$ 的每个数位拆成一个新的边，容易发现最后最多只会拆成 $\\lg w$ 条，因此是可以接受的。\n\n然后直接跑 BFS，优先跑小的边，对，吗？我们考虑一个 hack：假设我有一堆数在队列里，这些数的答案的前缀完全相同，但是接下来他们的出边的边权不同。$u\\to v$ 的边权为 $a$，$u'\\to v$ 的边权为 $b$，如果此时 $u$ 比 $u'$ 先出队，且 $a>b$，那么显然是不优秀的。\n\n因此我们需要将这些**答案前缀相同**的节点一起更新，然后从 $0\\sim 9$ 依次枚举他们的出边，按照正常做 BFS 即可。具体实现既可以像其他题解一样用 `queue` 里开 `vector`，也可以像我一样对每个答案前缀相同的段直接开 `vector`。时间复杂度 $O(n\\lg w)$。\n\n\n```cpp\n#include <bits/stdc++.h>\n#define fi first\n#define se second\n#define eb(x) emplace_back(x)\n#define pb(x) push_back(x)\n#define lc(x) (tr[x].ls)\n#define rc(x) (tr[x].rs)\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef long double ldb;\nusing pi = pair<int, int>;\nconst int N = 1100005;\nconst ll mod = 1e9 + 7;\nvector<int> g[N][10], q[N];\nint n, m, cnt;\nll dis[N];\nbitset<N> vis;\nint main()\n{\n    //freopen(\"sample.in\", \"r\", stdin);\n    //freopen(\"sample.out\", \"w\", stdout);\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    cin >> n >> m;\n    cnt = n;\n    for(int i = 1; i <= m; i++)\n    {\n        int u, v;\n        cin >> u >> v;\n        int now = i, pre = v;\n        while(now >= 10)\n        {\n            g[++cnt][now % 10].push_back(pre);\n            pre = cnt;\n            now /= 10;\n        }\n        g[u][now].push_back(pre);\n        now = i, pre = u;\n        while(now >= 10)\n        {\n            g[++cnt][now % 10].push_back(pre);\n            pre = cnt;\n            now /= 10;\n        }\n        g[v][now].push_back(pre);\n    }    \n    q[1].push_back(1);\n    vis[1] = 1;\n    int T = 1;\n    for(int t = 1; t <= T; t++)\n    {\n        for(int i = 0; i < 10; i++)\n        {\n            bool flag = 0;\n            for(auto u : q[t])\n            {\n                for(auto v : g[u][i])\n                {\n                    if(vis[v]) continue;\n                    dis[v] = (dis[u] * 10 + i) % mod;\n                    q[T + 1].push_back(v);\n                    vis[v] = flag = 1;\n                }\n            }\n            if(flag) T++;\n        }\n    }\n    for(int i = 2; i <= n; i++) cout << dis[i] << \"\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n6s2sd7l"
+  },
+  {
+   "lid": "b8goz28x",
+   "title": "题解：CF1209F Koala and Notebook",
+   "category": 2,
+   "time": 1790951984,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1651829,
+    "name": "CGcgxyXY"
+   },
+   "content": "# [CF1209F Koala and Notebook](https://www.luogu.com.cn/problem/CF1209F)\n## Description\n给定一个 $n$ 个点，$m$ 条边的无向连通图。  \n$m$ 条边的编号依次为 $1,2,\\dots,m$。  \n\n一条路径的权值是路径中所有边十进制下的编号依次拼接在一起的值。\n\n求 $1$ 到 $2,3,\\dots,n$ 的路径的最小权值，对 $10^9+7$ 取模。\n## Solution\n走一条边，权值一定增长，所以可以用 dijkstra 直接跑。\n\n问题是怎么处理边权。\n\n设当前权值为 $w$，又走了一条编号为 $x$ 的边，权值变成 $\\overline w \\overline x$。  \n变化并不大，考虑使用可持久化线段树维护每一个数码。  \n\n只需要实现比较和维护当前值 $\\bmod 10^9+7$ 的结果即可。\n\n比较需要维护长度，如果长度相等再到线段树上做比较。\n\n如果长度相等，需要找到两个数第一个不同的位置，也就是极长相等前缀，可以用哈希判断相等，比较直接在线段树上二分。\n\n所以可持久化线段树只需要维护数码区间的哈希值即可。\n\n向权值后面加入 $x$ 的过程，可以把 $x$ 拆成 $\\lg x$  个数码，再单独加到末尾，更新线段树和长度。  \n\n记 $V=n \\lg n$。\n\n那么一次比较复杂度为 $O(\\log V)$，一次加入的复杂度为 $O(\\lg x \\log V)$。\n\ndijkstra 会有 $O(n \\log n)$ 次比较和 $O(m)$ 次加入。\n\n所以时间复杂度 $O(n\\log n \\log V+m\\lg n \\log V)$，空间复杂度 $O(m \\lg n \\lg V)$。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define rep(a,b,c) for(int a=(b);a<=(c);++a)\n#define per(a,b,c) for(int a=(b);a>=(c);--a)\nconst int N=1e5+5,V=5e5,B1=131,P1=1e9+7,B2=13331,P2=1e9+9;\nint n,m;\nvector <pair<int,int>> g[N];\nll pw1[V],pw2[V];\nstruct node{\n\tint lson,rson;\n\tint ha1,ha2;\n}t[V*60];\nint cnt;\n#define ls(p) t[p].lson\n#define rs(p) t[p].rson\n#define mid ((pl+pr)>>1)\nvoid upd(int &p,int pp,int pl,int pr,int x,int d){\n\tt[p=++cnt]=t[pp];\n\tif(pl==pr){\n\t\tt[p].ha1=t[p].ha2=d;\n\t\treturn;\n\t}\n\tx<=mid?upd(ls(p),ls(pp),pl,mid,x,d):upd(rs(p),rs(pp),mid+1,pr,x,d);\n\tt[p].ha1=(1LL*t[ls(p)].ha1*pw1[pr-mid]+t[rs(p)].ha1)%P1;\n\tt[p].ha2=(1LL*t[ls(p)].ha2*pw2[pr-mid]+t[rs(p)].ha2)%P2;\n}\nstruct num{\n\tint rt,len;\n\tll val;\n};\nint stk[10],top;\nnum add(num x,int y){\n\twhile(y) stk[++top]=y%10,y/=10;\n\tnum res=x;\n\twhile(top) upd(res.rt,res.rt,1,V,++res.len,stk[top]),res.val=(res.val*10+stk[top])%P1,--top;\n\treturn res;\n}\nbool cmp(int p,int q,int pl,int pr){\n\tif(pl==pr) return t[p].ha1<t[q].ha1;\n\tif(t[ls(p)].ha1==t[ls(q)].ha1&&t[ls(p)].ha2==t[ls(q)].ha2) return cmp(rs(p),rs(q),mid+1,pr);\n\treturn cmp(ls(p),ls(q),pl,mid);\n}\nbool operator < (const num &x,const num &y){\n\tif(x.len!=y.len) return x.len<y.len; \n\treturn cmp(x.rt,y.rt,1,V);\n}\nstruct Node{\n\tint u;\n\tnum d;\n\tbool operator < (const Node &x) const{return x.d<d;}\n};\npriority_queue <Node> pq;\nnum dis[N];\nbool done[N];\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\trep(i,1,m){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].push_back({v,i});\n\t\tg[v].push_back({u,i});\n\t}\n\tpw1[0]=1;\n\trep(i,1,V-1) pw1[i]=pw1[i-1]*B1%P1;\n\tpw2[0]=1;\n\trep(i,1,V-1) pw2[i]=pw2[i-1]*B2%P2;\n\trep(u,1,n) dis[u]={0,V,0};\n\tdis[1]={0,0,0};\n\tpq.push({1,dis[1]});\n\twhile(!pq.empty()){\n\t\tauto [u,d]=pq.top();\n\t\tpq.pop();\n\t\tif(done[u]) continue;\n\t\tdone[u]=1;\n\t\tfor(auto [v,w]:g[u]){\n\t\t\tnum z=add(d,w);\n\t\t\tif(z<dis[v]){\n\t\t\t\tdis[v]=z;\n\t\t\t\tpq.push({v,z});\n\t\t\t}\n\t\t}\n\t}\n\trep(u,2,n) cout<<dis[u].val<<'\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b8goz28x"
+  },
+  {
+   "lid": "9wnm1peo",
+   "title": "题解：CF1209F Koala and Notebook",
+   "category": 2,
+   "time": 1728629661,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 683859,
+    "name": "complete_binary_tree"
+   },
+   "content": "发现可以把边权拆成 $\\lg V$ 条边权为单位的边，然后使用任意方法排序（计数/sort）然后 bfs 即可，第一个搜到的一定最小。\n\n但是这个做法 WA on Test 10 了，考虑哪里假了。\n\n发现有可能多个点的答案是一样的，它们在向外扩展时扩展出的顺序就不从小到大了。举个例子：\n\n- 现在 $u_1 \\to v$ 有一条边权为 $8$ 的边，$u_2 \\to v$ 有一条边权为 $4$ 的边，而且 $u_1,u_2$ 的答案一样（设为 $x$）。\n\n- 如果 $u_1$ 先被访问到，那么答案就会被更新为 $10x+8$，但是显然 $u_2$ 更新为 $10x+4$ 更优。\n\n考虑怎么解决。可以把答案一样的所有点打包到 `vector` 里，然后集体转移即可。\n\n细节上，空 `vector` 不要 `push` 进队列，否则会 MLE。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+5,mod=1e9+7;\nvector<pair<int,int>>e[N<<4];\nint n,m,cnt,dis[N<<4];\nbool vis[N<<4];\nqueue<vector<pair<int,int>>>q;\nvector<pair<int,int>>lin,lin2;\nvoid bfs(){\n\tq.push(vector<pair<int,int>>({make_pair(1,0)}));\n\tvis[1]=1;\n\twhile(q.size()){\n\t\tlin=q.front();q.pop();\n\t\tfor(auto[u,val]:lin)dis[u]=val;\n\t\tfor(int i=0;i<10;++i){\n\t\t\tfor(auto[u,val]:lin){\n\t\t\t\tfor(auto[v,w]:e[u]){\n\t\t\t\t\tif(w<i)continue;\n\t\t\t\t\tif(w>i)break;\n\t\t\t\t\tif(!vis[v]){\n\t\t\t\t\t\tvis[v]=1;\n\t\t\t\t\t\tlin2.push_back(make_pair(v,(10ll*val%mod+w)%mod));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(lin2.size())q.push(lin2),lin2.clear();\n\t\t}\n\t}\n}\nint main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tcnt=n;\n\tfor(int i=1;i<=m;++i){\n\t\tint u,v,u1,v1,w=i;\n\t\tcin>>u>>v;\n\t\tu1=u,v1=v;\n\t\twhile(w>=10){\n\t\t\te[++cnt].push_back({v,w%10});\n\t\t\tv=cnt,w/=10;\n\t\t}\n\t\te[u].push_back({v,w});\n\t\tu=u1,v=v1,w=i;\n\t\twhile(w>=10){\n\t\t\te[++cnt].push_back({u,w%10});\n\t\t\tu=cnt,w/=10;\n\t\t}\n\t\te[v].push_back({u,w});\n\t}\n\tfor(int i=1;i<=cnt;++i)sort(e[i].begin(),e[i].end(),[](pair<int,int>a,pair<int,int>b){return a.second<b.second;});\n\tbfs();\n\tfor(int i=2;i<=n;++i)cout<<dis[i]<<'\\n';\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9wnm1peo"
+  },
+  {
+   "lid": "wmxft1l7",
+   "title": "CF1209F 题解",
+   "category": 2,
+   "time": 1711165680,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "首先对所有的边拆分，拆成每条边上的数字均为 $0\\sim 9$。\n\n在这个图上到每个点的最短路显然需要满足经过的边数最少。考虑分层图。\n\n将一层向下一层转移时，从位权的角度考虑不难发现第一关键字是前一层的顺序，第二关键字是经过的边上的数。按顺序转移即可。\n\n总复杂度 $O(n\\log^2n)$，瓶颈在于拆点后的排序。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint tot;\nvector<pair<int,int>> vc[2000005];\nint dist[2000005];\nvector<int> tlev[2000005];\nvector<int> plev[2000005];\nint it[2000005];\nint toplev;\nvoid adde(int u,int v,int p){\n\tvector<int> tmp;\n\twhile(p) tmp.push_back(p%10),p/=10;\n\treverse(tmp.begin(),tmp.end());\n\tint lst=u;\n\tfor(int i=0;i+1<tmp.size();i++){\n\t\tvc[lst].push_back(make_pair(tmp[i],++tot));\n\t\tlst=tot;\n\t}\n\tvc[lst].push_back(make_pair(tmp[tmp.size()-1],v));\n}\nsigned main(){\n\tint n,m; cin>>n>>m;\n\ttot=n;\n\tmemset(dist,-1,sizeof(dist));\n\tfor(int i=1;i<=m;i++){\n\t\tint u,v; cin>>u>>v;\n\t\tadde(u,v,i);\n\t\tadde(v,u,i);\n\t}\n\tfor(int i=1;i<=tot;i++) sort(vc[i].begin(),vc[i].end());\n\ttoplev=1;\n\ttlev[1].push_back(1); dist[1]=0;\n\twhile(toplev){\n\t\tint nlev=0;\n\t\tfor(int i=1;i<=toplev;i++){\n\t\t\tfor(int j=0;j<tlev[i].size();j++) it[j]=0;\n\t\t\tfor(int k=0;k<10;k++){\n\t\t\t\tvector<int> tmpp;\n\t\t\t\tfor(int j=0;j<tlev[i].size();j++){\n\t\t\t\t\tint v=tlev[i][j];\n\t\t\t\t\twhile(it[j]!=vc[v].size()&&vc[v][it[j]].first==k){\n\t\t\t\t\t\tint to=vc[v][it[j]].second;\n\t\t\t\t\t\tif(dist[to]==-1){\n\t\t\t\t\t\t\tdist[to]=(dist[v]*10+k)%mod;\n\t\t\t\t\t\t\ttmpp.push_back(to);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tit[j]++;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tif(tmpp.size()) plev[++nlev]=tmpp;\n\t\t\t}\n\t\t}\n\t\ttoplev=nlev;\n\t\tfor(int i=1;i<=toplev;i++) tlev[i]=plev[i];\n\t}\n\tfor(int i=2;i<=n;i++){\n\t\tcout<<dist[i]<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wmxft1l7"
+  },
+  {
+   "lid": "mrjywi3i",
+   "title": "Koala and Notebook题解",
+   "category": 2,
+   "time": 1691653109,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 806737,
+    "name": "skyworldp"
+   },
+   "content": "### 题意\n给定一张无向图，边权为 $1 \\sim m$。   \n从 $1$ 号点出发到达 $2 \\sim n$ 号点，要求出对于每个点 $i$，将从 $1 \\sim i$ 所经过的边以字符串形式拼接，最后形成的数字最小，输出这个数字 $\\bmod10^9+7$。\n### 初见\n模拟赛时最开始想把边拆成若干段 $1$，由于边长到了 $10^5$ 否定了拆边的做法，最后打了部分分~~润了~~。  \n不过在CF的题没有部分分，所以直接看正解。\n### 正解\n这道题的难点就是在跑单源最短路的时候由于取模的原因不能获得正确的大小关系，导致最短路跑的不正确。  \n正解还是拆边，把边的每一十进制位拆出来，这么拆之后，简单计算一下，点的总数是小于 $9\\times10^5$ 的，可以接受。  \n接下来就可以暴力 BFS 了。  \n这样的话每次走过一条边，数字的长度一定增加 $1$，现在我们假设已经正确维护了点 $u$ 的答案，由点 $u$ 走向点 $v$ 的过程中我们优先选择走边权更小的（即从 $0 \\sim 9$ 遍历），就可以维护正确的大小关系了。  \n**注意：**  \n队列内部的形状大概是这样的：二元组 $(i,j)$ 表示长度 $i$，末尾为 $j$ 的所有点的集合。   \n $(1,0),(1,1)...(1,9),(2,0),(2,1)...(2,9)...$  \n显然要注意的是如果当前枚举的 $(i+1,j)$ 并没有更新点，那么队列末尾就不需要 push。   \n具体实现看代码。\n### 代码:\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define pb push_back\nconst int mod = 1000000007;\nconst int M = 900000;\nint tot; // 节点数\nint dis[M];\nbool vis[M];\nvector<int> e[M][10], q[M]; // e[i][num]:i的边权为num（拆后）的边\nint it = 0;                 // 队列指针\nint n, m;\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cin >> n >> m;\n    tot = n;\n    for (int i = 1, u, v; i <= m; i++)\n    {\n        cin >> u >> v;\n        int tmp = i, pre = v; \n        // u->a->b->c->d->...z->v 数位分解，从z开始向u\n        while (tmp > 9)\n            e[++tot][tmp % 10].pb(pre), pre = tot, tmp /= 10;\n        e[u][tmp].pb(pre);\n        tmp = i, pre = u;\n        while (tmp > 9)\n            e[++tot][tmp % 10].pb(pre), pre = tot, tmp /= 10;\n        e[v][tmp].pb(pre);\n    }\n    q[++it].pb(1);\n    vis[1] = 1;\n    for (int i = 1; i <= it; i++)\n        for (int j = 0; j < 10; j++)\n        {\n            bool f = 0;\n            for (auto k : q[i])        // 当前长度为i的所有点\n                for (auto v : e[k][j]) // 走最小的点，看看能不能走\n                    if (!vis[v])\n                    {\n                        vis[v] = 1;\n                        q[it + 1].pb(v);\n                        f = 1;\n                        dis[v] = (1ll * dis[k] * 10 + j) % mod;\n                    }\n            if (f)\n                it++; // 证明当前是有往it+1里面放东西的，所以队列右端点右移\n        }\n    for (int i = 2; i <= n; i++)\n        cout << dis[i] << '\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mrjywi3i"
+  },
+  {
+   "lid": "v7s40k17",
+   "title": "CF1209F 题解",
+   "category": 2,
+   "time": 1656153939,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225883,
+    "name": "MiRaciss"
+   },
+   "content": "## 题目链接\n[link.](https://www.luogu.com.cn/problem/CF1209F)\n\n## 题解\n可以发现，如果每一条边的编号位数相同就会很好处理，又可以发现走过一条编号为 1 的边和一条编号为 2 的边的贡献与走过一条编号为 12 的边相等，所以我们考虑拆边，将边按照十进制进行拆分。因为每条边只有一位了，所以最短的距离肯定走最少的边，所以我们把问题转换成了最短路问题。\n\n然后因为如果存在多条出边，我们要走权最小的那条边，所以可以将出边进行 0~9 分类。\n\n然还有一个问题，上文提到过走 1 再走 2 和走 12 是等价的，但如果出现下图的情况：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/vkwahd5a.png)\n\n从 $s$ 出发，我们有可能会选择走 1->2->3->4 的道路到达 $t$ ，但显然这不是最近的道路。\n\n为了避免这种情况，我们需要在每次搜索时让层数相同的一起扩展。\n\n但还有一个问题：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/mjkb7xvo.png)\n\n如图，将第三层的放在一起扩展，但可能会出现 $2< 3$ ，所以我先从下面扩展的终点的情况。所以其实我们扩展并不是将同一层的放一起，而是将目前为止价值相同的放在一起，并按照下一条边的权值从小到大进行扩展。\n\n### code\n````cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define db double\n\nint n,k,ans=0;\nstruct zz{\n\tint x,y;\t\n}a[15],b[1005];\nvector<int> v[15][1005];\nbool cmp(zz x,zz y){\n\tif(x.x==y.x) return x.y<y.y;\n\treturn x.x<y.x; \n}\n\nbool Cheak(zz x,zz y,zz yy){\n\tif(x.x==y.x&&x.x==yy.x) return 1;\n\tif(x.x==y.x&&x.x==yy.x) return 1;\n\treturn (x.y-y.y)*(x.x-yy.x)==(x.y-yy.y)*(x.x-y.x);\n}\n\nvoid Fk(){\n\tfor(int i=1;i<=k;i++) for(int j=1;j<=n;j++) for(int l=1;l<=n;l++) if(j!=l&&Cheak(a[i],b[j],b[l]))\n\t\tif(min(a[i].x,b[j].x)<=b[l].x&&b[l].x<=max(a[i].x,b[j].x)&&min(a[i].y,b[j].y)<=b[l].y&&b[l].y<=max(a[i].y,b[j].y)) \n\t\t\tv[i][j].push_back(l);\n}\n\nbool f[15];\nint t[15],sum=0;\nbool vis[1005];\n\n\nbool DFS(int x){\n\tif(sum==k+1) return 0;\n\tint now=t[sum++];\n\tfor(auto y:v[now][x]) if(!vis[y]&&!DFS(y)) return 0;\n\tvis[x]=1;\n\treturn 1;\n}\n\nbool Check(int x,int tot){\n\tif(tot==k+1){ memset(vis,0,sizeof vis);sum=1;return DFS(x); }\n\tfor(int i=1;i<=k;i++) if(!f[i]){\n\t\tf[i]=1;t[tot]=i;\n\t\tif(Check(x,tot+1)) return 1;\n\t\tf[i]=0;\n\t}\n\treturn 0;\n}\n\nint main(){\n\tcin>>k>>n;\n\tfor(int i=1;i<=k;i++) scanf(\"%d%d\",&a[i].x,&a[i].y);\n\tfor(int i=1;i<=n;i++) scanf(\"%d%d\",&b[i].x,&b[i].y);\n\tFk();\n\tfor(int i=1;i<=n;i++){\n\t\tans+=Check(i,1);\n\t\tmemset(f,0,sizeof f);\n\t}\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```\n\n\n\n\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v7s40k17"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1209F",
+ "fetched_at": "2026-12-30T15:55:54+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,6 +1,6 @@
 # AT_abc250_e [ABC250E] Prefix Equality
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：哈希 hashing
 - 提供者：洛谷
 - 时间限制：4000 ms

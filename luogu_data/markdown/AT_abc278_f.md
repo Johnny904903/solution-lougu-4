@@ -1,6 +1,6 @@
 # AT_abc278_f [ABC278F] Shiritori
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：博弈论, 图论建模, 状压 DP
 - 提供者：洛谷
 - 时间限制：2000 ms

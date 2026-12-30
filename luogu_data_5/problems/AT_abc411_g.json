@@ -1,0 +1,362 @@
+{
+ "pid": "AT_abc411_g",
+ "type": "AT",
+ "name": "[ABC411G] Count Cycles",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  464
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "状压 DP"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   6000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3 4\n1 3\n1 2\n2 3\n1 3",
+   "3"
+  ],
+  [
+   "4 2\n1 4\n2 3",
+   "0"
+  ],
+  [
+   "5 15\n1 5\n3 4\n2 3\n2 4\n3 5\n4 5\n2 5\n2 3\n1 3\n4 5\n2 5\n4 5\n1 2\n3 4\n1 5",
+   "166"
+  ]
+ ],
+ "content": {
+  "name": "[ABC411G] Count Cycles",
+  "background": "",
+  "description": "给定一个 $N$ 个点、$M$ 条边的无自环的无向图，第 $i$ 条边连通点 $U_i$ 和点 $V_i$，求其中环的个数。\n\n形式化地，找出边集 $\\{ e_1,e_2,\\cdots,e_k\\}\\subseteq\\{1,2,\\cdots,M\\}(k\\ge 2)$ 的个数，满足\n- 存在一个 $(e_1,e_2,\\cdots,e_k)$ 的排列 $(e'_1,e'_2,\\cdots,e'_k)$ 和一个结点数列 $(v_1,v_2,\\cdots,v_k)$，满足：\n  - $v_1,v_2,\\cdots,v_k$ 互不相同；\n  - $\\forall 1\\le i\\le k,e'_i$ 连通点 $v_i$ 和点 $v_{(i\\bmod N)+1}$。\n\n答案对 $998244353$ 取模。",
+  "formatI": "第一行两个整数 $N,M(2\\le N\\le 20,2\\le M\\le 2\\times 10^5)$。\\\n接下来 $M$ 行，每行两个整数 $U_i,V_i(1\\le U_i<V_i\\le N)$。",
+  "formatO": "一行一个整数输出答案取模后的结果。",
+  "hint": "**样例 1 解释**\n\n如图，总共有 $3$ 个环。边旁的数字表示边的编号，红边标记环内的边。\n\n![](https://img.atcoder.jp/abc411/04b030a3842b2a8a0570502f1a691681.png)\n\n从左到右对应边集 $\\{1,2,3\\},\\{2,3,4\\},\\{1,4\\}$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8nu1xvzm",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1751955059,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 504093,
+    "name": "dyc2022"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/dyc2022/p/18972926)\n***\n这是一个图上计数问题，数据范围很小，我们考虑进行状压 dp。\n\n一个简单环原则上是不能经过重边的，因此我们要把二元环单独计数。\n\n考虑大小 $>2$ 的环怎么数。我们会发现，对于一个环，从任何一个点开始走一圈都是合法的。因此我们需要钦定一个环的起点是环上编号最大的点，使得一个环只会在一个点上产生贡献。\n\n然而我们会发现至此还是错的。一个环从一个点出发可以顺时针走，也可以逆时针走。但是这样以来还是很好办，因为一个环会稳定地算成 $2$ 个，最后输出时除以 $2$ 就好了。\n\n那么我们模仿旅行商问题设计状态。令 $G_{i,j}$ 为图上 $i,j$ 之间边的数量，设 $f_{S,i}$ 表示从 $S$ 中编号最大的节点出发（不妨称其为 $st$），走到 $i$ 点的方案数量。那么最后统计答案时枚举环上的最后一个点 $i$，将 $f_{S,i} \\times G_{i,st}$ 计入答案。\n\n至于如何转移，可以枚举下一个点 $j$，则 $i \\to j$ 的方案数为 $G_{i,j}$，因此有转移：\n\n$$f_{S \\cup \\{j\\},j} = f_{s \\cup \\{j\\},j} + f_{S,i} \\times G_{i,j}(j \\not \\isin S, i \\isin S)$$\n\n那么这道题就做完了，复杂度为 $O(2^n n^2)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\n#define N 21\nusing namespace std;\nconst int MOD=998244353,inv2=MOD+1>>1;\nint n,m,G[N][N],dp[1<<N][N],ans;\nvoid add(int &x,int y){x+=y,x-=x>=MOD?MOD:0;}\nmain()\n{\n    scanf(\"%lld%lld\",&n,&m);\n    for(int i=1,u,v;i<=m;i++)\n        scanf(\"%lld%lld\",&u,&v),G[u][v]++,G[v][u]++;\n    for(int i=1;i<=n;i++)\n        for(int j=i+1;j<=n;j++)add(ans,G[i][j]*(G[i][j]-1)%MOD);\n    for(int st=3;st<=n;st++)\n    {\n        memset(dp,0,sizeof(dp)),dp[1<<st-1][st]=1;\n        for(int S=1<<st-1;S<(1<<st);S++)\n            for(int i=1;i<=st;i++)if(S&(1<<i-1))\n            {\n                if(__builtin_popcountll(S)>2)add(ans,dp[S][i]*G[st][i]%MOD);\n                for(int j=1;j<=st;j++)if(!(S&(1<<j-1)))\n                    add(dp[S|(1<<j-1)][j],dp[S][i]*G[i][j]%MOD);\n            }\n    }\n    ans=ans*inv2%MOD,printf(\"%lld\\n\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8nu1xvzm"
+  },
+  {
+   "lid": "xnoiff0m",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750665100,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 1390034,
+    "name": "xuanfeng101"
+   },
+   "content": "## 前言\n[相似原题 CF11D](https://codeforces.com/problemset/problem/11/D)，~~本质上就是一题~~。\n\n## 题解\n首先观察到点数 $N \\le 20$ 极少，不难想到**状态压缩**，于是我们可以用 $S$ 表示当前**将要成环的点集**，但是我们发现，仅仅抽象出一个环上的点集，我们并不知道从哪里开始，而且一个环有多种表示方式，这就给我们状态转移和合法环计算带来了麻烦，于是，我们可以考虑一种叫做**按秩转移**技巧，也就是我们考虑每个状态 $\\operatorname{lowbit}(S)$ 作为起点，也就是**标号最小的点**表示，这样顺时针与逆时针会被计算两次，最后除去即可。\n\n那么我们就可以设 $f_{s, i}$ 表示状态为 $S$ 从 $\\operatorname{lowbit}(S)$ 出发，到第 $i$ 个点的方案数，考虑如何转移，对于当前状态，我们可以枚举 $i$ 的出边的端点，如果该标号点大于 $\\operatorname{lowbit}(S)$ 或者该点这个状态已经存在，我们就跳过；等于 $\\operatorname{lowbit}(S)$ 时，这个环就形成了**闭合**，乘上边数统计答案即可；那么再就是一个全新的点 $t$，那么就转移状态为 ：\n$$\nf_{s + (1 << t), t} = f_{s + (1<<t),t} + f_{s, i} \\times g_{i, t}\n$$\n其中，$g_{i, t}$ 表示 $i$ 与 $t$ 之间的边数。\n\n到这里，本题基本上也就做完了，不过需要注意的是这样统计会有**一条边连接两个点**的情况，所以答案减去**边数**再除以 $2$ 即可。\n## 时间复杂度\n$O(2 ^ NN ^ 2)$\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 21, P = 998244353;\nint f[1 << N][21];\nint st[N][N], n, m;\nint ans;\n\nint lowbit(int x)\n{\n    return x & -x;\n}\n\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    cin >> n >> m;\n    for (int i = 1; i <= m; i ++ )\n    {\n        int a, b;\n        cin >> a >> b;\n        a -- , b -- ;\n        st[a][b] ++ , st[b][a] ++ ;\n    }\n    for (int i = 0; i < n; i ++ ) f[1 << i][i] = 1;\n    for (int i = 0; i < 1 << n; i ++ )\n        for (int j = 0; j < n; j ++ )\n        {\n            if (!f[i][j]) continue;\n            for (int k = 0; k < n; k ++ )\n            {\n                if (!st[k][j] || lowbit(i) > (1 << k)) continue;\n                if (lowbit(i) == (1 << k)) ans = (ans + f[i][j] * st[k][j] % P) % P;\n                else if (!(i & (1 << k))) f[i | (1 << k)][k] = (f[i | (1 << k)][k] + f[i][j] * st[k][j] % P) % P;\n            }\n        }\n    cout << (((ans - m) % P + P) * 499122177 % P) % P;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xnoiff0m"
+  },
+  {
+   "lid": "jodjru6t",
+   "title": "AT_abc411_g",
+   "category": 2,
+   "time": 1750513033,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 565742,
+    "name": "Rain_zyl"
+   },
+   "content": "对 $n\\le 20$ 的无向图的环计数，环指二元环或简单环。\n\n一个很简单的想法是状压 $dp$，$dp_{S,st,ed}$ 表示起点为 $st$，终点为 $ed$ 的链的方案数，状态 $O(2^nn^2)$，转移 $O(n)$，总复杂度 $O(2^nn^3)$，过不了。\n\n起点终点的限制不能删，只能处理 $S$，我们把环放在编号最小的点上计数，这样复杂度是 $O(\\sum\\limits_{i=1}^{n}2^ii^2)=O(2^nn^2)$。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n//#define int ll\n#define L x<<1\n#define R x<<1|1\n#define mid ((l+r)>>1)\n#define lc L,l,mid\n#define rc R,mid+1,r\n#define Root 1,1,m\n#define OK Ll<=l&&r<=Rr\n#define rep(x,y,z) for(int x=(y);x<=(z);x++)\n#define per(x,y,z) for(int x=(y);x>=(z);x--)\n#define repn(x) rep(x,1,n)\n#define repm(x) rep(x,1,m)\n#define pb push_back\n#define e(x) for(int i=h[x],y=to[i];i;i=nxt[i],y=to[i])\n#define E(x) for(auto y:p[x])\n#define Pi pair<int,int>\n#define ui unsigned ll\n#define YY puts(\"Yes\"),exit(0)\n#define NN puts(\"No\"),exit(0)\n#define yy return puts(\"Yes\"),void()\n#define nn return puts(\"No\"),void()\ninline int read(){int s=0,w=1;char c=getchar();while(c<48||c>57) {if(c=='-') w=-1;c=getchar();}while(c>=48&&c<=57)s=(s<<1)+(s<<3)+c-48,c=getchar();return s*w;}\ninline void pf(int x){if(x<0) putchar('-'),x=-x;if(x>9)pf(x/10);putchar(x%10+48);}\nusing namespace std;\nconst int N=1.1e6+5,M=1.3e7+5,inf=(1LL<<30)-1,mod=998244353;\nconst ll llf=1e18;\ninline void add(int &a,int b){((a+=b)>=mod) and (a-=mod);}\ninline int Add(int a,int b){return add(a,b),a;}\ninline int mul(int a,int b){return 1LL*a*b%mod;}\ninline void Mul(int &a,int b){a=mul(a,b);}\ninline void red(int &a,int b){add(a,mod-b);}\ninline int Red(int a,int b){return red(a,b),a;}\ninline int qp(int a,ll b){if(!b)return 1;int c=qp(a,b>>1LL);Mul(c,c);if(b&1)Mul(c,a);return c;}\ninline int INV(int x){return qp(x,mod-2);}\nint n,m,c[25][25];\nint dp[N][25],Val[N];\ninline bool che(int s,int p){return (s>>p)&1;}\ninline int val(int p){return 1<<p;}\nint ct[N],iv[N];\ninline void Main(){\n\tn=read(),m=read();\n\trep(i,1,n<<1)iv[i]=INV(i);\n\tint S=(1<<n)-1;\n\trepm(i){\n\t\tint x=read(),y=read();\n\t\tc[x][y]++;\n\t}\n\tint ans=0;\n\trepn(i)Val[(1<<i-1)]=i;\n\trep(s,1,S)ct[s]=ct[s-(s&-s)]+1;\n\trepn(x)rep(y,x+1,n){\n\t\tc[y][x]=c[x][y];\n\t\tint C=c[x][y];\n\t\tadd(ans,mul(C,mul(C-1,INV(2))));\n\t}\n\trepn(st){\n\t\tmemset(dp,0,sizeof(dp));\n\t\tint cc=n-st+1;\n\t\tS=(1<<cc)-1;\n\t\tdp[1][st]=1;\n\t\trep(s,1,S)rep(ed,st,n)if(dp[s][ed]){\n\t\t\tif(ct[s]>2)add(ans,mul(dp[s][ed],mul(iv[2],c[st][ed])));\n\t\t\trep(i,st+1,n)if(!che(s,i-st)){\n\t\t\t\tadd(dp[s|val(i-st)][i],mul(dp[s][ed],c[ed][i]));\n\t\t\t\t\n\t\t\t}\n\t\t}\n\t}\n\tcout <<ans;\n}\nsigned main(){\n\tint T=1;\n\twhile(T--)Main();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jodjru6t"
+  },
+  {
+   "lid": "39zditin",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1783944288,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 765452,
+    "name": "I_am_kunzi"
+   },
+   "content": "# AT_abc411_g 题解\n\n### 题目思路\n\n首先我们发现 $ n \\le 20$，而且每个点至多可以走一遍，于是考虑状压 DP。\n\n首先我们发现，如果不加条件限制，我们可以从任意点开始遍历同一个环，所以我们不妨限制每一轮的起点 $ i$，表示本轮只考虑 $ i \\sim n $ 的点，则每个环只会在环上最小编号为起点时被计算一次。这样既考虑了所有情况，又保证不会重复。\n\n按照状压 DP 的思路，我们需要起点、当前走过的点集、终点限制一条路径，此时若要成环，则只需再连接起点到终点的这一条路径。这里需要特殊计算只有两个点的环，因为不能重复选择同一条边。\n\n然而我们发现状压时会恰好把每个环算两次，因为除了两个点的环，剩下的所有环都可以从起点左侧和右侧分别 DP 一次，则我们只需要将在最后将答案除以 $ 2 $ 即可。\n\n最后考虑时间复杂度，钦定起点为 $ n - i $ 后，剩余点还有 $ i $ 个，状压 DP 复杂度为 $ O(2 ^ i i ^ 2)$，总复杂度为 $ \\displaystyle O(\\sum_{i = 1} ^ n 2 ^ i i ^ 2) = O(2 ^ n n ^ 2)$。\n\n对于时间复杂度，由于 $ \\displaystyle \\sum_{i = 1} ^ n 2 ^ i = 2 ^ {n + 1} - 2$，则放缩后可发现 $ \\displaystyle \\sum_{i = 1} ^ n 2 ^ i i ^ 2 \\le \\sum_{i = 1} ^ n 2 ^ i n ^ 2 = (2 ^ {n + 1} - 2) n ^ 2$，故原复杂度成立。\n\n### 题目代码\n\n::::success[AT_abc411_g [ABC411G] Count Cycles]\n```cpp\nconst long long mod = 998244353;\nlong long dp[1 << 20][21];\nlong long a[25][25];\nint n , m;\nlong long pop[1 << 20];\nsigned main()\n{\n\tread(n , m);\n\tfor(int i = 1 ; i <= m ; i++)\n\t{\n\t\tint x , y;\n\t\tread(x , y);\n\t\ta[x][y]++;\n\t\ta[y][x]++;\n\t}\n\tfor(int i = 0 ; i < (1 << n) ; i++)\n\t{\n\t\tfor(int j = 1 , S = i ; j <= n ; j++ , S /= 2)\n\t\t{\n\t\t\tpop[i] += S & 1;\n\t\t}\n\t}\n\tlong long ans = 0;\n\tfor(int st = 1 ; st <= n ; st++) // 起点\n\t{\n\t\tfor(int i = 0 ; i < n - st ; i++)\n\t\t{\n\t\t\tdp[1 << i][i + st + 1] = a[st][i + st + 1];\n\t\t}\n\t\tfor(int S = 0 ; S < (1 << (n - st)) ; S++) // 状压\n\t\t{\n\t\t\tfor(int i = 0 ; i < n - st ; i++) // 枚举下一个点\n\t\t\t{\n\t\t\t\tif((S >> i) & 1)\n\t\t\t\t{\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tfor(int j = 0 ; j < n - st ; j++)\n\t\t\t\t{\n\t\t\t\t\tif(((S >> j) & 1) && a[i + st + 1][j + st + 1])\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[S + (1 << i)][i + st + 1] += dp[S][j + st + 1] * a[i + st + 1][j + st + 1];\n\t\t\t\t\t\tdp[S + (1 << i)][i + st + 1] %= mod;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor(int S = 0 ; S < (1 << (n - st)) ; S++)\n\t\t{\n\t\t\tif(pop[S] <= 1)\n\t\t\t{\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tfor(int i = 0 ; i < n - st ; i++)\n\t\t\t{\n\t\t\t\tif((S >> i) & 1)\n\t\t\t\t{\n\t\t\t\t\tans += dp[S][i + st + 1] * a[st][i + st + 1];\n\t\t\t\t\tans %= mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor(int S = 0 ; S < (1 << (n - st)) ; S++)\n\t\t{\n\t\t\tfor(int i = 0 ; i < n - st ; i++)\n\t\t\t{\n\t\t\t\tdp[S][i + st + 1] = 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i = 1 ; i <= n ; i++)\n\t{\n\t\tfor(int j = i ; j <= n ; j++)\n\t\t{\n\t\t\tans += a[i][j] * (a[i][j] - 1);\n\t\t\tans %= mod;\n\t\t}\n\t}\n\tans = (ans * ksm(2 , mod - 2 , mod)) % mod;\n\tprintnl(ans);\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/39zditin"
+  },
+  {
+   "lid": "j4ngofej",
+   "title": "AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1767604914,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1228834,
+    "name": "_Arlecchino__"
+   },
+   "content": "## AT\\_abc411\\_g \\[ABC411G] Count Cycles\r\n\r\n哇塞真的好题。\r\n\r\n看标签之前根本想不到状压。\r\n\r\n### 题意\r\n\r\n求出无向图内简单环的数量。\r\n\r\n是有重边的，答案还要 $998244353$ 取模。\r\n\r\n### 思路\r\n\r\n可以把环拆开想，想成一条链。\r\n\r\n令链的起点为最小点，再记录当时的终点，首尾相连就是环了。\r\n\r\n所以设 $f[i][j]$ 表示走过的点集状态为 $j$，从其中的最小点出发，终点停留在 $i$ 点的链路数量。\r\n\r\n接着考虑转移。\r\n\r\n先分别枚举 $i$ 和 $j$，然后再枚举 $j$ 能到的下一位点 $k$，此时就有三种情况：\r\n\r\n- 如果 $k$ 小于了 $j$ 中的最小点，也就是链路的起点改变了，一定不能操作。\r\n\r\n- 如果 $k$ 恰好等于 $j$ 中的最小点，那么首尾相接，构成了合法的环，答案就应该加上 $f[i][j] \\times con[i][k]$，其中 $con[i][k]$ 表示从 $i$ 到 $k$ 的边的数量。\r\n\r\n- 如果 $k$ 不在 $j$ 中，那我们就可以延长链路，新链路的终点就是 $k$，点集是 $j + 2^{k - 1}$，所以 $f[k][j|(1<<(k-1))]$ 就应该加上 $f[i][j] \\times con[i][k]$。\r\n\r\n最后答案还要减掉 $m$ 再除以 $2$，因为是无向图，每一条边都会被算一次贡献，共 $m$ 条；每个环在顺时针和逆时针情况都被计算了一次，所以除以 $2$。\r\n\r\n然后就做完啦。\r\n\r\n记得步步取模（最后除以 $2$ 可以用乘法逆元解决）。\r\n\r\n### 代码\r\n\r\n```cpp\r\n#include<bits/stdc++.h>\r\nusing namespace std;\r\n#define int long long\r\nconst int mod=998244353;\r\nint n,m,a,b,ans,con[55][55];\r\nint f[25][1<<20];\r\n//f[i][j]表示已经走了状态为j的点集，起点为lowbit(j)，且停留在i的方案数\r\nint qpow(int x,int y){\r\n    int z=1;\r\n    if(y==0)return z;\r\n    while(y){\r\n        if(y&1)z=z*x%mod;\r\n        y>>=1;\r\n        x=x*x%mod;\r\n    }\r\n    return z;\r\n}\r\nint lowbit(int x){\r\n    return x&(-x);\r\n}\r\nsigned main(){\r\n    ios::sync_with_stdio(0);\r\n    cin.tie(0);cout.tie(0);\r\n    cin>>n>>m;\r\n    for(int i=1;i<=m;i++){\r\n        cin>>a>>b;\r\n        con[a][b]++;\r\n        con[b][a]++;\r\n    }\r\n    for(int i=1;i<=n;i++)f[i][(1<<(i-1))]=1;\r\n    for(int i=1;i<(1<<n);i++){\r\n        for(int j=1;j<=n;j++){\r\n            if(((1<<(j-1))&i)==0)continue;\r\n            for(int k=1;k<=n;k++){\r\n                if(k==j||!con[j][k])continue;\r\n                if(lowbit(i)>(1<<(k-1)))continue;\r\n                if((1<<(k-1))&i){\r\n                    if((1<<(k-1))==lowbit(i))(ans+=f[j][i]*con[j][k]%mod)%=mod;\r\n                }else{\r\n                    f[k][i|(1<<(k-1))]+=f[j][i]*con[j][k]%mod;\r\n                    f[k][i|(1<<(k-1))]%=mod;\r\n                }\r\n            }\r\n        }\r\n    }\r\n    cout<<(ans-m)*qpow(2,mod-2)%mod;\r\n    return 0;\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j4ngofej"
+  },
+  {
+   "lid": "62uzpwiz",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1757991815,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 726139,
+    "name": "残阳如血"
+   },
+   "content": "数据范围很小，考虑状压 DP。\n\n套路地，令 $f(u,S)$ 表示经过结点集合为 $S$，终点为 $u$ 的路径条数。但是我们可以发现一个问题，对于 $(1,2,3)$ 和 $(3,1,2)$ 的环，两者本质相同，但是会被重复计算。故我们强制钦定 $S$ 中编号最小的结点作为起点，这样子 $(3,1,2)$ 会合并到 $(1,2,3)$ 的统计中。\n\n然后进行转移。依次枚举 $S,u,v$。如果 $v$ 比 $S$ 中编号最小的结点的编号还要小，这种情况需要排除。若 $v=\\min\\{S\\}$，那么就说明起点与终点相同，找到了一个环。若 $v\\not\\in S$，那么就用 $f(u,S)$ 去更新 $f(v,S\\cup\\{v\\})$。\n\n为了确保时间复杂度严格为 $O(n^22^n)$，用邻接矩阵存储两点之间的边数，然后后面计算中需要考虑重边的多次贡献。\n\n[AC Link](https://atcoder.jp/contests/abc411/submissions/69378125)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/62uzpwiz"
+  },
+  {
+   "lid": "txsxrwmd",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1783990648,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1040109,
+    "name": "CocoonBroken"
+   },
+   "content": "题意已经够简洁了不在赘述。\n\n观察题面发现 $2 \\le N \\le 20$，启示我们使用状压 DP 解决。\n\n我们要统计环的数量，需要知道选了哪些点和这些点的连接顺序，但是发现这样还是算重。我们再固定一个起点，发现这样最后只会将一个环计入两遍，可以固定所选节点中所以定义 $dp_{S,i}$ 为选了 $S$ 中的点，起点为 $S$ 中编号最大的点，最后到达 $i$ 的方案数。把大小为 $2$ 的环单独处理（应为用上面的统计方法不太适用）。用桶记录每种边的出现次数那么有转移 $dp_{S,i}\\gets dp_{T,j}+num_{j,i}$，其中 $(T\\bigcup \\{ j \\} = S,j \\notin T,i\\in S)$。\n\n最后枚举所有大小大于 $2$ 的集合，每个集合答案为 $dp_{S,t}\\times num_{t,s}$，单独处理大小为 $2$ 的集合，累加就是最后的答案。\n\n总时间复杂度 $\\mathcal{O}(n^2 2^n)$。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define IOS ios::sync_with_stdio(false);cin.tie(0);cout.tie(0)\n#define endl '\\n'\nconst int N=20;\nconst int M=2e5+5;\n#define ll long long\nconst ll mod=998244353;\nconst ll inv2=(mod+1ll)>>1;\nint n,m;\nint num[N][N];\nll dp[N][1<<N];\ninline int count(int x){\n\tint cnt=0;\n\twhile(x)cnt+=(x&1),x>>=1;\n\treturn cnt;\n}\ninline void solve(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=m;++i){\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\t--x;--y;\n\t\t++num[x][y];\n\t\t++num[y][x];\n\t}\n\tfor(int i=0;i<n;++i)dp[i][1<<i]=1;\n\tfor(int i=1;i<(1<<n);++i){\n\t\tint s;\n\t\tfor(int j=n-1;j>=0;--j)\n\t\t\tif((i>>j)&1){s=j;break;}\n\t\tfor(int j=0;j<s;++j){\n\t\t\tif(!((i>>j)&1))continue;\n\t\t\tfor(int k=0;k<=s;++k){\n\t\t\t\tif(j==k)continue;\n\t\t\t\tif(!((i>>k)&1))continue;\n\t\t\t\tdp[j][i]+=1ll*num[k][j]*dp[k][i^(1<<j)]%mod;\n\t\t\t\tdp[j][i]%=mod; \n\t\t\t}\n\t\t}\n\t} \n\tll res=0;\n\tfor(int i=0;i<n;++i)\n\t\tfor(int j=i+1;j<n;++j)\n\t\t\tres+=1ll*num[i][j]*(num[i][j]-1ll)%mod,res%=mod;\n\tfor(int i=0;i<(1<<n);++i){\n\t\tint cnt=count(i);\n\t\tif(cnt<=2)continue;\n\t\tint s;\n\t\tfor(int j=n-1;j>=0;--j)\n\t\t\tif((i>>j)&1){s=j;break;}\n\t\tfor(int t=0;t<s;++t)\n\t\t\tif((i>>t)&1)\n\t\t\t\tres+=1ll*num[t][s]*dp[t][i]%mod,res%=mod;\n\t}\n\tcout<<res*inv2%mod<<endl;\n\treturn;\n}\nint main(){\n\tIOS;\n\tint _=1;\n\twhile(_--)solve();\n\treturn 0;\n} \n/*天依天依天*/\n```\n\n[记录](https://atcoder.jp/contests/abc411/submissions/77466680)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/txsxrwmd"
+  },
+  {
+   "lid": "xteagcl1",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1783942690,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1188369,
+    "name": "pyz51"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_abc411_g)\n\n[Atcoder](https://atcoder.jp/contests/abc411/tasks/abc411_g)\n\n[AC 记录](https://atcoder.jp/contests/abc411/submissions/77464588)\n\n# 题意简述\n\n~~原题意挺简的。~~\n\n给定一个 $N$ 个点、$M$ 条边的无自环的无向图，第 $i$ 条边连通点 $U_i$ 和点 $V_i$，求其中环的个数。\n\n答案对 $998244353$ 取模。\n\n# 题解\n\n首先可以固定一个点 $s$ 作为环上的最大值，这样可以避免大量重复。\n\n随后以 $s$ 为起点跑一个状压 dp，令 $dp_{u,mask}$ 是当前状态为 $mask$，走到点 $u$ 上的路径个数。转移时设 $u$ 能走到 $v$，在 $v=s$ 并且当前走过的点数大于 $2$ 时统计答案，否则在 $mask$ 不含 $v$ 时，$dp_{v,mask|1<<(v-1)}=dp_{u,mask}\\times g_{u,v}$，其中 $g_{u,v}$ 为从 $u$ 到 $v$ 的边数。\n\n但是在上面没有统计长度为 $2$ 的环。我们枚举两个点 $x$、$y$，从 $g_{x,y}$ 中选两条边，一条去一条回，答案就是 $C_{g_{x,y}}^2$。\n\n最后发现路径为 $e_1\\to e_2\\to e_3\\to\\cdots\\to e_k\\to e_1$ 和 $e_1\\to e_k\\to e_{k-1}\\to\\cdots\\to e_2\\to e_1$ 的两个环点集相同，但都被统计了，所以答案还要乘 $2$ 的逆元。\n\n# AC Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e6+5;\nconst int M=2e5+5;\nconst int inf=2147483647;\nconst long long lof=9223372036854775807;\n#define ll long long\n#define bug cout<<\"...here...\"<<endl;\n#define mem(a,b) memset(a,b,sizeof a)\n#define CLOSE ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n#define F first\n#define S second\n#define lowbit(x) (x&-x)\ninline ll read(){\n    ll x=0,f=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9'){\n        if(ch=='-') f=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9'){\n        x=(x<<1)+(x<<3)+(ch^48);\n        ch=getchar();\n    }\n    return x*f;\n}\nint Stack[105];\ninline void print(ll x){\n    int cnt=0;\n    if(x<0) putchar('-'),x=-x;\n    while(x){\n        Stack[++cnt]=x%10;\n        x/=10;\n    }\n    while(cnt--) putchar((char)Stack[cnt+1]+'0');\n    return;\n}\n#define int ll\nconst int mod=998244353;\nint n,m,dp[1<<20][25];\nint g[25][25],ans;\nsigned main(){\n    CLOSE\n    cin>>n>>m;\n    for(register int i=1;i<=m;++i){\n        int u,v;\n        cin>>u>>v;\n        ++g[u][v],++g[v][u];\n    }\n    for(register int i=1;i<n;++i){\n        for(register int j=i+1;j<=n;++j){\n            if(g[i][j]>1){\n                ans=1ll*ans+(1ll*g[i][j]*(g[i][j]-1));//统计长度为2的环\n                ans%=mod;\n            }\n        }\n    }\n    for(register int i=3;i<=n;++i){//枚举最大值\n        int s=i;\n        dp[(1<<s-1)][s]=1;\n        for(register int mask=(1<<s-1);mask<(1<<s);++mask){\n            int cnt=__builtin_popcount(mask);\n            for(register int j=1;j<=s;++j){\n                if(!dp[mask][j]) continue;\n                for(register int k=1;k<=s;++k){\n                    if(!g[j][k]) continue;\n                    if(k==s){\n                        if(cnt<=2) continue;\n                        ans=(1ll*ans+(1ll*g[j][k]*dp[mask][j]%mod))%mod;//统计答案\n                        continue;\n                    }\n                    if(k!=j&&!(mask&(1<<k-1))){\n                        dp[mask|(1<<k-1)][k]=(1ll*dp[mask|(1<<k-1)][k]+1ll*dp[mask][j]*g[j][k]%mod)%mod;//转移\n                    }\n                }\n                dp[mask][j]=0;//清空\n            }\n        }\n    }\n    cout<<1ll*ans*499122177%mod;//乘2的逆元\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xteagcl1"
+  },
+  {
+   "lid": "vvehklfp",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1768222936,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 814556,
+    "name": "reinforest"
+   },
+   "content": "双倍经验 CF11D。\n\n先去重边。\n\n枚举环的起点 $i$，考虑设 $f_{S,j}$ 表示已经走过了 $S$，现在的终点是 $j$ 的方案数，这个和旅行商问题是差不多的。\n\n转移考虑从 $j$ 开始往后寻找位置，如果有连边 $(j,k)$ 且 $k \\notin S$，那么 $f_{S,j}$ 可以转移到 $f_{S\\cup\\{k\\},k}$。特殊判断 $k$ 为 $i$ 的情况，这个时候相当于找到了一个环，直接累加答案就行。\n\n但是这样会算重，比较好的去重方法是将方案在编号最小的节点产生贡献，即将 $i$ 作为起点的答案计算完之后，将点 $i$ 在图中删除，并令 $i$ 变为 $i+1$。\n\n但是这样答案还是多了，考虑一条边在以上的过程中被计算了一次，同时一个“环”在以上的过程中计算了 $2$ 次（顺时针转一次，逆时针转一次）。\n\n因此最终的答案还要减去边的条数，再除以二。\n\n写完代码发现时间复杂度为 $O(\\sum\\limits_{i=1}^n 2^i i^2)$，以下为这个复杂度是 $O(2^n n^2)$ 的证明：\n\n$$\\begin{aligned}\ns &= \\sum_{i=1}^n 2^ii^2\n\n\\\\ 2s &= \\sum_{i=1}^n 2^{i+1}i^2\n\n\\\\ 2s-s &= \\sum_{i=1}^n 2^{i+1} i^2 - \\sum_{i=1}^n 2^{i}i^2\n\\\\&= \\sum_{i=1}^n 2^{i+1} i^2 - \\sum_{i=0}^{n-1} 2^{i+1}(i+1)^2\n\\\\&= 2^{n+1}n^2+\\sum_{i=1}^{n-1} 2^{i+1} i^2-\\sum_{i=1}^{n-1} 2^{i+1}(i+1)^2-2\n\\\\&= 2^{n+1}n^2-2 + \\sum_{i=1}^{n-1}2^{i+1}(i^2-(i+1)^2)\n\\\\&= 2^{n+1}n^2-2 - \\sum_{i=1}^{n-1}2^{i+1}(2i+1)\n\\\\ &=  O(2^nn^2)\n\\end{aligned}$$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconstexpr long long modd=998244353,inv=499122177;\nint n,m;\nlong long dp[1<<20][21],tot[21][21];\nvector<int> G[21];\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n    cin>>n>>m;\n    for(int i=1;i<=m;i++){\n        int x,y;\n        cin>>x>>y;\n        G[x].push_back(y);\n        G[y].push_back(x);\n        tot[x][y]++;tot[y][x]++;\n    }\n    long long ans=0;\n    for(int i=1;i<=n;i++){\n        dp[1<<(i-1)][i]=1;\n        long long res=0;\n        for(int s=(1<<(i-1))*2;s<(1<<n);s+=(1<<(i-1))){\n            for(int j=i;j<=n;j++){\n                dp[s][j]=0;\n            }\n        }\n        for(int s=(1<<(i-1));s<(1<<n);s+=(1<<(i-1))){\n            for(int j=i;j<=n;j++){\n                if(s&(1<<(j-1))){\n                    for(int k=i;k<=n;k++){\n                        if(k==i)res=(res+tot[j][k]*dp[s][j]%modd)%modd;\n                        if(s&(1<<(k-1)))continue;\n                        if(k<i)continue;\n                        dp[s|(1<<(k-1))][k]=(dp[s|(1<<(k-1))][k]+tot[j][k]*dp[s][j]%modd)%modd;\n                    }\n                }\n            }\n        }\n        ans=(ans+res)%modd;\n    }\n    cout<<(((ans-m)*inv)%modd+modd)%modd<<\"\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vvehklfp"
+  },
+  {
+   "lid": "o5p7xvpp",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750579040,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 931664,
+    "name": "scguo"
+   },
+   "content": "[题目](https://www.luogu.com.cn/problem/AT_abc411_g)\n\n这题 $n \\le 20$，直接无脑状压就行了。\n\n定义 $f_{i , j}$ 为所选的环的状态为 $i$，最后一个选的是 $j$。\n\n每次枚举一个 $s$，作为环的起点，再枚举一个 $j$，作为最后一个点，如果当前的环中只有 $s$ 和 $j$，那么，这就是一个二元环，也就是一条重边，直接特判加上。在统计答案的时候要记得判断集合中不止这两个点。\n\n那么我们直接枚举一个新增点 $k$，进行扩散型即可。\n\n统计答案的时候，当前的状态的贡献是 $f_{i , j} \\times cnt_{i , j}$，$cnt$ 是两点之间边的数量，因为不仅需要计算普通的贡献，重边也要加进来。\n\n初始时 $f_{2 ^ s , s}$ 为 $1$，最后的答案要除以 $2$，因为每个环会正着算一次，反着算一次。\n\n### Code\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int kN = 20, kM = 998244353;\nint cnt[kN][kN], f[1 << kN][kN], n, m, ans;\n\nint main() {\n  cin.tie(0)->sync_with_stdio(false);\n  cin >> n >> m;\n  for (int i = 0, x, y; i < m; i++) {\n    cin >> x >> y, x--, y--;\n    cnt[x][y]++, cnt[y][x]++; // 统计边数\n  }\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      ans = (ans + 1LL * cnt[i][j] * (cnt[i][j] - 1)) % kM; // 提前处理二元环\n    }\n  }\n  for (int s = 0; s < n; s++) {\n    fill(f[0], f[1 << s + 1], 0); // 清空\n    f[1 << s][s] = 1; // 初始化\n    for (int i = 1 << s; i < 1 << s + 1; i++) { // 枚举状态\n      for (int j = 0; j <= s; j++) { // 最后一个点\n        if (i != (1 << s | 1 << j)) { // 如果不是二元环\n          ans = (ans + 1LL * f[i][j] * cnt[s][j]) % kM; // 统计答案\n        }\n        for (int k = 0; k <= s; k++) { // 新增转移\n          if (!(i >> k & 1)) { // 没有出现过\n            f[i | 1 << k][k] = (f[i | 1 << k][k] + 1LL * f[i][j] * cnt[j][k]) % kM; // 扩散型转移\n          }\n        }\n      }\n    }\n  }\n  for (int i = 1, w = 2; i <= kM - 2; i <<= 1) { // 最后的答案要除以2\n    if (i & kM - 2) {\n      ans = 1LL * ans * w % kM;\n    }\n    w = 1LL * w * w % kM;\n  }\n  cout << ans << '\\n'; // 输出\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o5p7xvpp"
+  },
+  {
+   "lid": "z7rwwmbx",
+   "title": "AT abc411 G - Count Cycles 题解",
+   "category": 2,
+   "time": 1750564651,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1367429,
+    "name": "Rosabel"
+   },
+   "content": "刚开始看完题还没看数据范围的时候感觉很不可做……然后看到数据范围……\n\n数据范围一眼状压。设计好状态 $f_{i,S,j}$ 表示初始节点为 $i$，链上节点形成的集合为 $S$，结束节点为 $j$ 的方案数。这样状态是 $\\Theta(2^nn^2)$的，转移需要枚举节点，是 $\\Theta(n)$ 的。总复杂度 $\\Theta(2^nn^3)$。\n\n然后发现我们似乎重算了很多东西，一个环顺时针逆时针以及在不同节点上会算多遍。解决顺时针逆时针的问题将答案除以 $2$ 即可。至于不同节点，**只要在计算最终答案时（即成环）钦定第一个节点是该集合中编号最小的就好**。还有是边会算重，将最后答案 $-m$ 可以避免。\n\n于是我们得到一个 $\\Theta(2^nn^3)$ 的做法：\n\n```cpp\nREP(S,0,(1<<n)-1)REP(j,0,n-1)REP(k,0,n-1){\n    if(!(S&(1<<j)))continue;\n\tif(S&(1<<k))continue;\n\tint T=S^(1<<k);\n\tadd(f[T][k],1ll*f[S][j]*E[j][k]%mod);\n}\n```\n\n但是这是过不去的，会 T。那么观察还有什么优化的点。注意到上述【钦定第一个节点是该集合中编号最小】操作只在计算成环答案时体现。不妨将其同样放在计算 $f$ 上，由于这是一个计数限制，在计算 $f$ 时体现在约束 $S$ 上，不难发现此时枚举 $iS$ 的复杂度由 $\\Theta(2^nn)$ 降到了 $\\Theta(2^n)$，消去了一个 $n$，所以此时总复杂度变为 $\\Theta(2^nn^2)$。\n\n```cpp\nREP(S,0,(1<<n)-1){\n\tif(lowbit(S)!=(1<<i))continue;// 新增代码，使复杂度降低一个 n\n\tREP(j,0,n-1)REP(k,0,n-1){\n        if(!(S&(1<<j)))continue;\n\t\tif(S&(1<<k))continue;\n\t\tint T=S^(1<<k);\n\t\tadd(f[T][k],1ll*f[S][j]*E[j][k]%mod);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z7rwwmbx"
+  },
+  {
+   "lid": "c5697dbl",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1783933572,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1394479,
+    "name": "aTawa"
+   },
+   "content": "[洛谷 链接](https://www.luogu.com.cn/problem/AT_abc411_g) \n\n[atcoder 链接](https://atcoder.jp/contests/abc411/tasks/abc411_g)\n\n## 简要题意\n\n给定一个 $N$ 个点、$M$ 条边的无自环的无向图，第 $i$ 条边连通点 $U_i$ 和点 $V_i$，求其中环的个数。\n\n形式化地，找出边集 $\\{ e_1,e_2,\\cdots,e_k\\}\\subseteq\\{1,2,\\cdots,M\\}(k\\ge 2)$ 的个数，满足\n\n- 存在一个 $(e_1,e_2,\\cdots,e_k)$ 的排列 $(e'_1,e'_2,\\cdots,e'_k)$ 和一个结点数列 $(v_1,v_2,\\cdots,v_k)$，满足：\n  - $v_1,v_2,\\cdots,v_k$ 互不相同；\n  - $\\forall 1\\le i\\le k,e'_i$ 连通点 $v_i$ 和点 $v_{(i\\bmod N)+1}$。\n\n答案对 $998244353$ 取模。$N,M(2\\le N\\le 20,2\\le M\\le 2\\times 10^5)$。$U_i,V_i(1\\le U_i<V_i\\le N)$。\n\n## 思路\n\n模拟赛 T2。\n\n思考描述一个环，可以将这个环断成链。下面代码的写法是将点集合中最大的点视为起点。同时，一种 `lowbit` 写法是将最小的点视为起点。\n\n这样，我们可以先枚举点集合中的最大点，再枚举其范围内的点集合。\n\n点集合的转移同旅行商问题。以现有点集合为第一维状态，最后位于的点为第二维状态，情况的数量为值设计状态转移方程。\n\n对当前情况统计答案，就是当前情况的数量 $\\times$ 当前所在点至起点的边的数量。\n\n需要单独计算二元环，对于任意两点 $u$ 和 $v$，两点之间边数是 $g_{u,v} = g_{v,u} = c$，对答案的贡献是 $\\binom{c}{2}$。\n\n然而还未结束：在大于二元的环中，指定起点后的边序列翻转位置，所代表的环仍是同一个。如 $4,1,2,3$ 和 ${4,3,2,1}$。所以在统计时需要除以二。当然，在模意义下需要乘逆元。\n\n## 代码\n\n```cpp\n/*\n先统计二元组\n枚举最大位置k  \n枚举最大位置小于等于k的集合 \n如果集合数量大于2,枚举集合中的元素，统计答案\n枚举经过的点，枚举没有经过的点，推dp \n*/ \n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define pii pair<int,int>\n#define f(i,a,b) for(int i=(a);i<=(b);i++)\n#define Dl(a) cout << #a << \" : \" << a << \"\\n\";\n#define D(a) cout << #a << \" : \" << a;\n#define Da(a,i,j) cout << #a << \" : \";f(idx,i,j){cout << a[idx] <<\" \";}\nconst int N = 21;\nconst int M = (1 <<20);\nconst int MOD = 998244353;\nint dp[M][N];\nint g[N][N];\nint n,m; \nint ans;\nsigned main(){\n\t// freopen(\"circle.in\",\"r\",stdin);\n\t// freopen(\"circle.out\",\"w\",stdout);\n\tcin >> n >> m;\n\tint inv2 = MOD+1 >>1; \n\tf(i,1,m){\n\t\tint u,v;\n\t\tcin >> u >> v;\n\t\tg[u][v] ++;\n\t\tg[v][u] ++;\n\t} \n\tf(i,1,n){\n\t\tf(j,i+1,n){\n\t\t\tans = (ans + g[i][j] * (g[i][j] - 1) / 2) % MOD; \n\t\t}\n\t} \n\tf(k,3,n){\n\t\tmemset(dp,0,sizeof dp);\n\t\tdp[1 << (k-1)][k] = 1;\n\t\tf(st,1,(1 << k) - 1){\n\t\t\tif (__builtin_popcount(st) > 2){\n\t\t\t\tf(i,1,k){\n\t\t\t\t\tif ((st >> (i-1)) & 1){\n\t\t\t\t\t\tans = (ans + dp[st][i] * g[k][i] % MOD * inv2) % MOD;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tf(i,1,k){\n\t\t\t\tif (!((st >> (i-1)) & 1)){\n\t\t\t\t\tf(j,1,k){\n\t\t\t\t\t\tif ((st >> (j-1)) & 1){\n\t\t\t\t\t\t\tdp[st | (1 << (i-1))][i] = (dp[st | (1 << (i-1))][i] + dp[st][j] * g[i][j]) % MOD;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout << ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c5697dbl"
+  },
+  {
+   "lid": "me3ioen8",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1751819211,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "环计数问题，看到 $n \\le 20$ 可以考虑状压 dp 解决。\n\n注意到本题 $m \\le 2\\cdot 10^5$，图非常稠密，重边很多，使用邻接矩阵存图，记 $g_{i, j}$ 表示 $i, j$ 之间的边数。\n\n设 $f_{i, S}$ 表示经过点集 $S$，最后到达点 $i$ 的方案数。\n\n从 $1$ 到 $n$ 枚举与 $i$ 相邻的 $j$，\n- 若 $j \\not\\in S$，可以从当前状态转移，$f_{j, S \\bigcup \\{j\\}} \\leftarrow f_{j, S \\bigcup \\{j\\}} + f_{i, S} \\cdot g_{i, j}$；\n- 若 $j \\in S$，找到了环，答案 $A \\leftarrow A + f_{i, S} \\cdot g_{i, j}$。\n\n上述的转移没有问题，但是重复计算了很多环，为了限制每个环只被计算一次，可以在统计答案处加以限制。\n\n不妨只在 $2^j = \\text{lowbit}(S)$，即 $j$ 是 $S$ 中编号最小的点时记录这个环，跳过所有已经在 $S$ 中的 $j$，且转移时只允许往编号更大的点转移（不改变 $\\text {lowbit}$）。也就是说 $j \\ge \\text{lowbit}(S) \\wedge j \\not\\in S$ 时才去转移。\n\n这样找出的都是完整的环，而不是一个链套一个环。\n\n但这样算依然会重复，由于我们存图时无向图存两条边，会多算 $m$ 个其实不存在的二元环，还有就是顺时针和逆时针个算了一次（这样一来统计答案的时候多的数值是 $2m$），所以最终的答案是 $\\dfrac{A - m}{2}$。\n\n时间复杂度 $O(n^22^n)$。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing pii = pair<int, int>;\n\n#ifdef ONLINE_JUDGE\n#define debug(...) 0\n#else\n#define debug(...) fprintf(stderr, __VA_ARGS__), fflush(stderr)\n#endif\n\nconst int N = 21, mod = 998244353, inv2 = 499122177;\n\nint n, m;\nint g[N][N];\n\nint f[N][1 << N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    cin >> n >> m;\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        u--, v--;\n        g[u][v]++, g[v][u]++;\n    }\n\n    for (int i = 0; i < n; i++)\n        f[i][1 << i] = 1;\n\n    int ans = 0;\n    for (int st = 0; st < (1 << n); st++)\n        for (int i = 0; i < n; i++) {\n            if (!(st >> i & 1)) continue;\n            for (int j = 0; j < n; j++) {\n                if (!g[i][j]) continue;\n                if ((1 << j) < (st & -st)) continue;\n                if ((1 << j) == (st & -st)) ans = (ans + 1ll * f[i][st] * g[i][j]) % mod;\n                else if (!(st >> j & 1))\n                    f[j][st | (1 << j)] = (f[j][st | (1 << j)] + 1ll * f[i][st] * g[i][j]) % mod;\n            }\n        }\n\n    cout << 1ll * (ans - m + mod) * inv2 % mod  << \"\\n\";\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/me3ioen8"
+  },
+  {
+   "lid": "wguy4ohj",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750601160,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 943083,
+    "name": "WaterM"
+   },
+   "content": "这里 $n \\le 20$ 启发我们能用高维 DP 或状压。\n\n我们联想到旅行商问题（TSP）。TSP 中，是固定了一个起点（$0$ 号点），然后定义 $f_{i, mask}$ 表示走了一条 $0 \\to i$ 的链，其中经过的点集合为 $mask$。\n\n这一题中，我们要数环的个数。环的个数，一定可以表示为：\n$$ \\sum_{x=0}^{n-1}一定经过x号点，但不经过[0, x)号点的环的个数 $$\n\n现在就很直观了。设 $g_{i, j}$ 为 $i, j$ 之间的边数。我们考虑枚举这个 $x$，在这一层循环内 DP。设 $f_{i, mask}$ 表示 $x\\to i$，且点集为 $mask$ 的链的个数。  \n转移很自然，即：\n$$ f_{i, mask} \\to f_{j, mask \\cup\\{j\\}} \\cdot g_{i, j}(j \\notin mask) $$\n注意，每次 DP 的范围是 $x \\sim n-1$。\n\n统计答案时，枚举终点 $i$，枚举走过的集合 $mask$，答案就是 $\\sum f_{i, mask} \\cdot g_{i, x}$。  \n注意，每次枚举完 $x$ 要清空 DP 数组。\n\n我们仔细考虑一下环长为 $2$ 的情况。你会将两个点来回走一遍。正确答案应该是 $\\binom{g_{i, j}}{2}$ 而不是 DP 的那样。统计答案的时候特判一下就行。  \n然后，我们发现 DP 的时候，一个环会被顺时针逆时针算两次，遂除以 $2$（乘上 $2$ 的逆元）。\n\n状态数是 $O(n2^n)$ 的，转移是 $O(n)$ 的，外层还有 $O(n)$ 的循环，故总复杂度 $O(n) \\cdot O(n) \\cdot O(n2^n)=O(n^32^n)$。\n\n真的是这样吗？  \n我们冷静分析一下，时间复杂度实际上是 $\\sum_{x=0}^{n-1}O(x2^x)$ 的。这里用复合数列求和的技巧算一算，结果是 $O(n^22^n)$ 的。可以通过本题。\n\n[submission.](https://atcoder.jp/contests/abc411/submissions/66965323)\n\n闲话：主播赛时没仔细算复杂度，结果瞎写了一个东西给艹过去了。后来仔细审视了一下，发现 DP 那一层实际上是 $O(x^22^n)$ 的而不是正确的 $O(x^22^x)$ 的。（这里 $x$ 可以理解为代码中的 $n-x$），故复杂度是小常数 $O(n^32^n)$。\n\n[正确的枚举状态的方式](https://atcoder.jp/contests/abc411/submissions/67008703)：\n```cpp\nupw(t, 0, (1 << n-x) - 1) {\n  int S = t << x;\n  /...\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wguy4ohj"
+  },
+  {
+   "lid": "lxu0h8tu",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750565816,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 516346,
+    "name": "沉石鱼惊旋"
+   },
+   "content": "# 题意\n\n求 $n$ 个点 $m$ 条边的无向图中简单环数量。可以有重边，没有自环。\n\n$1\\leq n\\leq 20$，$1\\leq m\\leq 2\\times 10^5$。\n\n# 做法\n\n有一个显然的 $\\mathcal O(2^nn^3)$ 的朴素状压 DP。\n\n设 $f_{s,i,mask}$ 表示开头为 $s$ 目前结尾为 $i$ 包含了 $mask$ 集合里的点，形成了一条**链**的方案数。转移枚举下一个点乘上两点之间边的个数即可。\n\n最后把所有可能的开头结尾枚举一遍，乘上开头结尾间连边的数量，相加。\n\n注意二元环一条边不能重复选，所以二元环的情况需要单独列出来跑一遍。\n\n注意一个长度为 $l$ 的链这样子算会多算 $2l$ 次，逆时针顺时针 $2$ 种，起点 $l$ 种。\n\n时间复杂度 $\\mathcal O(2^nn^3)$，空间复杂度 $\\mathcal O(2^nn^2)$，两者都爆了。具体见 <https://atcoder.jp/contests/abc411/submissions/66940223>。\n\n优化空间考虑把枚举起点放在最外面。时间复杂度 $\\mathcal O(2^nn^3)$，空间复杂度 $\\mathcal O(2^nn)$，空间复杂度可以接受。具体见 <https://atcoder.jp/contests/abc411/submissions/66941950>。\n\n我们考虑钦定 $s$ 作为起点之后，就把 $s$ 从图中删去，即我们只计算环中编号 $\\min$ 作为起点的情况。复杂度是类似等比数列的形式，即 $\\mathcal O(\\sum\\limits_{i=1}^n 2^ii^2)$ 即 $\\mathcal O(2^nn^2)$。\n\n# 代码\n\n<https://atcoder.jp/contests/abc411/submissions/66944616>\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define getchar() p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 1000000, stdin), p1 == p2) ? EOF : *p1++\nchar buf[1000000], *p1 = buf, *p2 = buf;\ntemplate <typename T>\nvoid read(T &x)\n{\n    x = 0;\n    int f = 1;\n    char c = getchar();\n    for (; c < '0' || c > '9'; c = getchar())\n        if (c == '-')\n            f = -f;\n    for (; c >= '0' && c <= '9'; c = getchar())\n        x = x * 10 + c - '0';\n    x *= f;\n}\ntemplate <typename T, typename... Args>\nvoid read(T &x, Args &...y)\n{\n    read(x);\n    read(y...);\n}\ntemplate <class T>\nvoid write(T x)\n{\n    static int stk[30];\n    if (x < 0)\n        putchar('-'), x = -x;\n    int top = 0;\n    do\n    {\n        stk[top++] = x % 10, x /= 10;\n    } while (x);\n    while (top)\n        putchar(stk[--top] + '0');\n}\ntemplate <class T>\nvoid write(T x, char lastChar) { write(x), putchar(lastChar); }\ntemplate <int P>\nclass mod_int\n{\n    using Z = mod_int;\n\nprivate:\n    static int mo(int x) { return x < 0 ? x + P : x; }\n\npublic:\n    int x;\n    int val() const { return x; }\n    mod_int() : x(0) {}\n    template <class T>\n    mod_int(const T &x_) : x(x_ >= 0 && x_ < P ? static_cast<int>(x_) : mo(static_cast<int>(x_ % P))) {}\n    bool operator==(const Z &rhs) const { return x == rhs.x; }\n    bool operator!=(const Z &rhs) const { return x != rhs.x; }\n    Z operator-() const { return Z(x ? P - x : 0); }\n    Z pow(long long k) const\n    {\n        Z res = 1, t = *this;\n        while (k)\n        {\n            if (k & 1)\n                res *= t;\n            if (k >>= 1)\n                t *= t;\n        }\n        return res;\n    }\n    Z &operator++()\n    {\n        x < P - 1 ? ++x : x = 0;\n        return *this;\n    }\n    Z &operator--()\n    {\n        x ? --x : x = P - 1;\n        return *this;\n    }\n    Z operator++(int)\n    {\n        Z ret = x;\n        x < P - 1 ? ++x : x = 0;\n        return ret;\n    }\n    Z operator--(int)\n    {\n        Z ret = x;\n        x ? --x : x = P - 1;\n        return ret;\n    }\n    Z inv() const { return pow(P - 2); }\n    Z &operator+=(const Z &rhs)\n    {\n        (x += rhs.x) >= P && (x -= P);\n        return *this;\n    }\n    Z &operator-=(const Z &rhs)\n    {\n        (x -= rhs.x) < 0 && (x += P);\n        return *this;\n    }\n    Z operator-() { return -x; }\n    Z &operator*=(const Z &rhs)\n    {\n        x = 1ULL * x * rhs.x % P;\n        return *this;\n    }\n    Z &operator/=(const Z &rhs) { return *this *= rhs.inv(); }\n#define setO(T, o)                                  \\\n    friend T operator o(const Z &lhs, const Z &rhs) \\\n    {                                               \\\n        Z res = lhs;                                \\\n        return res o## = rhs;                       \\\n    }\n    setO(Z, +) setO(Z, -) setO(Z, *) setO(Z, /)\n#undef setO\n        friend istream &\n        operator>>(istream &is, mod_int &x)\n    {\n        long long tmp;\n        is >> tmp;\n        x = tmp;\n        return is;\n    }\n    friend ostream &operator<<(ostream &os, const mod_int &x)\n    {\n        os << x.val();\n        return os;\n    }\n};\nconst int P = 998244353;\nusing Z = mod_int<P>;\nint n, m;\nZ d[20][20];\nZ f[20][1 << 20];\nint main()\n{\n    read(n, m);\n    while (m--)\n    {\n        int u, v;\n        read(u, v);\n        u--, v--;\n        d[u][v]++, d[v][u]++;\n    }\n    Z ans = 0;\n    for (int i = 0; i < n; i++)\n    {\n        for (int j = 0; j < n; j++)\n        {\n            if (i == j)\n                continue;\n            ans += d[i][j] * (d[j][i] - 1) / 2;\n        }\n    }\n    for (int s = 0; s < n; s++)\n    {\n        memset(f, 0, sizeof(f));\n        f[s][1 << s] = 1;\n        for (int S = 0; S < 1 << n; S++)\n        {\n            for (int i = s; i < n; i++)\n            {\n                if (f[i][S] == 0)\n                    continue;\n                if (!(S >> i & 1))\n                    continue;\n                for (int j = s + 1; j < n; j++)\n                {\n                    if (S >> j & 1)\n                        continue;\n                    f[j][S | (1 << j)] += f[i][S] * d[i][j];\n                }\n            }\n        }\n        for (int S = 0; S < 1 << n; S++)\n        {\n            if (__builtin_popcount(S) <= 2)\n                continue;\n            for (int i = s + 1; i < n; i++)\n                ans += f[i][S] * d[i][s];\n        }\n    }\n    cout << ans / 2 << '\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lxu0h8tu"
+  },
+  {
+   "lid": "20tdnemn",
+   "title": "题解：ABC411 G - Count Cycles",
+   "category": 2,
+   "time": 1750516628,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1690315,
+    "name": "折雾赴海"
+   },
+   "content": "关注到数据范围较小，考虑状压 DP。\n\n定义 $f_{s,i}$ 表示经过了集合 $s$ 中的节点，最后到达顶节点 $i$ 的路径数量。定义 $c_{i,j}$ 表示表示节点 $i$ 与 $j$ 之间的边数。\n\n对于与节点 $i$ 直接相连的每个节点 $j$，若 $j$ 的编号小于当前路径中已遍历节点的最小编号，则该节点 $j$ 不符合要求。根据我们的规则，如果 $j$ 不是路径中的第一个节点，那么它的编号就不能成为新的最小值。\n\n转移：\n$$f_{s∪{j},j}=f_{s∪{j},j}+f_{s,i} \\times c_{i,j} $$\n\n然后遍历所有可能的环（状态 $s$ 大小 $\\ge3$），对每个环 $s$，累加所有可能的路径数 $f_{s,i}\\times c_{i,s}$（其中 $i$ 是环上的点，且能直接连回 $s$）。\n\n因为每个长度 $\\geq 3$ 的环都会被算两次：\n- 一次是顺时针方向（比如 $s\\to a\\to b\\to s$）\n- 一次是逆时针方向（比如 $s\\to b\\to a\\to s$）\n\n所以得到的和要整体除以 $2$。\n\n\n贴上我奇丑无比的代码。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MOD=998244353;\nint a,b,x,y;\nint c[22][22];\nint z;\nint f[1<<20][20];\nint inv2=499122177; \nint main(){\n    cin>>a>>b;\n    while(b--){\n        cin>>x>>y;\n        --x;--y;\n        c[x][y]++;\n        c[y][x]++;\n    }\n    for(int i=0;i<a;i++)\n        for(int j=i+1;j<a;j++)\n            z=(z+1LL*c[i][j]*(c[i][j]-1))%MOD;\n    for(int s=3;s<=a;s++){\n        memset(f,0,sizeof(f));\n        f[1<<(s-1)][s-1]=1;\n        for(int m=1<<(s-1);m<(1<<s);m++){\n            int p=__builtin_popcount(m);\n            for(int i=0;i<s;i++){\n                if(~m>>i&1)continue;\n                if(p>=3)z=(z+1LL*f[m][i]*c[i][s-1])%MOD;\n                for(int j=0;j<s;j++){\n                    if(m>>j&1)continue;\n                    f[m|1<<j][j]=(f[m|1<<j][j]+1LL*f[m][i]*c[i][j])%MOD;\n                }\n            }\n        }\n    }\n    z=1LL*z*inv2%MOD;\n    cout<<z;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/20tdnemn"
+  },
+  {
+   "lid": "byb5imng",
+   "title": "AT_abc411_g",
+   "category": 2,
+   "time": 1750685542,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 818165,
+    "name": "aaron0919"
+   },
+   "content": "# [AT_abc411_g](https://www.luogu.com.cn/problem/AT_abc411_g)\n\n[双倍经验。](https://codeforces.com/problemset/problem/11/D)\n\n## 描述\n\n给定一个有重边的无向图，求图中简单环的数目。简单环是指没有重复顶点或边的环。\n\n## 思路\n\n**用邻接矩阵存边数，复杂度带 $M$ 就会炸！**\n\n一看 $N\\le20$，所以考虑状态压缩。\n\n设一个 $f_{i,s}$ 表示当前在点 $i$，走过的点的集合是 $s$ 的时候且**起点是 $s$ 中编号最小的节点**的时候，有多少种走法。\n\n这样当前在 $u$ 时枚举出点 $v$ 是起点时，就更新答案。\n\n转移是显然的，注意重边。\n\n## 实现\n\n注意长度为 $2$ 的环，其他环会被计算两次（因为固定起点可以向两个方向走）。\n\n[赛时代码，打的很惊悚。](https://atcoder.jp/contests/abc411/submissions/66967596)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/byb5imng"
+  },
+  {
+   "lid": "udvj65lh",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750690130,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511959,
+    "name": "_Weslie_"
+   },
+   "content": "原题：CF11D（需要加上判重边）。\n\nABC 真名应该是 AtCoder 原题大赛吧，这么会出原题。虽然但是我比赛时忘取模了掉了 $43$ 分。\n\n## Solution AT_abc411_g\n\n### Idea\n\n设 $dp_{i,j,k}$ 为走过的点状态为 $i$，起点为 $j$，当前最后一个点为 $k$ 的方案数。\n\n空间复杂度太大，无法接受。\n\n考虑优化。\n\n设 $\\operatorname{lowbit}(i)$ 为 $i$ 二进制下最低的 $1$ 位的位编号。\n\n设 $dp_{i,j}$ 为起点为 $\\operatorname{lowbit}(i)$，终点为 $j$，走过的点集状态为 $i$ 的方案数。\n\n这显然是一个状压 dp。\n\n接下来考虑转移。设当前点为 $u$，下一个点为 $v$。\n\n若当前状态 $i$ 没有访问过 $v$。那么设 $t$ 为当前状态加入 $v$ 之后，访问点集的状态，那么 $dp_{t,v}=dp_{i,u}\\times vis_{u,v}$，其中 $vis_{u,v}$ 为 $(u,v)$ 之间边的数量。\n\n如果 $v$ 点已经访问过，考虑答案统计。如果 $v=\\operatorname{lowbit}(i)$，显然答案应加上 $vis_{u,\\operatorname{lowbit}(i)}\\times dp_{i,u}$。\n\n最后，要去除二元环，并且一个环会被统计两次（路径起点终点互换），所以答案最终要先减 $m$ 后除以 $2$。\n\n### Code\n\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nint n,m;ll dp[21][1<<21],ans;\nint vis[25][25];\nconst int mod=998244353;\nll qpow(ll a,ll b){\n\tll res=1;\n\twhile(b){\n\t\tif(b&1)res=res*a%mod;\n\t\ta=a*a%mod;\n\t\tb>>=1;\n\t}\n\treturn res;\n}\ninline int lowbit(int x){return x&-x;}\nsigned main(){\n    cin>>n>>m;\n\tfor(int i=1;i<=m;++i){\n        int u,v;\n        cin>>u>>v;\n\t\tvis[u][v]++;vis[v][u]++;\n\t}\n\tfor(int i=1;i<=n;++i)dp[i][1<<(i-1)]=1;\n\tfor(int i=0;i<(1<<n);++i){\n\t\tfor(int j=1;j<=n;++j){\n\t\t\tfor(int k=1;k<=n;++k){\n\t\t\t\tif(!vis[k][j]||lowbit(i)>1<<(k-1))continue;\n\t\t\t\tif(1<<(k-1)&i){\n\t\t\t\t\tif(1<<(k-1)==lowbit(i))(ans+=dp[j][i]*vis[j][k]%mod)%=mod;\n\t\t\t\t}else (dp[k][i^1<<(k-1)]+=dp[j][i]*vis[j][k]%mod)%=mod;\n\t\t\t}\n\t\t}\n\t}\n    cout<<(ans-m+mod)%mod*qpow(2,mod-2)%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/udvj65lh"
+  },
+  {
+   "lid": "ls0jxofv",
+   "title": "题解：AT_abc411_g [ABC411G] Count Cycles",
+   "category": 2,
+   "time": 1750557873,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553501,
+    "name": "CuteSheep128"
+   },
+   "content": "原题。\n\n好的，如你所见，我们要求一个图的简单环数量。\n\n首先有个很奶龙的状压 $\\texttt{DP}$，考虑记录 $dp_{S,j}$，为目前在 $j$，经过的点集为 $S$ 的方案数，显然问题很多，因为我们不知道起点，而且一个环有多个起点还会算重。\n\n那么考虑强制钦定目前 $S$ 中最小的点为起点 $st$，对与目前的 $j$，考虑枚举出边 $v$。\n\n-  若 $v<st$ 非法不进行转移\n-  若 $v=st$ 这已经是一个环，将 $f_{S,j}$ 记入贡献。\n-  若 $v$ 已经走过，那么不符合简单环的定义，非法不转移。\n-  若 $v$ 未被走过，$f_{S|2^v,v}\\gets f_{S,j}$。\n\n由于一个环会被统计两次（顺时针，逆时针），还有一条边组成的简单环，所以需要把答案减去 $m$，再除以 $2$。\n\n你得到了一个 $O(2^n(n^2+m))$ 的做法。\n\n把两点间边的数量记下来就可以优化掉 $m$ 了。\n\n$O(m+2^nn^2)$ 可过。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ls0jxofv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc411_g",
+ "fetched_at": "2026-12-30T14:46:55+08:00",
+ "source": "luogu.com.cn"
+}

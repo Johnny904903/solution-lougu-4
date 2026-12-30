@@ -1,0 +1,82 @@
+{
+ "pid": "UVA12419",
+ "type": "UVA",
+ "name": "Heap Manager",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  50
+ ],
+ "tagNames": [
+  "线段树",
+  "平衡树"
+ ],
+ "totalSubmit": 52,
+ "totalAccepted": 15,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "10 1\n1 3 10\n2 4 3\n3 4 4\n4 1 4\n5 3 4\n0 0 0\n4 1\n0 3 5\n1 1 4\n2 2 2\n3 1 1\n4 2 1\n5 1 3\n0 0 0\n4 1\n0 3 5\n1 1 1\n2 2 2\n3 1 1\n4 2 1\n5 1 3\n0 0 0",
+   "1 1 0\n2 2 3\n4 4 7\n5 3 3\n8 5 7\n12\n2\n\n0 1 0\n1 2 3\n5 3 0\n5 4 2\n5 6 3\n7 5 0\n8\n3\n\n0 1 0\n1 2 3\n3 4 3\n5 3 0\n5 5 2\n6 6 2\n9\n3"
+  ]
+ ],
+ "content": {
+  "name": "Heap Manager",
+  "background": "",
+  "description": "在这个问题中，你需要模拟一个内存管理器。\n\n你有一个大小为  $n$ 的内存，其地址范围为  $0..n-1$。每个内存单元不是空闲就是被占用。如果有  $k$ 个连续的空闲内存单元  $a,a+1,a+2,...,a+k-1$，我们称其为一个长度为  $k$ 的空闲内存片。\n\n有时候，会有一些进程来访问内存。我们可以用  $(a,b,c)$ 表示在  $a$ 刻，这个进程要申请一个长度为  $b$ 的空闲内存片，并且占用  $c$ 刻。\n\n我们假设  $t'$ 时某个内存单元被某个进程占用，那么  $t'+c$ 刻这个内存单元将被释放。\n\n首先你需要对所有内存申请按  $a$ 从小到大的顺序排列，并放置一个空的候选队列，然后进行以下操作：\n- 如果在  $a$ 时刻有长度为  $b$ 的空闲内存片，同意此申请，如果有多个符合要求的，取地址下标最小的那一个\n- 如果在  $a$ 时刻没有长度为  $b$ 的空闲内存片，这个访问将被放入候选队列，如果有一个空闲内存片符合候选队列的队头，那么立刻给其使用。\n- 注意，只有当候选队列的第一个没有符合条件的空闲随便或者候选队列为空时，才会处理下一个请求。",
+  "formatI": "有多组测试用例。\n\n每个测试用例以  $n$ 和  $t$ 开始， $n$ 为内存单元个数，若  $t=1$ 则表示开启调试模式。\n\n然后为一行  $(a,b,c)$ ，以三个零结束。保证  $a$ 递增。",
+  "formatO": "如果为调试模式，那么先打印所有的事件记录，具体格式为 `d e f`，表示在  $d$ 时刻，第  $e$ 个过程已经分配到了内存，内存的起始地点为  $f$。\n\n最后两行分别输出运行结束时间与曾经有多少进程被放入候选队列中。\n\n每个测试用例中要输出一个换行。",
+  "hint": "$10\\le n\\le10^9$\n\n $0\\le t\\le 1$\n\n $0\\le b\\le n$\n\n $0\\le a,c\\le 10^9$\n\n保证单个样例不超过  $200001$ 行，保证输入文件不超过 10MB。\n\n翻译 by [279700](https://www.luogu.com.cn/user/279700)",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "qng9vdcy",
+   "title": "UVA12419 题解",
+   "category": 2,
+   "time": 1641781695,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 207996,
+    "name": "aberter0x3f"
+   },
+   "content": "我们可以先将题目转化一下：维护一条长度为 $n$ 的线段，线段范围为 $[0,n)$，可以给任意一个子区间染上黑色或白色，初始全是白色。支持两种操作：\n\n1. 给定 $L$，询问线段上最靠左的长度为 $L$ 的纯白色子区间。并将这个区间染成黑色。\n2. 撤销一个类型为 $1$ 的操作。\n\n由于 $n$ 的范围很大，但是操作次数却很少。我们可以考虑用动态开点线段树来维护。具体而言，我们把白色用 $0$ 表示，黑色用 $1$ 表示，则两种操作可以分别转化为线段树上的二分和区间推平。线段树的每个节点维护以下内容：\n\n- `mxl`：该节点所对应的区间的左侧连续 $0$ 的个数。\n- `mxr`：该节点所对应的区间的右侧连续 $0$ 的个数。\n- `mx`：该当前节点所对应的区间中最长的全零子段的长度。\n- `fil`：lazy 标记，记录该当前节点所对应的区间被推平成了什么。\n\n在合并两个节点的信息（即 PushUp）时，我们要考虑三种贡献：\n\n- 左子树的最长全 $0$ 段长度。\n- 右子树的最长全 $0$ 段长度。\n- 左子树的右侧连续零 + 右子树的左侧连续零。\n\n三种贡献取 $\\max$ 即可。\n\n```cpp\nstruct Node {\n  Node *ls, *rs;\n  int fil, mxl, mxr, mx;\n  Node(int l, int r) : ls(0), rs(0), fil(-1), mxl(r - l + 1), mxr(r - l + 1), mx(r - l + 1) {}\n  void Fil(int x, int l, int r) { fil = x, mx = mxl = mxr = (fil == 0 ? r - l + 1 : 0); }\n  void Down(int l, int r) {\n    if (fil != -1) {\n      if (!ls) ls = new Node(LS);\n      if (!rs) rs = new Node(RS);\n      ls->Fil(fil, LS), rs->Fil(fil, RS), fil = -1;\n    }\n  }\n  void Up(int l, int r) {\n    int ll = !ls ? mid - l + 1 : ls->mxl, lr = !ls ? mid - l + 1 : ls->mxr,\n        lm = !ls ? mid - l + 1 : ls->mx, rl = !rs ? r - mid : rs->mxl, rr = !rs ? r - mid : rs->mxr,\n        rm = !rs ? r - mid : rs->mx;\n    mxl = ll == mid - l + 1 ? ll + rl : ll;\n    mxr = rr == r - mid ? rr + lr : rr;\n    mx = max({lm, rm, lr + rl});\n  }\n  int Ask1(int len, int l, int r) {\n    if (len > mx) return -1;\n    if (len <= mxl) return l;\n    int lr = !ls ? mid - l + 1 : ls->mxr, lm = !ls ? mid - l + 1 : ls->mx,\n        rl = !rs ? r - mid : rs->mxl;\n    if (lm >= len) return ls->Ask1(len, LS);\n    if (lr + rl >= len) return mid - lr + 1;\n    return rs->Ask1(len, RS);\n  }\n  void Fil(int L, int R, int x, int l, int r) {\n    if (L <= l && r <= R) return Fil(x, l, r), void();\n    Down(l, r);\n    if (L <= mid) {\n      if (!ls) ls = new Node(LS);\n      ls->Fil(L, R, x, LS);\n    }\n    if (mid + 1 <= R) {\n      if (!rs) rs = new Node(RS);\n      rs->Fil(L, R, x, RS);\n    }\n    Up(l, r);\n  }\n} * seg;\n\nint n, T;\nstruct Query {\n  int len, dur, id;\n};\nqueue<Query> vec;\nstruct Log {\n  int tim, l, r;\n};\nbool operator<(Log a, Log b) { return a.tim > b.tim; }\npriority_queue<Log> q;\nint ans1, ans2;\n\nbool Push(int tim, int len, int dur, int id) {\n  int res = seg->Ask1(len, 1, n);\n  if (res == -1) return 0;\n  seg->Fil(res, res + len - 1, 1, 1, n), q.push({tim + dur, res, res + len - 1});\n  if (T) cout << tim << ' ' << id << ' ' << res - 1 << '\\n';\n  return 1;\n}\n\nvoid Work(int tim) {\n  while (q.size()) {\n    int xt = q.top().tim;\n    if (xt > tim) break;\n    up(ans1, xt);\n    while (q.size() && q.top().tim == xt) seg->Fil(q.top().l, q.top().r, 0, 1, n), q.pop();\n    while (vec.size())\n      if (Push(xt, vec.front().len, vec.front().dur, vec.front().id))\n        vec.pop(), ++ans2;\n      else\n        break;\n  }\n}\n\nsigned main() {\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  while (cin >> n) {\n    cin >> T, vec = decltype(vec)(), seg = new Node(1, n), q = decltype(q)(), ans1 = ans2 = 0;\n    re (id, 1e9) {\n      int tim, len, dur;\n      cin >> tim >> len >> dur;\n      if (tim == 0 && len == 0 && dur == 0) break;\n      Work(tim);\n      if (!Push(tim, len, dur, id)) vec.push({len, dur, id});\n    }\n    Work(1e18);\n    cout << ans1 << '\\n' << ans2 << \"\\n\\n\";\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qng9vdcy"
+  },
+  {
+   "lid": "molb53o0",
+   "title": "UVA12419 Heap Manager 题解",
+   "category": 2,
+   "time": 1641740923,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 60864,
+    "name": "tiger2005"
+   },
+   "content": "题目简介：在一个连续的内存系统中，有一些任务需要在一个时间借用一段连续的空闲内存并占用一定时间。你需要根据实际情况进行内存分配，并输出在此安排下的用时。\n\n具体方式如下：\n\n1. 如果在任务索求内存的时候恰好有这么多内存，则直接进行分配。\n\n2. 如果没有，则加入到一个等待列表中，在下一次内存释放的时候，首先检查能不能把等待列表中的任务解决，然后才进行正常任务的内存分配，也就是等待中的任务优先级高于正常的任务。\n\n---\n\n这道题的难点自然在于维护连续段，其他的问题只需要根据题意进行模拟即可。考虑到内存大小比较大，考虑使用储存线段的平衡树或者动态开点线段树进行解决。\n\n此处采用后者。对于每一个点，维护这个点代表的区间中左边连续的 0 有几个，右边连续的 0 有几个，以及这个区间中最长的连续 0 的长度是多少。在合并两个线段的信息时，对于左边连续的 0，贡献可能直接来自于左线段，也有可能左线段全部都是 0，右线段产生贡献。反之同理。\n\n为了让内存得到控制，我们考虑到在修改的时候涉及到“覆盖线段”的操作，在此时我们可以删除这个点的儿子，以表明这个区间是被完全覆盖的，不需要再进行递归。\n\n在查询的时候，对于一个区间，如果其左边连续 0 的长度恰好满足要求，那么返回其左端点。否则，查询左儿子是由拥有长度符合的连续 0。如果左儿子没有，考虑交界部分，此时直接利用 左儿子右边连续 0 长度 和 右儿子左边连续 0 长度 进行计算。如果还是不行，直接查询右儿子即可。\n\n此处还有一个需要注意的点。在释放内存的时候，需要把这个时间点所有的事件一次触发，否则会导致分配位置错误。\n\n```cpp\n/*******************************\n| Author:  tiger2005\n| Problem: UVA12419 Heap Manager\n| Contest: Luogu\n| URL:     https://www.luogu.com.cn/problem/UVA12419\n| When:    2022-01-09 13:23:01\n| \n| Memory:  0 MB\n| Time:    5000 ms\n*******************************/\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <cmath>\n#include <iostream>\n#include <vector>\n#include <queue>\n\nusing namespace std;\n\nstruct Node{\n\tint lz, rz, mz;\n\tint tg;\n\tNode *ls, *rs;\n\tNode(){\n\t\tls = rs = nullptr;\n\t\tlz = rz = mz = 0;\n\t\ttg = -1;\n\t}\n\tbool same(){\n\t\treturn ! ls && ! rs;\n\t}\n\tvoid delNode(){\n\t\tif(ls)\n\t\t\tdelete ls;\n\t\tif(rs)\n\t\t\tdelete rs;\n\t\tls = rs = nullptr;\n\t}\n\t~Node(){\n\t\tdelNode();\n\t}\n};\n\nstruct Event{\n\tlong long t;\n\tint l, r;\n\tint id;\n\tint tim;\n\tEvent(long long t=0, int l=0, int r=0, int id=0, int tim=0)\n\t\t:t(t), l(l), r(r), id(id), tim(tim){}\n\tbool operator < (const Event& e)const{\n\t\treturn t > e.t;\n\t}\n};\nqueue<Event> watl;\npriority_queue<Event> clrl;\nNode* rt;\n\nvoid setVal(Node &n, int l, int r, int v){\n\tn.tg = v;\n\tif(v == 0)\n\t\tn.lz = n.rz = n.mz = r - l + 1;\n\telse\n\t\tn.lz = n.rz = n.mz = 0;\n\tn.delNode();\n}\nvoid setVal(Node* &p, int l, int r, int v){\n\tif(!p)\n\t\tp = new Node();\n\tsetVal(*p, l, r, v);\n}\nvoid pUp(Node &p, int l, int r){\n\tint m = (l + r) >> 1;\n\tp.lz = (p.ls -> mz == m - l + 1) ? p.ls -> mz + p.rs -> lz : p.ls -> lz;\n\tp.rz = (p.rs -> mz == r - m) ? p.rs -> mz + p.ls -> rz : p.rs -> rz;\n\tp.mz = max(max(p.ls -> mz, p.rs -> mz), p.ls -> rz + p.rs -> lz);\n}\nvoid pDown(Node& p, int l, int r){\n\tif(p.tg != -1){\n\t\tint m = (l + r) >> 1;\n\t\tsetVal(p.ls, l, m, p.tg);\n\t\tsetVal(p.rs, m+1, r, p.tg);\n\t\tp.tg = -1;\n\t}\n}\nvoid mdf(Node &p, int l, int r, int ll, int rr, int v){\n\tif(ll <= l && r <= rr){\n\t\tsetVal(p, l, r, v);\n\t\treturn;\n\t}\n\tif(p.same())\n\t\tp.ls = new Node(), p.rs = new Node();\n\tpDown(p, l, r);\n\tint m = (l + r) >> 1;\n\tif(ll <= m)\n\t\tmdf(*(p.ls), l, m, ll, rr, v);\n\tif(rr > m)\n\t\tmdf(*(p.rs), m+1, r, ll, rr, v);\n\tpUp(p, l, r);\n}\nint que(Node& p, int l, int r, int len){\n\tif(p.lz >= len)\n\t\treturn l;\n\tif(p.same())\n\t\tp.ls = new Node(), p.rs = new Node();\n\tpDown(p, l, r);\n\tint m = (l + r) >> 1;\n\tif(p.ls -> mz >= len)\n\t\treturn que(*(p.ls), l, m, len);\n\tif(p.ls -> rz + p.rs -> lz >= len)\n\t\treturn m - p.ls -> rz + 1;\n\treturn que(*(p.rs), m+1, r, len);\n}\nint N, B;\nvoid allocateIt(Event e, long long T){\n\tint pos = que(*rt, 1, N, e.l);\n\tmdf(*rt, 1, N, pos, pos + e.l - 1, 1);\n\tclrl.push(Event(T + e.tim, pos, pos + e.l - 1, -1, -1));\n\tif(B)\n\t\tprintf(\"%lld %d %d\\n\", T, e.id, pos - 1);\n}\nint main(){\n\twhile(cin >> N >> B){\n\t\trt = new Node();\n\t\tsetVal(rt, 1, N, 0);\n\t\tlong long t;\n\t\tint m, p;\n\t\tint cnt = 0, P = 0;\n\t\tlong long ans = 0;\n\t\twhile(1){\n\t\t\tcin >> t >> m >> p;\n\t\t\tif(t == 0 && m == 0 && p == 0)\n\t\t\t\tt = 1e18;\n\t\t\t// free\n\t\t\twhile(!clrl.empty() && clrl.top().t <= t){\n\t\t\t\tlong long currT = clrl.top().t;\n\t\t\t\tans = currT;\n\t\t\t\twhile(!clrl.empty() && clrl.top().t == currT){\n\t\t\t\t\tEvent e = clrl.top();\n\t\t\t\t\tmdf(*rt, 1, N, e.l, e.r, 0);\n\t\t\t\t\tclrl.pop();\n\t\t\t\t}\n\t\t\t\twhile(!watl.empty()){\n\t\t\t\t\tEvent e = watl.front();\n\t\t\t\t\tif(rt -> mz >= e.l){\n\t\t\t\t\t\tallocateIt(e, currT);\n\t\t\t\t\t\twatl.pop();\n\t\t\t\t\t}\n\t\t\t\t\telse\n\t\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(t == 1e18)\n\t\t\t\tbreak;\n\t\t\tEvent e(t, m, 0, ++P, p);\n\t\t\tif(rt -> mz >= e.l)\n\t\t\t\tallocateIt(e, t);\n\t\t\telse\n\t\t\t\twatl.push(e), ++ cnt;\n\t\t}\n\t\tprintf(\"%lld\\n%d\\n\\n\", ans, cnt);\n\t\tdelete rt;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/molb53o0"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12419",
+ "fetched_at": "2026-12-30T15:44:58+08:00",
+ "source": "luogu.com.cn"
+}

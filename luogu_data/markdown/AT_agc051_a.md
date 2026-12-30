@@ -1,6 +1,6 @@
 # AT_agc051_a [AGC051A] Dodecagon
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 排列组合
 - 提供者：洛谷
 - 时间限制：2000 ms

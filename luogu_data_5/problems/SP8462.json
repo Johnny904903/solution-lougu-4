@@ -1,0 +1,124 @@
+{
+ "pid": "SP8462",
+ "type": "SP",
+ "name": "BARN - Barn Allocation",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 518,
+ "totalAccepted": 181,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   242
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "5 4\r\n1\r\n3\r\n2\r\n1\r\n3\r\n1 3\r\n2 5\r\n2 3\r\n4 5",
+   "3"
+  ]
+ ],
+ "content": {
+  "name": "BARN - Barn Allocation",
+  "background": "",
+  "description": "农夫约翰最近开了一个新的牲口棚屋，并且现在接受来自奶牛的分配畜栏请求因为其中的一些畜栏有更好风景。\n\n畜栏包括N个畜栏(1 ≤ N ≤ 100,000)，方便起见，我们把它们编号为1..N，畜栏i能容纳Ci只牛(1 ≤ Ci ≤ 100,000)，第i只牛需要连续编号畜栏（从Ai到Bi）来漫步其中，\n\n(1 ≤ Ai ≤ N; Ai ≤ Bi ≤ N)，换言之，这只牛想要在编号范围为Ai..Bi的畜栏漫步（所有它想要畜栏必须实施为它空出位置来供它散步）\n\n给出M个畜栏分配请求（1 ≤ M ≤ 100,000），回答最多能满足多少只牛的要求（不增加另外畜栏）\n\n考虑以下例子：\n\n```\n畜栏号:    1   2   3   4   5\n           +---+---+---+---+---+\n容纳空间:  | 1 | 3 | 2 | 1 | 3 |  \n           +---+---+---+---+---+\nCow 1       XXXXXXXXXXX             (1, 3)\nCow 2           XXXXXXXXXXXXXXX     (2, 5)\nCow 3           XXXXXXX             (2, 3)\nCow 4                   XXXXXXX     (4, 5)\n```\n\n约翰显然不能满足所有的牛，因为畜栏3，4请求太多了\n\n经过试验，我们发现，我们能满足牛1，3，4需要，所以这组数据答案为3\n\n\n\n------------",
+  "formatI": "第一行包括两个以空格隔开的正整数：N,M\n\n第二行到第N+1行：第i+1行包括一个整数：Ci\n\n第N+2到第N+M+1行：第i+N+1 包括两个整数Ai、Bi",
+  "formatO": "仅一行：能满足的最大需要",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "nh5pin5v",
+   "title": "SP8462 BARN - Barn Allocation 题解",
+   "category": 2,
+   "time": 1706341724,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 504093,
+    "name": "dyc2022"
+   },
+   "content": "## [SP8462](https://www.luogu.com.cn/problem/SP8462) & [P1937](https://www.luogu.com.cn/problem/P1937) 题解\n\n本题思路：以一定的顺序选取区间，判断该区间是否可选。如果可选的话，就对答案加 $1$，同时将序列进行修改，表示选取的区间对原序列的贡献。\n\n### 两个难点：\n\n1. 如何对区间进行修改。\n\n显然线段树。根据每一个畜栏的容量进行建树，使用线段树维护区间最小容量。面对当前每一个区间 $[l,r]$，判断 $[l,r]$ 容量的最小值是否小于等于 $0$。如果小于等于 $0$，说明不能进行操作。否则，将这个区间的所有元素使用区间加操作进行减 $1$。\n\n2. 遍历顺序。\n\n结论：按右端点进行升序排序。\n\n为什么呢？\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/lmuru4q7.png)\n\n如图，假设 $L$ 这个线段上的所有畜栏容量都为 $1$,有如图三个区间 $a,b,c$，其中 $l_b < l_b < l_c,r_a<r_b<r_c$。如果 $b$ 先满足，那么 $a$ 和 $c$ 都无法满足。但如果 $a$ 先满足，那么 $b$ 无法满足，$c$ 可以满足。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\n#define N 112000\nusing namespace std;\nint tree[N<<2],tag[N<<2],c[N],n,m,ans;\nstruct Node{int l,r;}cow[N];\nbool cmp(Node x,Node y){return x.r<y.r;}\n#define push_up(p) tree[p]=min(tree[ls],tree[rs])\nvoid build(int p,int l,int r)\n{\n\tif(l==r){tree[p]=c[l];return;}\n\tint mid=(l+r)>>1,ls=p<<1,rs=p<<1|1;\n\tbuild(ls,l,mid);\n\tbuild(rs,mid+1,r);\n\tpush_up(p);\n}\nvoid addtag(int p,int d)\n{\n\ttag[p]+=d,tree[p]+=d;\n}\nvoid push_down(int p)\n{\n\tif(tag[p])\n\t{\n\t\tint ls=p<<1,rs=p<<1|1;\n\t\taddtag(ls,tag[p]);\n\t\taddtag(rs,tag[p]);\n\t\ttag[p]=0;\n\t}\n}\nvoid update(int p,int l,int r,int L,int R,int d)\n{\n\tif(L<=l&&r<=R){addtag(p,d);return;}\n\tpush_down(p);\n\tint mid=(l+r)>>1,ls=p<<1,rs=p<<1|1;\n\tif(L<=mid)update(ls,l,mid,L,R,d);\n\tif(R>=mid+1)update(rs,mid+1,r,L,R,d);\n\tpush_up(p);\n}\nint query(int p,int l,int r,int L,int R)\n{\n\tif(L<=l&&r<=R)return tree[p];\n\tpush_down(p);\n\tint ret=0x3f3f3f3f;\n\tint mid=(l+r)>>1,ls=p<<1,rs=p<<1|1;\n\tif(L<=mid)ret=min(ret,query(ls,l,mid,L,R));\n\tif(R>=mid+1)ret=min(ret,query(rs,mid+1,r,L,R));\n\treturn ret;\n}\nmain()\n{\n// \tfreopen(\"P1937_2.in.txt\",\"r\",stdin);\n\tscanf(\"%lld%lld\",&n,&m);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&c[i]);\n\tbuild(1,1,n);\n\tfor(int i=1;i<=m;i++)scanf(\"%lld%lld\",&cow[i].l,&cow[i].r);\n\tsort(cow+1,cow+1+m,cmp);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint s=cow[i].l,t=cow[i].r;\n\t\tif(query(1,1,n,s,t))ans++,update(1,1,n,s,t,-1);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nh5pin5v"
+  },
+  {
+   "lid": "a6v09693",
+   "title": "SP8462 BARN - Barn Allocation 题解",
+   "category": 2,
+   "time": 1674126248,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 749325,
+    "name": "Sincerin"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/SP8462)\n\n[更好的阅读体验](https://www.luogu.com.cn/blog/sincerin520/solution-sp8462)\n\n顺带一提，这题和[P1937](https://www.luogu.com.cn/problem/P1937)是重题。\n\n## 题目描述\n\n一共有 $N$ 个畜栏和 $M$ 头牛，第 $i$ 个畜栏可以住 $C_i$ 头牛。每头牛都需要占用一段连续的畜栏 $A_i$ 到 $B_i$   来休息。问这 $N$ 个畜栏最多可以满足几头牛？\n\n- $1 \\leq N,M \\leq 10^5.$\n- $1 \\leq A_i \\leq B_i \\leq N.$\n- $1 \\leq C_i \\leq 10^5.$\n\n## 题目解析\n\n首先题目要求找出最多方案，显然需要贪心。那么关于贪心的方案，由于其右端点越靠左，对后面的影响越小，所以我们可以按其右端点 $B_i$ 从小到大进行排序，**并且没有必要以左端点为第二关键字进行排序**。\n\n\n```cpp\n\n             1   2   3   4   5\n           +---+---+---+---+---+\n           | 1 | 1 | 1 | 2 | 3 |  \n           +---+---+---+---+---+           \t\t\t \nCow 1       XXXXXXX              (1, 2)\nCow 2               XXXXXXX      (3, 4)\nCow 3           XXXXXXXXXXXXXXXX (2, 5)\n\n```\n\n如图，我们把每头牛所需要的区间看做一条条线段。在排序过后，右端点是递增的，我们依次插入每段区间，前两头牛是完全可以住下的。但是在插入第三头牛的时候，会发现它和前两头都存在冲突。它的贡献只有 $1$，所以放弃它保留原来的两头才是更优的策略。\n\n如果是只有一头原先存在的牛和它存在冲突，以上策略仍然成立。因为它一定比原先存在的那头牛右端点更靠右，对后面的牛影响也会更大，故放弃它也是更优策略。\n\n回到排序策略，当有两头牛的右端点**相同**时，大部分题解都采用了左端点为第二关键字从大到小排序。这个思路很好理解，因为左端点更大的线段占的空间更小，对前面影响更小，这样排序一定是最优的。\n\n在这样的情况下，先插入更短的（左端点更大的）线段，它将不会对前面造成影响，所以下一条更长的线段不会被它影响。但是反之，如果先插入较长线段，下一条较短线段在插入时也并不会受到影响，因为它根本就用不到前面被长线段占用的部分，所以没有必要考虑第二关键字。\n\n\n\n考虑完贪心策略，我们来想一想代码的实现。对于每次请求 $A_i$ 和 $B_i$ 肯定不可能去遍历它，把区间所有数都加上 $1$，然后再判断有没有超出 $C_i (i \\in [A_i,B_i])$。这样的纯暴力做法会让整体时间复杂度来到 $\\Theta (nm)$，显然是过不掉这个题的，并且我也没有想到这个思想可以怎么优化 QwQ。\n\n既然这样，我们考虑来把这个过程转换成减法，每次操作把对应的 $C_i (i \\in [A_i,B_i])$ 都减去 $1$，表示每个畜栏还能住的牛的头数。这样在判断是否可以满足请求区间的时候，只需要确保区间的最小值 $\\min \\{C_{A_i} \\dots C_{B_i} \\} \\geq 1$ 即可。区间修改 $+$ 区间最小值查询，很明显可以用一棵[线段树](https://www.cnblogs.com/xenny/p/9801703.html)来维护最小值。\n\n- 线段树的单次区间修改会达到 $\\Theta (n)$，和暴力没有什么差距，所以需要引入**延迟标记**来实现 $\\Theta (\\log n)$ 的区间修改。如果你对延迟标记并不熟悉，可以[戳这里](https://blog.csdn.net/qq_20468287/article/details/54584937)，然后做做下面两道练习。\n\n\n   ##### [P3373 线段树2](https://www.luogu.com.cn/problem/P3373)\n   ##### [P1253 扶苏的问题](https://www.luogu.com.cn/problem/P1253)\n  \n  ~~都来做这个题了，怎么可能不会线段树啊/kk~~\n\n\n- 本题坑点：每个畜栏最多 $10^5$ 只，共 $10^5$ 个畜栏，要开`long long`。\n\n## AC Code\n\n总体时间复杂度 $\\Theta (m \\log n)$。\n\n\n```cpp\n#include<iostream>\n#include<cstdio> \n#include<algorithm> \n#include<cstring> \n#include<cmath> \nusing namespace std;  \nconst int N=100005;//1e5个畜栏 \n#define int long long //防止见祖宗。  \nconst int INF=0x3f3f3f3f3f3f3f3f;//一定要记得long long是8个字节 \nint m,n,ans;\nint a[N];//每个畜栏的容量   \nstruct node{\n\tint l,r;//记录每头牛活动区间的结构体 \n}e[N]; \ninline bool cmp(node a,node b)//按右端点从小到大排序 \n{\n\treturn a.r<b.r;\n}\n#define lson(p) p<<1\n#define rson(p) p<<1|1\nstruct SegmentTree{//线段树的结构体 \n    int l,r;\n    int dat;\n    int add;\n    #define l(i) t[i].l\n    #define r(i) t[i].r \n    #define dat(i) t[i].dat //最小值 \n    #define add(i) t[i].add\n}t[N<<2];\ninline void pushup(int p)//更新节点信息 \n{\n\tdat(p)=min(dat(lson(p)),dat(rson(p)));\n}\ninline void build(int p,int l,int r)//建树 \n{\n    l(p)=l;  r(p)=r;\n    if(l==r) //找到节点 \n    {\n        dat(p)=a[l];//赋值 \n        return;\n    }\n    int mid=(l+r)>>1;\n    build(lson(p),l,mid); \n\tbuild(rson(p),mid+1,r);\n    pushup(p);//向上传递 \n}\ninline void spread(int p)//下传 lazy_tag \n{\n    if(add(p)) \n    {\n        dat(lson(p))+=add(p); dat(rson(p))+=add(p);\n        add(lson(p))+=add(p); add(rson(p))+=add(p);\n        add(p)=0;//最后别忘了清标记！ \n\t}   \n} \ninline void change(int p,int l,int r)//区间减1 \n{\n    if(l<=l(p)&&r>=r(p))\n    {\n        add(p)--; dat(p)--; //打标记 \n        return;\n    }\n    spread(p);//下传 \n    int mid=(l(p)+r(p))>>1;\n    if(l<=mid) change(lson(p),l,r);\n    if(r>mid) change(rson(p),l,r);\n    pushup(p);//更新信息 \n} \ninline int query(int p,int l,int r)//查询最小值 \n{\n    if(l<=l(p)&&r>=r(p)) return dat(p);\n    spread(p);\n    int mid=(l(p)+r(p))>>1; \n    int ans=INF;//初始化ans为一个极大值 \n    if(l<=mid) ans=query(lson(p),l,r);\n    if(r>mid) ans=min(ans,query(rson(p),l,r));//左右子树的较小值 \n    return ans;\n}\nsigned main(void)\n{ \n\tfreopen(\"SP8462.in\",\"r\",stdin);\n    scanf(\"%lld%lld\",&n,&m); \n    for(register int i=1;i<=n;++i) scanf(\"%lld\",&a[i]);\n\tfor(register int i=1;i<=m;++i) scanf(\"%lld%lld\",&e[i].l,&e[i].r); //牛爷爷们的要求 \n    sort(e+1,e+1+m,cmp);//排序  \n    build(1,1,n); ans=0;\n\tfor(register int i=1;i<=m;++i)\n\t{\n\t\tif(query(1,e[i].l,e[i].r)>=1) //如果区间最小值>=1,则还可以再分出一个畜栏 \n\t\t{\n\t\t\tchange(1,e[i].l,e[i].r);//把该区间的数都减1\n\t\t\tans++;//统计答案 \n\t\t}\n\t}\n\tprintf(\"%lld\\n\",ans); \n    return 0;//完结撒花！\n} \n/*\n5 3\n1 1 1 2 3\n1 2\n2 5\n3 4\n*/\n```\n\n[AC Record（最优解第五哦）](https://www.luogu.com.cn/record/100240536)\n\n\n不要在意我奇怪的码风。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a6v09693"
+  },
+  {
+   "lid": "w3xsynjn",
+   "title": "题解 SP8462【BARN - Barn Allocation】",
+   "category": 2,
+   "time": 1631769835,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 307603,
+    "name": "_cmh"
+   },
+   "content": "[原题传送门](https://www.luogu.com.cn/problem/SP8462)\n\n[双倍经验](https://www.luogu.com.cn/problem/P1937)\n\n## $\\texttt{Description}$\n\n有 $n$ 个牛棚，每头牛有想去 $A_i\\sim B_i$ 区间编号的牛棚。每个牛棚限制 $C_i$ 头牛，求最多可以满足多少头牛的要求。 \n\n## $\\texttt{Solution}$\n\n显然贪心。输入要求后将其排序，排序顺序按照 $A_i$ 从小到大排序，若相等则按 $B_i$ 从大到小的顺序排序。\n\n接下来，我们从 $1\\sim n$ 开始循环，遍历每一个牛棚。将所有要求进入这个牛棚的牛加入大根堆中，并将其累加至 $tot$ 数组中。\n\n如果很恰巧，大根堆中的牛的数量 $\\le ans+C_i$（大根堆中有之前已经满足要求的 $ans$ 头牛，并且这个牛棚可以容许 $C_i$ 头牛进入），那么就将其累加至 $ans$ 中，满足了他们的要求。\n\n否则，有些牛无法进入牛棚。根据大根堆，我们将其放入大根堆时，是按照 $B_i$ 放的。大的 $B_i$ 在上，我们将堆顶的牛出队（因为后面这头牛还有可能能进入其他牛棚），尽可能让 $B_i$ 小的牛进入牛棚。可以证明，这样的方案最优。\n\n最后 $ans$ 累加 $tot_i$ 中的值，即为答案。\n\n## $\\texttt{Code}$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+10;\nstruct node{\n\tint l,r;\n\tbool operator <(node aa) const{\n\t\treturn l<aa.l;\n\t}\n}req[N];\nint a[N],tot[N];\npriority_queue<int>q;\nint main(){\n\tint n,m;\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)\n\t\tcin>>a[i];\n\tfor(int i=1;i<=m;i++)\n\t\tcin>>req[i].l>>req[i].r;\n\tsort(req+1,req+m+1);\n\tint now=0,ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\twhile(now+1<=m&&i>=req[now+1].l){\n\t\t\tnow++;\n\t\t\tq.push(req[now].r);\n\t\t\ttot[req[now].r]++;\n\t\t}\n\t\twhile(q.size()-ans>a[i]){\n\t\t\ttot[q.top()]--;\n\t\t\tq.pop(); \n\t\t}\n\t\tans+=tot[i];\n\t}\n\tcout<<ans;\n    return 0;\n}\n```\n\n谢谢观看。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w3xsynjn"
+  },
+  {
+   "lid": "7yptlo2k",
+   "title": "题解 SP8462 【BARN - Barn Allocation】",
+   "category": 2,
+   "time": 1603207235,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 222425,
+    "name": "Perfonster"
+   },
+   "content": "\n建一个数组$A$，表示第$i$个畜栏最开始能容纳$A_i$头牛。\n\n\n首先我们用贪心算法。把每一个奶牛要求的空间$[l_i,r_i]$以右端点$r_i$排序，从$r_1$开始枚举。那么当考虑到第$i$个时，显然这只奶牛能放进畜栏，当且仅当此时的\n$min\\{A_{l_i...r_i}\\}\\geqslant1$。那么如果这个条件成立，则对$A_{l_i...r_i}$进行区间减$1$的操作，表示这只奶牛占用了这一段畜栏。\n\n看到区间修改、区间查询，自然而然地就想到了用线段树$O(log\\,n)$维护。\n\n代码：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cmath>\n#include<cstring>\n#include<algorithm> \n#define len(k) (t[k].r-t[k].l+1) //表示线段树当前节点表示的区间\n#define p(k) (k<<1) //左儿子\n#define q(k) (k<<1|1) //右儿子\n#define maxn 100009\n#define ll long long\nusing namespace std;\nint n,m,num;\nstruct node{\n\tint l,r;//线段树\n\tll w,f,mi;//延迟标记是几，就表示该区间区间减一了几次\n};\nnode t[maxn*4];\nstruct cow{\n\tint l,r;//每只奶牛\n};\ncow a[maxn];\nint read(){\n\tint x=0;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9')ch=getchar();\n\twhile(ch>='0'&&ch<='9'){\n\t\tx=(x<<3)+(x<<1)-48+ch;\n\t\tch=getchar();\n\t}\n\treturn x;\n}\nbool cmp(const cow &x,const cow &y){\n\treturn x.r<y.r;//按右端点排序\n}\nvoid build(int k,int l,int r){\n\tt[k].l=l;\n\tt[k].r=r;\n\tif(l==r){\n\t\tt[k].w=read();//建立线段树时，读入每只畜栏初始的蓄牛量\n\t\tt[k].mi=t[k].w;//维护区间最小值\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild(p(k),l,mid);\n\tbuild(q(k),mid+1,r);\n\tt[k].w=t[p(k)].w+t[q(k)].w;\n\tt[k].mi=min(t[p(k)].mi,t[q(k)].mi);\n}\nvoid spread(int k){//标记下传\n\tt[p(k)].f+=t[k].f;\n\tt[p(k)].mi-=t[k].f;\n\tt[p(k)].w-=len(p(k))*t[k].f;\n\tt[q(k)].f+=t[k].f;\n\tt[q(k)].mi-=t[k].f;\n\tt[q(k)].w-=len(q(k))*t[k].f;\n\tt[k].f=0;\n}\nvoid change(int k,int l,int r){\n\tif(t[k].l>=l&&t[k].r<=r){\n\t\tt[k].w-=len(k);//区间减一，即-len(k)*1\n\t\tt[k].f++;\n\t\tt[k].mi--;//最小值减一\n\t\treturn;\n\t}\n\tif(t[k].f)spread(k);\n\tint mid=(t[k].r+t[k].l)>>1;\n\tif(l<=mid)change(p(k),l,r);\n\tif(r>mid)change(q(k),l,r);\n\tt[k].w=t[p(k)].w+t[q(k)].w;\n\tt[k].mi=min(t[p(k)].mi,t[q(k)].mi);\n}\nll ask(int k,int l,int r){\n\tif(t[k].l>=l&&t[k].r<=r)return t[k].mi;//区间查询最小值\n\tif(t[k].f)spread(k);\n\tint mid=(t[k].r+t[k].l)>>1;\n\tll nx=1e15,ny=1e15;\n\tif(l<=mid)nx=ask(p(k),l,r);\n\tif(r>mid)ny=ask(q(k),l,r);\n\tt[k].w=t[p(k)].w+t[q(k)].w;\n\tt[k].mi=min(t[p(k)].mi,t[q(k)].mi);\n\treturn min(nx,ny);//更新最小值为左右儿子的最小的那个\n}\nint main(){\n\tn=read();\n\tm=read();\n\tbuild(1,1,n);//建树\n\tfor(int i=1;i<=m;i++){\n\t\ta[i].l=read();\n\t\ta[i].r=read();\n\t}\n\tsort(a+1,a+m+1,cmp);//按右端点排序\n\tfor(int i=1;i<=m;i++){\n\t\tll t=ask(1,a[i].l,a[i].r);//查询这个奶牛占的畜栏的区间最小值\n\t\tif(t){\n\t\t\tnum++;//容纳奶牛量加一\n\t\t\tchange(1,a[i].l,a[i].r);//区间减一\n\t\t}\n\t}\n\tprintf(\"%d\\n\",num);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7yptlo2k"
+  },
+  {
+   "lid": "p5xpahvd",
+   "title": "题解 SP8462 【BARN - Barn Allocation】",
+   "category": 2,
+   "time": 1600132553,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 227436,
+    "name": "年华天地"
+   },
+   "content": "首先 [双倍经验](https://www.luogu.com.cn/problem/P1937)\n\n## 思路\n贪心+线段树维护。\\\n\\\n贪心：大家应该做过这个题的简化版把，用线段去覆盖区间要求不重，问最多能用几条线段去覆盖，我们怎么做的，贪心按右端点排序，然后依次选，那么这个题也是如此，只是可以重复，但有次数限制，我们便可以找到次数限制中最小的次数，检查一下能不能选这个线段，能放就放，然后区间次数减一；\\\n\\\n线段树：本题需要两个操作 1.区间查询最小值 2.区间加数 那么很显然的是一个线段树的裸题了吧\n\n### 上代码\n```\n#include<cstdio>\n#include<algorithm>\n#define mid (l+r)/2\nusing namespace std;\nconst int maxn=2e5;\nint n,m,a[maxn],ans,maxx;\nstruct node{\n\tint l,r;\n}s[maxn];\nstruct tree{\n\tint l,r,sum,minn,lazy;\n}t[maxn*4];\nint min(int a,int b)\n{\n\treturn a<b?a:b;\n}\nbool cmp(node a,node b)\n{\n\treturn a.r<b.r;\n}\nvoid renew(int id)\n{\n\tt[id].minn=min(t[id*2].minn,t[id*2+1].minn);\n}\nvoid build(int id,int l,int r)\n{\n\tt[id].l=l;\n\tt[id].r=r;\n\tif (l==r)\n\t{\n\t\tt[id].minn=a[l];\n\t\treturn ;\n\t}\n\tbuild(id*2,l,mid);\n\tbuild(id*2+1,mid+1,r);\n\trenew(id);\n}\nvoid pushdown(int id)\n{\n\tt[id*2].minn-=t[id].lazy;\n\tt[id*2+1].minn-=t[id].lazy;\n\tt[id*2].lazy+=t[id].lazy;\n\tt[id*2+1].lazy+=t[id].lazy;\n\tt[id].lazy=0;\n}\nint query(int id,int l,int r)\n{\n\tif (t[id].l>r||t[id].r<l)return 0x3f3f3f3f;\n\telse if (t[id].l>=l&&t[id].r<=r)return t[id].minn;\n\telse if (t[id].lazy)pushdown(id);\n\treturn min(query(id*2,l,r),query(id*2+1,l,r));\n}\nvoid add(int id,int l,int r)\n{\n\tif (t[id].l>r||t[id].r<l)return ;\n\tif (t[id].lazy)pushdown(id);\n\tif (t[id].l>=l&&t[id].r<=r)\n\t{\n\t\tt[id].minn--;\n\t\tt[id].lazy++;\n\t\treturn ;\n\t}\n\tadd(id*2,l,r);add(id*2+1,l,r);\n\trenew(id);\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor (int i=1;i<=n;i++)scanf(\"%d\",&a[i]);\n\tfor (int i=1;i<=m;i++)scanf(\"%d%d\",&s[i].l,&s[i].r);\n\tsort(s+1,s+m+1,cmp);\n\tbuild(1,1,s[m].r);\n\tfor (int i=1;i<=m;i++)\n\t{\n\t\tint tmp=query(1,s[i].l,s[i].r);\n\t\tif (tmp<=0)continue;\n\t\telse add(1,s[i].l,s[i].r),ans++;\n\t}\t\n\tprintf(\"%d\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p5xpahvd"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP8462",
+ "fetched_at": "2026-12-30T15:43:27+08:00",
+ "source": "luogu.com.cn"
+}

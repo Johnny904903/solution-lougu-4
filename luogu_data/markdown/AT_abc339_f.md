@@ -1,6 +1,6 @@
 # AT_abc339_f [ABC339F] Product Equality
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 哈希 hashing
 - 提供者：洛谷
 - 时间限制：2000 ms

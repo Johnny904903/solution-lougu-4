@@ -1,0 +1,186 @@
+{
+ "pid": "CF81E",
+ "type": "CF",
+ "name": "Pairs",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  320
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "基环树"
+ ],
+ "totalSubmit": 225,
+ "totalAccepted": 99,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5\n5 2\n3 2\n5 1\n2 1\n4 2\n",
+   "2 2\n5 3\n4 2\n"
+  ],
+  [
+   "6\n5 2\n3 2\n5 1\n2 1\n4 2\n3 1\n",
+   "3 1\n4 2\n5 1\n3 6\n"
+  ],
+  [
+   "8\n2 2\n3 2\n5 1\n3 1\n6 1\n5 1\n8 2\n7 1\n",
+   "4 1\n5 6\n3 4\n2 1\n7 8\n"
+  ]
+ ],
+ "content": {
+  "name": "Pairs",
+  "background": null,
+  "description": "有 $n$ 个人，每个人都有自己最好的朋友，**但不保证 a 的最好朋友是 b 时，b 的最好朋友是 a**。\n\n现在要把他们和自己最好的朋友两两分组，因为不一定全部人都能被分在一起，所以求在组数最多的情况下，男女组最多。",
+  "formatI": "第一行输入 $n$（$2 \\le n \\le 10^5$）。\n\n接下来 $n$ 行，每行两个整数 $f_i,s_i$（$1 \\le f_i \\le n,f_i \\neq i,1 \\le s_i \\le 2$），$f_i$ 为第 $i$ 个人的最好的朋友，$s_i$ 为他的性别。男用 $1$ 表示，女用 $2$ 表示。",
+  "formatO": "输出两个数，为最多组数和最多男女匹配组数。\n\n然后将所有匹配成功的两个人的编号输出出来。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "9fho2z5j",
+   "title": "题解：CF81E Pairs",
+   "category": 2,
+   "time": 1692672984,
+   "upvote": 10,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 498612,
+    "name": "Saka_Noa"
+   },
+   "content": "思路来源于 codeforces\n#### 简要题意： \n给定 $n$ 个点 $n$ 条边的有向图，求最大匹配，在此基础上让异色匹配最大。  \n#### 分析:     \n通过观察， $n$ 个点 $n$ 条边，所以必定是基环树森林。且一个点只有一个出度，所以肯定是内向树。（简要证明：\n因为出度为 $1$，而一条链上的点方向相同。所以我们只考虑环与环外点的连边。\n假定不是内向树，环有必有上一点向外连出边，但是这个点已经在环上了，所以它的出度必定大于 $1$，与已知条件矛盾）于是我们可以通过内向树来找到环上的点，再在反图（即外向树）上跑树形 DP。  \n令 $G(i,j) = \\sum_{k\\in Son_i, k\\ne j} \\max \\left (f_{k,1} , f_{k,0} \\right)$  \n$$f_{i,0} = \\sum_{j\\in Son_i} \\max \\left (f_{j,1} , f_{j,0} \\right)$$ \n$$f_{i , 1} =  \\max \\left( G(i,j) +f_{j,0} + val(i,j) \\right) , j\\in Son_i$$\n因为这是一个环，假定 $u,v,w$ 是环上的三个点，我们可以通过断开 $(u,v)$ 这条边进行一次 DP，因为会漏掉 $(u,v)$ 这条边的答案，所以然后再断开 $(v,w)$ 这条边进行一次 DP。\n\n#### Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define fo(i,a,b) for(int i = a;i <= b;i++)\n#define pb push_back\nstruct node{int x , y;\n    bool operator <(node b) {return x == b.x ? y < b.y : x < b.x;} \n    node operator +(node b) const {node ans; ans.x = x + b.x;ans.y = y + b.y;return ans;}\n    node operator -(node b) const {node ans; ans.x = x - b.x;ans.y = y - b.y;return ans;}\n};\nconst int N = 1e5 + 5;\nint n, in[N] , g[N] , rt , s[N] , v[N];\nnode f[N][2] , ans;\nvector<int> c[N];\nvector<node> p , q;\nvoid calc(int u) {\n    f[u][1] = f[u][0] = node{0,0}, g[u] = 0, v[u] = 1;\n    for(auto P : c[u]) {\n        if(P == rt) continue;\n        calc(P);\n        f[u][0] = f[u][0] + f[P][1];\n        node t = f[P][0] - f[P][1] + node{1 ,s[u] ^ s[P]};\n        if(f[u][1] < t) f[u][1] = t , g[u] = P;\n    }\n    f[u][1] = f[u][1] + f[u][0];\n}\nvoid get(int u , int i) {\n    for(auto P : c[u])  { \n        if(P == rt) continue;\n        if(!i || g[u] != P) get(P , 1); else p.pb(node{u,P}) , get(P , 0);\n    }\n}\nvoid solve(int u) {\n    for(;!v[u];u = in[u]) v[u] = 1; // 找环上的点\n    node r = node{0,0};\n    fo(i,1,2) {\n        rt = u; // 断边\n        calc(u);\n        if(r < f[u][1]) r = f[u][1] , p.clear() , get(u,1);\n        u = in[u]; // 换边\n    }\n    for(auto P : p) q.pb(P);\n    ans = ans + r;\n}\nint main() {\n    scanf(\"%d\" , &n);\n    fo(i,1,n) scanf(\"%d %d\",in + i , s + i) , s[i]--,c[in[i]].pb(i);\n    fo(i,1,n) if(!v[i]) solve(i);\n    printf(\"%d %d\\n\" , ans.x , ans.y);\n    for(auto P:q) printf(\"%d %d\\n\" , P.x , P.y);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9fho2z5j"
+  },
+  {
+   "lid": "r82b7yzk",
+   "title": "CF81E Pairs 题解",
+   "category": 2,
+   "time": 1669630455,
+   "upvote": 8,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 85682,
+    "name": "绝顶我为峰"
+   },
+   "content": "喜欢线性题开 $10^5$ 是吧。那就别怪我 $O(n\\sqrt n)$ 过去了。\n\n题意是求基环树森林最大匹配，同时最大化异色匹配数量。\n\n匹配当然可以考虑一下网络流，如果是树的话就很简单，直接给树黑白染色建二分图就能求出最大匹配。求出最大异色匹配数量也是简单的，方法是把最大流换成费用流，匹配边如果是同色的边权是 $1$，否则边权是 $0$，然后跑最小费用最大流，最大异色匹配数量就是流量减去费用。\n\n现在基环树怎么办？其实是类似的，我们直接找一棵生成树，然后枚举唯一的非树边是否选择，分别跑一遍最小费用最大流即可。\n\n基环树森林直接对每个联通块做基环树的做法即可。\n\n虽然是费用流，但是由于最短路只有 $0$ 和 $1$ 两种，直接跑的复杂度依然是 $O(n\\sqrt n)$，刚好能卡着时限过。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<queue>\n#include<vector>\nusing namespace std;\nint n,m,s,t,tot=1,cnt,bin[100005],id[100005],node[100005],dep[100005],h[100005],cur[100005],ans,cost,ans1,ans2,col[100005],a[100005];\nbool vis[100005];\nvector<int> v[100005],g[100005];\npair<int,int> w[100005];\nvector<pair<int,int> > res;\nstruct edge\n{\n    int nxt,to,weight,val;\n}e[100005<<2];\ninline int read()\n{\n    int x;\n    cin>>x;\n    return x;\n}\ninline int anc(int k)\n{\n    if(!bin[k])\n        return k;\n    return bin[k]=anc(bin[k]);\n}\ninline void link(int x,int y)\n{\n    pair<int,int> val={x,y};\n    x=anc(x);\n    y=anc(y);\n    if(x^y)\n    {\n        g[val.first].emplace_back(val.second);\n        g[val.second].emplace_back(val.first);\n        bin[y]=x;\n        if(w[y].first)\n            w[x]=w[y];\n    }\n    else\n        w[x]=val;\n}\ninline void add(int x,int y,int w,int val)\n{\n    e[++tot]={h[x],y,w,val};\n    h[x]=tot;\n}\ninline void clear()\n{\n    for(int i=0;i<=t;++i)\n        h[i]=dep[i]=cur[i]=vis[i]=0;\n    tot=1;\n    s=t=cnt=ans=cost=0;\n}\ninline bool SPFA()\n{\n    for(int i=0;i<=t;++i)\n    {\n        dep[i]=0x3f3f3f3f;\n        cur[i]=h[i];\n        vis[i]=0;\n    }\n    queue<int> q;\n    q.emplace(s);\n    dep[s]=0;\n    while(!q.empty())\n    {\n        int k=q.front();\n        q.pop();\n        vis[k]=0;\n        for(int i=h[k];i;i=e[i].nxt)\n            if(e[i].weight&&dep[e[i].to]>dep[k]+e[i].val)\n            {\n                dep[e[i].to]=dep[k]+e[i].val;\n                if(!vis[e[i].to])\n                {\n                    vis[e[i].to]=1;\n                    q.emplace(e[i].to);\n                }\n            }\n    }\n    return dep[t]^dep[0];\n}\ninline int dfs(int k,int f)\n{\n    if(k==t)\n    {\n        ans+=f;\n        return f;\n    }\n    vis[k]=1;\n    int r=0,used=0;\n    for(int i=cur[k];i;i=e[i].nxt)\n    {\n        cur[k]=i;\n        if((!vis[e[i].to]||e[i].to==t)&&e[i].weight&&dep[e[i].to]==dep[k]+e[i].val)\n            if((r=dfs(e[i].to,min(e[i].weight,f-used))))\n            {\n                cost+=e[i].val*r;\n                e[i].weight-=r;\n                e[i^1].weight+=r;\n                used+=r;\n                if(f==used)\n                    break;\n            }\n    }\n    return used;\n}\ninline void dinic()\n{\n    while(SPFA())\n    {\n        vis[t]=1;\n        while(vis[t])\n        {\n            for(int i=0;i<=t;++i)\n                vis[i]=0;\n            dfs(s,1<<30);\n        }\n    }\n}\ninline void solve(int root)\n{\n    clear();\n    for(int i:v[root])\n        node[id[i]=++cnt]=i;\n    s=cnt+1;\n    t=s+1;\n    for(int i=1;i<=cnt;++i)\n        if(col[node[i]])\n        {\n            add(s,i,1,0);\n            add(i,s,0,0);\n            for(int j:g[node[i]])\n            {\n                int val=a[node[i]]==a[j];\n                add(i,id[j],1,val);\n                add(id[j],i,0,-val);\n            }\n        }\n        else\n        {\n            add(i,t,1,0);\n            add(t,i,0,0);\n        }\n    dinic();\n    vector<pair<int,int> > tmp;\n    pair<int,int> w1={ans,ans-cost};\n    for(int k=1;k<=cnt;++k)\n        if(col[node[k]])\n            for(int i=h[k];i;i=e[i].nxt)\n                if(!e[i].weight&&e[i].to>=1&&e[i].to<=cnt)\n                {\n                    tmp.emplace_back(node[k],node[e[i].to]);\n                    break;\n                }\n    clear();\n    ans=1;\n    cost=a[w[root].first]==a[w[root].second];\n    for(int i:v[root])\n        if(i!=w[root].first&&i!=w[root].second)\n            node[id[i]=++cnt]=i;\n    s=cnt+1;\n    t=s+1;\n    for(int i=1;i<=cnt;++i)\n        if(col[node[i]])\n        {\n            add(s,i,1,0);\n            add(i,s,0,0);\n            for(int j:g[node[i]])\n                if(j!=w[root].first&&j!=w[root].second)\n                {\n                    int val=a[node[i]]==a[j];\n                    add(i,id[j],1,val);\n                    add(id[j],i,0,-val);\n                }\n        }\n        else\n        {\n            add(i,t,1,0);\n            add(t,i,0,0);\n        }\n    dinic();\n    pair<int,int> w2={ans,ans-cost};\n    if(w1<w2)\n    {\n        tmp.clear();\n        tmp.emplace_back(w[root]);\n        for(int k=1;k<=cnt;++k)\n        if(col[node[k]])\n            for(int i=h[k];i;i=e[i].nxt)\n                if(!e[i].weight&&e[i].to>=1&&e[i].to<=cnt)\n                {\n                    tmp.emplace_back(node[k],node[e[i].to]);\n                    break;\n                }\n    }\n    pair<int,int> maxn=max(w1,w2);\n    ans1+=maxn.first;\n    ans2+=maxn.second;\n    for(auto i:tmp)\n        res.emplace_back(i);\n}\ninline void predfs(int k,int f,int tag)\n{\n    col[k]=tag;\n    for(int i:g[k])\n    {\n        if(i==f)\n            continue;\n        predfs(i,k,tag^1);\n    }\n}\nint main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    n=read();\n    for(int i=1;i<=n;++i)\n    {\n        int f=read();\n        a[i]=read();\n        link(i,f);\n    }\n    for(int i=1;i<=n;++i)\n        v[anc(i)].emplace_back(i);\n    for(int i=1;i<=n;++i)\n        if(anc(i)==i)\n        {\n            predfs(i,0,0);\n            solve(i);\n        }\n    cout<<ans1<<\" \"<<ans2<<'\\n';\n    for(auto i:res)\n        cout<<i.first<<\" \"<<i.second<<'\\n';\n    cout.flush();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r82b7yzk"
+  },
+  {
+   "lid": "8b1quq6d",
+   "title": "题解：CF81E Pairs",
+   "category": 2,
+   "time": 1744434288,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 356001,
+    "name": "Minecraft_qwq"
+   },
+   "content": "难度转 AT $\\color{orange}{2683}$。\n\n首先这个有向图的关系是假的，可以看作无向图。\n\n然后会发现这是一个基环树森林，先考虑一棵树怎么做。\n\n定义 $f_x$ 为 $x$ 这棵子树的最大匹配对数，$g_x$ 为最大男女组组数，$G_x$ 为一个集合，包含 $x$ 的所有儿子，$P_x=\\sum\\limits_{y\\in G_x}f_y$，$Q_x=\\sum\\limits_{y\\in G_x}g_y$，则：\n\n枚举 $x$ 和谁配对，假设和 $y$ 配对，则：（下面用 `pair` 表示）\n\n$\\{f_x,g_x\\}=\\max(\\{f_x,g_x\\},\\{P_y+P_x-f_y,Q_y+Q_x-g_y\\})$\n\n或者是不配对，则转移式为：\n\n$\\{f_x,g_x\\}=\\max(\\{f_x,g_x\\},\\{P_x,Q_x\\})$\n\n然后枚举环上任意一点的匹配情况（是和两个旁边的环点匹配，还是和其子树内的点匹配？），断边形成树进行树形 dp 即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8b1quq6d"
+  },
+  {
+   "lid": "l6vsc8gx",
+   "title": "【CF81E】Pairs",
+   "category": 2,
+   "time": 1616591790,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 340632,
+    "name": "Cry_For_theMoon"
+   },
+   "content": "[传送门](https://codeforces.ml/contest/81/problem/E)\n\n发现自己的解法带个 $\\log$，是最慢的555\n\n化简题意：给定 $n$ 点 $n$ 边的无向图（不保证连通），求其最大匹配，在此基础上最大化两端点颜色不同的匹配边数，并输出一个解。\n\n首先 $n$ 点 $n-1$ 边的话就是森林最大匹配，树形DP做法很容易想到：设 $f(x)$ 是以 $x$ 为根的子树的答案，$son(x)$ 是 $x$ 的儿子集合，$g(x)=\\sum_{y\\in son(x)}f(y)$，即 $x$ 子树不能使用 $x$ 的答案。那么 $f$ 的转移式为：\n\n$$f(x)=\\max\\{g(x),\\max\\{g(x)-f(y)+1+g(y)\\,\\mid\\,y\\in son(x)\\}\\,\\}$$\n\n单独拿出来就是个 1500* 的 2C，然而它是一个奇怪比赛（大概等于Div1）的E，不可能这么简单。考虑到，$n$ 点 $n$ 边其实就是基环树森林+普通森林，也就是说我们需要将树上解法拓展到基环树上。\n\n基环树和树的区别：有环。所以许多关于基环树的套路都是关于这个环的（要么删环上一边，要么把环挂着的树算出来变成环形问题）。考虑删掉环上一边 $(u,v)$，那么对于新的树 $t$，我们可以用树形DP求解。但是可能还存在最优答案都包括 $(u,v)$ 的情况，此时我们不能删去 $(u,v)$. 但是注意到，**题目求的是匹配**，也就是说如果选了 $(u,v)$，那么 $u$ 和其它点的连边都不会使用。又因为 $u$ 是环上一点，所以一定还存在另一条在环上的边 $(u,w)$，找到这两条边，可以保证，删去 $(u,v)$ 所得到的 $t1$ 和删去 $(u,w)$ 所得到的 $t2$ 两棵树中必有一颗树的答案是原基环树的答案。\n\n所以大致解法是：找到一个连通块，找环（即找$u,v,w$），比较删 $(u,v)$ 和删 $(u,w)$ 的答案，确定删去的边，重新做 DP 记录方案。最后输出。\n\n另外，本题中答案有两个属性：数量和不同颜色数量，建议使用 pair，内置比较符重载写起来比较方便，同时建议重载一下 pair 的加减法便于 DP 使用。\n\n到这里你发现了这个做法是 $O(n)$ 的为什么我会说我的解法带个 $\\log$ .（本质上这个做法的复杂度真的是线性没问题的）因为删边加边非常麻烦所以我用了 set 去维护可达性，写起来比较方便，代价就是变成了最慢解555.\n\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(ll i=(a);i<=(b);i++)\n#define per(i,a,b) for(ll i=(a);i>=(b);i--)\n#define lc(x) (x<<1)\n#define rc(x) (lc(x)|1)\n#define lowbit(x) (x&-x)\n#define Max(a,b) (a>b?a:b)\n#define Min(a,b) (a<b?a:b)\n#define next Cry_For_theMoon\n#define il inline\n#define pb(x) push_back(x)\n#define is(x) insert(x)\n#define sit set<int>::iterator\n#define mapit map<int,int>::iterator\n#define pi pair<int,int>\n#define ppi pair<int,pi>\n#define fr first\n#define se second\n#define vit vector<int>::iterator\n#define mp(x,y) make_pair(x,y)\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef unsigned int uint;\ntypedef double db;\nusing namespace std;\nconst int MAXN=1e5+10,MAXM=2e5+10;\nint n,u,v,color[MAXN],vis[MAXN],fa[MAXN],depth[MAXN];\nint pre[MAXN];\npi f[MAXN],g[MAXN],ans;\nset<int>e[MAXN];\nvector<pi>sol;\npi operator+(const pi& p1,const pi& p2){return mp(p1.fr+p2.fr,p1.se+p2.se);}\npi operator-(const pi& p1,const pi& p2){return mp(p1.fr-p2.fr,p1.se-p2.se);}\nstruct Dsu{\n\tint fa[MAXN];\n\tpi info[MAXN];\n\tvoid Init(){\n\t\trep(i,1,n)fa[i]=i;\n\t}\n\tint Find(int x){\n\t\tif(fa[x]==x)return x;\n\t\treturn fa[x]=Find(fa[x]);\n\t}\n\tvoid Merge(int x,int y){\n\t\tif(!info[Find(y)].fr)info[Find(y)]=info[Find(x)];\n\t\tfa[Find(x)]=Find(y);\n\t}\n}dsu;\nvoid predfs(int u){\n\tvis[u]=1;\n\tdepth[u]=depth[fa[u]]+1;\n\tfor(sit it=e[u].begin();it!=e[u].end();it++){\n\t\tif(vis[*it])continue;\n\t\tfa[*it]=u;predfs(*it);\n\t}\n}\nvoid clr(int u,int fa){\n\tf[u]=g[u]=mp(0,0);pre[u]=0;\n\tfor(sit it=e[u].begin();it!=e[u].end();it++){\n\t\tif(fa==*it)continue;\n\t\tclr(*it,u);\n\t}\n}\nvoid dfs(int u,int fa){\n\tfor(sit it=e[u].begin();it!=e[u].end();it++){\n\t\tif(fa==*it)continue;\n\t\tdfs(*it,u);\n\t\tg[u]=g[u]+f[*it];\n\t}\n\tf[u]=g[u];\n\tfor(sit it=e[u].begin();it!=e[u].end();it++){\n\t\tif(fa==*it)continue;\n\t\tif(g[u]-f[*it]+g[*it]+mp(1,color[u]!=color[*it]) > f[u]){\n\t\t\tpre[u]=*it;\n\t\t\tf[u]=g[u]-f[*it]+g[*it]+mp(1,color[u]!=color[*it]);\n\t\t}\n\t}\n}\npi dp(int u){\n\tclr(u,u); //清空信息\t\n\tdfs(u,u);\n\treturn f[u];\n}\nvoid solve(int u,int fa){\n\tif(pre[u]){\n\t\tsol.pb(mp(u,pre[u]));\n\t\tfor(sit it=e[pre[u]].begin();it!=e[pre[u]].end();it++){\n\t\t\tif(*it == pre[u] || *it==u)continue;\n\t\t\tsolve(*it,pre[u]); \n\t\t}\n\t}\n\tfor(sit it=e[u].begin();it!=e[u].end();it++){\n\t\tif(*it==pre[u] || *it==fa)continue;\n\t\tsolve(*it,u);\n\t}\n}\nint main(){\n\tcin>>n;\n\tdsu.Init();\n\trep(u,1,n){\n\t\tcin>>v>>color[u];\n\t\tif(dsu.Find(u)!=dsu.Find(v)){\n\t\t\tdsu.Merge(u,v);\n\t\t\te[u].is(v),e[v].is(u);\n\t\t}else{\n\t\t\tdsu.info[dsu.Find(u)]=mp(u,v); //(u,v)是环上一边 \n\t\t}\n\t}\n\trep(i,1,n){\n\t\tif(vis[i])continue;\n\t\t//新的连通块\n\t\tvis[i]=1;predfs(i);\n\t\tpi p=dsu.info[dsu.Find(i)],ret=mp(0,0),tmp=mp(0,0);\n\t\tint u,v,w;\n\t\tif(depth[p.fr]>depth[p.se])u=p.fr,v=fa[p.fr],w=p.se;\n\t\telse u=p.se,v=fa[p.se],w=p.fr;\n\t\t//1.删(u,v)连(u,w)\n\t\te[u].erase(v),e[v].erase(u);\n\t\te[u].is(w),e[w].is(u);\n\t\tret=dp(i);\n\t\t//2.删(u,w)连(u,v) \n\t\te[u].erase(w),e[w].erase(u);\n\t\te[u].is(v),e[v].is(u);\n\t\ttmp=dp(i); \n\t\tans=ans+Max(ret,tmp);\n\t\tif(tmp<ret){\n\t\t\te[u].erase(v),e[v].erase(u);\n\t\t\te[u].is(w),e[w].is(u);\n\t\t}\n\t\tdp(i);\n\t\tsolve(i,i);\n\t}\n\tprintf(\"%d %d\\n\",ans.fr,ans.se);\n\tint sz=sol.size();\n\trep(i,0,sz-1){\n\t\tprintf(\"%d %d\\n\",sol[i].fr,sol[i].se);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l6vsc8gx"
+  },
+  {
+   "lid": "klp5unqj",
+   "title": "CF81E Pairs",
+   "category": 2,
+   "time": 1698407135,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 461426,
+    "name": "Randiee"
+   },
+   "content": "[$\\mathcal{Link}$](http://www.cmsblog.top/archives/cf81epairs)\n\n## 题目描述\n\n给定一颗黑白内向基环树，你要对其进行匹配，让匹配数最多的同时最大化异色匹配。并且给出一种方案。\n\n$1 \\le n \\le 10^5$。\n\n## 思路\n\n### 暴力\n\n考虑流。对于一颗普通的树，进行黑白染色变成二分图，跑网络流即可得到最大匹配。如果是异色匹配费用流即可。对于这道题，不妨直接断开环上的任意一条边 $u \\to v$，钦定这条边必须选择或者不选流两次即可。时间复杂度 $\\mathcal{O}(n\\sqrt n)$。理论可过，而且有人过了，但是卡常。\n\n### 正解\n\n考虑 dp。对于环上的一条路径 $u \\to v \\to w$。最多产生一个匹配。所以我们可以先断开 $u \\to v$ dp 一次，再断开 $v \\to w$ dp 一次。两次 dp 答案取 max 即可。这个 dp 是朴素的，设 $f_{u,0/1}$ 表示 $u$ 子树内，$u$ 是（$1$）否（$0$）可以进行匹配的答案。平凡的转移：\n$$\nf_{u,0} = \\sum_{v \\in \\operatorname{son}(u)}f_{v,1}\n$$\n$$\nf_{u,1} = \\max\\{f_{u,0},\\max_{v \\in \\operatorname{son}(u)}\\{(\\sum_{k \\in\\operatorname{son}(v),k \\neq v}f_{k,1}) + f_{v,0}+\\texttt{是否异色}\\}\\}\n$$\n然后记一下转移去找匹配就行了。时间复杂度 $\\mathcal{O}(n)$。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/klp5unqj"
+  },
+  {
+   "lid": "lobqsn1d",
+   "title": "题解：CF81E Pairs",
+   "category": 2,
+   "time": 1784703917,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 763026,
+    "name": "Ding_Wenqi"
+   },
+   "content": "无脑做法。\n\n### 题意（转化过）\n\n有一个基环树森林，有些边边权为 $1$（即异性的组合），有些为 $0$（同性的组合）。求最大匹配的同时最大化选中的边权。\n\n### 思路\n\n对一个连通块先黑白染色，如果是二分图的话直接跑费用流。如果不是的话就找到染色时冲突的边（因为是基环树，所以一定只有一条），枚举选不选即可。\n\n时间复杂度 $\\mathcal O(n\\sqrt n)$。\n\n细节：清空时只清空要用的，不然会导致复杂度错误。\n\n:::info[代码]\n\n```cpp line-numbers\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1e5 + 1, INF = 0x3f3f3f3f;\nint n, b[N];\nvector<int> g[N];\nvector<int> p;\nint col[N], x, y;\nbool DFS(int u, int c)\n{\n\tbool ret = true;\n\tcol[u] = c;\n\tp.push_back(u);\n\tfor (int v: g[u])\n\t{\n\t\tif (col[v] != -1)\n\t\t{\n\t\t\tif (col[v] == c)\n\t\t\t{\n\t\t\t\tret = false;\n\t\t\t\tx = u, y = v;\n\t\t\t}\n\t\t\tcontinue;\n\t\t}\n\t\tret &= DFS(v, !c);\n\t}\n\treturn ret;\n}\nint num1, num2;\nvector<pair<int, int>> ans;\nvector<pair<int, int>> s;\nnamespace MCMF\n{\nstruct edge\n{\n\tint to, nxt, cf, w;\n}e[N * 4];\nint head[N + 5], tot = 1;\nvoid clear()\n{\n\ttot = 1;\n\tmemset(head, 0, sizeof head);\n}\nvoid Addedge(int u, int v, int c, int w)\n{\n\te[++tot] = {v, head[u], c, w};\n\thead[u] = tot;\n\te[++tot] = {u, head[v], 0, -w};\n\thead[v] = tot;\n}\nint d[N + 5];\nbool vis[N + 5];\nqueue<int> q;\nbool SPFA(int s, int t)\n{\n\tfor (int u: p)\n\t{\n\t\td[u] = INF;\n\t\tvis[u] = false;\n\t}\n\td[s] = d[t] = INF;\n\tvis[s] = vis[t] = false;\n\tq.push(s);\n\td[s] = 0;\n\tvis[s] = true;\n\twhile (!q.empty())\n\t{\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tvis[u] = false;\n\t\tfor (int i = head[u]; i; i = e[i].nxt)\n\t\t{\n\t\t\tint v = e[i].to, w = e[i].w;\n\t\t\tif (!e[i].cf) continue;\n\t\t\tif (d[v] > d[u] + w)\n\t\t\t{\n\t\t\t\td[v] = d[u] + w;\n\t\t\t\tif (!vis[v])\n\t\t\t\t{\n\t\t\t\t\tq.push(v);\n\t\t\t\t\tvis[v] = true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn d[t] != INF;\n}\nint cur[N + 5];\npair<int, int> DFS(int u, int t, int flow)\n{\n\tif (u == t) return make_pair(flow, 0);\n\tvis[u] = true;\n\tint out = 0, cost = 0;\n\tfor (int &i = cur[u]; i; i = e[i].nxt)\n\t{\n\t\tint v = e[i].to, cf = e[i].cf, w = e[i].w;\n\t\tif (!cf || vis[v] || d[v] != d[u] + w) continue;\n\t\tpair<int, int> f = DFS(v, t, min(flow - out, cf));\n\t\tout += f.first;\n\t\te[i].cf -= f.first;\n\t\te[i ^ 1].cf += f.first;\n\t\tcost += f.second + f.first * w;\n\t\tif (out == flow) break;\n\t}\n\treturn make_pair(out, cost);\n}\npair<int, int> Dinic(int s, int t)\n{\n\tint maxflow = 0, mincost = 0;\n\twhile (SPFA(s, t))\n\t{\n\t\tcur[s] = head[s], cur[t] = head[t];\n\t\tvis[s] = vis[t] = false;\n\t\tfor (int u: p)\n\t\t{\n\t\t\tcur[u] = head[u];\n\t\t\tvis[u] = false;\n\t\t}\n\t\tpair<int, int> f = DFS(s, t, INF);\n\t\tmaxflow += f.first, mincost += f.second;\n\t}\n\treturn make_pair(maxflow, mincost);\n}\n} // namespace MCMF\nint main()\n{\n\tcin >> n;\n\tmemset(col, -1, sizeof col);\n\tfor (int i = 1, u; i <= n; i++)\n\t{\n\t\tcin >> u >> b[i];\n\t\tg[u].push_back(i);\n\t\tg[i].push_back(u);\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t\tif (col[i] == -1)\n\t\t{\n\t\t\tMCMF::clear();\n\t\t\tp.clear();\n\t\t\tint res1 = 0, res2 = 0;\n\t\t\tif (DFS(i, 0))\n\t\t\t{\n\t\t\t\tfor (int u: p)\n\t\t\t\t{\n\t\t\t\t\tif (col[u]) MCMF::Addedge(u, n + 1, 1, 0);\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tMCMF::Addedge(0, u, 1, 0);\n\t\t\t\t\t\tfor (int v: g[u])\n\t\t\t\t\t\t\tMCMF::Addedge(u, v, 1, -(b[u] != b[v]));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tpair<int, int> tmp = MCMF::Dinic(0, n + 1);\n\t\t\t\tres1 = tmp.first, res2 = -tmp.second;\n\t\t\t\tfor (int u: p)\n\t\t\t\t\tif (!col[u])\n\t\t\t\t\t\tfor (int i = MCMF::head[u]; i; i = MCMF::e[i].nxt)\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tint v = MCMF::e[i].to, cf = MCMF::e[i].cf;\n\t\t\t\t\t\t\tif (v && !cf)\n\t\t\t\t\t\t\t\tans.push_back(make_pair(u, v));\n\t\t\t\t\t\t}\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tfor (int u: p)\n\t\t\t\t{\n\t\t\t\t\tif (u == x || u == y) continue;\n\t\t\t\t\tif (col[u]) MCMF::Addedge(u, n + 1, 1, 0);\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tMCMF::Addedge(0, u, 1, 0);\n\t\t\t\t\t\tfor (int v: g[u])\n\t\t\t\t\t\t\tif (v != x && v != y)\n\t\t\t\t\t\t\t\tMCMF::Addedge(u, v, 1, -(b[u] != b[v]));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tpair<int, int> tmp = MCMF::Dinic(0, n + 1);\n\t\t\t\tres1 = tmp.first + 1, res2 = -tmp.second + (b[x] != b[y]);\n\t\t\t\ts.clear();\n\t\t\t\tfor (int u: p)\n\t\t\t\t\tif (!col[u])\n\t\t\t\t\t\tfor (int i = MCMF::head[u]; i; i = MCMF::e[i].nxt)\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tint v = MCMF::e[i].to, cf = MCMF::e[i].cf;\n\t\t\t\t\t\t\tif (v && !cf) s.push_back(make_pair(u, v));\n\t\t\t\t\t\t}\n\t\t\t\ts.push_back(make_pair(x, y));\n\t\t\t\tMCMF::clear();\n\t\t\t\tfor (int u: p)\n\t\t\t\t{\n\t\t\t\t\tif (col[u]) MCMF::Addedge(u, n + 1, 1, 0);\n\t\t\t\t\telse\n\t\t\t\t\t{\n\t\t\t\t\t\tMCMF::Addedge(0, u, 1, 0);\n\t\t\t\t\t\tfor (int v: g[u])\n\t\t\t\t\t\t\tif (col[u] != col[v])\n\t\t\t\t\t\t\t\tMCMF::Addedge(u, v, 1, -(b[u] != b[v]));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\ttmp = MCMF::Dinic(0, n + 1);\n\t\t\t\tif (tmp.first > res1 || tmp.first == res1 && -tmp.second > res2)\n\t\t\t\t{\n\t\t\t\t\tfor (int u: p)\n\t\t\t\t\t\tif (!col[u])\n\t\t\t\t\t\t\tfor (int i = MCMF::head[u]; i; i = MCMF::e[i].nxt)\n\t\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\tint v = MCMF::e[i].to, cf = MCMF::e[i].cf;\n\t\t\t\t\t\t\t\tif (v && !cf) ans.push_back(make_pair(u, v));\n\t\t\t\t\t\t\t}\n\t\t\t\t\tres1 = tmp.first;\n\t\t\t\t\tres2 = -tmp.second;\n\t\t\t\t}\n\t\t\t\telse for (pair<int, int> x: s)\n\t\t\t\t\tans.push_back(x);\n\t\t\t}\n\t\t\tnum1 += res1, num2 += res2;\n\t\t}\n\tcout << num1 << ' ' << num2 << endl;\n\tfor (pair<int, int> x: ans)\n\t\tcout << x.first << ' ' << x.second << endl;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lobqsn1d"
+  },
+  {
+   "lid": "wulxzmp9",
+   "title": "题解：CF81E Pairs",
+   "category": 2,
+   "time": 1784710764,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 389884,
+    "name": "正负君"
+   },
+   "content": "基环树 DP。\n\n## 题意\n\n给定一个 $n$ 点 $n$ 边的有向图，每个点有黑白两种颜色，相邻的点两两匹配，在求最大匹配的同时求最大异色点匹配。\n\n## 思路\n\n这道题的边其实就是无向边，$n$ 点 $n$ 边的有向图其实是 $n$ 个点的基环树森林。\n\n也就是说在基环树上做最大匹配。对于环上的一点，要么不匹配，要么和左边的点匹配，要么和右边的点匹配，要么和它的儿子匹配，那我们就选环上连续的三个节点 $u,v,w$，断掉 $(u,v)$ 跑一边 DP，再断掉 $(v,w)$ 再跑一遍选 $\\max$ 就好了。用一个二元组记录总配对和异色对，在定义一个严格弱序关系更方便转移。\n\n::::success[代码]\n\n```cpp line-numbers\n#include<iostream>\n#include<vector>\n#include<queue>\nusing namespace std;\nconst int N=1e5+5,INF=2e9;\nint n,edgecnt=1,head[N],in[N],a[N],b[N],son[N];\nbool vis[N];\nvector<int>circle;\nqueue<int>q;\nstruct node\n{\n  int x,y;\n  node(int _x=-INF,int _y=-INF):x(_x),y(_y) {}\n  bool operator>(node xx)const\n  {\n    if(x==xx.x)return y>xx.y;\n    return x>xx.x;\n  }\n  bool operator<(node xx)const\n  {\n    if(x==xx.x)return y<xx.y;\n    return x<xx.x;\n  }\n  node operator+(node xx)const\n  {\n    return node(x+xx.x,y+xx.y);\n  }\n  node operator-(node xx)const\n  {\n    return node(x-xx.x,y-xx.y);\n  }\n  node& operator+=(const node&xx)\n  {\n    x+=xx.x;\n    y+=xx.y;\n    return *this;\n  }\n} ans(0,0),f[N][2];\nvector<node>idx;\nstruct edge\n{\n  int from,to,nxt;\n} e[N*2];\nvoid add(int u,int v)\n{\n  e[++edgecnt]= {u,v,head[u]};\n  head[u]=edgecnt;\n}\nvoid dfs(int u,int fa_edge,int ban)\n{\n  f[u][0]=f[u][1]=node(0,0);\n  son[u]=0;\n  node temp=node(-INF,-INF);\n  for(int i=head[u]; i; i=e[i].nxt)\n  {\n    if(i==(fa_edge^1))continue;\n    if((i>>1)==ban)continue;\n    int v=e[i].to;\n    dfs(v,i,ban);\n    f[u][0]+=max(f[v][0],f[v][1]);\n    node hope=f[v][0]-max(f[v][0],f[v][1])+node(1,b[u]+b[v]==1);\n    if(temp<hope)\n    {\n      temp=hope;\n      son[u]=v;\n    }\n  }\n  if(son[u]!=0)f[u][1]=f[u][0]+temp;\n  else f[u][1]=node(-INF,-INF);\n}\nvoid find_answer(int u,int fa_edge,int op,int ban)\n{\n  if(op==0)for(int i=head[u]; i; i=e[i].nxt)\n    {\n      if(i==(fa_edge^1))continue;\n      if((i>>1)==ban)continue;\n      int v=e[i].to;\n      find_answer(v,i,(f[v][0]<f[v][1])?1:0,ban);\n    }\n  else\n  {\n    int best_v=son[u];\n    if(best_v!=0)idx.push_back({u,best_v});\n    for(int i=head[u]; i; i=e[i].nxt)\n    {\n      if(i==(fa_edge^1))continue;\n      if((i>>1)==ban)continue;\n      int v=e[i].to;\n      if(v==best_v)find_answer(v,i,0,ban);\n      else find_answer(v,i,(f[v][0]<f[v][1])?1:0,ban);\n    }\n  }\n}\nvoid find_circle()\n{\n  queue<int>q;\n  for(int i=1; i<=n; ++i)if(!in[i])q.push(i),vis[i]=true;\n  while(!q.empty())\n  {\n    int u=q.front();\n    q.pop();\n    --in[a[u]];\n    if(!in[a[u]])q.push(a[u]),vis[a[u]]=true;\n  }\n  for(int i=1; i<=n; ++i)if(!vis[i])\n    {\n      circle.clear();\n      int cur=i;\n      do\n      {\n        circle.push_back(cur);\n        vis[cur]=true;\n        cur=a[cur];\n      }\n      while(cur!=i);\n      if(circle.size()==2)\n      {\n        int u=circle[0];\n        dfs(u,0,u);\n        node res=max(f[u][0],f[u][1]);\n        int state=(f[u][0]<f[u][1])?1:0;\n        find_answer(u,0,state,u);\n        ans+=res;\n      }\n      else\n      {\n        int u=circle[0],v=circle[1];\n        dfs(v,0,u);\n        node res1=max(f[v][0],f[v][1]);\n        dfs(v,0,v);\n        node res2=max(f[v][0],f[v][1]);\n        if(res1<res2)\n        {\n          int state=(f[v][0]<f[v][1])?1:0;\n          find_answer(v,0,state,v);\n          ans+=res2;\n        }\n        else\n        {\n          dfs(v,0,u);\n          int state=(f[v][0]<f[v][1])?1:0;\n          find_answer(v,0,state,u);\n          ans+=res1;\n        }\n      }\n    }\n}\nint main()\n{\n  ios::sync_with_stdio(false);\n  cin.tie(nullptr);\n  cin>>n;\n  for(int i=1; i<=n; ++i)\n  {\n    cin>>a[i]>>b[i];\n    --b[i];\n    ++in[a[i]];\n    add(i,a[i]);\n    add(a[i],i);\n  }\n  find_circle();\n  cout<<ans.x<<' '<<ans.y<<'\\n';\n  for(auto p:idx)cout<<p.x<<' '<<p.y<<'\\n';\n  return 0;\n}\n```\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wulxzmp9"
+  },
+  {
+   "lid": "uq64yvkc",
+   "title": "CF81E Pairs 题解",
+   "category": 2,
+   "time": 1695892751,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 565742,
+    "name": "Rain_zyl"
+   },
+   "content": "## 题目大意\n\n给出 $n$ 个点 $n$ 条边的无向图，保证每个点度数至少为 $1$，同时每个点有一个颜色（$1$ 或 $2$）。现在请你将他们两两分组，满足每组的两个点有边直接相连。在匹配组数最多的前提下，最大化组内颜色不同的组数。\n\n## 题目分析\n\n显然该图是一个基环树森林。\n\n由匹配和最大化的条件，不难想到费用流，可是这不是一个二分图，无法直接建图。瓶颈在于奇环的出现。但是这题是基环树，每个联通块最多只有一个奇环。所以我们干脆对于每个联通块，直接枚举环上一个边选或不选，剩下的图就一定是个树，显然是个二分图，跑费用流即可。\n\n建模十分简单，由于边的容量都为 $1$，使用 zkw 费用流会超时，而使用 Dinic 算法可以达到 $O(m\\sqrt n )$。只要有较为优秀的代码常数即可卡过此题。\n\n注意清空时不能 memset，否则复杂度会退化到 $O(n^2)$。使用栈记录每次处理到的点即可。\n\n（这里借用了峰哥的费用流，%%%）。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define L xd[x].l\n#define R xd[x].r\n#define mid (l+r>>1LL)\n#define lc L,l,mid\n#define rc R,mid+1,r\n#define Root 1,1,n\n#define OK l>=Ll&&r<=Rr\n#define rep(x,y,z) for(int x=(y);x<=(z);x++)\n#define per(x,y,z) for(int x=(y);x>=(z);x--)\n#define pb push_back\n#define ull unsigned ll\n#define e(x) for(int i=h[x],y=to[i];i;i=nxt[i],y=to[i])\n#define E(x) for(auto y:p[x])\n#define Pi pair<int,int>\n#define ui unsigned ll\ninline int read(){int s=0,w=1;char c=getchar();while(c<48||c>57) {if(c=='-') w=-1;c=getchar();}while(c>=48&&c<=57) s=(s<<1)+(s<<3)+c-48,c=getchar();return s*w;}\ninline void pf(ll x){if(x<0) putchar('-'),x=-x;if(x>9)pf(x/10);putchar(x%10+48);}\nconst int N =1e5+5,M=2e6+5,inf=(1LL<<31)-1;\nconst ll llf=1e18,mod=1e8+7,bas=131;\nconst ui base=13331;\nusing namespace std;\nint m,n,cst,s,t,h[N],now[N],nxt[M],to[M],d[N],cnt=1,pre[N],c[M],w[M],dis[N],ans;\nbool vis[N];\nint stac[N],tp;\nvoid add(int a,int b,int C,int cost){\n\tto[++cnt]=b,nxt[cnt]=h[a],h[a]=cnt,w[cnt]=C,c[cnt]=cost;\n\tto[++cnt]=a,nxt[cnt]=h[b],h[b]=cnt,w[cnt]=0,c[cnt]=-cost;\n}\nint dep[N];\ninline bool spfa(){\n\trep(i,0,tp){\n    \tint x=stac[i];\n        dep[x]=0x3f3f3f3f,now[x]=h[x],vis[x]=0;\n    }\n    dep[t]=0x3f3f3f3f,now[t]=h[t],vis[t]=0;\n    dep[t+1]=dep[t];\n    queue<int>q;\n    q.push(s);\n    dep[s]=0;\n    while(!q.empty())\n    {\n        int k=q.front();\n        q.pop();vis[k]=0;\n        e(k)if(w[i]&&dep[y]>dep[k]+c[i]){\n            dep[y]=dep[k]+c[i];\n            if(!vis[y])vis[y]=1,q.push(y);\n        }\n    }\n    return dep[t]^dep[t+1];\n}\ninline int dfs(int k,int f){\n    if(k==t)return f;\n\t\n    vis[k]=1;\n    int r=0,used=0;\n    for(int i=now[k];i;i=nxt[i])\n    {\n    \tint y=to[i];\n        now[k]=i;\n        if((!vis[y]||y==t)&&w[i]&&dep[y]==dep[k]+c[i])if((r=dfs(y,min(w[i],f-used)))){\n        \tcst+=c[i]*r,w[i]-=r,w[i^1]+=r,used+=r;\n            if(f==used)break;\n        }\n    }\n    return used;\n}\ninline void dinic(){\n    while(spfa()){\n        vis[t]=1;\n        while(vis[t]){\n            rep(i,0,tp)vis[stac[i]]=0;\n            vis[t]=0;\n            ans+=dfs(s,1<<30);\n        }\n    }\n}\nstruct node{\n\tint x,y;\n}e[N];\nint id[N],Id;\nvector<Pi >p[N],out;\nint col[N];\nvector<int>P,Ed;\ninline void Dfs(int x,int fr){\n\tP.pb(x);\n\tE(x){\n\t\tint v=y.first,d=y.second;\n\t\tif(!col[v])col[v]=3-col[x],Ed.pb(d),Dfs(v,d);\n\t\telse if(d^fr)Id=d;\n\t}\n}\nint ans1,ans2,tot;\nvector<Pi >nw;\ninline void solve(int xx){\n\tP.clear(),Ed.clear(),nw.clear();\n\tcol[xx]=1;\n\tDfs(xx,0);\n\tint a1,a2;\n\tans=cst=0,cnt=1;\n\tfor(auto x:P)stac[++tp]=x,col[x]==1?add(s,x,1,0):add(x,t,1,0);\n\tfor(auto i:Ed){\n\t\tint Cs=id[e[i].x]==id[e[i].y];\n\t\tcol[e[i].x]==1?add(e[i].x,e[i].y,1,Cs):add(e[i].y,e[i].x,1,Cs);\n\t}\n\tdinic();\n\tfor(auto x:P)if(col[x]==1)e(x)if(y>0&&!w[i])nw.pb({x,y});\n\ta1=ans,a2=ans-cst;\n\tcnt=1;\n\th[t]=0;rep(i,0,tp)h[stac[i]]=0;\n\tint A=e[Id].x,B=e[Id].y;\n\tans=1,cst=id[A]==id[B];\n\tfor(auto x:P)col[x]==1?add(s,x,1,0):add(x,t,1,0);\n\tfor(auto i:Ed){\n\t\tif(e[i].x==A||e[i].y==A||e[i].x==B||e[i].y==B)continue;\n\t\tint Cs=id[e[i].x]==id[e[i].y];\n\t\tcol[e[i].x]==1?add(e[i].x,e[i].y,1,Cs):add(e[i].y,e[i].x,1,Cs);\n\t}\n\tdinic();\n\tif(ans>a1||(ans==a1&&ans-cst>a2)){\n\t\ta1=ans,a2=ans-cst;\n\t\tout.pb({A,B});\n\t\tfor(auto x:P)if(col[x]==1)e(x)if(y>0&&!w[i])out.pb({x,y});\n\t}else for(auto i:nw)out.pb(i);\n\twhile(tp)h[stac[tp--]]=0;\n\th[0]=h[t]=0;\n\tcnt=1;\n\tans1+=a1,ans2+=a2;\n}\nint main(){\n\tn=read(),s=0,t=n+1;\n\trep(i,1,n)e[i].x=i,e[i].y=read(),id[i]=read(),p[e[i].x].pb({e[i].y,i}),p[e[i].y].pb({e[i].x,i});\n\trep(i,1,n)if(!col[i])solve(i);\n\tpf(ans1),putchar(' '),pf(ans2),putchar('\\n');\n\tfor(auto i:out)pf(i.first),putchar(' '),pf(i.second),putchar('\\n');\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uq64yvkc"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF81E",
+ "fetched_at": "2026-12-30T15:40:26+08:00",
+ "source": "luogu.com.cn"
+}

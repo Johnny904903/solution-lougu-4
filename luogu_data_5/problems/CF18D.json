@@ -1,0 +1,176 @@
+{
+ "pid": "CF18D",
+ "type": "CF",
+ "name": "Seller Bob",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 225,
+ "totalAccepted": 88,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   128000
+  ]
+ },
+ "samples": [
+  [
+   "7\nwin 10\nwin 5\nwin 3\nsell 5\nsell 3\nwin 10\nsell 10\n",
+   "1056\n"
+  ],
+  [
+   "3\nwin 5\nsell 6\nsell 4\n",
+   "0\n"
+  ]
+ ],
+ "content": {
+  "name": "Seller Bob",
+  "background": null,
+  "description": "去年 Bob 通过出售存储棒赚钱。在他的 $n$ 个工作日中，每一天都会发生以下两种事件之一：\n\n- 有顾客前来，要求购买一根容量为 $2^{x}$ MB 的存储棒。如果 Bob 手上有这样的存储棒，他会将其卖出，并获得 $2^{x}$ 柏拉币。\n- Bob 赢得某个编程比赛，作为奖励获得了一根容量为 $2^{x}$ MB 的存储棒。Bob 可以选择将这根存储棒送给他的朋友，或者自己保留。\n\nBob 从不同时保存超过一根存储棒，因为他害怕把容量弄混了，从而无意间欺骗顾客。已知每种容量的存储棒，最多只会有一位顾客想要购买。现在，已知过去 $n$ 天内所有顾客的需求和编程竞赛获得的奖品，Bob 想知道，如果他事先知道所有事件，最多能赚到多少柏拉币。",
+  "formatI": "第一行输入一个整数 $n$（$1 \\leq n \\leq 5000$），表示 Bob 的工作天数。接下来的 $n$ 行，每行描述一天的事件。  \n\"sell x\" 表示这一天有顾客前来，要购买一根容量为 $2^{x}$ MB 的存储棒（$0 \\leq x \\leq 2000$）。保证每个 $x$ 最多只会出现一次 \"sell x\"。  \n\"win x\" 表示这一天 Bob 赢得了一根容量为 $2^{x}$ MB 的存储棒（$0 \\leq x \\leq 2000$）。",
+  "formatO": "输出如果 Bob 事先知道所有事件，最多能赚到多少柏拉币。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "3nbkvwxx",
+   "title": "题解：CF18D Seller Bob",
+   "category": 2,
+   "time": 1754015927,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1113537,
+    "name": "millenarysnow"
+   },
+   "content": "我提供一种贪心的思路。\n\n由于可以观察到两个重要的性质：\n\n- $x$ 代表 $2$ 的幂次\n- 出售时每个 $x$ 只会出现一次\n\n所以可以贪心的考虑，一个 $x$ 的贡献要大于比他小的所有 $x$ 的贡献之和。于是我们就可以尽量出售更大的 $x$，而不需要考虑是否会对之后的答案产生影响。\n\n实现也非常简单，只需要将售出内存的日期，按 $x$ 的大小为第一关键字，日期为第二关键字排序，然后从大到小枚举。\n\n对于每个售出，设日期为 $t$，价值为 $x$。首先判断是否在日期 $t$ 前可以获得 $x$，这一步可以二分找到。如果可以获取，那么就从大到小枚举可以获取 $x$ 的日期，在不与其他选择冲突的情况下，显然日期更大的更优。\n\n选择最优的获得日期后，标记从获得日期到售出日期这段时间已占用。由于数据量比较小，这一步可以直接遍历实现。\n\n最终用高精度统计答案即可。\n\n时间复杂度瓶颈在判断是否与其他选择冲突和标记已占用时的线性扫描。\n\n最终时间复杂度：$O(n^2)$\n\n代码：\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <vector>\n\nusing namespace std;\n\ntypedef pair<int, int> PII;\n\nconst int N = 5e3 + 10;\n\nvector<PII> s;\nvector<PII> d;\nvector<int> res;\n\nbool st[N];\n\n// C = A * b, A >= 0, b >= 0\nvector<int> mul(vector<int>& A, int b)\n{\n    vector<int> C;\n\n    int t = 0;\n    for (int i = 0; i < A.size() || t; i++)\n    {\n        if (i < A.size()) t += A[i] * b;\n        C.push_back(t % 10);\n        t /= 10;\n    }\n\n    while (C.size() > 1 && C.back() == 0) C.pop_back();\n\n    return C;\n}\n\n// C = A + B, A >= 0, B >= 0\nvector<int> add(vector<int>& A, vector<int>& B)\n{\n    if (A.size() < B.size()) return add(B, A);\n\n    vector<int> C;\n    int t = 0;\n    for (int i = 0; i < A.size(); i++)\n    {\n        t += A[i];\n        if (i < B.size()) t += B[i];\n        C.push_back(t % 10);\n        t /= 10;\n    }\n\n    if (t) C.push_back(t);\n    return C;\n}\n\nvoid solve()\n{\n    int n;\n    scanf(\"%d\", &n);\n\n    char ch[10];\n    int x;\n    for (int i = 1; i <= n; i++)\n    {\n        scanf(\"%s %d\", ch, &x);\n        if (ch[0] == 's')\n        {\n            s.push_back({ x, i });\n        }\n        else\n        {\n            d.push_back({ x, i });\n        }\n    }\n\n    sort(s.begin(), s.end(), greater<PII>());\n    sort(d.begin(), d.end());\n\n    for (int i = 0; i < s.size(); i++)\n    {\n        int t = upper_bound(d.begin(), d.end(), s[i]) - d.begin();\n        t--;\n\n        int sd = s[i].second;\n        for (int j = t; j >= 0 && d[j].first == s[i].first; j--)\n        {\n            int wd = d[j].second;\n            if (wd > sd) continue;\n\n            bool can = true;\n            for (int k = sd; k >= wd; k--) { if (st[k]) { can = false; break; } }\n\n            if (can)\n            {\n                for (int k = wd; k <= sd; k++) st[k] = true;\n                res.push_back(s[i].first);\n                break;\n            }\n        }\n    }\n\n    if(!res.size())\n    {\n        puts(\"0\\n\");\n        return ;\n    }\n\n    sort(res.begin(), res.end());\n\n    vector<int> ans;\n    vector<int> mi;\n    mi.push_back(1);\n    int cnt = 0;\n    for (int i = 0; i < res.size(); i++)\n    {\n        while (cnt < res[i])\n        {\n            mi = mul(mi, 2);\n            cnt++;\n        }\n\n        ans = add(ans, mi);\n    }\n\n    for (int i = ans.size() - 1; i >= 0; i--) printf(\"%d\", ans[i]);\n    puts(\"\");\n}\n\nint main()\n{\n    int t = 1;\n    //cin >> t;\n    while (t--)\n    {\n        solve();\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3nbkvwxx"
+  },
+  {
+   "lid": "03kudotb",
+   "title": "题解：CF18D Seller Bob",
+   "category": 2,
+   "time": 1750843139,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 665592,
+    "name": "A2ure_Sky"
+   },
+   "content": "# [CF18D Seller Bob](https://www.luogu.com.cn/problem/CF18D)\n\n考虑 $\\text{DP}$。\n\n设 $f_i$ 为第 $i$ 天的最大答案，$lst_x$ 为 $x$ 上一次出现的位置。\n\n由于手上只能拿一个东西，所以只会拿最近的东西卖，所以只用记录上一次出现的位置即可。\n\n易得转移方程：\n\n- $s = \\text{win}$ 时：$f_i=f_{i-1},lst_x=i$\n- $s = \\text{sell}$ 时：$f_i = \\max (f_{i-1},f_{lst_x}+2^x)$\n\n建议高精度最好封装一下，写起来美观。\n\n核心代码如下：\n```cpp\n\tp[0]=1;\n\tfor(int i=1;i<=X-20;i++) p[i]=p[i-1]*2;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tstring s;\n\t\tint x;\n\t\tcin>>s>>x;\n\t\tf[i]=f[i-1];\n\t\tif(s[0]=='s'){\n\t\t\tif(nxt[x]){\n\t\t\t\tBigInteger tmp=f[nxt[x]]+p[x];\n\t\t\t\tif(f[i]<tmp) f[i]=tmp;\n\t\t\t}\n\t\t}\n\t\telse nxt[x]=i;\n\t}\n\tcout<<f[n];\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/03kudotb"
+  },
+  {
+   "lid": "1iqn99go",
+   "title": "CF18D Seller Bob 题解",
+   "category": 2,
+   "time": 1645934450,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 223559,
+    "name": "XL4453"
+   },
+   "content": "### $\\text{Difficulty : 2000}$\n\n---\n### 解题思路：\n\n考虑动态规划。\n\n记录下每一种内存的硬盘的上一个可以取到的位置，以及每一个位置能取到的最大价值。\n\n对于每一个能卖出的位置，向前找到一个最近的能获取的位置，加上获得的价值与当前最大比较即可。形式化地，有：$f_i=\\max(f_{i-1},f_{last}+2^{num})$。\n\n注意需要写高精度。\n\n---\n### 代码：\n\n```cpp\n#include<cstdio>\n#include<bitset>\n#include<string>\n#include<iostream>\nusing namespace std;\nstruct str{\n\tint len,num[2005];\n\tbool operator <(str a){\n\t\tif(len!=a.len)return len<a.len;\n\t\tfor(int i=len;i>=1;i--){\n\t\t\tif(a.num[i]==num[i])continue;\n\t\t\treturn num[i]<a.num[i];\n\t\t}\n\t\treturn 0;\n\t}\n\tstr operator +(str a){\n\t\ta.len=max(a.len,len);\n\t\tfor(int i=1;i<=len;i++){\t\t\n\t\t\ta.num[i]+=num[i],\n\t\t\ta.num[i+1]+=a.num[i]/10;\n\t\t\ta.num[i]=a.num[i]%10;\n\t\t}\n\t\tif(a.num[a.len+1]!=0)a.len++;\n\t\treturn a;\n\t}\n}p[2005],f[5005],x;\nvoid pow(str &a){\n\tfor(int i=a.len;i>=1;i--){\n\t\ta.num[i]*=2;\n\t\ta.num[i+1]+=a.num[i]/10;\n\t\ta.num[i]=a.num[i]%10;\n\t}\n\tif(a.num[a.len+1]!=0)a.len++;\n}\nvoid print(str a){\n\tif(a.len==0){\n\t\tprintf(\"0\\n\");\n\t\treturn;\n\t}\n\tfor(int i=a.len;i>=1;i--)\n\tprintf(\"%d\",a.num[i]);\n\tprintf(\"\\n\");\n}\nvoid init(){\n\tp[0].num[1]=1;\n\tp[0].len=1;\n\tfor(int i=1;i<=2001;i++){\n\t\tp[i]=p[i-1];\n\t\tpow(p[i]);\n\t}\n}\nint n,num[5005],last[5005];\nstring s;\nint main(){\n\tscanf(\"%d\",&n);\n\tinit();\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>s;scanf(\"%d\",&num[i]);\n\t\tf[i]=f[i-1];\n\t\tif(s[0]=='w')last[num[i]]=i;\n\t\telse{\n\t\t\tif(last[num[i]]==0)continue;\n\t\t\tx=f[last[num[i]]]+p[num[i]];\n\t\t\tif(f[i]<x)f[i]=x;\n\t\t}\n\t}\n\tprint(f[n]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1iqn99go"
+  },
+  {
+   "lid": "sx3w0ok1",
+   "title": "CF18D 题解",
+   "category": 2,
+   "time": 1628471403,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "有几个性质比较显然，比如现在如果要 sell $7$，必然选择最接近这一天的 win $7$。\n\n所以可以记录最近的 $x$，将其丢到一个桶里面。\n\n然后呢 …… 对于一天来讲，如果是 win 那么，将 $x$ 扔进一个桶里面，如果是 sell，那么有两个决策，第一个是不卖了，第二个是卖，但是要到之前那一天，也就是说要之前那一天到现在都没有卖出东西。\n\n转移方程是：\n\nwin：$f_{i,j}=f_{i-1,j}$。\n\nsell：$f_i=\\max(f_i,f_{pre_x}+x)$。\n\n第二种比较方式大力从 $2000$ 找到 $0$ 就可以了。\n\n另外：是二维的，我有一维用了 bitset。\n\n最后的答案还需要高精来处理，注意这里不能瞎搞，显然 $0$ 到 $2000$ 具有单调性，也就可以从上一个 $x$ 乘 $2$，千万不要从头开始计算。。。\n\n顺便压了个位，不过不压位也没事。 (\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <bitset>\n#include <cstring>\n#define int long long\nusing namespace std;\nconst int INF=5005;\nconst int Mod=1e16;\nconst signed Mod1=16;\nint n,x,ans[INF],c[INF],lena,lenc,d[INF],pre[INF],la;\nstring s1;\nbitset<2005> f[INF];\nvoid mul(int x,int y) {\n        for (int i=la; i<=y; i++) {\n                for (int j=1; j<=lenc; j++)\n                        c[j]=c[j]*x;\n                for (int j=1; j<=lenc; j++)\n                        c[j+1]+=c[j]/Mod,c[j]%=Mod;\n                lenc++;\n                while (c[lenc]==0 && lenc>1) lenc--;\n                while (c[lenc]>=Mod) {c[lenc+1]+=c[lenc]/Mod; c[lenc]%=Mod; lenc++;}\n                while (c[lenc]==0 && lenc>1) lenc--;\n        }\n        return;\n}\nvoid jia() {\n        memset(d,0,sizeof d);\n        int len=max(lena,lenc);\n        for (int i=1; i<=len; i++)\n                d[i]+=ans[i]+c[i],d[i+1]+=d[i]/Mod,d[i]%=Mod;\n        len++;\n        while (d[len]==0 && len>1) len--;\n        while (d[len]>=Mod) {d[len+1]+=d[len]/Mod; d[len]%=Mod; len++;}\n        while (d[len]==0 && len>1) len--;\n        lena=len;\n        memcpy(ans,d,sizeof d);\n        return;\n}\nvoid printc() {\n        for (int i=lenc; i>=1; i--) cout<<c[i];\n        cout<<\"\\n\";\n        return;\n}\nsigned main()\n{\n        ios::sync_with_stdio(false);\n        cin>>n;\n        for (int i=1; i<=n; i++) {\n                cin>>s1>>x;\n                if (s1==\"win\") {pre[x]=i; f[i]=f[i-1]; continue;}\n                else {\n                        if (!pre[x]) {f[i]=f[i-1]; continue;}\n                        // cout<<i<<\" \"<<pre[10]<<\"\\n\";\n                        f[pre[x]][x]=1; bool fl=true;\n                        for (int j=2000; j>=0; j--) {\n                                if (f[i-1][j]<f[pre[x]][j]) {f[i]=f[pre[x]]; fl=false; break;}\n                                if (f[i-1][j]>f[pre[x]][j]) {f[i]=f[i-1]; fl=false; break;}\n                        }\n                        if (fl) f[i]=f[i-1];\n                        // f[pre[x]][x]=0;\n                }\n        }\n        // cout<<f[7]<<\"\\n\";\n        // cout<<(1ll<<31);\n        // cout<<f[n]<<\"\\n\";\n        c[1]=1; lenc=1;\n        lena=1; la=1;\n        for (int i=0; i<=2000; i++) {\n                if (!f[n][i]) continue;\n                mul(2,i);\n                jia();\n                la=i+1;\n                // for (int i=lena; i>=1; i--) cout<<ans[i];\n                // cout<<\"\\n\";\n        }\n        printf(\"%lld\",ans[lena]);\n        for (int i=lena-1; i>=1; i--) printf(\"%0*lld\",Mod1,ans[i]);\n        printf(\"\\n\");\n        return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sx3w0ok1"
+  },
+  {
+   "lid": "7zcdt4uz",
+   "title": "CF18D题解",
+   "category": 2,
+   "time": 1750852990,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 180406,
+    "name": "Aurora_Lights"
+   },
+   "content": "设 $f_i$ 表示前 $i$ 个事件发生后的最大收益，如果第 $i$ 个事件是获得硬盘，则 $f_i \\leftarrow f_{i-1}$，否则二分找到最大的 $j$ 使第 $j$ 个事件得到的硬盘与当前需要的相同（尽可能减少对前面的影响。可以预处理每种硬盘对应的事件编号），则 $f_i\\leftarrow \\max (f_j+2^x,f_{i-1})$。实现时需要高精度，可以开结构体重载运算符以简化代码。\n\n实测发现不需要二分查找 $j$，直接暴力找也能通过，而且时空几乎一样。\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<vector>\n#include<algorithm>\nusing namespace std;\nvector<int> G[2010];\nstruct N{\n    int a[1010];\n    N(){\n        memset(a,0,sizeof(a));\n        a[0]=1;\n    }\n    N operator+(const N &A)const{\n        N B;\n        for(int i=1;i<=max(a[0],A.a[0]);i++){\n            B.a[i]+=a[i]+A.a[i];\n            B.a[i+1]+=B.a[i]/10;\n            B.a[i]%=10;\n        }\n        B.a[0]=max(a[0],A.a[0]);\n        if(B.a[B.a[0]+1])B.a[0]++;\n        return B;\n    }\n}p[2010],f[5010],ans;\nN mx(N A,N B){\n        if(A.a[0]!=B.a[0]){\n            if(A.a[0]>B.a[0])return A;\n            return B;\n        }\n        for(int i=A.a[0];i>=1;i--){\n            if(A.a[i]>B.a[i])return A;\n            if(A.a[i]<B.a[i])return B;\n        }\n        return A;\n    }\nstring s;\nint n,op[5010],x[5010];\nint main(){\n    p[0].a[1]=1;\n    for(int i=1;i<=2000;i++)\n        p[i]=p[i-1]+p[i-1];\n    cin>>n;\n    for(int i=1;i<=n;i++){\n        cin>>s>>x[i];\n        if(s==\"win\")op[i]=1,G[x[i]].push_back(i);\n        else op[i]=2;\n    }\n    for(int i=1;i<=n;i++){\n        f[i]=f[i-1];\n        if(op[i]==2){\n            if(!G[x[i]].size())continue;\n            if(G[x[i]][0]>i)continue;\n            auto it=upper_bound(G[x[i]].begin(),G[x[i]].end(),i);\n            it--;\n            int j=*it;\n            f[i]=mx(f[i],f[j]+p[x[i]]);\n            ans=mx(ans,f[i]);\n        }\n    }\n    for(int i=ans.a[0];i>=1;i--)\n        cout<<ans.a[i];\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7zcdt4uz"
+  },
+  {
+   "lid": "gybnj4fh",
+   "title": "CF18D 题解",
+   "category": 2,
+   "time": 1724839667,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 890311,
+    "name": "xiaoyang111"
+   },
+   "content": "## 前言\n\n[题目传送门。](https://www.luogu.com.cn/problem/CF18D)\n\n## 题解\n\n### 思路\n\n这个题贪心是不可能的，因为可能后面有更优的方法，那只有可能是动态规划。\n\n定义 $f_i$ 为第 $i$ 天结束后的最大收益，$u_i$ 为容量是 $2^i$ 的硬盘上一次买入是多久。显然有 $f_0=0$。\n\n容易推出转移方程。如果这一天是买入容量为 $2^x$ 的硬盘，则什么都不变，$f_i=f_{i-1}$，但是 $u_x=i$。如果这一天是有人来买容量为 $2^x$ 的硬盘，那么 $f_i=\\max(f_{i-1},f_{u_x}+2^x)$。\n\n答案是 $f_n$，时间复杂度 $O(n)$。\n\n但是 $2^x$ 太大了，所以用高精度存。\n\n### 代码\n\n我这里把高精度封装起来，直接开始递推。\n\n```cpp\n#include <iostream>\n#include <cstring>\nusing namespace std;\nconst int N=1e5+5,X=2000+5;\nint t[N],u[N];\nstruct Bigint{\n\tstring num;\n\tstring operator + (const Bigint &s){\n\t\tstring a=num,b=s.num;\n\t\tif (a.size()<b.size()) swap(a,b);\n\t\tint temp=0;\n\t\twhile (a.size()!=b.size()) b=\"0\"+b;\n\t\tfor (int i=b.size()-1;i>=0;--i){\n\t\t\ttemp+=a[i]-'0'+b[i]-'0';\n\t\t\ta[i]=temp%10+'0';\n\t\t\ttemp/=10;\n\t\t}\n\t\tif (temp) a=\"1\"+a;\n\t\treturn a;\n\t}\n\tvoid operator += (const Bigint &s){\n\t\tnum=num+s.num;\n\t}\n\tvoid operator *= (const Bigint &s){\n\t\tint la=num.size(),lb=s.num.size();\n\t\tfor (int i=1;i<la+lb;++i) t[i]=0;\n\t\tfor (int i=1;i<=lb;++i)\n\t\t\tfor (int j=1;j<=la;++j)\n\t\t\t\tt[i+j-1]+=(num[la-j]-'0')*(s.num[lb-i]-'0');\n\t\tfor (int i=1;i<la+lb;++i)\n\t\t\tif (t[i]>9)\n\t\t\t\tt[i+1]+=t[i]/10,t[i]%=10;\n\t\tbool f=0;\n\t\tnum=\"\";\n\t\tfor (int i=la+lb;i>=1;--i){\n\t\t\tif (t[i]!=0) f=1;\n\t\t\tif (f) num.push_back('0'+t[i]);\n\t\t}\n\t\tif (num.size()==0) num=\"0\";\n\t}\n}pw[X],f[N],g;\nvoid mx(Bigint &a,Bigint b,Bigint c){\n\tif (b.num.size()>c.num.size()) a.num=b.num;\n\telse if (b.num.size()<c.num.size()) a.num=c.num;\n\telse{\n\t\tif (b.num>c.num) a.num=b.num;\n\t\telse a.num=c.num;\n\t}\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tpw[0].num=\"1\";\n\tfor (int i=1;i<X;++i) pw[i].num=\"2\",pw[i]*=pw[i-1];\n\tint n;\n\tcin >> n;\n\tstring op;\n\tint x;\n\tf[0].num=\"0\";\n\tfor (int i=1;i<=n;++i){\n\t\tcin >> op >> x;\n\t\tif (op==\"win\") mx(f[i],f[i-1],f[i-1]),u[x]=i;\n\t\telse{\n\t\t\top=f[u[x]]+pw[x];\n\t\t\tif (u[x]==0) op=\"0\";\n\t\t\tg.num=op;\n\t\t\tmx(f[i],f[i-1],g);\n\t\t}\n\t}\n\tcout<<f[n].num<<endl;\n\tcout.flush();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gybnj4fh"
+  },
+  {
+   "lid": "impllnoi",
+   "title": "CF18D Seller Bob",
+   "category": 2,
+   "time": 1710069423,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 992659,
+    "name": "SJH__qwq"
+   },
+   "content": "设 $f_i$ 表示前 $i$ 次操作可以得到的最大收益。显然有 $f_0=0$，$f_i=f_{i-1}$。\n\n考虑对于每一个卖出的位置，设要卖出 $2^j$ 这么大的硬盘，记录 $g_j$ 表示 $j$ 这样的硬盘上一次被买入的位置。因为 $j$ 的 $f$ 值单调递增所以不需要使用数据结构来优化，所以直接用 $f_{g_j}$ 的值来更新 $f_j$。当然也可以选择不卖。也就是说：\n\n$$\nf_i=\\max(f_{i-1},f_{g_{a_i}}+2^{a_i})\n$$\n\n直接转移。时间复杂度为 $O(n)$。但是这个题需要用高精度，所以提供了题解区中没有的 `Python` 写法。实测可以通过。\n\n[Code](https://codeforces.com/contest/18/submission/250326725)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/impllnoi"
+  },
+  {
+   "lid": "yp5o8phq",
+   "title": "CF18D 题解",
+   "category": 2,
+   "time": 1704452925,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 776582,
+    "name": "jhdrgfj"
+   },
+   "content": "## 思路\n\n考虑 dp，设 $dp_i$ 为第 $i$ 天的最大获利。\n\n对于每个 ``sell``，我们有两种选择：\n\n1. 什么也不干，此时可以从上一天转移过来。则 $dp_i=dp_{i-1}$。\n\n2. 从最近的一个 ``win x`` 转移过来并获得 $2^x$ 收益。设 $b_x$ 为最近的 ``win x`` 的天数，则 $dp_i=dp_{b_x}+2^x$。\n\n综上，对于每个 ``sell``，有 $dp_i=\\max(dp_{i-1},dp_{b_x}+2^x)$。\n\n对于每个 ``win``，只能从 $dp_{i-1}$ 转移过来，并置 $b_x=i$。\n\n注意要加上高精度。\n\n## 代码\n\n我用了同学写的 30k 的高精模板，如果不压行会交不上去，看 [link](https://www.luogu.com.cn/paste/qn9q5l6h) 吧。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yp5o8phq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF18D",
+ "fetched_at": "2026-12-30T15:32:00+08:00",
+ "source": "luogu.com.cn"
+}

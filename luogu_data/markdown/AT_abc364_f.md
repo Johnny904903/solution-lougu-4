@@ -1,6 +1,6 @@
 # AT_abc364_f [ABC364F] Range Connect MST
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：生成树
 - 提供者：洛谷
 - 时间限制：2000 ms

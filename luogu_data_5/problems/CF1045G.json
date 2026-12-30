@@ -1,0 +1,260 @@
+{
+ "pid": "CF1045G",
+ "type": "CF",
+ "name": "AI robots",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  100,
+  232
+ ],
+ "tagNames": [
+  "线段树",
+  "cdq 分治",
+  "树套树"
+ ],
+ "totalSubmit": 2117,
+ "totalAccepted": 741,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 2\n3 6 1\n7 3 10\n10 5 8\n",
+   "1"
+  ]
+ ],
+ "content": {
+  "name": "AI robots",
+  "background": null,
+  "description": "在上一次任务中，MDCS 成功地将 $N$ 台 AI 机器人运送到了火星。在它们开始探索之前，需要进行系统初始化，因此它们被排列成一条直线。每个机器人可以用三个数字描述：位置（$x_i$）、视野半径（$r_i$）和智商（$q_i$）。\n\n由于它们是智能机器人，如果彼此能看到对方，有些机器人会开始交谈。视野半径是闭区间，因此机器人可以看到所有位于 $[x_i - r_i, x_i + r_i]$ 范围内的机器人。但它们不会和所有机器人交谈，只会和智商相近的机器人交谈。所谓智商相近，指的是它们的智商绝对差值不超过 $K$。\n\n请帮我们计算有多少对机器人会互相交谈，以便我们及时更新它们的软件，避免潜在的争吵。",
+  "formatI": "第一行包含两个整数 $N$（$1 \\leq N \\leq 10^5$）和 $K$（$0 \\leq K \\leq 20$）。\n\n接下来的 $N$ 行，每行包含三个整数 $x_i, r_i, q_i$（$0 \\leq x_i, r_i, q_i \\leq 10^9$），分别表示每个机器人的位置、视野半径和智商。",
+  "formatO": "输出仅包含一个整数，即满足条件的机器人对数。",
+  "hint": "第一个机器人可以看到第二个机器人，但反过来不成立。第一个机器人甚至看不到第三个机器人。第二个和第三个机器人可以互相看到，并且它们的智商差不超过 2，因此只会发生一次对话。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "syvu8fbs",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1549864476,
+   "upvote": 22,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 76481,
+    "name": "p_b_p_b"
+   },
+   "content": "[$$\\large \\color{purple} My\\;Blog$$](https://www.cnblogs.com/p-b-p-b/p/10361614.html)\n\n------------\n\n简单的CDQ分治题。\n\n由于对话要求互相看见，无法简单地用树套树切掉，考虑CDQ分治。\n\n按视野从大到小排序，这样只要右边能看见左边就可以保证互相看见。\n\n发现$K$固定，那么左右按智商排序、位置离散化之后可以$two\\;pointers$一下，套个树状数组，就做完了。\n\n由于复杂度瓶颈在树状数组，没必要归并，可以直接$sort$。\n\n复杂度应该是$O(n\\log^2 n)$。\n\n-------------\n\n```cpp\n#include<bits/stdc++.h>\nnamespace my_std{\n\tusing namespace std;\n\t#define pii pair<int,int>\n\t#define fir first\n\t#define sec second\n\t#define MP make_pair\n\t#define rep(i,x,y) for (int i=(x);i<=(y);i++)\n\t#define drep(i,x,y) for (int i=(x);i>=(y);i--)\n\t#define go(x) for (int i=head[x];i;i=edge[i].nxt)\n\t#define sz 301001\n\ttypedef long long ll;\n\ttemplate<typename T>\n\tinline void read(T& t)\n\t{\n\t\tt=0;char f=0,ch=getchar();\n\t\tdouble d=0.1;\n\t\twhile(ch>'9'||ch<'0') f|=(ch=='-'),ch=getchar();\n\t\twhile(ch<='9'&&ch>='0') t=t*10+ch-48,ch=getchar();\n\t\tif(ch=='.')\n\t\t{\n\t\t\tch=getchar();\n\t\t\twhile(ch<='9'&&ch>='0') t+=d*(ch^48),d*=0.1,ch=getchar();\n\t\t}\n\t\tt=(f?-t:t);\n\t}\n\ttemplate<typename T,typename... Args>\n\tinline void read(T& t,Args&... args){read(t); read(args...);}\n\tvoid file()\n\t{\n\t\t#ifndef ONLINE_JUDGE\n\t\tfreopen(\"a.txt\",\"r\",stdin);\n\t\t#endif\n\t}\n//\tinline ll mul(ll a,ll b){ll d=(ll)(a*(double)b/mod+0.5);ll ret=a*b-d*mod;if (ret<0) ret+=mod;return ret;}\n}\nusing namespace my_std;\n\nint n,K;\nll ans;\nint A[sz];\nstruct hh{int p,l,r,q,len;}a[sz];\ninline bool cmp(const hh &x,const hh &y){return x.len>y.len;}\ninline bool cmp2(const hh &x,const hh &y){return x.q<y.q;}\n\nint sum[sz];\nvoid add(int x,int v){while (x<=n) sum[x]+=v,x+=(x&(-x));}\nint query(int x){int ret=0;while (x) ret+=sum[x],x-=(x&(-x));return ret;}\nint query(int l,int r){return query(r)-query(l-1);}\n\nvoid solve(int l,int r)\n{\n\tif (l==r) return;\n\tint mid=(l+r)>>1;\n\tsolve(l,mid);solve(mid+1,r);\n\tint L=l,R=l-1;\n\trep(i,mid+1,r)\n\t{\n\t\twhile (L<=mid&&a[i].q-a[L].q>K) add(a[L].p,-1),++L;\n\t\twhile (R<mid&&a[R+1].q-a[i].q<=K) ++R,add(a[R].p,1);\n\t\tans+=query(a[i].l,a[i].r);\n\t}\n\trep(i,L,R) add(a[i].p,-1);\n\tsort(a+l,a+r+1,cmp2);\n}\n\nint main()\n{\n\tfile();\n\tread(n,K);\n\tint c;\n\trep(i,1,n) read(a[i].p,a[i].len,a[i].q),A[i]=a[i].p;\n\tsort(A+1,A+n+1);c=unique(A+1,A+n+1)-A-1;\n\trep(i,1,n) \n\t\ta[i].l=lower_bound(A+1,A+c+1,a[i].p-a[i].len)-A,\n\t\ta[i].r=upper_bound(A+1,A+c+1,a[i].p+a[i].len)-A-1,\n\t\ta[i].p=lower_bound(A+1,A+c+1,a[i].p)-A;\n\tsort(a+1,a+n+1,cmp);\n\tsolve(1,n);\n\tcout<<ans;\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/syvu8fbs"
+  },
+  {
+   "lid": "mnbgj1my",
+   "title": "CF1045G 题解",
+   "category": 2,
+   "time": 1666356778,
+   "upvote": 19,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/CF1045G)\n\n[更好的阅读体验？](https://www.cnblogs.com/liangbowen/p/16814716.html)\n\n和模版稍有不同的 cdq 分治。\n\n## 思路\n\ncdq 是离线算法，所以我们可以先给 $x_i$ 离散化一下。\n\n同时，记录下 $(x_i - r_i)$ 与 $(x_i + r_i)$ 离散化后对应的结果，即视野范围。\n\n然后，按视野范围从大到小排序。接着就是 cdq 分治了。\n\n---\n\n假设已经处理好了 $[l, mid]$ 与 $[mid + 1, r]$ 的区间。\n\n现在来到了 cdq 分治的重点部分：处理在 $[l, mid]$ 与 $[mid + 1, r]$ 两个不同区域的机器人。\n\n我们可以再对两个分治区间的智商从小到大排序。\n\n这样，单独看一个子区间，显然具有单调性（废话，都排好序了），于是就可以用 $\\text{two pointers}$ 来解决了。\n\n实现上有点类似尺取法。对于每个 $i$ 从 $mid + 1 \\to r$，双指针维护 iq 值可以交流的区间。\n\n对于每一个 $i$，双指针维护完后，统计区间里有多少个数，位置在 $[x_i - r_i, x_i + r_i]$ 里面即可。\n\n这一点可以用树状数组实现。因此，时间复杂度 $O(n \\log^2 n)$。正常的 cdq 可以很轻松的通过 $N = 10^5$。\n\n## 代码\n\n分治区间对 iq 排序时，使用归并排序，更加迅速。\n\n由于时间瓶颈在 $\\text{two pointers}$ 那一块，所以直接 `sort` 也可以。\n\n直接 `sort` 的代码可以看：[pb 学长的题解](https://www.cnblogs.com/p-b-p-b/p/10361614.html)。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\nusing namespace std;\ntypedef long long LL;\nconst int N = 1e5 + 5;\nstruct Data {int pos, lpos, rpos, iq, R;} a[N], t[N];\nint x[N], unq[N];\nbool cmp(Data p, Data q) {return p.R > q.R;}\nint n, k;\nLL ans;\n\nint idx[N]; //树状数组板子\nint lowbit(int x) {return x & -x;}\nvoid update(int i, int k) {for (; i <= n; i += lowbit(i)) idx[i] += k;}\nint query(int i)\n{\n\tint sum = 0;\n\tfor (; i; i -= lowbit(i)) sum += idx[i];\n\treturn sum;\n}\nint sum(int i, int j) {return query(j) - query(i - 1);}\n\nvoid MergeSort(int l, int r) //cdq 分治！\n{\n\tif (l >= r) return;\n\tint mid = (l + r) >> 1;\n\tMergeSort(l, mid), MergeSort(mid + 1, r);\n\tint L = l, R = l - 1; //类似尺取法，利用 k 的有序性不断更新 L 和 R\n\tfor (int i = mid + 1; i <= r; i++)\n\t{\n\t\twhile (L <= mid && a[i].iq - a[L].iq > k) update(a[L++].pos, -1);  //过时了就减掉\n\t\twhile (R < mid && a[R + 1].iq - a[i].iq <= k) update(a[++R].pos, 1); //可以接受就加入\n\t\tans += sum(a[i].lpos, a[i].rpos); //统计视野内可见的机器人个数\n\t}\n\tfor (int i = L; i <= R; i++) update(a[i].pos, -1); //清空 \n\t\n\tint i = l, j = mid + 1; //归并排序\n\tint cur = 0;\n\twhile (i <= mid && j <= r)\n\t\tif (a[i].iq <= a[j].iq) t[++cur] = a[i], i++;\n\t\telse t[++cur] = a[j], j++;\n\twhile (i <= mid) t[++cur] = a[i], i++;\n\twhile (j <= r) t[++cur] = a[j], j++;\n\tfor (i = l, j = 1; j <= cur; i++, j++) a[i] = t[j];\n}\nint main()\n{\n\tscanf(\"%d%d\", &n, &k);\n\tfor (int i = 1; i <= n; i++) scanf(\"%d%d%d\", &x[i], &a[i].R, &a[i].iq), unq[i] = x[i];\n\tsort(unq + 1, unq + n + 1); //离散化ing \n\tint m = unique(unq + 1, unq + n + 1) - unq - 1;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\ta[i].pos = lower_bound(unq + 1, unq + m + 1, x[i]) - unq;\n\t\ta[i].lpos = lower_bound(unq + 1, unq + m + 1, x[i] - a[i].R) - unq;\n\t\ta[i].rpos = upper_bound(unq + 1, unq + m + 1, x[i] + a[i].R) - unq - 1;\n\t}\n\tsort(a + 1, a + n + 1, cmp);\n\tMergeSort(1, n);\n\tprintf(\"%lld\", ans);\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mnbgj1my"
+  },
+  {
+   "lid": "0v25jwge",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1538274788,
+   "upvote": 17,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 56384,
+    "name": "shadowice1984"
+   },
+   "content": "zz的布星啊……经rqy指点一番才做了这题\n\n~~rqy是我们的红太阳,没有他我们就会死~~\n____________________\n\n# 本题题解\n\n既然有翻译了我就不再重新复述题意了\n\n那么我们来看既然一对机器人只会被数一次，那么我们就有三种选择了\n\n1.让智商高的数智商低的\n\n2.让看的近的数看的远的\n\n3.让靠右的数靠左的\n\n然后我们会发现更好的选择是选择2,为什么呢?\n\n因为你发现如果我们使用方法1或者方法3进行计数的话，我们都有一个相当难受的问题就是我们需要让两个机器人可以互相看见，而这两个机器人的视野是不同的……，此时你就会发现你可能需要相当复杂的树套树技巧才可以解决这题\n\n然而我们让看的近的数看的远的会发生什么情况呢？\n\n你会发现一个相当有趣的事实就是只要这个机器人能看到的就一定可以看到它\n\n两个机器人互相可以看见的问题转化成了一个机器人可以看到另一个的问题\n\n此时我们就相当好做这题咯\n\n我们先把所有机器人按照视野范围倒序排序\n\n然后我们相当于对于每一个机器人统计一下它可以和在他之前的几个机器人交流，由于排序已经帮我们解决了一维限制了，因此我们就是要统计有多个机器人的$x$坐标在当前机器人的$[x-r,x+r]$之间且这个机器人的$q$值在当前机器人的$[q-k,q+k]$之间\n\n那么这个东西就是一个普通的矩形查询问题，我们将$(x,q)$视为二维平面上的一个点的话，我们发现我们需要兹次的操作就是单点加二维矩形查询\n\n如果你够无脑的话可以写树套树，不过你发现这题的第二维相当的小(只有40)\n\n因此我们可以直接每个q值开一个动态开点线段树，然后每次暴力的扫一遍求个和就可以解决这道题了\n\n上代码~\n\n```C\n#include<cstdio>\n#include<algorithm>\n#include<map>\nusing namespace std;const int N=1e5+10;typedef long long ll;\nint n;int k;map <int,int> mp;int S;ll res;\nstruct linetree//简易动态开点线段树 \n{\n    map <int,int> rot;int s[22*N][2];int v[22*N];int ct;\n    inline void ins(int p,int l,int r,int pos)\n    {\n        v[p]++;if(r-l==1){return;}int mid=(l+r)/2;\n        if(pos<=mid)ins(s[p][0]=s[p][0]?s[p][0]:++ct,l,mid,pos);\n        else ins(s[p][1]=s[p][1]?s[p][1]:++ct,mid,r,pos);\n    }\n    inline int qry(int p,int l,int r,int dl,int dr)\n    {\n        if((dl==l&&dr==r)||p==0){return v[p];}int mid=(l+r)/2;int res=0;\n        if(dl<mid)res+=qry(s[p][0],l,mid,dl,min(dr,mid));\n        if(mid<dr)res+=qry(s[p][1],mid,r,max(dl,mid),dr);return res;\n    }\n    inline void cins(int q,int x)\n    {if(rot.count(q)==0)rot[q]=++ct;ins(rot[q],0,S,x);}\n    inline int cqr(int q,int dl,int dr)\n    {if(rot.count(q)==0)return 0;return qry(rot[q],0,S,dl,dr);}\n}lt;\nstruct data//排序 \n{int x;int r;int q;friend bool operator <(data a,data b){return a.r>b.r;}}a[N];\nint main()\n{\n    scanf(\"%d%d\",&n,&k);\n    for(int i=1;i<=n;i++)scanf(\"%d%d%d\",&a[i].x,&a[i].r,&a[i].q);sort(a+1,a+n+1);\n    for(int i=1;i<=n;i++){mp[a[i].x]=1;mp[a[i].x+a[i].r]=1;mp[a[i].x-a[i].r]=1;}\n    map <int,int> :: iterator it,it1;\n    for(it=mp.begin(),it1=it,++it1;it1!=mp.end();++it,++it1)it1->second+=it->second;\n    S=mp.size();\n    //for(it=mp.begin();it!=mp.end();++it)printf(\"(%d,%d) \",it->first,it->second);printf(\"\\n\");\n    for(int i=1;i<=n;i++)//暴力统计一下就没了 \n    {\n        for(int j=a[i].q-k;j<=a[i].q+k;j++)res+=lt.cqr(j,mp[a[i].x-a[i].r]-1,mp[a[i].x+a[i].r]);\n        lt.cins(a[i].q,mp[a[i].x]);\n    }printf(\"%I64d\",res);return 0;//拜拜程序~ \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0v25jwge"
+  },
+  {
+   "lid": "3trw4e23",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1575128685,
+   "upvote": 7,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 88735,
+    "name": "寒鸽儿"
+   },
+   "content": "首先注意到$k <= 20$  \n这暗示我们可以按照iq值分类统计数据  \n通常都是统计当前的点与之前的点的关系  \n当前的点肯定是在iq允许下查找$[x - r, x + r]$范围内的值  \n但是之前的点的范围有没有$x$是不知道的  \n为了保证我们在当前点的区域内统计到的点的范围都包含$x$,将范围$r$降序排序即可  \n这样子我们就应该想到用权值线段树存储已经访问过的点的下标  \n把iq离散化,然后对每种iq开一棵线段树,对于每个点的查询都是在iq范围内,最多不超过$2k$棵线段树  \n令$m$为下标的值域大小,复杂度$O(knlogm)$\n```cpp\n#include <cstdio>\n#include <algorithm>\n#include <map>\n#define itra map<int,int>::iterator\n#define ll long long\n\nusing namespace std;\n\nconst int N = 100010, SIZE = N * 36;\nint dat[SIZE], ls[SIZE], rs[SIZE], root[SIZE], tot = 1;\ninline int newnode() {\n\tls[tot] = rs[tot] = 0;\n\treturn tot++;\n}\n\ninline void update(int p) {\n\tdat[p] = dat[ls[p]] + dat[rs[p]];\n}\n\ninline void insert(int p, int lp, int rp, int x) {\n\tif(lp == rp) {\n\t\t++dat[p];\n\t\treturn;\n\t}\n\tint mid = (lp + rp) >> 1;\n\tif(x <= mid) {\n\t\tif(!ls[p]) ls[p] = newnode();\n\t\tinsert(ls[p], lp, mid, x);\n\t} else {\n\t\tif(!rs[p]) rs[p] = newnode();\n\t\tinsert(rs[p], mid + 1, rp, x);\n\t}\n\tupdate(p);\n}\n\ninline int qry(int p, int lp, int rp, int l, int r) {\n\tif(l <= lp && rp <= r) return dat[p];\n\tint mid = (lp + rp) >> 1;\n\tint ans = 0;\n\tif(l <= mid && ls[p]) ans += qry(ls[p], lp, mid, l, r);\n\tif(r > mid && rs[p]) ans += qry(rs[p], mid + 1, rp, l, r);\n\treturn ans;\n}\n\nstruct Rob {\n\tint x, r, q;\n\tRob() {}\n\tRob(int X, int R, int Q): x(X), r(R), q(Q) {}\n}rob[N];\nbool cmp1(Rob a, Rob b) { return a.r > b.r; }\nmap<int, int> iqidx;\nint iqval[N], iqnum;\n\nint main() {\n\tint n, k, x, r, q, maxx = 0;\n\tscanf(\"%d %d\", &n, &k);\n\tfor(int i = 1; i <= n; ++i) {\n\t\tscanf(\"%d %d %d\", &x, &r, &q);\n\t\trob[i] = Rob(x, r, q);\n\t\tiqval[i] = q;\n\t\tmaxx = max(x, maxx);\n\t}\n\tsort(rob + 1, rob + n + 1, cmp1);\n\tsort(iqval + 1, iqval + n + 1);\n\tiqnum = unique(iqval + 1, iqval + n + 1) - iqval - 1;\n\tfor(int i = 1; i <= iqnum; ++i) {\n\t\troot[i] = newnode();\n\t\tiqidx[iqval[i]] = i;\n\t}\n\tll ans = 0;\n\tfor(int i = 1; i <= n; ++i) {\n\t\tint qval = rob[i].q, qid = iqidx[qval];\n\t\tx = rob[i].x; r = rob[i].r;\n\t\tfor(int i = qid; ~i && qval - iqval[i] <= k; --i) {\n\t\t\tans += qry(root[i], 1, maxx, x - r, x + r);\n\t\t}\n\t\tfor(int i = qid + 1; i <= iqnum && iqval[i] - qval <= k; ++i) {\n\t\t\tans += qry(root[i], 1, maxx, x - r, x + r);\n\t\t}\n\t\tinsert(root[qid], 1, maxx, x);\n\t}\n\tprintf(\"%lld\\n\", ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3trw4e23"
+  },
+  {
+   "lid": "s44spwrx",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1624779698,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 61088,
+    "name": "Sol1"
+   },
+   "content": "给个不一样的做法，不依赖 $k\\leq 20$。\n\n~~我才不会告诉你这个是我化学中考的时候想出来的。~~\n\n考虑忽略 $q$ 的限制，给定一个机器人集合，再给定另外一个机器人，如何查询这个机器人能够看到多少个机器人。\n\n有如下方法：对于该集合内的所有机器人 $(x_i,r_i)$，在二维平面上添加一条平行于 $y$ 轴的线段 $(x_i,x_i-r_i)-(x_i,x_i+r_i)$。对于给定的机器人 $(X,R)$，求平行于 $x$ 轴的线段 $(X-R,X)-(X+R,X)$ 上面的交点个数即可。\n\n现在引入 $q$ 的限制，可以把机器人按 $q$ 排序之后双指针维护出查询一个机器人能看到的数量时对应的被看到的机器人集合。再通过上述方法，问题被转化为动态加入和删除平行于 $y$ 轴的线段，以及给定平行于 $x$ 轴线段查询交点数量。\n\n如果问题是静态的，即给定的 $y$ 轴线段不被修改，则可以对修改线段差分后在 $y$ 轴上扫描线解决。动态后直接在扫描线上套 cdq 分治，复杂度为 $O(n\\log^2n)$。\n\n看起来常数很大，但跑起来还是蛮快的，cf 上最大点 481ms。\n\n```cpp\n#include <iostream>\n#include <cmath>\n#include <cstring>\n#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\n#define getchar() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1 << 21], *p1 = buf, *p2 = buf;\n\ninline int qread() {\n\tregister char c = getchar();\n\tregister int x = 0, f = 1;\n\twhile (c < '0' || c > '9') {\n\t\tif (c == '-') f = -1;\n\t\tc = getchar();\n\t}\n\twhile (c >= '0' && c <= '9') {\n\t\tx = (x << 3) + (x << 1) + c - 48;\n\t\tc = getchar();\n\t}\n\treturn x * f;\n}\n\ninline int Abs(const int& x) {return (x > 0 ? x : -x);}\ninline int Max(const int& x, const int& y) {return (x > y ? x : y);}\ninline int Min(const int& x, const int& y) {return (x < y ? x : y);}\n\nstruct Bot {\n\tint x, r, q;\n\tbool operator < (const Bot& b) const {\n\t\treturn q < b.q;\n\t}\n};\nstruct Opt {\n\tint type, x, yl, yr;\n\tOpt() {}\n\tOpt(int type, int x, int yl, int yr) : type(type), x(x), yl(yl), yr(yr) {}\n};\nOpt opt[500005], tmp[500005];\nint n, k, q, vtop, c[1500005];\nlong long ans = 0, val[1500005];\nBot a[100005];\nint top = 0;\n\ninline void Read() {\n\tn = qread(); k = qread();\n\tfor (int i = 1;i <= n;i++) {\n\t\ta[i].x = qread();\n\t\ta[i].r = qread();\n\t\ta[i].q = qread();\n\t}\n}\n\ninline void Prefix() {\n\tint l = 1, r = 1;\n\tfor (int i = 1;i <= n;i++) {\n\t\twhile (r <= n && a[r].q <= a[i].q + k) {\n\t\t\topt[++q] = Opt(1, a[r].x - a[r].r, a[r].x, a[r].x);\n\t\t\topt[++q] = Opt(-1, a[r].x + a[r].r + 1, a[r].x, a[r].x);\n\t\t\tr++;\n\t\t}\n\t\twhile (l <= n && a[l].q < a[i].q - k) {\n\t\t\topt[++q] = Opt(-1, a[l].x - a[l].r, a[l].x, a[l].x);\n\t\t\topt[++q] = Opt(1, a[l].x + a[l].r + 1, a[l].x, a[l].x);\n\t\t\tl++;\n\t\t}\n\t\t//printf(\"%d [%d,%d] %d\\n\", i, l, r, a[r].q);\n\t\topt[++q] = Opt(0, a[i].x, a[i].x - a[i].r, a[i].x + a[i].r);\n\t}\n\tfor (int i = 1;i <= q;i++) {\n\t\tval[i] = opt[i].yl;\n\t\tval[i + q] = opt[i].yr;\n\t\tval[i + 2 * q] = opt[i].x;\n\t}\n\tsort(val + 1, val + 3 * q + 1);\n\tvtop = unique(val + 1, val + 3 * q + 1) - val - 1;\n\tfor (int i = 1;i <= q;i++) {\n\t\topt[i].yl = lower_bound(val + 1, val + vtop + 1, opt[i].yl) - val;\n\t\topt[i].yr = lower_bound(val + 1, val + vtop + 1, opt[i].yr) - val;\n\t\topt[i].x = lower_bound(val + 1, val + vtop + 1, opt[i].x) - val;\n\t}\n\t//for (int i = 1;i <= q;i++) printf(\"%d %d %d %d\\n\", opt[i].type, opt[i].x, opt[i].yl, opt[i].yr);\n}\n\ninline int Lowbit(int x) {\n\treturn x & -x;\n}\n\ninline void Update(int i, int x) {\n\tfor (int j = i;j <= vtop;j += Lowbit(j)) c[j] += x;\n}\n\ninline int Query(int i) {\n\tint ans = 0;\n\tfor (int j = i;j >= 1;j -= Lowbit(j)) ans += c[j];\n\treturn ans;\n}\n\ninline void Clear(int i) {\n\tfor (int j = i;j <= vtop;j += Lowbit(j)) {\n\t\tif (!c[j]) break;\n\t\tc[j] = 0;\n\t}\n}\n\ninline void Cdq(int l, int r) {\n\tif (l == r) return;\n\tint mid = l + r >> 1;\n\tCdq(l, mid);\n\tCdq(mid + 1, r);\n\tint i = l, j = mid + 1, k = l;\n\twhile (i <= mid && j <= r) {\n\t\tif (opt[i].x <= opt[j].x) {\n\t\t\tif (opt[i].type) Update(opt[i].yl, opt[i].type);\n\t\t\t//else ans += sgt.Query(sgt._root, -1e9, 2e9, opt[i].yl, opt[i].yr);\n\t\t\ttmp[k++] = opt[i++];\n\t\t} else {\n\t\t\tif (!opt[j].type) ans += Query(opt[j].yr) - Query(opt[j].yl - 1);\n\t\t\ttmp[k++] = opt[j++];\n\t\t}\n\t}\n\twhile (i <= mid) {\n\t\tif (opt[i].type) Update(opt[i].yl, opt[i].type);\n\t\t//else ans += sgt.Query(sgt._root, -1e9, 2e9, opt[i].yl, opt[i].yr);\n\t\ttmp[k++] = opt[i++];\n\t}\n\twhile (j <= r) {\n\t\tif (!opt[j].type) ans += Query(opt[j].yr) - Query(opt[j].yl - 1);\n\t\ttmp[k++] = opt[j++];\n\t}\n\tfor (int i = l;i <= mid;i++) Clear(opt[i].yl);\n\tfor (int i = l;i <= r;i++) opt[i] = tmp[i];\n}\n\nint main() {\n\tRead();\n\tsort(a + 1, a + n + 1);\n\tPrefix();\n\tCdq(1, q);\n\tprintf(\"%lld\", (ans - n) / 2);\n\t#ifdef CFA_44\n\twhile (1);\n\t#endif\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s44spwrx"
+  },
+  {
+   "lid": "7pv8wo7b",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1586155376,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 52765,
+    "name": "ReseeCher"
+   },
+   "content": "这里给一种不用任何高级数据结构和算法的做法，用玄学vector水过去\n\n首先将机器人按视野从小到大排序，对于机器人$i$考虑能匹配多少视野比它大的机器人\n\n因为$K$很小，所以直接枚举匹配对象的智商值$Q$，这样问题就转化成了“有多少智商为$Q$的机器人位置在$[x_i-r_i,x_i+r_i]$”\n\n可以写数据结构~~但没必要~~\n\n考虑对于每个存在的智商开一个vector，将机器人的位置有序的塞在vector里，这样就可以方便的用两个lower_bound来解决以上问题（用末尾位置减去起始位置就是中间的元素个数）\n\n在统计完机器人$i$后把它从vector中删除，就能保证维护的机器人始终视野比统计的机器人大了\n\n再偷懒用map解决掉离散化，代码就非常简单了\n\n复杂度$O(NKlogN)$\n\n什么？vector的删除是$O(N)$的，所以是$O(N^2)$？\n\nvector的insert和erase有玄学常数，实测在O2前提下将1e5个数按随机位置插入到vector中再按随机位置删除，主流环境下1s内过是妥妥的\n\n在飞快的机子上能卡过2e5（1s）\n\n所以复杂度 O(稳能过)\n\n```\n#include<bits/stdc++.h>\n#define LL long long\n#define F(x,y,z) for(int x=y;x<=z;++x)\nusing namespace std;\nconst int N=100010;\nLL R(){\n    LL ans=0,f=1;char c=getchar();\n    for(;c<'0'||c>'9';c=getchar()) if (c=='-') f=-1;\n    for(;c>='0'&&c<='9';c=getchar()) ans=ans*10+c-'0';\n    return ans*f;\n}\n\nint n,K,cnt;LL ans;\nmap<int,int> ys;\nvector<int> v[N];\n\nstruct Robot{\n\tint p,r,q,id;\n\tvoid In(){\n\t\tp=R(),r=R(),q=R();\n\t\tif(!ys[q])ys[q]=++cnt;\n\t\tid=ys[q];\n\t}\n}q[N];\nbool cmpr(Robot a,Robot b){return a.r<b.r;}\nbool cmpp(Robot a,Robot b){return a.p<b.p;}\nvoid Sol(int p,int l,int r){\n\tif(!ys.count(p))return;\n\tint id=ys[p];\n\tans+=lower_bound(v[id].begin(),v[id].end(),r+1)-lower_bound(v[id].begin(),v[id].end(),l);\n}\n\nint main(){\n\tn=R();K=R();\n\tF(i,1,n)q[i].In();\n\tsort(q+1,q+1+n,cmpp);\n\tF(i,1,n)v[q[i].id].push_back(q[i].p);\n\tsort(q+1,q+1+n,cmpr);\n\tF(i,1,n){\n\t\tv[q[i].id].erase(lower_bound(v[q[i].id].begin(),v[q[i].id].end(),q[i].p));\n\t\tF(k,q[i].q-K,q[i].q+K)\n\t\t\tSol(k,q[i].p-q[i].r,q[i].p+q[i].r);\n\t}\n\tcout<<ans<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7pv8wo7b"
+  },
+  {
+   "lid": "me2xvlsp",
+   "title": "CF1045G AI robots",
+   "category": 2,
+   "time": 1656311726,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 571634,
+    "name": "hgzxwzf"
+   },
+   "content": "**cdq 分治**。\n## 解题思路\n------------\n\n- cdq 分治的双指针扫描法：\n\n前提：不一定满足单指针扫描法的第一个前提，但满足第二个前提。\n\n开始两个指针 $L$ 和 $R$ 分别指向 $l$ 和 $l-1$，也就是说维护一个区间。\n\n当 $L$ 与 $i$ 不满足关于 $b$ 的大小关系，那么我们就让 $L$ 指向 $L+1$；\n\n当 $R+1$ 与 $i$ 满足关于 $b$ 的大小关系且 $R<mid$，那么我们就让 $R$ 指向 $R+1$。\n\n------------\n\n回到本题，对于距离的处理，直接离散化，然后求每个机器人能看到的最左边的机器人和最右边的机器人。\n\n再根据机器人视野从大到小排序，这样右边的机器人能看到左边，每次只统计右边的机器人所贡献的答案，既做到了不重，又做到了不漏。\n\n左边的机器人一定能看到右边，局部按智商排序，通过智商的单调性再用双指针统计答案。\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#define rep(x,y,z) for(int x=y;x<=z;x++)\n#define per(x,y,z) for(int x=z;x>=y;x--)\nusing namespace std;\nconst int N=1e5+10;\nstruct node\n{\n\tint l,r,x,q,s; \n}no[N];\nstruct robots\n{\n\tint x,r,q;\n}ro[N];\nint lis[N];\nlong long ans;\nint t[N],n,k;\ninline void add(int i,int x) {while(i<=n) t[i]+=x,i+=i&-i;}\ninline int query(int i) {int sum=0;while(i) sum+=t[i],i-=i&-i;return sum;}\nbool comp(const node &P,const node &Q) {return P.s>Q.s;}\nbool comp2(const node &P,const node &Q) {return P.q<Q.q;}\nvoid CDQ(int l,int r)\n{\n\tif(l==r) return ;\n\tint mid=l+r>>1;\n\tCDQ(l,mid);\n\tCDQ(mid+1,r);\n\tsort(no+l,no+mid+1,comp2);//按智商排序\n\tsort(no+mid+1,no+r+1,comp2);\n\tint L=l,R=l-1;\n\trep(i,mid+1,r)\n\t{\n\t\twhile(L<=mid&&no[i].q-no[L].q>k) add(no[L++].x,-1);\n\t\twhile(R<mid&&no[R+1].q-no[i].q<=k) add(no[++R].x,1);\n\t\tans+=query(no[i].r)-query(no[i].l-1);\n\t}\n\trep(i,L,R) add(no[i].x,-1);\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\trep(i,1,n) scanf(\"%d%d%d\",&ro[i].x,&ro[i].r,&ro[i].q),lis[i]=ro[i].x;\n\tsort(lis+1,lis+1+n);\n\tint tot=unique(lis+1,lis+1+n)-lis-1;\n\trep(i,1,n)\n\t{\n\t\tno[i].l=lower_bound(lis+1,lis+1+tot,ro[i].x-ro[i].r)-lis;\n\t\tno[i].r=upper_bound(lis+1,lis+1+tot,ro[i].x+ro[i].r)-lis-1;\n\t\tno[i].x=lower_bound(lis+1,lis+1+tot,ro[i].x)-lis;\n\t\tno[i].q=ro[i].q;\n\t\tno[i].s=ro[i].r;\n\t}\n\tsort(no+1,no+1+n,comp);//按视野排序\n\tCDQ(1,n);\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/me2xvlsp"
+  },
+  {
+   "lid": "q4qi741q",
+   "title": "题解 CF1045G【AI robots】",
+   "category": 2,
+   "time": 1666309637,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 365127,
+    "name": "cyffff"
+   },
+   "content": "[$\\text{Link}$](https://www.luogu.com.cn/problem/CF1045G)\n## 题意\n有 $n$ 个人，每个人三个属性 $x_i,r_i,q_i$。两个人 $i,j$ 可以互相看到当且仅当 $x_i\\in[x_j-r_j,x_j+r_j],x_j\\in[x_i-r_i,x_i+r_i],|q_i-q_j|\\le k$。求有多少对人会互相看到。\n\n$1\\le n\\le 10^5$，$0\\le k\\le 20$。\n\n## 思路\n神秘波特题，写一个波特题解。本题解为口胡，若有错误或想复杂了请指出。\n\n先离散化。枚举波特 $i$，求有多少合法的波特 $j$。\n\n把每个波特 $i$ 放到第 $q_i$ 个 `vector` 中，枚举 $q_j$，对每个合法 $q_j$ 二分出对应它的 `vector` 中 $x_j\\in[x_i-r_i,x_i+r_i]$ 的区间。\n\n这个区间内的数满足了限制 $2,3$，考虑有多少个区间里的 $j$ 满足 $x_i\\in[x_j-r_j,x_j+r_j]$。转化为点对序列 $(x_j-r_j,x_j+r_j)$，求区间内有多少点 $(a,b)$ 满足 $a\\le x_i\\le b$。经典转化：相当于对区间内所有 $(a,b)$ 执行区间 $[a,b]$ 加一之后 $x_i$ 位置的值。扫描线，可以差分为前缀 $[1,r]$ 和前缀 $[1,l-1]$ 时的 $x_i$ 位置的值相减。\n\n这样时间复杂度是 $O(nk\\log n)$ 的。看起来不太好。\n\n考虑优化，二分部分，每个序列 $q_j$ 二分的值是一样的。把所有二分的值取出来排个序再挂回序列上询问，进行归并即可求出每个值在询问序列上的前驱后继。\n\n扫描线部分，我们执行了 $O(n)$ 次区间加和 $O(nk)$ 次单点求值。考虑不使用树状数组而使用分块。这样可以做到 $O(n\\sqrt n+nk)$，略优秀一些。不妨考虑迭代分块，将整块打标记和散块暴力加再分别用分块维护。这样可以做到 $O(n\\sqrt[4]n+nk)$。事实上，迭代分块可以做到 $O(n^{1+eps})$ 修改 $O(1)$ 查询。\n\n最终时间复杂度 $O(n\\sqrt[4]n+n\\log n+nk)$。\n\n本题解为口胡，无代码，若有错误或想复杂了请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q4qi741q"
+  },
+  {
+   "lid": "avlccqsj",
+   "title": "【题解】CF1045G AI Robots",
+   "category": 2,
+   "time": 1628043099,
+   "upvote": 2,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 279800,
+    "name": "ExplodingKonjac"
+   },
+   "content": "### [原题链接](https://www.luogu.com.cn/problem/CF1045G)\n\n本蒟蒻不会cdq分治qwq，写一个不同的解法。\n\n## 解题思路\n\n首先将问题转化为，对于每一个机器人，有多少个机器人可以和它对话。\n\n然后这里有两个限制条件：智商 $q_i-K\\le q_j\\le q_i+K$，位置 $x_i-r_i\\le x_j\\le x_i+r_i$，这似乎是树套树的模板题。然而：\n\n> Since they are intelligent robots, some of them will talk **if they see each other**.\n\n这要求两个机器人可以互相看到，那树套树就有些麻烦了，同时也会轻易超出本题小的可怜的250MB内存限制。\n\n我们根据 $r_i$ **从大到小**对所有机器人进行排序，然后我们让**排在后面的数排在前面的**。这样做有两个用处：\n\n1. 如果视野小的能看到视野大的，那么视野大的一定看得到视野小的，解决了互相看到的问题；\n2. 可以防止出现十分恶心的数重数漏的问题。\n\n现在我们只剩下了位置和智商两个限制条件。可以写树套树~~但是空间会炸。~~\n\n其实题面给了一个非常好的东西 $K\\le20$。这意味着对于第 $i$ 个机器人，我们完全可以枚举 $[q_i-K,q_i+K]$。开一个map记录**每一个智商对应的权值线段树**，我们就可以完美地切掉这题了。\n\n## 代码实现\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,k,maxx;\nset<int> num;\nmap<int,int> no;\nstruct TreeNode\n{\n\tint val;\n\tTreeNode *lc,*rc;\n\tTreeNode(): val(0)\n\t\t{ lc=rc=nullptr; }\n};\ntypedef TreeNode *pNode;\nvoid modify(int p,pNode &i,int l=1,int r=maxx)\n{\n\tif(!i)\ti=new TreeNode;\n\ti->val++;\n\tif(l!=r)\n\t{\n\t\tint mid=(l+r)>>1;\n\t\tif(mid>=p)\tmodify(p,i->lc,l,mid);\n\t\telse\tmodify(p,i->rc,mid+1,r);\n\t}\n}\nint query(int lq,int rq,pNode i,int l=1,int r=maxx)\n{\n\tif(!i)\treturn 0;\n\tif(l>=lq && r<=rq)\treturn i->val;\n\tint mid=(l+r)>>1,res=0;\n\tif(mid>=lq)\tres+=query(lq,rq,i->lc,l,mid);\n\tif(mid<rq)\tres+=query(lq,rq,i->rc,mid+1,r);\n\treturn res;\n}\nmap<int,pNode> t;\nstruct Robot\n{\n\tint x,r,q;\n\tinline bool operator <(const Robot &b)const\n\t\t{ return r>b.r; }\n}a[100005];\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d%d%d\",&a[i].x,&a[i].r,&a[i].q);\n\t\tnum.insert(a[i].x);\n\t\tnum.insert(a[i].x+a[i].r);\n\t\tnum.insert(a[i].x-a[i].r);\n\t}\n\tfor(int i: num)\tno[i]=++maxx;\n\tsort(a+1,a+n+1);\n\tlong long ans=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x=no[a[i].x],lb=no[a[i].x-a[i].r],rb=no[a[i].x+a[i].r];\n\t\tfor(int j=a[i].q-k;j<=a[i].q+k;j++)\n\t\t{\n\t\t\tauto tj=t.find(j);\n\t\t\tif(tj!=t.end())\n\t\t\t\tans+=query(lb,rb,tj->second);\n\t\t}\n\t\tmodify(x,t[a[i].q]);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/avlccqsj"
+  },
+  {
+   "lid": "8m5vxl9t",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1584963530,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 124781,
+    "name": "Rorschachindark"
+   },
+   "content": "# AI robots\n[题目传送门](https://www.luogu.com.cn/problem/CF1045G)\n## 思路\n很妙。。。\n\n可以先按视野大小从大到小排序，这样右边的人看得到左边的人，那么左边的人必定看得到右边的人。\n\n因为$k$是固定的，所以可以按智商排序，然后直接用$\\text {cdq}$分治求得答案即可，具体见代码。\n## $\\text {Code}$\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define Int register int\n#define ll long long\n#define MAXN 301005\n\nint read ()\n{\n\tint x = 0;char c = getchar();int f = 1;\n\twhile (c < '0' || c > '9'){if (c == '-') f = -f;c = getchar();}\n\twhile (c >= '0' && c <= '9'){x = (x << 3) + (x << 1) + c - '0';c = getchar();}\n\treturn x * f;\n}\n\nvoid write (ll x)\n{\n\tif (x < 0){x = -x;putchar ('-');}\n\tif (x > 9) write (x / 10);\n\tputchar (x % 10 + '0');\n}\n\nint n,k,cnt;\nint tmp[MAXN];\n\nstruct Node\n{\n\tint l,r,len,Index,q;//它的视野范围，它的坐标，它的智商 \n\tbool operator < (const Node &p)const\n\t{\n\t\treturn q < p.q;\n\t}\n}rob[MAXN];\n\nclass Bit_tree\n{\n\tprivate:\n\t\tint bit[MAXN];\n\t\tint lowbit (int x){return x & (-x);}\n\tpublic:\n\t\tvoid update (int pos,int x){for (Int i = pos;i <= n;i += lowbit (i)) bit[i] += x;}\n\t\tint query (int pos){int ans = 0;for (Int i = pos;i;i -= lowbit (i)) ans += bit[i];return ans;}\n\t\tint query (int l,int r){return query (r) - query (l - 1);} \n}Tree;\n\nll Ans;\n\nvoid cdq (int l,int r)\n{\n\tif (l == r) return ;\n\tint mid = (l + r) >> 1;\n\tcdq (l,mid),cdq (mid + 1,r);\n\tint L = l,R = l - 1;//表示跟当前机器人智商差距不大于k的左右端点 \n\tfor (Int i = mid + 1;i <= r;++ i)\n\t{\n\t\twhile (L <= mid && rob[i].q - rob[L].q > k) Tree.update (rob[L ++].Index,-1);\n\t\twhile (R < mid && rob[R + 1].q - rob[i].q <= k) Tree.update (rob[++ R].Index,1);\n\t\tAns += Tree.query (rob[i].l,rob[i].r); \n\t}\n\tfor (Int i = L;i <= R;++ i) Tree.update (rob[i].Index,-1);\n\tsort (rob + l,rob + r + 1);\n}\n\nsigned main()\n{\t\n\tn = read (),k = read ();\n\tfor (Int i = 1;i <= n;++ i)\n\t\trob[i].Index = tmp[i] = read (),rob[i].len = read (),rob[i].q = read ();\n\tsort (tmp + 1,tmp + n + 1);\n\tcnt = unique (tmp + 1,tmp + n + 1) - tmp - 1;\n\tfor (Int i = 1;i <= n;++ i)\n\t\trob[i].l = lower_bound (tmp + 1,tmp + cnt + 1,rob[i].Index - rob[i].len) - tmp,\n\t\trob[i].r = upper_bound (tmp + 1,tmp + cnt + 1,rob[i].Index + rob[i].len) - tmp - 1,\n\t\trob[i].Index = lower_bound (tmp + 1,tmp + cnt + 1,rob[i].Index) - tmp;\n\tsort (rob + 1,rob + n + 1,[](Node A,Node B){return A.len > B.len;});\n\tcdq (1,n);\n\twrite (Ans),putchar ('\\n');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8m5vxl9t"
+  },
+  {
+   "lid": "dtli3scu",
+   "title": "题解 CF1045G 【AI robots】",
+   "category": 2,
+   "time": 1577595717,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 203968,
+    "name": "JoaoFelix"
+   },
+   "content": "计算对数，一开始降智直接写了个\n\n```\na[++cnt] = { 1, x, q, 0 };\na[++cnt] = { 2, x - r, q, -1, i };\na[++cnt] = { 2, x + r, q, 1, i };\n```\n这样的东西，然后统计答案，结果Wrong answer on test 2\n\n这样显然是不对的，因为有些对数会被统计两遍！\n\n我们换一种方法：考虑两个点会产生关系，能互相看到\n\n也就是我们按r从大到小排序，小的可以看到大的，那么大的一定可以看到小的\n\n此时我们已经有了一种偏序关系，也就是r的偏序关系\n\n然后我们考虑还有两个条件需要满足，一个就是能互相看见，还有一个就是他们的q要\n\n满足相差不超过k\n\n于是我们可以用cdq分治，因为cdq分治里面的关系我们可以自行调换里外\n\n所以我们可以把不相差k放在外层，然后里层直接有个树状数组维护一下（要离散化）\n\n具体的我们内层归并然后单调队列维护一下即可！\n\nCDQ核心代码：\n\n```cpp\nwhile (L <= mid || R <= r) {\n\tif (R > r || (L <= mid && c[L].q <= c[R].q + K)) {\n\t\tQ[++qr] = mp(Get(c[L].x), c[L].q); Modify(Get(c[L].x), 1); L++;\n\t} else {\n\t\twhile (ql <= qr && Q[ql].snd < c[R].q - K) Modify(Q[ql++].fst, -1);\n\t\tans += Query(Get(c[R].x + c[R].rl)) - Query(Get(c[R].x - c[R].rl) - 1); R++;\n\t}\n}\nwhile (ql <= qr) Modify(Q[ql++].fst, -1);\n```\n\n主要要总结2点吧！\n\n1 首先cdq的前提是找到偏序关系，我们可以根据题目找到偏序关系！\n\n2 cdq里面往往有两层或者三层（既在cdq里面做的是二维或三维偏序）\n\n这个层与层之间我们可以自己调换，然后找最简单的维护方法！！！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dtli3scu"
+  },
+  {
+   "lid": "x5j1rrj3",
+   "title": "CF1045G AI robots",
+   "category": 2,
+   "time": 1666308893,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 94777,
+    "name": "Jsxts_"
+   },
+   "content": "先把 $x,q$ 离散化。\n\n对于 $x_i$ 和 $x_j$，智商允许的情况下，需要满足下面两个条件：\n\n- $x_i-r_i\\le x_j \\le x_i+r_i$\n- $x_j-r_j\\le x_i \\le x_j+r_j$\n\n考虑对于每一个 $i$ 枚举 $j$ 所有与 $i$ 能对话的智商，把每种智商对应的机器人存在对应的 $\\text{vector}$ 中，此时由第一个条件可得 $x_j$ 是一段区间，可以二分出来，那么问题就变成了：区间查询有多少个区间包含 $x_i$。\n\n把询问离线、差分，然后对于每个 $q$ 内的询问从左到右扫描线，加进一个点就区间加一，查询就单点查询，用树状数组维护即可。\n\n注意这样统计了自己看自己，并且每一对都算了两遍，输出的时候减掉即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ninline int read() {\n\tint s = 0,f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) f = ch == '-' ? -1 : 1, ch = getchar();\n\twhile (isdigit(ch)) s = (s << 3) + (s << 1) + ch - '0', ch = getchar();\n\treturn s*f;\n}\nint n,K;\nstruct node {\n\tint x,l,r,q,ql,qr;\n\tbool operator < (const node &a) const {\n\t\treturn x < a.x;\n\t}\n}a[100010];\nstruct node2 {\n\tint x,l,r;\n\tbool operator < (const node2 &a) const {\n\t\treturn x < a.x;\n\t}\n};\nvector<node2> vc[300010];\nint h[300010],totq,totx;\nstruct ask {\n\tint l,x,f;\n};\nvector<ask> vc2[300010];\nint cmp2(ask x,ask y) {\n\treturn x.l < y.l;\n}\nint c[300010];\nll ans;\nvoid upd(int x,int s) {\n\tfor (;x <= totx;x += (x & -x)) c[x] += s;\n}\nint getsum(int x) {\n\tint res = 0;\n\tfor (;x;x -= (x & -x)) res += c[x];\n\treturn res;\n}\nint main() {\n\tn = read(), K = read();\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\ta[i].x = read();\n\t\tint r = read(); a[i].q = read();\n\t\ta[i].ql = max(0,a[i].q - K), a[i].qr = a[i].q + K;\n\t\ta[i].l = max(0,a[i].x - r), a[i].r = a[i].x + r;\n\t\th[++totq] = a[i].ql, h[++totq] = a[i].qr, h[++totq] = a[i].q;\n\t}\n\tsort(h+1,h+totq+1);\n\ttotq = unique(h+1,h+totq+1)-h-1;\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\ta[i].ql = lower_bound(h+1,h+totq+1,a[i].ql) - h;\n\t\ta[i].qr = lower_bound(h+1,h+totq+1,a[i].qr) - h;\n\t\ta[i].q = lower_bound(h+1,h+totq+1,a[i].q) - h;\n\t}\n\tfor (int i = 1;i <= n;i ++ ) h[++totx] = a[i].x, h[++totx] = a[i].l, h[++totx] = a[i].r;\n\tsort(h+1,h+totx+1);\n\ttotx = unique(h+1,h+totx+1)-h-1;\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\ta[i].x = lower_bound(h+1,h+totx+1,a[i].x) - h;\n\t\ta[i].l = lower_bound(h+1,h+totx+1,a[i].l) - h;\n\t\ta[i].r = lower_bound(h+1,h+totx+1,a[i].r) - h;\n\t\tvc[a[i].q].push_back({a[i].x,a[i].l,a[i].r});\n\t}\n\tfor (int i = 1;i <= totq;i ++ ) sort(vc[i].begin(),vc[i].end());\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\tfor (int j = a[i].ql;j <= a[i].qr;j ++ ) {\n\t\t\tint l = lower_bound(vc[j].begin(),vc[j].end(),(node2){a[i].l,0,0}) - vc[j].begin();\n\t\t\tint r = upper_bound(vc[j].begin(),vc[j].end(),(node2){a[i].r,0,0}) - vc[j].begin() - 1;\n\t\t\tif (l >= 1) vc2[j].push_back({l-1,a[i].x,-1});\n\t\t\tif (r >= 0) vc2[j].push_back({r,a[i].x,1});\n\t\t}\n\t}\n\tfor (int i = 1;i <= totq;i ++ ) {\n\t\tsort(vc2[i].begin(),vc2[i].end(),cmp2);\n\t\tint r = 0;\n\t\tfor (int j = 0;j < vc[i].size();j ++ ) {\n\t\t\tupd(vc[i][j].l,1), upd(vc[i][j].r+1,-1);\n\t\t\tfor (;r < vc2[i].size() && vc2[i][r].l == j;r ++ ) ans += vc2[i][r].f * getsum(vc2[i][r].x);\n\t\t}\n\t\tfor (int j = 0;j < vc[i].size();j ++ ) upd(vc[i][j].l,-1), upd(vc[i][j].r+1,1);\n\t}\n\tcout << (ans - n) / 2;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x5j1rrj3"
+  },
+  {
+   "lid": "krd20dyd",
+   "title": "题解[CF1045G]",
+   "category": 2,
+   "time": 1627896642,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 334380,
+    "name": "Y_B_X"
+   },
+   "content": "[题目链接](https://www.luogu.com.cn/problem/CF1045G)  \n提供一个稍微不同的 cdq 分治写法，不依赖 $K$ 的大小。  \n首先一个限制为 $q$ 的值差距不大于 $K$ 。  \n于是可以对 $q$ 排完序后对每个下标 $i$ 查其他点 $q$ 值在 $q_i+K$ 内的贡献减去 $q_i-K-1$ 内的贡献，  \n这一维便可直接用 cdq 在外层解决。  \n而后是“能相互看到”的限制。  \n设每个人下标、能看到的最左、最右及其位置分别为 $i,l_i,r_i,pos_i$ 。  \n则对于一对人能相互看到的充要条件为 $l_j\\leq pos_i \\leq pos_j \\leq r_i$ 。  \n那在分治每层只需对 $[l,mid]$ 内的数据以 $l$ 排序，$[mid+1,r]$ 内的数据以 $pos$ 排序，  \n然后在 $l_j\\leq pos_i$ 中查 $pos_i \\leq pos_j \\leq r_i$ 的 $j$  的个数，用个树状数组即可。  \n但这还没完，因为每个点对在其位置不相同是只算了一次，但是在位置相同时被算两次。  \n一种解决方法是再找一遍位置相同的点两两间的贡献减掉，但比较麻烦。  \n更快的方法是再累加一遍在 $l_j\\leq pos_i$ 中 $pos_i < pos_j \\leq r_i$ 的 $j$ 的个数。  \n然后把统计出的答案除以 $2$ ，这相当于对位置不同的点对再算一次，除 $2$ 后就是真正答案。  \n时间复杂度为 $O(n\\times \\log(n)^2)$ 。  \n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e5+10;\nint n,m,_n,nn,x,r,y,tot;\nlong long ans;int b[N];\nstruct cdq{\n\tint l,r,pos,q,opt;\n\tcdq()=default;\n\tcdq(int _l,int _r,int _pos,int _q,int _opt):l(_l),r(_r),pos(_pos),q(_q),opt(_opt){}\n}q[N];char ch;\ninline void read(int &x){\n\tx=0;ch=getchar();\n\twhile(ch<'0'||ch>'9')ch=getchar();\n\twhile(ch>='0'&&ch<='9')x=x*10+ch-'0',ch=getchar();\n}\nvoid write(long long x){if(x>=10)write(x/10);putchar('0'+x%10);}\nbool cmpq(cdq &x,cdq &y){return x.q^y.q?x.q<y.q:abs(x.opt)<abs(y.opt);}\nbool cmpl(cdq &x,cdq &y){return x.l<y.l;}\nbool cmppos(cdq &x,cdq &y){return x.pos<y.pos;}\nint t[N];\n#define lowbit(i) i&(-i)\nvoid update(int pos,int v){for(int i=pos;i<=nn;i+=lowbit(i))t[i]+=v;}\nvoid clear(int pos){for(int i=pos;i<=nn;i+=lowbit(i))t[i]=0;}\nint inquiry(int pos){int res=0;for(int i=pos;i;i-=lowbit(i))res+=t[i];return res;}\nvoid solve(int l,int r){\n\tif(l==r)return;\n\tint mid=(l+r)>>1;\n\tsolve(l,mid);solve(mid+1,r);\n\tsort(q+l,q+mid+1,cmpl);sort(q+mid+1,q+r+1,cmppos);\n\tint j=l;\n\tfor(int i=mid+1;i<=r;i++){\n\t\twhile(j<=mid&&q[j].l<=q[i].pos){\n\t\t\tif(!q[j].opt)update(q[j].pos,1);\n\t\t\tj++;\n\t\t}\n\t\tif(q[i].opt)ans+=(2*inquiry(q[i].r)-inquiry(q[i].pos-1)-inquiry(q[i].pos))*q[i].opt;\n\t\t//算入pos_i<=pos_j<=r_i以及pos_i<pos_j<=r_i的贡献 \n\t}\n\tfor(int i=l;i<j;i++)if(!q[i].opt)clear(q[i].pos);\n}\nmain(){\n\tread(n),read(m);\n\tfor(int i=1;i<=n;i++){\n\t\tread(x),read(r),read(y);\n\t\tb[++_n]=x-r;b[++_n]=x+r;b[++_n]=x;\n\t\tq[++tot]=cdq(x-r,x+r,x,y,0);\n\t\tq[++tot]=cdq(x-r,x+r,x,y+m,1);\n\t\tq[++tot]=cdq(x-r,x+r,x,y-m-1,-1);\n\t\t//opt=1代表加上，opt=-1代表减去 \n\t}\n\tsort(b+1,b+_n+1);nn=unique(b+1,b+_n+1)-b-1;\n\tfor(int i=1;i<=tot;i++)\n\t\tq[i].l=lower_bound(b+1,b+nn+1,q[i].l)-b,\n\t\tq[i].r=lower_bound(b+1,b+nn+1,q[i].r)-b,\n\t\tq[i].pos=lower_bound(b+1,b+nn+1,q[i].pos)-b;\n\tsort(q+1,q+tot+1,cmpq);\n\tsolve(1,tot);\n\tans-=n;//在统计pos_i<=pos_j<=r_i时会算进自己，应减掉 \n\twrite(ans>>1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/krd20dyd"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1045G",
+ "fetched_at": "2026-12-30T15:24:33+08:00",
+ "source": "luogu.com.cn"
+}

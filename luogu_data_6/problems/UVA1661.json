@@ -1,0 +1,55 @@
+{
+ "pid": "UVA1661",
+ "type": "UVA",
+ "name": "方程 Equation",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 93,
+ "totalAccepted": 16,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "方程 Equation",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=825&page=show_problem&problem=4536\n\n[PDF](https://uva.onlinejudge.org/external/16/p1661.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "y8v4uudj",
+   "title": "题解：UVA1661 方程 Equation",
+   "category": 2,
+   "time": 1732828624,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1405821,
+    "name": "ohjun"
+   },
+   "content": "## 简要题意\n> 输入一个后缀表达式 $\\text{f(x)}$，解方程 $\\text{f(x)=0}$。表达式包含四则运算符和数字 0 到 9，且 $x$ 最多出现一次，保证不会出现除以常数 0 的情况，即至少存在一个 $x$，使得 $\\text{f(x)}$ 不会除 0。(摘自紫书)\n## 思路分析  \n1. 题目要求输出分数,需要封装一个分数结构。\n2. 将 $\\text{f(x)}$ 转换为表达式树。\n3. 递归表达式树求解方程同时判断是否有解。\n## 分数\n分数部分比较简单，需要注意要开 long long，在此不多赘述，可以直接在完整代码中查看。\n## 表达式树\n对于后缀表达式，通常使用栈进行读取。具体来说就是每次读取到数字，就将它压入栈中；在读取到运算符时，将栈顶的前两个数取出并进行相对应的计算，再将结果压入栈中。我们想将表达示转化为表达式数，应该将每个数字和运算符视为树的节点，因为我们暂时不进行计算, 所以我们将数字/运算符所对应的结点编号压入栈中，同时使用以下几个数组记录信息：\n- **$l_i$，$r_i$ 表示每个节点 $i$ 的左右子树编号。**\n- **$node_i$ 表示节点 $i$ 在原表达式中代表的字符。**\n- **$val_i$ 表示将表达式计算到当前节点 $i$ 的值。**\n- **$vis_i$ 表示每个节点 $i$ 下 $x$ 的位置（0 表示 $x$ 不在子树中，1 为在左子树中，2 为在右子树中）。**\n\n具体实现在完整代码中。\n## 解方程\n因为题目规定表达式中只有一个 $x$，所以对于每个节点，一定至少存在一个子树不包含 $x$，可以通过 dfs 表达式树计算这个子树的值，并将值存储在 $val_i$ 中。此时可以通过根节点的运算符和 $val_i$ 得到另一颗子树的 $val_i$。所以我们可以对整颗子树从头开始递归，每次递归到有 $x$ 的那一边直到递归到 $x$。则此时 $x$ 对应的 $val$ 就是方程的解。\n## 判断是否无解\n虽然题目中规定了表达式中不会出现除 0 的情况，但仍然有可能在解方程时出现，所以我们要在递归的同时检查是否无解或多解。不难发现只有在进行乘除运算时有可能出现无解或多解，设左子树的 $val$ 为 $l$，右子树为 $r$，根节点为 $r$，进行分类讨论：\n- ### $l \\cdot r=v$，$x$ 在 $r$ 中\n  则 $r=\\dfrac{v}{l}$，$l=0$ 时, $v$ 为 0 有多解，否则无解，$x$ 在 $l$ 中的情况同理。\n- ### $l \\div r=v$，$x$在 $r$ 中 \n  则 $r=\\dfrac{l}{v}$，$v=0$ 时, $l$ 为 0 有多解，否则无解。$v \\ne 0$ 时，仅当 $l=0$ 时无解。\n\n除了上述情况以外，还需要注意特判表达式中只有一个字符和表达式中没有 $x$ 的情况。\n## AC代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int maxn = 35;\nmap<char, char> ops = \n{{'+', '-'}, {'-', '+'}, {'*', '/'}, {'/', '*'}};\n\nll gcd(ll a, ll b)\n{return !b ? a : gcd(b, a % b);}\n\nstruct fraction\n{\n    ll a, b;\n\n    fraction(ll aa = 1, ll bb = 1)\n    : a(aa), b(bb){}\n\n    fraction reduction(fraction x) const\n    {\n        int flag = 1;\n        if(x.a < 0) flag *= -1;\n        if(x.b < 0) flag *= -1;\n        x.a = abs(x.a); x.b = abs(x.b);\n        ll v = gcd(x.a, x.b);\n        return fraction(x.a / v * flag, x.b / v);\n    }\n    \n    fraction operator+(const fraction x) const\n    {return reduction(fraction(a * x.b + x.a * b, b * x.b));}\n    \n    fraction operator-(const fraction x) const\n    {return reduction(fraction(a * x.b - x.a * b, b * x.b));}\n\n    fraction operator*(const fraction x) const\n    {return reduction(fraction(a * x.a, b * x.b));}\n\n    fraction operator/(const fraction x) const\n    {return reduction(fraction(a * x.b, b * x.a));}\n};\n\nostream& operator<<(ostream& os, const fraction& x)\n{\n    cout << x.a << '/' << x.b;\n    return os;\n}\n\nstruct ExpressionTree\n{\n    int cnt;\n    int l[maxn], r[maxn], vis[maxn];\n    fraction val[maxn];\n    char node[maxn];\n    stack<char> s;\n\n    void init()\n    {\n        while(!s.empty()) s.pop();\n        cnt = 1;\n        memset(vis, 0, sizeof(vis));\n        memset(l, 0, sizeof(l));\n        memset(r, 0, sizeof(r));\n        for(int i = 0; i < maxn; i++) node[i] = 0;\n        for(int i = 0; i < maxn; i++)  val[i] = fraction();\n    }\n\n    fraction cal(const fraction& x, const fraction& y, char opr)\n    {\n        switch(opr)\n        {\n            case '+': return x + y;\n            case '-': return x - y;\n            case '*': return x * y;\n            case '/': return x / y;\n        }\n        return fraction();\n    }\n\n    void dfs(int x)\n    {\n        if(!l[x] && !r[x]) return;\n        dfs(l[x]);\n        dfs(r[x]);\n        val[x] = cal(val[l[x]], val[r[x]], node[x]);\n    } \n    \n    bool input(const string& str)\n    {\n        for(int i = 0; i < str.size(); i++)\n        {\n            if(str[i] == ' ') continue;\n            if(str[i] == 'X')\n            {\n                node[cnt] = str[i];\n                vis[cnt] = 3;\n            }\n            else if(isdigit(str[i]))\n            {\n                node[cnt] = str[i];\n                val[cnt].a = str[i] - '0';\n            }\n            else\n            {\n                r[cnt] = s.top();\n                s.pop();\n                l[cnt] = s.top();\n                s.pop();\n                node[cnt] = str[i];\n                if(vis[l[cnt]]) vis[cnt] = 1;\n                else if(vis[r[cnt]]) vis[cnt] = 2;\n            }\n            s.push(cnt);\n            cnt++;\n        }\n        cnt--;\n        val[cnt] = fraction(0, 1);\n        if(cnt == 1)\n        {\n            if(vis[cnt] == 3) cout << \"X = 0/1\\n\"; \n            else if(node[cnt] == '0') cout << \"MULTIPLE\\n\";\n            else cout << \"NONE\\n\";\n            return false;\n        }\n        else if(!vis[cnt])\n        {\n            dfs(cnt);\n            if(!val[cnt].a) cout << \"MULTIPLE\\n\";\n            else cout << \"NONE\\n\";\n            return false;\n        }\n        return true;\n    }\n\n    void solve(int x)\n    {\n        if(vis[x] == 1) \n        {\n            dfs(r[x]);\n            if(node[x] == '*' && !val[r[x]].a)\n            {\n                if(!val[x].a) cout << \"MULTIPLE\\n\";\n                else cout << \"NONE\\n\";\n                return;\n            }\n            val[l[x]] = cal(val[x], val[r[x]], ops[node[x]]);\n            solve(l[x]);\n        }\n        else if(vis[x] == 2) \n        {\n            dfs(l[x]);\n            if(node[x] == '*' && !val[l[x]].a)\n            {\n                if(!val[x].a) cout << \"MULTIPLE\\n\";\n                else cout << \"NONE\\n\";\n                return; \n            }\n            else if(node[x] == '/')\n            {\n                if(!val[x].a)\n                {\n                    if(!val[l[x]].a) cout << \"MULTIPLE\\n\";\n                    else cout << \"NONE\\n\";\n                    return;\n                }\n                else if(!val[l[x]].a)\n                {\n                    cout << \"NONE\\n\";\n                    return;\n                }\n                else val[r[x]] = cal(val[l[x]], val[x], '/');\n            }\n            else if(node[x] == '-') val[r[x]] = cal(val[l[x]], val[x], '-');\n            else val[r[x]] = cal(val[x], val[l[x]], ops[node[x]]);\n            solve(r[x]);\n        }\n        else cout << \"X = \" << val[x] << '\\n';\n    }\n}T;\n\nint main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    string str;\n    while(getline(cin, str))\n    {\n        T.init();\n        if(T.input(str))\n            T.solve(T.cnt);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y8v4uudj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1661",
+ "fetched_at": "2026-12-30T16:00:33+08:00",
+ "source": "luogu.com.cn"
+}

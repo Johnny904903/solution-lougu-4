@@ -1,0 +1,360 @@
+{
+ "pid": "CF467D",
+ "type": "CF",
+ "name": "Fedor and Essay",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  159,
+  180
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "拓扑排序",
+  "Tarjan"
+ ],
+ "totalSubmit": 757,
+ "totalAccepted": 281,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\nAbRb r Zz\n4\nxR abRb\naA xr\nzz Z\nxr y\n",
+   "2 6\n"
+  ],
+  [
+   "2\nRuruRu fedya\n1\nruruRU fedor\n",
+   "1 10\n"
+  ]
+ ],
+ "content": {
+  "name": "Fedor and Essay",
+  "background": null,
+  "description": "在你帮助 Fedor 在《Call of Soldiers 3》游戏中结交朋友之后，他完全不学习了。今天，英语老师让他准备一篇作文。Fedor 不想写作文，于是找 Alex 帮忙。Alex 来帮他写好了作文，但 Fedor 一点也不喜欢这篇作文。现在 Fedor 打算用他的英文同义词词典来修改这篇作文。\n\nFedor 不想改变作文的意思。因此，他唯一能做的就是：将作文中的一个单词，按照词典中的替换规则，换成它的某个同义词。Fedor 可以进行任意次数的这种操作。\n\n最终，Fedor 想要得到一篇包含尽可能少「R」字母（大小写都算）的作文。如果有多种可以使「R」数量最小的作文，他还希望作文的总长度（即所有单词长度之和）也最小。请你帮助 Fedor 得到这样一篇作文。\n\n请注意，本题中字母大小写不敏感。例如，如果同义词词典中规定 cat 可以被替换成 DOG，那么 Cat 也可以被替换成 doG。",
+  "formatI": "第一行包含一个整数 $m$（$1 \\leq m \\leq 10^{5}$），表示原作文的单词数。  \n第二行为作文的单词，单词之间用一个空格隔开。保证所有单词总长度不超过 $10^{5}$ 字母。\n\n第三行为一个整数 $n$（$0 \\leq n \\leq 10^{5}$），表示同义词词典中的单词对数。  \n接下来的 $n$ 行，每行为两个用空格分隔的非空单词 $x_i$ 和 $y_i$，表示单词 $x_i$ 可以被替换为单词 $y_i$（但不能反向替换）。保证所有同义词对单词总长度不超过 $5 \\times 10^{5}$ 字母。\n\n所有输入中的单词都只包含英文字母（大小写均可）。",
+  "formatO": "输出两个整数，分别表示在最优作文中「R」字母的最小数量，以及作文的最小总长度。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "yxz0ipfj",
+   "title": "CF467D 题解",
+   "category": 2,
+   "time": 1675948136,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 341946,
+    "name": "zac2010"
+   },
+   "content": "### 思路\n\n这道题很水，常见的套图题。\n\n首先，我们把所有字符串都变成点，可以采用映射或者字典树，后者可以做到时间复杂度和输入规模一样。\n\n接着，我们采用强连通缩点，并设 $f_u$ 为 $u$ 点可以变成的字符串的最小 R 数量，而 $g_u$ 则表示 $u$ 点在 $f_u$ 最小时最小的单词长度。的由于同一个强连通分量的点之间两两可达，所以一个强连通分量变成点后的最小 R 数量就是此强连通分量中每个点 R 数量的最小值。\n\n最后，我们建反图跑有向无环图上动态规划即可，中间转移取他自己的 R 数量和所有能到达他的点中的动态规划数组最小值。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define L(i, a, b) for(int i = a; i <= b; i++)\n#define R(i, a, b) for(int i = a; i >= b; i--)\nusing namespace std;\nconst int N = 3e5 + 10; int m, n, totp, tot, top, col, a[N]; ll ans1, ans2;\nint stk[N], in[N], vl[N], cl[N], dfn[N], low[N], vis[N], f[N], g[N], ln[N];\nqueue<int> q; vector<int> eg[N], e[N]; unordered_map<string, int> mp;\nvoid Upd(int x, int fy, int gy){\n\tif(fy < f[x]) f[x] = fy, g[x] = gy;\n\telse if(f[x] == fy) g[x] = min(g[x], gy);\n}\nint get(string s){\n\tL(i, 0, s.size() - 1) s[i] += (s[i] <= 'Z'? 32 : 0);\n\tif(mp[s]) return mp[s]; mp[s] = ++totp;\n\tL(i, 0, s.size() - 1) vl[totp] += (s[i] == 'r');\n\tln[totp] = s.size(); return totp;\n}\nvoid Tarjan(int u){\n\tdfn[u] = low[u] = ++tot, vis[stk[++top] = u] = 1; \n\tfor(int v: eg[u]){\n\t\tif(!dfn[v])\n\t\t\tTarjan(v), low[u] = min(low[u], low[v]);\n\t\telse if(vis[v]) low[u] = min(low[u], dfn[v]);\n\t}\n\tif(dfn[u] == low[u]){\n\t\tcol++;\n\t\twhile(stk[top] != u)\n\t\t\tvis[stk[top]] = 0, cl[stk[top--]] = col;\n\t\tvis[u] = 0, cl[stk[top--]] = col;\n\t}\n}\nint main(){\n\tstring s, c; scanf(\"%d\", &m);\n\tL(i, 1, m) cin >> s, a[i] = get(s);\n\tscanf(\"%d\", &n);\n\tL(i, 1, n) cin >> s >> c, eg[get(s)].push_back(get(c));\n\tL(i, 1, totp) if(!dfn[i]) Tarjan(i); L(i, 1, tot) f[i] = g[i] = 1e9;\n\tL(u, 1, totp){\n\t\tUpd(cl[u], vl[u], ln[u]);\n\t\tfor(int v: eg[u]) if(cl[u] ^ cl[v])\n\t\t\te[cl[v]].push_back(cl[u]), in[cl[u]]++;\n\t}\n\tL(i, 1, tot) if(!in[i]) q.push(i);\n\twhile(!q.empty()){\n\t\tint u = q.front(); q.pop();\n\t\tfor(int v: e[u]){\n\t\t\tin[v]--, Upd(v, f[u], g[u]);\n\t\t\tif(!in[v]) q.push(v);\n\t\t}\n\t}\n\tL(i, 1, m) ans1 += f[cl[a[i]]], ans2 += g[cl[a[i]]];\n\tprintf(\"%lld %lld\\n\", ans1, ans2);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yxz0ipfj"
+  },
+  {
+   "lid": "8zzdzavb",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1763950143,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 958523,
+    "name": "_indes_"
+   },
+   "content": "非常气人的 227 估值。~~（本来想打模拟赛结果 22 号看成 23 号 /fn。）~~\n\n非常套路考察码力。\n\n发现单词与单词间无关，一个个换即可。\n\n首先`unordered_map`把`string`映射成`int`没问题吧。\n\n然后能换的对子连有向边，这里假如 A 可换成 B,\n我们反着连 B 到 A，这样后面只需求能到达某个点的最大值即可。\n\n这个最大值是什么呢，既然要在`R`的数量最小的情况下长度最短，那么设一个`pair<int,int>`，`first`存`R`的数量，`second`存长度，直接比较`pair<int,int>`得到最大值。\n\n最后套上缩点、拓扑的板子就 ok 啦！（拍手！）\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define F(i,l,r) for(int i=(l);i<=(r);i++)\n#define de(x) cerr << #x << ':' << x << ' ';\n#define ee(x) cerr << #x << ':' << x << endl;\n#define pb push_back\n#define int long long\n#define pii pair<int,int>\n#define fi first\n#define se second\nusing namespace std;\nconst int num = 1010000;\nconst int inf = 1e8;\nint n,m,tot,tag[num];\npii w[num];\nstring ess[num];\nvoid cg(string& s){\n    for(char& c:s)if('A'<=c&&c<='Z')c='a'+c-'A';\n}\nunordered_map<string,int>mp;\nvoid add(string& s){\n    if(mp[s])return;\n    mp[s]=++tot;\n    w[tot].se=s.size();\n    for(char c:s)if(c=='r')w[tot].fi++;\n}\nvector<int>v[num];\nint dfn[num],low[num],tim,cnt;\npii val[num];\nvector<int>t[num];\nbool ins[num];\nstack<int>st;\nvoid dfs(int x){\n    st.push(x);\n    dfn[x]=low[x]=++tim;\n    ins[x]=1;\n    for(int g:v[x])\n        if(!dfn[g]){\n            dfs(g);\n            low[x]=min(low[x],low[g]);\n        }\n        else if(ins[g])low[x]=min(low[x],dfn[g]);\n    if(dfn[x]==low[x]){\n        cnt++;\n        val[cnt]=w[x];\n        while(1){\n            int p=st.top();st.pop();\n            tag[p]=cnt;\n            val[cnt]=min(val[cnt],w[p]);\n            ins[p]=0;\n            if(p==x)break;\n        }\n    }\n}\nint de[num];\nsigned main(){\n    ios::sync_with_stdio(NULL);\n    cin.tie(0);cout.tie(0);\n    cin>>m;\n    F(i,1,m){\n        cin>>ess[i];\n        cg(ess[i]);\n        add(ess[i]);\n    }\n    cin>>n;\n    F(i,1,n){\n        string x,y;\n        cin>>x>>y;\n        cg(x);cg(y);\n        add(x);add(y);\n        v[mp[y]].pb(mp[x]);\n    }\n    F(i,1,tot)if(!dfn[i])dfs(i);\n    F(i,1,tot)\n        for(int g:v[i])if(tag[g]!=tag[i])\n            t[tag[i]].pb(tag[g]),de[tag[g]]++;\n    queue<int>q;\n    F(i,1,tot)if(!de[i])q.push(i);\n    while(!q.empty()){\n        int x=q.front();q.pop();\n        for(int g:t[x]){\n            val[g]=min(val[g],val[x]);\n            de[g]--;\n            if(!de[g])q.push(g);\n        }\n    }  \n    int sum=0,len=0;\n    F(i,1,m){\n        pii p=val[tag[mp[ess[i]]]];\n        sum+=p.fi,len+=p.se;\n    }\n    cout<<sum<<' '<<len<<endl;\n}\n//bonus endnote: 就ok啦拍手是我们教练的行为梗\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8zzdzavb"
+  },
+  {
+   "lid": "n4th9nd3",
+   "title": "题解 CF467D 【Fedor and Essay】",
+   "category": 2,
+   "time": 1626098658,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 57779,
+    "name": "LRL65"
+   },
+   "content": "这题还可以用一种类似于 $Dijkstra$ 的算法\n\n最开始先将所有的单词变成小写。然后将单词看作点，题目中的同义词间**反向**建边（因为一开始是某单词可以换成某单词，应该变成用某单词换某单词，所以要**反向**建边）。如第一个样例建出的图就应该是这样的：\n![](https://cdn.luogu.com.cn/upload/image_hosting/dg62s1vj.png)\n\n每个节点应该有两个权值，一个是单词中 $r$ 的数量，一个是单词的长度。然后我们就要运用 $Dijkstra$ 的思想：\n1. 首先将所有点和权值塞入单调队列，其中单调队列是以 $r$ 数量最少，然后长度最短排序的。\n1. 弹出最上面的那个点（也就是 $r$ 数量最少，长度最短的），然后将它所有的邻点的权值都赋成它的权值。因为是单向的，所以在赋值时要**判断一下这个点权值是否比邻点小**，有可能会出现这种情况：\n![](https://cdn.luogu.com.cn/upload/image_hosting/khvdjxc6.png)\n\n最后只需要将文章中的所有单词 $r$ 的数量和，和总长度打出来即可。\n\n本题还是有一定细节的，要小心。**比如要开 `long long`。**\n\n------------\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint m,n,cnt=0,name[100005];\nstring a,b1,b2;\nmap<string,int>mp;\nclass node{\n    public:\n        int r,len,name;\n    bool operator < (const node & n) const {\n        if(r==n.r)return len>n.len;\n        else return r>n.r;\n    } \n};\nstruct edge {\n\tint r,len;\n}c[100005];\npriority_queue<node>q;\nvector<int>e[100005]; \nbool vis[100005];\nvoid dijkstra(){\n    memset(vis,0,sizeof(vis));\n    for(int i=1;i<=cnt;i++) {\n    \tnode t;\n    \tt.r=c[i].r;\n    \tt.len=c[i].len;\n    \tt.name=i;\n    \tq.push(t);\n    }\n    while(!q.empty()) {\n        int now=q.top().name; \n        q.pop();\n        if(vis[now])continue;\n        vis[now]=1;\n        for(int i=0;i<e[now].size();i++) {\n            int v=e[now][i];\n            if(c[v].r>c[now].r||(c[v].r==c[now].r&&c[v].len>c[now].len))c[v]=c[now];\n            node t;\n            t.r=c[v].r;\n            t.len=c[v].len;\n            t.name=v;\n            q.push(t);\n        }\n    }\n}\nint main() {\n\tcin>>m;\n\tfor(int i=1;i<=m;i++) {\n\t\tcin>>a;\n\t\tint sum=0;\n\t\tfor(int j=0;j<a.size();j++) {\n\t\t\tif(a[j]>='A'&&a[j]<='Z')a[j]+='a'-'A';\n\t\t\tif(a[j]=='r')sum++;\n\t\t}\n\t\tif(!mp[a])mp[a]=++cnt,c[cnt].r=sum,c[cnt].len=a.size();\n\t\tname[i]=mp[a];\n\t}\t\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) {\n\t\tcin>>b1>>b2;\n\t\tint sum=0;\n\t\tfor(int j=0;j<b1.size();j++) {\n\t\t\tif(b1[j]>='A'&&b1[j]<='Z')b1[j]+='a'-'A';\n\t\t\tif(b1[j]=='r')sum++;\n\t\t}\n\t\tif(!mp[b1])mp[b1]=++cnt,c[cnt].r=sum,c[cnt].len=b1.size();\n\t\tsum=0;\n\t\tfor(int j=0;j<b2.size();j++) {\n\t\t\tif(b2[j]>='A'&&b2[j]<='Z')b2[j]+='a'-'A';\n\t\t\tif(b2[j]=='r')sum++;\n\t\t}\n\t\tif(!mp[b2])mp[b2]=++cnt,c[cnt].r=sum,c[cnt].len=b2.size();\n\t\te[mp[b2]].push_back(mp[b1]);\n\t}\n    /*for(int i=1;i<=m;i++) {\n\t\tcout<<c[name[i]].r<<\" \"<<c[name[i]].len<<endl;\n\t}*/\n\tdijkstra();\n\tlong long ans1=0,ans2=0;\n\tfor(int i=1;i<=m;i++) {\n\t\tans1+=c[name[i]].r;\n\t\tans2+=c[name[i]].len;\n\t}\n    /*for(int i=1;i<=m;i++) {\n\t\tcout<<c[name[i]].r<<\" \"<<c[name[i]].len<<endl;\n\t}*/\n\tcout<<ans1<<\" \"<<ans2<<endl;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n4th9nd3"
+  },
+  {
+   "lid": "ul86nu98",
+   "title": "CF467D 题解",
+   "category": 2,
+   "time": 1738503862,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1023017,
+    "name": "MWL_wma"
+   },
+   "content": "### 思路\n通过拓扑将含 `r` 或 `R` 较少的赋值给含 `r` 或 `R` 较多的即可。\n\n然而又环会让拓扑难以完成，故 Tarjan 缩点是最好的方式。\n\n---\n### 细节\n首先，使用 `map` 将字符串转化为数字，注意第 $4$ 至 $2+m$ 行均要转化。  \n方便起见，建议大写转小写。\n\n然后缩点。只要对第 $2$ 行中输入的字符串数，及其能转化的字符串进行缩点即可。  \n存下强连通分量含第 $2$ 行中输入的字符串数 $\\operatorname{cor}$，最小含 `r` 数 $\\operatorname{mnr}$，含 `r` 最少时最短长度 $\\operatorname{mnl}$。\n\n建边。方便起见，反向建。\n\n拓扑。\n\n由于处于同一强连通分量的两点可互相抵达，故设两答案为 $\\operatorname{ans_1}$，$\\operatorname{ans_2}$，则\n$$\\operatorname{ans_1}=\\operatorname{cor}\\times \\operatorname{mnr}$$\n$$\\operatorname{ans_2}=\\operatorname{cor}\\times \\operatorname{mnl}$$\n\n---\n### 代码实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,t,c;\nmap<string,int>mp;\nint f[300002];\nint cr[300002],cl[300002];\nvector<int>e[300002],E[300002];\nint dfn[300002],low[300002];\nbool vis[300002];\nint st[300002],top;\nint tot;\nint mnr[300002],mnl[300002],cor[300002];\nbool in[300002];\nvoid tarjan(int u){\n\tdfn[u]=low[u]=++c;\n\tst[++top]=u;\n\tvis[u]=1;\n\tfor(int v:e[u]){\n\t\tif(!dfn[v]){\n\t\t\ttarjan(v);\n\t\t\tlow[u]=min(low[u],low[v]);\n\t\t}else if(vis[v]){\n\t\t\tlow[u]=min(low[u],dfn[v]);\n\t\t}\n\t}\n\tif(dfn[u]==low[u]){\n\t\t++tot;\n\t\twhile(1){\n\t\t\tint t=st[top--];\n\t\t\tvis[t]=0;\n\t\t\tf[t]=tot;\n\t\t\tif(cr[t]<mnr[tot]){\n\t\t\t\tmnr[tot]=cr[t];\n\t\t\t\tmnl[tot]=cl[t];\n\t\t\t}else if(cr[t]==mnr[tot]){\n\t\t\t\tmnl[tot]=min(mnl[tot],cl[t]);\n\t\t\t}\n\t\t\tif(t<=n){\n\t\t\t\t++cor[tot];\n\t\t\t}\n\t\t\tif(t==u){\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tstring s;\n\t\tcin>>s;\n\t\tcl[i]=s.length();\n\t\tfor(int j=0;j<cl[i];j++){\n\t\t\tif(s[j]<'a'){\n\t\t\t\ts[j]+=32;\n\t\t\t}\n\t\t\tif(s[j]=='r'){\n\t\t\t\t++cr[i];\n\t\t\t}\n\t\t}\n\t\tmp[s]=++t;\n\t}\n\tscanf(\"%d\",&m);\n\tfor(int i=1;i<=m;i++){\n\t\tstring x,y;\n\t\tcin>>x>>y;\n\t\tint lx=x.length(),ly=y.length();\n\t\tfor(int j=0;j<lx;j++){\n\t\t\tif(x[j]<'a'){\n\t\t\t\tx[j]+=32;\n\t\t\t}\n\t\t}\n\t\tfor(int j=0;j<ly;j++){\n\t\t\tif(y[j]<'a'){\n\t\t\t\ty[j]+=32;\n\t\t\t}\n\t\t}\n\t\tif(!mp[x]){\n\t\t\tmp[x]=++t;\n\t\t\tcl[mp[x]]=lx;\n\t\t\tfor(int j=0;j<cl[mp[x]];j++){\n\t\t\t\tif(x[j]=='r'){\n\t\t\t\t\t++cr[mp[x]];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(!mp[y]){\n\t\t\tmp[y]=++t;\n\t\t\tcl[mp[y]]=y.length();\n\t\t\tfor(int j=0;j<cl[mp[y]];j++){\n\t\t\t\tif(y[j]=='r'){\n\t\t\t\t\t++cr[mp[y]];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\te[mp[x]].push_back(mp[y]);\n\t}\n\tmemset(mnr,0x3f,sizeof mnr);\n\tmemset(mnl,0x3f,sizeof mnl);\n\tfor(int i=1;i<=n;i++){\n\t\tif(!dfn[i]){\n\t\t\ttarjan(i);\n\t\t}\n\t}\n\tfor(int i=1;i<=t;i++){\n\t\tif(f[i]){\n\t\t\tfor(auto v:e[i]){\n\t\t\t\tif(f[i]!=f[v]&&f[v]){\n\t\t\t\t\tE[f[v]].push_back(f[i]);\n\t\t\t\t\tin[f[i]]=1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tqueue<int>q;\n\tfor(int i=1;i<=tot;i++){\n\t\tif(!in[i]){\n\t\t\tq.push(i);\n\t\t}\n\t}\n\twhile(!q.empty()){\n\t\tint t=q.front();\n\t\tq.pop();\n\t\tfor(auto v:E[t]){\n\t\t\tif(mnr[v]>mnr[t]){\n\t\t\t\tmnr[v]=mnr[t];\n\t\t\t\tmnl[v]=mnl[t];\n\t\t\t}else if(mnr[t]==mnr[v]){\n\t\t\t\tmnl[v]=min(mnl[t],mnl[v]);\n\t\t\t}\n\t\t}\n\t}\n\tlong long ans1=0,ans2=0;\n\tfor(int i=1;i<=tot;i++){\n\t\tans1+=cor[i]*mnr[i];\n\t\tans2+=cor[i]*mnl[i];\n\t}\n\tprintf(\"%d %d\",ans1,ans2);\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ul86nu98"
+  },
+  {
+   "lid": "8cp25h8v",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1712288706,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 359270,
+    "name": "是青白呀"
+   },
+   "content": "为什么是清一色的缩点？提供一个只需要 dfs 的做法。\n\n同样地，我们把每个字符串都看成一个点，并从 $y_i$ 向 $x_i$ 连边（也就是连反边）。此时，若点 $u$ 可以走到点集 $S_u$ 中的所有点，则 $S_u$ 中的所有点都可以变换成 $u$ 对应的字符串。\n\n我们把每个点按照其对应的字符串，以其中 `R` 字符的数量为第一关键字、其长度为第二关键字从小到大排序。由于每个单词的转换是独立的，并且 $r$ 越小越好、长度越短越好，于是我们可以按照排序后的顺序，依次以每个点为起点在图上进行 dfs。途中遍历到的所有未被标记答案的点，它们最优的变换终点的字符串都应该是当前 dfs 的起点对应的字符串。在 dfs 的过程中标记答案即可。\n\n最终把 $n$ 个单词对应的数据加和即为答案。\n\n### Code\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,j,k) for(int i=j;i<=k;i++)\n#define repp(i,j,k) for(int i=j;i>=k;i--)\n#define ls(x) x*2\n#define rs(x) x*2+1\n#define lowbit(x) x&(-x)\n#define pii pair<int,int>\n#define mp make_pair\n#define fir first\n#define sec second \n#define int long long\n#define qingbai 666\nusing namespace std;\ntypedef long long ll;\nconst int N=2e5+5,mo=998244353,inf=1e18+7,bs=19491001;\nconst double eps=1e-8;\ninline void read(int &p){\n\tint x=0,w=1;\n\tchar ch=getchar();\n\twhile(!isdigit(ch)){\n\t\tif(ch=='-')w=-1;\n\t\tch=getchar();\n\t}\n\twhile(isdigit(ch)){\n\t\tx=(x<<1)+(x<<3)+ch-'0';\n\t\tch=getchar();\n\t}\n\tp=x*w;\n}\nint n,m;\nstruct word{\n\tint id,numr,len;\n\tfriend bool operator<(word x,word y){\n\t\tif(x.numr==y.numr)return x.len<y.len;\n\t\telse return x.numr<y.numr;\n\t}\n}w[N];\nint nid[N];\nmap<string,int>sid;\nint cnts,targ[N];\nvoid init(string &s){\n\trep(i,0,(int)s.size()-1)\n\t    if(s[i]>='A'&&s[i]<='Z')s[i]+='a'-'A';\n}\nvoid count(string s){\n\tint cnt=0;\n\trep(i,0,(int)s.size()-1)\n\t    if(s[i]=='r')cnt++;\n\tw[sid[s]]=(word){sid[s],cnt,(int)s.size()};\n}\nstruct edge{\n\tint to,nxt;\n}e[N];\nint fir[N],np;\nvoid add(int x,int y){\n\te[++np]=(edge){y,fir[x]};\n\tfir[x]=np;\n}\nint ans[N];\nvoid dfs(int x){\n\tfor(int i=fir[x];i;i=e[i].nxt){\n\t\tint j=e[i].to;\n\t\tif(ans[j])continue;\n\t\tans[j]=ans[x],dfs(j);\n\t}\n}\nsigned main(){\n\tread(n);\n\trep(i,1,n){\n\t\tstring s;\n\t\tcin>>s,init(s);\n\t\tif(!sid[s])sid[s]=++cnts,count(s);\n\t\ttarg[i]=sid[s];\n\t}\n\tread(m);\n\trep(i,1,m){\n\t\tstring x,y;\n\t\tcin>>x,init(x),cin>>y,init(y);\n\t\tif(!sid[x])sid[x]=++cnts,count(x);\n\t\tif(!sid[y])sid[y]=++cnts,count(y);\n\t\tadd(sid[y],sid[x]);\n\t}\n\tsort(w+1,w+cnts+1);\n\trep(i,1,cnts)\n\t    nid[w[i].id]=i;\n\trep(i,1,cnts)\n\t    if(!ans[w[i].id])ans[w[i].id]=w[i].id,dfs(w[i].id);\n\tint sumr=0,len=0;\n\trep(i,1,n)\n\t    sumr+=w[nid[ans[targ[i]]]].numr,len+=w[nid[ans[targ[i]]]].len;\n\tprintf(\"%lld %lld\\n\",sumr,len);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8cp25h8v"
+  },
+  {
+   "lid": "r1uka8c2",
+   "title": "Codeforces CF467D 题解",
+   "category": 2,
+   "time": 1698042504,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 507652,
+    "name": "CoderCharlie"
+   },
+   "content": "### 题意\n给定 $n$ 个字符串 $s_1,s_2,\\ldots,s_n$ 和 $m$ 个替换关系，现在想要进行若干次替换，使得替换后的 $n$ 个字符串含 `r` 数量最小。在含 `r` 数量最小的同时也要保证字符串长度总和最小。\n\n### 解题思路\n这里考虑反向建边，将题目中「把 $x$ 替换成 $y$」的关系转化成「用 $y$ 替换 $x$」\n\n例如建出这样的一个图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/gnew9i8t.png)\n\n图中，`a` 的代价最小，所以我们从它开始 dfs，将其所能到达的点全部替换，如下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/4i6b7f69.png)\n\n同理，以此类推，直到全部替换完成，如下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/3olhmij2.png)\n\n然后把原来的文章逐一进行替换即可。\n\n### 注意事项\n* 字符串替换**不区分大小写**，所以可以预先把所以读进来的字符串全部转成小写。\n\n* 在统计答案时需要开 long long。\n\n### AC 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nstring s[500100];\npair<pair<int,int>,string> p[500100];\nmap<string,bool> h;\nmap<string,vector<string> > a;\nmap<string,pair<int,int> > index;\nstring lower(string s)\n{\n\tfor (int i=0;i<s.size();i++)\n\t\tif (s[i]>='A'&&s[i]<='Z') s[i]+=32;\n\treturn s;\n}\nint cntR(string s)\n{\n\tint ret=0;\n\tfor (int i=0;i<s.size();i++)\n\t\tif (s[i]=='r') ret++;\n\treturn ret;\n}\nvoid dfs(string u,pair<int,int> val)\n{\n\tif (h[u]) return;\n\th[u]=1;\n\tindex[u]=val;\n\tfor (auto i:a[u])\n\t\tdfs(i,val);\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint n,m,cnt=0;\n\tcin>>n;\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tcin>>s[i];\n\t\ts[i]=lower(s[i]);\n\t}\n\tcin>>m;\n\tfor (int i=1;i<=m;i++)\n\t{\n\t\tstring u,v;\n\t\tcin>>u>>v;\n\t\tu=lower(u);\n\t\tv=lower(v);\n\t\ta[v].push_back(u);\n\t\tif (!h[u])\n\t\t{\n\t\t\tcnt++;\n\t\t\tp[cnt]=make_pair(make_pair(cntR(u),u.size()),u);\n\t\t\th[u]=1;\n\t\t}\n\t\tif (!h[v])\n\t\t{\n\t\t\tcnt++;\n\t\t\tp[cnt]=make_pair(make_pair(cntR(v),v.size()),v);\n\t\t\th[v]=1;\n\t\t}\n\t}\n\tsort(p+1,p+cnt+1);\n\th.clear();\n\tfor (int i=1;i<=cnt;i++)\n\t\tif (!h[p[i].second]) dfs(p[i].second,p[i].first);\n\tll ans1=0,ans2=0;\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tif (index[s[i]]==make_pair(0,0)) index[s[i]]=make_pair(cntR(s[i]),s[i].size());\n\t\tans1+=index[s[i]].first;\n\t\tans2+=index[s[i]].second;\n\t}\n\tcout<<ans1<<' '<<ans2;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r1uka8c2"
+  },
+  {
+   "lid": "jn7kiwdf",
+   "title": "题解 CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1564715988,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 104841,
+    "name": "Minakami_Yuki"
+   },
+   "content": "字符串太菜了。\n\n# 题目链接\n\n[(Luogu) CF467D Fedor and Essay](https://www.luogu.org/problem/CF467D)\n\n# 题意简述\n\n给你一篇文章和n对单词，可以将文中的单词按对应对换。\n\n求对换后文章含字母'r'的最小数量，以及此时文章中所有单词长度之和的最小值。\n\n<!--more-->\n\n# 解题思想\n\n单词可以看成点，然后每个单词含'r'的数量可以理解为其点权。\n\n我们按对应关系建图后，对该图缩点，然后每个节点跑一遍树形DP，统计一下自底向上统计最小值。\n\n懒得写哈希了，所以用了map。没想到已经是最优解了。\n\n用哈希理论上会跑更快，~~但是出题人可能闲得无聊构造了哈希冲突~~\n\n对于文章长度最小值，我们可以在DP时判一下两个DP值相等的情况，然后取$\\min$就行了。\n\n设$minn1[i]$为对应图上到单词$i$为止所有单词'r'的最小值，$minn2[i]$为对应图上到单词$i$位置符合题目条件的文章长度的最小值。\n\n那么两个答案分别为：$ans_1 = \\sum\\limits_{1\\le i\\le n} minn1[scc[i]], ans_2 = \\sum\\limits_{1\\le i\\le n}minn2[scc[i]]$\n\n要开**long long**\n\n# 参考代码\n\n```cpp\n#include <cstdio>\n#include <cctype>\n#include <cstring>\n#include <string>\n#include <map>\n\nstd::map <std::string, int> mp;\n\nnamespace FastIO {\n\tinline int read() {\n\t\tchar ch = getchar(); int r = 0, w = 1;\n\t\twhile(!isdigit(ch)) {if(ch == '-') w = -1; ch = getchar();}\n\t\twhile(isdigit(ch)) {r = r * 10 + ch - '0', ch = getchar();}\n\t\treturn r * w;\n\t}\n\tvoid _write(long long x) {\n\t\tif(x < 0) putchar('-'), x = -x;\n\t\tif(x > 9) _write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n\tinline void write(long long x) {\n\t\t_write(x);\n\t\tputchar(' ');\n\t}\n}\n\nusing namespace FastIO;\n\nconst int N = 3e5 + 6;\nconst int M = N << 2;\n\ntemplate <typename T> inline T min(T a, T b) {return a < b ? a : b;}\ntemplate <typename T> inline T max(T a, T b) {return a > b ? a : b;}\n\nchar ch[M];\nlong long ans1, ans2;\nint n, m, sz;\nint ver[N], nxt[M], head[M], cnt, Cnt;\nint Ver[N], Nxt[M], Head[M];\nint scc[N], dfn[N], low[N], idx, tot;\nint sta[N], stop;\nint id[N], num[N], len[N];\nint minn1[N], minn2[N];\nbool v[N], vis[N];\n\ninline void add(int x, int y) {\n\tver[++cnt] = y, nxt[cnt] = head[x], head[x] = cnt;\n}\n\ninline void Add(int x, int y) {\n\tVer[++cnt] = y, Nxt[cnt] = Head[x], Head[x] = cnt;\n}\n\nvoid tarjan(int x) {\n\tdfn[x] = low[x] = ++idx;\n\tv[x] = 1;\n\tsta[++stop] = x;\n\tfor(register int i = head[x]; i; i = nxt[i]) {\n\t\tint y = ver[i];\n\t\tif(!dfn[y]) {\n\t\t\ttarjan(y);\n\t\t\tlow[x] = min(low[x], low[y]);\n\t\t}\n\t\telse if(v[y]) {\n\t\t\tlow[x] = min(low[x], dfn[y]);\n\t\t}\n\t}\n\tint now = 0;\n\tif(low[x] == dfn[x]) {\n\t\ttot++;\n\t\twhile(now != x) {\n\t\t\tnow = sta[stop--];\n\t\t\tv[now] = 0;\n\t\t\tscc[now] = tot;\n\t\t\tif(num[now] < minn1[tot] || (num[now] == minn1[tot] && len[now] < minn2[tot])) {\n\t\t\t\tminn1[tot] = num[now], minn2[tot] = len[now];\n\t\t\t}\n\t\t}\n\t}\n}\n\ninline void rebuild() {\n\tcnt = 0;\n\tfor(register int x = 1; x <= sz; x++) {\n\t\tfor(register int i = head[x]; i; i = nxt[i]) {\n\t\t\tint y = ver[i];\n\t\t\tif(scc[x] != scc[y]) Add(scc[x], scc[y]);\n\t\t}\n\t}\n}\n\nvoid dp(int x) {\n\tif(vis[x]) return;\n\tvis[x] = 1;\n\tfor(register int i = Head[x]; i; i = Nxt[i]) {\n\t\tint y = Ver[i];\n\t\tdp(y);\n\t\tif(minn1[y] < minn1[x]) {\n\t\t\tminn1[x] = minn1[y];\n\t\t\tminn2[x] = minn2[y];\n\t\t}\n\t\telse if(minn1[y] == minn1[x]) {\n\t\t\tminn2[x] = min(minn2[x], minn2[y]);\n\t\t}\n\t}\n}\n\nint main() {\n\tn = read();\n\tfor(register int i = 1; i <= n; i++) {\n\t\tscanf(\"%s\", ch);\n\t\tint l = strlen(ch), k = 0;\n\t\tfor(register int j = 0; j < l; j++) {\n\t\t\tif(ch[j] >= 'A' && ch[j] <= 'Z') ch[j] = ch[j] - 'A' + 'a';\n\t\t\tif(ch[j] == 'r') k++;\n\t\t}\n\t\tint t = mp[ch]; if(!t) t = mp[ch] = ++sz; len[t] = l; num[t] = k;\n\t\tid[i] = t;\n\t}\n\tm = read();\n\tfor(register int i = 1; i <= m; i++) {\n\t\tscanf(\"%s\", ch);\n\t\tint l = strlen(ch), k = 0;\n\t\tfor(register int j = 0; j < l; j++) {\n\t\t\tif(ch[j] >= 'A' && ch[j] <= 'Z') ch[j] = ch[j] - 'A' + 'a';\n\t\t\tif(ch[j] == 'r') k++;\n\t\t}\n\t\tint x = mp[ch]; if(!x) x = mp[ch] = ++sz; len[x] = l; num[x] = k;\n\t\tscanf(\"%s\", ch);\n\t\tl = strlen(ch), k = 0;\n\t\tfor(register int j = 0; j < l; j++) {\n\t\t\tif(ch[j] >= 'A' && ch[j] <= 'Z') ch[j] = ch[j] - 'A' + 'a';\n\t\t\tif(ch[j] == 'r') k++;\n\t\t}\n\t\tint y = mp[ch]; if(!y) y = mp[ch] = ++sz; len[y] = l; num[y] = k;\n\t\tadd(x, y);\n\t}\n\tmemset(minn1, 0x3f, sizeof(minn1));\n\tmemset(minn2, 0x3f, sizeof(minn2));\n\tfor(register int i = 1; i <= sz; i++) if(!dfn[i]) tarjan(i);\n\trebuild();\n\tfor(register int i = 1; i <= tot; i++) dp(i);\n\tfor(register int i = 1; i <= n; i++) {\n\t\tans1 += minn1[scc[id[i]]];\n\t\tans2 += minn2[scc[id[i]]];\n\t}\n\twrite(ans1);\n\twrite(ans2);\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jn7kiwdf"
+  },
+  {
+   "lid": "ps3tfr4d",
+   "title": "[题解]CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1771603985,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 933414,
+    "name": "zshebjtzs"
+   },
+   "content": "## 题意\n给你 $m$ 个单词，再给你 $n$ 个替换规则，可以任意次将 $m$ 中存在的单词 $x_i$ 替换为 $y_i$，求经若干次替换后这 $m$ 个单词中含有字母 R 的最小数量，以及在最优替换下能得到的最小单词总长度。\n## 题解\n考虑图论建模。~~想到建图就能一眼秒。~~  \n我们首先把每个单词都映射为图上的一个点，这个过程可以通过 hash 实现。对于一种由 $x_i$ 到 $y_i$ 的替换，我们找到图上对应的两个点，由 $x_i$ 向 $y_i$ 连一条有向边。当替换关系形成一个环时，对于环上每一个点所对应的单词，都可以等价地转化成另一个单词。因此，建图后，我们跑一遍 Tarjan 缩点，得到一个 DAG。那么在这个 DAG 上，一条路径就可以表示一次单向的替换。  \n再考虑 DP。定义 $f_u$ 表示新图上从点 $u$ 出发能找到单词的最小R数量，$g_u$ 表示在最优替换下，从点 $u$ 出发能找到的最小单词长度，先转移 $f_u$, 再根据 $f_u$ 是否相等转移 $g_u$。在缩点的过程中预处理初值，然后建反图进行拓扑排序完成转移。  \n由于单词的替换相互独立，最后直接遍历一遍计算答案即可，注意要开 long long。  \n时间复杂度线性。\n## 代码\n代码实现起来不难，基本是 Tarjan+DP 板子题。\n```cpp line-numbers\n#define ZSHEBJTZS\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\ntemplate<typename T>inline void read(T &n);\ntemplate<typename T>inline void write(T n);\nconst int N=1e5+5;\nconst int INF=1e8;\nstring t[N];//原有单词 \nint tot;\nunordered_map<string,int>id;\nvector<int>e[N],scc[N];\nint Rcnt[N],len[N];//R的数量、单词长度 \nint dfs_cnt,low[N],dfn[N];\nint scc_cnt,scc_id[N],f[N],g[N],in[N];\nbitset<N>ins;\nqueue<int>q;\nint s[N],top;\ninline int findR(string s){\n\tint cnt=0;\n\tfor (auto c:s)\n\t\tif (c=='r') cnt++;\n\treturn cnt;\n}\ninline void convert(string &s){\n\tfor (auto &c:s)\n\t\tif (c>='A'&&c<='Z') c=(char)(c+32);\n\tif (id.count(s)==0){\n\t\tid[s]=++tot;\n\t\tRcnt[id[s]]=findR(s);\n\t\tlen[id[s]]=s.size();\n\t}\n}\nvoid tarjan(int x){\n\tlow[x]=dfn[x]=++dfs_cnt;\n\tins[x]=1;s[++top]=x;\n\tfor (auto y:e[x]){\n\t\tif (!dfn[y]){\n\t\t\ttarjan(y);\n\t\t\tlow[x]=min(low[x],low[y]);\n\t\t}else if (ins[y]){\n\t\t\tlow[x]=min(low[x],dfn[y]);\n\t\t}\n\t}\n\tif (low[x]==dfn[x]){\n\t\tint y;\n\t\t++scc_cnt;\n\t\tdo{\n\t\t\ty=s[top--];\n\t\t\tins[y]=0;\n\t\t\tscc_id[y]=scc_cnt;\n\t\t\tif (f[scc_cnt]>Rcnt[y]){//组内更新 \n\t\t\t\tf[scc_cnt]=Rcnt[y];\n\t\t\t\tg[scc_cnt]=len[y];\n\t\t\t}else if (f[scc_cnt]==Rcnt[y]){\n\t\t\t\tg[scc_cnt]=min(g[scc_cnt],len[y]);\n\t\t\t}\n\t\t}while (y!=x);\n\t}\n}\nint main(){\n\tint m,n;\n\tcin>>m;\n\tfor (int i=1;i<=m;i++){\n\t\tcin>>t[i];\n\t\tconvert(t[i]);\n\t}\n\tcin>>n;\n\tstring x,y;\n\tfor (int i=1;i<=n;i++){\n\t\tcin>>x>>y;\n\t\tconvert(x);convert(y);\n\t\te[id[x]].push_back(id[y]);\n\t}\n\tfor (int i=1;i<=tot;i++) f[i]=g[i]=INF;\n\tfor (int i=1;i<=tot;i++)\n\t\tif (!dfn[i]) tarjan(i);\n\tfor (int u=1;u<=tot;u++){\n\t\tfor (auto v:e[u]){\n\t\t\tif (scc_id[u]==scc_id[v]) continue;\n\t\t\tscc[scc_id[v]].push_back(scc_id[u]);//建反图 \n\t\t\tin[scc_id[u]]++;\n\t\t}\n\t}\n\tfor (int u=1;u<=tot;u++)\n\t\tif (!in[u]) q.push(u);\n\twhile (!q.empty()){\n\t\tint u=q.front();\n\t\tq.pop();\n\t\tfor (auto v:scc[u]){\n\t\t\tif (f[v]>f[u]){\n\t\t\t\tf[v]=f[u];\n\t\t\t\tg[v]=g[u];\n\t\t\t}else if (f[v]==f[u]){\n\t\t\t\tg[v]=min(g[v],g[u]);\n\t\t\t}\n\t\t\tin[v]--;\n\t\t\tif (!in[v]) q.push(v);\n\t\t}\n\t}\n\tll ans1=0,ans2=0;\n\tfor (int i=1;i<=m;i++){\n\t\tint k=scc_id[id[t[i]]];\n\t\tans1+=1ll*f[k];\n\t\tans2+=1ll*g[k];\n\t}\n\twrite(ans1),putchar(' '),write(ans2);\n\treturn -1;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ps3tfr4d"
+  },
+  {
+   "lid": "411h0sdb",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1744276629,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 864310,
+    "name": "zyn0309"
+   },
+   "content": "# CF467D Fedor and Essay\n[题目传送门](https://codeforces.com/problemset/problem/467/D)\n## 思路\n将每一个字符串哈希，然后每个不同的哈希值对应一个点。每个对应点都开一个 pair，第一维是该串中 R 的个数，第二维是该串的长度。若串 $x$ 可以变成串 $y$，则把 $x$ 的对应点向 $y$ 的对应点连一条边。\n\n将对应点建出来的图缩点，其中每个强连通分量的权值就是里面所有点以第一维优先的最小值。对缩点后的图拓扑排序，每个点的 pair 的值是它能够到达的所有点的最小值。最后答案将 $n$ 个文章中的串的对应点所在的强连通分量的 pair 加起来即可。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define ull unsigned long long\n#define pb push_back\n#define pii  pair<int,int> \n#define mk make_pair\nusing namespace std;\nconst int N=1e6+10;\nint n,m,color[N],p[N],cnt,tot,len,color_cnt,in[N],dfn[N],low[N];\npii a[N],a2[N];\nvector<int>e[N],e2[N];\nunordered_map<ull,int>mp; \nstring s[N];\ninline pii change(string &s){\n\tint cnt=0;\n\tfor(int i=0;i<(int)s.size();++i){\n\t  if(s[i]>='a'&&s[i]<='z')s[i]-='a'-'A';\n\t  if(s[i]=='R')++cnt;\n\t}\n\treturn mk(cnt,s.size());\n}\ninline ull hashs(string s){\n\tull res=0,p=10007;\n\tfor(char c:s)res=res*p+c;\n\treturn res;\n}\ninline void dfs(int u){\n\tdfn[u]=low[u]=++cnt;\n\tin[u]=1;\n\tp[++len]=u;\n\tfor(auto v:e[u]){\n\t  if(!dfn[v]){\n\t  \tdfs(v);\n\t  \tlow[u]=min(low[u],low[v]);\n\t  }\n\t  else if(in[v])low[u]=min(low[u],low[v]);\n\t}\n\tif(dfn[u]==low[u]){\n\t  ++color_cnt;\n\t  a2[color_cnt]=a[u];\n\t  while(p[len]!=u){\n\t  \tin[p[len]]=0;\n\t  \tcolor[p[len]]=color_cnt;\n\t  \tif(a[p[len]].first<a2[color_cnt].first||(a[p[len]].first==a2[color_cnt].first&&a[p[len]].second<a2[color_cnt].second))\n\t\t  a2[color_cnt]=a[p[len]];\n\t  \t--len;\n\t  }\n\t  in[p[len]]=0;\n\t  color[p[len]]=color_cnt;\n\t  if(a[p[len]].first<a2[color_cnt].first||(a[p[len]].first==a2[color_cnt].first&&a[p[len]].second<a2[color_cnt].second))\n\t\ta2[color_cnt]=a[p[len]];\n\t  --len;\n\t}\n}\ninline void topusort(){\n\tqueue<int>q;\n\tfor(int i=1;i<=color_cnt;++i)if(!in[i])q.push(i);\n\twhile(q.size()){\n\t  int u=q.front();\n\t  q.pop();\n\t  for(auto v:e2[u]){\n\t  \t--in[v];\n\t  \tif(!in[v])q.push(v);\n\t  \tif(a2[u].first<a2[v].first||(a2[u].first==a2[v].first&&a2[u].second<a2[v].second))a2[v]=a2[u];\n\t  }\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;++i){\n\t  cin>>s[i];\n\t  pii id=change(s[i]);\n\t  ull ha=hashs(s[i]);\n\t  if(mp.find(ha)==mp.end()){\n\t    mp[ha]=++tot;\n\t    a[tot]=id;\n\t  }\n\t}\n\tstring s1,s2;\n\tcin>>m;\n\tfor(int i=1;i<=m;++i){\n\t  cin>>s1>>s2;\n\t  pii id=change(s1);\n\t  ull ha=hashs(s1);\n\t  if(mp.find(ha)==mp.end()){\n\t    mp[ha]=++tot;\n\t    a[tot]=id;\n\t  }\n\t  id=change(s2);\n\t  ull ha2=hashs(s2);\n\t  if(mp.find(ha2)==mp.end()){\n\t    mp[ha2]=++tot;\n\t    a[tot]=id;\n\t  }\n\t  e[mp[ha]].pb(mp[ha2]);\n\t}\n\tfor(int i=1;i<=tot;++i)if(!dfn[i])dfs(i);\n\tfor(int i=1;i<=tot;++i){\n\t  for(auto v:e[i]){\n\t  \tif(color[i]!=color[v]){\n\t\t  e2[color[v]].pb(color[i]);\n\t\t  ++in[color[i]];\n\t\t}\n\t  }\n\t}\n\ttopusort();\n\tpii ans=mk(0,0);\n\tfor(int i=1;i<=n;++i){\n\t  ull ha=hashs(s[i]);\n\t  ans.first+=a2[color[mp[ha]]].first;\n\t  ans.second+=a2[color[mp[ha]]].second;\n\t}\n\tcout<<ans.first<<\" \"<<ans.second<<\"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/411h0sdb"
+  },
+  {
+   "lid": "6tr7tcd7",
+   "title": "CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1695046585,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511609,
+    "name": "无钩七不改名"
+   },
+   "content": "直接建图，把每个单词当做一个点，用 map 记录其对应的点的编号方便简便，并记录原字符串每个单词对应的编号，注意不区分大小写。记录第 $i$ 个单词字母 ``r`` 数量为 $r_i$，长度为 $l_i$。对每个字符串能变成的字符串建一条有向边。\n\n先用 tarjan 进行缩点，得到 DAG。然后对原字符串每个单词进行记忆化搜索，用当前点能到的每个点更新 $c_i$ 的最小值和在此情况下 $l_i$ 的最小值。如果点 $j$ 访问过了，直接返回 $c_i,l_i$ 即可。最后累加结果。\n\n### 代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N=300005;\n\nint n,cntt,m;\nint a[N],sz[N],r[N];\nmap<string,int> mp;\nvector<int> g[N],ng[N];\nlong long ans1,ans2;\n\nint read(){\n\tint f=1,k=0;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')f=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9'){\n\t\tk=k*10+c-'0';\n\t\tc=getchar();\n\t}\n\treturn f*k;\n}\n\nint dfn[N],low[N],num;\nint st[N],tp,ins[N];\nint c[N],cnt,cr[N],siz[N];\n\nvoid tarjan(int x){\n\tdfn[x]=low[x]=++num;\n\tst[++tp]=x;ins[x]=1;\n\tfor(int v:g[x]){\n\t\tif(!dfn[v]){\n\t\t\ttarjan(v);\n\t\t\tlow[x]=min(low[x],low[v]);\n\t\t}\n\t\telse if(ins[v])low[x]=min(low[x],dfn[v]);\n\t}\n\tif(dfn[x]==low[x]){\n\t\t++cnt;int y;\n\t\tcr[cnt]=r[x];\n\t\tsiz[cnt]=sz[x];\n\t\tdo{\n\t\t\ty=st[tp--];c[y]=cnt;ins[y]=0;\n\t\t\tif(r[y]<cr[cnt])cr[cnt]=r[y],siz[cnt]=sz[y];\n\t\t\telse if(r[y]==cr[cnt]&&siz[cnt]>sz[y])siz[cnt]=sz[y];\n\t\t}while(x!=y);\n\t}\n\treturn;\n}\n\nbool vis[N];\npair<int,int> dfs(int x){\n\tif(vis[x])return {cr[x],siz[x]};\n\tvis[x]=1;\n\tfor(int v:ng[x]){\n\t\tpair<int,int> p=dfs(v);\n\t\tif(p.first<cr[x])cr[x]=p.first,siz[x]=p.second;\n\t\telse if(p.first==cr[x]&&siz[x]>p.second)siz[x]=p.second;\n\t}\n\treturn {cr[x],siz[x]};\n}\n\nint main(){\n\tn=read();\n\tfor(int i(1);i<=n;++i){\n\t\tstring s;cin>>s;\n\t\tint len=s.size();\n\t\tfor(int j(0);j<len;++j)\n\t\t\tif(s[j]<='Z')s[j]=s[j]-'A'+'a';\n\t\tint p=mp[s];\n\t\tif(!p){\n\t\t\tp=mp[s]=++cntt;\n\t\t\tsz[p]=len;\n\t\t\tfor(int j(0);j<len;++j)\n\t\t\t\tif(s[j]=='r')++r[p];\n\t\t}\n\t\ta[i]=p;\n\t//\tcout<<r[i]<<' ';\n\t}\n\tm=read();\n\tfor(int i(1);i<=m;++i){\n\t\tstring s;cin>>s;\n\t\tint len=s.size();\n\t\tfor(int j(0);j<len;++j)\n\t\t\tif(s[j]<='Z')s[j]=s[j]-'A'+'a';\n\t\tint p=mp[s];\n\t\tif(!p){\n\t\t\tp=mp[s]=++cntt;\n\t\t\tsz[p]=len;\n\t\t\tfor(int j(0);j<len;++j)\n\t\t\t\tif(s[j]=='r')++r[p];\n\t\t}\n\t\tint x=p;\n\t\tcin>>s;len=s.size();\n\t\tfor(int j(0);j<len;++j)\n\t\t\tif(s[j]<='Z')s[j]=s[j]-'A'+'a';\n\t\tp=mp[s];\n\t\tif(!p){\n\t\t\tp=mp[s]=++cntt;\n\t\t\tsz[p]=len;\n\t\t\tfor(int j(0);j<len;++j)\n\t\t\t\tif(s[j]=='r')++r[p];\n\t\t}\n\t\tg[x].push_back(p);\n\t}\n\t//cout<<cntt<<'\\n';\n\tfor(int i(1);i<=cntt;++i)if(!dfn[i])tarjan(i);\n//\tfor(int i(1);i<=cnt;++i)cout<<\": \"<<cr[i]<<\"&\"<<siz[i]<<'\\n';\n\tfor(int i(1);i<=cntt;++i)\n\t\tfor(int v:g[i])if(c[i]!=c[v])ng[c[i]].push_back(c[v]);\n\tfor(int i(1);i<=n;++i){\n\t\t//cout<<a[i]<<\": \"<<c[a[i]]<<'\\n';\n\t\tpair<int,int> p=dfs(c[a[i]]);\n\t\tans1+=p.first,ans2+=p.second;\n\t}\n\tprintf(\"%lld %lld\",ans1,ans2);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6tr7tcd7"
+  },
+  {
+   "lid": "oa80p5a7",
+   "title": "CF467D",
+   "category": 2,
+   "time": 1688698878,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 415256,
+    "name": "Epoch_L"
+   },
+   "content": "## Solution\n先连边 $x\\to y$，得到一个有向图，再 tarjan 缩点，则每个强连通分量中可以两两互换，算出最小的 `r` 数量以及在此前提下最小长度，分别记为 $f_i$ 和 $g_i$。\n\n缩点后得到 DAG，每个节点能到达的所有点就是其能被换成的所有单词，然后 dfs 对每个点算出其最优的 $f_i$ 和 $g_i$ 即可。\n\n也可以对 DAG 建反图，拓扑排序 + dp，然后分情况取最小值，都是老套路了。\n\n统计答案时累加每个单词所在 DAG 中的节点编号的 $f$ 和 $g$ 即可。\n\n一些细节及技巧：\n\n+ 用 map 或 hash 给每个单词编号。\n+ 重复计算尽量写函数。\n+ 原编号和 DAG 上的编号别弄反了。\n\n## Code\n代码压行有点猛，仅供参考。\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n#define pb push_back\n#define mkp make_pair\n#define fi first\n#define se second\nusing ll=long long;\nusing pii=pair<int,int>;\nusing pll=pair<ll,ll>;\nusing ull=unsigned long long;\ninline void read(int &x){\n  char ch=getchar();\n  int r=0,w=1;\n  while(!isdigit(ch))w=ch=='-'?-1:1,ch=getchar();\n  while(isdigit(ch))r=(r<<1)+(r<<3)+(ch^48),ch=getchar();\n  x=r*w;\n}\nconst int N=5e5+7;\nmap<string,int>mp;\nstring t[N];\nint dfn[N],low[N],stk[N],dfn_cnt,top,sc,scc[N],in[N];\nbool in_stk[N];\nint n,m,cnt,len[N],r[N],f[N],g[N];\nvector<int>edge[N];\nvector<int>E[N];\nvoid trans(string &a){for(int i=0;i<a.size();i++)if(a[i]>='A'&&a[i]<='Z')a[i]+=32;}\nvoid tarjan(int u){\n  dfn[u]=low[u]=++dfn_cnt;stk[++top]=u;in_stk[u]=1;\n  for(int v:edge[u]){\n    if(!dfn[v])tarjan(v),low[u]=min(low[u],low[v]);\n    else if(in_stk[v])low[u]=min(low[u],dfn[v]);\n  }\n  if(dfn[u]==low[u]){\n    ++sc;\n    do{\n      int x=stk[top];\n      scc[x]=sc;\n      if(r[x]<f[sc])f[sc]=r[x],g[sc]=len[x];\n      else if(r[x]==f[sc])g[sc]=min(g[sc],len[x]);\n      in_stk[x]=0;top--;\n    }while(stk[top+1]!=u);\n  }\n}\nvoid rebuild(){for(int i=1;i<=cnt;i++)for(int j:edge[i])if(scc[i]!=scc[j])E[scc[j]].pb(scc[i]),in[scc[i]]++;}\nqueue<int>q;\nvoid topsort(){\n  for(int i=1;i<=sc;i++)if(!in[i])q.push(i);\n  while(!q.empty()){\n    int u=q.front();q.pop();\n    for(int v:E[u]){\n      if(f[u]<f[v])f[v]=f[u],g[v]=g[u];\n      else if(f[u]==f[v])g[v]=min(g[v],g[u]);\n      if(--in[v]==0)q.push(v);\n    }\n  }\n}\nvoid doit(int x,string a){\n  len[x]=a.size();\n  for(int i=0;i<a.size();i++)if(a[i]=='r')r[x]++;\n}\nmain(){\n  ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n  memset(f,63,sizeof f);\n  cin>>n;\n  for(int i=1;i<=n;i++){\n    cin>>t[i];trans(t[i]);\n    if(!mp.count(t[i]))mp[t[i]]=++cnt,doit(cnt,t[i]);\n  }\n  cin>>m;\n  for(int i=1;i<=m;i++){\n    string a,b;\n    cin>>a>>b;trans(a);trans(b);\n    if(!mp.count(a))mp[a]=++cnt,doit(cnt,a);\n    if(!mp.count(b))mp[b]=++cnt,doit(cnt,b);\n    edge[mp[a]].pb(mp[b]);\n  }\n  for(int i=1;i<=cnt;i++)if(!dfn[i])tarjan(i);\n  rebuild();topsort();\n  int ans1=0,ans2=0;\n  for(int i=1;i<=n;i++)ans1+=f[scc[mp[t[i]]]],ans2+=g[scc[mp[t[i]]]];\n  cout<<ans1<<' '<<ans2<<endl;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oa80p5a7"
+  },
+  {
+   "lid": "w7bnvj5j",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1730194472,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 773878,
+    "name": "xukehg"
+   },
+   "content": "简单题。\n\n看到字符串马上离散化，然后考虑建图，把 $m$ 个条件抽象成建边。如果一个点在强连通分量中，则它可以取到整个强连通分量中权值最小的答案，因此缩点，一个强连通分量的权值就是强连通分量上的点的权值的最小值。\n\n缩点之后问题转变为对于每一个作文上的单词，可以在新图中走到的权值最小的位置的权值和，考虑记忆化搜索即可。\n\n在实现中，为了省事，将单词的权值定义为 r 的数量乘一个极大值加字符串长度，输出变为答案总和除极大值和模极大值。\n\n[记录](https://codeforces.com/contest/467/submission/288701002):\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 1e5 + 5,bas = 1e12;\n\nint n,m,tott;\nint a[N * 10],num[N];\nvector<int> e[N];\nmap<string,int> mp;\npair<string,int> get(string s){\n\tint cnt = 0;\n\tfor (int j = 0;j < s.size();j++){\n\t\tif ('A' <= s[j] && s[j] <= 'Z') s[j] = (char)(s[j] - 'A' + 'a');\n\t\tcnt += (s[j] == 'r');\n\t} \n\treturn {s,cnt};\n}\nstring s,s1,s2;\nnamespace Tarjan{\n\tint top,tot,scc_siz;\n\tint dfn[N],low[N],stk[N],instk[N],siz[N],scc[N],calc[N];\n\tvector<int> e2[N];\n\tint deg[N];\n\tstruct node{\n\t\tint u,v;\n\t}edge[N];\n\tvoid tarjan(int u){\n\t\tdfn[u] = low[u] = ++tot;stk[++top] = u;instk[u] = 1;\n\t\tfor (int v : e[u]){\n\t\t\tif (!dfn[v]){\n\t\t\t\ttarjan(v);\n\t\t\t\tlow[u] = min(low[u],low[v]);\n\t\t\t}\n\t\t\telse if (instk[v]) low[u] = min(low[u],dfn[v]);\n\t\t}\n\t\tif (dfn[u] == low[u]){\n\t\t\tint y;scc_siz++;\n\t\t\tdo{\n\t\t\t\ty = stk[top--];instk[y] = 0;\n\t\t\t\tcalc[scc_siz] = min(calc[scc_siz],num[y]),scc[y] = scc_siz,siz[scc_siz]++;\n\t\t\t}while (y != u);\n\t\t}\n\t}\n\tvoid shrink_point(){\n\t\tmemset(calc,0x3f,sizeof(calc));\n\t\tfor (int i = 1;i <= tott;i++) if (!dfn[i]) tarjan(i);\n\t\tfor (int i = 1;i <= m;i++){\t\n\t\t\tif (scc[edge[i].u] != scc[edge[i].v]){\n\t\t\t\tdeg[scc[edge[i].v]]++;\n\t\t\t\te2[scc[edge[i].u]].push_back(scc[edge[i].v]);\n\t\t\t}\n\t\t}\n\t}\n}using namespace Tarjan;\nint dp[N * 10];\nint dfs(int u,int cnt){\n\tcnt = min(cnt,calc[u]);\n\tif (dp[u]) return min(cnt,dp[u]);\n\tdp[u] = calc[u];\n\tfor (int v : e2[u]){\n\t\tdfs(v,cnt);\n\t\tdp[u] = min(dp[u],dp[v]);\n\t}\n\treturn dp[u];\n}\nsigned main(){\n//  freopen(\".in\",\"r\",stdin);\n//  freopen(\".out\",\"w\",stdout);\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin >> n;\n\tfor (int i = 1,cnt;i <= n;i++){\n\t\tcin >> s;pair<string,int> x = get(s);s = x.first,cnt = x.second;\n\t\tif (!mp[s]) mp[s] = ++tott;\n\t\ta[i] = mp[s],num[a[i]] = cnt * bas + s.size();\n\t}cin >> m;\n\tfor (int i = 1,num1,num2,cnt1,cnt2;i <= m;i++){\n\t\tcin >> s1 >> s2;pair<string,int> x = get(s1);s1 = x.first,cnt1 = x.second;x = get(s2);s2 = x.first,cnt2 = x.second;\n\t\tif (!mp[s1]) mp[s1] = ++tott;if (!mp[s2]) mp[s2] = ++tott;num1 = mp[s1],num2 = mp[s2];\n\t\te[num1].push_back(num2);\n\t\tnum[num1] = cnt1 * bas + s1.size();num[num2] = cnt2 * bas + s2.size();\n\t\tedge[i] = {num1,num2};\n\t}shrink_point();\n\tint ans = 0;\n\tfor (int i = 1;i <= n;i++) ans += dfs(scc[a[i]],0x3f3f3f3f3f3f3f3f);\n\tcout << ans / bas << \" \" << ans % bas;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w7bnvj5j"
+  },
+  {
+   "lid": "h2gozr04",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1728541136,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1069850,
+    "name": "yangshengyu0719"
+   },
+   "content": "# 前言\n这题唯一的难点是读题，一个优质的翻译器可以帮你轻松过掉此题，一个脑残的翻译器能让你在样例卡二十分钟（别问我怎么知道的）。拿出你的翻译器，翻译一下输入格式第二段，如果它告诉你“单词 $x_i$ 可以被单词 $y_i$ 替换（**反之亦然**）。”那么恭喜你中奖了，这边建议更换翻译器。事实上，它的本意是说只能“单词 $x_i$ 可以被单词 $y_i$ 替换（**反之不行**）。”\n\n# 思路\n由前言可想到，我们可以把字符串哈希一下当作一些点，把替换关系当作一些单向边，由此建成一个有向图，每个原文的单词 $A$ 替换为这个单词在图中能到达的 $R$ 出现最少的前提下长度最短的单词即可。对于同一个个强连通分量的单词，它们一定可以互相转换。所以我们考虑缩点然后拓扑，每个单词 $A$ 则被替换为 $A$ 所在强连通分量及其的后继强连通分量中的 $R$ 数量最小的单词。\n\n# 代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e5+5;\nint n,m,word[N],tot;\nint DFN[N],Low[N],sign;\nint st[N],top,ins[N],scc,bl[N],Min[N],len[N];\nint ind[N],ans1,ans2;\nvector<int> E[N],E2[N];\nmap<string,int> mp;\nstring table[N];\nstring change(string s){\n\tfor(int i=0;i<s.size();i++)\n\t\tif('A'<=s[i]&&s[i]<='Z') s[i]+=32;\n\treturn s;\n}\nint GetR(string s){\n\tint cnt=0;\n\tfor(int i=0;i<s.size();i++)\n\t\tif(s[i]=='r') cnt++;\n\treturn cnt;\n}\nvoid Tarjan(int x){\n\tDFN[x]=Low[x]=++sign;\n\tst[++top]=x;ins[x]=1;\n\tfor(int v:E[x])\n\t\tif(!DFN[v]) Tarjan(v),Low[x]=min(Low[x],Low[v]);\n\t\telse if(ins[v]) Low[x]=min(Low[x],DFN[v]);\n\tif(DFN[x]==Low[x]){\n\t\tint t;++scc;\n\t\tdo{ t=st[top--];\n\t\t\tbl[t]=scc; \n\t\t\tins[t]=0;\n\t\t\tif(Min[scc]>GetR(table[t])) Min[scc]=GetR(table[t]),len[scc]=table[t].size();\n\t\t\telse if(Min[scc]==GetR(table[t])) len[scc]=min(len[scc],(int)table[t].size());\n\t\t}while(top>0&&t!=x);\n\t}\n}\nvoid Topo(){\n\tqueue<int> q;\n\tfor(int i=1;i<=scc;i++)\n\t\tif(!ind[i]) q.push(i);\n\twhile(!q.empty()){\n\t\tint x=q.front();q.pop();\n\t\tfor(int v:E2[x]){\n\t\t\tif(Min[v]>Min[x]) Min[v]=Min[x],len[v]=len[x];\n\t\t\telse if(Min[v]==Min[x]) len[v]=min(len[v],len[x]);\n\t\t\tif(!--ind[v]) q.push(v);\n\t\t}\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tstring s;cin>>s;\n\t\ts=change(s);\n\t\tif(!mp[s]) table[mp[s]=++tot]=s;\n\t\tword[i]=mp[s];\n\t}\n\tcin>>m;\n\tfor(int i=1;i<=m;i++){\n\t\tstring u,v;cin>>u>>v;\n\t\tu=change(u),v=change(v);\n\t\tif(!mp[u]) table[mp[u]=++tot]=u;\n\t\tif(!mp[v]) table[mp[v]=++tot]=v;\n\t\tE[mp[u]].push_back(mp[v]);\n\t}\n\tfor(int i=1;i<=tot;i++) Min[i]=len[i]=N*3;\n\tfor(int i=1;i<=tot;i++) if(!DFN[i]) Tarjan(i);\n\tfor(int i=1;i<=tot;i++) for(int v:E[i])\n\t\tif(bl[i]!=bl[v]) E2[bl[v]].push_back(bl[i]),ind[bl[i]]++;\n\tTopo();\n\tfor(int i=1;i<=n;i++)\n\t\tans1+=Min[bl[word[i]]],ans2+=len[bl[word[i]]];\n\tcout<<ans1<<' '<<ans2;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h2gozr04"
+  },
+  {
+   "lid": "w10u6p5j",
+   "title": "CF467D 题解",
+   "category": 2,
+   "time": 1706238945,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 602833,
+    "name": "_qhbd_"
+   },
+   "content": "# 题意\n给定 $n$ 个字符串和 $m$ 对字符串 $x_1,y_1,x_2,y_2...x_m,y_m$，我们可以将 $n$ 个字符串中与 $x_i$ 相同的字符串（**不论大小写**）修改为 $y_i$。求修改过后，这 $n$ 个字符中的字符 `r` 的数量最少为多少，以及其最少时这 $n$ 个字符串长度总和的最小值。\n# 思路\n首先，在题目中有说到关于判断两个字符串是否相等的时候是**不论大小写**的，所以我们在每次读入一个字符串的时候要先统一大小写，这样方便判断字符串是否是相等的。\n\n其次，这里很容易可以看出这道题是要跑图的，但是题目中转换的关系却是字符串间的，所以可以知道需要用给每个字符串赋序号值，这里我选择用 map。\n\n然后有了以上的两点，我们就可以初步地根据字符串间的转换关系建边并跑图了。但是仔细读题，却发现题目中并没有限制环的存在，所以容易知道需要跑强连通缩点后，再进行操作。\n\n最后，我们只需要对缩点过后的图用拓扑的思路去递推出从某个字符串开始所能得到的 `r` 的最小出现次数以及在 `r` 的出现次数最小的情况下字符串的最小长度。拓扑递推的过程很简单，存储出度为 $0$ 的点，跑 bfs 并且同时将 `r` 最小个数以及 `r` 出现次数最小下字符串长度最小值往回递归即可。\n\n其他细节请看代码及其注释。\n# 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e5+15;\nvector<int> r[N],road[N];\nmap<string,int> mp;\nstring rev[N];\nint ans1,id[N],siz[N],num[N],Min[N],din[N];\nlong long len[N],ans2;\nint stk[N],instk[N],low[N],scc[N],cnt,sfn,tot;\ninline void dfs(int u){\n    id[u]=low[u]=++sfn;\n    stk[++tot]=u;instk[u]=1;\n    for(auto v:r[u]){\n        if(!id[v]){\n            dfs(v);\n            low[u]=min(low[u],low[v]);\n        }\n        else if(instk[v])\n            low[u]=min(low[u],id[v]);\n    }\n    if(id[u]==low[u]){\n        int v;cnt++;Min[cnt]=1e9;len[cnt]=1e9;\n        do{\n            siz[cnt]++;\n            v=stk[tot--];\n            if(num[v]<Min[cnt]){\n            //如果r的个数比原来的更小，更新r个数以及字符长度\n                Min[cnt]=num[v];\n                len[cnt]=rev[v].size();\n            }\n            else if(num[v]==Min[cnt])\n                len[cnt]=min(len[cnt],(long long)rev[v].size()); \n            //如果r个数相同，比较更新字符串长度\n            instk[v]=0;\n            scc[v]=cnt;\n        }while(v!=u);\n    }\n}//tarjan SCC 强连通缩点\nint n,m,ID;\nstring s[N/3],a,b;\nint main(){\n    scanf(\"%d\",&n);\n    for(int i=1,res;i<=n;i++){\n        cin>>s[i];\n        res=0;\n        for(int j=0;j<s[i].size();j++){\n            if('A'<=s[i][j]&&s[i][j]<='Z')是否为大写\n                s[i][j]-='A'-'a';\n            res+=(s[i][j]=='r');//判断r的个数\n        }//全部最小化\n        if(mp.find(s[i])==mp.end()){\n            mp[s[i]]=++ID;//赋序号值\n            num[ID]=res;//存储r的个数\n            rev[ID]=s[i];//反差\n        }\n    }\n    scanf(\"%d\",&m);\n    for(int i=1,res;i<=m;i++){\n        cin>>a>>b;\n        res=0;\n        for(int j=0;j<a.size();j++){\n            if('A'<=a[j]&&a[j]<='Z')\n                a[j]-='A'-'a';\n            res+=(a[j]=='r');\n        }\n        if(mp.find(a)==mp.end()){\n            mp[a]=++ID;\n            num[ID]=res;\n            rev[ID]=a;\n        }\n        res=0;\n        for(int j=0;j<b.size();j++){\n            if('A'<=b[j]&&b[j]<='Z')\n                b[j]-='A'-'a';\n            res+=(b[j]=='r');\n        }\n        if(mp.find(b)==mp.end()){\n            mp[b]=++ID;\n            num[ID]=res;\n            rev[ID]=b;\n        }//同上处理字符串\n        r[mp[a]].emplace_back(mp[b]);//建边\n    }\n    for(int i=1;i<=mp.size();i++)\n        if(!low[i])\n            dfs(i);//跑tarjan缩点\n    for(int i=1;i<=mp.size();i++)\n    for(auto v:r[i])\n        if(scc[i]!=scc[v]){//建反边\n            din[scc[i]]++;\n            //存储入度数值\n            road[scc[v]].emplace_back(scc[i]);\n            //存储缩点后的图\n        }\n    queue<int> q;\n    for(int i=1;i<=mp.size();i++)\n        if(!din[i])\n            q.push(i);//入度为0的点入队\n    while(!q.empty()){//bfs从\n        int u=q.front();q.pop();\n        for(auto v:road[u]){\n            if(Min[u]<Min[v]){\n            //如果r的个数比原来的更小，更新r个数以及字符长度\n                Min[v]=Min[u];\n                len[v]=len[u];\n            }  \n            else if(Min[u]==Min[v])\n                len[v]=min(len[v],len[u]);\n            //如果r个数相同，比较更新字符串长度\n            din[v]--;\n            //判断更改入度后是否需要入队\n            if(din[v]==0)\n                q.push(v);\n        }\n    }\n    for(int i=1;i<=n;i++){\n        int iid=mp[s[i]];\n        ans1+=Min[scc[iid]];\n        ans2+=len[scc[iid]];//统计答案\n    }\n    printf(\"%d %lld\\n\",ans1,ans2);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w10u6p5j"
+  },
+  {
+   "lid": "6hmty6pp",
+   "title": "CF467D||Fedor and Essay",
+   "category": 2,
+   "time": 1706098964,
+   "upvote": 0,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 556545,
+    "name": "AnllAn"
+   },
+   "content": "~~第一次写紫题题解有点兴奋。~~\n## 题目大意\n给你 $n$ 个字符串和 $m$ 个**单向**替换关系，不区分大小写，问你怎样替换能让这 $n$ 个字符串的 `'r'` 总量最小，并在 `'r'` 总量最少的基础上（后文默认已知这个大前提）让长度总和最小。\n\n## 大体思路\n其实是思路很简单的一道强连通分量，但是维护起来有点点麻烦。\n\n对于每个字符串，不妨先化字符串为点。这里 map 就可以解决，不过注意大小写不敏感，我这里把字符串全处理成了小写。\n\n由于替换关系是单向的，所以很容易想到强连通分量。令最少 `'r'` 为 $rrr$，最短长度为 $lll$。如果 $k$ 个点在同一个分量里，那他们的 $rrr$ 和 $lll$ 都是一样的。\n\n于是解法就呼之欲出了。每次在记录当前强连通分量的同时存下对于当前强连通分量的 $rrr$ 和 $lll$。之后~~走一次老套路~~建反图跑动态规划更新答案即可。\n\n最后统计答案时累加每个单词所对应的强连通分量的 $rrr$ 和 $lll$ 即可。\n\n## 代码展示\n大体思路就是这样，如果有不清楚的地方，请结合代码理解。\n```cpp\n#include<iostream>\n#include<cstring>\n#include<queue>\n#include<map>\n#define int long long\nusing namespace std;\nstruct Edge{\n    int l,nxt;\n}edges[2000005],ed[2000005];\nstring s1,s2;\nint n,m,ans1,ans2,tt=1,ttt=1,t,head[600005],h[600005],que[600005];\nint len[600005],rr[600005],du[600005];\nint tot,low[600005],dfn[600005];\nint top,stk[600005],instk[600005];\nint cnt,scc[600005],lll[600005],rrr[600005];\nmap<string,int> mo;\nmap<pair<int,int>,int> mp;\nqueue<int> qo;\nvoid add_edge(int f,int l){\n    tt+=1;\n    edges[tt]={l,head[f]};\n    head[f]=tt;\n}\nvoid add(int f,int l){\n    ttt+=1;\n    ed[ttt]={l,h[f]};\n    h[f]=ttt;\n}\nvoid tarjian(int x){\n    tot+=1,top+=1;\n    dfn[x]=low[x]=tot;\n    stk[top]=x,instk[x]=1;\n    for(int i=head[x];i;i=edges[i].nxt){\n        int l=edges[i].l;\n        if(!low[l]){\n            tarjian(l);\n            low[x]=min(low[x],low[l]);\n        }\n        else if(instk[l]) low[x]=min(low[x],dfn[l]);\n    }\n    if(low[x]==dfn[x]){\n        int y;cnt+=1;\n        do{\n            y=stk[top],top-=1,instk[y]=0;\n            scc[y]=cnt;\n            if(rrr[cnt]>rr[y])\n                rrr[cnt]=rr[y],lll[cnt]=len[y];\n            else if(rrr[cnt]==rr[y]) lll[cnt]=min(lll[cnt],len[y]);\n        }while(y!=x);\n    }\n}\nsigned main(){\n    int awa;\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin>>n;\n    for(int i=1;i<=n;i++){\n        cin>>s1;\n        awa=0;\n        for(int j=0;j<s1.size();j++){\n            if('A'<=s1[j]&&s1[j]<='Z') s1[j]=s1[j]-'A'+'a';\n            if(s1[j]=='r') awa+=1;\n        }\n        if(!mo[s1]){\n            t+=1,mo[s1]=t;\n            len[mo[s1]]=s1.size(),rr[mo[s1]]=awa;\n         \n        }\n        que[i]=mo[s1];\n    }\n    cin>>m;\n    for(int i=1;i<=m;i++){\n        cin>>s1>>s2;\n        awa=0;\n        for(int j=0;j<s1.size();j++){\n            if('A'<=s1[j]&&s1[j]<='Z') s1[j]=s1[j]-'A'+'a';\n            if(s1[j]=='r') awa+=1;\n        }\n        if(!mo[s1]){\n            t+=1,mo[s1]=t;\n            len[mo[s1]]=s1.size(),rr[mo[s1]]=awa;   \n        }\n        awa=0;\n        for(int j=0;j<s2.size();j++){\n            if('A'<=s2[j]&&s2[j]<='Z') s2[j]=s2[j]-'A'+'a';\n            if(s2[j]=='r') awa+=1;\n        }\n        if(!mo[s2]){\n            t+=1,mo[s2]=t;\n            len[mo[s2]]=s2.size(),rr[mo[s2]]=awa;\n        }\n        add_edge(mo[s1],mo[s2]);\n    }\n    memset(lll,0x3f,sizeof(lll));\n    memset(rrr,0x3f,sizeof(rrr));\n    for(int i=1;i<=t;i++) if(!low[i]) tarjian(i);\n    for(int f=1;f<=t;f++){\n        for(int i=head[f];i;i=edges[i].nxt){\n            int l=edges[i].l;\n            if(scc[f]==scc[l]||mp[{scc[f],scc[l]}]) continue;\n            mp[{scc[f],scc[l]}]=1;\n            add(scc[l],scc[f]);\n            du[scc[f]]+=1;\n        }\n    }\n    for(int i=1;i<=cnt;i++) if(!du[i]) qo.push(i);\n    while(!qo.empty()){\n        int x=qo.front();qo.pop();\n        for(int i=h[x];i;i=ed[i].nxt){\n            int l=ed[i].l;\n            if(rrr[l]>rrr[x])\n                rrr[l]=rrr[x],lll[l]=lll[x];\n            else if(rrr[l]==rrr[x]) lll[l]=min(lll[l],lll[x]);\n            du[l]-=1;\n            if(!du[l]) qo.push(l);\n        }\n    }\n    for(int i=1;i<=n;i++){\n        ans1+=rrr[scc[que[i]]];\n        ans2+=lll[scc[que[i]]];\n    }\n    cout<<ans1<<\" \"<<ans2<<endl;\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6hmty6pp"
+  },
+  {
+   "lid": "4evo46dt",
+   "title": "CF467D - Fedor and Essay 题解",
+   "category": 2,
+   "time": 1704039064,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 736787,
+    "name": "hhhqx"
+   },
+   "content": "2023 最后 AC 的一道题，写个题解纪念一下（2023.12.31 AC 的）\n\n# CF467D - Fedor and Essay 题解\n## 题解\n[题目传送门](https://www.luogu.com.cn/problem/CF467D)\n\n由于题目不需要对输入的字符串进行操作，所以直接利用**哈希**将每个**单词化成一个数**。\n\n题目就显然是一道**图论题**了。以题目给出单词变化方式为边，然后每个单词为点，建图。\n\n接着我们可以将题目提出的大问题化简为小问题，即每个点变化后的最优结果。那么每个点的最优结果需要从开始的单词经过**连续的**变化后得到，即我们所建的图中一连串路径的终点。\n\n但是这个图没有拓扑序，否则实现起来很麻烦，于是想到了 **Tarjan 缩点**。毕竟缩点后必定是一个无环图，又是有向图，拥有完美的拓扑序。\n\n接着就可以快乐统计答案了。十分的好写。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing LL = long long;\nusing Pair = pair<int, int>;\n\nconst Pair B = {37, 131}; // 双哈希\nconst int mod = 998244353;\nconst int MAXN = 2e6 + 3; // 单词的总个数，我为了方便直接取了2e6\n\nstring str;\nint _n, n = 0, m;\nint rans[MAXN];\nPair a[MAXN];\nvector<int> eg[MAXN];\n\nmap<Pair, int> mp; // 哈希\nint Hash(){\n  cin >> str;\n  for(int i = 0; i < str.size(); i++){ // 统一化为小写字母\n    if('A' <= str[i] && str[i] <= 'Z') str[i] = 'a' + str[i] - 'A';\n  }\n  Pair sum = {0, 0};\n  for(char ch : str){ // 哈希\n    sum = {(1ll * sum.first *B.first %mod+(ch - 'a' + 1))%mod,\n           (1ll * sum.second*B.second%mod+(ch - 'a' + 1))%mod};\n  }\n  if(mp.find(sum) != mp.end()) return mp[sum];\n  n++, mp[sum] = n, a[n] = {0, str.size()};\n  for(char ch : str) a[n].first += (ch == 'r');\n  return n;\n}\n\nint depth = 0, low[MAXN], dep[MAXN], root[MAXN]; // 缩点\nvector<int> stk;\nint Tarjan(int x){\n  if(dep[x]) return (root[x] > 0 ? n : dep[x]);\n  depth++, dep[x] = low[x] = depth;\n  stk.push_back(x);\n  for(int E : eg[x]) low[x] = min(low[x], Tarjan(E));\n  if(low[x] == dep[x]){\n    for( ; stk.size() > 0 && stk.back() != x; stk.pop_back()){\n      for(int E : eg[stk.back()]) eg[x].push_back(E);\n      int bck = stk.back();\n      root[bck] = x;\n      a[x] = min(a[x], a[bck]); // 一个环内的点可以相互到达，所以直接取最小值\n    }\n    root[x] = x, stk.pop_back();\n  }\n  return low[x];\n}\n\nbool vis[MAXN]; // 标记数组\nPair a_dfs(int x){\n  if(vis[x]) return a[x];\n  vis[x] = 1;\n\n  for(int E : eg[x]){\n    a[x] = min(a[x], a_dfs(root[E]));\n  }\n  return a[x];\n}\n\nint main(){\n  cin >> _n;\n  while(_n--) rans[Hash()]++;\n  cin >> m;\n  for(int i = 1, U, V; i <= m; i++){\n    U = Hash(), V = Hash();\n    eg[U].push_back(V); // 建图\n  }\n  for(int i = 1; i <= n; i++) Tarjan(i); // 缩点\n  for(int i = 1; i <= n; i++) a_dfs(root[i]); // 统计答案\n  pair<LL, LL> ANS = {0, 0}; // 注意这里需要开 long long\n  for(int i = 1; i <= n; i++){\n    ANS.first += 1ll * a[root[i]].first * rans[i]; // 注意这里需要开 long long\n    ANS.second+= 1ll * a[root[i]].second* rans[i];\n  }\n  cout << ANS.first << \" \" << ANS.second; // 完结！\n  return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4evo46dt"
+  },
+  {
+   "lid": "02ce2xxi",
+   "title": "Codeforces_467D",
+   "category": 2,
+   "time": 1697956554,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 496271,
+    "name": "_5W1H_"
+   },
+   "content": "## 题意\n给你一个字符串，里面有 $n$ 个单词，每个单词可以被替换为另一个词（**改变是单向的!!!**），其中要使得替换后 ```R``` 和 ```r``` 在单词中的出现数量尽可能少，在 ```R``` 和 ```r``` 尽可能少的情况下使得最后所有单词长度之和最小。\n\n## 思路\n一开始将大写全部改成小写，利用 ```map``` 记录每个单词的编号，再 ```tarjan``` 把单词缩一下，因为如果单词太多，会不太好做，缩成 ```Dag``` 后会简便很多，缩的时候要记得对于每个连通分量记录 ```r``` 的最少个数以及单词的最短的长度，最后进行一次拓扑排序求出答案，如果不会 ```tarjan```，请前往 [P3387](https://www.luogu.com.cn/problem/P3387)  学习，最后输出即可。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n\n#define int long long \n\nusing namespace std;\n\nconst int N = 500010;\n\n//答案\nint res_l[N];\nint res_r[N];\n\nint idx;\nint hr[N];\nstring a[N];\nvector<int> P[N];\nmap<string, int> id;\nvector<int> graph[N];\nmap<int, string> idxt;\n\n//tarjan\nbool in_stk[N];\nint scc_cnt, top, timestamp;\nint dfn[N], low[N], stk[N], idt[N], in[N];\n\n//将大写改成小写\nvoid do_(string& s)\n{\n    for (int i = 0; i < s.size(); i ++ )\n        if ('A' <= s[i] && s[i] <= 'Z') s[i] = (char)(s[i] - 'A' + 'a');\n}\n\n//统计r的个数\nvoid do__(string s)\n{\n    for (int i = 0; i < s.size(); i ++ )\n        if (s[i] == 'r') hr[id[s]] ++ ;\n}\n\n//tarjan\nvoid tarjan(int u)\n{\n    dfn[u] = low[u] = ++ timestamp;\n    stk[ ++ top] = u, in_stk[u] = true;\n    \n    for (int j : graph[u])\n    {\n        if (!dfn[j])\n        {\n            tarjan(j);\n            low[u] = min(low[u], low[j]);\n        }\n        else if (in_stk[j])\n            low[u] = min(low[u], dfn[j]);\n    }\n    \n    if (dfn[u] == low[u])\n    {\n        ++ scc_cnt;\n        int y;\n        do {\n            y = stk[top -- ];\n            in_stk[y] = false;\n            idt[y] = scc_cnt;\n            if (res_r[scc_cnt] == hr[y]) \n                res_l[scc_cnt] = min(res_l[scc_cnt], (int)(idxt[y].size()));\n            if (res_r[scc_cnt] > hr[y]) \n            {\n                res_r[scc_cnt] = hr[y];\n                res_l[scc_cnt] = idxt[y].size();\n            }\n        } while (y != u);\n    }\n}\n\nsigned main()\n{\n    memset(res_l, 0x3f, sizeof res_l);\n    memset(res_r, 0x3f, sizeof res_r);\n    \n    int n;\n    cin >> n;\n    \n    //输入处理\n    for (int i = 1; i <= n; i ++ ) \n    {\n        cin >> a[i]; do_(a[i]);\n        if (id[a[i]] == 0) id[a[i]] = ++ idx, do__(a[i]), idxt[idx] = a[i];\n    }\n    \n    int T;\n    cin >> T;\n    \n    while (T -- )\n    {\n        string s, t;\n        cin >> s >> t;\n        do_(s), do_(t);\n        if (id[s] == 0) id[s] = ++ idx, do__(s), idxt[idx] = s;\n        if (id[t] == 0) id[t] = ++ idx, do__(t), idxt[idx] = t;\n        graph[id[s]].push_back(id[t]);\n    }\n    \n    for (int i = 1; i <= idx; i ++ )\n        if (!dfn[i]) tarjan(i);\n        \n    //缩点\n    for (int i = 1; i <= idx; i ++ )\n        for (int j = 0; j < graph[i].size(); j ++ )\n            if (idt[graph[i][j]] != idt[i])\n                P[idt[graph[i][j]]].push_back(idt[i]), in[idt[i]] ++ ;\n            \n    queue<int> q;\n    for (int i = 1; i <= scc_cnt; i ++ )\n        if (!in[i]) q.push(i);\n        \n   //拓扑序\n\twhile (!q.empty())\n\t{\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tfor (int v : P[u])\n\t\t{\n\t\t\tin[v] -- ;\n\t\t\tif (res_r[v] == res_r[u]) res_l[v] = min(res_l[v], res_l[u]);\n\t\t\tif (res_r[v] > res_r[u]) res_r[v] = res_r[u], res_l[v] = res_l[u];\n\t\t\tif (!in[v]) q.push(v);\n\t\t}\n\t}\n\t\n\tint res_len = 0, res_rs = 0;\n\tfor (int i = 1; i <= n; i ++ )\n\t    res_len += res_l[idt[id[a[i]]]], res_rs += res_r[idt[id[a[i]]]];\n\t    \n\tcout << res_rs << \" \" << res_len;\n    \n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/02ce2xxi"
+  },
+  {
+   "lid": "cop95pe0",
+   "title": "【CF467D】Fedor and Essay 题解",
+   "category": 2,
+   "time": 1687328876,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 310317,
+    "name": "lzytag"
+   },
+   "content": "## 前言\n看到题解中的 Dijkstra 和 SCC 的做法，感觉都太麻烦了，所以来写一篇稍微简单一点的。\n## sol\n首先是将所有出现的单词标一个编号，可以用 map 来实现，不懂得可以直接看代码。\n\n然后将所有同义词之间**反向**建边，接着将所有出现的单词以 **R 出现的次数**为第一关键字，**单词长度**为第二关键字排序。\n\n这样我们就可以从小到大遍历每一个单词，沿着之前建的反向边深搜，将所有搜索到的点标记，并覆盖它们的 R 出现次数和单词长度；如果搜索到了标记过的点则退出。\n\n很显然，这样依次搜索完后最后每个点的 R 出现次数和单词长度就是它们所能转换成的单词的最小值。\n\n最后将每一个论文中的单词的值相加即可。\n\n具体细节可见代码。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 3e5;\ntypedef long long ll;\nint n,m,k;\nstring a[N+5];\nint b[N+5];\nmap<string,int>mp;\nint v1[N+5],v2[N+5];\nint g[N+5];\nvector<int>e[N+5];\nint GetID(string str) // 转换编号\n{\n    for(int i = 0;i < str.size();i++) if(str[i] >= 'a') str[i] = str[i] - 'a' + 'A';\n    if(mp[str]) return mp[str];\n    else\n    {\n        mp[str] = ++k;\n        v2[k] = str.size();\n        for(int j = 0;j < v2[k];j++)\n        {\n            if(str[j] == 'R')\n            {\n                v1[k]++;\n            }\n        } \n        return k;\n    }\n}\nvoid dfs(int x)\n{\n    g[x] = 1;\n    for(auto y:e[x])\n    {\n        if(g[y]) continue;\n        v1[y] = v1[x],v2[y] = v2[x];\n        dfs(y);\n    }\n}\nint id[N+5];\nbool cmp(int i,int j)\n{\n    return v1[i] != v1[j] ? v1[i] < v1[j] : v2[i] < v2[j];\n}\nint main()\n{\n    cin>>n;\n    for(int i = 1;i <= n;i++)\n    {\n        cin>>a[i];\n        b[i] = GetID(a[i]);\n    }\n    cin>>m;\n    for(int i = 1;i <= m;i++)\n    {\n        string a,b;\n        cin>>a>>b;\n        int x = GetID(a),y = GetID(b);\n        e[y].push_back(x);\n    }\n    for(int i = 1;i <= k;i++) id[i] = i;\n    sort(id+1,id+1+k,cmp);//排序\n    for(int i = 1;i <= k;i++)//搜索\n    {\n        if(g[id[i]]) continue;\n        dfs(id[i]);\n    }\n    ll a1 = 0,a2 = 0;\n    for(int i = 1;i <= n;i++)\n    {\n        a1 += v1[b[i]];\n        a2 += v2[b[i]];\n    }\n    cout<<a1<<\" \"<<a2<<\"\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cop95pe0"
+  },
+  {
+   "lid": "bd3rhhyo",
+   "title": "题解：CF467D Fedor and Essay",
+   "category": 2,
+   "time": 1704122267,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681036,
+    "name": "OldDriverTree"
+   },
+   "content": "几个月没写 $\\texttt{Tarjan}$ 缩点了，再来做这道题竟然一眼秒，一个小时内切了/jk。\n\n# Solution\n考虑以单词为点，$x_i\\to y_i$ 为边把图建出来，点权就为这个字符串 `R` 的个数和字符串长度组成的二元组。\n\n那么答案就为 $n$ 个点能到达的点权最小的点的点权之和。\n\n直接在图上 $\\texttt{DP}$ 显然不好做，考虑 $\\texttt{Tarjan}$ 缩点，转化成在 $\\texttt{DAG}$ 上 $\\texttt{DP}$，每个 $\\texttt{SCC}$ 的点权就为 $\\texttt{SCC}$ 里所有点点权的最小值，记忆化搜索即可。\n\n时间复杂度 $O(n+m+\\sum\\vert S\\vert)$。\n\n# Code\n```c++\n#include<bits/stdc++.h>\n#define P pair<int,int>\nusing namespace std;\nconst int N=3e5+1;\nvector<int> g[N];\nint n,V,id[N];\nP w[N];\n\nnamespace init\n{\n\tstring s,t; int m;\n\tunordered_map<string,int> a; \n\tint solve(string &s,int cnt=0)\n\t{\n\t\tfor (char &c:s) {\n\t\t\tif (isupper(c) ) c=c-'A'+'a';\n\t\t\tif (c=='r') cnt++;\n\t\t}\n\t\treturn cnt;\n\t}\n\tvoid main()\n\t{\n\t\tcin>>n;\n\t\tfor (int i=0;i<n;i++) {\n\t\t\tcin>>s; int cnt=solve(s);\n\t\t\tif (!a[s]) a[s]=++V,w[V]={cnt,s.size()};\n\t\t\tid[i]=a[s];\n\t\t}\n\t\tcin>>m;\n\t\twhile (m--) {\n\t\t\tcin>>s>>t;\n\t\t\tint cnt1=solve(s),cnt2=solve(t);\n\t\t\tif (!a[s]) a[s]=++V,w[V]={cnt1,s.size()};\n\t\t\tif (!a[t]) a[t]=++V,w[V]={cnt2,t.size()};\n\t\t\tg[a[s] ].push_back(a[t]);\n\t\t}\n\t}\n}\nnamespace build\n{\n\tP W[N]; vector<int> G[N];\n\tint tot,cnt,dfn[N],low[N],belong[N];\n\tbool instack[N]; stack<int> s;\n\tvoid tarjan(int u)\n\t{\n\t\tdfn[u]=low[u]=++tot;\n\t\ts.push(u),instack[u]=true;\n\t\tfor (int v:g[u]) {\n\t\t\tif (!dfn[v]) tarjan(v),low[u]=min(low[u],low[v]);\n\t\t\telse if (instack[v]) low[u]=min(low[u],dfn[v]);\n\t\t}\n\t\tif (dfn[u]==low[u])\n\t\t{\n\t\t\tcnt++,W[cnt]={INT_MAX,0};\n\t\t\tint o;\n\t\t\tdo {\n\t\t\t\to=s.top(),s.pop();\n\t\t\t\tinstack[o]=false,belong[o]=cnt;\n\t\t\t\tW[cnt]=min(W[cnt],w[o]);\n\t\t\t}while (o^u);\n\t\t}\n\t}\n\tvoid main()\n\t{\n\t\tfor (int i=1;i<=V;i++) if (!dfn[i]) tarjan(i);\n\t\tfor (int u=1;u<=V;u++) for (int v:g[u]) if (belong[u]^belong[v])\n\t\tG[belong[u] ].push_back(belong[v]); V=cnt;\n\t\tfor (int i=1;i<=V;i++) w[i]=W[i],g[i]=G[i];\n\t\tfor (int i=0;i<n;i++) id[i]=belong[id[i] ];\n\t}\n}\nnamespace DP\n{\n\tP dis[N];\n\tP solve(int u) {\n\t\tif (dis[u].first!=INT_MAX) return dis[u]; dis[u]=w[u];\n\t\tfor (int v:g[u]) dis[u]=min(dis[u],solve(v) ); return dis[u];\n\t}\n\tvoid main() {\n\t\tfor (int i=1;i<=V;i++) dis[i].first=INT_MAX; pair<long long,long long> ans={0,0};\n\t\tfor (int i=0;i<n;i++) solve(id[i]),ans.first+=dis[id[i] ].first,ans.second+=dis[id[i] ].second;\n\t\tprintf(\"%lld %lld\\n\",ans.first,ans.second);\n\t}\n}\nint main()\n{\n\tcin.tie(0);\n\tinit::main();\n\tbuild::main();\n\tDP::main();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bd3rhhyo"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF467D",
+ "fetched_at": "2026-12-30T15:37:37+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,164 @@
+{
+ "pid": "CF2260F",
+ "type": "CF",
+ "name": "Edge Three-Coloring",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  6,
+  47,
+  111
+ ],
+ "tagNames": [
+  "图论",
+  "并查集",
+  "枚举"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n4 6\n1 2\n2 3\n3 1\n1 4\n2 4\n3 4\n3 3\n1 2\n2 3\n3 1\n7 9\n1 2\n2 3\n3 1\n1 4\n4 5\n5 1\n1 6\n6 7\n7 1\n5 8\n1 2\n2 3\n3 4\n4 1\n5 1\n5 2\n5 3\n5 4",
+   "YES\nNO\nNO\nYES"
+  ]
+ ],
+ "content": {
+  "name": "Edge Three-Coloring",
+  "background": null,
+  "description": "给定一个包含 $n$ 个顶点和 $m$ 条边的无向连通图，其中 $m\\le n+9$。\n\n要求对图中的每条边涂上三种颜色之一（编号为 $1$ 到 $3$）。如果存在一条仅由颜色 $c$ 的边组成的从 $u$ 到 $v$ 的路径，则称顶点 $u$ 和 $v$ 在颜色 $c$ 下是可达的。\n\n请判断是否存在一种对边的染色方案，满足以下条件：\n\n- 每种颜色至少有一条边被染上该颜色；\n- 对于每对颜色 $i$ 和 $j$，以及任意一对顶点 $u$ 和 $v$，如果 $u$ 和 $v$ 在颜色 $i$ 下可达且 $i<j$，那么 $u$ 和 $v$ 在颜色 $j$ 下也必须可达。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 1000$），表示测试用例的数量。\n\n每个测试用例首先包含一行两个整数 $n$ 和 $m$（$2 \\le n \\le 3000$；$n-1 \\le m \\le n+9$），表示图的顶点数和边数。\n\n接下来的 $m$ 行中，每行包含两个整数 $u_i$ 和 $v_i$（$1 \\le u_i, v_i \\le n$，$u_i \\ne v_i$），表示第 $i$ 条边的两个端点。\n\n附加输入限制：\n\n- 所有测试用例中 $n$ 的总和不超过 $3000$；\n- 每个测试用例中的图无自环、无重边；\n- 每个测试用例中的图是连通的。",
+  "formatO": "对于每个测试用例，若存在这样的染色方案，输出 YES，否则输出 NO。输出的字母大小写不限。",
+  "hint": "在第一个样例中，可以将第 $5$ 条边染成颜色 $1$，第 $1$ 条和第 $4$ 条边染成颜色 $2$，其余的边全部染成颜色 $3$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "f0r912id",
+   "title": "题解：CF2260F Edge Three-Coloring",
+   "category": 2,
+   "time": 1789053149,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 350880,
+    "name": "MaxBlazeResFire"
+   },
+   "content": "upd：先前对最终连通判定的条件说明错误。\n\n$1$ 必然只染一条边；$2$ 必然恰好染一个包含这条 $1$ 的简单环。\n\n所以做法就是，枚举树上所有的简单环。然后暴力判断，将这些边去掉之后，剩下是否仍然所有点都连通。\n\n然后就是从最长异或路径引申出来的经典结论，对于无向图求 $\\rm dfs$ 树后，任意一个简单环一定是由某个返祖基础环集异或得来。我们求出所有的返祖边，枚举边集，树上异或差分，扫一遍求得这个边集异或出的环。如果这个边集是一个环，则将其去除之后判断全图是否仍然连通即可。\n\n由于 $m\\leq n+9$，所以返祖边条数 $\\leq 10$，复杂度就是 $O(2^{m-n+1}n)$，可以通过。\n\n::::success[Code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define MAXN 3005\n\nint n,m,vis[MAXN],dif[MAXN],f[MAXN],U[MAXN],V[MAXN],cle[MAXN];\nvector<int> P,T[MAXN];\nvector< pair<int,int> > E[MAXN];\n\nint find( int x ){ return f[x] == x ? x : f[x] = find( f[x] ); }\n\nvoid init( int x , int fa ){\n\tvis[x] = 1;\n\tfor( pair<int,int> p : E[x] ){\n\t\tint v = p.first,id = p.second;\n\t\tif( v == fa ) continue;\n\t\tif( v != fa && vis[v] ){ P.emplace_back( id ); continue; }\n\t\tinit( v , x ),T[x].emplace_back( v );\n\t}\n}\n\nvoid assign_dif( int x ){ for( int v : T[x] ) assign_dif( v ),dif[x] ^= dif[v]; }\n\nvoid Link( int x ){\n\tfor( pair<int,int> p : E[x] ){\n\t\tint v = p.first,id = p.second;\n\t\tif( cle[id] ){\n\t\t\tif( find( x ) != find( v ) ) f[find( x )] = find( v );\n\t\t}\n\t}\n\tfor( int v : T[x] ){\n\t\tif( !dif[v] ){\n\t\t\tif( find( x ) != find( v ) ) {\n\t\t\t\tf[find( x )] = find( v );\n\t\t\t}\n\t\t}\n\t\tLink( v );\n\t}\n}\n\ninline void clear(){\n\tfor( int i = 1 ; i <= n ; i ++ ) E[i].clear(),T[i].clear(),dif[i] = vis[i] = f[i] = 0;\n\tfor( int i = 1 ; i <= m ; i ++ ) U[i] = V[i] = cle[i] = 0;\n\tP.clear();\n}\n\ninline void solve(){\n\tscanf(\"%d%d\",&n,&m);\n\tfor( int i = 1 ; i <= m ; i ++ ){\n\t\tint u,v; scanf(\"%d%d\",&u,&v); U[i] = u,V[i] = v;\n\t\tE[u].emplace_back( make_pair( v , i ) ),E[v].emplace_back( make_pair( u , i ) );\n\t}\n\tinit( 1 , 0 );\n\tsort( P.begin() , P.end() );\n\tP.erase( unique( P.begin() , P.end() ) , P.end() );\n\tint siz = (int)P.size();\n\tfor( int S = 1 ; S < 1 << siz ; S ++ ){\n\t\t//枚举一个环集，然后异或\n\t\tfor( int i = 1 ; i <= n ; i ++ ) dif[i] = 0,f[i] = i;\n\n\t\tfor( int i = 0 ; i < siz ; i ++ ){\n\t\t\tint u = U[P[i]],v = V[P[i]];\n\t\t\tif( S >> i & 1 ){\n\t\t\t\tdif[u] ^= 1,dif[v] ^= 1;\n\t\t\t}\n\t\t\telse cle[P[i]] = 1;\n\t\t}\n\t\tassign_dif( 1 );\n\t\tLink( 1 );\n\t\tfor( int i = 0 ; i < siz ; i ++ ) cle[P[i]] = 0;\n\t\tint ans = 0;\n\t\tfor( int i = 1 ; i <= n ; i ++ ) ans += find( i ) == find( 1 );\n\t\tif( ans == n ){\n\t\t\tputs(\"YES\");\n\t\t\tclear();\n\t\t\treturn;\n\t\t}\n\t}\n\tputs(\"NO\");\n\tclear();\n}\n\nsigned main(){\n\tint t; scanf(\"%d\",&t);\n\twhile( t -- ) solve();\n\treturn 0;\n}\n```\n::::\n\n::::info[Bonus]\n实际上你不需要判断是否组成一个环。因为异或出来的东西必定是一个不交的简单环集，那么答案如果存在，就在其中某个单环取到。\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f0r912id"
+  },
+  {
+   "lid": "0c4dowhq",
+   "title": "题解：CF2260F Edge Three-Coloring",
+   "category": 2,
+   "time": 1798350853,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 377969,
+    "name": "george0929"
+   },
+   "content": "首先不难发现，如果没有每种颜色都染色一次的限制，全染 $3$ 肯定满足条件。并且在不考虑此限制的前提下，将任意一个 $1$ 修改为 $2$ 一定不劣。\n\n因此存在一个最优解只有一个边为 $1$，假设边 $(u,v)$ 染色 $1$，那么必定存在包含 $(u,v)$ 的环，环上点全部染色 $2$，除了这个路径上的边全部染 $3$ 显然不劣。\n\n枚举简单环 $L$ 和边 $e\\in L$，令 $e$ 颜色为 $1$，$L-e$ 颜色为 $2$，$E-L$ 颜色为 $3$，然后只保留 $E-L$ 的边检验 $L$ 上点是否全部可达即可。单次检验复杂度 $O(n+m)$，总复杂度 $O((n+m)mk)$，$k$ 为简单环数。\n\n检验时无需知道环上哪条边是 $1$，因此无需枚举 $e$。因此暴力枚举所有简单环，只要存在简单环 $L$ 满足保留边集 $E-L$ 时环上点两两可达，就存在一种满足条件的染色方式，反之则不存在。\n\n$k$ 最多不超过 $2^{m-n+1}$，因此复杂度 $O((n+m)2^{m-n+1})$。\n\n建立 DFS 树找出 $m-n+1$ 个包含恰一个返祖边的环，然后 $2^{m-n+1}$ 枚举返祖边组合，环的边集就是枚举到的返祖边对应环的并集，减去树上被覆盖偶数次的边。特判不连通或有点度数大于 $2$ 的情况。树上差分优化后，可以 $O(2^{m-n+1}(n+m))$ 的找出所有简单环。\n\n> 固定一个返祖边集合，满足所有点度数均为偶数的导出子图是唯一的，否则将两个不唯一的导出子图边集异或，可得到一个不含返祖边的子图，且每个点度数均为偶数，矛盾。\n>\n> 将所选返祖边集合异或后，得到的必定是唯一包含这些返祖边，且每个点度数均为偶数的子图，自然包含所有简单环。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m;\nvector<int> V[3005],G[3005];\nvector<pair<int,int>> E;\nint p[3005];\nint vis[3005];\nvoid dfs(int u,int fa){\n\tvis[u]=1;\n\tfor(int v:V[u]){\n\t\tif(v==fa) continue;\n\t\tif(vis[v]){\n\t\t\tE.push_back({min(u,v),max(u,v)});\n\t\t\tcontinue;\n\t\t}\n\t\tG[u].push_back(v),G[v].push_back(u);\n\t\tdfs(v,u);\n\t}\n}\nmap<pair<int,int>,int> cut;\nvoid dfs2(int u,int fa){\n\tfor(int v:G[u]){\n\t\tif(v==fa) continue;\n\t\tdfs2(v,u);\n\t\tp[u]^=p[v];\n\t}\n\tif(p[u]){\n\t\tassert(u!=1);\n\t\tcut[{u,fa}]=1;\n\t\tvis[u]=vis[fa]=1;\n\t}\n}\nvoid dfs3(int u){\n\tif(vis[u]==2) return;\n\tvis[u]=2;\n\tfor(int v:V[u]){\n\t\tif(cut.count({u,v})||cut.count({v,u})) continue;\n\t\tdfs3(v);\n\t}\n}\nvoid solve(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++) V[i].clear(),G[i].clear(),vis[i]=0; \n\tE.clear();\n\tfor(int i=1;i<=m;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tV[u].push_back(v);\n\t\tV[v].push_back(u); \n\t}\n\tdfs(1,0);\n\tsort(E.begin(),E.end());\n\tunique(E.begin(),E.end());\n\tint r=m-n+1,ok=0;\n\tfor(int i=1;i<(1ll<<r);i++){\n\t\tcut.clear();\n\t\tfor(int j=1;j<=n;j++) p[j]=vis[j]=0;\n\t\tfor(int j=0;j<r;j++) if(i&(1<<j)){\n\t\t\tcut[E[j]]=1;\n\t\t\tp[E[j].first]^=1,p[E[j].second]^=1;\n\t\t}\n\t\tdfs2(1,0);\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tif(vis[j]==1){\n\t\t\t\tdfs3(j);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tint fl=1;\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tif(vis[j]==1) fl=0;\n\t\t}\n\t\tif(fl){\n\t\t\tok=1;\n\t\t\tbreak;\n\t\t}\n\t}\n\tif(ok) cout<<\"YES\\n\";\n\telse cout<<\"NO\\n\";\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tint T;cin>>T;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0c4dowhq"
+  },
+  {
+   "lid": "cvjl4t5m",
+   "title": "题解：CF2260F Edge Three-Coloring",
+   "category": 2,
+   "time": 1790155251,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 548270,
+    "name": "chord45"
+   },
+   "content": "好题。\n\n你发现颜色编号越小限制越紧，于是考虑尽量减少前两种颜色的边数。我们不妨令 1 号颜色只选一条边，发现这样是不劣的。此时因为要满足限制，2 号颜色必须选一个包含这条边的环，则剩下的边都是 3 号颜色，需要保证只留下 3 号颜色的边时图是联通的。\n\n于是题意转化为，判断是否存在一个简单环，使得删去后图仍联通。\n\n令 $k=m-n$，你发现这个 $k$ 很小，往这方面考虑。在图的 dfs 树上考虑，你发现返祖边只有 $O(k)$ 条，而每个简单环是若干个由不同返祖边构成的简单环的异或，于是简单环数量是 $O(2^k)$ 的。你只需要枚举环然后暴力删边判断剩下的图是否连通即可。\n\n时间复杂度 $O(2^{m-n}\\times n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define pb push_back\n#define pii pair<int,int>\n#define fi first\n#define se second\n#define int long long\n#define gc getchar\n//char buf[1<<20],*p1,*p2;\n//#define gc() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<20,stdin),p1==p2)?EOF:*p1++)\n#define R read()\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;\n\tchar c=gc();\n\twhile(c>'9'||c<'0'){if(c=='-') f=-1;c=gc();}\n\twhile(c>='0'&&c<='9') x=(x<<1)+(x<<3)+c-48,c=gc();\n\treturn x*f;\n}\nvoid write(int x,char xx)\n{\n\tstatic int st[35],top=0;\n\tif(x<0){x=-x;putchar('-');}\n\tdo\n\t{\n\t\tst[top++]=x%10,x/=10;\n\t}while(x);\n\twhile(top) putchar(st[--top]+48);\n\tputchar(xx);\n}\n#define N 5010\nint n,m,vis[N],F[N],op[N],siv[N];\nvector<int>g[N],G[N],e[N];\nvector<pii>E;\nint find(int x){return F[x]==x?x:F[x]=find(F[x]);}\nvoid meg(int x,int y){if(find(x)!=find(y))F[find(x)]=find(y);}\nvoid init()\n{\n\tE.clear();\n\tfor(int i=1;i<=n;i++) g[i].clear(),G[i].clear(),vis[i]=0;\n}\nvoid dfs(int x,int fa)\n{\n\tvis[x]=1;\n\tfor(int i:g[x]) if(i!=fa)\n\t{\n\t\tif(vis[i]) i<x&&(E.pb({i,x}),1);\n\t\telse dfs(i,x),G[x].pb(i);\n\t}\n}\nvoid wfq(int x,int fa){for(int i:G[x])if(i!=fa)wfq(i,x),op[x]^=op[i];}\nvoid fzs(int x,int fa)\n{\n\tif(siv[x]) return;\n\tsiv[x]=1;\n\tfor(int i:e[x]) if(i!=fa) meg(x,i);\n\tfor(int i:G[x]) if(i!=fa) !op[i]&&(meg(x,i),1),fzs(i,x);\n}\nvoid solve()\n{\n\tn=R,m=R,init();\n\tfor(int i=1,x,y;i<=m;i++) x=R,y=R,g[x].pb(y),g[y].pb(x);\n\tdfs(1,0);\n\tfor(int S=1;S<(1<<E.size());S++)\n\t{\n\t\tfor(int i=1;i<=n;i++) op[i]=0,e[i].clear(),siv[i]=0,F[i]=i;\n\t\tfor(int j=0;j<E.size();j++)\n\t\t{\n\t\t\tif(S>>j&1) op[E[j].fi]^=1,op[E[j].se]^=1;\n\t\t\telse e[E[j].fi].pb(E[j].se),e[E[j].se].pb(E[j].fi);\n\t\t}\n\t\twfq(1,0),fzs(1,0);\n\t\tint O=0;\n\t\tfor(int i=1;i<=n;i++) O+=(find(i)==find(1));\n\t\tif(O==n) return puts(\"YES\"),void(0);\n\t}\n\tputs(\"NO\");\n}\nint T=1;\nsigned main()\n{\n\tT=R;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cvjl4t5m"
+  },
+  {
+   "lid": "f2v70irv",
+   "title": "CF2260F 题解",
+   "category": 2,
+   "time": 1789043840,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1100403,
+    "name": "点亮花火"
+   },
+   "content": "场上因为 $ans = 1$ 判错被 D 卡了靠近 1h，最后结束前 5min 极限过了 F。\n\n考虑最终答案的形态，一定是 $3$ 是一个连通子图，而对于 $1$ 图的所有连边的端点 $u,v$，均在 $2$ 上连通。不难发现对于 $1,2$ 我们需要找到一个环，把环上某条边染成 $1$，其余的染成 $2$，且剩余的是一个连通图。\n\n不难发现环的数量最多只有 $1024$，但是如果你要枚举环然后 check 可能很麻烦，感觉实现不好可能不太好找到所有环的方案以及确保复杂度是对的，考虑如何更好的找到所有可能的环的情况。\n\n我们先来处理 $3$，找到任意一棵生成树，由于 $m \\le n + 9$，去除掉生成树上的边最多还有 $10$ 条边，考虑这些边每一条与树上的边形成了若干个环，我们任意取出一些，对于边集做对称差都能够得到一些环的集合，且我们一定能够取到所有可能的环的情况，于是只需要 check 剩下的是否连通，复杂度为 $O(2^{10}n\\alpha(n))$。\n\n[代码](https://codeforces.com/contest/2260/submission/389949904)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f2v70irv"
+  },
+  {
+   "lid": "sezrqeoq",
+   "title": "题解：CF2260F Edge Three-Coloring",
+   "category": 2,
+   "time": 1794730571,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 958228,
+    "name": "Eddie08012026"
+   },
+   "content": "## 分析\n\n显然选取的 $1$ 边越少越好（将 $1$ 边替换成 $3$ 边一定不劣）。\n\n考虑选取一条 $1$ 边，则选取的 $2$ 边与这条 $1$ 边形成一个环，要求通过 $3$ 边可以从这个环上的任意点走到任意点，这个条件等价于将环上边从原图上删去图是否还联通。\n\n问题转化为找环，将环删去后图是否联通。\n\n注意到 $m\\le n+9$，也就是最多有 $10$ 条返祖边，最多出现 $2^{10}=1024$ 个环。\n\n先找出所有返祖边，任意一个简单环一定是由某个返祖基础环集异或得来。\n\n上面这句话可能不好理解，稍微具体一点就是：在无向图固定一棵 DFS 树后，每条返祖边与树上路径构成一个基本环。任取若干基本环做异或（边出现奇数次保留、偶数次删去），所得边集是若干边不交简单环的并；反过来，任意简单环都可由基本环的异或表示。\n\n枚举返祖边集合，树上差分就可以找出基本环做异或后所得边集，就可以找到所有简单环。\n\n对于未出现在边集中的边做并查集判断图是否联通即可。\n\n## $Code$\n\n```cpp\n#include<bits/stdc++.h> \nusing namespace std;\nint t,n,m,vis[3005],viss[3005],f[3005]; \nvector<int>z[3005],e[3005];\nint find(int x){\n\treturn x==f[x]?x:f[x]=find(f[x]); \n}\nint cnt;\nvoid merge(int x,int y){\n//\tcout<<x<<\" \"<<y<<\"\\n\";\n\tx=find(x),y=find(y);\n\tif(x!=y){\n\t\tf[x]=y;\n\t\tcnt--;\n\t}\n}\nbool fl=0;\nvoid dfs2(int x,int fa){\n\tfor(int i:e[x]){\n\t\tif(i==fa)continue;\n\t\tdfs2(i,x),viss[x]^=viss[i];\n\t}\n\tif(!viss[x]&&x!=1)merge(x,fa);\n}\nint tot=0;\nvector<pair<int,int>>p;\nvoid dfs(int x,int fa){\n//\tcout<<x<<\"\\n\";\n\tvis[x]=++tot;\n\tfor(int i:z[x]){\n\t\tif(i==fa)continue;\n\t\tif(vis[i]){\n\t\t\tif(vis[i]<vis[x])p.push_back({i,x});//,cout<<i<<\" \"<<x<<\"\\n\";\n\t\t}\n\t\telse e[x].push_back(i),dfs(i,x);\n\t}\n}\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    cin>>t;\n    while(t--){\n    \tp.clear();\n    \tcin>>n>>m;\n    \tfl=tot=0;\n    \tfor(int i=1;i<=n;i++)vis[i]=0;\n    \tfor(int i=1;i<=m;i++){\n    \t\tint x,y;\n    \t\tcin>>x>>y;\n\t\t\tz[x].push_back(y),z[y].push_back(x);\n\t\t}\n\t\tdfs(1,0);\n\t\tint k=m-n+1;\n\t\tcnt=n;\n//\t\treturn 0;\n\t\tfor(int i=1;i<(1<<k);i++){\n//\t\t\tcout<<i<<\"\\n\";\n\t\t\tfor(int j=1;j<=n;j++)viss[j]=0,f[j]=j;\n\t\t\tcnt=n;\n\t\t\tfor(int j=0;j<k;j++){\n\t\t\t\tif((i>>j)&1)viss[p[j].first]^=1,viss[p[j].second]^=1;\n\t\t\t\telse merge(p[j].first,p[j].second);\n\t\t\t}\n\t\t\tdfs2(1,0);\n\t\t\tfl|=(cnt==1);\n\t\t}\n\t\tcout<<(fl?\"YES\":\"NO\")<<\"\\n\";\n\t\tfor(int i=1;i<=n;i++)z[i].clear(),e[i].clear();\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sezrqeoq"
+  },
+  {
+   "lid": "r9fvn1ox",
+   "title": "题解：CF2260F Edge Three-Coloring",
+   "category": 2,
+   "time": 1791378124,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1283882,
+    "name": "tujiaqi12"
+   },
+   "content": "先来一些性质：\n- $1$ 必定只有一条，否则可以把多余的边都变成 $3$。\n- $1,2$ 合起来必定形成一个环。因为减少一条边就会不满足条件，若添加一条边不如将其设为 $3$。\n- $3$ 必定联通，且连接每一个节点，否则不符题意。\n\n有了这些性质，我们发现题目可以转化为是否可以删去一个 $size \\ge 2$ 的简单环使得原图仍然联通。\n\n对原图跑一遍 **dfs**，得到一棵搜索树以及一些返祖边，我们设返祖边形成的集合为 $G$，且 $s = |G|$。因为 $m \\le n + 9$，所以 $s \\le 10$。\n\n我们 $O(2^s)$ 遍历 $G$ 的所有子集，可以得到所有简单环（当然会出现不只是一个简单环的情况，但不影响答案）。下图中，黄色表示选出的返祖边，绿色表示环上的边，也就是被奇数条黄边覆盖的边，发现绿边和黄边刚好形成了一个简单环。\n:::info[示意图]\n![](https://cdn.luogu.com.cn/upload/image_hosting/5z0taujq.webp)\n:::\n对于每一种选取方式，先树上差分找出所有环上的边，再并查集判断剩下的边是否把图联通，当然 **dfs** 肯定也是可以的。\n\n时间复杂度 $O(2^s\\alpha n)$。$\\alpha$ 表示路径压缩后并查集的常数。\n:::info[code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define pll pair<ll,ll>\n#define mk make_pair\nconst ll N = 3005;\nll t,n,m,dep[N + 5],fa[N + 5],c[N + 5];\nvector <pll> e[N + 5];\nbool tr[N + 5],vis[N + 5];\nvoid dfs(ll u,ll ff){\n\tvis[u] = 1;\n\tdep[u] = dep[ff] + 1;\n\tfor(pll i : e[u]){\n\t\tll v = i.first,id = i.second;\n\t\tif(v != ff){\n\t\t\tif(!vis[v]){\n\t\t\t\ttr[id] = 1;\n\t\t\t\tdfs(v,u);\n\t\t\t}\n\t\t}\n\t}\n}\nvector <pll> g;\nll find(ll x){\n\tif(x != fa[x]) fa[x] = find(fa[x]);\n\treturn fa[x];\n}\nvoid merge(ll x,ll y){\n\tll fx = find(x),fy = find(y);\n\tif(fx != fy) fa[fx] = fy;\n}\nll cnt;\nvoid solve(ll u,ll ff){\n\tfor(pll i : e[u]){\n\t\tll v = i.first,id = i.second;\n\t\tif(tr[id] && v != ff){\n\t\t\tsolve(v,u);\n\t\t\tif(c[v]){\n\t\t\t\t++cnt;\n\t\t\t}\n\t\t\telse{\n\t\t\t\tmerge(u,v);\n\t\t\t}\n\t\t\tc[u] ^= c[v];\n\t\t}\n\t}\n}\nbool check(ll st){\n\tcnt = 0;\n\tmemset(c,0,sizeof(c));\n\tfor(ll i = 1;i <= n;++i) fa[i] = i;\n\tfor(ll i = 0;i < g.size();++i){\n\t\tif((st >> i) & 1){\n\t\t\tc[g[i].first] ^= 1;\n\t\t\tc[g[i].second] ^= 1;\n\t\t\t++cnt;\n\t\t}\n\t\telse{\n\t\t\tmerge(g[i].first,g[i].second);\n\t\t}\n\t}\n\tsolve(1,0);\n\tif(cnt < 2) return 0;\n\tfor(ll i = 1;i <= n;++i){\n\t\tif(find(1) != find(i)) return 0;\n\t}\n\treturn 1;\n}\nint main(){\n\tscanf(\"%lld\",&t);\n\twhile(t--){\n\t\tscanf(\"%lld%lld\",&n,&m);\n\t\tmemset(tr,0,sizeof(tr));\n\t\tmemset(vis,0,sizeof(vis));\n\t\tvector <pll>().swap(g);\n\t\tfor(ll i = 1;i <= n;++i) vector <pll>().swap(e[i]);\n\t\tfor(ll i = 1;i <= m;++i){\n\t\t\tll x,y;\n\t\t\tscanf(\"%lld%lld\",&x,&y);\n\t\t\te[x].push_back(mk(y,i));\n\t\t\te[y].push_back(mk(x,i));\n\t\t}\n\t\tdfs(1,0);\n\t\tfor(ll i = 1;i <= n;++i){\n\t\t\tfor(pll j : e[i]){\n\t\t\t\tif(tr[j.second] == 0 && j.first > i){\n\t\t\t\t\tg.push_back(mk(i,j.first));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tbool ok = 0;\n\t\tfor(ll i = 1;i < (1 << g.size());++i){\n\t\t\tif(check(i)){\n\t\t\t\tok = 1;\n\t\t\t\tbreak;\n\t\t\t} \n\t\t}\n\t\tif(ok) printf(\"YES\\n\");\n\t\telse printf(\"NO\\n\");\n\t}\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r9fvn1ox"
+  },
+  {
+   "lid": "30dx6yyw",
+   "title": "CF2260F Edge Three-Coloring 题解",
+   "category": 2,
+   "time": 1789111481,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1115784,
+    "name": "zrl123456"
+   },
+   "content": ":::::success[Hint 1]\n考虑转化题面，考虑涂成颜色 $1$ 或颜色 $2$ 的结构会是怎样的。\n:::::\n:::::success[Hint 2]\n我们考虑哪些点一定不会被选到环里。\n:::::\n#### 对应 Hint 1：\n我们考虑转化题面，我们考虑挖掘一些性质，我们发现：\n- 我们对于不必要的颜色 $1$ 或颜色 $2$ 的边，我们直接修改成颜色 $3$ 不会变劣，也就是说，我们只会选择 $1$ 条颜色为 $1$ 的边，颜色为 $2$ 会选出包含颜色 $1$ 的一个简单环。\n- 颜色为 $3$ 的边集一定使得这个图联通，否则由于原图联通一定存在一个点对不满足条件。\n\n观察发现条件是充分的，那么我们现在将题面转化为某个图是否存在一个简单环使得删去这个简单环的边图仍然联通。\n#### 对应 Hint 2：\n我们考虑继续发掘性质，我们发现：\n- 叶子节点一定不会被选到环内，因此我们可以将这个叶子节点及其连向的边删去。\n- 度数为 $2$ 的点一定不会被选到环内，这是因为我们将两条连向他的边选走之后这个点变为了孤立点，这个图变得不连通了。\n- 我们发现，删点导致新增的度数不超过 $2$ 的点可以继续删除。\n\n那么剩余的点全都是度数至少为 $3$ 的点，那么此时点数最多为 $2(m-n)=18$ 个点，边数最多有 $27$ 条。\n\n那么我们直接爆搜即可，可以证明环数不超过 $2^{m-n+1}-1$ 个。\n\n这样我们就做完了这道题。\n时间复杂度为 $\\Theta(2^{m-n}(m-n)(n+m))$，空间复杂度为 $\\Theta(n+m)$。  \n\n:::::success[code]\n```cpp\n#include<bits/stdc++.h>\n#define inl inline\n#define int long long \n#define lll __int128\n#define fst ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n#define rep(i,x,y) for(int i=x;i<=(y);++i) \n#define per(i,x,y) for(int i=x;i>=(y);--i)\n#define rpr(i,x,y,z) for(int i=x;i<=(y);i+=z)\n#define epe(i,x,y,z) for(int i=x;i>=(y);i-=z)\n#define repe(i,x,y) for(i=x;i<=(y);++i) \n#define endl '\\n'\n#define INF 1e18\n#define pb push_back\n#define pob pop_back\n#define pf push_front\n#define pof pop_front \n#define fi first\n#define se second\n#define lcm(x,y) x/__gcd(x,y)*y\n#define ull unsigned long long\n#define prr make_pair\n#define pii pair<int,int> \n#define gt(s) getline(cin,s)\n#define at(x,y) for(const auto &x:y)\n#define ff fflush(stdout)\n#define mt(x,y) memset(x,y,sizeof(x))\n#define idg isdigit\n#define fp(s) string ssss=s;freopen((ssss+\".in\").c_str(),\"r\",stdin);freopen((ssss+\\\n\".out\").c_str(),\"w\",stdout);\n#define sstr stringstream \n#define all(x) x.begin(),x.end()\n#define mcy(a,b) memcpy(a,b,sizeof(b))\n#define ui unsigned\n#define si signed\n#define eb emplace_back\n#define pff(x) ((x)*(x))\n#define eush emplace\n#define double long double\n#define pdi pair<double,int>\n#ifdef __unix__\n#define gc getchar_unlocked\n#else\n#define gc _getchar_nolock\n#endif\n#ifdef __unix__\n#define pc putchar_unlocked\n#else\n#define pc _putchar_nolock\n#endif\nusing namespace std;\nconst int N=3015;\nvector<int>g[N],gx[N],c;\nint ind[N],n;\nbool vis[N],ansflag; \ninl void topsort(){\n\tqueue<int>q;\n\trep(i,1,n)\n\t\tif(ind[i]<=1&&!vis[i]){\n\t\t\tq.push(i);\n\t\t\tvis[i]=1;\n\t\t}\n\twhile(!q.empty()){\n\t\tint u=q.front();\n\t\tq.pop();\n\t\tat(v,g[u]){\n\t\t\t--ind[v];\n\t\t\tif(ind[v]<=1&&!vis[v]){\n\t\t\t\tq.push(v);\n\t\t\t\tvis[v]=1;\n\t\t\t}\n\t\t}\n\t}\n}\nstruct dsus{\n\tint fa[N];\n\tinl dsus(){\n\t\tmt(fa,0);\n\t} \n\tinl void init(int n){\n\t\trep(i,1,n) fa[i]=i;\n\t}\n\tinl int find(int u){\n\t\tif(fa[u]==u) return u;\n\t\treturn fa[u]=find(fa[u]);\n\t}\n\tinl void merge(int u,int v){\n\t\tint fu=find(u),fv=find(v);\n\t\tif(fu!=fv) fa[fu]=fv;\n\t}\n}dsu;\ninl bool check(){\n\tmap<pii,int>mp;\n\tdsu.init(n);\n//\tat(x,c) cout<<x<<' ';\n//\tcout<<endl; \n\trep(i,1,(int)c.size()-1) mp[prr(c[i-1],c[i])]=mp[prr(c[i],c[i-1])]=1;\n\tmp[prr(c.back(),c[0])]=mp[prr(c[0],c.back())]=1;\n\trep(i,1,n)\n\t\tat(j,g[i])\n\t\t\tif(!mp.count(prr(i,j))) dsu.merge(i,j);\n\tbool vis=1;\n\trep(i,1,n) vis&=dsu.find(1)==dsu.find(i);\n\treturn vis; \n}\ninl void dfs(int u,int mn){\n\tat(v,gx[u])\n\t\tif(v>=mn)\n\t\t\tif(vis[v]&&v==mn&&(int)c.size()>=3){\n\t\t\t\tif(check()) ansflag=1;\n\t\t\t}else if(!vis[v]){\n\t\t\t\tc.pb(v);\n\t\t\t\tvis[v]=1;\n\t\t\t\tdfs(v,mn);\n\t\t\t\tvis[v]=0;\n\t\t\t\tc.pob();\n\t\t\t}\n}\ninl void solve(){\n\tint m;\n\tcin>>n>>m;\n\trep(i,1,n) ind[i]=vis[i]=0;\n\tansflag=0;\n\trep(i,1,n) g[i].clear();\n\trep(i,1,n) gx[i].clear();\n\trep(i,1,m){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].pb(v);\n\t\tg[v].pb(u);\n\t\t++ind[u];\n\t\t++ind[v];\n\t}\n\ttopsort(); \n\trep(i,1,n)\n\t\tat(j,g[i])\n\t\t\tif(!vis[i]&&!vis[j]&&ind[i]>=3&&ind[j]>=3) gx[i].pb(j);\n\trep(i,1,n) vis[i]=0;\n\trep(i,1,n){\n\t\tvis[i]=1;\n\t\tc.pb(i);\n\t\tdfs(i,i);\n\t\tc.pob();\n\t\tvis[i]=0;\n\t}\n\tif(ansflag) cout<<\"YES\"<<endl;\n\telse cout<<\"NO\"<<endl;\n}\nsi main(){\n\tfst;\n\tint t;\n\tcin>>t;\n\twhile(t--) solve();\n\treturn 0;\n} \n```\n:::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/30dx6yyw"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2260F",
+ "fetched_at": "2026-12-30T15:57:51+08:00",
+ "source": "luogu.com.cn"
+}

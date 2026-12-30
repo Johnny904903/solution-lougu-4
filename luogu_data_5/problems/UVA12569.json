@@ -1,0 +1,76 @@
+{
+ "pid": "UVA12569",
+ "type": "UVA",
+ "name": "树上的机器人规划（简单版） Planning mobile robot on Tree (EASY Version)",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 114,
+ "totalAccepted": 49,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   10000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3\n4 1 1 3\n2\n1 2\n2 3\n2 4\n6 2 1 4\n2 3\n1 2\n2 3\n3 4\n2 5\n2 6\n8 3 1 5\n2 3 4\n1 2\n2 3\n3 4\n4 5\n1 6\n1 7\n2 8",
+   "Case 1: 3\n2 4\n1 2\n2 3\nCase 2: 6\n2 5\n3 2\n2 6\n1 2\n2 3\n3 4\nCase 3: 16\n1 6\n2 1\n1 7\n6 1\n1 2\n2 8\n3 2\n2 1\n1 6\n4 3\n3 2\n2 1\n8 2\n2 3\n3 4\n4 5"
+  ]
+ ],
+ "content": {
+  "name": "树上的机器人规划（简单版） Planning mobile robot on Tree (EASY Version)",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=441&page=show_problem&problem=4014\n\n[PDF](https://uva.onlinejudge.org/external/125/p12569.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12569/b909e7d373972be10c0fb90abe4cf1a83e7220fa.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12569/ebce10ea06eb629a62b785fa73f66856fa404ab4.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12569/e6bd9d5f3ac3d74579e9f7c56db10452b2961536.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "1no2691p",
+   "title": "【题解】UVA12569 树上的机器人规划",
+   "category": 2,
+   "time": 1615042343,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 207812,
+    "name": "Chouquet"
+   },
+   "content": "做的第二道Ru Jia Liu's Present系列里的题目，感觉这个系列里的题目不是难就是烦人……\n\n这个也许算是系列中简单的题目之一了（~~尽管我RE了很多次~~），只能用普通BFS求解。虽然题目时限是10s，但是暴力做肯定会超时，因为BFS当中存重复状态的数组，如果用map/set表示的话就太慢了。\n\n如果用一个数组 $isuse[i]$ 表示第 $i$ 位的状态，0表示空位、1表示石头、2表示机器人呢？在存状态时就可以看作一个三进制数来用数组存，可惜这个三进制数最大（$211111111111110$）大概是一千多万（十进制），数组大小依然有点危险。\n\n所以只能用二进制存了，每位为1表示有机器人或石头，0表示有空位。但要再开一维表示机器人的位置，这样就不爆空间了。\n\n但还要输出路径。代码仓库里是用位运算提取出不同的两位，但我太弱了想不到这个QAQ。我是将每个状态用一个不相同的编号 $id$ 表示，$mueve[id]$ 表示 $id$ 这个状态的移动方法，这样递归输出时就只用考虑 $id$ 了。\n\n代码：\n\n```cpp\n#include <cstdio>\n#include <vector>\n#include <cstring>\n#include <queue>\nstruct State {\n    int dep, robot_pos, isuse, id;\n    //dep表示步数，isuse表示状态\n} start;\nstruct Move {\n    int from, to;\n} mueve[500003];//亲测开到这么大能过\nstd::queue<State> q;\nbool vis[17][32771];//存状态\nstd::vector<int> e[17];//这里用vector存图\nint fa[500003];//fa[id]是id的前驱节点\nint T, n, m, s, t, ID;//ID是编号的最大值\nvoid print(int st) {//输出路径\n    std::vector<int> nodes;\n    while (fa[st] != -1) {\n        nodes.push_back(st);\n        st = fa[st];\n    }\n    for (int i = nodes.size() - 1; i >= 0; i--)\n        printf(\"%d %d\\n\", mueve[nodes[i]].from, mueve[nodes[i]].to);\n}\nvoid bfs(int s, int t) {\n    while (!q.empty()) {\n        State tmp = q.front();\n        q.pop();\n        if (tmp.robot_pos == t) {\n            printf(\"%d\\n\", tmp.dep);\n            print(tmp.id);\n            return;\n        }\n        for (int i = 1; i <= n; i++)\n            if (tmp.isuse & (1 << i - 1))\n                for (int j = 0; j < e[i].size(); j++)\n                    if (!(tmp.isuse & (1 << e[i][j] - 1))) {\n                        State x = tmp;\n                        x.isuse &= ~(1 << i - 1), x.isuse |= (1 << e[i][j] - 1);//移动\n                        if (i == tmp.robot_pos)\n                            x.robot_pos = e[i][j];\n                        if (!vis[x.robot_pos][x.isuse]) {\n                            vis[x.robot_pos][x.isuse] = 1;//第二次RE原因：看错变量，里面写错了\n                            x.dep = tmp.dep + 1;\n                            fa[x.id = ++ID] = tmp.id;//赋编号\n                            mueve[ID] = (Move){i, e[i][j]};\n                            q.push(x);\n                        }\n                    }\n    }\n    puts(\"-1\");//记得加上\n}\nint main() {\n    scanf(\"%d\", &T);\n    for (int cas = 1; cas <= T; cas++) {\n        memset(vis, 0, sizeof vis);\n        memset(fa, -1, sizeof fa);//这个很重要\n        memset(mueve, 0, sizeof mueve);\n        for (int i = 0; i < 17; i++)\n            e[i].clear();\n        while (!q.empty())\n            q.pop();\n        //上面是初始化\n        scanf(\"%d%d%d%d\", &n, &m, &s, &t);\n        start.robot_pos = s, start.isuse = 0;\n        start.isuse |= (1 << s - 1);//一定要算上这个\n        for (int i = 1; i <= m; i++) {\n            int x;\n            scanf(\"%d\", &x);\n            start.isuse |= (1 << x - 1);\n        }\n        for (int i = 1; i < n; i++) {\n            int u, v;\n            scanf(\"%d%d\", &u, &v);\n            e[u].push_back(v), e[v].push_back(u);\n        }\n        ID = 0;//第一次RE原因：没加这个\n        start.dep = 0, start.id = ++ID;\n        printf(\"Case %d: \", cas);\n        vis[s][start.isuse] = 1, q.push(start);\n        bfs(s, t);\n    }\n    return 0;\n}\n```\n\n~~写死我了~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1no2691p"
+  },
+  {
+   "lid": "njchsppw",
+   "title": "题解 UVA12569 【Planning mobile robot on Tree (EASY Version)】",
+   "category": 2,
+   "time": 1524651925,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 87248,
+    "name": "happyZYM"
+   },
+   "content": "做这题时一开始我想用IDA\\*,后来发现需要判断是否有解，便改用状态压缩bfs。事实上，移动时石头和机器人是一样的，所以可以很容易的压缩到一个变量里，判重时可以将树的状态（压缩过）和机器人的位置分两个维度。\n代码如下：\n```cpp\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nstruct node\n{\n\tint pos,st,step,pre;\n\tnode(){}\n\tnode(int _p,int _st,int _step)\n\t{\n\t\tpos=_p;\n\t\tst=_st;\n\t\tstep=_step;\n\t}\n};\nbool had_answer,G[20][20],vis[20][1<<17];\nint n,m,s,t,res,head,tail,kase;\nnode st;\nnode que[20<<17];\nvoid init()\n{\n\tmemset(&st,0,sizeof(st));\n\tmemset(G,0,sizeof(G));\n\tmemset(vis,0,sizeof(vis));\n\thead=tail=1;\n\tscanf(\"%d%d%d%d\",&n,&m,&s,&t);\n\tint x,y;\n\tfor(int i=0;i<m;i++)\n\t{\n\t\tscanf(\"%d\",&x);\n\t\tst.st|=1<<x;//压缩\n\t}\n\tst.pos=s;\n\tst.st|=1<<s;\n\tfor(int i=0;i<n-1;i++)\n\t{\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tG[x][y]=G[y][x]=1;\n\t}\n}\nint stk[10000],top;\ninline int lowbit(int n)\n{\n\treturn n&(-n);\n}\ninline int count(int n)\n{\n\tint res=0;\n\twhile(n)\n\t{\n\t\tres++;\n\t\tn>>=1;\n\t}\n\treturn res;\n}\nvoid print(int n)//用异或算出动了那俩个位置\n{\n\ttop=0;\n\twhile(n!=0)\n\t{\n\t\tstk[top++]=que[n].st;\n\t\tn=que[n].pre;\n\t}\n\twhile(top>1)\n\t{//用异或算出动了那俩个位置\n\t\tint x=stk[top-1]^stk[top-2],a=count(lowbit(x))-1,b=count(lowbit(x&~lowbit(x)))-1;//分离出两个位置\n\t\tif(stk[top-1]&1<<a) printf(\"%d %d\\n\",a,b);\n\t\telse printf(\"%d %d\\n\",b,a);\n\t\ttop--;\n\t}\n}\nvoid solve()\n{\n\tif(s==t)//特判\n\t{\n\t\tprintf(\"Case %d: 0\\n\\n\",++kase);\n\t\treturn;\n\t}\n\tque[tail++]=st;\n\tvis[st.pos][st.st]=1;\n\twhile(tail-head>0)\n\t{\n\t\tint st=que[head].st;\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tfor(int j=1;j<=n;j++)\n\t\t\t\tif(i!=j&&G[i][j]&&((st&1<<i)>>i)&&!((st&1<<j)>>j))\n\t\t\t\t{//从i移动到j所要满足的规则\n\t\t\t\t\tque[tail].pos=(i==que[head].pos?j:que[head].pos);//判断一下机器人动了没有。\n\t\t\t\t\tque[tail].pre=head;\n\t\t\t\t\tque[tail].step=que[head].step+1;\n\t\t\t\t\tque[tail].st=(st&(~(1<<i)))|1<<j;//用0覆盖旧位，再添上新位。\n\t\t\t\t\tif(vis[que[tail].pos][que[tail].st]) continue;//判重\n\t\t\t\t\tvis[que[tail].pos][que[tail].st]=1;\n\t\t\t\t\tif(que[tail].pos==t)\n\t\t\t\t\t{\n\t\t\t\t\t\tprintf(\"Case %d: %d\\n\",++kase,que[tail].step);\n\t\t\t\t\t\tprint(tail);\n\t\t\t\t\t\tprintf(\"\\n\");\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\ttail++;\n\t\t\t\t}\n\t\thead++;\n\t}\n\tprintf(\"Case %d: -1\\n\\n\",++kase);\n}\nint main()\n{\n#ifdef local\n\tfreopen(\"pro.in\",\"r\",stdin);\n#endif\n\tint t,kase=0;\n\tscanf(\"%d\",&t);\n\twhile(t-->0)\n\t{\n\t\tinit();\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/njchsppw"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12569",
+ "fetched_at": "2026-12-30T15:45:03+08:00",
+ "source": "luogu.com.cn"
+}

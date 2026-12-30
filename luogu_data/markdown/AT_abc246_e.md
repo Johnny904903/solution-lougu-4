@@ -1,6 +1,6 @@
 # AT_abc246_e [ABC246E] Bishop 2
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：模拟, 广度优先搜索 BFS, 剪枝
 - 提供者：洛谷
 - 时间限制：6000 ms

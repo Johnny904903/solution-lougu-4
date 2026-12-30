@@ -1,0 +1,164 @@
+{
+ "pid": "CF718D",
+ "type": "CF",
+ "name": "Andrew and Chemistry",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 373,
+ "totalAccepted": 166,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n1 2\n2 3\n2 4\n",
+   "2\n"
+  ],
+  [
+   "5\n1 2\n1 3\n1 4\n1 5\n",
+   "1\n"
+  ],
+  [
+   "5\n2 5\n5 3\n4 3\n4 1\n",
+   "3\n"
+  ]
+ ],
+ "content": {
+  "name": "Andrew and Chemistry",
+  "background": null,
+  "description": "在化学课上，Andrew 学到了饱和烃（烷烃）能够发生自由基氯化反应。Andrew 是个非常好奇的男孩，他想知道对于给定的烷烃，反应可能产生多少种不同的产物。他已经解决了小分子的情况，但对于较大的分子，他遇到了一些困难，并请求你帮忙。\n\n形式化地说，给定一棵有 $n$ 个顶点的树，且每个顶点的度数不超过 $4$。你需要计算，通过向这棵树中加入一个新顶点和一条新边（新图依然是一棵树，且所有顶点度数仍不超过 $4$）可以获得多少种本质不同的、非同构的树。\n\n当存在一个双射 $f(v)$，使得顶点 $u$ 和 $v$ 之间有边，当且仅当顶点 $f(u)$ 和 $f(v)$ 之间有边时，称两棵树是同构的。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 100000$）——树的顶点数。\n\n接下来 $n-1$ 行，每行包含两个整数 $u_{i}$ 和 $v_{i}$（$1 \\leq u_{i}, v_{i} \\leq n$）——被一条边连接的两个顶点的编号。保证给定的图是一棵树，且每个顶点的度数不超过 $4$。",
+  "formatO": "输出一个整数，表示问题的答案。",
+  "hint": "在第一个样例中，可以把新顶点添加到任意一个已有顶点上，但将新顶点添加到顶点 $1$、$3$ 和 $4$ 得到的树是同构的，因此答案是 $2$。\n\n在第二个样例中，不能把新顶点添加到第一个顶点上，因为它的度数已经到 $4$。而将新顶点添加到顶点 $2$、$3$、$4$ 和 $5$ 得到的树都是同构的，因此答案是 $1$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "x00htqof",
+   "title": "题解：CF718D Andrew and Chemistry",
+   "category": 2,
+   "time": 1755568057,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1145280,
+    "name": "Trent900"
+   },
+   "content": "# CF718D\n2900 分虚高。\n\n看到树同构，自然想到 tree hash。但是如果对于每一个节点建图，再跑一遍 tree hash，显然会超时。注意到：\n- 如果在原始树中，以 $u$、$v$ 为根的树同构，那么在 $u$ 这个点上添加节点得到的**无根树**与在 $v$ 这个点上添加节点得到的**无根树**是同构的。**反之亦然**。\n\n因此，答案就是以所有节点（除去原本度数不小于 $4$ 的）为根时，不同的树结构种类个数，使用一次换根 DP 以及 unordered_map 统计即可。\n### tree hash 的实现\n叶子节点初始哈希值为 $1$，父亲节点的哈希值是儿子节点的哈希值经过随机扰动之后的和（自然溢出）再加 $1$。\n## 代码\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int N = 1e5 + 7;\n\nmt19937_64 ts2_(time(0));\nll mask = ts2_();\n\nunordered_map<ll, int> mp;\n\nint n, d[N];\nvector<int> g[N];\nll hval[N];\n\nll shift(ll x){\n    x ^= mask;\n    x ^= (x << 13);\n    x ^= (x >> 7);\n    x ^= (x << 17);\n    x ^= mask;\n    return x;\n}\n\nvoid dfs1(int u, int fa){\n    hval[u] = 1;\n    for(int v: g[u]) if(v != fa){\n        dfs1(v, u);\n        hval[u] += shift(hval[v]);\n    }\n}\n\nvoid trans(int u, int v){\n    hval[u] -= shift(hval[v]);\n    hval[v] += shift(hval[u]);  \n}\n\nvoid dfs2(int u, int fa){\n    if(d[u] < 4) mp[hval[u]] ++;\n    for(int v: g[u]) if(v != fa){\n        trans(u, v);\n        dfs2(v, u);\n        trans(v, u);\n    }\n}\n\nint main(){\n    cin >> n;\n    for(int i = 1; i < n; i ++){\n        int u, v; cin >> u >> v;\n        d[u] ++; d[v] ++;\n        g[u].push_back(v);\n        g[v].push_back(u);\n    }\n\n    dfs1(1, 0);\n    dfs2(1, 0);\n\n    cout << mp.size();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x00htqof"
+  },
+  {
+   "lid": "8tt6ieek",
+   "title": "CF718D Andrew and Chemistry",
+   "category": 2,
+   "time": 1704598355,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 190931,
+    "name": "cannotdp"
+   },
+   "content": "萌新刚学树哈希。\n\n既然同构树只算一遍，那么很自然地想到判断树同构的树哈希。对于有根树，判断两棵树同构的条件是根的哈希值相同，于是先选定根节点跑一遍 dfs 然后进行一个换根，最后开个 map 记录一下每个节点的哈希值就可以了。\n\n放一个模板链接。\n\n[P5043 【模板】树同构](https://www.luogu.com.cn/problem/P5043)\n\n我的树哈希写法参考了 [https://peehs-moorhsum.blog.uoj.ac/blog/7891](https://peehs-moorhsum.blog.uoj.ac/blog/7891)。\n\n参考代码\n\n```cpp\n#include <bits/stdc++.h>\n#define ll unsigned long long\n#define PII pair<int, int>\n#define lowbit(x) (x & (-x))\nusing namespace std;\nconst int N = 1e5 + 10, mod = 1e9 + 7, INF = 0x3f3f3f3f;\nint n, m, tot, k, T, ans;\nint head[N], ver[N * 2], nxt[N * 2];\nint deg[N];\nll h[N], f[N];\nmap<ll, bool> mp;\n\nvoid add(int x, int y) {\n\tver[++tot] = y;\n\tnxt[tot] = head[x];\n\thead[x] = tot;\n}\n\nll H(ll x) {\n\treturn x * x * x * 1237123 + 19491001;\n}\n\nll F(ll x) {\n\treturn H(x & ((1 << 31) - 1)) + H(x >> 31);\n}\n\nvoid dfs1(int x, int fa) {\n\th[x] = 1;\n\tfor(int i = head[x]; i; i = nxt[i]) {\n\t\tint y = ver[i];\n\t\tif(y == fa) continue;\n\t\tdfs1(y, x);\n\t\th[x] += F(h[y]);\n\t}\n}\n\nvoid dfs2(int x, int fa, ll cnt) {\n\tf[x] = 1 + cnt;\n\tfor(int i = head[x]; i; i = nxt[i]) {\n\t\tint y = ver[i];\n\t\tif(y == fa) continue;\n\t\tf[x] += F(h[y]);\n\t}\n\tfor(int i = head[x]; i; i = nxt[i]) {\n\t\tint y = ver[i];\n\t\tif(y == fa) continue;\n\t\tdfs2(y, x, F(f[x] - F(h[y])));\n\t}\n}\n\nint main() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 1; i < n; i++) {\n\t\tint x, y; scanf(\"%d%d\", &x, &y);\n\t\tadd(x, y); add(y, x);\n\t\tdeg[x]++, deg[y]++;\n\t}\n\tdfs1(1, 0);\n\tdfs2(1, 0, 0);\n\tfor(int i = 1; i <= n; i++) {\n\t\tif(deg[i] >= 4) continue;\n\t\tif(!mp[f[i]]) ans++;\n\t\tmp[f[i]] = 1;\n\t}\n\tprintf(\"%d\", ans);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8tt6ieek"
+  },
+  {
+   "lid": "24z2zf19",
+   "title": "CF718D题解",
+   "category": 2,
+   "time": 1647341050,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 178804,
+    "name": "太阳起晚了呢"
+   },
+   "content": "# CF718D Andrew and Chemistry\n\n## 题意\n\n给你一个有 n 个点的树。当每一个点的度不超过 4 时这棵树是合法的。现在让你再添加一个点，在树仍然合法的情况下，一共有多少种树。\n\n当两棵树同构时视作同一种。\n\n保证输入的树是合法的。\n\n## 思路\n\n很显然，如果我们对于一个节点 A 再连接一个新的节点 B，如果以节点 A 作为根时哈希值与已经求出的其他节点哈希值相同，那么在 A 上连接一个 B 和在相同哈希值的节点上连接一个 B 显然是同构的，所以现在的问题转换为，对于原图中度数小于 4 的节点，让这些节点作为树的根求出的哈希值的值的数量。\n\n于是这个问题成功地转换为树哈希模板题\n\n看了一下其他题解的哈希做法，都是记忆化搜索做法，感觉没有我的优（毕竟去掉记忆化就是平方复杂度了），这里提供一种哈希方法，在线性复杂度内求出所有点的哈希值，使用了换根 DP。\n\n哈希式子如下  \n\n\n $\\large f_u=1 + \\sum_{v\\in son_u} f_v \\times prime_{size_v}$\n \n\n至于换根的话看代码吧，比较简单。\n\n```cpp\n#include<bits/stdc++.h>\n#define ull unsigned long long\nusing namespace std;\ninline int read()\n{\n    int ret=0;char ch=getchar();\n    while(ch<'0'||ch>'9')ch=getchar();\n    while(ch>='0'&&ch<='9')ret=ret*10+ch-'0',ch=getchar();\n    return ret;\n}\nconst int maxn=1e5+10;\nstruct node\n{\n    int v,next;\n}e[maxn<<1];\nint cnt,head[maxn];\nint n;\nvoid add(int u,int v)\n{\n    e[++cnt].next=head[u];\n    e[cnt].v=v;\n    head[u]=cnt;\n}\nbool vis[maxn*15];\nint p[maxn];\nvoid prework(int n)\n{\n    int tot=0;\n    for(int i=2;tot<=n;i++)\n    {\n        if(!vis[i]) p[++tot]=i;\n        for(int j=1;j<=tot && i*p[j]<=maxn*15;j++)\n        {\n            vis[i*p[j]]=1;\n            if(i%p[j]==0) break;\n        }\n    }\n}\null f[maxn];\nint sz[maxn];\nvoid dfs(int u,int fa)\n{\n    sz[u]=f[u]=1;\n    for(int i=head[u];i;i=e[i].next)\n    {\n        int v=e[i].v;\n        if(v==fa) continue;\n        dfs(v,u);\n        f[u]+=f[v]*p[sz[v]];\n        sz[u]+=sz[v];\n    }\n}\nvoid dfs1(int u,int fa)\n{\n    for(int i=head[u];i;i=e[i].next)\n    {\n        int v=e[i].v;\n        if(v==fa) continue;\n        f[v]+=(f[u]-f[v]*p[sz[v]])*p[n-sz[v]];\n        dfs1(v,u);\n    }\n}\nint d[maxn];\nset<ull> s;\nint main()\n{\n    n=read();\n    prework(n+1);\n    for(int i=1,x,y;i<n;i++)\n    {\n        x=read();y=read();\n        add(x,y);add(y,x);\n        d[x]+=1;d[y]+=1;\n    }\n    dfs(1,0);dfs1(1,0);\n    for(int i=1;i<=n;i++)\n    {\n        if(d[i]>=4) continue;\n        s.insert(f[i]);\n    }\n    cout<<s.size()<<endl;\n    return 0;\n}\n```\n\n注意这种方法需要使用筛法求质数，需要点数个质数，在预处理的时候控制好范围。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/24z2zf19"
+  },
+  {
+   "lid": "2grp4ujp",
+   "title": "题解 CF718D 【Andrew and Chemistry】",
+   "category": 2,
+   "time": 1563273374,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 88733,
+    "name": "Zekrom"
+   },
+   "content": "~~蓝题好像有些低了（树同构模板都紫题）~~    \n## 记忆化搜索+树同构hash   \n遍历每个度数小于4的节点，以子节点的hash值放在一个vector里作为自己的hash值，然后遍历子树记忆化搜索，将结果放在set里去重，输出即可    \n上代码（码风应该还可以接受）    \n```cpp\n#include<iostream>\n#include<cstring>\n#include<cstdio>\n#include<algorithm>\n#include<queue>\n#include<vector>\n#include<map>\n#include<set>\n#define inf 0x3f3f3f3f\n#define N 100010\nusing namespace std;\nint n,cnt,head[N],tot,d[N];\nmap<vector<int>,int>Hash;\nmap<int,int>mp[N];\nset<int>ans;\nstruct Edge{\n\tint v,next;\n}edge[N*2];\ninline int read(){\n\tint x=0,f=1;char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-f;ch=getchar();\n\t}while(ch>='0'&&ch<='9'){x=(x<<3)+(x<<1)+ch-'0';ch=getchar();\n\t}return x*f;\n}\ninline void add(int x,int y){edge[++tot].v=y;edge[tot].next=head[x];head[x]=tot;d[x]++;}\nint dp(int x,int fa){\n\tif(mp[x][fa])return mp[x][fa];\n\tvector<int>tmp;\n\tfor(int i=head[x];i;i=edge[i].next){\n\t\tint v=edge[i].v;if(v==fa)continue;\n\t\ttmp.push_back(dp(v,x));\n\t}\n\tsort(tmp.begin(),tmp.end());\n\tif(!Hash[tmp])Hash[tmp]=++cnt;\n\treturn mp[x][fa]=Hash[tmp];\n}\nint main(){\n\tn=read();\n\tfor(int i=1;i<n;i++){\n\t\tint x=read(),y=read();\n\t\tadd(x,y);add(y,x);\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(d[i]<4)\n\t\t\tans.insert(dp(i,0));\n\t}\n\tprintf(\"%d\\n\",ans.size());\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2grp4ujp"
+  },
+  {
+   "lid": "17eh8qbd",
+   "title": "题解 CF718D 【Andrew and Chemistry】",
+   "category": 2,
+   "time": 1539579768,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 22132,
+    "name": "little_gift"
+   },
+   "content": "莫名想做化学题.\n\n很显然烷烃会是一棵树.\n\n对于一个碳原子, 与它连接的氢原子都是等价的, 所以相应地取代哪个氢原子形成的一氯代物也都是同构的.\n\n那么我们可以考虑把氯原子所连接的碳原子作为根把这棵无根树转化成有根树.\n\n所以问题就转化为了\n\n**给你一棵树, 分别把它的每个结点作为根, 所形成的不同构的有根树的数量.**\n\n考虑hash.\n\n因为每个碳原子最多连接四个碳原子.\n\n那么可以先求出它的子树的hash值然后排序并拼接起来作为它自己的hash值.\n\n显然这样hash值可能会非常大.\n\n考虑某个初赛中出现过的字典存储方法, 把每个新出现的hash值都扔到map里并给它一个编号.\n\n然后再给hash函数一个记忆化就可以过掉此题了.\n\n~~复杂度? 复杂度不知道啊.~~\n\n好像这个代码也给不了多少注释的样子.\n\n~~第一次用vector存图(好像也是第一次写hash)请各位dalao轻喷~~\n\n```cpp\n#include <cstdio>\n#include <cctype>\n#include <vector>\n#include <algorithm>\n#include <ext/pb_ds/assoc_container.hpp>\n#include <ext/pb_ds/tree_policy.hpp>\n#define _for(i, a, b) for (register int i = a; i < b; ++i)\n#define _rep(i, a, b) for (register int i = a; i <= b; ++i)\nconst int ri_top = 1e7;\nchar ri[ri_top + 1], *rich = ri, *rr = ri;\ninline void rd() {*(rr = ri + fread(rich = ri, 1, ri_top, stdin)) = 0;}\ninline char nch() {if (++rich >= rr) rd(); return *rich;}\ninline void read_int(int& x) {while (!isdigit(*rich)) nch(); for (x = *rich - '0'; isdigit(nch()); x = x * 10 + *rich - '0');}\nstd::vector<int> G[100001];\n__gnu_pbds::tree<int, __gnu_pbds::null_type> S;\n__gnu_pbds::tree<int, int>dp[100001]; //记忆化\n__gnu_pbds::tree<int, int>::iterator it;\n__gnu_pbds::tree<std::vector<int>, int>l; //hash映射到id\n__gnu_pbds::tree<std::vector<int>, int>::iterator it1;\nint cnt;\nint dfs(const int& u, const int& fa)\n{\n    if ((it = dp[u].find(fa)) != dp[u].end()) return it->second; //记忆化\n    std::vector<int> V;\n    for (auto i : G[u]) if (i != fa) V.push_back(dfs(i, u));\n    std::sort(V.begin(), V.end()); //将子树的hash值拼接起来并排序\n    return dp[u][fa] = (((it1 = l.find(V)) != l.end()) ? it1->second : (l[V] = ++cnt)); //判断是否需要新建一个映射并返回\n}\nint n, u, v;\nint main()\n{\n    read_int(n);\n    _for(i, 1, n) {read_int(u); read_int(v); G[u].push_back(v); G[v].push_back(u);}\n    _rep(i, 1, n) if (G[i].size() < 4) S.insert(dfs(i, 0)); //不能忽略对度数的判断. 只有连有氢原子的碳原子才可以被取代(仿佛不能说碳原子被取代那就是不能作为根)\n    printf(\"%d\\n\", S.size()); //不同的hash值的个数.\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/17eh8qbd"
+  },
+  {
+   "lid": "exqmfqpc",
+   "title": "CF718D Andrew and Chemistry 题解",
+   "category": 2,
+   "time": 1645059429,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 320933,
+    "name": "JiaY19"
+   },
+   "content": "一道树哈希模板题。\n\n由于度数很小，我们考虑直接搜索。\n\n使用记搜，如果当前节点已经访问过就直接返回原来的值。\n\n至于哈希的过程，我们考虑用 $\\text{vector}$ 来存储。\n\n每个 $\\text{vector}$ 所存储的都是其儿子的哈希值，就可以不断递归向上合并。\n\n为了减少常数，可以不选 $\\text{map}$ 采用 $\\text{pbds}$ 中 $O(1)$ 的 $\\text{hash table}$\n\n#### Code\n\n```cpp\n#include <bits/stdc++.h>\n#include <bits/extc++.h>\n\nusing namespace std;\nusing namespace __gnu_pbds;\n\nconst int maxn = 100010;\n\nint n , cnt , tot , du[maxn] , head[maxn];\n\nset<int> q;\nmap<vector<int> , int> Hash;\ngp_hash_table<int , int> mp[maxn];\n\nstruct edge\n{\n\tint to , nxt;\n}e[maxn * 2];\n\ninline int read()\n{\n    int asd = 0 , qwe = 1; char zxc;\n    while(!isdigit(zxc = getchar())) if(zxc == '-') qwe = -1;\n    while(isdigit(zxc)) asd = asd * 10 + zxc - '0' , zxc = getchar();\n    return asd * qwe;\n}\n\ninline void add(int x , int y)\n{\n\tdu[x]++ , du[y]++; \n\te[++cnt] = {y , head[x]} , head[x] = cnt;\n\te[++cnt] = {x , head[y]} , head[y] = cnt;\n}\n\ninline int dfs(int now , int fa)\n{\n\tif(mp[now][fa]) return mp[now][fa];\n\tvector<int> tmp;\n\tfor(int i = head[now];i;i = e[i].nxt)\n\t{\n\t\tif(e[i].to == fa) continue;\n\t\ttmp.push_back(dfs(e[i].to , now));\n\t}\n\tsort(tmp.begin() , tmp.end());\n\tif(!Hash[tmp]) Hash[tmp] = ++tot;\n\treturn mp[now][fa] = Hash[tmp];\n}\n\nint main()\n{\n    n = read();\n    for(int i = 1;i < n;i++)\n    {\n    \tint x = read() , y = read();\n    \tadd(x , y);\n\t}\n\tfor(int i = 1;i <= n;i++) if(du[i] < 4) q.insert(dfs(i , 0));\n\tcout << q.size();\n    return 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/exqmfqpc"
+  },
+  {
+   "lid": "1w9dbr26",
+   "title": "题解 CF718D 【Andrew and Chemistry】",
+   "category": 2,
+   "time": 1574862381,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 53807,
+    "name": "Erusel"
+   },
+   "content": "题目要求我们快速求出加上一个点后树的哈希值\n\n考虑到度数只有4很小，\n\n我们可以用一个 ```vector``` 存下节点 $u$ 的每个儿子的哈希值，\n\n去重前排序保证唯一，然后丢进 ```set``` 去重,\n\n```set``` 的元素个数就是答案\n\n**Code:**\n\n```\n#include<bits/stdc++.h>\n\n#define rd(x) x=read()\n\n#define N 100005\n\nusing namespace std;\n\nint n,m;\nvector<int>e[N];\nmap<vector<int>,int>h;\nmap<int,int>f[N];\nset<int>s;\nint tot;\n\ninline void addEdge(int u,int v){e[u].push_back(v);}\n \ninline int read()\n{\n    int x=0,f=1;char ch=getchar();\n    while(ch>'9'||ch<'0'){if(ch=='-')f=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n    return x*f;\n}\n\ninline void write(int x)\n{\n    if(x<0){putchar('-');x=-x;}\n    if(x>=10)write(x/10);\n    putchar(x%10+'0');\n}\n\nint dfs(int u,int fa)\n{\n\tvector<int>rec;\n\tif(f[u][fa])return f[u][fa];\n\tfor(int v:e[u]){if(v==fa)continue;rec.push_back(dfs(v,u));}\n\tsort(rec.begin(),rec.end());if(!h[rec])h[rec]=++tot;return f[u][fa]=h[rec];\n}\n\nint main()\n{\n\trd(n);for(int i=1,u,v;i<n;i++)rd(u),rd(v),addEdge(u,v),addEdge(v,u);\n\tfor(int i=1;i<=n;i++){if(e[i].size()>=4)continue;s.insert(dfs(i,0));}\n\tcout<<s.size()<<endl;\n\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1w9dbr26"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF718D",
+ "fetched_at": "2026-12-30T15:58:56+08:00",
+ "source": "luogu.com.cn"
+}

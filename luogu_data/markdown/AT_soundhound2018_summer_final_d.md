@@ -1,6 +1,6 @@
 # AT_soundhound2018_summer_final_d Propagating Edges
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：并查集, Kruskal 重构树, 最近公共祖先 LCA, 启发式合并
 - 提供者：洛谷
 - 时间限制：3000 ms

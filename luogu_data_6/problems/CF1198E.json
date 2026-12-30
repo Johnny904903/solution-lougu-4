@@ -1,0 +1,182 @@
+{
+ "pid": "CF1198E",
+ "type": "CF",
+ "name": "Rectangle Painting 2",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  79,
+  187
+ ],
+ "tagNames": [
+  "网络流",
+  "二分图"
+ ],
+ "totalSubmit": 363,
+ "totalAccepted": 179,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "10 2\n4 1 5 10\n1 4 10 5\n",
+   "4\n"
+  ],
+  [
+   "7 6\n2 1 2 1\n4 2 4 3\n2 5 2 5\n2 3 5 3\n1 2 1 2\n3 2 5 3\n",
+   "3\n"
+  ]
+ ],
+ "content": {
+  "name": "Rectangle Painting 2",
+  "background": "",
+  "description": "有一个$n*n$的网格，网格中有一些点是黑的，其他点都是白的。你每次可以花费$\\min(h,w)$的代价把一个$h*w$的矩形区域变白。求把所有黑格变白的最小代价。",
+  "formatI": "第一行2个整数$n$,$m$（$1\\le n \\le 10^9,0\\le m\\le 50$）,分别代表正方形网格的大小和**黑色矩形**的数量。\n\n接下来$m$行,每行$4$个整数$x_{i1},y_{i1},x_{i2},y_{i2}$（$1\\le x_{i1}\\le x_{i2}\\le n,1\\le y_{i1}\\le y_{i2}\\le n$）,分别代表黑色矩形左下角的格子和右上角的格子。（显然，黑色矩形里的格子都是黑的。）\n\n黑色矩形可能相交。",
+  "formatO": "一个整数：把所有格子变白的最小代价。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "odkzqq8i",
+   "title": "题解 CF1198E 【Rectangle Painting 2】",
+   "category": 2,
+   "time": 1578293247,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 65735,
+    "name": "yuzhechuan"
+   },
+   "content": "\n网络流好题，模型是二分图的最小覆盖\n\n---\n\n### 题解：\n\n首先要想到一个很显然的贪心，对于一个黑格，他要么是在纵向上被完全覆盖，要么是在横向上被完全覆盖，其中“完全覆盖”是指整行或整列都被一次性涂白\n\n稍微思考一下，题目变成了在纵向上选一些列，在横向上选一些行，使得将他们完全覆盖后不存在一个黑格，问最少的选择数\n\n我们可以将有黑格的行看成一个点集，将有黑格的列看成另一个点集，对于两者之间的交点，看成两个点集之间的连边，于是我们就得到了一个二分图\n\n题目变成了二分图的最小覆盖问题\n\n由于这张二分图的点数很和边数多，我们考虑离散与压缩，并用网络流进行优化，因为有一个重要定理：最小覆盖=最大流\n\n离散后，对于一个矩形，我们只考虑它的四个边界，两个对立边界中所有点的代价全部赋给靠右（或下）的边界点，即（右减左，或下减上）\n\n我们知道，网络流中点的代价是由超源和超汇给他的，于是从超源向行点连边，容量为其代价，从列点向超汇连边，容量为其代价，行点和列点之间的连边即两者是否相交，容量为无穷大\n\n具体的，在代码实现中，我们将一条边界形如$[l,r]$的左闭右闭区间，修改成形如$[l,r+1)$的左闭右开区间\n\n这是一个十分套路的方便操作，我们可以清楚的判定一个点到底是要被算进左边的代价还是右边的代价，并防止最右边被漏掉，详细可以看代码\n\n---\n\n代码轻微复杂，特先做出注释：\n\n.x.x=x1\n\n.x.y=y1\n\n.y.x=x2\n\n.y.y=y2\n\n---\n\n### 代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<class t> inline t read(t &x){\n\tx=0;char c=getchar();bool f=0;\n\twhile(!isdigit(c)) f|=c=='-',c=getchar();\n\twhile(isdigit(c)) x=(x<<1)+(x<<3)+(c^48),c=getchar();\n\tif(f) x=-x;return  x;\n}\ntemplate<class t> inline void write(t x){\n\tif(x<0){putchar('-'),write(-x);}\n\telse{if(x>9)write(x/10);putchar('0'+x%10);}\n}\n\n#define pii pair<int,int>\n#define x first\n#define y second\n\nconst int oo=0x7fffffff,N=405,M=N*N+5;\nint en=1,h[N],n,m,s,t,cur[N],d[N],ux[N],uy[N],uxn,uyn;\n\npair<pii,pii> a[N]; //pii套pii~\n\nstruct edge{\n\tint n,v,w;\n}e[M<<1];\n\nvoid add(int x,int y,int z){\n\te[++en]=(edge){h[x],y,z};\n\th[x]=en;\n}\n\nbool bfs(int s,int t){\n\tfor(int i=s;i<=t;i++) d[i]=0,cur[i]=h[i];\n\tqueue<int> q;\n\tq.push(s);\n\td[s]=1;\n\twhile(!q.empty()){\n\t\tint x=q.front();\n\t\tq.pop();\n\t\tfor(int i=h[x];i;i=e[i].n){\n\t\t\tint y=e[i].v;\n\t\t\tif(!d[y]&&e[i].w){\n\t\t\t\td[y]=d[x]+1;\n\t\t\t\tif(y==t) return 1;\n\t\t\t\tq.push(y);\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\nint dfs(int x,int flow,int t){\n\tif(x==t) return flow;\n\tint rest=flow;\n\tfor(int &i=cur[x];i&&rest;i=e[i].n){\n\t\tint y=e[i].v;\n\t\tif(d[y]==d[x]+1&&e[i].w){\n\t\t\tint tp=dfs(y,min(rest,e[i].w),t);\n\t\t\trest-=tp;\n\t\t\te[i].w-=tp;\n\t\t\te[i^1].w+=tp;\n\t\t}\n\t}\n\treturn flow-rest;\n}\n\nint dinic(int s,int t){\n\tint res=0;\n\twhile(bfs(s,t)) res+=dfs(s,oo,t);\n\treturn res;\n}\n\nsigned main(){\n\tread(n);read(m);\n\tfor(int i=1;i<=m;i++){\n\t\tread(a[i].x.x);\n\t\tread(a[i].x.y);\n\t\tread(a[i].y.x);a[i].y.x++; //改成左闭右开区间\n\t\tread(a[i].y.y);a[i].y.y++;\n\t\tux[++uxn]=a[i].x.x;\n\t\tuy[++uyn]=a[i].x.y;\n\t\tux[++uxn]=a[i].y.x;\n\t\tuy[++uyn]=a[i].y.y;\n\t}\n\tux[++uxn]=uy[++uyn]=n+1; //加一个边界，以防遗漏最右点\n\tsort(ux+1,ux+1+uxn);\n\tsort(uy+1,uy+1+uyn);\n\tuxn=unique(ux+1,ux+1+uxn)-ux-1; //离散\n\tuyn=unique(uy+1,uy+1+uyn)-uy-1;\n\ts=0,t=uxn+uyn+1; //超源超汇\n\tfor(int i=1;i<=m;i++){\n\t\ta[i].x.x=lower_bound(ux+1,ux+1+uxn,a[i].x.x)-ux; //离散后的坐标\n\t\ta[i].x.y=lower_bound(uy+1,uy+1+uyn,a[i].x.y)-uy;\n\t\ta[i].y.x=lower_bound(ux+1,ux+1+uxn,a[i].y.x)-ux;\n\t\ta[i].y.y=lower_bound(uy+1,uy+1+uyn,a[i].y.y)-uy;\n\t\tfor(int x=a[i].x.x;x<a[i].y.x;x++)\n\t\t\tfor(int y=a[i].x.y;y<a[i].y.y;y++)\n\t\t\t\tadd(x,y+uxn,oo),add(y+uxn,x,0); //添加交点的无穷边\n\t}\n\tfor(int i=1;i<uxn;i++) add(s,i,ux[i+1]-ux[i]),add(i,s,0); //根据相邻边之间的距离，计算它的代价，并从超源向行点连边\n\tfor(int i=1;i<uyn;i++) add(i+uxn,t,uy[i+1]-uy[i]),add(t,i+uxn,0);\n\twrite(dinic(s,t)); //最大流=最小覆盖\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/odkzqq8i"
+  },
+  {
+   "lid": "bjs0hs9d",
+   "title": "CF1198E",
+   "category": 2,
+   "time": 1708750311,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 341650,
+    "name": "tribool4_in"
+   },
+   "content": "首先容易发现一次覆盖一定覆盖满整行或整列，于是问题变为选择若干行和列覆盖，每个黑点要求被所在行或列覆盖。\n\n到这里可以有一个经典二分图建图，将行、列分别作为二分图的两侧点，每个黑点作为边，将其所在行、列连边。于是问题变为需要选择最少的点，使得所有边均被覆盖，即最小点覆盖。\n\n然后由 **Konig 定理** 可知二分图最小点覆盖等于最大匹配，最大匹配等价于网络最大流问题。于是获得了高贵的 $O(\\operatorname{poly}(n))$ 算法。\n\n值域过大，于是考虑离散化，对于一段行值域，每行的结构完全相同，连边也相同，若选择覆盖则一定均覆盖。列同理。于是在网络流建图上将这些点合并，并将源汇点到他的边权设为点数。\n\n于是复杂度就对了。\n\n虽然是 codeforces 题但是代码中使用了 atcoder lib，哈哈。\n\n```cpp\n#include <bits/stdc++.h>\n#include <atcoder/maxflow>\nusing namespace std;\nusing namespace atcoder;\nconst int N = 100 + 1, INF = 0x3f3f3f3f;\nint n, m;\nstruct Rect {\n    int x1, y1, x2, y2;\n} r[N];\nvector<int> xl, yl;\nint calc(int p, vector<int> l) { return lower_bound(l.begin(), l.end(), p) - l.begin(); }\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    cin >> n >> m;\n    for (int i = 1; i <= m; i++) {\n        cin >> r[i].x1 >> r[i].y1 >> r[i].x2 >> r[i].y2;\n        xl.push_back(r[i].x1), xl.push_back(r[i].x2 + 1);\n        yl.push_back(r[i].y1), yl.push_back(r[i].y2 + 1);\n    }\n    sort(xl.begin(), xl.end()), xl.erase(unique(xl.begin(), xl.end()), xl.end());\n    sort(yl.begin(), yl.end()), yl.erase(unique(yl.begin(), yl.end()), yl.end());\n    int p = xl.size(), q = yl.size();\n    int S = p + q, T = p + q + 1;\n    mf_graph<int> G(p + q + 2);\n    auto add_edge = [&](int u, int v, int w) { G.add_edge(u, v, w); };\n    for (int i = 0; i < p - 1; i++) add_edge(S, i, xl[i + 1] - xl[i]);\n    for (int i = 0; i < q - 1; i++) add_edge(p + i, T, yl[i + 1] - yl[i]);\n    for (int i = 1; i <= m; i++) {\n        int x1 = calc(r[i].x1, xl), x2 = calc(r[i].x2 + 1, xl), y1 = calc(r[i].y1, yl), y2 = calc(r[i].y2 + 1, yl);\n        for (int x = x1; x < x2; x++)\n            for (int y = y1; y < y2; y++) add_edge(x, p + y, INF);\n    }\n    cout << G.flow(S, T) << '\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bjs0hs9d"
+  },
+  {
+   "lid": "1dnhz9do",
+   "title": "题解 CF1198E 【Rectangle Painting 2】",
+   "category": 2,
+   "time": 1610625451,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": "首先有一个显然的二分图最小点覆盖。\n\n但是这样点数是关于值域的，考虑优化。\n\n我们注意到，对于一个黑色矩形，要么是行全被选，要么是列全被选（要么是 both），否则就不可能填满。进一步的，我们将横纵分别离散化，那么每一个离散化后的数所代表的区间都连为一个整体，要么全选，要么不选。\n\n那么就显然有一个点数 $m$ 边数 $m^2$ 的二分图最小权点覆盖啦。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1dnhz9do"
+  },
+  {
+   "lid": "pk3dyz53",
+   "title": "题解：CF1198E Rectangle Painting 2",
+   "category": 2,
+   "time": 1765438203,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1170113,
+    "name": "烟雨行"
+   },
+   "content": "首先，我们先不管 $n \\le 10^9$ 这个限制，那么这道题就是最小点覆盖的板题，对于行列分别建点。\n\n那么加上 $n \\le 10^9$ 这个限制，那么我们考虑离散化。\n\n对于每个矩形有行的起始位置和终止位置，还有列的起始位置和终止位置。因为是矩形并，所以我们考虑类似于扫描线的方式来离散化。\n\n我们可以把它的起始位置和终止位置扔进数组里排序，然后去重，直接用离散过的矩形来建图。\n\n下面是代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct Node {\n\tint v, w, nxt;\n} edge[200005];\nint n, m, gap[205], d[205], num, cnt = 1, head[205], s, t, tot;\nstruct N {\n\tint x, y, xx, yy;\n} a[55];\nvector<int> xl, yl;\nvoid add(int x, int y, int z) {\n\tedge[++cnt].v = y;\n\tedge[cnt].w = z;\n\tedge[cnt].nxt = head[x];\n\thead[x] = cnt;\n}\nint dfs(int u, int flow) {\n\tif (u == t) {\n\t\treturn flow;\n\t}\n\tint sum = 0, minn = num - 1;\n\tfor (int i = head[u]; i; i = edge[i].nxt) {\n\t\tint v = edge[i].v, w = edge[i].w;\n\t\tif (w > 0) {\n\t\t\tif (d[u] == d[v] + 1) {\n\t\t\t\tint fl = dfs(v, min(flow - sum, w));\n\t\t\t\tedge[i].w -= fl;\n\t\t\t\tedge[i ^ 1].w += fl;\n\t\t\t\tsum += fl;\n\t\t\t\tif (d[s] >= num) {\n\t\t\t\t\treturn sum;\n\t\t\t\t}\n\t\t\t\tif (sum == flow) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tminn = min(minn, d[v]);\n\t\t}\n\t}\n\tif (sum == 0) {\n\t\tgap[d[u]] --;\n\t\tif (gap[d[u]] == 0) {\n\t\t\td[s] = num;\n\t\t}\n\t\td[u] = minn + 1;\n\t\tgap[d[u]] ++;\n\t}\n\treturn sum;\n}\nsigned main() {\n\tios_base::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> n >> m;\n\tfor (int i = 1; i <= m; i ++) {\n\t\tint x, y, xx, yy;\n\t\tcin >> x >> y >> xx >> yy;\n\t\ta[i].x = x;\n\t\ta[i].y = y;\n\t\ta[i].xx = xx + 1;\n\t\ta[i].yy = yy + 1;\n\t\txl.push_back(x);\n\t\tyl.push_back(y);\n\t\txl.push_back(xx + 1);\n\t\tyl.push_back(yy + 1);\n\t}\n\tsort(xl.begin(), xl.end());\n\txl.erase(unique(xl.begin(), xl.end()), xl.end());\n\tsort(yl.begin(), yl.end());\n\tyl.erase(unique(yl.begin(), yl.end()), yl.end());\n\tint lx = xl.size(), ly = yl.size();\n\ts = lx + ly;\n\tt = lx + ly + 1;\n\tnum = lx + ly + 2;\n\tfor (int i = 1; i < lx; i ++) {\n\t\tadd(s, i - 1, xl[i] - xl[i - 1]);\n\t\tadd(i - 1, s, 0);\n\t}\n\tfor (int i = 1; i < ly; i ++) {\n\t\tadd(i + lx - 1, t, yl[i] - yl[i - 1]);\n\t\tadd(t, i + lx - 1, 0);\n\t}\n\tfor (int i = 1; i <= m; i ++) {\n\t\tint l = lower_bound(xl.begin(), xl.end(), a[i].x) - xl.begin(), r = lower_bound(xl.begin(), xl.end(), a[i].xx) - xl.begin(), ll = lower_bound(yl.begin(), yl.end(), a[i].y) - yl.begin(), rr = lower_bound(yl.begin(), yl.end(), a[i].yy) - yl.begin();\n\t\tfor (int j = l; j < r; j ++) {\n\t\t\tfor (int k = ll; k < rr; k ++) {\n\t\t\t\tadd(j, lx + k, 1e9);\n\t\t\t\tadd(lx + k, j, 0);\n\t\t\t}\n\t\t}\n\t}\n\tgap[0] = num;\n\tint maxflow = 0;\n\twhile (d[s] < num) {\n\t\tmaxflow += dfs(s, 1e9);\n\t}\n\tcout << maxflow;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pk3dyz53"
+  },
+  {
+   "lid": "zj3towrf",
+   "title": "题解：CF1198E Rectangle Painting 2",
+   "category": 2,
+   "time": 1760855709,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 768530,
+    "name": "Expert_Dream"
+   },
+   "content": "网络流简单题。\n\n不难发现，由于每一次的贡献是行列的最小值。\n\n所以说，每一次选干脆直接把整一行或整一列都选了。然而连续的几行或几列，可以分成几次贡献为 $1$。也就是每一次 $1$ 的贡献把一行或一列染色。\n\n转换为二分图经典问题，行列连边，然后就是一个最小点覆盖问题，那么根据某定理，这玩意等于最大匹配。\n\n但是 $n$ 比较大，先离散化，但是离散化之后带权的最小点覆盖有点难做。所以，不妨用网络流来跑这个二分图最大匹配。然后将源点和汇点连出去的边容量设为点权，也就是这一段区间多少行或多少列（相当于把很多重复的点压缩）。\n\n然后跑 Dinic 结束。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zj3towrf"
+  },
+  {
+   "lid": "vf8c8fr6",
+   "title": "题解 CF1198E 【Rectangle Painting 2】",
+   "category": 2,
+   "time": 1643468270,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 200930,
+    "name": "QianianXY"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/CF1198E)\n\n## 前置知识\n\n- 二分图最小顶点覆盖：假如选了一个点就相当于覆盖了以它为端点的所有边，最小顶点覆盖就是选择最少的点来覆盖所有的边。\n\n- König定理：二分图最小点覆盖的点的数量**等于**二分图最大匹配的边的数量。\n\n## 题目分析\n\n二分图最小顶点覆盖模型。\n\n将一个矩形区域变白的代价是该矩形的最短边长。所以一整行或一整列地变白性价比更高。\n\n因此将行的集合和列的集合分别看作二分图的两个点集，行和列的交点为二分图的边，进行建图。\n\n注意到 $n\\le10^9$，但 $m\\le50$，所以对行和列的坐标离散化。整个矩形的代价赋给顶点。\n\n源汇点与二分图点的边权为所需代价，二分图点间边权为正无穷。\n\n用匈牙利算法或 ``Dinic`` 跑最大流均可。\n\n## code\n\n喜提次优解。\n\n```cpp\n#include <bits/stdc++.h>\n#define rei register int\n#define N 100010\nusing namespace std;\nconst int inf = 1e9;\n\ntemplate <typename T> inline void read(T &x)\n{\n\tx = 0; int f = 1; char ch = getchar();\n\twhile (!isdigit(ch)) {if (ch == '-') f = -f; ch = getchar();}\n\twhile (isdigit(ch)) {x = x * 10 + ch - 48; ch = getchar();}\n\tx *= f;\n}\n\nint n, m, X[N], Y[N], lenx, leny, s, t, head[N], edge_cnt = 1, cur[N], dep[N];\nstruct Squ {int x1, y1, x2, y2;} a[N];\nstruct edge {int nxt, v, w;} e[N << 1];\n\ninline void add_edge(int u, int v, int w) {e[++edge_cnt].nxt = head[u]; head[u] = edge_cnt; e[edge_cnt].v = v; e[edge_cnt].w = w;}\n\ninline bool Bfs()\n{\n\tqueue<int> q; \n\tmemset(dep, 0, sizeof(dep)); \n\tdep[s] = 1; \n\tq.push(s); \n\twhile (q.size())\n\t{\n\t\tint u = q.front(); q.pop(); cur[u] = head[u];\n\t\tfor (rei i = head[u]; i; i = e[i].nxt)\n\t\t{\n\t\t\tint v = e[i].v;\n\t\t\tif (!dep[v] && e[i].w)\n\t\t\t{\n\t\t\t\tdep[v] = dep[u] + 1;\n\t\t\t\tq.push(v);\n\t\t\t}\n\t\t}\n\t}\n\treturn dep[t] != 0;\n}\n\ninline int Dfs(int u, int flow)\n{\n\tif (u == t) return flow;\n\tint rest = flow;\n\tfor (rei i = cur[u]; i; i = e[i].nxt)\n\t{\n\t\tint v = e[i].v; cur[u] = i;\n\t\tif (dep[v] == dep[u] + 1 && e[i].w)\n\t\t{\n\t\t\tint tmp = Dfs(v, min(rest, e[i].w));\n\t\t\te[i].w -= tmp;\n\t\t\te[i ^ 1].w += tmp;\n\t\t\trest -= tmp;\n\t\t\tif (!rest) break;\n\t\t}\n\t}\n\treturn flow - rest;\n}\n\ninline int Dinic()\n{\n\tint ret = 0;\n\twhile (Bfs()) ret += Dfs(s, inf);\n\treturn ret;\n}\n\nint main()\n{\n\tread(n); read(m);\n\tfor (rei i = 1; i <= m; i++)\n\t{\n\t\tread(a[i].x1); read(a[i].y1); read(a[i].x2); read(a[i].y2); a[i].x2++; a[i].y2++;\n\t\tX[++lenx] = a[i].x1; Y[++leny] = a[i].y1; X[++lenx] = a[i].x2; Y[++leny] = a[i].y2;\n\t}\n\tX[++lenx] = Y[++leny] = n + 1;\n\tsort(X + 1, X + 1 + lenx); lenx = unique(X + 1, X + 1 + lenx) - X - 1; \n\tsort(Y + 1, Y + 1 + leny); leny = unique(Y + 1, Y + 1 + leny) - Y - 1;\n\tt = lenx + leny + 1; s = 0;\n\tfor (rei i = 1; i <= m; i++)\n\t{\n\t\ta[i].x1 = lower_bound(X + 1, X + 1 + lenx, a[i].x1) - X; \n\t\ta[i].y1 = lower_bound(Y + 1, Y + 1 + leny, a[i].y1) - Y;\n\t\ta[i].x2 = lower_bound(X + 1, X + 1 + lenx, a[i].x2) - X;\n\t\ta[i].y2 = lower_bound(Y + 1, Y + 1 + leny, a[i].y2) - Y; \n\t\tfor (rei x = a[i].x1; x < a[i].x2; x++)\n\t\t\tfor (rei y = a[i].y1; y < a[i].y2; y++)\n\t\t\t\tadd_edge(x, y + lenx, inf), add_edge(y + lenx, x, 0);\n\t}\n\tfor (rei i = 1; i < lenx; i++) add_edge(s, i, X[i + 1] - X[i]), add_edge(i, s, 0);\n\tfor (rei i = 1; i < leny; i++) add_edge(i + lenx, t, Y[i + 1] - Y[i]), add_edge(t, i + lenx, 0);\n\tprintf(\"%d\", Dinic());\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vf8c8fr6"
+  },
+  {
+   "lid": "oxliny6o",
+   "title": "题解 CF1198E 【Rectangle Painting 2】",
+   "category": 2,
+   "time": 1564846403,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 87283,
+    "name": "Zechariah"
+   },
+   "content": "这个题是最小覆盖问题  \n根据题意，如果我已经确定了在$x$方向上选择的长度，那么在$y$方向上肯定是选满  \n也就是每次选择都是横着穿或者纵着穿肯定是不会使答案变差  \n离散化后分别记录$x,y$，每一个方块都要至少从一个方向上消灭掉，连边之后跑最大流（最大流=最小覆盖）就行了\n\n```cpp\n#include <bits/stdc++.h>\n#define lowbit(x) (x & -x)\n#define jh(x, y) x ^= y ^= x ^= y\n#define loc(x, y) (x - 1) * m + y\n#define rg register\n#define inl inline\n#define PI 3.141592654\ntypedef long long ll;\nconst int N = 5e5 + 5, INF = 0x3f3f3f3f, mod = 998244353;\nusing namespace std;\nnamespace fast_IO {\n\tinl ll read() {\n\t\trg char c;\n\t\trg ll x = 0;\n\t\trg bool flag = false;\n\t\twhile ((c = getchar()) == ' ' || c == '\\n' || c == '\\r');\n\t\tif (c == EOF)return c; if (c == '-')flag = true; else x = c ^ 48;\n\t\twhile ((c = getchar()) != ' ' && c != '\\n' && c != '\\r' && ~c)\n\t\t\tx = (x << 1) + (x << 3) + (c ^ 48);\n\t\tif (flag)return -x; return x;\n\t}\n\tinl ll max(rg ll a, rg ll b) { if (a > b)return a; return b; }\n\tinl ll min(rg ll a, rg ll b) { if (a < b)return a; return b; }\n\tvoid write(rg ll x) { if (x < 0)putchar('-'), x = -x; if (x >= 10)write(x / 10); putchar(x % 10 ^ 48); }\n}\nint p[N], b[N], nt[N], num = 1, dist[N], w[N], st, ed, q[N], cur[N], sx[N], sy[N], ex[N], ey[N], tmpx[N], tmpy[N];\nbool flag[N];\ninl void add(rg int x, rg int y, rg int z) {\n\tb[++num] = y, w[num] = z;\n\tnt[num] = p[x]; p[x] = num;\n\tb[++num] = x, w[num] = 0;\n\tnt[num] = p[y]; p[y] = num;\n}\ninl bool bfs() {\n\tmemset(dist, -1, sizeof(dist));\n\tdist[st] = 0; q[0] = st;\n\trg int head = 1, tail = 0;\n\twhile (head != tail) {\n\t\trg int k = q[tail++]; if (tail == N)tail = 0;\n\t\tflag[k] = false;\n\t\tfor (rg int e = p[k]; e; e = nt[e]) {\n\t\t\trg int kk = b[e];\n\t\t\tif (dist[kk] < 0 && w[e] > 0) {\n\t\t\t\tdist[kk] = dist[k] + 1;\n\t\t\t\tif (!flag[kk]) {\n\t\t\t\t\tflag[kk] = true;\n\t\t\t\t\tq[head++] = kk;\n\t\t\t\t\tif (head == N)head = 0;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn dist[ed] > 0;\n}\nint dfs(rg int x, rg int minv) {\n\tif (x == ed)return minv;\n\trg int ans = 0;\n\tfor (rg int e = cur[x], tmp; e && ans < minv; e = nt[e]) {\n\t\tcur[x] = e;\n\t\trg int k = b[e];\n\t\tif (dist[k] == dist[x] + 1 && w[e] > 0 && (tmp = dfs(k, fast_IO::min(minv - ans, w[e]))))\n\t\t\tw[e] -= tmp, w[e ^ 1] += tmp, ans += tmp;\n\t}\n\tif (ans < minv)dist[x] = -1;\n\treturn ans;\n}\n\nint main() {\n\trg int n = fast_IO::read(), m = fast_IO::read();\n\tfor (rg int i = 1; i <= m; ++i) {\n\t\tsx[i] = fast_IO::read(), sy[i] = fast_IO::read();\n\t\tex[i] = fast_IO::read() + 1, ey[i] = fast_IO::read() + 1;\n\t\ttmpx[++*tmpx] = sx[i], tmpx[++*tmpx] = ex[i];\n\t\ttmpy[++*tmpy] = sy[i], tmpy[++*tmpy] = ey[i];\n\t}\n\tsort(tmpx + 1, tmpx + *tmpx + 1); sort(tmpy + 1, tmpy + *tmpy + 1);\n\t*tmpx = unique(tmpx + 1, tmpx + *tmpx + 1) - tmpx - 1;\n\t*tmpy = unique(tmpy + 1, tmpy + *tmpy + 1) - tmpy - 1;\n\tst = *tmpx + *tmpy + 1; ed = st + 1;\n\tfor (rg int i = 0; i < *tmpx; ++i)add(st, i, tmpx[i + 1] - tmpx[i]);\n\tfor (rg int i = 0; i < *tmpy; ++i)add(i + *tmpx, ed, tmpy[i + 1] - tmpy[i]);\n\tfor (rg int i = 0; i < *tmpx; ++i)\n\t\tfor (rg int j = 0; j < *tmpy; ++j)\n\t\t\tfor (rg int k = 1; k <= m; ++k)\n\t\t\t\tif (sx[k] <= tmpx[i] && ex[k] >= tmpx[i + 1] && sy[k] <= tmpy[j] && ey[k] >= tmpy[j + 1]) {\n\t\t\t\t\tadd(i, j + *tmpx, INF); break;\n\t\t\t\t}\n\trg int ans = 0;\n\twhile (bfs()) {\n\t\tmemcpy(cur, p, sizeof(int) * (num + 1));\n\t\trg int tmp;\n\t\twhile (tmp = dfs(st, INF))ans += tmp;\n\t}\n\tfast_IO::write(ans);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oxliny6o"
+  },
+  {
+   "lid": "6d1c3l53",
+   "title": "题解：CF1198E Rectangle Painting 2",
+   "category": 2,
+   "time": 1712468357,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240457,
+    "name": "TruchyR"
+   },
+   "content": "考虑一下代价的问题，发现一次涂满整行或列一定不比不涂满劣。  \n\n问题转化为：  \n\n涂满一行或一列需要 $1$ 的代价，求涂到所有黑格的最小代价。\n\n但是 $n$ 非常巨大，所以考虑将输入的矩形离散化。  \n\n$m$ 的范围很小，所以可以考虑网络流，这里用最小割的方式思考这个问题：  \n\n假设离散化后行有 $x$ 个点，列有 $y$ 个点。  \n\n- 从源点向行的每个点连边，边权为每个点代表的区间长。  \n- 从列的每个点向汇点连边，边权为每个点代表的区间长。  \n- 对于每一块要涂色的黑矩形，假设点 $i$ 代表这格行的区间，点 $j$ 代表这格列的区间，那么从 $i$ 向 $j$ 连边，边权为正无穷。  \n\n由于最小割等于最大流所以直接跑出结果即可，下面讲一下为什么这样可行：  \n\n- 每个点与源点或汇点相连的边如果割掉代表选择这段区间。  \n- 对于每块黑矩形，对应的两段区间至少要选择一段。  \n  - 如果两段都不选，那么行的点分到一边，列的点分到另一边，这条边就必须割。  \n  - 如果至少选了一段，这条边就不用割。  \n  - 由于这条边长为正无穷所以两段区间一定至少选一段。  \n  \n代码如下，有一些说明在代码里。  \n```cpp\n#include<bits/stdc++.h>\n#define MX 705\n#define int long long\n#define INF 2000000000009ll\nusing namespace std;\nint n,m,s=1,cnt=1,t,Xl[MX],Xh[MX],Xp,Yl[MX],Yh[MX],Yp;\nint Xs[MX],Ys[MX],hdd[MX][MX],ans;\n\nint hd[MX],st[MX],dep[MX];\nstruct eg{int to,nxt,qz;}edge[MX*MX];\nvoid ae(int u,int v,int w) {\n    edge[++cnt].to=v;edge[cnt].qz=w;\n    edge[cnt].nxt=hd[u];hd[u]=cnt;\n}\nvoid bae(int u,int v,int w){ae(u,v,w);ae(v,u,0);}\nbool bfs(){\n\tmemset(dep,0,sizeof(dep));\n\tqueue<int> q;q.push(s);\n\tdep[s]=1;\n\twhile(q.size()){\n\t\tint u=q.front();q.pop();\t\n        for(int i=hd[u];i;i=edge[i].nxt) {\n        \tif(edge[i].qz<=0) continue;\n        \tint v=edge[i].to;\n        \tif(dep[v]) continue;dep[v]=dep[u]+1;\n        \tif(v==t){return true;}\n        \tq.push(v);\n        }\n\t}\n\treturn false;\n}\nint dfs(int u,int sm){\n\tif(u==t) return sm;\n\tint result=0;\n    for(int i=st[u];i;i=edge[i].nxt) {\n        st[u]=i;\n        if(edge[i].qz<=0) continue;\n\t\tint v=edge[i].to;\n        if(dep[v]!=dep[u]+1) continue;\n        int res=dfs(v,min(sm,edge[i].qz));\n        if(!res) dep[v]=0;\n        edge[i].qz-=res;edge[i^1].qz+=res;\n        result+=res;sm-=res;\n        if(!sm) break;\n    }\n    return result;\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n>>m;s=700,t=701;\n\t//输入和离散化\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>Xl[i]>>Yl[i]>>Xh[i]>>Yh[i];\n\t\t//某些区间有一些共用的端点所以不能直接离散化\n\t\t//这里选择将每个数相邻的数也加入离散化来规避这个问题\n\t\tXs[i*6-5]=Xl[i]-1,Xs[i*6-4]=Xl[i],Xs[i*6-3]=Xl[i]+1;\n\t\tXs[i*6-2]=Xh[i]-1,Xs[i*6-1]=Xh[i],Xs[i*6-0]=Xh[i]+1;\n\t\tYs[i*6-5]=Yl[i]-1,Ys[i*6-4]=Yl[i],Ys[i*6-3]=Yl[i]+1;\n\t\tYs[i*6-2]=Yh[i]-1,Ys[i*6-1]=Yh[i],Ys[i*6-0]=Yh[i]+1;}\n\tsort(Xs+1,Xs+m*6+1);Xp=unique(Xs+1,Xs+m*6+1)-Xs-1;\n\tsort(Ys+1,Ys+m*6+1);Yp=unique(Ys+1,Ys+m*6+1)-Ys-1;\n\t//源点向行的点连边\n\tfor(int i=1;i<=Xp;i++) bae(s,i,max(1ll,Xs[i+1]-Xs[i]));\n\t//列的点向汇点连边\n\tfor(int i=1;i<=Yp;i++) bae(i+Xp,t,max(1ll,Ys[i+1]-Ys[i]));\n\t//对于所有黑矩形进行连边操作\n\tfor(int i=1;i<=m;i++){\n\t\tXl[i]=lower_bound(Xs+1,Xs+Xp+1,Xl[i])-Xs;\n\t\tXh[i]=lower_bound(Xs+1,Xs+Xp+1,Xh[i])-Xs;\n\t\tYl[i]=lower_bound(Ys+1,Ys+Yp+1,Yl[i])-Ys;\n\t\tYh[i]=lower_bound(Ys+1,Ys+Yp+1,Yh[i])-Ys;\n\t\tfor(int X=Xl[i];X<=Xh[i];X++)\n\t\tfor(int Y=Yl[i];Y<=Yh[i];Y++){\n\t\t\tif(hdd[X][Y]++) continue;\n\t\t\tbae(X,Y+Xp,INF);\n\t\t}\n\t}\n\t//网络流\n\twhile(bfs()){\n\t    memcpy(st,hd,sizeof(hd));\n\t\tans+=dfs(s,INF);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6d1c3l53"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1198E",
+ "fetched_at": "2026-12-30T15:55:49+08:00",
+ "source": "luogu.com.cn"
+}

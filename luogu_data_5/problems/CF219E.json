@@ -1,0 +1,118 @@
+{
+ "pid": "CF219E",
+ "type": "CF",
+ "name": "Parking Lot",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  50,
+  51,
+  65
+ ],
+ "tagNames": [
+  "线段树",
+  "平衡树",
+  "堆",
+  "颜色段均摊（珂朵莉树 ODT）"
+ ],
+ "totalSubmit": 50,
+ "totalAccepted": 20,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7 11\n1 15\n1 123123\n1 3\n1 5\n2 123123\n2 15\n1 21\n2 3\n1 6\n1 7\n1 8\n",
+   "1\n7\n4\n2\n7\n4\n1\n3\n"
+  ]
+ ],
+ "content": {
+  "name": "Parking Lot",
+  "background": null,
+  "description": "市区有一个停车场，共有 $ n $ 个停车位，排成一行。停车位从左到右编号为 $1$ 到 $ n $。\n\n每当有一辆车到达停车场时，管理员会为它选择一个空位置。出于安全考虑，所选位置应尽可能远离已经被占用的位置。即，所占位置距离最近的已占用车位应尽可能远。如果有多个这样的车位，管理员会选择编号最小的那个。如果停车场所有位置都为空，则车辆会被分配到编号为 $1$ 的位置。\n\n我们认为第 $i$ 个和第 $j$ 个停车位之间的距离为 $4·|i-j|$ 米。\n\n给你按时间顺序记录的车辆到达和离开的记录。对于每一条车辆到达的记录，输出该车辆被分配的停车位编号。",
+  "formatI": "第一行包含两个用空格分隔的整数 $ n $ 和 $ m $，表示停车位的数量和记录的数量，满足 $1 \\leq n,m \\leq 2·10^{5}$。\n\n接下来的 $ m $ 行，每行是一条记录，第 $i$ 行包含两个整数 $ t_{i} $ 和 $ id_{i} $（$1 \\leq t_{i} \\leq 2; 1 \\leq id_{i} \\leq 10^{6}$）。如果 $ t_{i}=1 $，表示编号为 $ id_{i} $ 的车辆到达停车场。如果 $ t_{i}=2 $，表示编号为 $ id_{i} $ 的车辆离开停车场。\n\n记录按时间先后顺序排列。所有事件按顺序发生，没有两个事件同时发生。\n\n保证所有记录合法：\n\n- 每辆车最多只到达一次、离开一次停车场；\n- 只有到达过停车场的车辆才会有离开记录；\n- 任何时刻停车场中的车辆数不超过 $ n $。\n\n你可以认为车辆的编号从 $1$ 到 $10^{6}$，且互不相同。开始时停车场所有车位都是空的。",
+  "formatO": "对于每一条车辆到达的记录，按照车辆到达的顺序，输出该车辆被分配的停车位编号。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "g5svaq8j",
+   "title": "CF219E Parking Lot 题解",
+   "category": 2,
+   "time": 1731307256,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 613794,
+    "name": "jianhe"
+   },
+   "content": "### 前言：\n细节好多，怒调 2h。\n\n### 思路：\n“所有车在停车时会停在距相邻的车最远的车位上”，所以我们要维护相邻车两两之间的距离，停车时找距离最远的两辆停在中间（向下取整），开车时找到这个点的前驱和后继再合并即可。\n\n我们需要能动态维护区间最大值，能方便地插入、删除的数据结构。所以用 `set`。\n\n具体来说，用 `set` 维护每个区间的左端点与区间长度（可以由此计算出最优停车点），按区间长度除以二（即与相邻车的最小距离）从大到小、左端点从小到大排序。\n\n其余操作与第一段所述相同。\n\n### 细节：\n边界问题比较烦人。\n\n可以特判 $1$ 和 $n$ 的情况。\n\n可以再开一个 `set` 记录已用的停车位，方便找前驱、后继以及最左边与最右边的点。\n\n### 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst ll N=1e6+10;\nll n,m,t,id,p[N];\nbool flag1,flagn;\nstruct P{\n\tll x,len;//左端点，区间长度（右端点-左端点）\n\tfriend bool operator<(const P& A,const P& B){return A.len/2==B.len/2?A.x<B.x:A.len/2>B.len/2;}//注意要 / 2\n};\nset<P> s;\nset<ll> tail;//找前驱、后继，以及最左、最右端点\nbool check1(){\n\tif(tail.empty()) return 1;//停车场没有车就选 1\n\tll t=*tail.begin()-1;//1~第一个已停的距离\n\tif(!s.empty()&&s.begin()->len/2>t) return 0;\n\tif(flagn) return 1;//包含在上一行里\n\tll t2=n-*--tail.end();//最后一个已停~n 的距离\n\treturn t>=t2;//1 的下标最小，所以可以取等\n}\nbool checkn(){\n\tll t=n-*--tail.end();\n\tif(s.begin()->len/2>=t) return 0;//n 的下标最大，所以不能取等\n\treturn 1;\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>n>>m;\n\twhile(m--){\n\t\tcin>>t>>id;\n\t\tif(t==1){\n\t\t\tif(!flag1&&check1()){//1 没车而且最优\n\t\t\t\tll y=1;cout<<y<<\"\\n\";p[id]=1;\n\t\t\t\tif(tail.size()) s.insert({1,*tail.begin()-1});\n\t\t\t\tflag1=1;tail.insert(1);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(!flagn&&checkn()){//n 没车而且最优\n\t\t\t\tll y=n;cout<<y<<\"\\n\";p[id]=n;\n\t\t\t\ts.insert({*--tail.end(),n-*--tail.end()});\n\t\t\t\tflagn=1;tail.insert(n);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tauto it=s.begin();s.erase(it);\n\t\t\tll x=it->x,len=it->len;\n\t\t\tll y=x+len/2;cout<<y<<\"\\n\";p[id]=y;\n\t\t\ts.insert({x,y-x});s.insert({y,x+len-y});tail.insert(y);\n\t\t}else{\n\t\t\tll x=1,y=p[id],len;\n\t\t\tauto it=tail.lower_bound(y),it2=tail.upper_bound(y);\n\t\t\tbool p=0;\n\t\t\tif(it!=tail.begin()) x=*--it,p=1;\n\t\t\tif(it2==tail.end()) flagn=0,s.erase({x,y-x});//删去最右边的，只需要删去前一个与这个之间的区间\n\t\t\telse{\n\t\t\t\tlen=*it2-x;\n\t\t\t\tif(p) s.erase({x,y-x}),s.erase({y,x+len-y}),s.insert({x,len});//两个区间拼接起来\n\t\t\t\telse flag1=0,s.erase({y,*it2-y});//删去最左边的，只需要删去这个与后一个之间的区间\n\t\t\t}\n\t\t\ttail.erase(y);\n\t\t\tif(y==1) flag1=0;\n\t\t\tif(y==n) flagn=0;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g5svaq8j"
+  },
+  {
+   "lid": "wgbzj3l6",
+   "title": "CF219E Parking Lot",
+   "category": 2,
+   "time": 1692555953,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 144697,
+    "name": "johnsmith0x3f"
+   },
+   "content": "## 0x00 [Outline](https://codeforces.com/contest/219/problem/E)\n\n见题面[翻译](https://www.luogu.com.cn/problem/CF219E)。\n\n## 0x01\n\n若把空车位连续段视为区间，则操作 $1$ 相当于找到 $\\lfloor \\frac {len} 2 \\rfloor$ 最大的区间，在中间停车，将其分成两个新的区间，操作 $2$ 则相反。\n\n则我们需要一种数据结构，支持快速查找某个位置到相邻的车距离的最大值，及快速插入删除元素。\n\n用 `set` 维护三元组，三个关键字分别为距离，所在区间的左端点，及最大值对应的车位。用链表维护每辆车左右相邻的车位置。\n\n亦可转化为最大子段和问题：空车位赋值为 $1$，有车的车位赋值为 $-\\infty$，则需求最大子段和及其位置，可用线段树实现。\n\n## 0x02 Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ninline int read() {\n    int x = 0, f = 1; char c = getchar();\n    while(isdigit(c)^1) f &= c != 45, c = getchar();\n    while(isdigit(c)) x = (x<<1) + (x<<3) + (c^48), c = getchar();\n    return f ? x : -x;\n}\n\ntypedef pair<int, int> pii;\n\nconst int inf = 0x3f3f3f3f;\nconst int maxn = 1000005;\nint n, m, ans[maxn], pre[maxn], nxt[maxn];\nset<pair<int, pii>> ss;\n\npair<int, pii> make(const int &l, const int &r) {\n    if(l == 0 && r == n+1) return {-inf, {0, 1}};\n    if(l == 0) return {-(r-1), {0, 1}};\n    if(r == n+1) return {-(n-l), {l, n}};\n    return {-((r-l)/2), {l, l+(r-l)/2}};\n}\n\nint main() {\n    n = read(), m = read(), pre[n+1] = 0, nxt[0] = n+1;\n    ss.insert({-inf, {0, 1}});\n    for(int i = 1; i <= m; ++i) {\n        int x = read(), y = read();\n        if(x & 1) {\n            pii tmp = ss.begin()->second;\n            ss.erase(ss.begin());\n            int l = tmp.first, p = tmp.second, r = nxt[l];\n            pre[p] = l, pre[r] = p;\n            nxt[p] = r, nxt[l] = p;\n            printf(\"%d\\n\", ans[y] = p);\n            ss.insert(make(l, p)), ss.insert(make(p, r));\n        }\n        else {\n            int p = ans[y], l = pre[p], r = nxt[p];\n            ss.erase(make(l, p)), ss.erase(make(p, r));\n            pre[r] = l, nxt[l] = r;\n            ss.insert(make(l, r));\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wgbzj3l6"
+  },
+  {
+   "lid": "da32qp12",
+   "title": "题解：CF219E Parking Lot",
+   "category": 2,
+   "time": 1738929505,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 529247,
+    "name": "BLX32M_10"
+   },
+   "content": "## CF219E 题解\n\n将没车的位置填 $1$，有车的位置填 $-\\infty$，可以把问题转化成类似最大子段和问题。\n\n此时的子段和大小就是连续的空车位个数，而题目的要求是与其他车的距离最小值最大。\n\n所以，连续空车位分为两种（设连续空车位长度为 $x$）：\n\n- 序列的头或尾：最大距离 $x - 1$；\n- 非序列头或尾：最大距离 $\\lfloor \\frac{x-1}{2}\\rfloor$。\n\n因为此题涉及修改，我们用线段树维护最大子段和及其位置，但判定条件是 $\\lfloor\\frac{x-1}{2}\\rfloor$ 最大。对于头和尾，线段树最大子段和会顺便维护，直接取出来就行。\n\n具体的实现见代码：\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int maxn = 2e5 + 5;\nint n, m;\n\n#define ls (x << 1)\n#define rs (x << 1 | 1)\n#define mid ((l + r) >> 1)\n#define root 1,1,n\nconst int maxc = maxn * 2.67;\n// 最大子段和 最大前缀和  最大后缀和  总和    最大子段左端 最大后缀左端\nint c[maxc], lc[maxc], rc[maxc], s[maxc], p[maxc], rp[maxc];\ninline void pu(int x)\n{\n    s[x] = s[ls] + s[rs];\n    lc[x] = max(lc[ls], s[ls] + lc[rs]);\n    rc[x] = rc[rs];\n    rp[x] = rp[rs];\n    if (s[rs] + rc[ls] >= rc[x])\n    {\n        rc[x] = s[rs] + rc[ls];\n        rp[x] = rp[ls];\n    }\n    c[x] = rc[ls] + lc[rs];\n    p[x] = rp[ls];\n    if ((c[ls] - 1) / 2 >= (c[rs] - 1) / 2 && (c[ls] - 1) / 2 >= (c[x] - 1) / 2)\n    {\n        p[x] = p[ls];\n        c[x] = c[ls];\n    }\n    else if ((c[rs] - 1) / 2 > (c[x] - 1) / 2)\n    {\n        p[x] = p[rs];\n        c[x] = c[rs];\n    }\n}\ninline void bd(int x, int l, int r)\n{\n    if (l == r)\n    {\n        c[x] = lc[x] = rc[x] = s[x] = 1;\n        p[x] = rp[x] = l;\n        return ;\n    }\n    bd(ls, l, mid);\n    bd(rs, mid + 1, r);\n    pu(x);\n}\ninline void upd(int x, int l, int r, int k, int val)\n{\n    if (l == r)\n    {\n        \n        c[x] = lc[x] = rc[x] = s[x] = val;\n        return ;\n    }\n    if (k <= mid)\n        upd(ls, l, mid, k, val);\n    else\n        upd(rs, mid + 1, r, k, val);\n    pu(x);\n}\ninline pair <int, int> qry()\n{\n    if ((c[1] - 1) / 2 <= lc[1] - 1 && lc[1] >= rc[1])\n        c[1] = lc[1], p[1] = 1;\n    else if ((c[1] - 1) / 2 < rc[1] - 1)\n        c[1] = rc[1], p[1] = rp[1];\n    return make_pair(c[1], p[1]);\n}\nunordered_map <int, int> mp;\nsigned main()\n{\n    scanf(\"%lld %lld\", &n, &m);\n    bd(root);\n    while (m--)\n    {\n        int x, y;\n        scanf(\"%lld %lld\", &x, &y);\n        if (x == 1)\n        {\n            int pos;\n            pair <int, int> p = qry();\n            int a = p.first, b = p.second;\n            if (b == 1)\n                pos = 1;\n            else if (a + b - 1 == n)\n                pos = n;\n            else\n                pos = b + a - 1 - a / 2;\n            printf(\"%lld\\n\", pos);\n            mp[y] = pos;\n            upd(root, pos, -0x3f3f3f3f);\n        }\n        else\n        {\n            upd(root, mp[y], 1);\n            mp.erase(y);\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/da32qp12"
+  },
+  {
+   "lid": "ekp4gxmy",
+   "title": "题解：CF219E Parking Lot",
+   "category": 2,
+   "time": 1793262333,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1804375,
+    "name": "__Cyrene"
+   },
+   "content": "难写的题。\n\n题目中的距离 $4 \\cdot |i - j|$ 不知道何意味，其实让你找的就是 $|i - j|$ 最大的情况（相同时选择更靠前的）。\n\n不难发现这些车可以将序列划分为多段，每次插入操作就是将这些段中最长且最靠前的那个从中间分成两个新的段，而删除则是将这个点左右两侧的段拼起来。\n\n于是我们可以维护一个字段 $\\{w, l, r\\}$ 表示每一段的段长以及左右端点，支持查询 $w$ 最大且 $l$ 最小的字段，动态插入以及删除。\n\n这些操作显然可以可删堆实现。然而手写堆太麻烦了，于是直接平板电视大法（虽然也不好写）。记得注意处理边界情况。\n\n```cpp\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\n#define LoveCyrene ios :: sync_with_stdio(false), cin.tie(nullptr), cout.tie(nullptr)\nusing namespace std;;\nusing namespace __gnu_pbds; \nconstexpr int N = 1e6 + 9178;\nint n, m, a[N], pos[N];\n\nstruct P{\n\tint w, l, r;\n\t\n\tfriend bool operator <(P x, P y){\n\t    int dx = (!x.l || x.r == n + 1) ? x.w : (x.w + 1) / 2;\n\t    int dy = (!y.l || y.r == n + 1) ? y.w : (y.w + 1) / 2;\n\t    if (dx != dy) return dx < dy;\n\t    return x.l > y.l;\n\t}\n};\n\n__gnu_pbds :: priority_queue<P> pq;\n__gnu_pbds :: priority_queue<P> :: point_iterator il[N], ir[N];\n__gnu_pbds :: priority_queue<P> :: point_iterator null;\n\nint add(int x){\n\tif(pq.empty()){\n\t\til[1] = ir[n + 1] = pq.push({n - 1, 1, n + 1});\n\t\ta[1] = x;\n\t\tpos[x] = 1;\n\t\treturn 1;\n\t}\n\tauto cur = pq.top(); pq.pop();\n\t\n\tint w = cur.w, l = cur.l, r = cur.r, p;\n\t\n\tif(l == 0) p = 1;\n\telse if(r == n + 1) p = n;\n\telse p = (l + r) / 2;\n\t\n\ta[p] = x;\n\tpos[x] = p;\n\t\n\til[l] = ir[p] = pq.push({p - l - 1, l, p});\n\til[p] = ir[r] = pq.push({r - p - 1, p, r});\n\t\n\treturn p;\n}\n\nvoid del(int x){\n    int p = pos[x];\n    a[p] = pos[x] = 0;\n \n    auto L = ir[p], R = il[p];\n    bool hL = L != null, hR = R != null;\n\n    int Lw = hL ? L -> w : 0;\n    int Rw = hR ? R -> w : 0;\n    int Ll = hL ? L -> l : p - 1;\n    int Rr = hR ? R -> r : p + 1;\n\n    if(hL) pq.erase(L);\n    if(hR) pq.erase(R);\n\n    il[Ll] = ir[Rr] = pq.push(P{Lw + Rw + 1, Ll, Rr});\n    il[p] = ir[p] = null;\n}\n\nsigned main(){\n\tLoveCyrene;\n\tcin >> n >> m;\n\tfor (int op, x; m--; ){\n\t\tcin >> op >> x;\n\t\tif(op == 1) cout << add(x) << '\\n';\n\t\telse if(op == 2) del(x);\n\t\telse cout << \"Anastasya·Feodorovna·Snezhnaya. \\n\"; \n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ekp4gxmy"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF219E",
+ "fetched_at": "2026-12-30T15:34:47+08:00",
+ "source": "luogu.com.cn"
+}

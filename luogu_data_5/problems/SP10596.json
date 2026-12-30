@@ -1,0 +1,64 @@
+{
+ "pid": "SP10596",
+ "type": "SP",
+ "name": "MON2012 - Monkey and apples",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42
+ ],
+ "tagNames": [
+  "线段树"
+ ],
+ "totalSubmit": 7,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   107
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n2 5 8\r\n2 7 10\r\n1 1 10",
+   "6"
+  ]
+ ],
+ "content": {
+  "name": "MON2012 - Monkey and apples",
+  "background": "",
+  "description": "猴子克里斯非常喜欢苹果，因此他种了很多苹果树。在这些苹果树上，他可以进行两种操作：\n\n- 第一种操作 `1 x y`：用来统计在区间 $[x+c, y+c]$ 内成熟的苹果树的数量。\n- 第二种操作 `2 x y`：可以让区间 $[x+c, y+c]$ 内的所有苹果都变成熟（变得可以食用）。\n\n开始时，$C$ 的初始值为 0。在每次执行 `1` 操作后，$C$ 会更新为该操作的查询结果。",
+  "formatI": "输入的第一行是整数 $M$ （$1 \\le M \\le 10^5$），表示接下来会有多少操作。在接下来的 $M$ 行中，每一行描述一个操作，可能是 `1` 或 `2`，并且每个操作都满足 $1 \\le X+C, Y+C \\le 10^9$。",
+  "formatO": "对于每一个 `1` 操作，输出一行结果，表示指定区间内成熟的苹果树的数量。\n\n **本翻译由 AI 自动生成**",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7vl84olj",
+   "title": "题解：SP10596 MON2012 - Monkey and apples",
+   "category": 2,
+   "time": 1766745801,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 775213,
+    "name": "yangmingshuo114514"
+   },
+   "content": "### 简要题意\n\n一个序列，初始全为 $0$，要求在线维护区间赋值为 $1$ 和区间求和的操作，且每次操作的区间 $l,r$ 在 $[1,10^9]$ 范围内，操作数 $m\\le10^5$。\n\n### 思路\n\n和扫描线模板一样，考虑在每个线段树节点上维护本段区间的 $cov,tr$（分别表示是否被直接赋值的标记以及仅考虑自己和下面区间标记的区间和），然后进行标记永久化。\n\n更新完全包含在 $[l,r]$ 这个区间内的节点 $x$ 是这样写的：\n\n```cpp\ncov[x]=1;\ntr[x]=r-l+1;\n```\n\n把左右儿子的信息上传到自己的过程是这么写的：\n\n```cpp\nif(!cov[x]) tr[x]=tr[son[x][0]]+tr[son[x][1]];\n```\n\n其中 $son_{x,0},son_{x,1}$ 分别表示 $x$ 的左儿子和右儿子。\n\n查询过程中，若该节点挂着覆盖标记，则把总和直接加上询问区间和这一段区间的交集大小，如下：\n\n```cpp\nif(cov[fr]){\n    c+=min(qr,r)-max(ql,l);\n    return;\n}\n```\n\n此处 $c$ 是总和，$l,r$ 是当前区间，$ql,qr$ 是询问区间，默认当前区间和询问区间有交。\n\n若查到当前区间整段都在询问区间中，则直接加上这个节点存的 $tr$：\n\n```cpp\nif(ql<=l&&r<=qr){\n    c+=tr[x];\n    return;\n}\n```\n\n剩下的部分和普通线段树应该大差不差。\n\n注意 $l,r$ 最高可以到 $10^9$，所以还需要动态开点线段树。\n\n此外这题比较卡常，于是还需要把递归线段树改写为非递归线段树，用队列直接模拟递归过程即可，注意上传写在最后，由底自上进行。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define il inline\n#define gc getchar\n#define pc putchar\nusing namespace std;\nconst int sz=100000;\nint res,f;char ch;\nil int read(){\n\tres=0,ch=gc(),f=0;\n\twhile(ch<'0'||ch>'9'){\n\t\tif(ch=='-') f=1;\n\t\tch=gc();\n\t}\n\twhile(ch>='0'&&ch<='9') res=(res<<3)+(res<<1)+(ch&15),ch=gc();\n\treturn f?-res:res;\n}\nvoid print_(int x){\n\tif(!x) return;\n\tprint_(x/10);\n\tpc(x%10+'0');\n}\nvoid print(int x){\n\tif(!x) pc('0');\n\telse print_(x);\n\tpc('\\n');\n}\nint x[sz+5],L[sz*100+5],R[sz*100+5],mid[sz*100+5];\nint md,nl,nr,fr;\nint m,o,c,ql,qr,cnt=1,rt=1;\nint tr[sz*100+5],son[sz*100+5][2];\nbool cov[sz*100+5];\nvoid modf(){\n\tnl=nr=0,x[++nr]=1;\n\twhile(nl<nr){\n\t\tfr=x[++nl];\n\t\tif(cov[fr]) continue;\n\t\tif(ql<=L[fr]&&R[fr]<=qr){\n\t\t\tcov[fr]=1;\n\t\t\ttr[fr]=R[fr]-L[fr]+1;\n\t\t\tcontinue;\n\t\t}\n\t\tif(ql<=mid[fr]){\n\t\t\tif(!son[fr][0]){\n\t\t\t\tson[fr][0]=++cnt;\n\t\t\t\tL[cnt]=L[fr],R[cnt]=mid[fr];\n\t\t\t\tmid[cnt]=(L[cnt]+R[cnt])>>1;\n\t\t\t}\n\t\t\tx[++nr]=son[fr][0];\n\t\t}\n\t\tif(qr>mid[fr]){\n\t\t\tif(!son[fr][1]){\n\t\t\t\tson[fr][1]=++cnt;\n\t\t\t\tL[cnt]=mid[fr]+1,R[cnt]=R[fr];\n\t\t\t\tmid[cnt]=(L[cnt]+R[cnt])>>1;\n\t\t\t}\n\t\t\tx[++nr]=son[fr][1];\n\t\t}\n\t}\n\tfor(int i=nr;i;i--){\n\t\tfr=x[i];\n\t\tif(!cov[fr]) tr[fr]=tr[son[fr][0]]+tr[son[fr][1]];\n\t}\n}\nvoid qry(){\n\tnl=nr=0,x[++nr]=1;\n\twhile(nl<nr){\n\t\tfr=x[++nl];\n\t\tif(ql<=L[fr]&&R[fr]<=qr){\n\t\t\tc+=tr[fr];\n\t\t\tcontinue;\n\t\t}\n\t\tif(cov[fr]){\n\t\t\tc+=min(qr,R[fr])-max(ql,L[fr])+1;\n\t\t\tcontinue;\n\t\t}\n\t\tif(ql<=mid[fr]&&son[fr][0]) x[++nr]=son[fr][0];\n\t\tif(qr>mid[fr]&&son[fr][1]) x[++nr]=son[fr][1];\n\t}\n}\nconst int lim=1e9;\nint main(){\n\tL[1]=1,R[1]=lim,mid[1]=(1+lim)>>1;\n\tm=read();\n\twhile(m--){\n\t\to=read(),ql=read(),qr=read();\n\t\tql+=c,qr+=c;\n\t\tif(o==1) c=0,qry(),print(c);\n\t\tif(o==2) modf();\n\t}\n\treturn 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7vl84olj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP10596",
+ "fetched_at": "2026-12-30T15:42:00+08:00",
+ "source": "luogu.com.cn"
+}

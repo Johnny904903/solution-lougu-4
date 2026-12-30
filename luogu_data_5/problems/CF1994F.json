@@ -1,0 +1,144 @@
+{
+ "pid": "CF1994F",
+ "type": "CF",
+ "name": "Stardew Valley",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  182
+ ],
+ "tagNames": [
+  "欧拉回路"
+ ],
+ "totalSubmit": 147,
+ "totalAccepted": 61,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n3 2\n1 2 1\n2 3 1\n3 3\n1 2 1\n1 3 1\n2 3 0\n5 9\n1 2 0\n5 2 1\n5 4 1\n5 1 1\n2 3 1\n5 2 1\n4 1 0\n4 3 0\n5 2 0",
+   "NO\nYES\n3\n1 2 3 1 \nYES\n7\n1 2 5 4 3 2 5 1"
+  ]
+ ],
+ "content": {
+  "name": "Stardew Valley",
+  "background": null,
+  "description": "Pelican Town 有 $n$ 个房屋，通过 $m$ 条双向道路相连。有些道路上站着 NPC。农夫 Buba 需要走过每一条有 NPC 的道路，并与他们交谈。\n\n请帮助农夫找到一条满足以下条件的路线：\n\n- 路线从某个房屋出发，沿着道路行走，最终回到同一个房屋。\n- 路线不会重复经过任何一条道路（无论方向）。\n- 路线恰好经过每一条有 NPC 的道路一次。\n\n注意，路线可以经过没有 NPC 的道路，并且不需要使路线最短。保证仅通过有 NPC 的道路可以从任意房屋到达任意其他房屋。",
+  "formatI": "每个测试包含多个测试用例。第一行为一个整数 $t$（$1 \\le t \\le 10^{4}$），表示测试用例的数量。接下来是每个测试用例的描述。\n\n每个测试用例的第一行包含两个整数 $n$ 和 $m$（$2 \\leq n \\leq 5 \\cdot 10^5, 1 \\leq m \\leq 5 \\cdot 10^5$），分别表示 Pelican Town 的房屋数和道路数。\n\n接下来的 $m$ 行，每行包含三个整数 $u$、$v$ 和 $c$（$1 \\leq u, v \\leq n, c = 0/1$），表示道路的两个端点和该道路上是否有 NPC。如果 $c = 1$，则该道路上有 NPC；如果 $c = 0$，则该道路上没有 NPC。\n\n图中可能存在重边和自环。如果有多条有 NPC 的重边，路线必须分别经过每一条。\n\n保证仅通过有 NPC 的道路可以从任意房屋到达任意其他房屋。\n\n保证所有测试用例中 $n$ 和 $m$ 的总和不超过 $5 \\cdot 10^5$。",
+  "formatO": "对于每个测试用例，如果无解，输出 \"No\"（不带引号）。\n\n否则，输出 \"Yes\"（不带引号），然后输出 $k$ —— 路线经过的道路数。下一行输出 $k + 1$ 个数字，表示路线经过的房屋编号，按顺序输出。注意，首尾房屋编号应相同，因为路线是一个回路。\n\n如果有多种答案，可以输出任意一种。\n\n输出时字母大小写均可（例如 \"yEs\"、\"yes\"、\"Yes\"、\"YES\" 都视为正解）。",
+  "hint": "注意，在第三个测试用例中，存在多条 $(5, 2)$ 的重边。你必须分别走过这两条道路。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7tmp4ta4",
+   "title": "题解：CF1994F Stardew Valley",
+   "category": 2,
+   "time": 1721431913,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 600441,
+    "name": "ZhongYuLin"
+   },
+   "content": "不难发现题目让我们求一条欧拉回路。但是，与一般题目不同，这道题存在**必经边**与**可行边**。于是，去考虑删去一些可行边，使得图构成一个欧拉回路。不妨先去除自环。\n\n具体地，我们只走可行边，构造出 dfs 生成森林。每个节点回溯时，其父亲节点判断其度数是否为偶数。如果不为偶数，删去其父亲到它的边。这么构造，使得影响总是自生成树下而上的，避免了奇奇怪怪的后效性，使得我们不会漏掉成立的情况。\n\n然后我们就可以在无向图上生成一条欧拉路径。类似于链表，我们可以使用链式前项星，额外记录每个节点的前驱，来方便地删去某一条边，再方便地删去其对边。使用指针可以避免判断前驱是头还是节点。同时，将当前节点没有前驱作为遍历终止条件，可以避免一些神秘的问题（例如访问空指针），这是因为不知道从哪里来，就不可能走向正确的方向。\n\n```cpp\n#include<bits/stdc++.h>\n#define se second \n#define fi first\n#define pii pair<int,int>\nusing namespace std;\nconst int N=5e5+3;\nstruct Edge{\n    int nxt,to,w;\n    int *frm;\n}e[N<<1];\nint head[N],dep[N],d[N],st[N],sum[N];\nint tot=1,n,m,top;\nbitset<N>vis;\nvoid add(int u,int v,int w=0){\n    e[++tot]={head[u],v,w,&head[u]};\n    if(head[u])e[head[u]].frm=&e[tot].nxt;\n    head[u]=tot;\n}\nvoid dlt(int i){\n    *e[i].frm=e[i].nxt;\n    if(e[i].nxt)e[e[i].nxt].frm=e[i].frm;\n    e[i].frm=NULL;\n}\nvoid dfs(int x){\n    vis[x]=1;\n    for(int i=head[x];e[i].frm!=NULL;i=e[i].nxt){\n        int y=e[i].to;\n        if(vis[y]||e[i].w)continue;\n        dfs(y);\n        if(d[y]&1){\n            dlt(i);dlt(i^1);\n            --d[y];--d[x];\n        }\n    }\n}\nvoid work(int x){\n    vis[x]=1;\n    for(int i=head[x];e[i].frm!=NULL;i=e[i].nxt){\n        int y=e[i].to;\n        dlt(i);dlt(i^1);\n        work(y);\n    }\n    st[++top]=x;\n    for(;sum[x];--sum[x])st[++top]=x;\n}\nvoid solve(){\n    int u,v,w,x,y,z;\n    cin>>n>>m;tot=1;\n    for(int i=1;i<=n;++i)sum[i]=vis[i]=d[i]=head[i]=0;\n    for(int i=1;i<=m;++i){\n        cin>>u>>v>>w;\n        if(u==v){\n            if(w)++sum[u];\n            continue;\n        }\n        add(u,v,w);add(v,u,w);\n        ++d[u];++d[v];\n    }\n    for(int x=1;x<=n;++x)\n        if(!vis[x])dfs(x);\n    for(int i=1;i<=n;++i)\n        if(d[i]&1){puts(\"No\");return;}\n    vector<pii>E;\n    for(int x=1;x<=n;++x)\n        for(int i=head[x];i;i=e[i].nxt){\n            int y=e[i].to;\n            E.push_back({x,y});\n            dlt(i);dlt(i^1);\n        }\n    for(int i=1;i<=n;++i)head[i]=0;tot=1;\n    for(auto p:E)add(p.fi,p.se),add(p.se,p.fi);\n    work(1);printf(\"Yes\\n%d\\n\",top-1);\n    while(top)printf(\"%d \",st[top--]);puts(\"\");\n}\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n    int T;for(cin>>T;T--;)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7tmp4ta4"
+  },
+  {
+   "lid": "1ltdfq1p",
+   "title": "题解：CF1994F Stardew Valley",
+   "category": 2,
+   "time": 1721635744,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 549499,
+    "name": "Disjoint_cat"
+   },
+   "content": "# CF1994F\n\n唉，没赶上上分场。（VP rk ~80）\n\n## 题意\n\n给定一张 $n$ 点 $m$ 边的无向图。你需要找到一个环，使得给定的一些边**恰好**经过一次，其他边**至多**经过一次。\n\n$n,m\\le5\\times10^5$。**数据保证即使只保留必须经过的边，图仍是连通的。**\n\n## 题解\n\n首先题目可以转化为，你可以删除一些（不必须经过的）边，然后你需要找到一个欧拉回路。\n\n而我们即使将所有不必经过的边都删除，图也是连通的。所以不需要考虑连通性，只要所有点度数为偶数即可。\n\n考虑只由非必经边构成的子图的连通块。我们想把这个连通块内所有点的调成偶点。考虑它的 dfs 树，如果一个点是奇点就删掉它连向父亲的边。如果调完后根节点是奇点，说明整个连通块的奇点个数是奇数，而删一条边奇点数奇偶性不变，所以直接就寄了。\n\n一切搞完之后跑个欧拉回路就行了。时间复杂度 $\\Theta(n+m)$。\n\n[赛时 submission](https://codeforces.com/contest/1994/submission/271871610)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ltdfq1p"
+  },
+  {
+   "lid": "jtx573ur",
+   "title": "CF1994F Stardew Valley 题解",
+   "category": 2,
+   "time": 1726216034,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 561613,
+    "name": "刘梓轩2010"
+   },
+   "content": "题目传送门：\n\n[luogu](https://www.luogu.com.cn/problem/CF1994F)\n\n[CF1994F](https://codeforces.com/problemset/problem/1994/F)\n\n## 题意\n\n给你一张 $n$ 个点 $m$ 条边的图，上面有重要的和不重要的边，重要的边必须走，不重要的可走可不走，问你能不能构造出欧拉回路。\n\n## 思路\n\n首先，我们可以先把所有重要的边放到实际的图里，然后考虑加上某一些不重要的边，使得这张图上有欧拉回路。\n\n让我们考虑如何构造。\n\n首先，题目里已经保证了重要的边可以使得图联通，那么我们只用考虑度数的问题。我们只把不重要的边拿出来，我们发现，在一个连通块内，如果有奇数个奇度点，那么无论如何加边，我们都无法使得这张图满足条件，因为加边后奇度点的个数一定是 $+2$ 或者 $-2$ 的关系。\n\n否则，贪心的加边，用不重要的边去跑出一个生成树森林，如果一个点是奇度点，那么就在实际的图上加上这个点到它父亲的边。到最后，如果根节点的度数是奇数，此时所有的非根节点都已经是偶度点了，说明原来这个连通块就有奇数个奇度点，说明没有合法方案。\n\n最后，在实际图上跑出欧拉回路即可。\n\n对于一组数据，时间复杂度是 $O(n+m)$，可以通过。\n\n温馨提示，用 vector 存图跑欧拉回路时千万不能用 auto，否则每次遍历点的时候都会从 vector 的开头开始跑，会 TLE。\n\n## Code\n```c++\n#include <bits/stdc++.h>\n#define endl '\\n'\n#define int long long\n#define fi first\n#define se second\nusing namespace std;\nconst int N=5e5+10;\nconst int inf=0x3f3f3f3f3f3f3f3f;\nstruct Node\n{\n    int v,id;\n};\nstack<int> st;\nint t;\nint n,m;\nvector<Node> G[N],el[N];//1边,0边 \nint deg[N];\nbool vis[N];//点 \nbool del[N];//边 \nint cnt;\nvoid dfs(int u)\n{\n    vis[u]=1;\n    for(auto x:el[u])\n    {\n        int v=x.v;\n        int id=x.id;\n        if(vis[v]) continue;\n        dfs(v);\n        if(deg[v])\n        {\n            G[u].push_back({v,id});\n            G[v].push_back({u,id});\n            deg[u]^=1;\n            deg[v]^=1;\n            cnt++;\n        }\n    }\n}\nint ne[N];\nvoid euler(int u)\n{\n    for(int i=ne[u];i<G[u].size();i=ne[u])\n    {\n        ne[u]=i+1;\n        int v=G[u][i].v;\n        int id=G[u][i].id;\n        if(del[id]) continue;\n        del[id]=1;\n        euler(v);\n    }\n    st.push(u);\n}\nsigned main()\n{\n\t//freopen(\".in\",\"r\",stdin);\n    //freopen(\".out\",\"w\",stdout);\n\tcin.tie(0);\n\tcout.tie(0);\n\tios::sync_with_stdio(false);\n\tcin>>t;\n\twhile(t--)\n\t{\n\t    cin>>n>>m;\n\t    for(int i=1;i<=n;i++)\n\t    {\n\t        ne[i]=deg[i]=vis[i]=0;\n\t        G[i].clear();\n\t        el[i].clear();\n        }\n        for(int i=1;i<=m;i++) del[i]=0;\n\t    cnt=0;\n\t    for(int i=1;i<=m;i++)\n\t    {\n\t        int u,v,c;\n\t        cin>>u>>v>>c;\n\t        if(c)\n\t        {\n\t            G[u].push_back({v,i});\n\t            G[v].push_back({u,i});\n\t            deg[u]^=1;\n\t            deg[v]^=1;\n\t            cnt++;\n            }\n            else\n            {\n                el[u].push_back({v,i});\n                el[v].push_back({u,i});\n            }\n        }\n        bool fl=1;\n        for(int i=1;i<=n;i++)\n        {\n            if(!vis[i])\n            {\n                dfs(i);\n                if(deg[i])\n                {\n                    fl=0;\n                    break;\n                }\n            }\n        }\n        if(!fl)\n        {\n            cout<<\"NO\"<<endl;\n            continue;\n        }\n        cout<<\"YES\"<<endl<<cnt<<endl;\n        euler(1);\n        while(!st.empty())\n        {\n            cout<<st.top()<<\" \";\n            st.pop();\n        }\n        cout<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jtx573ur"
+  },
+  {
+   "lid": "h0qnimf4",
+   "title": "CF1994F",
+   "category": 2,
+   "time": 1792153405,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 729386,
+    "name": "NLFancy"
+   },
+   "content": "存在欧拉回路的充要条件是所有的点的度数都是偶数。\n\n先把所有的必须经过的点都加入，然后对于不必要边做\n\n根据经典结论，考虑一个不必要边的连通块，对他的生成树从下往上贪心一定可以在有解是得到一个解。\n\n时间复杂度线性。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h0qnimf4"
+  },
+  {
+   "lid": "965wdchu",
+   "title": "CF1994F Stardew Valley 题解",
+   "category": 2,
+   "time": 1786586037,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 865625,
+    "name": "KobeBeanBryantCox"
+   },
+   "content": "# CF1994F Stardew Valley 题解\n\n为什么这么水的题我不会？\n\n[题目传送门](https://www.luogu.com.cn/problem/CF1994F)。\n\n## 题意\n\n给出一些必须走的边和一些不必须走的边，只考虑必须走的边的话已经连通，求欧拉回路。\n\n## 思路\n\n考虑欧拉回路的充要条件，每个点度数为偶数。\n\n考虑把那些不必须走的边建成图，搞出来生成树，从叶子往根传递，如果当前度数是奇数，那就断掉与父亲的边。\n\n如果根节点的度数是奇数，那说明度数和是奇数，又由于断一条边度数和奇偶性不变，所以怎么搞都没用，所以直接判无解。\n\n所以这样做就是对的了。然后在完整的图里面跑一个欧拉回路就做完了。\n\n## AC 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define Code using\n#define by namespace\n#define wjb std\nCode by wjb;\nint in()\n{\n\tint k=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9')k=k*10+c-'0',c=getchar();\n\treturn k*f;\n}\nvoid out(int x)\n{\n\tif(x<0)putchar('-'),x=-x;\n\tif(x<10)putchar(x+'0');\n\telse out(x/10),putchar(x%10+'0');\n}\nconst int N=5e5+10;\nvector<pair<int,int>>g[N];\nvector<pair<int,int>>e[N];\nint deg[N],fid[N];\nbool vis[N],canuse[N];\nvoid dfs(int u,int id,int fa)\n{\n\tif(vis[u])return;\n\tvis[u]=1,fid[u]=id;\n\tfor(auto v:g[u])dfs(v.first,v.second,u);\n\tif(deg[u]&1)canuse[id]=0,deg[u]--,deg[fa]--;\n}\nstack<int>ans;\nint cur[N];\nbool used[N];\nvoid euler(int u)\n{\n\tfor(int i=cur[u];i<(int)e[u].size();i=cur[u])\n\t{\n\t\tcur[u]=i+1;\n\t\tif(!canuse[e[u][i].second]||used[e[u][i].second])continue;\n\t\tused[e[u][i].second]=1,euler(e[u][i].first);\n\t}\n\tans.push(u);\n}\nvoid clear(int n,int m)\n{\n\tfor(int i=0;i<=n;i++)g[i].clear(),e[i].clear(),cur[i]=deg[i]=fid[i]=0,vis[i]=0;\n\tfor(int i=0;i<=m;i++)canuse[i]=0,used[i]=0;\n}\nvoid work()\n{\n\tint n=in(),m=in();\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint u=in(),v=in(),c=in();\n\t\te[u].push_back({v,i}),e[v].push_back({u,i});\n\t\tdeg[u]++,deg[v]++,canuse[i]=1;\n\t\tif(!c)g[u].push_back({v,i}),g[v].push_back({u,i});\n\t}\n\tfor(int i=1;i<=n;i++)if(!vis[i])dfs(i,0,0);\n\tif(deg[0]<0)return puts(\"No\"),clear(n,m);\n\tfor(int i=1;i<=n;i++)if(deg[i]&1)return puts(\"No\"),clear(n,m);\n\tputs(\"Yes\"),euler(1),out(ans.size()-1),putchar('\\n');\n\twhile(!ans.empty())out(ans.top()),ans.pop(),putchar(' ');\n\tputchar('\\n'),clear(n,m);\n}\nint main()\n{\n\tfor(int t=in();t--;work());\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/965wdchu"
+  },
+  {
+   "lid": "hp1hpue2",
+   "title": "题解：CF1994F Stardew Valley",
+   "category": 2,
+   "time": 1775471611,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 944510,
+    "name": "willAK"
+   },
+   "content": "# CF1994F Stardew Valley\n\n## 题目大意\n\n给你一张 $n$ 个点 $m$ 条边的无向图，上面有站着 NPC 的边和不站着 NPC 的边，后面简称黑边与白边，黑边必须走，白边可走可不走，问你能不能构造出这张图的欧拉**回路**。\n\n## 思路\n\n首先注意一件事，当一张图的奇度点的数量为奇数，那么删掉一条边，奇度点的数量也必为奇数，这时候，就可以直接判定图不存在欧拉回路了。\n\n我们将那些黑边单拎出来，成为另一个图，由于题目中保证黑边互相连通，所以这个图也是连通的。  \n我们考虑如何向这个图中加白边，使其存在欧拉回路。\n\n用白边去跑出一个生成树森林，如果一个点是奇度点，那么就在实际的图上加上这个点到它父亲的边。  \n到最后，如果**此时遍历到的**根节点的度数是奇数，此时所有的非根节点都已经是偶度点了，说明原来这棵树一开始就有奇数个奇度点，说明**没有合法方案**。\n\n思路差不多了，可以开始写代码了。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=5e5+10;\nstruct Node{\n\tint v,id;\n};\nstack<int> ans;\nint T,n,m;\nvector <Node> sA[N],sB[N];//1边,0边 \nint CNT[N];\nbool vis[N],vas[N];//点 边 \nint cnt;\nvoid dfs(int u)\n{\n\tvis[u]=1;\n\tfor(auto x:sB[u])\n\t{\n\t\tint v=x.v;\n\t\tint id=x.id;\n\t\tif(vis[v]) continue;\n\t\tdfs(v);\n\t\tif(CNT[v]%2==1)//如果有一个点的奇偶性为奇 \n\t\t{\n\t\t\tsA[u].push_back({v,id});//那么将这个边插进图中，使那个点的奇偶性为偶 \n\t\t\tsA[v].push_back({u,id});\n\t\t\tCNT[u]++;\n\t\t\tCNT[v]++;\n\t\t\tcnt++;//经边数加1 \n\t\t}\n\t}\n}\nint ne[N];\nvoid oula(int u)\n{\n\tfor(int i=ne[u];i<sA[u].size();i=ne[u])//跑oula \n\t{\n\t\tne[u]=i+1;\n\t\tint v=sA[u][i].v;\n\t\tint id=sA[u][i].id;\n\t\tif(vas[id]) continue;\n\t\tvas[id]=1;\n\t\toula(v);\n\t}\n\tans.push(u);\n}\nsigned main()\n{\n\tios::sync_with_stdio(0); \n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>T;\n\twhile(T--)\n\t{\n\t\tcin>>n>>m;\n\t\tfor(int i=1;i<=n;i++)//清空 \n\t\t{\n\t\t\tne[i]=CNT[i]=vis[i]=0;\n\t\t\tsA[i].clear();\n\t\t\tsB[i].clear();\n\t\t}\n\t\tfor(int i=1;i<=m;i++) vas[i]=0;\n\t\tcnt=0;\n\t\t\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint u,v,c;\n\t\t\tcin>>u>>v>>c;\n\t\t\tif(c==1)\n\t\t\t{\n\t\t\t\tsA[u].push_back({v,i});//将必经边插进图中 \n\t\t\t\tsA[v].push_back({u,i});\n\t\t\t\tCNT[u]++;\n\t\t\t\tCNT[v]++;\n\t\t\t\tcnt++;\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tsB[u].push_back({v,i});//将可能经过的边插进另一个图中 \n\t\t\t\tsB[v].push_back({u,i});//有可能有环吗？没有可能，sA中的图必定连通 \n\t\t\t}\n\t\t}\n\t\tbool ssss=1;\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tif(!vis[i])\n\t\t\t{\n\t\t\t\tdfs(i);//在sB上跑一遍树遍历 \n\t\t\t\tif(CNT[i]%2==1)//如果这个点的奇偶性仍为奇，直接滚出去 \n\t\t\t\t{              //此时所有的非根节点都已经是偶度点了\n\t\t\t\t\tssss=0;    //说明原来这一坨中就有奇数个奇度点，说明没有合法方案。\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(ssss==0)\n\t\t{\n\t\t\tcout<<\"NO\\n\";\n\t\t\tcontinue;\n\t\t}\n\t\tcout<<\"YES\\n\"<<cnt<<\"\\n\";\n\t\toula(1);\n\t\twhile(!ans.empty())\n\t\t{\n\t\t\tcout<<ans.top()<<\" \";\n\t\t\tans.pop();\n\t\t}\n\t\tcout<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hp1hpue2"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1994F",
+ "fetched_at": "2026-12-30T15:32:58+08:00",
+ "source": "luogu.com.cn"
+}

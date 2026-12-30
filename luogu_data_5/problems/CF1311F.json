@@ -1,0 +1,308 @@
+{
+ "pid": "CF1311F",
+ "type": "CF",
+ "name": "Moving Points",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 742,
+ "totalAccepted": 383,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 3 2\n-100 2 3",
+   "3"
+  ],
+  [
+   "5\n2 1 4 3 5\n2 2 2 3 4",
+   "19"
+  ],
+  [
+   "2\n2 1\n-3 0",
+   "0"
+  ]
+ ],
+ "content": {
+  "name": "Moving Points",
+  "background": null,
+  "description": "在数轴 $OX$ 上有 $n$ 个点。第 $i$ 个点最初在坐标 $x_i$， 并且有一个速度 $v_i$。没有两个点的坐标是相同的。所有的点都按照不变的速度移动，第 $i$ 个点在 $t$ 时刻的坐标为 $x_i + t \\cdot v_i$ （$t$ 可能不是整数）。\n\n对于两个点 $i$ 和 $j$，设 $d(i,j)$ 为 $i$ 和 $j$ 在任意时刻下的可能的最小距离（时刻可能不是整数）。如果 $i$ 和 $j$ 在某一时刻重合，那么 $d(i,j)=0$。\n\n你的任务是计算出下面这个式子的值（对于任意两个点的最小距离之和）：\n$$\n\\sum_{1\\leq i < j \\leq n}d(i,j)\n$$",
+  "formatI": "第一行是一个整数 $n\\ (2\\leq n \\leq 2\\times 10^5)$， 表示点的个数。\n\n第二行包含 $n$ 个整数 $x_1,x_2,\\dots,x_n\\ (1\\leq x_i \\leq 10^8)$，$x_i$ 表示第 $i$ 个点的初始坐标。数据保证没有重复的 $x_i$。\n\n第三行包含 $n$ 个整数 $v_1,v_2,\\dots,v_n\\ (-10^8 \\leq v_i \\leq 10^8)$，$v_i$ 表示第 $i$ 个点的初始速度。",
+  "formatO": "输出一个整数，表示任意两个点的最小距离之和，即\n$$\n\\sum_{1\\leq i < j \\leq n}d(i,j)\n$$",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ej0cxar9",
+   "title": "CF1311F Moving Points 题解报告",
+   "category": 2,
+   "time": 1664164691,
+   "upvote": 16,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 413020,
+    "name": "Zvelig1205"
+   },
+   "content": "# 树状数组求二维偏序\n\n[题目传送门](https://www.luogu.com.cn/problem/CF1311F)。\n\n首先了解一下什么叫二维偏序。\n\n二维偏序是这样一类问题：已知点对的序列 $(x_1,y_1),(x_2,y_2),\\cdots,(x_n,y_n)$，在其上定义某种偏序关系 $\\prec $，对于点 $(x_i,y_i)$，求满足 $(x_j,y_j)\\prec(x_i,y_i)$ 的 $(x_j,y_j)$ 的数量。\n\n是不是感觉很抽象？\n\n举个例子：\n\n平面上有 $n$ 个点，对于点 $(x_i,y_i)$，求满足 $x_i\\le x_j\\ \\text{and}\\ y_j\\le y_i$ 的 $(x_j,y_j)$ 的数量。\n\n试着看一下这个题：\n\n数轴上有 $n$ 个数，对于数 $x_i$，求满足 $i< j\\ \\text{and}\\ x_j\\le x_i$ 的 $x_j$ 的数量。\n\n这不就是逆序对吗？\n\n而它和上边题目的区别，~~好像没什么区别~~。\n\n所以二维偏序就可以用树状数组求逆序对的思路来解决。\n\n那么这个题如何转化成二维偏序问题呢？\n\n试着看样例（第二组），可以画出这样一个图：\n\n![](https://pic.imgdb.cn/item/633141f916f2c2beb186b4ca.png)\n\n图丑勿喷。\n\n不妨假设 $x_i\\le x_j$（题干保证 $x_i$ 互不相同，所以等号并不影响），可以发现，若 $v_i\\le v_j$，则两点的最短距离为初始距离，之后越来越远；反之，最短距离为 0，即两点可以相遇。\n\n那么问题也就转化成了：\n\n求满足 $x_i\\le x_j\\ \\text{and}\\ v_i\\le v_j$ 的点对的 $x_j-x_i$ 之和。\n\n那么我们按照 $v$ 单调递减排序，$v$ 相同按 $x$ 单调递减排序，然后用两个树状数组分别维护点的个数和坐标之和。\n\n查询时，先求出满足条件的点的个数 $cnt$ 和坐标之和 $sum$，那么当前点的贡献就是 $sum-cnt\\times x_i$。\n\n然后将当前点也插入到两棵树状数组中。\n\n最后，值域为 $10^8$，建议离散化。\n\n代码（为确保可读，我把所有压行都去了）：\n\n```cpp\nconst int inf=2e5+7;\nint n,ans,bok[inf];\nstruct node{\n\tint v,x;\n\tbool operator <(const node &b)const\n\t{\n\t\treturn (v^b.v)?(v>b.v):(x>b.x);\n\t}\n}a[inf];\nint s[2][inf];\nint lowbit(int i)\n{\n\treturn i&(-i);\n}\nvoid add(int op,int i,int k)\n{\n\twhile(i<=n)\n\t{\n\t\ts[op][i]+=k;\n\t\ti+=lowbit(i);\n\t}\n}\nint ask(int op,int i)\n{\n\tint ret=0;\n\twhile(i)\n\t{\n\t\tret+=s[op][i];\n\t\ti-=lowbit(i);\n\t}\n\treturn ret;\n}\nsigned main()\n{\n\tfreopen(\"data.in\",\"r\",stdin);\n\tn=re();\n\tfor(int i=1;i<=n;i++)\n\t\tbok[i]=a[i].x=re();\n\tfor(int i=1;i<=n;i++)\n\t\ta[i].v=re();\n\tsort(bok+1,bok+n+1);\n\tfor(int i=1;i<=n;i++)\n\t\ta[i].x=lower_bound(bok+1,bok+n+1,a[i].x)-bok;\n\tsort(a+1,a+n+1);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint sum=ask(1,n)-ask(1,a[i].x-1),\n\t\t\tcnt=ask(0,n)-ask(0,a[i].x-1);\n\t\tans+=sum-cnt*bok[a[i].x];\n\t\tadd(0,a[i].x,1);\n\t\tadd(1,a[i].x,bok[a[i].x]);\n\t}\n\twr(ans);\n\treturn 0;\n}\n```\n\n听说二维偏序有个大哥，叫[三维偏序](https://www.luogu.com.cn/problem/P3810)，~~不知道会不会出现四维偏序（树套树套树？）。~~\n\n就酱紫，掰掰 (*^▽^*)。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ej0cxar9"
+  },
+  {
+   "lid": "x4bqp9zr",
+   "title": "[题解]CF1311F Moving Points",
+   "category": 2,
+   "time": 1582676556,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 126582,
+    "name": "Scintilla"
+   },
+   "content": "~~为何个人感觉最近的比赛最后一题都比倒数第二题简单...~~\n\n比赛时把大于号和小于号搞反了，没调出来... 第二天早上瞬间AC，我太蒻了QAQ\n\n好了，看题。\n### **题意简述**\n给定坐标轴上 $n$ 个点的初始坐标 $\\{x_n\\}$ 及运动速度 $\\{v_n\\}$ （为负数就是向左运动），令 $d(i,j)$ 表示第 $i$ 个点和第 $j$ 个点在运动过程中的距离最小值，求 $\\sum_{1 \\leq i < j \\leq n}d(i,j)$。\n\n### **思路**\n\n不难发现，若 $i,j$ 在运动过程中有交点，则 $d(i,j)=0$ ；否则， $d(i,j)=|x_i - x_j|$ ，因为如果两个点开始运动时不是逐渐靠近的话，它们间的距离就不会再减少了。所以只有满足 $x_i>x_j$ 且 $v_i < v_j$ 的点对 $(i,j)$ 才对答案有贡献。\n\n考虑把数组按 $v$ 降序排序，这样的话任意一对 $1 \\leq i < j \\leq n$ ，若 $x_i \\geq x_j$ （这意味着 $i$ 在 $j$ 的正方向，且 $i$ 不慢 $j$ ，所以 $i$ 和 $j$ 不会相互靠近）对答案的贡献为 $x_i-x_j$，否则贡献为 $0$ 。\n\n想到了什么？归并排序，因为这类似于求逆序对的思想。\n\n需要特别注意的是，当 $v_i=v_j$ 时， $d(i,j)=|x_i - x_j|$ 。所以速度相等的每一对点都对答案有贡献。当 $v$ 相等时将 $x$ 降序排列，这样我们就可以没有遗漏地统计了。\n\n总的时间复杂度是 $O(nlogn)$ 。\n\n### **$Code:$**\n\n（我为了~~懒~~方便，在排序后用 $sx[i]$ 代替了 $pt[i].x$ ）\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n#define il inline\n#define re register\n#define Rep(i, s, e) for (re int i = s; i <= e; ++i)\n#define Dep(i, s, e) for (re int i = s; i >= e; --i)\n#define file(a) freopen(#a\".in\", \"r\", stdin), freopen(#a\".out\", \"w\", stdout)\n\ntypedef long long ll;\n\nil int read() {\n    int x = 0; bool f = true; char c = getchar();\n    while (c < '0' || c > '9') {if (c == '-') f = false; c = getchar();}\n    while (c >= '0' && c <= '9') x = (x << 1) + (x << 3) + (c ^ 48), c = getchar();\n    return f ? x : -x;\n}\n\nint n, sx[200010];\nstruct node {\n    int x, v;\n    il bool operator < (const node &tp) const  {\n        return v == tp.v ? x > tp.x : v > tp.v; //之前说的排序方法以及需要注意的地方\n    }\n} pt[200010];\n\nll ans;\nint tp[200010];\n\nil void msort(int l, int r) { //归并排序\n    if (l == r) return;\n    int mid = (l + r) >> 1;\n    msort(l, mid), msort(mid + 1, r);\n    int i = l, j = mid + 1, k = l; ll sum = 0;\n    Rep(ee, l, mid) sum += sx[ee]; //这里的sum是前半段的和\n    while (i <= mid && j <= r) {\n        if (sx[i] <= sx[j]) tp[k++] = sx[i], sum -= sx[i++]; //i往后跳一个，sum相应减少\n        else tp[k++] = sx[j], ans += sum - 1ll * sx[j++] * (mid - i + 1); //即统计贡献 (sx[i] - sx[j]) + (sx[i + 1] - sx[j]) + ... + (sx[mid] - sx[j])。\n    }                                                                     //把每个括号的第一项合起来就是sum，后一项合起来就是sx[j] * (mid - i + 1)。 要开long long，不然会炸。\n    while (i <= mid) tp[k++] = sx[i++];\n    while (j <= r) tp[k++] = sx[j++];\n    Rep(i, l, r) sx[i] = tp[i];\n}\n\nint main() {\n    n = read();\n    Rep(i, 1, n) pt[i].x = read();\n    Rep(i, 1, n) pt[i].v = read();\n    std::sort(pt + 1, pt + n + 1);\n    Rep(i, 1, n) sx[i] = pt[i].x;\n    msort(1, n);\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```\n实在不懂的可以好好看看[这题](https://www.luogu.com.cn/problem/P1908)的题解，方法是差不多的。\n\n祝大家早日上 $LGM!$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x4bqp9zr"
+  },
+  {
+   "lid": "jbrvtg95",
+   "title": "CF1311F Moving Points",
+   "category": 2,
+   "time": 1666775688,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 464366,
+    "name": "_Andrew_Wang_"
+   },
+   "content": "# CF1311F Moving Points\n\n最近在做一些真题，然后就发现 NOI Online 2022 的提高 T3 是二维偏序，然后我不会二维偏序，来学习一下。\n\n## 题目分析\n\n我们可以把题目分为三种情况。\n\n1. $ x_i < x_j $ 且 $ v_i \\leq v_j $，那目前的距离就是最近的距离。\n\n2. $ x_i < x_j $ 且 $ v_i >v_j $，两者会相遇，最近距离为 0。\n\n3. $ x_j < x_j $ 且 $ v_i > 0,v_j<0 $，二者会相遇，最近距离为 0。\n\n不难看出只有第一种情况会产生贡献。\n\n我们用树状数组进行二维偏序。\n\n设小于当前 $ v $ 的节点个数为 $ A $，原点到前 $ i $ 个点的距离之和为 $ B $，不难推出 $ ans=\\sum x_i \\times A-B $。\n\n用两个树状数组维护即可。\n\nAC code\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<string>\n#include<cmath>\n#include<algorithm>\n#define int long long\n\nusing namespace std;\n\nconst int maxn=2e5+5;\n\ninline int read()\n{\n\tint w=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0' || ch>'9')\n\t{\n\t\tif(ch=='-')\n\t\t{\n\t\t\tf=-1;\n\t\t}\n\t\tch=getchar();\n\t}\n\twhile(ch>='0' && ch<='9')\n\t{\n\t\tw=(w<<3)+(w<<1)+(ch^48);\n\t\tch=getchar();\n\t}\n\treturn w*f;\n}\n\nint n,ans;\n\nint b[maxn];\n\nint t[3][maxn];\n\nstruct node\n{\n\tint x,v;\n}nod[maxn];\n\nbool cmp(node a,node b)\n{\n\tif(a.x!=b.x)\n\t{\n\t\treturn a.x<b.x;\n\t}\n\treturn a.v<b.v;\n}\n\nint lowbit(int x)\n{\n\treturn x&-x;\n}\n\nvoid update(int x,int y,int t[])\n{\n\tfor(;x<maxn;x+=lowbit(x))\n\t{\n\t\tt[x]+=y;\n\t}\n}\n\nint query(int x,int t[])\n{\n\tint ans=0;\n\tfor(;x;x-=lowbit(x))\n\t{\n\t\tans+=t[x];\n\t}\n\treturn ans;\n}\n\nsigned main()\n{\n\tn=read();\n\t\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tnod[i].x=read();\n\t}\n\t\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tnod[i].v=read();\n\t\tb[i]=nod[i].v;\n\t}\n\t\n\tsort(nod+1,nod+n+1,cmp);\n\t\n\tsort(b+1,b+n+1);\n\t\n\tint num=unique(b+1,b+n+1)-b-1;\n\t\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tnod[i].v=lower_bound(b+1,b+num+1,nod[i].v)-b;\n\t}\n\t\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tupdate(nod[i].v,nod[i].x,t[1]);\n\t\tupdate(nod[i].v,1,t[2]);\n\t\tans+=nod[i].x*query(nod[i].v,t[2])-query(nod[i].v,t[1]);\n\t}\n\t\n\tcout<<ans;\n\t\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jbrvtg95"
+  },
+  {
+   "lid": "6h0cgkkk",
+   "title": "CF1311F",
+   "category": 2,
+   "time": 1694221828,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 562423,
+    "name": "Eirikr_"
+   },
+   "content": "## 思路\n本题要求任意两点中间的最小距离之和，并且没有说要在同一时间取到。所以我们可以想到，这两个点的最小距离要么是 $0$，要么是初始距离。\n\n那么什么时候是 $0$ 呢？很容易可以知道，设这两个点为 $i,j$，如果 $x_i<x_j$ 且 $v_i>v_j$，那么 $d(i,j)=0$。就是常说的追及问题。\n\n那么什么时候是初始距离呢？当然就是追不上的情况，即 $x_i<x_j$ 且 $v_i<v_j$。\n\n所以本题就变成了：求所有 $i,j$ 使得 $x_i<x_j$ 且 $v_i≤v_j$，求 $x_j-x_i$。\n\n乍一看前面的条件，那不就是二维偏序嘛（类似逆序对，只不过是顺序对）。那么我们就往二维偏序上去想。\n\n二维偏序最常用的是什么？树状数组。回顾一下逆序对的树状数组做法是怎么样的。我们维护值域树状数组，从左往右逐渐加入 $a_i$（即在 $a_i$ 处 $+1$），并且求出树状数组中值域在 $1\\sim a_i$ 的前缀和 $q_i$ 即可（树状数组维护前缀和），然后用 $i-q_i$ 就求出了下标在 $i$ 之前且值比 $a_i$ 大的数的个数。\n\n那么本题要求的是值，而不是个数，我们就可以考虑维护两个树状数组，一个记录 $x_i$ 的大小关系，为权值树状数组，我们称之为 $A$；一个记录 $x_i$ 的值，我们称之为 $B$。\n\n按照 $v_i$ 从小到大排序，我们遍历 $i$。当我们遍历到一个 $x_i$，我们就在 $A$ 中查询满足 $x_j<x_i$ 的 $x_j$ 的个数，记为 $cnt_i$，然后在 $B$ 中求出这些 $x_j$ 的和，我们记为 $sum_i$。那么很显然，答案应该加上 $x_i\\times cnt_i-sum_i$。\n\n最后我们将 $x_i$ 分别插入 $A,B$ 中。注意，$x_i$ 在 $B$ 中插入的相对位置应该和 $A$ 中的一样。\n## 代码\n\n```C++\n/*////////ACACACACACACAC///////////\n       . Coding by Ntsc .\n       . FancyKnowledge .\n       . Prove Yourself .\n/*////////ACACACACACACAC///////////\n\n//\n#include<bits/stdc++.h>\n\n//\n#define int long long\n#define ull unsigned long long\n#define db double\n#define endl '\\n'\n#define err(fmt, ...) fprintf(stderr, \"[%d] : \" fmt \"\\n\", __LINE__, ##__VA_ARGS__)\n///*\n#define pr pair<double,int>\n#define pf first\n#define ps second\n#define pb push_back\n//*/\n\n//\nusing namespace std;\n//\nconst int N=2e5+5;\nconst int M=1e3;\nconst int MOD=1e9+7;\nconst int MMOD=903250223;\nconst int INF=1e9;\nconst int IINF=1e18;\nconst db eps=1e-9;\n//\nint n,m,x,y;\n\nint to[N],ans;\nint c[2][N<<2];//两棵树状数组\n\nstruct node{\n\tint x,v;\n}a[N];\n\n\nint lowbit(int x) {\n\treturn x&-x;\n}\n\n\nvoid add(int f,int i,int x) {//在位置i加上x\n\twhile(i<=n) {\n\t\tc[f][i]+=x;\n\t\ti+=lowbit(i);\n\t}\n}\n\n\nint query(int f,int x) {\n\tint res=0;\n\twhile(x) {\n\t\tres+=c[f][x];\n\t\tx-=lowbit(x);\n\t}\n\treturn res;\n}\n\nbool cmp(node a,node b){\n\tif(a.v==b.v)return a.x<b.x;//v相同时也追不上\n\treturn a.v<b.v;\n}\n\nsigned main() {\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i].x;\n\t\tto[i]=a[i].x;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i].v;\n\t}\n\tsort(to+1,to+n+1);\n\tfor(int i=1;i<=n;i++){\n\t\ta[i].x=lower_bound(to+1,to+n+1,a[i].x)-to;//离散化，将值a_i离散为第x大\n\t}\n\t\n\tsort(a+1,a+n+1,cmp);\n\t\n\tfor(int i=1;i<=n;i++){\n\t\tint sum=query(1,a[i].x-1);\n\t\tadd(1,a[i].x,to[a[i].x]);\n\t\tint cnt=query(0,a[i].x-1);\n\t\tadd(0,a[i].x,1);\n\t\tans+=cnt*to[a[i].x]-sum;\n\t\t\n\t\t\n\t}\n\t\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```\n\n\n注意本题需要离散化。\n\n\n\n注意树状数组空间大小不能只开 $n$。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6h0cgkkk"
+  },
+  {
+   "lid": "6mltore9",
+   "title": "题解 CF1311F【Moving Points】",
+   "category": 2,
+   "time": 1614300800,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 80695,
+    "name": "Jayun"
+   },
+   "content": "# 链接：\n\n[洛谷](https://www.luogu.com.cn/problem/CF1311F)\n\n[博客园](https://www.cnblogs.com/GJY-JURUO/p/14450368)\n\n# 题目大意：\n\n一条数轴上有 $n$ 个动点，每个动点的初始坐标是 $x_i$，它们每秒会向右移 $v_i$。求出所有点对最短距离之和。\n\n# 正文：\n\n假设我们当前正在处理点对 $(i,j)$。如果 $v_i<v_j$：\n\n![](https://img2020.cnblogs.com/blog/1748322/202102/1748322-20210226083449098-89346816.png)\n\n那么它们的距离会越来越远，所以初始距离则是最短距离。\n\n---\n\n如果 $v_i=v_j$：\n\n![](https://img2020.cnblogs.com/blog/1748322/202102/1748322-20210226083650639-1785583060.png)\n\n那么它们的距离不会改变，初始距离还是最短距离。\n\n---\n\n如果 $v_i>v_j$：\n\n![](https://img2020.cnblogs.com/blog/1748322/202102/1748322-20210226083856297-1570371353.png)\n\n因为时间不一定是整数，所以它们必然会走到一个点，即距离为 $0$。\n\n那么现在可以把题目转换成：$x_i<x_j$ 且 $v_i\\leq v_j$ 的点对距离和。显然是二维偏序。维护两个树状数组 $A,B$，分别维护的是已经维护了点的数量、已维护点到原点距离之和。那么答案是 $\\sum A\\cdot x_i-B$。\n\n# 代码：\n\n```cpp\nconst int N = 2e5 + 10;\n\nll t[2][N], b[N];\nint n, m;\nll ans;\n\nvoid modify(int x, ll val, ll t[]){for (; x <= N - 10; x += x & -x) t[x] += val;}\nll query (int x, ll t[])\n{\n\tll ans = 0;\n\tfor (; x; x -= x & -x) ans += t[x];\n\treturn ans;\n}\n\nstruct node\n{\n\tint x, v;\n}a[N];\n\nbool cmp (node a, node b) {return a.x < b.x || (a.x == b.x && a.v < b.v);}\n\nint main ()\n{\n\tscanf (\"%d\", &n);\n\tfor (int i = 1; i <= n; i++)\n\t\tscanf (\"%d\", &a[i].x);\n\tfor (int i = 1; i <= n; i++)\n\t\tscanf (\"%d\", &a[i].v), b[i] = a[i].v;\n\tsort (a + 1, a + 1 + n, cmp);\n\tsort (b + 1, b + 1 + n);\n\tint k = unique(b + 1, b + 1 + n) - b;\n\tfor (int i = 1; i <= n; i++)\n\t\ta[i].v = lower_bound(b + 1, b + 1 + k, a[i].v) - b;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tmodify(a[i].v, a[i].x, t[0]);\n\t\tmodify(a[i].v, 1, t[1]);\n\t\tans += query(a[i].v, t[1]) * a[i].x - query(a[i].v, t[0]);\n\t}\n\tprintf (\"%lld\\n\", ans);\n\t\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6mltore9"
+  },
+  {
+   "lid": "9fsuydgn",
+   "title": "题解 CF1311F 【Moving Points】",
+   "category": 2,
+   "time": 1608532859,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115779,
+    "name": "极寒神冰"
+   },
+   "content": "将每一个点的速度和位置组成一个二元组$(v,x)$，升序排序后\n\n假设一个点的位置为$i$,第一个大于等于这个坐标为$pos$那么这个点的贡献为\n\n$$ (pos-n+i-1)\\times pos$$\n\n加起来即为答案\n\n```\n#include<bits/stdc++.h>\n#define ld long double\n#define tset puts(\"qwq\");\n#define test puts(\"QAQ\");\n#define pb push_back\n#define pii pair<int,int> \n#define mkp make_pair\n#define Max(a,b) ((a>b)?a:b)\n#define us unsigned \n#define int long long\nusing namespace std;\nconst int inf=1e18;\n//#define getchar() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\n//char buf[1<<21], *p1 = buf, *p2 = buf;\nint read()\n{\n    int x=0,f=1;\n    char c=getchar();\n    while(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n    while(isdigit(c)){x=(x<<3)+(x<<1)+(c^48);c=getchar();}\n    return x*f;\n}\nconst int N=2e5+10;\nint n,a[N],res;\npii v[N];\nsigned main()\n{\n\tn=read();\n\tfor(int i=1;i<=n;i++) a[i]=read();\n\tfor(int i=1;i<=n;i++) v[i]=mkp(read(),a[i]);\n\tsort(a+1,a+n+1);\n\tsort(v+1,v+n+1);\n\tfor(int i=1;i<=n;i++)\n\t\tres+=(lower_bound(a+1,a+n+1,v[i].second)-a-n+i-1)*v[i].second;\n\tprintf(\"%lld\\n\",res);\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9fsuydgn"
+  },
+  {
+   "lid": "fi7r9h2w",
+   "title": "题解 CF1311F 【Moving Points】",
+   "category": 2,
+   "time": 1582703637,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 41476,
+    "name": "gyh20"
+   },
+   "content": "最开始看成了时间必定为整数，以为是不可做题。\n\n结果突然发现很多 dalao 都切了 F,只有一个 dalao 切了 E，于是再去看了看题。发现时间可以是实数。\n\n回归正题，可以发现，当 $x_i>x_j$ 且 $v_i>v_j$ 时，$d(i,j)=x_i-x_j$，因为总距离会一直增加，否则 $i,j$ 两点必定相遇。\n\n将 $v_i$ 离散化，并按 $x$ 从小到大排序。并用两个树状数组分别维护速度为 $k$ 的 $\\sum x_i^0[v_i==k]$ 和 $\\sum x_i^1[v_i==k]$，每次询问得到的答案分别为 sum0,sum1。则对答案的贡献为 $sum0\\times x_i-sum1$。\n\n记得开 long long。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define re register\n#define int long long\ninline int read(){\n\tre int t=0,f=0;\n\tre char v=getchar();\n\twhile(v<'0')f|=(v=='-'),v=getchar();\n\twhile(v>='0'){\n\t\tt=(t<<3)+(t<<1)+v-48;\n\t\tv=getchar();\n\t}\n\treturn f?-t:t;\n}\nstruct node{\n\tint x,y;\n}p[200002];\nint r[200002],c[200002],d[200002];int n,ans;\ninline bool cmp(re node x,re node y){\n\treturn x.x<y.x;\n}\ninline void add(re int x,re int y){\n\tfor(x;x<=n;x+=x&(-x))c[x]+=y;\n}\ninline void add1(re int x,re int y){\n\tfor(x;x<=n;x+=x&(-x))d[x]+=y;\n}\ninline int ask(re int x){\n\tint sum=0;\n\tfor(x;x;x-=x&(-x))sum+=c[x];\n\treturn sum;\n}\ninline int ask1(re int x){\n\tint sum=0;\n\tfor(x;x;x-=x&(-x))sum+=d[x];\n\treturn sum;\n}\n\nsigned main(){\n\tn=read();\n\tfor(re int i=1;i<=n;++i){\n\t\tp[i].x=read();\n\t}\n\tfor(re int i=1;i<=n;++i)r[i]=p[i].y=read();\n\tsort(r+1,r+n+1);\n\tint m=unique(r+1,r+n+1)-r-1;\n\tfor(re int i=1;i<=n;++i){\n\t\tp[i].y=lower_bound(r+1,r+m+1,p[i].y)-r;\n\t}\n\tsort(p+1,p+n+1,cmp);\n\tfor(re int i=1;i<=n;++i){\n\t\tint tmp=ask(p[i].y),tmp1=ask1(p[i].y);\n\t\tans+=tmp1*p[i].x-tmp;\n\t\tadd(p[i].y,p[i].x),add1(p[i].y,1);\n\t}\n\tprintf(\"%lld\",ans);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fi7r9h2w"
+  },
+  {
+   "lid": "4cpc2ube",
+   "title": "CF1311F题解",
+   "category": 2,
+   "time": 1693721530,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 356925,
+    "name": "快斗游鹿"
+   },
+   "content": "## 思路\n\n先来分类讨论一下，假设现在在考虑第 $i$ 个点和第 $j$ 个点，其中 $i,j$ 满足 $x_i<x_j$。\n\n如果 $v_i\\le v_j$，就意味着 $i$ 永远追不上 $j$，此时 $d(i,j)$ 为最初的 $x_j-x_i$。\n\n否则，$i$ 一定可以追上 $j$，此时 $d(i,j)$ 为 $0$。\n\n所以题目可以转化为，求所有满足 $x_i<x_j$ 且 $vi\\le v_j$ 的 $x_j-x_i$ 的和，这是一个二维偏序问题，使用树状数组解决即可。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+5;\nstruct Node{\n\tint x,v;\n}e[N];\nint n,a[N];\nlong long ans,c[N],d[N];\nint read(){\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=(x<<3)+(x<<1)+ch-'0';ch=getchar();}\n\treturn x*f;\n}\nbool cmp(Node xxx,Node yyy){\n\treturn xxx.x<yyy.x;\n}\nint lowbit(int x){\n\treturn x&-x;\n}\nvoid adda(int x,int w){\n\tfor(x;x<=n;x+=lowbit(x))c[x]+=w;\n}\nvoid addb(int x,int w){\n\tfor(x;x<=n;x+=lowbit(x))d[x]+=w;\n}\nlong long aska(int x){\n\tlong long aaa=0;\n\tfor(x;x>0;x-=lowbit(x))aaa+=c[x];\n\treturn aaa;\n}\nlong long askb(int x){\n\tlong long aaa=0;\n\tfor(x;x>0;x-=lowbit(x))aaa+=d[x];\n\treturn aaa;\n}\nint main(){\n\tn=read();\n\tfor(int i=1;i<=n;i++)e[i].x=read();\n\tfor(int i=1;i<=n;i++)e[i].v=read(),a[i]=e[i].v;\n\tsort(e+1,e+1+n,cmp);\n\tsort(a+1,a+1+n);\n\tint s=unique(a+1,a+1+n)-a-1;\n\tfor(int i=1;i<=n;i++){\n\t\te[i].v=lower_bound(a+1,a+1+s,e[i].v)-a;\n\t\t//cout<<e[i].v<<endl;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tans=ans+askb(e[i].v)*e[i].x-aska(e[i].v);\n\t\tadda(e[i].v,e[i].x);\n\t\taddb(e[i].v,1);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4cpc2ube"
+  },
+  {
+   "lid": "bmgr6f6t",
+   "title": "CF1311F",
+   "category": 2,
+   "time": 1684324022,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 536396,
+    "name": "Uuuuuur_"
+   },
+   "content": "看大家都在讨论二维偏序，树状数组。作为一个超级蒟蒻，我什么都不会，所以只能提供一种**归并排序**方法。\n\n首先分析，如果有两个点 $A$，$B$，且 $A_x < B_x$，那么凭借我们的~~小学数学~~初中物理知识，就可以知道，当 $A_v \\le B_v$ 时，$A$是追不上 $B$ 的，$AB_{min}=B_x-A_x$；反之 $A$ 就可以追上 $B$，$AB_{min}=0$（速度是负数也是满足的，可以自行验证）。\n\n好了，那就先把所有的点**按照坐标**排个序，从左到右，对于每个点，往后面找出速度**大于等于**它的点，并且加上它们之间的距离，时间复杂度 $O(n^2)$。\n\n或许此时，大家已经想到了一个叫**逆序对**的东西，而这里，就是求所有“顺序对”。处理逆序对有一个很有力的算法——归并排序。\n\n现在，我们在坐标有序的前提下，对**速度**进行归并排序。\n\n对于当前两个已排序好的数组 $M$，$N$，我们要进行合并，可以发现，与归并排序求逆序对类似，如果当前将 $M_{now}$ 并入数组，那么它就与 $N$ 中剩下的元素构成了“顺序对”，把距离算出来就好了。而算距离，我们可以利用前缀和，快速算出 $N$ 中剩下元素坐标之和，再减去元素个数乘以 $M_{now}$ 的坐标。\n\n时间复杂度就是 $O (n\\log n)$。\n\n代码很简单。\n\n```cpp\n#include <iostream>\n#include <algorithm>\nusing namespace std;\ntypedef long long ll;\nint n;\nll ans;\nstruct node \n{\n   int x;\n   int v;\n   bool operator < (const node &b) const {\n    return x < b.x;\n   } \n   bool operator <= (const node &b) const {\n    return v <= b.v;\n   }\n};\nnode p[200005];\nll pre[200005];\ninline ll f(int l, int r) {\n    return pre[r] - pre[l - 1];\n}\nvoid merge(int l1, int r1, int l2, int r2) {\n    node tmp[200005];\n    int cnt = l1;\n    int st = l1;\n    while (l1 <= r1 && l2 <= r2) {\n        if (p[l1] <= p[l2]) {\n            tmp[cnt++] = p[l1];\n            ans += f(l2, r2) - ll(r2 - l2 + 1) * ll(p[l1].x);\n            l1++;\n        } else {\n            tmp[cnt++] = p[l2];\n            l2++;\n        }\n    }\n    while (l1 <= r1) {\n        tmp[cnt++] = p[l1++];\n    }\n    while (l2 <= r2) {\n        tmp[cnt++] = p[l2++];\n    }\n    for (int i = st; i <= r2; i++) {\n        pre[i] = pre[i - 1] + tmp[i].x;\n        p[i] = tmp[i];\n    }\n}\nvoid merge_sort(int l, int r) {\n    if (l >= r) {\n        pre[l] = pre[l - 1] + p[l].x;\n        return ;\n    }\n    int mid = (l + r) >> 1;\n    merge_sort(l, mid);\n    merge_sort(mid + 1, r);\n    merge(l, mid, mid + 1, r);\n}\nint main() {\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &p[i].x);\n    }\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &p[i].v);\n    }\n    sort(p + 1, p + 1 + n);\n    merge_sort(1, n);\n    cout << ans;\n    return 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bmgr6f6t"
+  },
+  {
+   "lid": "96m3rgd4",
+   "title": "CF1311F Moving Points",
+   "category": 2,
+   "time": 1666252093,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 253608,
+    "name": "Tx_Lcy"
+   },
+   "content": "[更差的阅读体验](https://www.cnblogs.com/tx-lcy/p/16810144.html)\n\n[题目传送门](https://www.luogu.com.cn/problem/CF1311F)\n## 思路\n给出一种不需要脑子的四颗树状数组解法。\n\n这四颗树状数组分别为：一颗维护负数，一颗维护负数个数，一颗维护正数，一颗维护正数个数。\n\n首先考虑没有速度该怎么求。\n\n不妨先按 $x_i$ 从小到大排序，答案为 $\\sum x_i \\times (i-1)-sum_i$，其中 $sum_i$ 表示 $\\sum_{j=1}^i x_j$。所以我们不妨先把 $ans$ 赋值为这个值。\n\n接下来考虑加入速度。\n\n我们只需考虑两种情况：相遇和相离，由于时间无限，所以相遇的情况 $d_{i,j}$ 一定是 $0$，而相离后的距离一定大于 $0$ 时刻的距离，所以 $d_{i,j}$ 实际只有两种情况：$0$，$|x_i-x_j|$。\n\n我们已经把所有的 $|x_i-x_j|$ 累加入答案，接下来只需要消去 $0$ 的贡献即可。\n\n设当前扫到的位置为 $i$：\n\n+ 若 $v_i>0$，则此时能与 $i$ 距离为 $0$ 的点 $j$ 必定满足 $v_j>v_i$，这是简单的追及问题。\n+ 若 $v_i<0$，则此时能与 $i$ 距离为 $0$ 的点 $j$ 必定满足 $v_j>0$ 或 $v_j<v_i$，$v_j>0$ 是相遇问题，$v_j<v_i$ 是追及问题。\n\n接下来就可以简单地二维数点了，或者也可以像我一样暴力开四颗树状数组维护。\n## 代码\n```cpp\n//A tree without skin will surely die. \n//A man without face is invincible.\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint const N=2e5+10;\nint n,b[N],sum[N],hsum[N];\nstruct node{int x,v;}a[N];\nstruct Tree_Array{\n    int c[N];\n    #define lowbit(x) (x&-x)\n    inline void update(int x,int v){while (x<=n) c[x]+=v,x+=lowbit(x);}\n    inline int query(int x){int res=0;while (x) res+=c[x],x-=lowbit(x);return res;}\n}T[5];\ninline bool cmp(node a,node b){return a.x<b.x;}\nsigned main(){\n    //读入\n    sort(b+1,b+n+1);int l=unique(b+1,b+n+1)-b-1;//离散化\n    for (int i=1;i<=n;++i) a[i].v=lower_bound(b+1,b+l+1,a[i].v)-b;\n    sort(a+1,a+n+1,cmp);int ans=0;\n    for (int i=1;i<=n;++i) sum[i]=sum[i-1]+a[i].x;\n    for (int i=n;i>=1;--i) hsum[i]=hsum[i+1]+a[i].x;\n    for (int i=1;i<=n;++i) ans+=a[i].x*(i-1)-sum[i-1];\n    int sum0=0,sum=0;\n    for (int i=1;i<=n;i=i){\n        int j=i;while (a[j+1].x==a[i].x) ++j;\n        for (int k=i;k<=j;++k){\n            if (!b[a[k].v]){\n                ans-=a[k].x*T[3].query(n)-T[0].query(n);\n                continue;\n            }\n            if (b[a[k].v]>0) ans-=a[k].x*(T[3].query(n)-T[3].query(a[k].v))-(T[0].query(n)-T[0].query(a[k].v));\n            else ans-=a[k].x*sum0-sum+a[k].x*(T[3].query(n)+(T[4].query(n)-T[4].query(a[k].v)))-(T[0].query(n)+(T[1].query(n)-T[1].query(a[k].v)));\n        }\n        for (int k=i;k<=j;++k){\n            if (!b[a[k].v]){\n                ++sum0;\n                sum+=a[k].x;\n                continue;\n            }\n            if (b[a[k].v]>0) T[0].update(a[k].v,a[k].x),T[3].update(a[k].v,1);\n            else T[1].update(a[k].v,a[k].x),T[4].update(a[k].v,1);\n        }\n        i=j+1;\n    }\n    //输出\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/96m3rgd4"
+  },
+  {
+   "lid": "0zeycmv2",
+   "title": "CF1311F 的题解",
+   "category": 2,
+   "time": 1659964714,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 339299,
+    "name": "osfly"
+   },
+   "content": "前置芝士：二维偏序。\n\n二维偏序的板子题。\n\n怎么看出是二维偏序的呢？\n\n考虑点对 $(i,j)$，令 $x_i<x_j$。\n\n若 $v_i>v_j$，则两点会越来越近，易知最短距离为 $0$，所以我们不需要考虑这种情况。\n\n所以问题转化成：$x_i<x_j$ 且 $v_i\\le v_j$ 的点对的距离和。\n\n很明显，二维偏序，套板子就行啦。\n\n设已维护点的数量为 $a$，距离和为 $b$，则这个点的贡献为 $x_i\\times a-b$。\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\n#define int long long\nstruct BIT\n{\n\tint tree[200010];\n\tint lowbit(int x)\n\t{\n\t\treturn x&(-x);\n\t}\n\tvoid update(int x,int num)\n\t{\n\t\tfor(int i=x;i<=200000;i+=lowbit(i)) tree[i]+=num;\n\t}\n\tint query(int x)\n\t{\n\t\tint res=0;\n\t\tfor(int i=x;i;i-=lowbit(i)) res+=tree[i];\n\t\treturn res;\n\t}\n}t[2];\nint n;\nstruct point\n{\n\tint x;\n\tint v;\n}p[200010];\nint lsh[200010];\nint ans;\nbool cmp(point a,point b)\n{\n\tif(a.x==b.x) return a.v<b.v;\n\treturn a.x<b.x;\n}\nvoid init()\n{\n\tsort(lsh+1,lsh+1+n);\n\tint m=unique(lsh+1,lsh+1+n)-lsh-1;\n\tfor(int i=1;i<=n;i++) p[i].v=lower_bound(lsh+1,lsh+1+m,p[i].v)-lsh;\n\tsort(p+1,p+1+n,cmp);\n}\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;i++) scanf(\"%lld\",&p[i].x);\n\tfor(int i=1;i<=n;i++) scanf(\"%lld\",&p[i].v),lsh[i]=p[i].v;\n\tinit();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint qwq=t[0].query(p[i].v),ry=t[1].query(p[i].v);\n\t\tans+=ry*p[i].x-qwq;\n\t\tt[0].update(p[i].v,p[i].x),t[1].update(p[i].v,1);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0zeycmv2"
+  },
+  {
+   "lid": "49zy7gi7",
+   "title": "CF1311F",
+   "category": 2,
+   "time": 1648389818,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 279197,
+    "name": "Mars_Dingdang"
+   },
+   "content": "生日祭，一道二维偏序好题。\n\n## 题目大意\n在数轴上给定 $n$ 个点的坐标 $x_i$，以及向右移动的速度 $v_i\\in [-10^8, 10^8]$，设 $d(i,j)$ 表示第 $i,j$ 个点在任意时刻的最近距离，求\n$$\\sum_{1\\le i<j\\le n}d(i,j)$$\n\n## 大体思路\n首先，对于两个点 $i,j$，不妨设 $x_i<x_j$。此时，如果 $v_i>v_j$，则 $i$ 可以在 $t=\\dfrac{x_j-x_i}{v_i-v_j}$ 时间追上 $j$，因此两者最近距离 $d(i,j)=0$；如果 $v_i\\le v_j$ 才会形成贡献 $d(i,j)=x_j-x_i$。\n\n所以，本题实际上是一个二维偏序问题，对于二元组 $(x,v)$，当且仅当 $x_i<x_j$ 且 $v_i\\le v_j$ 时产生贡献。\n\n由于贡献于 $x$ 有关，一种做法是按照 $v$ 从大到小排序，当 $v$ 相等时按 $x$ 从大到小排序，这样排序后 $x_i>x_j$ 就会产生贡献。\n\n然后，类似归并排序，假设待合并的区间为 $A=[l,mid],B=(mid,r]$，对于 $i\\in A,j\\in B$，若 $x_i>x_j$，则表示 $x_i\\sim x_{mid}$ 均大于 $x_j$，因此贡献增加 $\\sum_{k=i}^{mid}x_k-x_j$。如果用 $sum$ 累计当前 $A$ 区间中 $x$ 的后缀和，上述贡献可以写成 $sum-(mid-i+1)\\cdot x_j$（当然也可以使用前缀和做差）。这样，合并时单点贡献计算的复杂度为 $O(1)$，总复杂度为 $O(n\\log n)$。\n\n注意开 `long long`。\n\n## 完整代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define rep(ii,aa,bb) for(re int ii = aa; ii <= bb; ii++)\n#define Rep(ii,aa,bb) for(re int ii = aa; ii >= bb; ii--)\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef double db;\ntypedef pair<int, int> PII;\nconst int maxn = 2e5 + 5;\nnamespace IO_ReadWrite {\n\t#define re register\n\t#define gg (p1 == p2 && (p2 = (p1 = _buf) + fread(_buf, 1, 1<<21, stdin), p1 == p2) ? EOF :*p1++)\n\tchar _buf[1<<21], *p1 = _buf, *p2 = _buf;\n\ttemplate <typename T>\n\tinline void read(T &x){\n\t\tx = 0; re T f=1; re char c = gg;\n\t\twhile(c > 57 || c < 48){if(c == '-') f = -1;c = gg;}\n\t\twhile(c >= 48 &&c <= 57){x = (x<<1) + (x<<3) + (c^48);c = gg;}\n\t\tx *= f;return;\n\t}\n\tinline void ReadChar(char &c){\n\t\tc = gg;\n\t\twhile(!isalpha(c)) c = gg;\n\t}\n\ttemplate <typename T>\n\tinline void write(T x){\n\t\tif(x < 0) putchar('-'), x = -x;\n\t\tif(x > 9) write(x/10);\n\t\tputchar('0' + x % 10);\n\t}\n\ttemplate <typename T>\n\tinline void writeln(T x){write(x); putchar('\\n');}\n}\nusing namespace IO_ReadWrite;\nll n, ans, tmp[maxn], tot;\nstruct node {\n\tll x, v;\n\tbool operator <(const node &X)const{\n\t\treturn v > X.v || (v == X.v && x > X.x);\n\t}\n} p[maxn];\n#define x(i) p[i].x\ninline void merge(ll l, ll r) {\n\tif(l == r) return;\n\tll mid = (l + r) >> 1;\n\tmerge(l, mid), merge(mid + 1, r);\n\tll i = l, j = mid + 1, tot = l - 1;\n\tll sum = 0;\n\trep(k, l, mid) sum += x(k);\n\twhile(i <= mid && j <= r) {\n\t\tif(x(i) <= x(j)) {\n\t\t\ttmp[++tot] = x(i);\n\t\t\tsum -= x(i);\n\t\t\ti ++;\n\t\t} else {\n\t\t\ttmp[++tot] = x(j);\n\t\t\tans += sum - x(j) * (mid - i + 1);\n\t\t\tj ++;\n\t\t}\n\t}\n\twhile(i <= mid) tmp[++tot] = x(i ++);\n\twhile(j <= r) tmp[++tot] = x(j ++);\n\trep(k, l, r) x(k) = tmp[k];\n}\nint main () {\n\tread(n);\n\trep(i, 1, n) read(p[i].x);\n\trep(i, 1, n) read(p[i].v);\n\tsort(p + 1, p + n + 1);\n\tmerge(1, n);\n\twriteln(ans);\n\t\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/49zy7gi7"
+  },
+  {
+   "lid": "6aw5mnbo",
+   "title": "题解 CF1311F 【Moving Points】",
+   "category": 2,
+   "time": 1590472216,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 242524,
+    "name": "JRzyh"
+   },
+   "content": "$$Part~1\\text{说句闲话}$$\n\n我是在逛某大佬blog时，发现了这题的题解，当时正在找一些有难度的BIT题目，于是就来做了做（结果还因为离散化板子错了调了一天qwq)。又因为想涨社区贡献所以打了这么一篇题解（不过话说这题蓝是不是过了）。\n\n$$Part~2\\text{前置知识}$$\n\n\n[不会追及问题的~~建议跳楼~~](http://baidu.apphb.com/?q=%E8%BF%BD%E5%8F%8A%E9%97%AE%E9%A2%98)\n\n[不会树状数组的](http://baidu.apphb.com/?q=%E6%A0%91%E7%8A%B6%E6%95%B0%E7%BB%84)\n\n[不会离散化的](http://baidu.apphb.com/?q=%E7%A6%BB%E6%95%A3%E5%8C%96)\n\n$$Part~3\\text{做法讲解}$$\n\n\n现有两点 $i,j$ 且$x_i<x_j$ , $v$ 的关系可能有如下情况：\n\n1. $v_i\\le v_j$  \n 这种情况他们的距离肯定越来越大（等于时不变），所以$d(i,j)=x_j-x_i$\n\n2. $v_i> v_j$  \n\t这种情况一定会追上，$d(i,j)=0$\n    \n所以最后答案为$\\large\\sum_{x_i<x_j\\&v_i\\le v_j}(x_i-x_j)$\n\n首先按 $x$ 排序，能保证 $x_i<x_j$\n\n将 $v$ 离散化，建立两个BIT（线段树常数大空间大还难写不建议用）一个维护速度为 $i$ 的坐标和，一个维护速度为 $i$ 的数量。设BIT1从 $1$ 到 $v_i$ 的和是$ans1$,BIT2从 $1$ 到 $v_i$ 的和是$ans2$。最后的答案就是 $ans1\\times x_i-ans2$\n\n$$Part~4\\text{代码}$$\n\n~~我知道你们就看这~~\n\n```\n#include<bits/stdc++.h>\n#define lowbit(x) (x&(-x))//个人习惯，喜欢宏定义。 \nusing namespace std;\n//存点\nstruct node\n{\n\tint x,v;\n}p[200008];\n// \nbool cmp(node a,node b)\n{\n\treturn a.x<b.x;\n}\nlong long t1[200008],t2[200008],r[200008];\nint n;\n//树状数组1\nvoid add(int wh,int v)\n{\n    for(;wh<=n;wh+=lowbit(wh)) t1[wh]+=v;\n}\nlong long getsum(int wh)\n{\n    long long ans=0;\n    for(;wh;wh-=lowbit(wh)) ans+=t1[wh];\n    return ans;\n}\n//树状数组2 \nvoid add2(int wh,int v)\n{\n    for(;wh<=n;wh+=lowbit(wh)) t2[wh]+=v;\n}\nlong long getsum2(int wh)\n{\n    long long ans=0;\n    for(;wh;wh-=lowbit(wh)) ans+=t2[wh];\n    return ans;\n}\n//main \nlong long ans;\nint main()\n{\n\t//读入\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>p[i].x;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>r[i];\n\t\tp[i].v=r[i];\n\t}\n\t//离散化 \n\tsort(r+1,r+n+1);\n\tint m=unique(r+1,r+n+1)-r-1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tp[i].v=lower_bound(r+1,r+m+1,p[i].v)-r;\n\t}\n\t//解题 \n\tsort(p+1,p+n+1,cmp);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tlong long tmp=getsum(p[i].v),tmp2=getsum2(p[i].v);\n\t\tans+=tmp2*p[i].x-tmp;\n\t\tadd(p[i].v,p[i].x);\n\t\tadd2(p[i].v,1);\n\t}\n\t//输出\n\tcout<<ans;\n\treturn 0;\n} \n```\n$$Part~5\\text{结尾}$$\n\n求赞OvO\n\n![13_56b585b1a88b91c7abca426d0bc5e287.gif](https://i.loli.net/2020/03/26/qzryOs1JNB28uPh.gif)\n\n$$Thanks~for~watching$$\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6aw5mnbo"
+  },
+  {
+   "lid": "qhn4td88",
+   "title": "CF1311F Moving Points 题解",
+   "category": 2,
+   "time": 1583326642,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 86790,
+    "name": "章烨凯"
+   },
+   "content": "### 分析\n\n可以发现， $t$ 时刻两个点 $i$ 和 $j(x_i<x_j)$ 的距离\n\n$=abs((x_i+t\\cdot v_i)-(x_j+t\\cdot v_j))=abs((x_i-x_j)+t\\cdot (v_i-v_j))$\n\n令 $y=(x_i-x_j)+t*(v_i-v_j)$ ，那么可以得到：\n\n当 $v_i>v_j$ 时 $y$ 单调递增，存在一个 $t=\\dfrac{(x_j-x_i)}{(v_i-v_j)}$ 使得 $y=0$ ，即 $abs(y)=0$ 。\n\n当 $v_i=v_j$ 时 $y$ 为常数，即 $y=x_i-x_j,abs(y)=x_j-x_i$ 。\n\n当 $v_i<v_j$ 时 y单调递减，$y\\le x_i-x_j,abs(y)\\ge x_j-x_i$ 。\n\n综上所述，当 $v_i>v_j$ 时 $d(i,j)=0$ ,否则 $d(i,j)=x_j-x_i$ 。\n\n所以当且仅当 $x_i<x_j$ 且 $v_i\\le v_j$ 才要累加 $d(i,j)$ 。\n\n### 暴力\n\n对于每个点 $i$ ，枚举所有点 $j$ ，如果满足 $x_j<x_i$ 且 $v_j\\le v_i$ ，\n则令答案增加 $x_i-x_j$ 。\n\n时间复杂度 $\\Theta(n^2)$ 。\n\n### 优化\n\n对于每个点 $i$ ，因为点 $j$ 要满足 $x_j<x_i$ ，所以不需要枚举所有点 $j$ 。\n\n可以对数组根据 $x$ 从小到大排序。\n\n那么只要在 $1$ ~ $i-1$ 中寻找所有满足 $v_j\\le v_i$ 的 $j$ ，然后累加 $x_i-x_j$ 。\n\n设满足的 $j$ 有 $k$ 个 ，分别表示为 $j_1$ ~ $j_k$ ，那么答案增加\n\n$(x_i-x_{j_{1}})+(x_i-x_{j_{2}})+...+(x_i-x_{j_{k}})=x_i\\cdot k-(x_{j_{1}}+x_{j_{2}}+...+x_{j_{k}})$\n\n可以用线段树或树状数组维护 $k$ 和 $(x_{j_{1}}+x_{j_{2}}+...+x_{j_{k}})$ ，具体见代码。\n\n每次累加完只要更新点 $i$ 的信息即可。\n\n因为 $-10^8\\le vi\\le 10^8$ 所以需要离散化。\n\n时间复杂度 $\\Theta(nlogn)$ 。\n\n### 树状数组代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint b[200005],m;\nll c[200005][2];//第二维为0表示当前扫描到的点中，v值在区间内的点的个数，为1表示v值在区间内的点的x值和\nstruct node\n{\n   \tint x,v;\n    bool operator < (const node t) const\n   \t{\n   \t\treturn x<t.x;\n   \t}\n}a[200005];\nint lsh(ll x)\n{\n   \treturn lower_bound(b+1,b+1+m,x)-b;\n}\nll query(int x,int k)//返回1~x区间内的点数或点的坐标和 \n{\n    ll ret=0;\n\tfor (int i=x;i>=1;i-=i&-i)\n    \tret+=c[i][k];\n\treturn ret;\t\n}\nvoid update(int x,int y)//更新点x \n{\n   \tfor (int i=x;i<=m;i+=i&-i)\n   \t{\n   \t\tc[i][0]++;\n   \t\tc[i][1]+=y;\n\t}\n}\nint main()\n{\n   \tint n;\n   \tscanf(\"%d\",&n);\n   \tfor (int i=1;i<=n;i++)\n    \tscanf(\"%d\",&a[i].x);\n    for (int i=1;i<=n;i++)\n   \t{\n   \t\tscanf(\"%d\",&a[i].v);\n   \t\tb[i]=a[i].v;\n   \t}\n   \tsort(b+1,b+1+n);\n   \tm=unique(b+1,b+1+n)-b-1;\n   \tsort(a+1,a+1+n);//根据x排序 \n   \tll ans=0;\n   \tfor (int i=1;i<=n;i++)\n   \t{\n    \tint t=lsh(a[i].v);//离散化 \n    \tans+=query(t,0)*a[i].x-query(t,1);//计算距离和 \n    \tupdate(t,a[i].x);\n   \t}\n   \tprintf(\"%lld\",ans);\n   \treturn 0;\n}\n```\n### 线段树代码\n```cpp\n#include<bits/stdc++.h>\n#define ls p<<1\n#define rs p<<1|1\nusing namespace std;\ntypedef long long ll;\nint b[200005],m;\nll tr[800005][2];\nstruct node\n{\n   \tint x,v;\n    bool operator < (const node t) const\n   \t{\n   \t\treturn x<t.x;\n   \t}\n}a[200005];\nint lsh(ll x)\n{\n   \treturn lower_bound(b+1,b+1+m,x)-b;\n}\nll query(int l,int r,int x,int y,int k,int p)\n{\n    if (l==x && r==y)\n      \treturn tr[p][k];\n    int mid=l+r>>1;\n    if (y<=mid)\n      \treturn query(l,mid,x,y,k,ls);\n    else if (x>mid)\n      \treturn query(mid+1,r,x,y,k,rs);\n    else\n      \treturn query(l,mid,x,mid,k,ls)+query(mid+1,r,mid+1,y,k,rs);\n}\nvoid update(int l,int r,int x,int y,int p)\n{\n   \tif (l==r)\n    {\n    \ttr[p][0]++;\n    \ttr[p][1]+=y;\n    \treturn;\n    }\n    int mid=l+r>>1;\n    if (x<=mid)\n    \tupdate(l,mid,x,y,ls);\n    else\n    \tupdate(mid+1,r,x,y,rs);\n    tr[p][0]=tr[ls][0]+tr[rs][0];\n    tr[p][1]=tr[ls][1]+tr[rs][1];\n}\nint main()\n{\n   \tint n;\n   \tscanf(\"%d\",&n);\n   \tfor (int i=1;i<=n;i++)\n    \tscanf(\"%d\",&a[i].x);\n    for (int i=1;i<=n;i++)\n   \t{\n   \t\tscanf(\"%d\",&a[i].v);\n   \t\tb[i]=a[i].v;\n   \t}\n   \tsort(b+1,b+1+n);\n   \tm=unique(b+1,b+1+n)-b-1;\n   \tsort(a+1,a+1+n);\n   \tll ans=0;\n   \tfor (int i=1;i<=n;i++)\n   \t{\n    \tint t=lsh(a[i].v);\n    \tans+=query(1,m,1,t,0,1)*a[i].x-query(1,m,1,t,1,1);\n    \tupdate(1,m,t,a[i].x,1);\n   \t}\n   \tprintf(\"%lld\",ans);\n   \treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qhn4td88"
+  },
+  {
+   "lid": "vmqet6jm",
+   "title": "CF 1311 F",
+   "category": 2,
+   "time": 1582799557,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 20338,
+    "name": "zhmshitiancai"
+   },
+   "content": "题意；数轴上有$n$个点，每个点的坐标和速度给出。(保证每个点开始时在不同位置)定义$d(i,j)$为两个点运动过程中最短距离。求\n$$\\sum_{1\\leq i <j\\leq n}d(i,j)$$\n\n对于两个点$i$和$j$，不妨设$x_i>x_j$\n\n如果$v_i \\geq v_j$ \n\n那么$d(i,j)=x_i-x_j$\n\n否则$d(i,j)=0$\n\n发现这很像逆序对。\n\n我们模仿树状数组求逆序对的方式。\n\n先对$v_i$离散化\n\n用树状数组维护$s1,s2$\n\n$s1_i$表示速度为$i$的坐标和。\n\n$s2_i$则统计速度为$i$的数量\n\n我们按照坐标排升序，倒序扫描。\n\n扫到$i$时，我们要统计在$i$之后，且速度大于$i$的点，到$x_i$的距离和。\n\n速度大于$i$的点，就是$s1$在$v_i$之后的，我们已经统计了他们的$x_i$之和，只要加起来就行，但这不是到$i$的距离和，所以我们还维护了$s2$是数量，只要减去数量和$\\times x_i$即可\n\n**code**\n```cpp\n//love yjl forever\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define pii pair<int,int>\n#define mp make_pair\n#define pb push_back\n#define fi first\n#define se second\nconst int INF=0x3f3f3f3f,N=2e5+5;\nint n;\nstruct node{\n\tll x,v,id;\n}a[N];\nll tr[2][N*4];\nll b[N];\nll lowbit(ll x)\n{\n\treturn x&-x;\n}\nvoid add(ll x,ll y,int cur)\n{\n\twhile(x<=n)\n\t{\n\t\ttr[cur][x]+=y;\n\t\tx+=lowbit(x);\n\t}\n}\nll sum(ll x,int cur)\n{\n\tll s=0;\n\twhile(x)\n\t{\n\t\ts+=tr[cur][x];\n\t\tx-=lowbit(x);\n\t}\n\treturn s;\n}\nbool cmp1(node x,node y)\n{\n\treturn x.v<y.v;\n}\nbool cmp2(node x,node y)\n{\n\treturn x.x<y.x;\n}\nvoid print()\n{\n\tfor(int i=1;i<=n;i++)\n\t\tprintf(\"%d \",sum(i,1)-sum(i-1,1));\n\tcout<<endl;\n\tfor(int i=1;i<=n;i++)\n\t\tprintf(\"%d \",sum(i,0)-sum(i-1,0));\n\tcout<<endl;\n\tcout<<endl;\n}\nint main()\n{\n/*\tfreopen(\"\",\"r\",stdin);\n\tfreopen(\"\",\"w\",stdout);*/\n\tint i;\n\tcin>>n;\n\t\n\tfor(i=1;i<=n;i++)\n\t\tscanf(\"%lld\",&a[i].x);\n\tfor(i=1;i<=n;i++)\n\t\tscanf(\"%lld\",&a[i].v);\n\tsort(a+1,a+n+1,cmp1);\n\tint tot=0;\n\tfor(i=1;i<=n;i++)\n\t{\n\t\tif(i==1||a[i].v!=a[i-1].v)\n\t\t{\n\t\t\ttot++;\n\t\t\tb[i]=tot;\n\t\t}\n\t\telse \n\t\t\tb[i]=b[i-1];\n\t}\n\tfor(i=1;i<=n;i++)\n\t\ta[i].v=b[i];\n\tsort(a+1,a+n+1,cmp2);\n\t\n//\tfor(i=1;i<=n;i++)\n//\t\tcout<<a[i].v<<\" \";\n//\tcout<<endl;\n\tll ans=0;\n\tfor(i=n;i;i--)\n\t{\n\t\tll num=sum(n,0)-sum(a[i].v-1,0);\n\t\tans+=sum(n,1)-sum(a[i].v-1,1)-num*a[i].x;\n\t\tadd(a[i].v,a[i].x,1);\n\t\tadd(a[i].v,1,0);\n\t\t//print();\n\t}\n\tcout<<ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vmqet6jm"
+  },
+  {
+   "lid": "6jntx5nx",
+   "title": "题解 CF1311F 【Moving Points】",
+   "category": 2,
+   "time": 1597930937,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "TLDR: 稍稍修改的二维偏序模板\n\n事实上，如果 $x_i < x_j$，则在 $v_i>v_j$ 时二者必定相遇。$v_i \\le v_j $ 时距离的最小值就是初始值， $x_i \\ge x_j$ 同理。\n\n维护两个树状数组，一个记录目前为止满足 $x_i < x_j, v_i \\le v_j $的点的数量 $c$ ，另一个记录所有点到原点距离的和 $L$。\n\n查询时，设当前点到原点距离 $x$，则答案为 $xc-L$。\n\n代码如下：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\n#define pb push_back\n#define mp make_pair\n#define y1 y114514\n#define elif else if\n#define VPII vector <PII>\n#define y2 y1919810\ntypedef pair <int, int> PII;\ntypedef vector <int> VI;\n#define int long long\n#define all(x) x.begin(),  x.end()\n#define lsh(i) (1 << (i))\n#define lshll(i) (1LL << (i))\n#define repn(i, n) for (int i = 1; i <= (int)n; i++)\n#define rep(i, n) for (int i = 0; i < (int)n; i++)\n#define range(i, s, t)  for (int i = s; i <= (int)t; i++)\n#define il inline\n#define RESET(x) memset((x), 0, sizeof(x))\n\n\nconst int INF = 0x3f3f3f3f;\nconst long double EPS = 1e-6;\nLL qread() {\n    char c = getchar();\n    int neg = 1;\n    LL val = 0;\n    while (c != '-' && !isdigit(c)) c = getchar();\n    if (c == '-') {\n        c = getchar(); \n        neg = -1;\n    }\n    while (isdigit(c)) {\n        val = (val << 3) + (val << 1) + c - '0';\n        c = getchar();\n    }\n    return neg * val;\n}\nconst int N = 200000;\nstruct node {\n    int x, v;\n    node(int x = 0, int v = 0): x(x), v(v) {}\n    bool operator < (const node& b) const {\n        if (x != b.x) return x < b.x;\n        return v < b.v;\n    }\n};\nstruct BIT {\n    int tr[N + 15];\n    void add(int x, int v = 1) {\n        for (; x <= N; x += x & -x) {\n            tr[x] += v;\n        }\n    }\n    int que(int x) {\n        int ret = 0;\n        for (; x; x -= x & -x) {\n            ret += tr[x];\n        }\n        return ret;\n    }\n}cnt, dist;\nvector <node> p;\nvector <int> D;\nint n;\nvoid solve() {\n    n = qread();\n    p.resize(n);\n    rep(i, n) p[i].x = qread(); rep(i, n) p[i].v = qread();\n    sort(all(p));\n    vector <int> d;\n    rep(i, n) d.pb(p[i].v);\n    sort(all(d)); d.erase(unique(all(d)), d.end());\n    D.resize(n);\n    rep(i, n) D[i] = lower_bound(all(d), p[i].v) - d.begin() + 1;\n    int ans = 0;\n    rep(i, n) {\n        dist.add(D[i], p[i].x);\n        cnt.add(D[i]);\n        int c = cnt.que(D[i]), L = dist.que(D[i]);\n        ans += c * p[i].x - L;\n    }\n    printf(\"%lld\\n\", ans);\n}\nsigned main() {\n    int T = 1;\n    //T = qread();\n    while (T--) \n        solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6jntx5nx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1311F",
+ "fetched_at": "2026-12-30T15:26:49+08:00",
+ "source": "luogu.com.cn"
+}

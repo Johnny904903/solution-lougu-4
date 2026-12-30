@@ -1,0 +1,200 @@
+{
+ "pid": "CF455D",
+ "type": "CF",
+ "name": "Serega and Fun",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  42,
+  50,
+  289
+ ],
+ "tagNames": [
+  "线段树",
+  "平衡树",
+  "分块"
+ ],
+ "totalSubmit": 1656,
+ "totalAccepted": 478,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7\n6 6 2 7 4 2 5\n7\n1 3 6\n2 2 4 2\n2 2 4 7\n2 2 2 5\n1 2 6\n1 1 4\n2 1 7 3\n",
+   "2\n1\n0\n0\n"
+  ],
+  [
+   "8\n8 4 2 2 7 7 8 8\n8\n1 8 8\n2 8 1 7\n1 8 1\n1 7 3\n2 8 8 3\n1 1 4\n1 2 7\n1 4 5\n",
+   "2\n0\n"
+  ]
+ ],
+ "content": {
+  "name": "Serega and Fun",
+  "background": null,
+  "description": "Serega 喜欢寻找乐趣。然而，每个人寻找乐趣的方式都不同。Serega 通过解决查询问题来获得乐趣。一天，Fedor 给他出了这样一个问题。\n\n给定一个由 $ n $ 个正整数组成的数组 $ a $，以及对它的若干查询。查询有两种类型：\n\n1. 对区间 $ [l, r] $（两端都包含）进行一次向右循环平移一位。即将数组中的元素排列为：$ a[l],a[l+1],...,a[r-1],a[r] \\rightarrow a[r],a[l],a[l+1],...,a[r-1] $。\n2. 统计区间 $ [l, r] $ 中等于 $ k $ 的数的个数。\n\nFedor 很快地跑来看 Serega 解这道题，而 Serega 也很快就解决了。让我们看看你能否解决它？",
+  "formatI": "第一行包含一个整数 $ n $（$ 1 \\leq n \\leq 10^{5} $），表示数组的元素个数。第二行包含 $ n $ 个整数 $ a[1],a[2],...,a[n] $（$ 1 \\leq a[i] \\leq n $）。\n\n第三行包含一个整数 $ q $（$ 1 \\leq q \\leq 10^{5} $），表示查询的个数。接下来的 $ q $ 行，每行表示一个查询。\n\n由于你需要在线输出查询的答案，题目对查询进行了编码。第一类查询的输入格式为：$ 1\\ l'_i\\ r'_i $。第二类查询的输入格式为：$ 2\\ l'_i\\ r'_i\\ k'_i $。所有输入中的数字都是整数，满足：$ 1 \\leq l'_i, r'_i, k'_i \\leq n $。\n\n你需要按如下方式对输入中的查询进行解码：\n\n$$\nl_i = ((l'_i + lastans - 1)\\ \\bmod\\ n) + 1 \\\\\nr_i = ((r'_i + lastans - 1)\\ \\bmod\\ n) + 1 \\\\\nk_i = ((k'_i + lastans - 1)\\ \\bmod\\ n) + 1\n$$\n\n其中，$ lastans $ 是上一次第二类查询的输出结果（初始时 $ lastans = 0 $）。如果经过变换后 $ l_i > r_i $，你需要交换两者的值。",
+  "formatO": "对于每个第二类（统计）查询，输出一行答案。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ndfgg0q8",
+   "title": "CF455D 题解",
+   "category": 2,
+   "time": 1615899393,
+   "upvote": 27,
+   "replyCount": 9,
+   "favorCount": 1,
+   "author": {
+    "uid": 335193,
+    "name": "Rubyonly"
+   },
+   "content": "看到楼上有平衡树做法，可惜我平衡树不会几个，用得也不熟 ![](https://cdn.luogu.com.cn/upload/pic/62227.png)\n\n其实用分块套一下还是比较好写的\n\n对于每个块维护一个双端队列，用来进行支持右移操作\n\n同时维护一个桶，记录一下每个块内不同值的个数，便于查询\n\n然后直接操作就行了，细节也不算很多，注意特殊处理 $l$ 和 $r$ 都在同一个块内时的情况，而且双端队列可以像 $vector$ 一样进行下标查询，更加方便了我们的操作\n\n```c++\n#include <cstdio>\n#include <algorithm>\n#include <deque>\n#include <cmath>\n\n#define rint register int \n\nusing namespace std;\n\nconst int maxn = 1e5 + 50;\n\ninline int read () {\n\trint x = 0, w = 1;\n\tchar ch = getchar ();\n\tfor (; ch < '0' || ch > '9'; ch = getchar ()) if (ch == '-') w = -1;\n\tfor (; ch >= '0' && ch <= '9'; ch = getchar ()) x = x * 10 + ch - '0';\n\treturn x * w;\n}\n\nint n, m, S, a[maxn], st[maxn];\nint bel[maxn], L[maxn], R[maxn], buc[320][maxn];\ndeque <int> q[320];\n\ninline void Init () {\n\tS = sqrt (n);\n\tfor (rint i = 1; i <= n; i ++) a[i] = read();\n\tfor (rint i = 1; i <= n; i ++) {\n\t\tbel[i] = (i - 1) / S + 1, R[bel[i]] = i;\n\t\tbuc[bel[i]][a[i]] ++, q[bel[i]].push_back (a[i]);\n\t\tif (! L[bel[i]]) L[bel[i]] = i;\n\t}\n}\n\ninline void Modify (rint l, rint r, rint top = 0) {\n\tif (bel[l] == bel[r]) {\n\t\trint now = bel[l];\n\t\tl -= L[now], r -= L[now], st[++ top] = q[now][r];\n\t\tfor (rint i = l; i < r; i ++) st[++ top] = q[now][i];\n\t\tfor (rint i = r; i >= l; i --) q[now][i] = st[top --];\n\t\treturn;\n\t}\n\trint cnt1 = R[bel[l]] - l + 1, cnt2 = r - L[bel[r]] + 1;\n\twhile (cnt1 --) {\n\t\trint x = q[bel[l]].back ();\n\t\tst[++ top] = x, buc[bel[l]][x] --, q[bel[l]].pop_back (); \n\t}\n\tst[++ top] = q[bel[r]][cnt2 - 1];\n\twhile (top > 1) {\n\t\trint x = st[top];\n\t\tq[bel[l]].push_back (x), buc[bel[l]][x] ++, top --; \n\t}\n\tfor (rint i = bel[l] + 1; i <= bel[r] - 1; i ++) {\n\t\trint x = st[top];\n\t\tq[i].push_front (x), buc[i][x] ++, top --;\n\t\trint y = q[i].back ();\n\t\tst[++ top] = y, buc[i][y] --, q[i].pop_back();\n\t}\n\twhile (cnt2 --) {\n\t\trint x = q[bel[r]].front ();\n\t\tst[++ top] = x, buc[bel[r]][x] --, q[bel[r]].pop_front ();\n\t}\n\ttop --;\n\twhile (top > 0) {\n\t\trint x = st[top];\n\t\tq[bel[r]].push_front (x), buc[bel[r]][x] ++, top --;\n\t}\n}\n\ninline int Query (rint l, rint r, rint k, rint ans = 0) {\n\tif (bel[l] == bel[r]) {\n\t\trint now = bel[l];\n\t\tl -= L[now], r -= L[now];\n\t\tfor (rint i = l; i <= r; i ++) ans += q[now][i] == k;\t\n\t\treturn ans;\n\t}\n\trint cnt1 = R[bel[l]] - l + 1, cnt2 = r - L[bel[r]] + 1;\n\tfor (rint i = q[bel[l]].size () - cnt1; i <= q[bel[l]].size () - 1; i ++) ans += q[bel[l]][i] == k;\n\tfor (rint i = 0; i <= cnt2 - 1; i ++) ans += q[bel[r]][i] == k;\t\n\tfor (rint i = bel[l] + 1; i <= bel[r] - 1; i ++) ans += buc[i][k];\n\treturn ans;\n}\n\nint main () {\n\tn = read(), Init (), m = read();\n\trint last = 0;\n\twhile (m --) {\n\t\trint opt = read(), l = (read() + last - 1) % n + 1, r = (read() + last - 1) % n + 1, k;\n\t\tif (l > r) swap (l, r);\n\t\tif (opt == 1) Modify (l, r);\n\t\telse k = (read() + last - 1) % n + 1, printf (\"%d\\n\", last = Query (l, r, k));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ndfgg0q8"
+  },
+  {
+   "lid": "qicx1i71",
+   "title": "CF455D 题解",
+   "category": 2,
+   "time": 1634719334,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 207996,
+    "name": "aberter0x3f"
+   },
+   "content": "考虑分块，每 $\\sqrt n$ 个元素分成一块，每个块内维护 $cnt(b,i)$ 表示 $i$ 这个数在 $b$ 号块中出现了几次，维护 $dq(b)$ 用一个 `deque` 表示出 $b$ 号块内的所有元素。\n\n对于 $1$ 操作，如果 $l$ 与 $r$ 在同一个块里，直接暴力去做即可。如果不在，则将最后一个元素 insert 进第一个元素所在的块中，接着 $(bl_l,bl_r]$ 之间的所有块，把上一个块的最后一个元素移到当前块中，并更新 $cnt$ 值。以保证块内元素数仍为 $\\sqrt n$。\n\n对于 $2$ 操作，零散块暴力查询，整块直接读 $cnt$ 值相加即可。\n\n**另外需要特殊注意的是：** 如果你 RE on test 9，如果你写了类似\n\n```cpp\ndq[bl[r]].erase(dq[bl[r]].begin() + r - lbl[r]);\n```\n\n这种的语法，它会因为 `dq[bl[r]].begin() + r` 跑到了 deque 外面而 RE。\n\n改成这样即可 AC：\n\n```cpp\ndq[bl[r]].erase(dq[bl[r]].begin() + (r - lbl[r]));\n```\n\n### Code\n\n```cpp\nconstexpr int N = 1e5 + 9;\nconstexpr int B = 333;\n\nint n, a[N], cnt[B][N], bl[N], lbl[N], rbl[N], sz;\ndeque<int> dq[B];\n\nvoid Init() {\n  sz = max(3, (int)sqrt(n));\n  re (i, n)\n    bl[i] = (i - 1) / sz + 1, lbl[i] = (bl[i] - 1) * sz + 1, rbl[i] = min(n, bl[i] * sz);\n  ste(x, 1, n, sz) {\n    rep (i, lbl[x], rbl[x])\n      dq[bl[x]].push_back(a[i]), ++cnt[bl[x]][a[i]];\n  }\n}\n\nvoid Mov(int l, int r) {\n  if (bl[l] == bl[r]) {\n    int b = bl[l];\n    int x = dq[b][r - lbl[l]];\n    dq[b].erase(dq[b].begin() + (r - lbl[l]));\n    dq[b].insert(dq[b].begin() + (l - lbl[l]), x);\n    return;\n  }\n  dq[bl[l]].insert(dq[bl[l]].begin() + (l - lbl[l]), dq[bl[r]][r - lbl[r]]);\n  ++cnt[bl[l]][dq[bl[r]][r - lbl[r]]];\n  --cnt[bl[r]][dq[bl[r]][r - lbl[r]]];\n  dq[bl[r]].erase(dq[bl[r]].begin() + (r - lbl[r]));\n  rep (b, bl[l] + 1, bl[r]) {\n    int t = dq[b - 1].back();\n    dq[b].push_front(t);\n    ++cnt[b][t];\n    dq[b - 1].pop_back();\n    --cnt[b - 1][t];\n  }\n}\n\nint Ask(int l, int r, int k) {\n  int res = 0;\n  if (bl[l] == bl[r]) {\n    int b = bl[l];\n    rep (i, l, r) {\n      if (dq[b][i - lbl[l]] == k) ++res;\n    }\n    return res;\n  }\n  res += Ask(l, rbl[l], k);\n  rep (b, bl[l] + 1, bl[r] - 1)\n    res += cnt[b][k];\n  res += Ask(lbl[r], r, k);\n  return res;\n}\n\nsigned main() {\n  in(n)(a, n);\n  Init();\n  int lastans = 0;\n  re (_, in()) {\n    int op = in(), l = (in() + lastans - 1) % n + 1, r = (in() + lastans - 1) % n + 1;\n    if (l > r) swap(l, r);\n    if (op == 1)\n      Mov(l, r);\n    else {\n      int k = (in() + lastans - 1) % n + 1;\n      lastans = Ask(l, r, k);\n      out(lastans)('\\n');\n    }\n  }\n  return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qicx1i71"
+  },
+  {
+   "lid": "1heogrnj",
+   "title": "题解 CF455D 【Serega and Fun】",
+   "category": 2,
+   "time": 1563761062,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 183821,
+    "name": "#SUSPENDED#"
+   },
+   "content": "可以用分块做，块的大小直接取sqrt(n)就行了，c(i,j)表示在第i个块里j的个数，对于每个块，开一个deque记录块里的元素，每次修改时，把最后一个元素，放到起始位置，对于包含的块，把最后一个元素放到下一个块的开头，查询就把完全包含的块加上，对于两边暴力跑一下即可。\n\ncode:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=100005,M=355;\ndeque<int>a[N];\nint n,m,s,q,z,L,R,k,l,r,x,ans,c[M][N];\nvoid deal(int &x){x=(x+ans-1)%n+1;} \nint main()\n{\n\tscanf(\"%d\",&n);\n\ts=int(sqrt(n)),m=n/s+1;\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tscanf(\"%d\",&x);\n\t\ta[i/s].push_back(x);\n\t\tc[i/s][x]++;\n\t}\n\tscanf(\"%d\",&q);\n\twhile(q--)\n\t{\n\t\tscanf(\"%d%d%d\",&z,&L,&R);\n\t\tdeal(L),deal(R);\n\t\tif(L>R) swap(L,R);\n\t\tL--,l=L/s,r=R/s;\n\t\tif(z==2)\n\t\t{\n\t\t\tscanf(\"%d\",&k);\n\t\t\tdeal(k);\n\t\t\tans=0;\n\t\t\tif(l==r)\n\t\t\t\tfor(int i=L%s;i<R%s;i++)\n\t\t\t\t\tans+=a[l][i]==k;\n\t\t\telse\n\t\t\t{\n\t\t\t\tfor(int i=l+1;i<r;i++)\n\t\t\t\t\tans+=c[i][k];\n\t\t\t\tfor(int i=L%s;i<a[i].size();i++)\n\t\t\t\t\tans+=a[l][i]==k;\n\t\t\t\tfor(int i=0;i<R%s;i++)\n\t\t\t\t\tans+=a[r][i]==k;\n\t\t\t}\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(l==r)\n\t\t\t{\n\t\t\t\tR=R%s-1,x=a[r][R];\n\t\t\t\ta[r].erase(a[r].begin()+R);\n\t\t\t\ta[l].insert(a[l].begin()+L%s,x);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tfor(int i=l;i<r;)\n\t\t\t\t{\n\t\t\t\t\tx=a[i].back(),a[i].pop_back(),c[i][x]--,i++;\n\t\t\t\t\ta[i].push_front(x),c[i][x]++;\t\n\t\t\t\t} \n\t\t\t\tR%=s,x=a[r][R];\n\t\t\t\ta[r].erase(a[r].begin()+R),c[r][x]--;\n\t\t\t\ta[l].insert(a[l].begin()+L%s,x),c[l][x]++;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1heogrnj"
+  },
+  {
+   "lid": "6zwyvadi",
+   "title": "CF455D  Serega and Fun",
+   "category": 2,
+   "time": 1667706615,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 632868,
+    "name": "Clover_BY"
+   },
+   "content": "# [CF455D  Serega and Fun](https://www.luogu.com.cn/problem/CF455D)  \n提供一种比较另类的分块做法，没有使用双端队列实现。\n## 题目描述\n给定一个长度为 $n$ 的序列 $a$，你需要支持 $m$ 次以下操作：\n\n1. 将区间 $[l, r]$ 整体右移一位。特别地，$r$ 位置上的元素需要移到 $l$ 位置上。  \n2. 查询区间 $[l, r]$ 中 $x$ 出现的次数。  \n  \n数据范围：$n, m \\leq 10^5,1 \\leq a_i \\leq n$。\n\n## 题目分析\n看到值域与 $n$ 同阶并且查询操作用一般数据结构不好实现，很容易会想到分块。  \n对于查询操作，沿用正常的分块操作，以 `cnt` 数组记录每块中每个数出现的次数（空间足够），遍历各块统计答案即可。这个数组的统计独立于下面所述的操作。\n\n我们重点考虑一下这个修改操作如何实现。  \n~~由于本人脑子不大灵光~~， 我并没有考虑使用双端队列暴力改变整个块的形态，而是想了想能不能给修改的整块打上标记。  \n结论是可行。不过代码复杂度可能较高。\n\n我们使用 `vector` 来存储这些标记，意为“在当前块之前插入这个数”。这个 `vector` 并不负责删除元素，只负责处理向块中增加元素的过程。  \n不过这样做有一个问题：既然没有改变块的形态，那我们在操作时无法马上找到处于上一块末尾位置的元素，这使得打标记存在障碍。我的处理方法是另开一个名为 `pos` 的数组，记录当前块末尾元素的位置，每打一个标记就把这个位置向前挪一位（因为当前这位已经移到下一块中了）。  \n于是乎又出现一个问题：当某个块被打上的标记数超出块长时 `pos` 会越出块本身的左右界限。为避免这个问题，标记数量逼近块长时必须马上下放。\n\n当修改散块时，`vector` 中的标记需要全部下放并清空。对于清空，设块边界为 $st$ 和 $ed$，标记数为 $tagnum$，则：\n\n1. 对于块内 $[st + tagnum, ed]$ 区间的所有元素 $a_i$，将其赋为 $a_{i-tagnum}$。\n2. 对于块内 $[st, st + tagnum - 1]$ 区间内的所有元素 $a_i$，将其倒序赋为 `vector` 中存储的各个元素。\n\n之后暴力模拟即可。  \n修改整块时，借助 `pos` 数组找到上一个块末尾元素的位置并作为标记插入 `vector` 即可。  \n注意左右边界的处理。另外，  \n**注意：上述修改、下放操作必须从右向左倒序处理。**\n\n码量和常数都较大，如愿尝试此方法请保持细心和耐心。\n\n## Code\n```cpp\n#include <cstdio>\n#include <cctype>\n#include <cmath>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\ninline void qswap(int &a, int &b)\n{\n\tint t = a; a = b;\n\tb = t; return ;\n}\n\ninline int read()\n{\n\tint x = 0; char c;\n\twhile(!isdigit(c = getchar()));\n\tdo{\n\t\tx = (x << 1) + (x << 3) + (c ^ 48);\n\t}while(isdigit(c = getchar()));\n\treturn x;\n}\n\nint top = 0, stk[20];\ninline void write(int x)\n{\n\tdo{\n\t\tstk[++top] = x % 10;\n\t\tx /= 10;\n\t}while(x);\n\tfor(register int i = top; i; --i)\n\t\tputchar(stk[i] | 48);\n\tputchar('\\n'); top = 0;\n\treturn ;\n}\n\nint n, m, ope, l, r, x;\nint sq, siz, bl, br, ans = 0;\nint sz[100010], bel[100010];\nint st[345], ed[345], tagnum[345], posed[345];\nint cnt[345][100010];\nvector<int> tag[345];\n\ninline void preblocks()\n{\n\tsq = sqrt(n); siz = n / sq;\n\tfor(register int i = 1; i < sq; ++i)\n\t{\n\t\tst[i] = ed[i - 1] + 1;\n\t\tposed[i] = ed[i] = st[i] + siz - 1;\n\t\tfor(register int j = st[i]; j <= ed[i]; ++j)\n\t\t{\n\t\t\tsz[j] = read();\n\t\t\tbel[j] = i;\n\t\t\t++cnt[i][sz[j]];\n\t\t}\n\t}\n\tst[sq] = ed[sq - 1] + 1;\n\tposed[sq] = ed[sq] = n;\n\tfor(register int i = st[sq]; i <= n; ++i)\n\t{\n\t\tsz[i] = read();\n\t\tbel[i] = sq;\n\t\t++cnt[sq][sz[i]];\n\t}\n\treturn ;\n}\n\ninline void rebuild(int b)\n{\n\tif(tag[b].empty()) return ;\n\tint rb = st[b] + tagnum[b] - 1;\n\tfor(register int i = ed[b]; i > rb; --i)\n\t\tsz[i] = sz[i - tagnum[b]];\n\tfor(register int i = st[b]; i <= rb; ++i)\n\t\tsz[i] = tag[b][tagnum[b] - i + st[b] - 1];\n\ttag[b].clear(); tagnum[b] = 0;\n\tposed[b] = ed[b]; return ;\n}\n\ninline void modify(int l, int r)\n{\n\tbl = bel[l]; br = bel[r];\n\tif(bl == br)\n\t{\n\t\trebuild(bl); int rec = sz[r];\n\t\tfor(register int i = r; i > l; --i)\n\t\t\tsz[i] = sz[i - 1];\n\t\tsz[l] = rec; return ;\n\t}\n\telse\n\t{\n\t\trebuild(bl); rebuild(br); int rec = sz[r];\n\t\t--cnt[bl][sz[ed[bl]]]; ++cnt[bl][rec];\n\t\t--cnt[br][rec]; ++cnt[br][sz[posed[br - 1]]];\n\t\tif(r == ed[br])\n\t\t{\n\t\t\tif(tagnum[br] >= siz - 1) rebuild(br);\n\t\t\ttag[br].push_back(sz[posed[br - 1]]);\n\t\t\t++tagnum[br]; --posed[br];\n\t\t}\n\t\telse\n\t\t{\n\t\t\tfor(register int i = r; i > st[br]; --i)\n\t\t\t\tsz[i] = sz[i - 1];\n\t\t\tsz[st[br]] = sz[posed[br - 1]];\n\t\t}\n\t\tfor(register int i = br - 1; i > bl; --i)\n\t\t{\n\t\t\tif(tagnum[i] >= siz - 1) rebuild(i);\n\t\t\t--cnt[i][sz[posed[i]]];\n\t\t\t++cnt[i][sz[posed[i - 1]]];\n\t\t\ttag[i].push_back(sz[posed[i - 1]]);\n\t\t\t++tagnum[i]; --posed[i];\n\t\t}\n\t\tif(l == st[bl])\n\t\t{\n\t\t\tif(tagnum[bl] >= siz - 1) rebuild(bl);\n\t\t\ttag[bl].push_back(rec);\n\t\t\t++tagnum[bl]; --posed[bl];\n\t\t}\n\t\telse\n\t\t{\n\t\t\tfor(register int i = ed[bl]; i > l; --i)\n\t\t\t\tsz[i] = sz[i - 1];\n\t\t\tsz[l] = rec;\n\t\t}\n\t}\n\treturn ;\n}\n\ninline int query(int l, int r, int x)\n{\n\tbl = bel[l]; br = bel[r]; ans = 0;\n\tif(bl == br)\n\t{\n\t\trebuild(bl);\n\t\tfor(register int i = l; i <= r; ++i)\n\t\t\tans += sz[i] == x;\n\t}\n\telse\n\t{\n\t\tif(l == st[bl]) --bl;\n\t\telse\n\t\t{\n\t\t\trebuild(bl);\n\t\t\tfor(register int i = l; i <= ed[bl]; ++i)\n\t\t\t\tans += sz[i] == x;\n\t\t}\n\t\tif(r == ed[br]) ++br;\n\t\telse\n\t\t{\n\t\t\trebuild(br);\n\t\t\tfor(register int i = st[br]; i <= r; ++i)\n\t\t\t\tans += sz[i] == x;\n\t\t}\n\t\tfor(register int i = bl + 1; i < br; ++i)\n\t\t\tans += cnt[i][x];\n\t}\n\treturn ans;\n}\n\nint main()\n{\n\tn = read(); preblocks(); m = read();\n\tfor(register int i = 1; i <= m; ++i)\n\t{\n\t\tope = read();\n\t\tl = (read() + ans - 1) % n + 1;\n\t\tr = (read() + ans - 1) % n + 1;\n\t\tif(l > r) qswap(l, r);\n\t\tif(ope == 1) modify(l, r);\n\t\telse\n\t\t{\n\t\t\tx = (read() + ans - 1) % n + 1;\n\t\t\twrite(query(l, r, x));\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6zwyvadi"
+  },
+  {
+   "lid": "pd942uiv",
+   "title": "CF455D Serega and Fun 题解",
+   "category": 2,
+   "time": 1665718087,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 615348,
+    "name": "zesqwq"
+   },
+   "content": "# CF455D Serega and Fun 题解\n\n[题目传送门](https://www.luogu.com.cn/problem/CF455D)\n\n一个比较另类的分块做法。\n\n实际上你操作 $1$ 不就是把元素 $r$ 扔到下标为 $l$ 的位置对吧。\n\n然后我们就可以把一个序列拆成 $\\sqrt n$ 个块，就可以应付操作 $1$ 了，也就是插入的时候暴力找块暴力插入，删除也是一样，然后设置一个阈值，当块大小大于这个阈值的时候暴力重构就行了。\n\n解决了操作 $1$，接下来我们看操作 $2$，根据套路，散块暴力处理行。对于整块，我们可以开一个桶来记录块内每个数的出现次数即可。\n\n$\\text{Code:}$\n\n```cpp\n#include <bits/stdc++.h>\n#pragma GCC optimize(\"Ofast\")\nusing namespace std;\nconst int N = 1e5 + 10, M = 600, LIMIT = 500, S = 300;\nstruct Block {\n    int cnt, a[M];\n    int v[N];\n    inline int &operator[](int x) { return a[x]; }\n} f[M];\nint tot, siz, g[N], n, m;\nvoid print() {\n    for (int i = 1; i <= tot; i++)\n        for (int j = 1; j <= f[i].cnt; j++) g[++siz] = f[i][j];\n}\nvoid build() {\n    for (int i = 1; i <= tot; i++) {\n        for (int j = 1; j <= f[i].cnt; j++) --f[i].v[f[i][j]], f[i][j] = 0;\n        f[i].cnt = 0;\n    }\n    int pos;\n    for (int i = 1; i <= siz; i++) {\n        pos = (i - 1) / S + 1;\n        f[pos][++f[pos].cnt] = g[i], ++f[pos].v[g[i]];\n    }\n    tot = pos;\n}\ninline int find(int &x) {\n    int nowpos = 1;\n    while (f[nowpos].cnt < x && nowpos < tot) x -= f[nowpos].cnt, ++nowpos;\n    return nowpos;\n}\ninline int del(int x) {\n    int p = find(x), ans = f[p][x];\n    --f[p].v[ans];\n    for (int i = x; i < f[p].cnt; i++) f[p][i] = f[p][i + 1];\n    f[p][f[p].cnt--] = 0;\n    return ans;\n}\nvoid rebuild() {\n    siz = 0, print();\n    build();\n}\nvoid fins(int x, int v) {\n    int p = find(x);\n    ++f[p].cnt;\n    for (int i = f[p].cnt; i > x; i--) f[p][i] = f[p][i - 1];\n    f[p][x] = v, ++f[p].v[v];\n    if (f[p].cnt >= LIMIT) rebuild();\n}\nint query(int l, int r, int k) {\n    int pl = find(l), pr = find(r), ans = 0;\n    if (pl == pr) {\n        for (int i = l; i <= r; i++)\n            if (f[pl][i] == k) ++ans;\n        return ans;\n    }\n    for (int i = l; i <= f[pl].cnt; i++) ans += (f[pl][i] == k);\n    for (int i = 1; i <= r; i++) ans += (f[pr][i] == k);\n    for (int i = pl + 1; i < pr; i++) ans += f[i].v[k];\n    return ans;\n}\nint main() {\n    // freopen(\"out\", \"w\", stdout);\n    cin >> n, siz = n;\n    for (int i = 1; i <= n; i++) scanf(\"%d\", &g[i]);\n    build();\n    int op, l, r, k;\n    int lstans = 0;\n    cin >> m;\n    for (int i = 1; i <= m; i++) {\n        scanf(\"%d %d %d\", &op, &l, &r);\n        l = (l + lstans - 1) % n + 1, r = (r + lstans - 1) % n + 1;\n        if (l > r) swap(l, r);\n        if (op == 1) {\n            int v = del(r);\n            fins(l, v);\n        } else\n            scanf(\"%d\", &k), k = (k + lstans - 1) % n + 1, printf(\"%d\\n\", lstans = query(l, r, k));\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pd942uiv"
+  },
+  {
+   "lid": "6hdltfd9",
+   "title": "CF455D Serega and Fun",
+   "category": 2,
+   "time": 1637237891,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 306049,
+    "name": "Utilokasteinn"
+   },
+   "content": "## [Link](https://www.luogu.com.cn/problem/CF455D)\n\n一道比较板的分块，我居然一眼就知道怎么做了，感觉最多评蓝。\n\n考虑用分块维护。分块后维护每个区间内 $k$ 的个数。\n\n至于如何维护，每块开一个双向队列维护区间内数的顺序即可。因为区间是往右平移一次，可以发现每块中某个数字个数最多加或减 $1$。维护一下这个队列就容易知道哪个数要加，哪个数要减。\n\n维护队列的时候要注意队首的下标为 $0$，而非 $1$。\n\n代码实现不算很难。\n\n注意事项，若你 RE on test 9，是删除或插入队列的时候越界了，例如以下代码：\n\n```cpp\nque[q].erase(que[q].begin()+r-L[q]+1);\n```\n\n这串代码在 ```que[q].begin()+r``` 的时候越界了，访问到了奇怪的地方，然后就 RE 了。\n\n解决方法很简单，加个括号就好了。如下：\n\n```cpp\nque[q].erase(que[q].begin()+(r-L[q])+1);\n```\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read()\n{\n\tint s=0;char c=getchar();\n\tfor(;!isdigit(c);c=getchar());\n\tfor(;isdigit(c);c=getchar())\n\t\ts=s*10+c-'0';\n\treturn s;\n}\nint n,m,a[100005],ans;\nint block,L[320],R[320],pos[100005];\nint cnt[320][100005];\ndeque<int>que[320];\nvoid input()\n{\n\tn=read();\n\tfor(int i=1;i<=n;i++)\n\t\ta[i]=read();\n\tblock=sqrt(n);\n\tfor(int i=1;i<=block;i++)\n\t\tL[i]=R[i-1]+1,R[i]=i*block;\n\tif(R[block]<n)\n\t{\n\t\tblock++;\n\t\tL[block]=R[block-1]+1;\n\t\tR[block]=n;\n\t}\n\tfor(int i=1;i<=block;i++)\n\t\tfor(int j=L[i];j<=R[i];j++)\n\t\t{\n\t\t\tpos[j]=i,cnt[i][a[j]]++;\n\t\t\tque[i].push_back(a[j]);\n\t\t}\n}\nvoid update(int l,int r)\n{\n\tint p=pos[l],q=pos[r];\n\tif(p==q)\n\t{\n\t\tint temp=que[p][r-L[p]];\n\t\tfor(int i=r;i>l;i--)\n\t\t\tque[p][i-L[p]]=que[p][i-1-L[p]];\n\t\tque[p][l-L[p]]=temp;\n\t\treturn;\n\t}\n\tfor(int i=p+1;i<=q;i++)\n\t{\n\t\tint temp=que[i-1].back();\n\t\tque[i].push_front(temp);\n\t\tcnt[i][temp]++;\n\t\tque[i-1].pop_back();\n\t\tcnt[i-1][temp]--;\n\t}\n\tint temp=que[q][r-L[q]+1];\n\tque[q].erase(que[q].begin()+(r-L[q])+1);\n\tcnt[q][temp]--;\n\tque[p].insert(que[p].begin()+(l-L[p]),temp);\n\tcnt[p][temp]++;\n}\nint query(int l,int r,int val)\n{\n\tint p=pos[l],q=pos[r],res=0;\n\tif(p==q)\n\t{\n\t\tfor(int i=l;i<=r;i++)\n\t\t\tres+=que[p][i-L[p]]==val;\n\t\treturn res;\n\t}\n\tfor(int i=p+1;i<=q-1;i++)\n\t\tres+=cnt[i][val];\n\tfor(int i=l;i<=R[p];i++)\n\t\tres+=que[p][i-L[p]]==val;\n\tfor(int i=L[q];i<=r;i++)\n\t\tres+=que[q][i-L[q]]==val;\n\treturn res;\n}\nvoid solve()\n{\n\tm=read();\n\twhile(m--)\n\t{\n\t\tint op=read(),l=(read()+ans-1)%n+1,r=(read()+ans-1)%n+1;\n\t\tif(l>r)swap(l,r);\n\t\tif(op==1)update(l,r);\n\t\telse\n\t\t{\n\t\t\tint k=(read()+ans-1)%n+1;\n\t\t\tans=query(l,r,k);\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t}\n\t}\n}\nint main()\n{\n\tinput();\n\tsolve();\n\treturn 0;\n}\n```\n\nNOIP 前夜的前夜写的题解，希望 RP++，也祝各位大佬 RP++，乱杀 NOIP。\n\n谢谢观赏。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6hdltfd9"
+  },
+  {
+   "lid": "b63fe5nq",
+   "title": "题解：CF455D Serega and Fun",
+   "category": 2,
+   "time": 1794044146,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 943083,
+    "name": "WaterM"
+   },
+   "content": "模拟赛不知道在想什么。可能就是傻掉了。\n\n考虑你单次查询你怎么做。那就是你考虑开 $n$ 个 vector，然后在里面二分 occurences。\n\n然后考虑你每次会进行一些 split，然后会使得连续段的个数加一。\n\n然后就是你考虑用一个 vector 去存下这些段，并且该段对应原序列的段。\n\n你修改就是类似珂的 split 和插入，然后询问去枚举段去二分就行。\n\n然后每 $B$ 次重构一次，复杂度 $O(qB\\log n + \\frac {nq}B)$。取 $B=\\sqrt\\frac{n}{\\log n}$ 复杂度为 $O(q\\sqrt {n\\log n})$。\n\n但是实测 $B$ 取大一点比较快。\n\n然后分裂的时候你需要分裂 $r, r+1$，手动讨论以下可以减小常数。然后分裂出来有很多长度为 $1$ 的段，查询判掉。实测下来不是很慢，至少在 OI 赛制里过了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b63fe5nq"
+  },
+  {
+   "lid": "qdq2o93i",
+   "title": "CF455D Sol",
+   "category": 2,
+   "time": 1691486208,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 401393,
+    "name": "一只绝帆"
+   },
+   "content": "一直 RE on #9 的人注意一下，对 `std::deque` 的迭代器进行数值运算时（例如 `it+a-b`）可能越界，需要改写成 `it+(a-b)`。\n\n考虑分块。\n\n每个块开一个 `deque`，然后操作相当于边界块插入一个元素删除一个元素，中间块左边右边动一个元素。\n\n比块状链表好写多了。\n\nCode:\n```cpp\n#include<bits/stdc++.h>\n#define F(i,a,b) for(int i=a,i##end=b;i<=i##end;i++)\n#define UF(i,a,b) for(int i=a,i##end=b;i>=i##end;i--)\n#define gc getchar\n#define l(x) ((x-1)*B+1)\n#define r(x) min(n,l(x+1)-1)\n#define id(x) ((x-1)/B+1)\nusing namespace std;\nint read() {\n\tint s=0,w=0;char c=gc();\n\twhile(c<'0'||c>'9') w|=(c=='-'),c=gc();\n\twhile(c>='0'&&c<='9') s=s*10+(c&15),c=gc();\n\treturn w?-s:s;\n}\nconst int N=1e5+5,B=350;\nint n,a[N],la,l,r,k,bn[B][N];\ndeque<int> q[B],tmpl,tmpr;\nint main() {\n\tn=read();\n\tF(i,1,n) a[i]=read();\n\tF(i,1,id(n)) F(j,l(i),r(i)) q[i].push_back(a[j]),bn[i][a[j]]++;\n\tF(QAQ,1,read()) {\n\t\tif(read()==1) {\n\t\t\tint l=(read()+la-1)%n+1,r=(read()+la-1)%n+1;\n\t\t\tif(l>r) swap(l,r);\n\t\t\tif(id(l)==id(r)) {\n\t\t\t\tint p=id(l),tmp=q[p][r-l(p)];\n\t\t\t\tq[p].erase(q[p].begin()+(r-l(p)));\n\t\t\t\tq[p].insert(q[p].begin()+(l-l(p)),tmp);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tint tmp=q[id(r)][r-l(id(r))];\n\t\t\tbn[id(l)][tmp]++,bn[id(r)][tmp]--;\n\t\t\tq[id(r)].erase(q[id(r)].begin()+(r-l(id(r))));\n\t\t\tq[id(l)].insert(q[id(l)].begin()+(l-l(id(l))),tmp);\n\t\t\tF(i,id(l),id(r)-1) {\n\t\t\t\ttmp=*(q[i].rbegin());\n\t\t\t\tbn[i][tmp]--;bn[i+1][tmp]++;\n\t\t\t\tq[i].pop_back();q[i+1].push_front(tmp);\n\t\t\t}\n\t\t} else {\n\t\t\tl=(read()+la-1)%n+1;r=(read()+la-1)%n+1;k=(read()+la-1)%n+1;\n\t\t\tif(l>r) swap(l,r);\n\t\t\tint res=0;\n\t\t\tif(id(l)==id(r)) {\n\t\t\t\tF(i,l-l(id(l)),r-l(id(l))) res+=(*(q[id(l)].begin()+i)==k);\n\t\t\t\tcout<<(la=res)<<'\\n';\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tF(i,l-l(id(l)),r(id(l))-l(id(l))) res+=(*(q[id(l)].begin()+i)==k);\n\t\t\tF(i,0,r-l(id(r))) res+=(*(q[id(r)].begin()+i)==k);\n\t\t\tF(i,id(l)+1,id(r)-1) res+=bn[i][k];\n\t\t\tcout<<(la=res)<<'\\n';\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qdq2o93i"
+  },
+  {
+   "lid": "y2uwpjia",
+   "title": "CF455D",
+   "category": 2,
+   "time": 1668776982,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 540715,
+    "name": "AIskeleton"
+   },
+   "content": "此题暴力可过。  \n按照题意模拟即可。  \n注意要用 C++20。  \n\n```cpp\n#pragma GCC optimize(\"O2,unroll-loops\")\n#pragma GCC target(\"avx,avx2\")\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+100;\nint n,a[N],lst,q;\nsigned main(){\n  std::ios::sync_with_stdio(false);cin.tie(nullptr);\n  cin>>n;for(int i=1;i<=n;i++) cin>>a[i];cin>>q;\n  for(int i=1;i<=q;i++){\n    int o,l,r;cin>>o>>l>>r;\n    l=(l+lst-1)%n+1;r=(r+lst-1)%n+1;\n    if(l>r) swap(l,r);\n    if(o==1){\n      int x=a[r];\n      for(int i=r;i^l;--i) a[i]=a[i-1];\n      a[l]=x;\n    }else{\n      int k;cin>>k;k=(k+lst-1)%n+1;int cnt=0;\n      for(int i=l;i<=r;i++) cnt+=(a[i]==k);\n      cout<<(lst=cnt)<<'\\n';\n    }\n  }\n}\n```\n\n-----\n\n上面纯属娱乐。 \n\n[博客园查看](https://www.cnblogs.com/AIskeleton/p/16904913.html)  \n\n题解区里好像只有一篇平衡树的题解，剩下的包括 CF 官方题解都是分块，那蒟蒻就贡献一发 FHQ-Treap 的题解吧。  \n显然，如果不强制在线，每个颜色维护个 `vector` 然后二分即可。  \n不难发现，每次操作 1 都只影响到了 $a_r$ 的相对位置。  \n考虑用平衡树维护。  \n用 $n+1$ 棵平衡树，其中一棵平衡树维护相对顺序编号，$n$ 个平衡树维护每种颜色。  \n时间复杂度：$O(n + q \\log_2 n)$。  \n思路不难想，代码比较复杂，具体可参考下面的代码。  \n\n```cpp\n// I forgot all the tragedies and all I saw were miracles.\n\n/************************************\n|* Author:  A.I.skeleton\n|* Problem: D. Serega and Fun\n|* Contest: Codeforces Round #260 (Div. 1)\n|* URL:     https://codeforces.com/contest/455/problem/D\n|* When:    2022-11-18 18:10:31\n|* \n|* Memory:  256 MB\n|* Time:    4000 ms\n************************************/\n#include <bits/stdc++.h>\nusing namespace std;\n#define me(t,x) memset(t,x,sizeof(t))\n#define L(i,j,k) for(int (i)=(j);i<=(k);(i)++)\n#define R(i,j,k) for(int (i)=(j);i>=(k);(i)--)\n#define FST ios::sync_with_stdio(false);cin.tie(nullptr);\n\nnamespace IO{\ntemplate<class A,class B>ostream&operator<<(ostream&X,const pair<A,B>&p)\n{return X<<\"{\"<<F(p)<<\",\"<<S(p)<<\"}\";}\ntemplate<class A>ostream&operator<<(ostream&X,const set<A>&v)\n{X<<\"{\";for(auto i:v){if(i!=*v.begin()) X<<\",\";X<<i;}return X<<\"}\";}\ntemplate<class A,class B>ostream&operator<<(ostream&X,const map<A,B>&v)\n{X<<\"{\";for(auto i:v){if(i!=*v.begin()) X<<\",\";X<<i;}return X<<\"}\";}\ntemplate<class A>ostream&operator<<(ostream&X,const vector<A>&v)\n{X<<\"{\";L(i,0,si(v)-1){if(i)X<<\",\";X<<v[i];}return X<<\"}\";}\ntemplate<typename T>void rd(T &x){cin>>x;}template<typename T>void wr(T x){cout<<x;}\ntemplate<typename T,typename ...Args>void rd(T &x,Args&...g){rd(x),rd(g...);}\ntemplate<typename T,typename ...Args>void wr(T x,Args...g){wr(x),wr(g...);}\n}using namespace IO;char x_x;clock_t S;\n\nconst int N=1e6,INF=1e9;\nint n,q,cnt,lst,rt[N],a[N],id[N];\nint pr[N],fa[N],val[N],ls[N],rs[N],si[N];\nvoid pp(int p){si[p]=si[ls[p]]+si[rs[p]]+1;}\nint nd(int v,int p=++cnt){val[p]=v;pr[p]=rand();si[p]=1;return p;}\nint rk(int p){\n  int s=si[ls[p]]+1;for(;p^rt[0];p=fa[p]) \n    s+=(rs[fa[p]]==p)*(si[ls[fa[p]]]+1);return s;\n}void sps(int p,int v,int &x,int &y,int a,int b){\n  if(!p) return x=y=0,void();\n  if(si[ls[p]]+1<=v) fa[p]=a,sps(rs[x=p],v-si[ls[p]]-1,rs[p],y,p,b);\n  else fa[p]=b,sps(ls[y=p],v,x,ls[p],a,p);pp(p);\n}void spv(int p,int v,int &x,int &y,int a,int b){\n  if(!p) return x=y=0,void();\n  if(rk(val[p])<=v) fa[p]=a,spv(rs[x=p],v,rs[p],y,p,b);\n  else fa[p]=b,spv(ls[y=p],v,x,ls[p],a,p);pp(p);\n}int mer(int x,int y){\n  if(!x||!y) return x|y;if(pr[x]>pr[y]) return fa[rs[x]=mer(rs[x],y)]=x,pp(x),x;\n  else return fa[ls[y]=mer(x,ls[y])]=y,pp(y),y;\n}void bud(int &p,int f,int l,int r){\n  if(l>r) return p=0,void();int m=(l+r)>>1;fa[id[m]=p=nd(a[m])]=f;\n  bud(ls[p],p,l,m-1);bud(rs[p],p,m+1,r);pp(p);\n}void ins(int r,int v){int x,y;spv(rt[r],rk(v)-1,x,y,0,0);rt[r]=mer(mer(x,nd(v)),y);}\nvoid del(int r,int v){int x,y,z;spv(rt[r],v-1,x,y,0,0);spv(y,v,y,z,0,0);rt[r]=mer(x,z);}\nvoid spl(int l,int r){\n  int w,x,y,z,pre;sps(rt[0],r-1,x,y,0,0);sps(y,1,y,z,0,0);\n  pre=y;rt[0]=mer(mer(x,y),z);del(val[pre],r);\n  sps(rt[0],l-1,w,x,0,0);sps(x,r-l,x,y,0,0);sps(y,1,y,z,0,0);\n  rt[0]=mer(mer(mer(w,y),x),z);ins(val[pre],pre);\n}int ask(int p,int l,int r){\n  int x,y,z,s;spv(rt[p],l-1,x,y,0,0);spv(y,r,y,z,0,0);\n    s=si[y];rt[p]=mer(mer(x,y),z);return s;\n}char y_y;signed main(){\n  rd(n);L(i,1,n) rd(a[i]);\n  bud(rt[0],0,1,n);L(i,1,n) ins(a[i],id[i]);\n  rd(q);L(i,1,q){\n    int o,l,r,k;rd(o,l,r);l=(l+lst-1)%n+1;r=(r+lst-1)%n+1;if(l>r) swap(l,r);\n    if(o==1&&l<r) spl(l,r);if(o==2) rd(k),k=(k+lst-1)%n+1,wr(lst=ask(k,l,r),'\\n');\n  }return 0;\n}\n```\n卡常后排到了次优解，最优解是替罪羊树。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y2uwpjia"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF455D",
+ "fetched_at": "2026-12-30T15:58:25+08:00",
+ "source": "luogu.com.cn"
+}

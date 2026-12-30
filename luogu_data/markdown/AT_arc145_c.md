@@ -1,6 +1,6 @@
 # AT_arc145_c [ARC145C] Split and Maximize
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：组合数学, Catalan 数
 - 提供者：洛谷
 - 时间限制：2000 ms

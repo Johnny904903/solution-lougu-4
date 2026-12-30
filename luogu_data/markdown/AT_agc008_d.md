@@ -1,6 +1,6 @@
 # AT_agc008_d [AGC008D] K-th K
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 构造
 - 提供者：洛谷
 - 时间限制：2000 ms

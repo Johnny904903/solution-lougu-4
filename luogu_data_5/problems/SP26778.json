@@ -1,0 +1,92 @@
+{
+ "pid": "SP26778",
+ "type": "SP",
+ "name": "NGCD - NO GCD",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 69,
+ "totalAccepted": 17,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "1\n3\n2 1 6",
+   "8"
+  ]
+ ],
+ "content": {
+  "name": "NGCD - NO GCD",
+  "background": "",
+  "description": "You are given $N$ ($1\\le N\\le 100000$) integers. Each integer is square free (meaning it has no divisor which is a square number except 1) and all the prime factors are less than 50. You have to find out the number of pairs are there such that their GCD is 1 or a prime number. Note that $(i, j)$ and $(j, i)$ are different pairs if $i$ and $j$ are different.",
+  "formatI": "The first line contains an integer $T$ ($1\\le T\\le 10$), the number of tests. Then $T$ tests follows. First line of each tests contain an integer $N$. The next line follows $N$ integers.",
+  "formatO": "Print $T$ lines. In each line print the required result.",
+  "hint": "- $\\gcd(1, 2) = 1$.\n- $\\gcd(2, 1) = 1$.\n- $\\gcd(2, 6) = 2$, a prime number.\n- $\\gcd(6, 2) = 2$, a prime number.\n- $\\gcd(1, 6) = 1$.\n- $\\gcd(6, 1) = 1$.\n- $\\gcd(2, 2) = 2$, a prime number.\n- $\\gcd(1, 1) = 1$.\n\nSo, total of 8 pairs.\n\n*Problem Setter: Nafis Sadique, Jahangirnagar University*.",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "dpw39213",
+   "title": "SP26778",
+   "category": 2,
+   "time": 1620568734,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 98482,
+    "name": "Macesuted"
+   },
+   "content": "### Update on 2021.5.11\n\n之前写错了时间复杂度，修正了一下。\n\n---\n\n\n[点击此处以获得更佳阅读体验](https://www.macesuted.cn/article/sp26778/)\n\n[题目链接](https://www.luogu.com.cn/problem/SP26778)\n\n做法非常蠢，复杂度可能不是很优，但同样可过本题。\n\n~~听好多巨佬说可以用多项式做~~\n\n由于每个数分解质因数后每个因数的幂次不会超过 $1$ 并且所有质因数都在 $[1,~50]$ 之间（只有 $15$ 个质数），考虑输入后直接将每个数转为 $15$ 位的二进制数，第 $i$ 位为 $1$ 表示第 $i$ 个质数是该数的一个质因子。\n\n考虑令 $f[S]$ 表示转化后的数值为 $S$ 的子集的数的数量，令 $g[t][S]$ 表示在所有含有第 $t$ 个质因子中的，其集合去除 $t$ 后为 $S$ 子集的数的数量。\n\n如果 $cnt[i]$ 表示转化后为 $i$ 的数的数量，$rev[S]$ 表示 $S$ 的补集，显然答案为：\n\n$$\\sum_{i=0}^{2^{15}-1} cnt[i] \\times f[rev[i]] + \\sum_{t=0}^{14}\\sum_{i=0}^{2^{15}-1} [t \\notin i] \\times cnt[i] \\times g[t][rev[i]]$$\n\n式子中第一项枚举了所有两数 $\\gcd$ 为 $1$ 的情况，第二项枚举了所有两数 $\\gcd$ 为 $t$ 的情况，加起来即为总答案。\n\n至于如何推出 $f,~g$ 两个 DP 数组，考虑直接枚举子集进行统计，复杂度为 $O(3^n)$。\n\n# 代码\n\n```cpp\n/**\n * @author Macesuted (macesuted@qq.com)\n * @copyright Copyright (c) 2021\n */\n\n#include <bits/stdc++.h>\nusing namespace std;\n\nnamespace io {\n\n// fread\n\n}  // namespace io\nusing io::getch;\nusing io::getstr;\nusing io::putch;\nusing io::putstr;\nusing io::read;\nusing io::write;\n\n#define maxn 100005\n\nconst int prime[15] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47};\n\nint cnt[1 << 15], f[1 << 15], g[15][1 << 15], rev[1 << 15];\n\nvoid solve(void) {\n    int n = read<int>(), maxS = 1 << 15;\n    memset(cnt, 0, sizeof(cnt));\n    for (register int i = 0; i < n; i++) {\n        long long num = read<long long>();\n        int stat = 0;\n        for (register int j = 0; j < 15; j++)\n            if (num % prime[j] == 0) stat |= 1 << j;\n        cnt[stat]++;\n    }\n    for (register int i = 0; i < maxS; i++) {\n        f[i] = cnt[0];\n        for (register int j = i; j; j = (j - 1) & i) f[i] += cnt[j];\n    }\n    for (register int t = 0; t < 15; t++)\n        for (register int i = 0; i < maxS; i++) {\n            g[t][i] = cnt[1 << t];\n            if (i >> t & 1) continue;\n            for (register int j = i; j; j = (j - 1) & i) g[t][i] += cnt[j | (1 << t)];\n        }\n    long long answer = 0;\n    for (register int i = 0; i < maxS; i++) answer += 1LL * cnt[i] * f[rev[i]];\n    for (register int i = 0; i < 15; i++)\n        for (register int j = 0; j < maxS; j++) {\n            if (!(j >> i & 1)) continue;\n            answer += 1LL * cnt[j] * g[i][rev[j]];\n        }\n    write(answer), putch('\\n');\n    return;\n}\n\nint main() {\n    for (register int i = 0; i < (1 << 15); i++) rev[i] = (~i) & ((1 << 15) - 1);\n    int _ = read<int>();\n    while (_--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dpw39213"
+  },
+  {
+   "lid": "5qv27w03",
+   "title": "Solution:SP26778(NGCD - NO GCD)",
+   "category": 2,
+   "time": 1662940830,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 372983,
+    "name": "Argon_Cube"
+   },
+   "content": "* **【题目链接】**、\n\n[Link:SP26778](https://www.luogu.com.cn/problem/SP26778)\n\n* **【解题思路】**\n\n由于 $50$ 以内只有 $15$ 个质数，我们考虑将每一个数 $a_i$ 化为一个 $15$ 位的二进制数 $b_i$，这样每种可能的最大公因数可表示成两数的或。考虑直接对于每一个 $t$ 计算\n\n$$\\sum_{i=1}^n\\sum_{j=1}^n[b_i\\operatorname{and}b_j=t]$$\n\n对于 $b$ 开桶计数，设 $i$ 在 $b$ 中出现的次数为 $c_i$，上式等价于\n\n$$\\sum_{i\\operatorname{and}j=t}c_ic_j$$\n\n于是做 FWT 即可。\n\n* **【代码实现】**\n\n```cpp\n#include <iostream>\n#include <array>\n\nusing namespace std;\n\narray<long long,1<<15> setpoly,set_copy;\nconst array<int,15> primes={2,3,5,7,11,13,17,19,23,29,31,37,41,43,47};\n\nint main(int argc,char* argv[],char* envp[])\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tint testcnt;\n\tcin>>testcnt;\n\twhile(testcnt--)\n\t{\n\t\tsetpoly.fill(0);\n\t\tint cnt;\n\t\tlong long tmp;\n\t\tcin>>cnt;\n\t\twhile(cnt--)\n\t\t{\n\t\t\tcin>>tmp;\n\t\t\tshort state=0;\n\t\t\tfor(int i=0;i<15;i++)\n\t\t\t\tif(!(tmp%primes[i]))\n\t\t\t\t\tstate|=1<<i;\n\t\t\t++setpoly[state];\n\t\t}\n\t\tset_copy=setpoly;\n\t\tfor(int mid=1;mid<1<<15;mid<<=1)\n\t\t\tfor(int rgl=0;rgl<1<<15;rgl+=mid<<1)\n\t\t\t\tfor(int j=0;j<mid;j++)\n\t\t\t\t\tsetpoly[rgl|j]+=setpoly[rgl|j|mid];\n\t\tfor(int i=0;i<1<<15;i++)\n\t\t\tsetpoly[i]*=setpoly[i];\n\t\tfor(int mid=1;mid<1<<15;mid<<=1)\n\t\t\tfor(int rgl=0;rgl<1<<15;rgl+=mid<<1)\n\t\t\t\tfor(int j=0;j<mid;j++)\n\t\t\t\t\tsetpoly[rgl|j]-=setpoly[rgl|j|mid];\n\t\tlong long answer=0;\n\t\tfor(int i=0;i<1<<15;i++)\n\t\t\tif(!(i&(i-1)))\n\t\t\t\tanswer+=setpoly[i];\n\t\tcout<<answer<<'\\n';\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5qv27w03"
+  },
+  {
+   "lid": "mlsv60yu",
+   "title": "题解 SP26778 【NGCD - NO GCD】",
+   "category": 2,
+   "time": 1565094338,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 46465,
+    "name": "kevin2006"
+   },
+   "content": "注意到只有$15$个素数，开始想到了用二进制来找互质的个数和有一个素因子的个数，但是复杂度好像还是过不去。\n\n主要问题在于，如何快速地求一个二进制的子集，即对$i$，求所有的$j$，$j\\le i\\&\\&(i|j)==i$。后面的就不难。\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#define ll long long\nconst int M=1<<15;\nint T,N,tmp,num[M],s[M],p[15]= {2,3,5,7,11,13,17,19,23,29,31,37,41,43,47};\nll ans,x;\nusing namespace std;\nint main()\n{\n\tscanf(\"%d\",&T);\n\twhile (T--)\n\t{\n\t\tscanf(\"%d\",&N);\n\t\tmemset(num,0,sizeof(num));\n\t\tmemset(s,0,sizeof(s));\n\t\tfor (int i=1; i<=N; i++)\n\t\t{\n\t\t\tscanf(\"%lld\",&x);\n\t\t\ttmp=0;\n\t\t\tfor (int j=0; j<15; j++) if (!(x%p[j])) tmp+=1<<j;\n\t\t\tnum[tmp]++;\n\t\t}\n\t\tfor (int i=0; i<M; i++)\n\t\t\tfor (int j=i;; j=(j-1)&i)\n\t\t\t{\n\t\t\t\ts[i]+=num[j];\n\t\t\t\tif (!j) break;\n\t\t\t}\n\t\tans=0;\n\t\tfor (int i=0; i<M; i++)\n\t\t{\n\t\t\tans+=(ll)num[i]*s[i^(M-1)];\n\t\t\tfor (int j=0; j<15; j++) if (i&1<<j) ans+=(ll)num[i]*(s[i^(M-1)^(1<<j)]-s[i^(M-1)]);\n\t\t}\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mlsv60yu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP26778",
+ "fetched_at": "2026-12-30T15:42:41+08:00",
+ "source": "luogu.com.cn"
+}

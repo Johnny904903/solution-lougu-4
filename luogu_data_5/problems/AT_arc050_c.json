@@ -1,0 +1,206 @@
+{
+ "pid": "AT_arc050_c",
+ "type": "AT",
+ "name": "[ARC050C] LCM 111",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  43,
+  72,
+  149,
+  241
+ ],
+ "tagNames": [
+  "倍增",
+  "数论",
+  "矩阵加速",
+  "最大公约数 gcd"
+ ],
+ "totalSubmit": 135,
+ "totalAccepted": 58,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [
+  [
+   "2 3 100\n",
+   "21\n"
+  ],
+  [
+   "2 2 121\n",
+   "11\n"
+  ],
+  [
+   "10000000000 1 10007\n",
+   "825\n"
+  ]
+ ],
+ "content": {
+  "name": "[ARC050C] LCM 111",
+  "background": null,
+  "description": "[problemUrl]: https://atcoder.jp/contests/arc050/tasks/arc050_c\n\n由 $A$ 个数字 $1$ 排成的整数称为 $x$。另外，由 $B$ 个数字 $1$ 排成的整数称为 $y$。求 $x$ 和 $y$ 的最小公倍数除以 $M$ 的余数。",
+  "formatI": "输入以以下格式从标准输入给出。\n\n```\nA  B  M\n```",
+  "formatO": "输出 $x$ 和 $y$ 的最小公倍数除以 $M$ 的余数。",
+  "hint": "**【数据范围】**\n\n- $1 \\leqq A,\\ B \\leqq 10^{18}$\n- $2 \\leqq M \\leqq 10^9$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8wl4w1qe",
+   "title": "AT_arc050_c [ARC050C] LCM 111 题解",
+   "category": 2,
+   "time": 1729082729,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 613794,
+    "name": "jianhe"
+   },
+   "content": "### 前言：\n9.15 校内限时训练 T1。是为数不多没有垫底的场（\n\n这篇题解是数论做法，@[wanggk](https://www.luogu.com.cn/user/252664) 巨佬想到了与官方题解一样的矩阵做法，快来膜拜她~\n\n### 题意：\n给定三个整数 $A,B,M$。\n\n令 $x=\\overbrace{111\\ldots 1}^{A\\text{\\tt个}},y=\\overbrace{111\\ldots 1}^{B\\text{\\tt个}}$。\n\n求 $x,y$ 的最小公倍数对 $M$ 取模后的结果。\n\n（题面里打成了“求 $A,B$ 的最小公倍数对 $M$ 取模后的结果”。）\n\n### 思路：\n我们知道 $[x,y]=\\frac{xy}{(x,y)}$。\n\n但数据范围很大，考虑如何缩小。\n\n注意到对于 $x=\\overbrace{111\\ldots 1}^{n\\text{\\tt个}},y=\\overbrace{111\\ldots 1}^{2n\\text{\\tt个}}$，有 $\\frac{y}{x}=1\\overbrace{000\\ldots 0}^{n-1\\text{\\tt个}}1$（是个整数）。\n\n举个例子，$111111 \\div 111 = 1001$。\n\n那么类似于递归版快速幂的想法，把 $2n$ 大小的问题化为 $n$ 大小的问题，可以快速求出 $x$ 在模意义下的值。\n\n于是你飞快地写出了以下代码，然后 WA $\\times 2$：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll __int128\nlong long a,b,m;\nll x,y,ans;\nll ksm(ll a,ll b){\n\tll ct=1;\n\twhile(b){\n\t\tif(b&1) ct=(ct*a)%m;\n\t\ta=(a*a)%m;b>>=1;\n\t}\n\treturn ct;\n}\nll calc(ll x){//计算x个1模m的值\n\tif(x==1) return 1;\n\tll ct=calc(x/2),res=0;\n\tif(x&1) res=(ksm(10,x-1)+m)%m;\n\treturn ((((res+ct*ksm(10,x/2)%m)%m+m)%m+ct)%m+m)%m;\n}\nvoid exgcd(ll a,ll b){\n\tif(b==0){x=1,y=0;return;}\n\texgcd(b,a%b);\n\tll t=x;x=y,y=t-y*(a/b);\n}\nvoid print(ll a){\n\tif(a>9) print(a/10);\n\tcout<<(int)(a%10);\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>a>>b>>m;\n\tif(a==b) print(calc(a));\n\telse exgcd(calc(__gcd(a,b)),m),print((((calc(b)*((x%m+m)%m))%m+m)%m*calc(a))%m+m)%m;\n\treturn 0;\n}\n```\n\n为什么不能过呢？因为它不一定存在逆元。\n\n那么计算的时候我们换一个做法。\n\n举个例子，$111111111111 \\div 111 = 1001001001$。\n\n可以注意到除完后的数字非常有特点。\n\n因此我们可以把除以公因数的步骤一起做，即求 $\\frac{b}{(a,b)}$ 在模 $10^{(a,b)}$ 下的值，最后再乘上 $x$ 在模 $m$ 下的值。\n\n### 代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nll a,b,m,x,y,ans;\nll ksm(ll a,ll b){\n\tll ct=1;\n\twhile(b){\n\t\tif(b&1) ct=(ct*a)%m;\n\t\ta=(a*a)%m;b>>=1;\n\t}\n\treturn ct;\n}\nll calc(ll x,ll p){//当p=10时：计算x个1对m取模的值\n\tif(x==1) return 1;//当p=__gcd(a,b)时：计算除掉gcd后对m取模的值\n\tll ct=calc(x/2,p),res=0;//类似于递归版快速幂\n\tif(x&1) res=ksm(p,x-1);\n\treturn ((res+ct*ksm(p,x/2)%m)%m+ct)%m;//拼起来\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>a>>b>>m;\n\tif(a==b) cout<<calc(a,10);\n\telse cout<<(calc(a,10)*calc(b/__gcd(a,b),ksm(10,__gcd(a,b))))%m;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8wl4w1qe"
+  },
+  {
+   "lid": "72onbne5",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1737377230,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 427045,
+    "name": "Risen_Wind"
+   },
+   "content": "一道比较简单的题。~~（我绝对不会告诉你这题我改了很久）~~\n\n题目意思很简单，我就不过多解释了，我们直接进入正题。\n\n题目要我们求 $a$ 个 $1$ 组成的数与 $b$ 个 $1$ 组成的数的最小公倍数除以 $m$ 后的余数。先不考虑多的，我们先设定一个函数 $\\operatorname{change}(x)$ 表示由 $x$ 个 $1$ 组成的数，也就是这个：\n\n$$\\operatorname{change}(x)=\\underbrace{111111...11}_{x\\text{个}1}$$\n\n写的更加数学化一点就是：\n\n$$\\operatorname{change}(x)=\\frac{10^x-1}{9}$$\n\n那么我们要求的答案就是：\n\n$$\\operatorname{lcm}(\\operatorname{change}(a),\\operatorname{change}(b))\\bmod m$$\n\n同时又有 $\\operatorname{lcm}(x,y)=x\\times y\\div\\operatorname{gcd}(x,y)$。\n\n所以说：\n\n$$ans=\\operatorname{change}(a)\\times\\operatorname{change}(b)\\div\\operatorname{gcd}(\\operatorname{change(a)},\\operatorname{change(b)})\\bmod m$$\n\n但我们仔细发现：$\\operatorname{gcd}(\\operatorname{change}(a),\\operatorname{change}(b))$ 这东西也不好求啊，如果我们能把它转化成 $a$ 和 $b$ 之间的关系就好了。\n\n那么接下来，让我们用感性的思维去看一看这个式子，直觉告诉我们：$\\operatorname{gcd}(\\operatorname{change}(a),\\operatorname{change}(b))=\\operatorname{change}(\\operatorname{gcd}(a,b))$。以下是证明过程。\n\n**证明：** 假设 $\\underbrace{1111...11}_{t\\text{个}1}$ 同时是 $\\underbrace{11111...11}_{a\\text{个}1}$ 与 $\\underbrace{111111...11}_{b\\text{个}1}$ 的公因数，则：\n\n$$\\underbrace{111111...11}_{b\\text{个}1}=\\underbrace{1111...11}_{t\\text{个}1}\\times1\\underbrace{000...00}_{t-1\\text{个}0}1\\underbrace{000...00}_{t-1\\text{个}0}1...1\\underbrace{000...00}_{t-1\\text{个}0}1\\\\\\underbrace{11111...11}_{a\\text{个}1}=\\underbrace{1111...11}_{t\\text{个}1}\\times1\\underbrace{000...00}_{t-1\\text{个}0}1\\underbrace{000...00}_{t-1\\text{个}0}1...1\\underbrace{000...00}_{t-1\\text{个}0}1$$\n\n第一个式子中 $\\underbrace{000...00}_{t-1\\text{个}0}1$ 这样的循环一共有 $\\frac{b}{t}$ 个，第二个式子中这样的循环则有 $\\frac{a}{t}$ 个，因为要有整数个循环，所以 $\\frac{b}{t}$ 和 $\\frac{a}{t}$ 都是整数，所以 $t$ 是 $a,b$ 的公因数。而我们要 $\\underbrace{1111...11}_{t\\text{个}1}$ 最大，所以 $t$ 就要是 $a,b$ 的最大公因数，即 $t=\\operatorname{gcd}(a,b)$。\n\n由上，我们可以得到：\n\n$$\\operatorname{gcd}(\\underbrace{11111...11}_{a\\text{个}1},\\underbrace{111111...11}_{b\\text{个}1})=\\underbrace{111111...11}_{t\\text{个}1}=\\underbrace{111111...11}_{\\operatorname{gcd}(a,b)\\text{个}1}$$\n\n转化一下就成了：\n\n$$\\operatorname{gcd}(\\operatorname{change}(a),\\operatorname{change}(b))=\\operatorname{change}(\\operatorname{gcd}(a,b))$$\n\n所以，我们得到了这样一个等式：\n\n$$ans=\\operatorname{change}(a)\\times\\operatorname{change}(b)\\div\\operatorname{change}(\\operatorname{gcd}(a,b))$$\n\n但这样我们又要算三遍 $\\operatorname{change}(x)$，有没有什么办法可以优化？\n\n这里呢我是采用了**倍分**的思想。\n\n在上面的证明过程中，我们将 $\\underbrace{111111...11}_{b\\text{个}1}$ 拆成了 $\\underbrace{1111...11}_{t\\text{个}1}\\times1\\underbrace{000...00}_{t-1\\text{个}0}1\\underbrace{000...00}_{t-1\\text{个}0}1...1\\underbrace{000...00}_{t-1\\text{个}0}1$，我们沿用这个思路，如果我们把 $\\operatorname{change}(a)$ 归为一类，$\\operatorname{change}(b)\\div\\operatorname{change}(\\operatorname{gcd}(a,b))$ 归为一类，那我们就只需要解决后半部分值的问题就行了，后半部分又该怎么做呢？\n\n我们将这个式子转化一下，就成了:\n\n$$\n\\begin{equation}\\begin{split}&\\operatorname{change}(b)\\div\\operatorname{change}(t)\\\\&=\\underbrace{111111...11}_{b\\text{个}1}\\div\\underbrace{1111...11}_{t\\text{个}1}\\\\&=1\\underbrace{000...00}_{t-1\\text{个}0}1\\underbrace{000...00}_{t-1\\text{个}0}1...1\\underbrace{000...00}_{t-1\\text{个}0}1\\end{split}\\end{equation}$$\n\n而这又有 $\\frac{b}{t}$ 个循环，因为 $t=\\operatorname{gcd}(a,b)$，所以就有 $b\\div\\operatorname{gcd}(a,b)$ 个循环。到这，整个思路就彻底结束了。\n\n**代码实现：**\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint a,b,m;\nint gcd(int x,int y) {\n\tif(y==0) {\n\t\treturn x;\n\t}\n\treturn gcd(y,x%y);\n}\nint qpow(int x,int y) {//快速幂\n\tint z=1;\n\twhile(y) {\n\t\tif(y&1) {\n\t\t\tz=z*x%m;\n\t\t}\n\t\ty>>=1;\n\t\tx=x*x%m;\n\t}\n\treturn z;\n}\nint answer(int x,int y) {\n\tint now=1,po=qpow(10,y),ans=0;\n\twhile(x) {\n\t\tif(x&1) {\n\t\t\tans=(ans*po%m+now)%m;\n\t\t}\n\t\tx>>=1;\n\t\tnow=(now*po%m+now)%m;\n\t\tpo=po*po%m;\n\t}\n\treturn ans;\n}\nsigned main() {\n\tcin>>a>>b>>m;\n\tint g=gcd(a,b);\n\tcout<<answer(a,1)*answer(b/g,g)%m;//一共有b/g个循环，每次要乘10^g\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/72onbne5"
+  },
+  {
+   "lid": "gu466hph",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1736349948,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 571247,
+    "name": "wangyizhi"
+   },
+   "content": "**题目传送门：**\n[**洛谷**](https://www.luogu.com.cn/problem/AT_arc050_c) || \n[**AtCoder**](https://atcoder.jp/contests/arc050/tasks/arc050_c)\n\n### 前言\n\n简单数学题。\n\n### ~~题意：略~~\n\n### 题目分析\n\n题目要我们求这两个数的 $\\operatorname{lcm}$，那我们可以考虑最基本的求法：$\\operatorname{lcm}(x,y)=\\frac{x}{\\gcd(x,y)}\\cdot y$。\n\n考虑如何求 $\\gcd(x,y)$。考虑最朴素的辗转相除法，令$A>B$，有：\n\n$$$(1+10+...+10^{A-1})-10^{A-B}(1+10+...+10^{B-1})=1+10+...+10^{A-B-1}$$$\n\n于是我们就会发现，在我们求 $\\gcd(x,y)$ 的时候，就是类似于 $A$ 和 $B$ 求 $\\gcd$。\n\n于是就可以得到：$\\gcd(x,y)=1+10+...+10^{\\gcd(A,B)-1}$。\n\n接下来求 $\\frac{x}{\\gcd(x,y)}$。发现就是把其中的每一段 $1+10+...+10^{\\gcd(A,B)-1}$ 替换成相同位上的 $1$。于是这一块就可以化成：$1+10^{\\gcd(A,B)}+...+10^{\\gcd(A,B)\\cdot (\\frac{A}{\\gcd(A,B)}-1)}$。最后再把它和 $y$ 乘起来就可以了。\n\n考虑如何计算这两个式子。发现这两的式子都可以归成 $1+B+B^2+...+B^{n-1}$ 的形式。可以倍增处理，这里就不细讲的，可以看代码。\n\n于是这题就做完了。\n\n## code\n\n```cpp\n#include<iostream>\n#include<algorithm>\nusing namespace std;\nusing ll=long long;\nusing ld=long double;\nll qpow(ll a,ll b,ll m)\n{\n\tif(!b) return 1;\n\tif(b==1) return a%m;\n\tll res=qpow(a,b>>1,m);\n\tif(b&1) return res*res%m*a%m;\n\treturn res*res%m;\n}\nll calc(ll n,ll b,ll m)\n{\n\tll res=0,pw=1;\n\tfor(ll i=0,k=0;(1ll<<i)<=n;pw=(pw+pw*qpow(b,1ll<<i,m)%m)%m,i++) if(n&(1ll<<i))\n\t\tres=(res+pw*qpow(b,k,m)%m)%m,k|=(1ll<<i);\n\treturn res;\n}\nint main()\n{\n\tll a,b,m;\n\tcin>>a>>b>>m;\n\tll d=__gcd(a,b);\n\tcout<<calc(a/d,qpow(10,d,m),m)*calc(b,10,m)%m<<\"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gu466hph"
+  },
+  {
+   "lid": "3w8259my",
+   "title": "[ARC050C] LCM 111 题解",
+   "category": 2,
+   "time": 1731671775,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 725640,
+    "name": "ToBeDetermined"
+   },
+   "content": "## 一句话题解\n\n转化两个大数的 $\\gcd$，再用倍增求答案。\n\n## 题意\n\n[题目](https://www.luogu.com.cn/problem/AT_arc050_c)  \n\n给你 $a, b, m$，其中 $1 \\leq a, b \\leq 10^{18}, 2 \\leq m \\leq 10^9$，让你求 $a$ 个 $1$ 拼接起来的数和 $b$ 个 $1$ 拼接起来的数的最小公倍数。\n\n## 思路\n\n我们构造一个函数 $\\mathrm{one}(x)$ 表示 $x$ 个 $1$ 拼接起来，用数学语言表述就是：  \n\n$$\n\\mathrm{one}(x) = \\frac{10^x - 1}{9}\n$$  \n\n同时又有 $\\mathrm{lcm}(a, b) = a \\cdot b \\div \\gcd(a, b)$，那么我们要求的就转化成了：  \n\n$$\n\\mathrm{one}(a) \\cdot \\mathrm{one}(b) \\div \\gcd(\\mathrm{one}(a), \\mathrm{one}(b))\n$$  \n\n因为 $\\mathrm{one}(a)$ 与 $\\mathrm{one}(b)$ 都比较好求，所以此时的问题就转移到了怎么求 $\\gcd(\\mathrm{one}(a), \\mathrm{one}(b))$ 上来。\n\n我们尝试感性理解一下。可以发现：  \n\n$$\n\\gcd(\\mathrm{one}(a), \\mathrm{one}(b)) = \\mathrm{one}(\\gcd(a, b))\n$$  \n\n此时答案就变成了：  \n\n$$\n\\mathrm{one}(a) \\cdot \\mathrm{one}(b) \\div \\mathrm{one}(\\gcd(a, b))\n$$  \n\n我们把这个式子分成两组：  \n\n$$\n\\mathrm{one}(a)\n\\\\\n\\mathrm{one}(b) \\div \\mathrm{one}(\\gcd(a, b))\n$$  \n\n对于每一组单独用倍增计算即可。详见代码。  \n\n[提交记录 | 快得飞起](https://atcoder.jp/contests/arc050/submissions/57132805)  \n\n## AC Code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint a, b, p, d;\n\nint gcd(int a, int b) {\n    if (b == 0) return a;\n    return gcd(b, a % b);\n}\n\nint qpow(int x, int y) { // 快速幂\n    int ans = 1;\n    while (y) {\n        if (y & 1) ans = (ans * x) % p;\n        y >>= 1;\n        x = (x * x) % p;\n    }\n    return ans;\n}\n\nint cal(int x, int y) { // 倍增计算答案\n    int now = 1, npow = qpow(10, y), ans = 0;\n    while (x) {\n        if (x & 1) ans = ((ans * npow) % p + now) % p;\n        x >>= 1;\n        now = ((now * npow) % p + now) % p;\n        npow = (npow * npow) % p;\n    }\n    return ans;\n}\n\nvoid solve() {\n    cin >> a >> b >> p;\n    d = gcd(a, b);\n    cout << cal(a, 1) * cal(b / d, d) % p << endl; // 对于第二组，gcd(a, b) 是一个循环节，一共有 b / gcd(a, b) 个循环。\n    return;\n}\n\nsigned main() {\n    cin.tie(0);\n    cout.tie(0);\n    int T = 1;\n    while (T--) solve();\n    return 0;\n}\n```\n\n## 最后\n\n问我为什么不推式子？如果你直接开始推式子，你会推出一个带分母的式子。有分母就要求逆元，但是本题中并未保证模数的性质，所以不能直接求逆元。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3w8259my"
+  },
+  {
+   "lid": "0i1dxwys",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1729693454,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 750163,
+    "name": "_Kenma_"
+   },
+   "content": "# arc050c 解题报告\n\n## 前言\n\n这里提供一种矩阵乘法做法。\n\n问就是因为根本看不懂现有的一篇题解。\n\n## 思路分析\n\n首先因为 lcm 没什么好的性质，考虑转化为 gcd 求解。\n\n设 $f_i$ 表示 $i$ 个 $1$ 拼接形成的数。\n\n所以我们实际上要求 $\\frac{f_a\\cdot f_b}{\\gcd(f_a,f_b)}$。\n\n开始发掘性质了。\n\n### 性质 1\n\n$$\\gcd(f_a,f_b)=f_{\\gcd(a,b)}$$\n\n考虑证明。\n\n钦定 $a\\ge b$，根据更相减损术，有：\n\n$$\\gcd(f_a,f_b)=\\gcd(f_a-f_b,f_b)=\\gcd(10^bf_{a-b},f_b)$$\n\n因为 $f_b$ 不是 $2$ 或 $5$ 的因数，所以：\n\n$$\\gcd(f_a,f_b)=\\gcd(f_{a-b},f_b)$$\n\n同理可以将减法推广：\n\n$$\\gcd(f_a,f_b)=\\gcd(f_{a\\bmod b},f_b)$$\n\n利用辗转相除法求到边界情况：\n\n$$\\gcd(f_a,f_b)=\\gcd(f_{\\gcd(a,b)},f_0)=f_{\\gcd(a,b)}$$\n\n证毕。\n\n### 性质2\n\n当 $b\\mid a$ 时，$\\frac{f_a}{f_b}$ 形如：$100\\cdots0100\\cdots0100\\cdots01$，其中 $00\\cdots01$ 周期长度为 $b$，周期个数为 $\\frac{a}{b}$。\n\n证明显然，不再赘述。\n\n~~其实打个表也能看出来。~~\n\n有了这两个性质，这个题就好做了。\n\n设 $g_{i,j}$ 表示 $00\\cdots01$ 的周期长度为 $i$，周期个数为 $j$，那么 $\\frac{f_a\\cdot f_b}{\\gcd(f_a,f_b)}=g_{\\gcd(a,b),\\frac{a}{\\gcd(a,b)}}\\cdot g_{1,b}$。\n\n然后考虑 $g$ 的递推。不难发现：\n\n$$g_{i,j}=10^jg_{i,j-1}+1$$\n\n这肯定可以矩阵加速。\n\n设初始矩阵为：\n\n$$\\begin{bmatrix}\n  g_{i,j}& g_{i,j-1} & 1\n\\end{bmatrix}$$\n\n转移矩阵为：\n\n$$\\begin{bmatrix}\n  10^i& 1& 0\\\\\n  0& 0& 0&\\\\\n  1& 0& 1\n\\end{bmatrix}$$\n\n做完了。\n\n总体复杂度为 $O(\\log v)$。有些常数。\n\n## 代码实现\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std; \nint x,y,mod;\nstruct node{\n\tlong long h[4][4];\n\tnode(){\n\t\tmemset(h,0,sizeof(h));\n\t}\n\tnode operator *(const node &a)const{\n\t\tnode ans;\n\t\tfor(int i=1;i<=3;i++){\n\t\t\tfor(int j=1;j<=3;j++){\n\t\t\t\tfor(int k=1;k<=3;k++){\n\t\t\t\t\tans.h[i][j]=(ans.h[i][j]+h[i][k]*a.h[k][j]%mod)%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn ans;\n\t}\n}a,b,c;\nnode binpow(node a,int b){\n\tif(b==0) return c;\n\tnode res=binpow(a,b/2);\n\tif(b&1) return (res*res)*a;\n\telse return res*res;\n}\nint qpow(int a,int b){\n\tif(b==0) return 1;\n\tint res=qpow(a,b/2);\n\tif(b&1) return res*res%mod*a%mod;\n\telse return res*res%mod;\n}\nint f(int x,int len,int tim){\n\tif(tim==1) return 1;\n\tif(tim==2) return qpow(10,len)+1;\n\ta.h[1][1]=qpow(10,len)+1;\n\ta.h[1][2]=1;\n\ta.h[1][3]=1;\n\tb.h[1][1]=qpow(10,len);\n\tb.h[1][2]=1;\n\tb.h[3][1]=1;\n\tb.h[3][3]=1;\n\tc.h[1][1]=1;\n\tc.h[2][2]=1;\n\tc.h[3][3]=1;\n\ta=a*binpow(b,tim-2);\n\treturn a.h[1][1];\n}\nsigned main(){\n\tcin>>x>>y>>mod;\n\tcout<<f(x,__gcd(x,y),x/__gcd(x,y))*f(y,1,y)%mod<<'\\n';\n\treturn 0;\n}\n```\n\n## 后记\n\n祝 CSP2024 rp++",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0i1dxwys"
+  },
+  {
+   "lid": "w9bdmy48",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1791188448,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1408198,
+    "name": "STL_Yu"
+   },
+   "content": "# [题解：AT_arc050_c [ARC050C] LCM 111](https://atcoder.jp/contests/arc050/tasks/arc050_c)\n## 思路\n超级厉害的题目。校内一场模拟赛的 T5。  \n首先我们发现其实 $x=\\frac{10^A-1}{9}$，$y=\\frac{10^B-1}{9}$。先考虑计算 $\\operatorname{gcd}(x,y)$，因为 $\\operatorname{lcm}(x,y)=x \\cdot y/\\operatorname{gcd}(x,y)$。~~不~~难发现，$\\operatorname{gcd}(x^n-1,x^m-1)=x^{\\operatorname{gcd}(n,m)}-1$。\n::::info[引理 1]\n引理：$\\operatorname{gcd}(a+b,b)=\\operatorname{gcd}(a,b)$。  \n证明：我们设 $\\operatorname{gcd}(a+b,b)=d$，则 $d\\mid a+b$，$d\\mid b$，$d\\mid a+b-b$，$d\\mid a$。所以 $d$ 定是 $a$ 的因数，我们只需要对 $a$ 和 $b$ 求 $\\operatorname{gcd}$ 即可。故引理 1 得证。\n::::\n::::info[证明]\n我们不妨设 $n>m$。  \n$\\operatorname{gcd}(x^n-1,x^m-1)=\\operatorname{gcd}(x^m(x^{n-m}-1)+x^m-1,x^m-1)$。根据引理 1，我们可以知道 $\\operatorname{gcd}(x^m(x^{n-m}-1)+x^m-1,x^m-1)=\\operatorname{gcd}(x^m(x^{n-m}-1),x^m-1)$。运用伟大的辗转相除法，我们可以得知 $\\operatorname{gcd}(x^m(x^{n-m}-1),x^m-1)=\\operatorname{gcd}(x^{n-m}-1,x^m-1)=x^{\\operatorname{gcd}(n,m)}-1$。  \n故得证。\n::::\n接下来带入原式子。我们设 $9r_1=10^A-1$，$9r_2=10^B-1$。则 $\\operatorname{gcd}(9r_1,9r_2)=10^{\\operatorname{gcd}(A,B)}-1$，$\\operatorname{gcd}(r1,r2)=\\frac{10^{\\operatorname{gcd}(A,B)}-1}{9}$。  \n所以 $\\operatorname{lcm}(r1,r2)=\\frac{r1\\cdot r2}{\\operatorname{gcd}(r1,r2)}=\\frac{\\frac{(10^A-1)}{9}\\cdot\\frac{(10^B-1)}{9}}{\\frac{10^{\\operatorname{gcd}(x,y)}-1}{9}}$。我们设 $c=\\operatorname{gcd}(A,B)$，$ac=A$，$bc=B$。则上述式子可以化为 $\\frac{(10^{ac}-1)\\cdot(10^{bc}-1)}{9\\cdot(10^{c}-1)}=\\frac{10^c-1}{9}\\cdot\\frac{10^{ac}-1}{10^c-1}\\cdot\\frac{10^{bc}-1}{10^c-1}$。  \n对 $10^{ca}-1$进行因式分解，$10^{ca}-1=(10^c)^a-1$。令 $x=10^c$。则 $x^a-1=(x-1)(x^{a-1}+x^{a-2}+\\cdots+x^1+x^0)=(x-1)\\sum_{i=0}^{a-1}x^i=(10^c-1)\\sum_{i=0}^{a-1}10^{ic}$。同理，$10^{bc}-1=(10^c-1)\\sum_{i=0}^{b-1}10^{ic}$。而 $10^c-1$ 显然等于 $(10-1)\\sum_{i=0}^{c-1}10^i=9\\cdot\\sum_{i=0}^{c-1}10^i$。则 $\\frac{10^c-1}{9}\\cdot\\frac{10^{ac}-1}{10^c-1}\\cdot\\frac{10^{bc}-1}{10^c-1}=\\sum_{i=0}^{c-1}10^i\\cdot\\sum_{i=0}^{a-1}10^{ic}\\cdot\\sum_{i=0}^{b-1}10^{ic}$。\n::::info[因式分解证明]\n我们来证明 $a^b-1=(a-1)\\sum_{i=0}^{b-1}a^i$。  \n证：将原式展开得到 $(a-1)\\sum_{i=0}^{b-1}a^i=a\\sum_{i=0}^{b-1}a^i-\\sum_{i=0}^{b-1}=\\sum_{i=1}^{b}a^i-\\sum_{i=0}^{b-1}a^i=a^b-1$。故证毕。\n::::\n带入式子计算即可，注意这里需要进行一个小倍增，压一压时间。\n## AC Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nll a,b,mod;\nll fpow(ll a,ll b){\n    ll p=mod;\n    ll ans=1;\n    while(b){\n        if(b&1){\n          ans*=a; \n          ans=ans%p;\n        }\n        a*=a;\n        a%=p;\n        b=b>>1;\n    }\n    return ans;\n}\nll slv1(ll n,ll m){\n    if(n==0)return 1;\n    ll res=slv1(n>>1,m);\n    res=(res+fpow(fpow(10,(n>>1)),m)*(res-1+mod))%mod;\n    if(n&1)(res+=fpow(fpow(10,n),m))%=mod;\n    return res;\n\n}\nll slv2(ll n){\n    if(n==0)return 1;\n    ll res=slv2(n>>1);\n    res=(res+fpow(10,n>>1)*(res-1+mod)%mod)%mod;\n    if(n&1)(res+=fpow(10,n))%=mod;\n    return res;\n\n}\nsigned main(){\n    cin>>a>>b>>mod;\n    ll c=__gcd(a,b);a=a/c,b=b/c;\n    cout<<slv2(c-1)*slv1(a-1,c)%mod*slv1(b-1,c)%mod;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w9bdmy48"
+  },
+  {
+   "lid": "baxa4kmz",
+   "title": "AT_arc050_c",
+   "category": 2,
+   "time": 1752916727,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 717476,
+    "name": "Modest_xi"
+   },
+   "content": "哇，也是写上 ARC 的题目了，献祭某个隔壁机位 hjy 的阳寿也是一遍过好吧。\n\n题目也是十分简洁，看到 $10^{18}$ 个 $1$，也是太大了好吧，直接考虑 $\\log$ 级的算法。\n\n算了，还是好好的推一下吧，免得后来的 OIer 看到这篇题解大骂作者。\n\n（以上废话）\n\n---\n\n\n对于 $k$ 个 $1$，大家容易想到 $\\frac{10^k-1}{9}$ 这是比较误导这道题思考的一个固有思维。我们跳出这个思维定式，两个很大的数，还都只由 $1$ 组成，我们在草稿上列几个求一下 $\\operatorname{lcm}$。\n\n发现 $a$ 个 $1$ 和 $b$ 个 $1$ 的 $\\operatorname{lcm}$ 是 $a$ 个 $1$ 乘 $b$ 个 $1$ 除以 $\\gcd(a,b)$ 个 $1$。（也比较好理解，因为每一次辗转相除几个 $1$，发现实则辗转相除 $a$ 和 $b$）\n\n那么我们就可以得到这题的核心推导式。\n\n$$\\gcd(a,b)=\\underbrace{111...11} _{\\gcd(a,b)个}$$\n\n所以。\n\n$$\\operatorname{lcm}(a,b)=\\frac{\\underbrace{111...11} _{a个}\\times \\underbrace{111...11} _{b个}}{\\underbrace{111...11} _{\\gcd(a,b)个}}$$\n\n因此答案就是，$\\underbrace{111...11} _{a个}\\times\\frac{ \\underbrace{111...11} _{b个}}{\\underbrace{111...11} _{\\gcd(a,b)个}}$。\n\n\n\n---\n\n\n对于 $\\underbrace{111...11} _{a个}$，因为它非常大，不可能直接表示出来再取模，我们可以把这个数看作一个递推式的值，即 $f_i=f_{i-1}\\times 10+1$ 的第 $a$ 项，因为加减乘可直接取模，所以我们考虑维护整个数组，再过程中取模。\n\n有聪明的人就要问了，$a\\le 10^{18}$ 这太大了，$f_a$ 根本算不出来。这里就要引用一个名叫矩阵的东西了。\n\n不清楚的同学可以了解一下[矩阵快速幂](https://www.luogu.com.cn/problem/P3390)，这是模板题链接，体面上有对其详细的介绍。\n\n然后我们设计出一个矩阵。\n\n$$\\begin{bmatrix}\n  10&1\\\\\n  0&1\n\\end{bmatrix}^k \\times \\begin{bmatrix}\n f_0\\\\1\n\n\\end{bmatrix}=\\times \\begin{bmatrix}\n f_k\\\\1\n\n\\end{bmatrix}$$\n\n因此对于求 $f_k$，介绍对 $\\begin{bmatrix}\n  10&1\\\\\n  0&1\n\\end{bmatrix}$ 进行快速幂处理再乘上 $\\begin{bmatrix}\n f_0\\\\1\n\\end{bmatrix}$ 就行了（矩阵乘法不满足交换律，所以不要乘反了）。\n\n---\n对于 $\\frac{ \\underbrace{111...11} _{b个}}{\\underbrace{111...11} _{\\gcd(a,b)个}}$ 发现最后的答案一定是形如 $\\underbrace{\\underbrace{000...0} _{\\gcd(a,b)个}1} _{\\frac{b}{\\gcd(a,b)} 个}$。\n\n说人话就是，$\\frac{ \\underbrace{111...11} _{28个}}{\\underbrace{111...11} _{4个}}=\\underbrace{\\underbrace{000...0} _{3个}1} _{7个}=0001000100010001000100010001$。\n\n再对于 $\\underbrace{\\underbrace{000...0} _{\\gcd(a,b)个}1} _{\\frac{b}{\\gcd(a,b)} 个}$ 我们发现它也满足递推式的形式，即 $g_i=g_{i-1}\\times 10^{\\gcd(a,b)}+1$。\n\n维护整个式子同样可以用矩阵快速幂。\n\n\n$$\\begin{bmatrix}\n  10^{\\gcd(a,b)}&1\\\\\n  0&1\n\\end{bmatrix}^k \\times \\begin{bmatrix}\n g_0\\\\1\n\n\\end{bmatrix}=\\times \\begin{bmatrix}\n g_k\\\\1\n\n\\end{bmatrix}$$\n\n合理，先对 $10^{\\gcd(a,b)}$ 进行普通的快速幂，再对 $\\begin{bmatrix}\n  10^{\\gcd(a,b)}&1\\\\\n  0&1\n\\end{bmatrix}^k $ 进行矩阵快速幂，最后乘上 $\\begin{bmatrix}\n g_0\\\\1\n\\end{bmatrix}=\\times \\begin{bmatrix}\n g_k\\\\1\n\\end{bmatrix}$ 即可。\n\n\n---\n\n整体代码。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint a,b,mod;\nstruct M{\n\tint a[105][105];\n\tint x,y;\n\tM()\n\t{\n\t\tmemset(a,0,sizeof a);\n\t\tx=y=0;\n\t}\n};\nM cf(M A,M B)\n{\n\tM res;\n\tres.x=A.x;\n\tres.y=B.y;\n\tfor(int i=1;i<=A.x;i++)\n\t{\n\t\tfor(int j=1;j<=B.y;j++)\n\t\t{\n\t\t\tfor(int k=1;k<=A.y;k++)\n\t\t\t{\n\t\t\t\tres.a[i][j]+=A.a[i][k]*B.a[k][j];\n\t\t\t\tres.a[i][j]%=mod;\n\t\t\t}\n\t\t}\n\t}\n\treturn res;\n}\nM LVM_J(M x,int k)\n{\n\tM cnt=x;\n\tM res=x;\n\tk--;\n\twhile(k)\n\t{\n\t\tif(k&1)res=cf(res,cnt);\n\t\tk>>=1;\n\t\tcnt=cf(cnt,cnt);\n\t}\n\treturn res;\n}\nint LVM(int x,int k)\n{\n\tint cnt=x;\n\tint res=x;\n\tk--;\n\twhile(k)\n\t{\n\t\tif(k&1)res=(res*cnt)%mod;\n\t\tk>>=1;\n\t\tcnt=(cnt*cnt)%mod;\n\t}\n\treturn res;\n}\nM f(int k)//鐢熸垚{{10^k,1},{0,1}}鐨勭煩闃?\n{\n\tM res;\n\tres.x=res.y=2;\n\tres.a[1][1]=LVM(10,k);\n\tres.a[1][2]=1;\n\tres.a[2][1]=0;\n\tres.a[2][2]=1;\n\treturn res;\n}\nM g()\n{\n\tM res;\n\tres.x=1;\n\tres.y=2;\n\tres.a[1][1]=0;\n\tres.a[2][1]=1;\n\treturn res;\n}\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tcout.tie(0);\n\tcin.tie(0);\n\tcin>>a>>b>>mod;\n\tcout<<(cf(LVM_J(f(1LL),a),g()).a[1][1]*cf(LVM_J(f(gcd(a,b)),b/gcd(a,b)),g()).a[1][1])%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/baxa4kmz"
+  },
+  {
+   "lid": "z6j2g39u",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1757834387,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 304558,
+    "name": "TheShuMo"
+   },
+   "content": "#### 题意\n\n给你两个数 $a, b$，其中 $a$ 由 $A$ 个 $1$ 组成，$b$ 由 $B$ 个 $1$ 组成。\n\n问你 $\\operatorname{lcm}(a,b) \\bmod m$ 的值。\n\n#### sol\n\n考虑 $\\operatorname{lcm}(a,b)$ 的本质，熟知 $\\operatorname{lcm}(a,b)=\\frac{ab}{(a,b)}$，于是我们拆开原式子。\n\n不妨设 $a_x$ 表示由连续 $x$ 个 $1$ 组成的数字。我们有以下结论：$\\forall x, y \\in \\N^+, x > y, 有 \\gcd(a_x,a_y)=a_{\\gcd(x,y)}$。\n证明是容易的，考虑 $\\gcd(a_x,a_y)=\\gcd(a_x-a_y,a_y)=\\gcd(10^{x-y}a_{x-y},a_y)$，又显然有 $\\forall x,2\\nmid a_x, 5\\nmid a_x$，所以 $\\gcd(10^{x-y}a_{x-y},a_y)=\\gcd(a_{x-y},a_y)$，然后就化归到了下标上的 $\\gcd$。\n\n于是我们只需要求 $a_A \\bmod m$ 和 $\\frac{a_B}{a_{\\gcd(A,B)}} \\bmod m$ 的值，注意到前后者都有一个固定的循环节，所以可以用矩阵加速递推来求出其值，实现是容易的。\n\n[submission](https://atcoder.jp/contests/arc050/submissions/69293950)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z6j2g39u"
+  },
+  {
+   "lid": "ej060wvp",
+   "title": "题解：AT_arc050_c [ARC050C] LCM 111",
+   "category": 2,
+   "time": 1765440078,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 588753,
+    "name": "maxiaomeng"
+   },
+   "content": "# 题意\n给定 $A$，$B$，$M$，求 $A$ 个 $1$ 连接而成的十进制数与 $B$ 个 $1$ 连接而成的十进制数的最小公倍数对 $M$ 取模。\n\n如输入 `2 3 100`，因为 $\\operatorname{lcm}(11,111)=1221$，$1221\\bmod 100=21$，所以输出 `21`。\n# 做法\n下文令 $F(i)$ 表示 $i$ 个 $1$ 连接而成的十进制数，如 $F(3)=111$，$F(0)=0$。$a|b$ 表示 $a$ 整除 $b$。\n\n看到两个数 LCM，想到先求出 GCD 再用两数乘积除以 GCD。\n\n先打表找规律：\n```cpp\n1 1 1 1 1 1 1 1 1 \n1 11 1 11 1 11 1 11 1 \n1 1 111 1 1 111 1 1 111 \n1 11 1 1111 1 11 1 1111 1 \n1 1 1 1 11111 1 1 1 1 \n1 11 111 11 1 111111 1 11 111 \n1 1 1 1 1 1 1111111 1 1 \n1 11 1 1111 1 11 1 11111111 1 \n1 1 111 1 1 111 1 1 111111111 \n```\n不难发现：$\\operatorname{gcd}(F(i),F(j))=F(\\operatorname{gcd}(i,j))$。\n:::info[证明（如无法理解可跳过）]\n$F(A)=10^{A\\bmod B}F(B\\lfloor\\frac{A}{B}\\rfloor)+F(A\\bmod B)$。由于 $F(B)|F(B\\lfloor\\frac{A}{B}\\rfloor)$，$0\\le F(A\\bmod B)\\le F(B)$，故 $F(A)\\bmod F(B)=F(A\\bmod B)$，利用该式子辗转相除即可。\n:::\n现在要求 $F$ 函数值。由于 $M$ 是给定的，逆元不一定存在，所以不能使用等比数列求和公式+快速幂解决。\n\n不过快速幂启发想到类似于快速幂的倍增，设要求 $F(n)$：\n1. $n=1$：$F(n)=1$。\n2. $n$ 是奇数：$F(n)=10F(n-1)+1$。\n3. $n$ 是偶数：$F(n)=10^\\frac{n}{2} F(\\frac{n}{2})+F(\\frac{n}{2})$（即由两个 $F(\\frac{n}{2})$ 拼起来），$10^\\frac{n}{2}$ 可用快速幂求出。\n\n这样可以不用逆元求出 $F$ 函数值。\n\n不过还有一个问题，$\\operatorname{lcm}(F(A),F(B))=\\frac{F(A)F(B)}{F(\\operatorname{gcd}(A,B))}$，$F(\\operatorname{gcd}(A,B))$ 不一定有逆元。\n\n此时仍然需要避免除法。显然 $F(\\operatorname{gcd}(A,B))|F(A)$，则只需要不用除法计算 $\\frac{F(A)}{\\operatorname{gcd}(A,B))}$ 的结果，最后再乘上 $F(B)$ 即可。\n\n例如 $\\frac{F(6)}{F(2)}=\\frac{111111}{11}=10101=010101$，可以发现规律：若 $y|x$，则 $\\frac{F(x)}{F(y)}$ 是 $y-1$ 个 $0$ 和一个 $1$ 拼在一起的循环节重复 $\\frac{x}{y}$ 次（证明太简单，不再赘述）。\n\n这东西其实就是 $F(\\frac{x}{y})$，只不过基数由 $10$ 改为 $10^{y}$，照样求。\n\n:::success[code]\n```\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\nusing namespace std;\nint x,y,mod,g;\ninline int fp(int x,int y){ // 快速幂\n\tx%=mod;\n\tint r=1;\n\twhile(y){\n\t\tif(y&1)r=r*x%mod;\n\t\tx=x*x%mod;\n\t\ty>>=1;\n\t}\n\treturn r;\n}\nint f(int x,int base){ // x 是重复次数，base 是基数\n\tif(x==1)return 1; // 递归终止条件\n\tif(x&1)return (f(x-1,base)*base%mod+1)%mod; // 奇数则末尾分出一个1\n\tint t=f(x>>1,base); // 偶数则分出两半\n\treturn (t*fp(base,x>>1)%mod+t)%mod;\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n\tcin>>x>>y>>mod;\n\tg=__gcd(x,y);\n\tcout<<f(x/g,fp(10,g))*f(y,10)%mod; // 计算结果\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ej060wvp"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc050_c",
+ "fetched_at": "2026-12-30T15:21:04+08:00",
+ "source": "luogu.com.cn"
+}

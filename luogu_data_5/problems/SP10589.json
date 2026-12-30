@@ -1,0 +1,60 @@
+{
+ "pid": "SP10589",
+ "type": "SP",
+ "name": "KING - King",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 2,
+ "totalAccepted": 1,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   263
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\\nR1U0\\nU2R1\\nR2R0\\n4\\nR1U0\\nR0U1\\nR0R1\\nU0U1",
+   "Y\\nN"
+  ]
+ ],
+ "content": {
+  "name": "KING - King",
+  "background": "",
+  "description": "Nlogonia王国需要一位新国王。与\r\n国王选择等级的其他君主制王国不同，在Nlogonia，任何公民都可以申请这个职位，所有人都可以对申请人进行\r\n投票。然而，在这些条件下，\r\n出现了一个大问题：每个公民都可能申请并投票。\r\n为了解决这个问题，Nlogonia理事会决定将投票过程\r\n分为两个阶段。在第一阶段，称为约束阶段，每个公民必须\r\n对另外两个候选人写两个约束。约束可以是以下两种\r\n类型之一：可靠性约束，这意味着公民信任另一个公民和愿望\r\n它发生在投票过程的第二阶段; 不可靠性约束，这\r\n意味着公民不信任另一个人，并希望他不会\r\n在过程的第二阶段发生。理事会决定\r\n必须满足每个公民的至少一个限制，以便选择可以进入\r\n第二阶段的候选人群体。公民不能给自己一个可靠性约束。\r\n该过程的第二阶段是一个简单的投票过程，每个公民\r\n在第一阶段剩下的候选人之间进行选择。\r\n你的工作是确定是否有可能满足两个约束条件中的至少一个\r\n每个公民，即使这意味着没有候选人留在第二阶段，在这种情况下，\r\n理事会决定谁必须是国王。",
+  "formatI": "使用多行描述每个测试用例。第一行包含一个整数N，\r\n表示Nlogonia王国中的公民人数（3个由0到N-1的不同整数标识。接下来的N行中的每一行都描述\r\n了公民的两个约束，每个约束以大写字母开头字母“R”或“U”，\r\n其中“R”表示可靠性约束，“U”表示不可靠性约束，后跟\r\n整数C（0两个约束将由单个空格分隔。\r\n最后一个测试用例后跟一行包含一个零。",
+  "formatO": "对于每个测试，如果可以满足\r\n每个公民的至少一个约束，则使用输出大写'Y'，如果不满足，则使用'N'。\r\n\r\n输入输出样例",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "axki67m1",
+   "title": "SP10589 KING - King 题解",
+   "category": 2,
+   "time": 1688563169,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 556366,
+    "name": "FFTotoro"
+   },
+   "content": "2-SAT 算法板子题，和满汉全席特别像。\n\n为了便于表示出推导关系，对于每个人 $i$ 拆成两个点：点 $i$ 和点 $i+n$。\n\n接着考虑如何建边：对于每个公民的两个要求，因为至少要求满足一个，所以如果其中一个不满足可以推出另一个条件一定满足。\n\n所以，对于某个公民的两个要求 $1,2$，要求内容分别为 $c_1\\ p_1$ 和 $c_2\\ p_2$（其中 $c$ 为字符，表示公民是否同意 $p$ 进入第二轮选拔），令 $u=p_1+[c_1=\\texttt{U}]\\cdot n$，$v=p_2+[c_2\\ne \\texttt{U}]\\cdot n$，则从 $u$ 向 $v$ 连边。注意，两个要求可以调换一下顺序再建边。这里 $[]$ 表示艾弗森括号。\n\n最后只要跑一遍 tarjan 缩点算法，对于每个人 $i$，判断 $i$ 和 $i+n$ 是否在同一个强连通分量内。如果存在 $i$ 答案为是就表示两个矛盾的条件都可以互相推导出来，一定无解；否则一定有解。\n\n放代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint main(){\n  ios::sync_with_stdio(false);\n  int n; while(cin>>n&&n){\n    int o=0,r=0;\n    vector<int> d(n<<1),l(n<<1),c(n<<1);\n    vector<vector<int> > g(n<<1);\n    stack<int> s;\n    bool f=true;\n    for(int i=0;i<n;i++){\n      char c1,c2; int p1,p2; cin>>c1>>p1>>c2>>p2;\n      g[p1+n*(c1=='U')].emplace_back(p2+n*(c2!='U'));\n      g[p2+n*(c2=='U')].emplace_back(p1+n*(c1!='U'));\n    } // 建边部分\n    function<void(int)> tarjan=[&](int u){\n      d[u]=l[u]=++o,s.emplace(u);\n      for(int i:g[u])\n        if(!d[i])tarjan(i),l[u]=min(l[u],l[i]);\n        else if(!c[i])l[u]=min(l[u],d[i]);\n      if(d[u]==l[u]){\n        r++; while(s.top()!=u)\n          c[s.top()]=r,s.pop();\n        c[u]=r,s.pop();\n      }\n    }; // 缩点 tarjan 部分\n    for(int i=0;i<n<<1;i++)\n      if(!d[i])tarjan(i);\n    for(int i=0;i<n;i++)\n      f&=c[i]!=c[i+n]; // 判断是否有解\n    cout<<(f?'Y':'N')<<endl;\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/axki67m1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP10589",
+ "fetched_at": "2026-12-30T15:42:00+08:00",
+ "source": "luogu.com.cn"
+}

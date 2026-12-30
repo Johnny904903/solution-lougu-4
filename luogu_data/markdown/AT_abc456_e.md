@@ -1,6 +1,6 @@
 # AT_abc456_e [ABC456E] Endless Holidays
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：图论, 图论建模, 强连通分量
 - 提供者：洛谷
 - 时间限制：3000 ms

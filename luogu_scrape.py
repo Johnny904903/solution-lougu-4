@@ -29,6 +29,7 @@ except Exception:
 
 BASE = "https://www.luogu.com.cn"
 SUB_DIR = os.path.dirname(os.path.abspath(__file__))
+DIFFICULTY = 4
 DATA_DIR = os.path.join(SUB_DIR, "luogu_data")
 LIST_DIR = os.path.join(DATA_DIR, "problems")
 MD_DIR = os.path.join(DATA_DIR, "markdown")
@@ -51,8 +52,8 @@ PAUSE_UNTIL = 0.0
 MIN_INTERVAL = 0.28
 COOLDOWN = 180.0
 
-DIFF_NAMES = {0: "入门", 1: "普及−", 2: "普及/提高−", 3: "普及+/提高", 4: "提高+/省选−",
-              5: "省选/NOI−", 6: "NOI/NOI+/CTSC", 7: "暂无评定"}
+DIFF_NAMES = {0: "暂无评定", 1: "入门", 2: "普及−", 3: "普及/提高−", 4: "普及+/提高",
+              5: "提高+/省选−", 6: "省选/NOI−", 7: "NOI/NOI+/CTSC", 8: "暂无评定"}
 
 
 def log(msg):
@@ -95,7 +96,7 @@ if os.path.exists(_tags_path):
         TAG_NAMES = {}
 
 
-def _load_open_problemset():
+def _load_open_problemset(difficulty=None):
     """Official open dataset: statements for P/B problems, updated daily by Luogu CDN."""
     path = os.path.join(DATA_DIR, "problemset-open.ndjson.gz")
     out = {}
@@ -108,7 +109,7 @@ def _load_open_problemset():
                     o = json.loads(line)
                 except Exception:
                     continue
-                if o.get("difficulty") == 4:
+                if o.get("difficulty") == (DIFFICULTY if difficulty is None else difficulty):
                     out[o["pid"]] = o
     except Exception as e:
         log(f"open dataset load failed: {e}")
@@ -209,7 +210,7 @@ def fetch_list(force=False, workers=4):
         data = json.load(open(idx_path, encoding="utf-8"))
         log(f"index exists: {len(data)} problems")
         return data
-    first = fetch_ctx(f"{BASE}/problem/list?difficulty=4&type=all&page=1&_contentOnly=1")
+    first = fetch_ctx(f"{BASE}/problem/list?difficulty={DIFFICULTY}&type=all&page=1&_contentOnly=1")
     pr = first["data"]["problems"]
     count, per_page = pr["count"], pr["perPage"]
     pages = (count + per_page - 1) // per_page
@@ -217,7 +218,7 @@ def fetch_list(force=False, workers=4):
     log(f"list count={count}, pages={pages}")
 
     def one(page):
-        c = fetch_ctx(f"{BASE}/problem/list?difficulty=4&type=all&page={page}&_contentOnly=1", tries=6)
+        c = fetch_ctx(f"{BASE}/problem/list?difficulty={DIFFICULTY}&type=all&page={page}&_contentOnly=1", tries=6)
         return c["data"]["problems"]["result"]
 
     done = 1
@@ -522,10 +523,38 @@ def main():
     ap.add_argument("--retry-errors", action="store_true")
     ap.add_argument("--pids", default="")
     ap.add_argument("--types", default="", help="comma-separated problem types to include, e.g. P,B")
+    ap.add_argument("--difficulty", type=int, default=4, help="Luogu difficulty id: 5=提高+/省选−, 6=省选/NOI−")
+    ap.add_argument("--data-dir", default="", help="output data directory (default: luogu_data for 4, luogu_data_<d> otherwise)")
     args = ap.parse_args()
-    global MIN_INTERVAL, COOLDOWN
+    global MIN_INTERVAL, COOLDOWN, DIFFICULTY, DATA_DIR, LIST_DIR, MD_DIR, TAG_NAMES, OPEN_PROBLEMS
     MIN_INTERVAL = args.interval
     COOLDOWN = args.cooldown
+    DIFFICULTY = args.difficulty
+    if args.data_dir:
+        DATA_DIR = os.path.abspath(args.data_dir)
+    elif DIFFICULTY == 4:
+        DATA_DIR = os.path.join(SUB_DIR, "luogu_data")
+    else:
+        DATA_DIR = os.path.join(SUB_DIR, f"luogu_data_{DIFFICULTY}")
+    LIST_DIR = os.path.join(DATA_DIR, "problems")
+    MD_DIR = os.path.join(DATA_DIR, "markdown")
+    os.makedirs(LIST_DIR, exist_ok=True)
+    os.makedirs(MD_DIR, exist_ok=True)
+    base_data = os.path.join(SUB_DIR, "luogu_data")
+    for fn in ("tags.json", "problemset-open.ndjson.gz"):
+        srcf = os.path.join(base_data, fn)
+        dstf = os.path.join(DATA_DIR, fn)
+        if os.path.exists(srcf) and not os.path.exists(dstf):
+            import shutil
+            shutil.copy2(srcf, dstf)
+    _tags_path2 = os.path.join(DATA_DIR, "tags.json")
+    if os.path.exists(_tags_path2):
+        try:
+            TAG_NAMES = {t["id"]: t["name"] for t in json.load(open(_tags_path2, encoding="utf-8")).get("tags", [])}
+        except Exception:
+            TAG_NAMES = {}
+    OPEN_PROBLEMS = _load_open_problemset(DIFFICULTY)
+    log(f"difficulty={DIFFICULTY} ({DIFF_NAMES.get(DIFFICULTY)}) data_dir={DATA_DIR} open_statements={len(OPEN_PROBLEMS)}")
     metas = fetch_list(force=args.refresh_index, workers=min(6, max(2, args.workers)))
     by_pid = {p["pid"]: p for p in metas}
     if args.pids:
@@ -549,8 +578,11 @@ def main():
         todo = [p for p in todo if p.get("type") in allowed]
     if args.limit:
         todo = todo[:args.limit]
+    # Always finish Luogu-native problems (P/B) before remote-judge problems.
+    todo.sort(key=lambda p: (0 if p.get("type") in ("P", "B") else 1,
+                             p.get("type") or "", p.get("pid") or ""))
     total_all = len(metas)
-    log(f"difficulty=4 total={total_all}; todo={len(todo)}; workers={args.workers}")
+    log(f"difficulty={DIFFICULTY} total={total_all}; todo={len(todo)}; workers={args.workers}")
     if not todo:
         log("nothing to do")
         return

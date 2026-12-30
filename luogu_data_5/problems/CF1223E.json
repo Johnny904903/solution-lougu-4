@@ -1,0 +1,220 @@
+{
+ "pid": "CF1223E",
+ "type": "CF",
+ "name": "Paint the Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 479,
+ "totalAccepted": 203,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2\n4 1\n1 2 5\n3 1 2\n3 4 3\n7 2\n1 2 5\n1 3 4\n1 4 2\n2 5 1\n2 6 2\n4 7 3\n",
+   "8\n14\n"
+  ]
+ ],
+ "content": {
+  "name": "Paint the Tree",
+  "background": "",
+  "description": "给定一个有 $N$ 个节点的树，每个节点要染上 $K$ 种颜色，有无数多种颜色，每种颜色最多用两次。当一条边的两个节点附上的颜色中有至少一种相同颜色时，这条边的贡献就是它的权值，否则贡献为 $0$。\n\n求这颗树所有边最大的贡献之和。",
+  "formatI": "共 $T$ 组数据，每组数据第一行 2 个数字，分别为 $N$ 和 $K$。\n\n之后的 $N-1$ 行，每行3个数字 $u,v,w$，表示节点 $u$ 和 $v$ 之间有一个权值为 $w$ 的边（$u \\neq v$）。",
+  "formatO": "共 $T$ 行，每行一个整数，表示这棵树所有边最大的贡献之和。",
+  "hint": "$1\\le T\\le 5\\cdot 10^5,1\\le N,K\\le 5\\cdot 10^5$，保证所有 $N$ 之和小于等于 $5\\cdot 10^5$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "t6ea8l7l",
+   "title": "题解 CF1223E 【Paint the Tree】",
+   "category": 2,
+   "time": 1590825581,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 56822,
+    "name": "__charlie520__"
+   },
+   "content": "首先注意到如果一个颜色分配给的两个点如果不相邻的话，这种颜色就被浪费了。  \n我们完全可以给他们涂不一样的颜色。  \n所以一个颜色分配给的两个点一定是相邻的。  \n从一个点出发的被“渗透”的边数不会超过 $k$。  \n也就是求树的一个最大匹配，但是每个点最多可以被匹配 k 次。  \n思考 $k=1$ 的做法。  \n\n$k>1$ 时方法是一样的。  \n每个节点 $u$ 有两种状态：  \n- $0$ 还剩余一次匹配可以留给 $u$ 的父亲；  \n- $1$ 已经和子节点匹配了 $k$ 次，没有给父亲留机会。 \n\n枚举 $u$ 的子节点 $v[1], v[2], \\dots, v[s]$ 进行转移。  \n$f[u][0]$：最多可以匹配 $k-1$ 个孩子。  \n$f[u][1]$：最多可以匹配 $k$ 个孩子。\n\n$0$ 还剩余一次匹配可以留给 u 的父亲。  \n$1$ 已经和子节点匹配了 k 次，没有给父亲留机会。  \n如何选择子节点 $v[i]$ 和 u 进行匹配呢？  \n假设所有的 $v[i]$ 都没有给 $u$ 留机会，即 $v[i]$ 的状态全都是 $1$。  \n那么 $f[u][0]$ 和 $f[v][1]$ 至少是 $\\sum^{s}_{i=1}f[v_i][1]$。  \n如果 $u$ 和 $v[i]$ 匹配，那么原来的收益是 $f[v[i]][1]$，现在就变成了 $f[v[i]][0] + w(u, v[i])$，带来的变化是 $f[v_i][0]+w(u,v_i)-f[v_i][1]$。\n\n初始值 $f[u][0]=f[u][1]=\\sum^{s}_{i=1}f[v_i][1]$。  \n对于 $s$ 个孩子，计算 $d[i] = f[v_i][0]+w(u, v_i)-f[v_i][1]$。  \n如果 $d[i] > 0$ 那么和 $v[i]$ 匹配可以带来更多的收益，  \n如果 $d[i] < 0$ 那么和 $v[i]$ 不匹配更优。  \n对 $d$ 从大到小排序，对于 $f[u][0]$ 取 $d$ 的前 $k-1$ 位更新。  \n对于 $f[u][1]$ 取 $d$ 的前 $k$ 位更新。  \n时间复杂度 $O(n \\log n)$。\n\nAC CODE：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint read()\n{\n\tint x = 0, f = 1;\n\tchar c = getchar();\n\twhile(c<'0' || c>'9'){if(c=='-')f=-1; c = getchar();}\n\twhile(c>='0'&&c<='9'){x = x*10+c-'0'; c = getchar();}\n\treturn x*f;\n}\n\nconst int N = 500100;\nint n, k;\n\nvector< pair<int,int> > g[N];\n\nlong long f[N][2];\n\nvoid dfs(int u, int fa) {\n\tvector<long long> d;\n\td.clear();\n\tf[u][0] = f[u][1] = 0;\n\tfor (int i = 0;i < g[u].size();i++){\n\t\tint v = g[u][i].first, w = g[u][i].second;\n\t\tif (v == fa) continue;\n\t\tdfs(v, u);\n\t\tf[u][0] += f[v][1];\n\t\tf[u][1] += f[v][1];\n\t\td.push_back(-(w + f[v][0] - f[v][1]));\n\t}\n\tsort(d.begin(), d.end());\n\tfor (int i = 0;i < d.size() && i < k;i ++){\n\t\tlong long D = -d[i];\n\t\tif (D <= 0) break;\n\t\tif (i < k - 1) f[u][0] += D;// i = 0->k-2\n\t\tf[u][1] += D;// i = 0->k-1\n\t}\n}\nvoid ae(int x, int y, int z) {\n\tg[x].push_back(make_pair(y, z));\n}\n\nvoid solve() {\n\tn = read(), k = read();\n\tfor(int i = 1;i <= n;i++) g[i].clear();\n\tint x, y, z;\n\tfor(int  i= 1;i < n;i++) {\n\t\tx = read(), y = read(), z = read();\n\t\tae(x, y, z);\n\t\tae(y, x, z);\n\t}\n\tdfs(1, 0);\n\tprintf(\"%lld\\n\", f[1][1]);\n}\n\nint main() {\n\tint tc;\n\ttc = read();\n\twhile(tc--)\n\t\tsolve();\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t6ea8l7l"
+  },
+  {
+   "lid": "ms0tp17o",
+   "title": "CF1223E 题解",
+   "category": 2,
+   "time": 1676265565,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 363006,
+    "name": "wangyibo201026"
+   },
+   "content": "## 前言\n\n作者已经快半年没做过题了，并且去年 CSP 也寄了，希望这篇题解给所有读者保佑qwq。\n\n## 思路代码混讲\n\n我们把这道题加工一下：\n\n对于每个点可以选择 $k$ 种权值，每种权值只能选两次，如果一条边的两个点中有一种权值相同，则把这条边的权值加到答案，问你答案的最大值。\n\n题面很好理解，刚开始看到可以选择父亲的边，就立马着手换根（证明我菜），结果没写出来qwq。看了一眼题解，才感觉很一眼。\n\n我们设状态 $f_{i, {0/1}}$，$f_{i, 0}$ 表示这个点与儿子节点最多只连 $k - 1$ 条边，再给父亲留一条边（选 $k - 1$ 个儿子显然最优），$f_{i, 1}$ 则表示不留给父亲边，与儿子最多连 $k$ 条边。其实上面的说法不严谨，如果儿子没有那么多个，那么就只要搞最多的就行了。\n\n初步转移：$f_{i, 0} = f_{i, 0} + f_{son, 1}, f_{i, 1} = f_{i, 1} + f_{son, 1}$。因为我们初步考虑什么儿子都不选。\n\n我们考虑是否所有的儿子都要选择？其实是不需要的。此时我们考虑加入一个儿子的价值 $tmp = f_{son, 0} + w + f_{son, 1}$。我们把前 $k - 1$ 大的可以加到 $f_{i, 0}$ 里，把前 $k$ 大的可以加到 $f_{i, 1}$ 里。如果儿子没那么多就没必要了，但是如果某一个 $tmp <= 0$，则不要选，因为显然不优。\n\n这部分的代码：\n\n```cpp\nvoid dfs(int x, int fa){\n  f[x][0] = f[x][1] = 0;\n  priority_queue<int, vector<int> > q; // vector 加快，找出前 k 个\n  for(int i = head[x]; i; i = edges[i].next){\n    if(edges[i].to != fa){\n      dfs(edges[i].to, x);\n      f[x][0] += f[edges[i].to][1];\n      f[x][1] += f[edges[i].to][1]; // 转移\n      q.push(f[edges[i].to][0] + edges[i].w - f[edges[i].to][1]);\n    }\n  }\n  int cnt = 0;\n  while(!q.empty() && cnt < k){ //注意这里 cnt 一定小于 k，因为等于 k 时会多循环一次\n    ++cnt;\n    int tmp = q.top();\n    q.pop();\n    if(tmp <= 0){\n      break;\n    }\n    if(cnt <= k - 1){   //加代价\n      f[x][0] += tmp;\n    }\n    f[x][1] += tmp;\n  }\n}\n```\n\n最后这个的复杂度大概是 $O(n\\log_2 n)$，很玄学。\n\n注意要开 long long 哦。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ms0tp17o"
+  },
+  {
+   "lid": "zzv9b5zg",
+   "title": "题解：CF1223E Paint the Tree",
+   "category": 2,
+   "time": 1766651394,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1267821,
+    "name": "xw11"
+   },
+   "content": "注意到，题目意思实际上为：每个点最多往外连 $k$ 条边（连一条边就少一种颜色嘛），求最大边权和。\n\n### 思路\n\n考虑 dp ，因为每个点只有一个父亲，则这个点的父亲能否向它连边只要考虑它有没有连满 $k$ 个即可。\n\n$f _{i,0/1}$：以 $i$ 为根的子树，$i$ 一定没连满 / 不一定连满的最大边权和。\n\n令当前点为 $u$ 儿子是 $v$ 边权是 $w$。\n\n如果不连 $v$ 贡献是 $f _{v,1}$，否则贡献是 $f _{v,0}+w$。\n\n但是好像不好转移呀，考虑贪心，我们可以把 $f _{u,0/1}$ 先置为 $\\sum _{v \\in \\operatorname{son}(u)}f _{v,1}$，然后把所有 $f _{v,0}+w > f _{v,1}$ 的 $f _{v,0}+w - f _{v,1}$ 存起来，记作数组 $ma$ 把它排个序 ，则 $f _{u,0}$ 可加上其中最大的 $\\min(k-1,\\operatorname{size}(ma))$ 个，$f _{u,1}$ 可加上其中最大的 $\\min(k,\\operatorname{size}(ma ))$ 个。\n\n### 代码\n\n```\n#include <bits/stdc++.h>\n#define int long long\n#define vit vector\n#define pii pair<int,int>\n#define pb push_back\n#define fi first\n#define se second\n#define db double\n#define it iterator\n#define ls(i) i*2\n#define rs(i) i*2+1\n#define ull unsigned long long\n\nusing namespace std;\nconst int N=5e5+5,INF=0x3f3f3f3f,mod=998244353;\nint _,n,k,f[N][2];\nvit<pii> e[N];\nvoid dfs(int u,int fa){\n\tint sz=e[u].size();\n\tvit<int> ma;\n\tf[u][0]=f[u][1]=0;\n\tfor(int i=0;i<sz;i++){\n\t\tint v=e[u][i].se,w=e[u][i].fi;\n\t\tif(v==fa) continue;\n\t\tdfs(v,u);\n\t\tf[u][1]+=f[v][1];\n\t\tf[u][0]+=f[v][1];\n\t\tif(f[v][0]+w-f[v][1]>0) ma.pb(f[v][0]+w-f[v][1]);\n\t}\n\tsort(ma.begin(),ma.end(),greater<int>());\n\tfor(int i=0;i<ma.size();i++){\n\t\tif(i+1<=k) f[u][1]+=ma[i];\n\t\tif(i+1<k) f[u][0]+=ma[i];\n\t}\n\treturn ;\n}\nvoid init(){\n\tfor(int i=1;i<=n;i++) e[i].clear();\n}\nsigned main(){\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tcin>>_;\n\twhile(_--){\t\n\t\tcin>>n>>k;\n\t\tinit();\n\t\tfor(int i=1;i<n;i++){\n\t\t\tint u,v,w;\n\t\t\tcin>>u>>v>>w;\n\t\t\te[u].pb({w,v}),e[v].pb({w,u});\n\t\t}\n\t\tdfs(1,0);\n        cout<<f[1][1]<<'\\n'; \n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zzv9b5zg"
+  },
+  {
+   "lid": "w6724r0y",
+   "title": "题解：CF1223E Paint the Tree",
+   "category": 2,
+   "time": 1766552377,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 977901,
+    "name": "int4399"
+   },
+   "content": "题意：给你一棵树，边有边权，每个点至多有 $k$ 条出边能被选，问选的边的边权和最大是多少。\n\n首先很容易想到一个 $O(n^2)$ 的 dp，设 $f_{i,j}$ 表示考虑 $i$ 的子树， $i$ 选了 $j$ 条边的答案。转移好想，$f_{i,j+1}=\\max\\limits_{d<k,v\\in son_i} (f_{i,j+1},f_{i,j}+f_{v,d}+w)$。\n\n因为边权为正，所以 $f_i$ 随 $j$ 的增加增加，所以 $d$ 的枚举是非常不必要的，我们只需要知道能不能选这条边就好，而一条边能不能选只需要知道它有没有选满 $k$ 条边，所以考虑简化状态：设 $f_{i,0/1}$ 表示点 $i$ 的边没选满/选满（我的代码正好相反）的最大答案。\n\n转移：$f_{v,1}\\to f_{u,0},f_{u,1}$\n\n$f_{v,0}+w\\to f_{u,0},f_{u,1}$\n\n看上去少了什么…… $k$ 的限制呢？因为我们只记了选没选满，所以不知道还能选多少条边，怎么办？\n\n我们发现：不管选不选，我们一定会有 $f_{v,1}$ 贡献到 $f_{u,0}$ 和 $f_{u,1}$。那么选一条边的真实贡献就是：$f_{v,0}+w-f_{v,1}$，因为选择之间互不影响，所以我们按 $f_{v,0}+w-f_{v,1}$ 排序后贪心即可，如果选了 $k$ 条边后只修改 $f_{u,1} $ 就行。\n\n代码：\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=5e5+5;\nint T,n,k;ll f[N][2];\nvector<pair<int,ll>> p[N];\nbool cmp(ll a,ll b){return a>b;}\nvoid dfs(int u,int fa){\n\tint cnt=k;vector<ll> son;\n\tfor(auto [v,w]:p[u])if(v!=fa) dfs(v,u),son.push_back(w+f[v][1]-f[v][0]),f[u][0]+=f[v][0],f[u][1]+=f[v][0];\n\tsort(son.begin(),son.end(),cmp);\n\tfor(ll g:son){\n\t\tif(g<0) break;\n\t\tif(!--cnt){f[u][0]+=g;break;}\n\t\tf[u][0]+=g,f[u][1]+=g;\n\t}\n}\nll solve(){\n\tcin>>n>>k;for(int i=1;i<=n;i++) f[i][0]=f[i][1]=0,p[i].clear();\n\tfor(int i=1,u,v,w;i<n;i++) cin>>u>>v>>w,p[u].push_back({v,w}),p[v].push_back({u,w});\n\tdfs(1,0);return f[1][0];\n}\nint main(){\n\tfreopen(\"tree.in\",\"r\",stdin);\n\tfreopen(\"tree.out\",\"w\",stdout);\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>T;\n\twhile(T--) cout<<solve()<<'\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w6724r0y"
+  },
+  {
+   "lid": "cxt2r6y7",
+   "title": "题解 CF1223E 【Paint the Tree】",
+   "category": 2,
+   "time": 1593135992,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 122641,
+    "name": "GIFBMP"
+   },
+   "content": "首先补一下一个题目翻译里没有的限制条件：**每种颜色至多用两次**。\n\n那么对于一个节点 $x$，显然至多 $k$ 条边对其有贡献。\n\n那么我们分类讨论，记 $f_{x,0}$ 表示不选 $E(fa,x)$ 时 $x$ 的**子树**对它的贡献，$f_{x,1}$ 表示选 $E(fa,x)$ 时 $x$ 的**子树**对它的贡献。 \n\n那么很显然，对于 $f_{x,0}$，至多会有 $k$ 个 $f_{son,1}$ 对其产生贡献，对于 $f_{x,1}$，至多会有 $k-1$ 个 $f_{son,1}$ 对其产生贡献。\n\n为了方便转移，一开始我们记：\n\n$$f_{x,0}=f_{x,1}=\\sum f_{son,0}$$\n\n然后我们考虑将某个 $f_{son,0}$ 替换成 $f_{son,1}$ 产生的贡献，很显然可以得出这个值为 $f_{son,1}+E(x,son)-f_{son,0}$。\n\n但我们还要考虑一个条件，当 $f_{son,1}+E(x,son)-f_{son,0}\\le 0$ 的时候，显然不能转移。\n\n于是我们把这个贡献从大到小排序，取满足限制的转移即可。\n\n$\\Theta(n\\operatorname{log}n)$。\n\nCode:\n\n```cpp\n#include <cstdio>\n#include <vector>\n#include <cstring>\n#include <algorithm>\nusing namespace std ;\nconst int MAXN = 5e5 + 10 ;\ntypedef long long ll ;\nstruct edge {\n\tint v , w ;\n\tedge (int vv = 0 , int ww = 0) {v = vv ; w = ww ;}\n} ;\nint T , n , k ;\nvector <edge> G[MAXN] ; \nll f[MAXN][2] ; \nbool cmp (int a , int b) {\n\treturn a > b ;\n}\nvoid dfs (int x , int fa) {\n\tvector <ll> tmp ;\n\tfor (int i = 0 ; i < G[x].size () ; i++) {\n\t\tint v = G[x][i].v , w = G[x][i].w ;\n\t\tif (v == fa) continue ;\n\t\tdfs (v , x) ;\n\t\tf[x][0] += f[v][0] ;\n\t\tf[x][1] += f[v][0] ; \n\t\ttmp.push_back (f[v][1] + w - f[v][0]) ;\n\t}\n\tsort (tmp.begin () , tmp.end () , cmp) ;\n\tfor (int i = 0 ; i < tmp.size () && i < k ; i++) {\n\t\tif (tmp[i] <= 0) break ;\n\t\tif (i < k - 1) f[x][1] += tmp[i] ;\n\t\tf[x][0] += tmp[i] ;\n\t}\n}\nint main () {\n\tscanf (\"%d\" , &T) ;\n\twhile (T--) {\n\t\tscanf (\"%d %d\" , &n , &k) ;\n\t\tfor (int i = 1 ; i <= n ; i++) \n\t\t\tG[i].clear () , f[i][0] = f[i][1] = 0 ;\n\t\tfor (int i = 1 ; i < n ; i++) {\n\t\t\tint u , v , w ;\n\t\t\tscanf (\"%d %d %d\" , &u , &v , &w) ;\n\t\t\tG[u].push_back (edge (v , w)) ;\n\t\t\tG[v].push_back (edge (u , w)) ;   \n\t\t} \n\t\tdfs (1 , 0) ;\n\t\tprintf (\"%lld\\n\" , f[1][0]) ;\n\t}\n\treturn 0 ;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cxt2r6y7"
+  },
+  {
+   "lid": "pyqrjzuc",
+   "title": "题解 CF1223E 【Paint the Tree】",
+   "category": 2,
+   "time": 1572612039,
+   "upvote": 3,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 68085,
+    "name": "caidzh"
+   },
+   "content": "~~贪心+动态规划连挂5次是什么感受？~~\n\n这是一道很好的思维题，我将分三步来讲解这道题\n\n### $Step.1$ 优美地转化题意\n\n首先看题：一个点可以附上$k$个颜色，有无数种颜色，一个边有贡献当且仅当两个相连点有同样的一种或多种颜色\n\n那么我们考虑对于一个点，对其连出的若干条边，有几条边会对答案有贡献？显然是最多$k$条，由于边权全为正，边我们当然是取得越多越好\n\n所以题意优美地变为：在树上选取若干条边，需要保证加入这些边后没有一个点的度超过$k$，问最大边权和\n\n因为有无数种颜色，所以我们不用担心现在子树的抉择会对其他子树产生影响。对于这个简明的题意，接下来我们考虑树形$dp$\n\n### $Step.2$ 如何定义状态\n\n你会发现这个状态似乎不好定义，因为颜色无限，而且权值在边上\n\n我们仍然有办法解决这个问题：容易想到用$f[i][0/1]$表示在以$i$为根的子树，选与不选$i$的父边时（$1$为选，$0$为不选）可以获得的最大价值\n\n为什么能想到这样做？因为这条父边选与不选是会对这棵子树内的选择情况产生影响的，影响在于$i$这个点度数的限制\n\n状态转移的初步想法是什么？因为子树间互不相干，我们容易想到将每棵子树内的权值相加，再加上选择父边的贡献来得到$f[i][0/1]$的值\n\n### $Step.3$ 如何进行状态转移\n\n我们发现，对于$f[i][1]$，连向儿子的边最多只能选择$k-1$条，而对于$f[i][0]$，则可以选择$k$条\n\n选择一条连向儿子的边的贡献是$f[son][1]+dis$，而不选则是$f[son][0]$\n\n为了得到最大的贡献，我们必须选择最优秀的那几条边，即选择$f[son][1]+dis-f[son][0]$最大的那几条，因此转移之前获取信息后排序后加入贡献即可\n\n代码如下：\n```\n#include<bits/stdc++.h>\nusing namespace std;\nint inline read(){\n    int num=0,neg=1;char c=getchar();\n    while(!isdigit(c)){if(c=='-')neg=-1;c=getchar();}\n    while(isdigit(c)){num=(num<<3)+(num<<1)+c-'0';c=getchar();}\n    return num*neg;\n}\nconst int maxn=500010;\nint n,T,k,head[maxn],cnt,deg[maxn],used[maxn];LL f[maxn][2];\n//f[i][1]选择父边，f[i][0]不选择父边 \nstruct Edge{int nxt,to,dis;}edge[maxn<<1];\nvoid add_edge(int x,int y,int z){edge[++cnt].nxt=head[x];edge[cnt].to=y;edge[cnt].dis=z;head[x]=cnt;}\nstruct Node{int val,id;}A[maxn];\nbool cmp(Node x,Node y){return x.val>y.val;}\nvoid dfs(int x,int fa){\n\tint flag=1;\n\tfor(int i=head[x];i;i=edge[i].nxt){\n\t\tint v=edge[i].to;if(v==fa)continue;flag=0;dfs(v,x);\n\t}int tot=0;if(flag)return;\n\tfor(int i=head[x];i;i=edge[i].nxt){\n\t\tint v=edge[i].to;if(v==fa)continue;\n\t\tA[++tot].id=v;A[tot].val=f[v][1]+edge[i].dis-f[v][0];\n\t}sort(A+1,A+tot+1,cmp);\n\tfor(int i=1;i<=min(k,tot);i++){\n\t\tif(A[i].val<=0)break;\n\t\tf[x][0]+=A[i].val+f[A[i].id][0];used[A[i].id]=1;\n\t\tif(i!=k)f[x][1]+=A[i].val+f[A[i].id][0];\n\t}if(k<=tot&&used[A[k].id])f[x][1]+=f[A[k].id][0];\n\tfor(int i=head[x];i;i=edge[i].nxt){\n\t\tint v=edge[i].to;if(v==fa)continue;\n\t\tif(used[v])continue;f[x][1]+=f[v][0];f[x][0]+=f[v][0];\n\t}\n}\nint main()\n{\n\tT=read();\n\twhile(T--){\n\t\tn=read();k=read();cnt=0;LL ans=0;\n\t\tfor(int i=1;i<n;i++){\n\t\t\tint u=read(),v=read(),w=read();\n\t\t\tadd_edge(u,v,w);add_edge(v,u,w);deg[u]++;deg[v]++;\n\t\t}dfs(1,0);for(int i=1;i<=n;i++)ans=max(ans,max(f[i][0],f[i][1]));cout<<ans<<endl;\n\t\tfor(int i=1;i<=n;i++)head[i]=deg[i]=f[i][0]=f[i][1]=used[i]=0;\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pyqrjzuc"
+  },
+  {
+   "lid": "7ap78y2z",
+   "title": "题解：CF1223E Paint the Tree",
+   "category": 2,
+   "time": 1795679972,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1124941,
+    "name": "woden"
+   },
+   "content": "首先发现颜色相同的一对点一定是一条边的两顶点才能使贡献最大，又发现颜色有无数种，边权为正，因此每个点一定要在邻域 $N(u)$ 中选 $\\min\\{|N(u)|,k\\}$ 个点。\n\n主要问题是一个点 $u$ 有没有作为 $v\\in N(u)$ 的父亲被选中，因此我们设 $f_{u,0}$ 表示最多选 $k-1$ 个点，$f_{u,1}$ 表示最多选 $k$ 个点。\n\n直接转移会遇到问题：我们怎么选择 $f_{v,0}$？\n\n考虑直接选所有的 $f_{v,1}$ 一定是合法的，而把一个 $f_{v,1}$ 换成 $f_{v,0}$ 产生的贡献是 $f_{v,0}-f_{v,1}+w(u,v)$，因此我们对所有的贡献排序，取前 $k$ 大即可。\n\n注意可能前 $k$ 大会有负贡献，此时我们退出即可。\n\n::::success[code]\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define ull unsigned long long\n#define fst ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n#define endl '\\n'\n#define popcount(x) __builtin_popcountll(x)\n#define pii pair<int,int>\n#define fi first\n#define se second\n#define lowbit(x) (x&-x)\n#define infll 1000000000000000000\n#define inf 1000000000\nusing namespace std;\nll qpow(ll a,ll n){ll res=1;while(n){if(n&1){res=res*a;}a=a*a;n>>=1;}return res;}\nll qpow(ll a,ll n,ll p){ll res=1;while(n){if(n&1){res=res*a%p;}a=a*a%p;n>>=1;}return res;}\nll gcd(ll a,ll b){if(!b){return a;}return gcd(b,a%b);}\nll lcm(ll a,ll b){return a/gcd(a,b)*b;}\nconst int N=5e5+99;\nint n,k;\nvector<pii>e[N];\nll f[N][2];\nvoid dfs(int u,int fa){\n\tvector<int>d;\n\tfor(auto i:e[u]){\n\t\tint v=i.fi,w=i.se;\n\t\tif(v==fa)continue;\n\t\tdfs(v,u);\n\t\tf[u][0]+=f[v][1];\n\t\tf[u][1]+=f[v][1];\n\t\td.push_back({f[v][0]+w-f[v][1]});\n\t}\n\tsort(d.begin(),d.end(),greater<int>());\n\tfor(int i=0;i<k&&i<d.size();i++){\n\t\tif(d[i]<0)break;\n\t\tf[u][1]+=1ll*d[i];\n\t\tif(i<k-1)f[u][0]+=1ll*d[i];\n\t}\n}\nvoid solve(){\n\tcin>>n>>k;\n\tfor(int i=1;i<=n;i++)e[i].clear(),f[i][0]=f[i][1]=0;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v,w;\n\t\tcin>>u>>v>>w;\n\t\te[u].push_back({v,w});\n\t\te[v].push_back({u,w});\n\t}\n\tdfs(1,0);\n\tcout<<max(f[1][0],f[1][1])<<endl;\n}\nsigned main(){\n//\tfreopen(\"xxx.in\",\"r\",stdin);\n//\tfreopen(\"xxx.out\",\"w\",stdout);\n\tfst;\n\tint T;\n\tcin>>T;\n\twhile(T--)solve();\n\treturn 0;\n}\n\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7ap78y2z"
+  },
+  {
+   "lid": "jvwul0eu",
+   "title": "题解：CF1223E Paint the Tree",
+   "category": 2,
+   "time": 1780401928,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1334925,
+    "name": "a_foolish_OIer"
+   },
+   "content": "考虑树形 dp。\n\n发现这个 $k$ 个颜色是来搞笑的，因为一个结点最多要留一个空位可以和上面产生贡献。\n\n所以说一个结点只有两种情况，匹配了儿子 $k-1$ 个或 $k$ 个。令 $f_{u,0/1}$ 分别表示这两种状态所能产生的最大贡献。\n\n以 $f_{u,0}$ 的计算为例，记 $son$ 表示 $u$ 的所有儿子结点编号所组成的集合，$w(i,j)$ 表示点 $i$ 和点 $j$ 之间的边权，现在要选出一个集合 $S$ 满足 $S \\subseteq son$ 且 $|S|=k-1$，记 $T$ 是 $S$ 在 $son$ 下的补集。\n\n此时 $f_{u,0}=\\sum \\limits_{i \\in S} f_{i,1}+w(i,j)+\\sum \\limits_{i \\in T} f_{i,0}=\\sum \\limits_{i \\in son} f_{i,0}+ \\sum \\limits_{i \\in S} (f_{i,1}+w(i,j)-f_{i,0})$，此时对 $f_{i,1}+w(i,j)-f_{i,0}$ 贪心取最大的即可，贡献为负那就不取了。\n\n[Submission.](https://codeforces.com/problemset/submission/1223/377007925)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jvwul0eu"
+  },
+  {
+   "lid": "joa9p8bg",
+   "title": "题解：CF1223E Paint the Tree",
+   "category": 2,
+   "time": 1766388550,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 772284,
+    "name": "Justskr"
+   },
+   "content": "# 题解：树形 DP\n\n模拟赛时 all in T5，结果失败了，写个题解纪念一下。\n\n## 贪心证伪\n\n有很多学过最小生成树 Kruscal 算法的人（包括我）在拿到这道题的时候首先会想到贪心。\n\n按照边权进行排序，优先满足较大边权。结果发现 WA 了。\n\n为什么呢？我们看一下这个例子（$k = 1$）：\n\n![贪心反例](https://s1.imagehub.cc/images/2025/12/22/295c0fcc64acbcc4398dfa4625996464.png)\n\n按照边权进行排序后，我们会优先满足 $1 \\rightarrow 2$ 这条权值为 $10$ 的边，此时节点 $1$ 和 $2$ 的配额均被用完了，其他的边均无法使用，所以最后答案就是 $10$。\n\n但很显然，我们可以选取 $1 \\rightarrow 3$ 和 $2 \\rightarrow 5$ 这两条边，这样最后的答案就可以达到 $9 + 9 = 18$。\n\n所以贪心就是错的。\n\n## 正解思路\n\n这是一道树形 DP 题。\n\n首先，由于每种颜色只能选两次，那我们肯定将他们用在相邻节点上，最后染完色剩下的节点随便染点别的颜色对答案不造成任何影响。\n\n我们发现同级节点之间肯定是有局部最优全局最优的，这部分不用太多考虑，而让我们上述的贪心做法失效的矛盾点主要是出现在了节点与父级节点之间的边。\n\n因此我们可以通过设置状态 $dp_{u , 0/1}$ 表示以节点 $u$ 为根节点的子树的最优答案是多少，$0$ 表示 $u$ 不与父级节点相连，$1$ 表示 $u$ 与父级节点相连。\n\n初始化时，我们可以将 $u$ 节点的初值赋值成 $S = \\sum_{v \\in \\text{children(u)}} dp_{v ,0}$，也就是所有 $u$ 的子节点 $v$ 不与 $u$ 连边的情况，然后考虑将一些较优的节点的贡献从 $0$ 替换为 $1$，也就是相当于加上一个 $\\delta_v = -dp_{v,0} + w + dp_{v , 1}$（即为先减去 $0$ 类型的贡献，然后连接 $v$ 与 $u$ 的边，加上权值 $w$，最后替换上 $1$ 类型贡献）。\n\n需要注意的是 $\\delta_v < 0$ 时是显然不能加入贡献的，要不然的话不就更劣了吗？\n\n## 代码实现\n\n题解区有人使用优先队列，事实上应该是负优化，排序应该会更快一点吧？（最后……多测不清空，爆零两行泪）。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define endl '\\n'\n#define ll long long\n#define const constexpr\n#define dbug(x) (void)(cerr << #x << \" = \" << x << endl)\n\nconst int N = 5e5 + 86;\nll n, k;\n\nstruct node {\n\tll next, to, w;\n} edge[N << 1];\n\nll first[N], cnt;\ninline void add(ll u, ll v, ll w) {\n\tcnt++;\n\tedge[cnt].to = v;\n\tedge[cnt].w = w;\n\tedge[cnt].next = first[u];\n\tfirst[u] = cnt;\n}\n\nll dp[N][2]; // 1 表示可与父节点相连，0 表示不可与父节点相连\n\ninline bool cmp(ll u, ll v) {\n\treturn u > v;\n}\n\ninline void dfs(ll u, ll f) {\n\tvector<ll> vec;\n\tfor (ll i = first[u]; i; i = edge[i].next) {\n\t\tll v = edge[i].to, w = edge[i].w;\n\n\t\tif (v == f) continue;\n\t\tdbug(v);\n\t\tdfs(v, u);\n\t\tdp[u][0] += dp[v][0];\n\t\tdp[u][1] += dp[v][0];\n\t\tvec.push_back(dp[v][1] + w - dp[v][0]);\n\t}\n\tsort(vec.begin(), vec.end(), cmp);\n\tfor (ll i = 0 ; i < min((ll)vec.size(), k) ; i++) {\n\t\tif (vec[i] <= 0) break ;\n\t\tif (i < k - 1) dp[u][1] += vec[i];\n\t\tdp[u][0] += vec[i];\n\t}\n}\n\ninline void reset() {\n\tcnt = 0;\n\tfor (ll i = 1; i <= n; i++) dp[i][0] = dp[i][1] = first[i] = 0;\n}\n\nint main() {\n\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\n\tll T;\n\tcin >> T;\n\twhile (T--) {\n\t\tcin >> n >> k;\n\t\tfor (ll i = 1; i < n; i++) {\n\t\t\tll u, v, w;\n\t\t\tcin >> u >> v >> w;\n\t\t\tadd(u, v, w);\n\t\t\tadd(v, u, w);\n\t\t}\n\t\tdfs(1, 0);\n\t\tcout << dp[1][0] << endl;\n\t\treset();\n\t}\n\n\treturn ~~ (0 ^ 0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/joa9p8bg"
+  },
+  {
+   "lid": "43tlygbj",
+   "title": "CF1223E 题解",
+   "category": 2,
+   "time": 1700188938,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 420998,
+    "name": "船酱魔王"
+   },
+   "content": "# CF1223E Paint the Tree 题解\n\n## 题意回顾\n\n给定 $ n $ 个点的树，每个点需要染 $ k $ 种颜色，颜色无限种，但每种颜色最多染两个点。一条边产生贡献当且仅当存在连接的两个点存在至少一种相同颜色。\n\n多测，$ \\sum n, \\sum k \\le 5 \\times 10^5 $。\n\n## 分析\n\n首先，题意看起来很复杂。\n\n但是，我们发现一个点的染色可以染一些只出现一次的色，不会影响答案，但可以消耗染色次数，因此染色次数没必要正好 $ k $。\n\n对于出现两次的颜色，当且仅当染在相邻的点上时才有价值。\n\n因此，我们可以转化题意：\n\n给定一棵树，让一些边成为有效边，每个点最多连接 $ k $ 条有效边，使得有效边边权和最大。\n\n树上独立集或覆盖问题考虑设计树形 DP。\n\n本题中，带有后效性的状态显然只有点号 $ u $ 和是否可以与父亲连有效边。\n\n考虑设计树形 DP，$ dp_{u,o} $ 表示点 $ u $ 是否可以向父亲连有效边的情况下，子树中的有效边边权最大值。\n\n我们考虑 $ u $ 的儿子 $ v $ 是否连有效边的贡献，先求出一条不连的答案，再从大到小加上连比不连多的贡献值，可以使用优先队列。\n\n注意 $ k $ 过大和连不如不连这两种情况的特判。\n\n连 $ k $ 次的答案为 $ dp_{u,0} $，连 $ k-1 $ 次的答案为 $ dp_{u,1} $（因为还可以与父亲连一条）。\n\n注意全局变量的初始化。\n\n## AC 代码\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <vector>\n#include <queue>\nusing namespace std;\nconst int N = 5e5 + 5;\nint T;\nint n, k;\nstruct node {\n    int to;\n    int w;\n};\nnode make(int v, int w) {\n    node res;\n    res.to = v;\n    res.w = w;\n    return res;\n}\nvector<node> g[N];\nlong long dp[N][2];//0 - not link with father, 1 - can link with father\npriority_queue<long long> que;\nvoid solve(int u, int fath) {\n    long long sum = 0;\n    for(int i = 0; i < g[u].size(); i++) {\n        int v = g[u][i].to;\n        if(v == fath) continue;\n        solve(v, u);\n        sum += dp[v][0];\n    }\n    while(!que.empty()) que.pop();\n    for(int i = 0; i < g[u].size(); i++) {\n        int v = g[u][i].to;\n        int w = g[u][i].w;\n        if(v == fath) continue;\n        if(dp[v][1] + w <= dp[v][0]) continue;\n        que.push(dp[v][1] + w - dp[v][0]);\n    }\n    for(int i = 1; i <= k - 1; i++) {\n        if(que.empty()) break;\n        sum += que.top();\n        que.pop();\n    }\n    dp[u][1] = sum;\n    if(!que.empty()) {\n        sum += que.top();\n        que.pop();\n    }\n    dp[u][0] = sum;\n}\nint main() {\n    scanf(\"%d\", &T);\n    for(int ti = 1; ti <= T; ti++) {\n        scanf(\"%d%d\", &n, &k);\n        int u, v, w;\n        for(int i = 1; i <= n; i++) g[i].clear();\n        for(int i = 1; i < n; i++) {\n            scanf(\"%d%d%d\", &u, &v, &w);\n            g[u].push_back(make(v, w));\n            g[v].push_back(make(u, w));\n        }\n        solve(1, 0);\n        printf(\"%lld\\n\", dp[1][0]);\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/43tlygbj"
+  },
+  {
+   "lid": "ayan7s5a",
+   "title": "CF1223E题解",
+   "category": 2,
+   "time": 1648528045,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 444135,
+    "name": "thostever"
+   },
+   "content": "很不错的树形 dp 题。\n\n由于每个节点最多染 $k$ 种颜色，所以与这个节点相连且有贡献的边最多有 $k$ 个。\n\n那么题目就转化成了：选择一些边，且对于任意节点来说与其相连且被选中的边的个数不超过 $k$ 个，求选中的边权和最大值。\n\n容易证明，对于任意一种选择方法，都存在合法的染色方法。\n\n------------\n\n步入正题，我们令 $dp_{u,0/1}$ 表示在子树 $u$ 中，节点 $u$ 不能连 $k$ 条边/可以连 $k$ 条边时的最大权值和。\n\n解释一下：只考虑 $u$ 及其子树。对于节点 $u$，我们要在与它相邻的边中选择一些边，那么我们分选的边的个数小于 $k$ 和小于等于 $k$ 两种情况。（即是否还有空去再连一条边）\n\n考虑转移。对于节点 $u$ 和它的儿子节点 $v$ 来说，有连与不连两种选择。如果连，那么贡献为 $dp_{v,0}+w_i$。如果不连那么贡献为 $dp_{v,1}$。并且最多连 $k$ 个节点。（$dp_{u,0}$ 是 $k-1$ 个）\n\n我们先假设 $u$ 与所有的子节点 $v$ 都不连接，贡献为 $\\sum dp_{v,1}$。如果一个节点 $v$ 选择了连接，那么贡献将会增加 $dp_{v,0}+w_i-dp_{v,1}$。\n\n那么我们只需要将 $dp_{v,0}+w_i-dp_{v,1}$ 丢进优先队列里，选择最大的 $k$ 个即可。**注意： 只能选贡献为正的。**\n\n答案即为 $dp_{1,1}$。\n\n~~十年 OI 一场空，不开 ll 见祖宗~~\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,k;\nint head[500010],to[1000010],nxt[1000010],w[1000010],tot=0;\nvoid add(int x,int y,int z)\n{\n\tto[++tot]=y;\n\tw[tot]=z;\n\tnxt[tot]=head[x];\n\thead[x]=tot;\n}\nint dp[500010][2];\npriority_queue<int,vector<int>,less<int> > q;\nvoid dfs(int u,int f)\n{\n\tdp[u][0]=0;\n\tfor(int i=head[u];i;i=nxt[i])\n\t{\n\t\tint v=to[i];\n\t\tif(v==f) continue;\n\t\tdfs(v,u);\n\t}\n\twhile(!q.empty()) q.pop();\n\tfor(int i=head[u];i;i=nxt[i])\n\t{\n\t\tint v=to[i];\n\t\tif(v==f) continue;\n\t\tq.push(dp[v][0]+w[i]-dp[v][1]);\n\t\tdp[u][0]+=dp[v][1];\n\t}\n\tint t=k-1;\n\twhile(t--&&!q.empty()&&q.top()>0) dp[u][0]+=q.top(),q.pop();\n\tdp[u][1]=dp[u][0];\n\tif(!q.empty()&&q.top()>0) dp[u][1]+=q.top(),q.pop();\n}\nsigned main()\n{\n\tint T;\n\tscanf(\"%lld\",&T);\n\twhile(T--)\n\t{\n\t\tscanf(\"%lld%lld\",&n,&k);\n\t\tfor(int i=1;i<=n;i++) head[i]=0;\n\t\ttot=0;\n\t\tfor(int i=1;i<n;i++)\n\t\t{\n\t\t\tint x,y,z;\n\t\t\tscanf(\"%lld%lld%lld\",&x,&y,&z);\n\t\t\tadd(x,y,z); add(y,x,z);\n\t\t}\n\t\tdfs(1,1);\n\t\tprintf(\"%lld\\n\",dp[1][1]);\n\t}\n\treturn 0;\n}\n/*\n\n*/\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ayan7s5a"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1223E",
+ "fetched_at": "2026-12-30T15:26:04+08:00",
+ "source": "luogu.com.cn"
+}

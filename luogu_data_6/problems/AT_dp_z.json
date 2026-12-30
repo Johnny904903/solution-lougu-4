@@ -1,0 +1,392 @@
+{
+ "pid": "AT_dp_z",
+ "type": "AT",
+ "name": "Frog 3",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  150
+ ],
+ "tagNames": [
+  "斜率优化"
+ ],
+ "totalSubmit": 1785,
+ "totalAccepted": 979,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5 6\r\n1 2 3 4 5",
+   "20"
+  ],
+  [
+   "2 1000000000000\r\n500000 1000000",
+   "1250000000000"
+  ],
+  [
+   "8 5\r\n1 3 4 5 10 11 12 13",
+   "62"
+  ]
+ ],
+ "content": {
+  "name": "Frog 3",
+  "background": null,
+  "description": "有 $N$ 个台阶。每个台阶编号为 $1, 2, \\ldots, N$。对于每个 $i$（$1 \\leq i \\leq N$），第 $i$ 个台阶的高度为 $h_i$。已知 $h_1 < h_2 < \\cdots < h_N$。\n\n一只青蛙最初在台阶 $1$ 上。青蛙可以多次进行如下操作，试图到达台阶 $N$：\n\n- 当青蛙在台阶 $i$ 时，可以跳到台阶 $i+1, i+2, \\ldots, N$ 中的任意一个。若跳到台阶 $j$，则需要支付的代价为 $(h_j - h_i)^2 + C$。\n\n请你求出青蛙到达台阶 $N$ 所需支付的总代价的最小值。",
+  "formatI": "输入以如下格式从标准输入给出。\n\n> $N$ $C$ $h_1$ $h_2$ $\\ldots$ $h_N$",
+  "formatO": "输出青蛙所需支付的总代价的最小值。",
+  "hint": "## 限制条件\n\n- 所有输入均为整数。\n- $2 \\leq N \\leq 2 \\times 10^5$\n- $1 \\leq C \\leq 10^{12}$\n- $1 \\leq h_1 < h_2 < \\cdots < h_N \\leq 10^6$\n\n## 样例解释 1\n\n若青蛙依次跳到台阶 $1 \\to 3 \\to 5$，总代价为 $((3-1)^2 + 6) + ((5-3)^2 + 6) = 20$。\n\n## 样例解释 2\n\n答案可能超出 32 位整数范围。\n\n## 样例解释 3\n\n若青蛙依次跳到台阶 $1 \\to 2 \\to 4 \\to 5 \\to 8$，总代价为 $((3-1)^2 + 5) + ((5-3)^2 + 5) + ((10-5)^2 + 5) + ((13-10)^2 + 5) = 62$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 21,
+ "solutions_fetched": 21,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ta88qdqn",
+   "title": "Frog 3 题解",
+   "category": 2,
+   "time": 1683642125,
+   "upvote": 69,
+   "replyCount": 18,
+   "favorCount": 7,
+   "author": {
+    "uid": 765958,
+    "name": "lottle1212"
+   },
+   "content": "# [原题传送门](https://www.luogu.com.cn/problem/AT_dp_z)\n\n- **Update on 2023.7.24，修复了图床。**\n\n## Part 0\n\n斜率优化本质上就是[单调队列优化](https://xyzl.blog.luogu.org/DQ-OP-DP)的升级版。\n\n在学习斜率优化之前，请先熟练掌握单调队列优化。\n\n## Part 1\n\n对于这一道题，我们很容易得出朴素 DP 的做法。不难发现：\n\n$$dp_i = \\min_{0 \\leq j < i} \\{dp_j + (h_i - h_j)^2 + C\\}$$\n\n于是我们可以先写下朴素 DP，以便对拍。\n\n时间复杂度 $O(n^2)$。\n\n**TLE Code**\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int mxn = 2e5;\nconst int N = mxn + 10;\nll n, h[N], dp[N], C;\nsigned main() {\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tcin >> n >> C;\n\tfor(int i = 1; i <= n; ++ i) cin >> h[i];\n\tfor(int i = 2; i <= n; ++ i){\n\t\tdp[i] = 1e16;\n\t\tfor(int j = 0; j < i; ++ j)\n\t\t\tdp[i] = min(dp[i], dp[j] + (h[i] - h[j]) * (h[i] - h[j]) + C);\n\t}\n\tcout << dp[n];\n\treturn 0;\n} \n```\n\n## Part 2\n\n观察上面的动态转移方程，我们可以将 $\\min$ 以内的式子化简为：\n\n$$dp_j + h_i^2 + h_j^2 - 2h_ih_j + C$$\n\n其中，$h_i^2, C$ 这些项与 $j$ 无关，我们可以将其看作常量取出，则式子剩下：\n\n$$dp_j + h_j^2 - 2h_ih_j$$\n\n而 $dp_j, h_j^2$ 仅与 $j$ 有关，设 $\\operatorname{f}(j) = dp_j + h_j^2$，则式子变为：\n\n$$\\operatorname{f}(j) - 2h_ih_j$$\n\n再设 $k = -2h_i$，则：\n\n$$\\operatorname{f}(j) + h_j \\times k$$\n\n至此，动态转移方程已化简完成。\n\n## Part 3\n\n此时，设 $j1 < j2$，且 $j2$ 不比 $j1$ 优，仅当：\n\n$$\\operatorname{f}(j1) + h_{j1} \\times k \\leq \\operatorname{f}(j2) + h_{j2} \\times k$$\n\n移项得：\n\n$$h_{j1} \\times k - h_{j2} \\times k \\leq \\operatorname{f}(j2) - \\operatorname{f}(j1)$$\n\n两边同时除以 $h_{j1} - h_{j2}$，由于 $h_{j1} - h_{j2} < 0$，所以不等式要变号：\n\n$$k \\geq \\frac{\\operatorname{f}(j2) - \\operatorname{f}(j1)}{h_{j1} - h_{j2}}$$\n\n将 $k = -2h_i$ 代入：\n\n$$-2h_i \\geq \\frac{\\operatorname{f}(j2) - \\operatorname{f}(j1)}{h_{j1} - h_{j2}}$$\n\n不等式两边同时乘 $-1$：\n\n$$2h_i \\leq \\frac{\\operatorname{f}(j1) - \\operatorname{f}(j2)}{h_{j1} - h_{j2}}$$\n\n$$\\frac{\\operatorname{f}(j1) - \\operatorname{f}(j2)}{h_{j1} - h_{j2}} \\geq 2h_i$$\n\n此时不等式的左边类似于求斜率的公式，故称为**斜率优化**。\n\n## Part 4\n\n本文开头已经说过，斜率优化本质上是单调队列优化。因此，我们必须时刻维护队列中元素的单调性。\n\n设 $\\operatorname{slope}(i, j) = \\frac{\\operatorname{f}(i) - \\operatorname{f}(j)}{h_{i} - h_{j}}$，表示 $i, j$ 两点之间的斜率。\n\n若有 $pre, mid, nxt$ 三个节点，且 $pre < mid < nxt$，若使 $mid$ 为最优决策点，必须满足：\n\n$$\\operatorname{slope}(pre, mid) \\leq 2h_i$$\n\n表示不满足 $pre$ 比 $mid$ 优，且：\n\n$$\\operatorname{slope}(mid, nxt) \\geq 2h_i$$\n\n表示满足 $mid$ 比 $nxt$ 优，即：\n\n$$\\operatorname{slope}(pre, mid) \\leq \\operatorname{slope}(mid, nxt)$$\n\n这时，若有三点状态如下图：\n\n![](https://s1.ax1x.com/2023/07/13/pChqnsg.png)\n\n通过观察，易得：\n\n$$\\operatorname{slope}(1,2) \\geq \\operatorname{slope}(2,3)$$\n\n因此，$2$ 号点一定不是最优决策点，我们可以将其删去。\n\n![](https://s1.ax1x.com/2023/07/13/pChqZz8.png)\n\n最后，你会发现这东西就被维护成了一个**凸包**。\n\n![](https://s1.ax1x.com/2023/07/13/pChqmQS.png)\n\n## Part 5\n\n当维护成一个凸包后，我们就可以对队列中的元素进行二分，找到斜率大于等于 $2h_i$ 的最小节点，然后进行转移。时间复杂度 $O(n \\log n)$。\n\n但此题中，$h$ 是一个递增序列，并不是无序的，因此，我们可以直接以单调队列的形式不断扔掉头元素，从而找到最优决策点，而无需二分。时间复杂度 $O(n)$。\n\n**AC Code**\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int mxn = 2e5;\nconst int N = mxn + 10;\nll C, h[N], dp[N]; int head, tail, q[N], n;\ndouble Y(int i) { return dp[i] + h[i] * h[i]; }\ndouble X(int i) { return h[i]; }\ndouble slope(int i, int j) { return (Y(i) - Y(j)) / (X(i) - X(j)); }//计算斜率\nsigned main() {\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tcin >> n >> C;\n\tfor(int i = 1; i <= n; ++ i) cin >> h[i];\n\tq[head = tail = 1] = 1;//单调队列初始化，青蛙原来在位置1\n\tfor(int i = 2; i <= n; ++ i) {\n\t\twhile(head < tail && slope(q[head], q[head + 1]) <= 2 * h[i]) ++ head; //若前两个元素不满足前一个元素更优，将前一个元素出队\n\t\tint j = q[head]; dp[i] = dp[j] + (h[i] - h[j]) * (h[i] - h[j]) + C; //进行转移\n\t\twhile(head < tail && slope(q[tail - 1], q[tail]) >= slope(q[tail], i)) -- tail; //维护凸包\n\t\tq[++ tail] = i; //入队\n\t}\n\tcout << dp[n];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ta88qdqn"
+  },
+  {
+   "lid": "a2cnx3a6",
+   "title": "AT4547 题解",
+   "category": 2,
+   "time": 1631371789,
+   "upvote": 16,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 100091,
+    "name": "GaryH"
+   },
+   "content": "# AT4547 题解\n## Upd 9.19.2021:修改了一个表述问题\n可能是楼上的巨佬认为斜率优化太简单了，就讲的非常简略，那作为一个刚学斜率优化的新手，我就来略微详细一点的讲讲斜率优化是如何优化动态规划的转移的。\n\n看到题面，我们首先可以显然的推出一个DP式：\n\n记 $dp_i$ 为跳到第 $i$ 个位置的最小花费，则我们有：\n\n$dp_i=min(dp_j+(h_j-h_i)^2+c) ,0<j<i$.\n\n我们注意到，将式子中的 $(h_j-h_i)^2$ 可以拆开为：\n\n$(h_j-h_i)^2 = h_j^2 - 2 \\times h_j \\times h_i + h_i^2$.\n\n而原转移式中的 $h_i^2+c$ 与 $j$ 的取值并无关联, 故我们可以将它们从 $min$ 式中提出来：\n\n$dp_i=min(dp_j+h_j^2-2 \\times h_j \\times h_i)+h_i^2+c$.\n\n我们发现， $h_i^2+c$ 与 $h_j^2$ 两项都很好处理，但就是中间的 $2 \\times h_j \\times h_i$ 这个与 $i$ 和 $j$ 都有关联的项很不好处理。\n\n我们假设转移式中，使得 $dp_i$ 最小的一个 $j$ 值为 $k$ ,那么我们此时就可以把 $min$ 给去掉，即：\n\n$dp_i=dp_k+h_k^2-2 \\times h_k \\times h_i+h_i^2+c$\n\n对式子变一个形，就有：\n\n$dp_k+h_k^2=(2 \\times h_i) \\times h_k+dp_i-h_i^2-c$.\n\n发现这个很像什么？是不是很像一个 $dp_k+h_k^2$ 关于 $h_k$ 的一次函数？\n\n那么这时候我们就用一个二维坐标系来显式地表示这个状态转移方程：\n\n将 $(x=h_k,y=dp_k+h_k^2)$ 这个二元组抽象成在二维坐标系上的一个点，而\n\n$dp_k+h_k^2=(2 \\times h_i) \\times h_k+dp_i-h_i^2-c$\n\n就是一个形如 $y=kx+b$ 的一次函数，其中：\n\n$k=2 \\times h_i$ ,\n\n$b=2 \\times dp_i-h_i^2-c$ .\n\n我们再观察一下函数的特征，就可发现，函数的截距，即 $b$ 竟然只与我们需要最小化的 $dp_i$ 和一些常数有关！\n\n那么，此时问题就转化为了一个线性规划问题：\n\n有一条斜率固定，最初位置对应截距为 $-inf$ 的直线，将直线慢慢上挪，直到直线第一次碰到某一个点，求出此时直线的截距。\n\n更形式化的说，就是给定了直线的斜率，要求从已有的 $n$ 个点中找出一个点使直线经过该点，并要求这样确定的直线是所有 $n$ 种不同的可能直线中，截距最小的一条，并求出该直线的截距。\n\n这个又怎么做呢？我们可以想到，如果 $n$ 个点形成了一个下凸壳，\n\n即对于任意 $i$ ，都有\n\n$((y_i-y_{i-1})/(x_i-x_{i-1})>(y_i-y_{i+1})/(x_i-x_{i+1}))$ ，\n\n那么此时我们就只需要找到当前凸壳中的某个点，是该点与其左边点斜率比 $k$ 小，右边的比 $k$ 大，那么这个点就是答案直线所对应的点了。\n\n当然，若是有一个点与其相邻的点间没有形成凸壳，即若有 $i$ 不满足上述对于斜率的要求，那么这个点不可能作为最优点被选择，因为无论在什么情况下，其两个相邻点中必有一个比它更优。\n\n所以，我们要实现一个快速维护支持插入，弹出的下凸壳的数据结构，这里我们使用单次均摊复杂度 $O(1)$ 的单调队列来维护凸壳，故时间复杂度是 $O(N)$ 的。\n\n**code：**\n\n```\nconst int N(2e5+10);\n\nint n,c;\n\nint h[N];\nint q[N];\nint dp[N];\n\ninline double X(int i){return h[i];}\ninline double Y(int i){return (dp[i]+(h[i]*h[i]));}\ninline double K(int i,int j){return ((Y(j)-Y(i))/(X(j)-X(i)));}\n\nsigned main(){\n\tn=read(),c=read();\n\trep(i,1,n)h[i]=read();\n\tint head=1,tail=1;\n\tq[1]=1+(dp[1]=0);\n\trep(i,2,n){\n\t\twhile(head<tail&&(h[i]<<1)>=K(q[head],q[head+1]))++head;\n\t\tdp[i]=dp[q[head]]+(h[q[head]]-h[i])*(h[q[head]]-h[i])+c;\n\t\twhile(head<tail&&K(i,q[tail])<=K(q[tail],q[tail-1]))--tail;\n\t\tq[++tail]=i;\n\t} cout<<dp[n];\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a2cnx3a6"
+  },
+  {
+   "lid": "wepq3p4r",
+   "title": "Frog 3 题解",
+   "category": 2,
+   "time": 1695126062,
+   "upvote": 6,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 501947,
+    "name": "DengDuck"
+   },
+   "content": "最近在学李超线段树，相对于优雅理性的斜率优化，李超线段树主打的就是一个嗯造。\n\n时间复杂度为 $\\mathcal O(n \\log^2n)$，不过李超线段树优化 DP 能解决的问题更多，而且更简单，无脑嗯造真的非常好啊！\n\n首先我们来看看 $\\mathcal O(n^2)$ 的式子：\n\n$$\nf_i=\\min_{j=1}^{i-1}({f_j+(h_i-h_j)^2})+C\n$$\n\n考虑变形。\n\n$$\n\\begin{aligned}\n&f_j+(h_i-h_j)^2+C\\\\\n&=f_j+h_i^2-2h_ih_j+h_j^2+C\\\\\n&=(f_j+h_j^2)-2h_ih_j+(C+h_i^2)\n\\end{aligned}\n$$\n\n注意，第一个括号的值只受 $j$ 影响，第二个括号不收 $j$ 影响。\n\n我们建立 $n$ 个一次函数 $F_j(x)$，表示选择第 $j$ 项时受 $j$ 影响的项的值。\n\n得:\n\n$$\nF_j(x)=-2h_jx+f_j+h_j^2\n$$\n\n因此我们求解 $f_i$ 相当于求前 $i-1$ 的一次函数在平面直角坐标系上经过 $x=h_i$ 的最小纵坐标值，再加上定值即可。\n\n直接李超线段树即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\n#define LF long long \nusing namespace std;\nconst LL N=2e5+5;\nconst LL M=1e6;\nconst LL inf=1e18;\nLL n,c,a[N],f[N],cnt,tot,rt;\nstruct seg\n{\n\tLF k,b;\n}s[N];\nstruct node\n{\n\tLL l,r,id;\n}t[N<<4];\nbool pd(LL x,LL y,LL k)\n{\n\tLF k1=s[x].k*k+s[x].b;\n\tLF k2=s[y].k*k+s[y].b;\n\tif(k1==k2)return x<y;\n\treturn k1<k2;\n}\nvoid ins(LL &rt,LL l,LL r,LL x,LL y,LL id)\n{\n\tif(rt==0)rt=++cnt;\n\tLL mid=(l+r)/2;\n\tif(x<=l&&r<=y)\n\t{\n\t\tif(pd(id,t[rt].id,l)&&pd(id,t[rt].id,r))\n\t\t{\n\t\t\tt[rt].id=id;\n\t\t\treturn;\n\t\t}\n\t\tif(pd(t[rt].id,id,l)&&pd(t[rt].id,id,r))return;\n\t\tif(pd(id,t[rt].id,mid))swap(id,t[rt].id);\n\t\tif(pd(id,t[rt].id,l))ins(t[rt].l,l,mid,x,y,id);\n\t\tif(pd(id,t[rt].id,r))ins(t[rt].r,mid+1,r,x,y,id);\n\t}\n\telse\n\t{\n\t\tif(x<=mid)ins(t[rt].l,l,mid,x,y,id);\n\t\tif(mid+1<=y)ins(t[rt].r,mid+1,r,x,y,id);\n\t}\n}\nLL query(LL rt,LL l,LL r,LL x)\n{\n\tif(l==x&&r==x)return t[rt].id;\n\tLL mid=(l+r)/2,ans=0;\n\tif(x<=mid)ans=query(t[rt].l,l,mid,x);\n\telse ans=query(t[rt].r,mid+1,r,x);\n\tif(pd(t[rt].id,ans,x))ans=t[rt].id;\n\treturn ans;\n}\nint main()\n{\n\tscanf(\"%lld%lld\",&n,&c);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&a[i]);\n\t}\n\ts[0]={0,inf};\n\ts[++tot]={-2*a[1],a[1]*a[1]};\n\tins(rt,1,M,1,M,tot);\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tLL t=query(rt,1,M,a[i]);\n\t\tf[i]=s[t].k*a[i]+s[t].b+a[i]*a[i]+c;\n\t\ts[++tot]={-2*a[i],f[i]+a[i]*a[i]};\n\t\tins(rt,1,M,1,M,tot);\n\t}\n\tprintf(\"%lld\",f[n]);\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wepq3p4r"
+  },
+  {
+   "lid": "k24waeyc",
+   "title": "Frog 3题解",
+   "category": 2,
+   "time": 1709549575,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1054181,
+    "name": "longlinyu7"
+   },
+   "content": "# 分析题意\n题目很简短，也很容易理解，青蛙需要从 $1$ 跳到 $n$，保证高度单调递增，一次可以跳任意格，但是每次跳跃需要耗费 $(h_{i}-h_{j})^2+c$，求最小消耗。\n\n# 思路\n很明显可以看出来使用动态规划，设 $f_{i}$ 表示跳到第 $i$ 个石头上最小花费，则朴素的转移方程为：\n$$f_{i}=\\min_{1<j<i}f_j+(h_i-h_j)^2+c$$\n\n拆开二次项得：\n$$ f_i=\\min_{1<j<i}f_j+ h_j^2-2h_ih_j+h_i^2+c$$\n\n这样转移的时间复杂度为 $O(n^2)$，无法接受。\n\n易知，当 $f_j+ h_j^2-2h_ih_j+h_i^2+c$ 最小时 $f_i$ 取得最优，而 $f_j+h_j^2$ 只与 $j$ 有关，将这两项移动到左边，取消 $\\min$。\n\n$$f_j+h_j^2=2h_ih_j+f_i-h_i^2-c$$\n观察发现，上述式子很像一次函数 $y=kx+b$，以平面直角坐标系表示。\n- $f_j+h_j^2$ 就是 $y$ 即纵坐标。\n- $h_j$ 就是 $x$ 即横坐标。 \n- $2h_i$ 就是 $k$ 即斜率。\n- $f_i-h_i^2-c$ 就是 $b$ 即该直线的截距。\n\n每个决策点 $j$ 可以对应坐标为 $(h_j,f_j+h_j^2)$ 的点。\n\n在 $i$ 不变的情况下，截距 $h_i^2-c$ 是不变的，因此要求 $f_i$ 最小，可以转化为求某一条直线的截距最小。\n\n则目标转为，找到一个 $j$ 使得经过该点，斜率为 $2h_i$ 的一次函数的截距最小。\n\n因为 $h_i$ 满足严格单增，所以斜率 $2h_i$ 也是单增的。下面规定线段 $AB$ 的斜率为 $K_{AB}$。\n\n易知选哪个决策点与 $K_{i},K_{AB},K_{BC},K_{AC}$ 的大小有关。目前知道 $K_{BC} < K_{AC}<0<K_{AB}$。讨论 $K_{i}$ 的大小。\n\n当 $K_{i} \\le K_{BC}$ 时。 过 $A$ 点时截距最小，$A$ 点最优。\n![](https://pic1.zhimg.com/80/v2-9fc4d3f9028b4841efe3f66a695ee2d0_720w.webp)\n\n当 $K_{BC} \\le K_{i} \\le K_{AC}$ 时。过 $A$ 点的直线截距最小，$A$ 点最优。 \n![](https://pic4.zhimg.com/80/v2-a203e37eb49c71403fef3ef13b5f16c3_720w.webp)\n\n当 $K_{AC} \\le K_{i} \\le K_{AB}$ 时，无论 $K_{i}$ 取正或是取负，都是 $C$ 点最优。\n![](https://pic2.zhimg.com/80/v2-2b9134536d7b7685614defd1675f2f8d_720w.webp)\n\n![](https://pic4.zhimg.com/80/v2-36688312042efe7be5b97d9a1f3e55ab_720w.webp)\n\n当 $K_{AB}\\le K_{i}$ 时，过 $C$ 点的直线截距最小，$C$ 点最优。\n![](https://pic1.zhimg.com/80/v2-cdefd6d780a9e0720532cf6daf4d5474_720w.webp)\n\n根据上述讨论，我们可以发现两个结论。\n1. 无论 $K_{i}$ 取何值，最优点都不可能是 $B$，事实上，$B$ 这样的点，相对于 $A$ 和 $B$ 来说，被称作“上凸点”,在取最小值时，上凸点永远不可能是最优的。对于本题而言，我们只需要维护一个下凸包就可以了。\n1. 发现当 $K_{i} \\le K_{AC}$ 时，永远是 $A$ 点最优，而当 $K_{i} \\ge K_{AC}$ 时，永远是 $C$ 点最优。$K_{i}=K_{AC}$ 就是分界线。\n\n利用第二条结论，还有 $K_{i}$ 是单增的这条性质。如果找到一个点$p_{i}$，其左边的点是 $p_{i-1}$，其右边的点是 $p_{i+1}$，满足 $K_{p_{i-1}p_{i}} \\le K_{i} \\le K_{p_{i}p_{i+1}}$。 则 $p_{i}$ 就是当前的全局最优点。 \n- 因为 $K_{i} \\ge K_{p_{i-1}p_{i}}$，所以 $p_{i}$ 比前面所有的点都要优。\n- 因为 $K_{i} \\le K_{p_{i}p_{i+1}}$，所以 $p_{i}$ 比后面所有的点都要优。\n\n那我们如何找到这个最优点，答案就是用**单调队列**来维护，因为 $K_{i}$ 满足单调性，其是单增的。\n- 对于头部而言，需要保证头部前两个节点间的斜率大于  $K_{i}$，如果斜率小于等于 $K_{i}$ 则移出队列，因此可以保证队首是最优解。\n- 对于尾部而言，加入新节点时，需要进行去除上凸点操作。设 $t$ 为尾部节点，$p$ 为新加入的最优点，则需要满足 $K_{t-1,t}\\le K_{t,p}$。\n\n#### 复杂度分析\n\n利用单调队列维护转移是 $O(1)$，动态规划枚举是 $O(n)$，总复杂度是 $O(n)$，完全可以通过此题。\n\n## 总结\n本题目不难，属于斜率优化裸题，不过需要注意一个坑，青蛙从 $1$ 开始跳，需要直接从 $2$ 开始枚举。\n\n如果你通过此题发现了斜率优化的魅力，可以尝试一下 [P3195 玩具装箱](https://www.luogu.com.cn/problem/P3195)，这也是一个斜率优化模板题，比本题稍难一些。\n\n## 代码\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long //观察数据范围，明显要开 long long \nconst int N=300005;\nint n,h[N],head=1,tail,q[N],c,f[N];\ndouble  slope(int i,int j){  // 计算两点间斜率\n    return (((f[j]+h[j]*h[j])-(f[i]+h[i]*h[i]))*1.0/(2*h[j]-2*h[i]));\n}\nsigned main(){\n    cin>>n>>c;\n    for(int i=1;i<=n;i++){\n        cin>>h[i];\n    }\n    tail++;\n    q[tail]=1;\n    for(int i=2;i<=n;i++){  // 从2开始枚举\n        while(head<tail && slope(q[head],q[head+1])<= h[i])head++; // 维护头部\n        f[i]=f[q[head]]+(h[i]-h[q[head]])*(h[i]-h[q[head]])+c;  //赋值\n        while(head<tail && slope(q[tail-1],q[tail]) >=slope(q[tail],i))tail--;  // 维护尾部\n        q[++tail]=i;\n    }\n    cout<<f[n];\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k24waeyc"
+  },
+  {
+   "lid": "pworeozx",
+   "title": "题解 AT_DP_Z 斜率优化",
+   "category": 2,
+   "time": 1666748046,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 246979,
+    "name": "Gorenstein"
+   },
+   "content": "提供一种和题解区相比更加机械的斜率优化的方法。\n\n设 $f_i$ 为至 $i$ 为止的最小花费，显然有转移：\n\n$$\nf_i=\\min_{j<i}\\left\\{f_j+(h_i-h_j)^2\\right\\}+C\n$$\n\n假设有两个决策 $j,k(j<k)$，直接令 $k$ 优于 $j$，考虑 $k$ 需要满足的条件：\n\n$$\nf_j+(h_i-h_j)^2>f_k+(h_i-h_k)^2\n$$\n\n$$\nf_j+h_i^2-2h_ih_j+h_j^2>f_k+h_i^2-2h_ih_k+h_k^2\n$$\n\n因为我们需要最小化 $f_i$，因此需要分离和 $i$ 有关的项：\n\n$$\nf_j-f_k+h_j^2-h_k^2>2h_i(h_j-h_k)\n$$\n\n由于 $j<k$，因此 $h_j-h_k<0$。从而：\n\n$$\n\\frac{f_j+h_j^2-f_k-h_k^2}{h_j-h_k}<2h_i\n$$\n\n现在假设有三个点 $j_1,j_2,j_3$，设前后两边上左式分别为 $k_1,k_2$。考虑：\n- 若 $k_1<2h_i$，则 $j_2$ 优于 $j_1$；\n- 若 $k_2\\geqslant 2h_i$，则 $j_3$ 不优于 $j_2$。\n\n由此可得，当这三个决策点在 $h_i$ 为横坐标、$f_i+h_i^2$ 为纵坐标的坐标系上构成下凸壳时，$j_2$ 才有可能成为最优决策。因此新的决策点进入时，用一个单调队列去维护。\n\n转移时，在队首不断比较队首两点斜率和 $2h_i$，如果满足上式，说明 $k$ 优于 $j$，弹出 $j$，直至不满足为止。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pworeozx"
+  },
+  {
+   "lid": "52956e2p",
+   "title": "Frog 3 题解",
+   "category": 2,
+   "time": 1689824297,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 986683,
+    "name": "_Ponder_"
+   },
+   "content": "[Frog 3](https://www.luogu.com.cn/problem/AT_dp_z)\n\n### 题目大意\n\n~~题意都这么明确了还要这个干什么。~~\n\n存在 $n$ 个点，每个点有一个属性 $h_i$，$h_i$ 单增，从点 $i$ 移动到点 $j(j>i)$ 的代价是 $(h_i-h_j)^2+C$，其中 $C$ 是给定的常数，求从点 $1$ 移动到点 $n$ 的最小代价。\n\n### 思路分析\n\n[斜率优化 DP](https://www.cnblogs.com/TKXZ133/p/17532085.html) 板题。\n\n设 $f_i$ 表示从点 $1$ 移动到点 $i$ 的最小代价，容易列出状态转移方程：\n\n$$f_i=\\min_{j<i}(f_j+(h_i-h_j)^2+C)$$\n\n直接转移是 $O(n^2)$ 的，考虑斜率优化：\n\n$$\\begin{aligned}f_i&=f_j+h_i^2-2h_ih_j+h_j^2+C\\\\(f_i-h_i^2)&=(f_j+h_j^2+C)-(2h_i)(h_j)\\end{aligned}$$\n\n将第 $i$ 个状态视为平面上的点 $(h_i,f_i+h_i^2+C)$，问题转化为求斜率固定的直线的截距的最小值，考虑到 $h_i$ 单增，故点的横坐标单增，斜率也单增。使用单调队列维护下凸壳即可。\n\n### 代码\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cmath>\n#include <cstdio>\n#include <algorithm>\n\nusing namespace std;\nconst int N=200200;\n#define int long long\n#define y(i) (i[f]+i[h]*i[h]+C)\n#define x(i) (i[h])\n#define k(i) (2*i[h])\n\nint n,C,hh,tt;\nint q[N],f[N],h[N];\n\ndouble slope(int i,int j){\n    return 1.0*(y(i)-y(j))/(x(i)-x(j));\n}\n\nsigned main(){\n    scanf(\"%lld%lld\",&n,&C);\n    for(int i=1;i<=n;i++) scanf(\"%lld\",&i[h]);\n    hh=1;tt=1;hh[q]=1;\n    for(int i=2;i<=n;i++){\n        while(hh<tt&&slope(hh[q],(hh+1)[q])<k(i)) hh++;\n        i[f]=hh[q][f]+(i[h]-hh[q][h])*(i[h]-hh[q][h])+C;\n        while(hh<tt&&slope(i,(tt-1)[q])<slope((tt-1)[q],tt[q])) tt--;\n        (++tt)[q]=i;\n    }\n    cout<<n[f]<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/52956e2p"
+  },
+  {
+   "lid": "g4g3bndc",
+   "title": "AT4547 Frog3",
+   "category": 2,
+   "time": 1642432445,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 291481,
+    "name": "novax"
+   },
+   "content": "[题面](https://www.luogu.com.cn/problem/AT4547)\n\n### 题意\n\n从 $i$ 号石头跳到 $j$ 号石头的费用为 $(h_i - h_j)^2 + C$，求从 $1$ 号跳到 $N$ 号的最小费用。\n\n### 思路\n\n设 $F_i$ 表示跳到 $i$ 号石头所需最小花费，则根据题意，可列 $O(N^2)$ 的转移方程：\n\n$F_i= \\min(F_j + ( h_i - h_j )^2 + C ) ,1 \\leq j < i$.\n\n化简方程，得：\n\n$F_i= \\min( F_j +  {h_i}^2 - 2h_ih_j + {h_j}^2 + C ) ,1 \\leq j < i$.\n\n于是 $F_i$ 即为在所有合法范围内的 $F_j +  {h_i}^2 - 2h_ih_j + {h_j}^2 + C$ 中最小的值，当此式取得最小值时，$\\min$ 可以去掉，于是原式化为：\n\n$F_i= F_j +  {h_i}^2 - 2h_ih_j + {h_j}^2 + C $.\n\n对于每一个 $i$，我们都需要找到相应的令右侧取得最小值的 $j$，而当 $i$ 固定时，原转移方程中所有与 $i$ 相关的量是不变的，可以看作常量；而与 $j$ 相关的量在变化，可以看作变量。因此，可以将方程中与 $i$ 相关的量移到一侧：\n\n$F_j + {h_j}^2 =  2 h_i h_j + F_i - {h_i}^2 - C$.\n\n等号左侧只有变量，$2 h_i h_j$ 项是常量与变量相乘，而等号右侧其余部分都是常量。\n\n此时，可以令 $y = F_j + {h_j}^2$，$k = 2h_i$，$x = h_j$，$b = F_i - {h_i}^2 - C$。于是原方程可以被表示为 $y = kx + b$ 的一次函数直线形式。\n\n我们成功把朴素的转移方程化成了“斜率式”。\n\n因为我们要求的 $F_i$ 在斜率式的 $b$ 一项中，而又希望 $F_i$ 尽可能大，所以我们所取的斜率式的截距也要尽可能大。\n\n此时的每一个 $j$，都可以在平面上表示为坐标 $(h_j,F_j + {h_j}^2)$ 的一个点。而对于每一个 $i$，其在斜率式中对应的斜率 $2h_i$ 是固定不变的。当某个 $i$ 对应斜率的直线正好经过了某个 $j$ 对应的点时，可以根据斜率方程求出此时对应的截距 $b$，进而根据 $i$ 求出此时所得的 $F_i$ 值，即使用斜率式完成了一次动规的状态转移。\n\n但仅仅这样还不够。我们观察到斜率式中的 $k,x$ 两项都具有单调性。即 $i$ 所对应的直线斜率随 $i$ 递增；$j$ 所对应点的横坐标也随 $j$ 递增。由此我们可知为使截距最小，符合条件的点一定在所有 $j$ 对应点的下凸包上。\n\n因此我们可以根据斜率维护一个下凸包。下凸包的性质是点的斜率单调递增，由此想到可用单调队列维护。当队首斜率小于当前斜率时弹出队首，当新点插入时弹出队尾维护单调性。然后转移 $F_i$，取队首元素，用斜率式计算新的 $F_i$ 完成转移。\n\n这样我们就用**斜率优化**将转移的总复杂度降为了 $O(N)$。\n\n### 代码\n\n```cpp\n#include <cstdio>\nconst int Nx=200010;\nint N;\nlong long C,H[Nx],F[Nx],K[Nx],Y[Nx];\nint que[Nx],L,R;\ndouble slope(int a,int b)\n{\n\tdouble xx,yy;\n\tyy=Y[b]-Y[a];\n\txx=H[b]-H[a];\n\treturn yy/xx;\n}\nint main()\n{\n\tscanf(\"%d%lld\",&N,&C);\n\tint i,j,k;\n\tfor(i=1;i<=N;i++)\n\t{\n\t\tscanf(\"%lld\",&H[i]);\n\t\tK[i]=2*H[i];\n\t}\n\tF[1]=0;Y[1]=H[1]*H[1];\n\tque[1]=1;\n\tL=1;R=1;\n\tfor(i=2;i<=N;i++)\n\t{\n\t\twhile(L<R&&slope(que[L],que[L+1])<K[i]*1.0)\n\t\t\tL++;\n\t\tj=que[L];\n\t\tF[i]=Y[j]-K[i]*H[j]+H[i]*H[i]+C;\n\t\tY[i]=F[i]+H[i]*H[i];\n\t\twhile(L<R&&slope(que[R-1],que[R])>slope(que[R],i))\n\t\t\tR--;\n\t\tque[++R]=i;\n\t}\n\tprintf(\"%lld\\n\",F[N]);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g4g3bndc"
+  },
+  {
+   "lid": "9ogvmrr0",
+   "title": "AT_dp_z Frog 3 题解",
+   "category": 2,
+   "time": 1703209003,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 481893,
+    "name": "Super_Cube"
+   },
+   "content": "# Solution\n\n斜率优化 dp 的模板题。\n\n设 $dp_i$ 表示跳到了第 $i$ 块石头上的最小花费，那么有：$dp_i=\\displaystyle\\min_{j=1}^{i-1}\\lbrace dp_j+(h_i-h_j)^2+C\\rbrace$，因为可以从之前的 $1\\sim i-1$ 中的任意一块石头跳过来进行转移。\n\n直接做复杂度过不去，考虑斜率优化，先将 $\\min$ 去掉，改写此式为：$dp_j+{h_j}^2=2h_ih_j+dp_i-{h_i}^2-C$。\n\n然后我们对于上式进行换元：\n\n$$\n\\begin{cases}\ny=dp_j+{h_j}^2\\\\\nk=2h_i\\\\\nx=h_j\\\\\nb=dp_i-{h_i}^2-C\\\\\n\\end{cases}\n$$\n\n这样就可以很清晰的看出上式是类似于一次函数的。\n\n我们为了让 $dp_i$ 能够取得最小值，那么就要最小化截距 $b$，因为截距中除了 $dp_i$ 都是定值，只要截距最小，$dp_i$ 肯定也是最小的。\n\n所以我们要对于所有的决策点维护一个下凸包，这样我们拿斜率为 $k$ 的直线去切的时候截距 $b$ 才能最小化。\n\n这道题还有一个很舒服的地方就是保证了 $h$ 单增，那么说明我们刚刚的斜率 $k$ 是单增的，就可以直接用单调队列维护凸包斜率，时间复杂度 $O(n)$。\n\n# Code\n```cpp\n#include<bits/stdc++.h>\n#define X(i) (a[i])\n#define Y(i) (dp[i]+1ll*a[i]*a[i])\nlong long dp[200005];\nint a[200005];\ninline double slope(int l,int r){\n\treturn (Y(r)-Y(l))*1.0/(X(r)-X(l));\n}\nstd::deque<int>q;\nint n;\nlong long m;\nint main(){\n\tscanf(\"%d%lld\",&n,&m);\n\tfor(int i=1;i<=n;++i)\n\t\tscanf(\"%d\",&a[i]);\n\tq.push_back(1);//注意是从第一块石头开始跳\n\tfor(int i=2;i<=n;++i){\n\t\twhile(q.size()>1&&slope(q[0],q[1])<=(a[i]<<1))q.pop_front();//把斜率比当前切线小的直接删掉\n\t\tdp[i]=dp[q[0]]+1ll*(a[i]-a[q[0]])*(a[i]-a[q[0]])+m;//最优决策点转移\n\t\twhile(q.size()>1&&slope(*(q.end()-2),q.back())>=slope(q.back(),i))q.pop_back();//维护斜率单增\n\t\tq.push_back(i);\n\t}\n\tprintf(\"%lld\",dp[n]);\n\treturn 0;\n}\n/*\ndp[i]=dp[j]+(h[i]-h[j])^2+C\ndp[j]+h[j]^2=2*h[i]*h[j]+dp[i]-h[i]^2-C\n*/\n```\n# Afterword\n\n这道题的加强版 [P4655](/problem/P4655)，dp 式子长的差不多，区别在于斜率不单调，所以要用一些高级的东西来维护，有兴趣可以去做一下。\n\n~~我就是从这道题翻双倍经验过来的。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9ogvmrr0"
+  },
+  {
+   "lid": "7u9uqie3",
+   "title": "AT_dp_z 题解",
+   "category": 2,
+   "time": 1706870955,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 554145,
+    "name": "Night_sea_64"
+   },
+   "content": "不得不说，这题是十分板子的斜率优化。\n\n首先一眼 dp。状态没的说，$f$ 为 dp 数组，$f_i$ 就表示第 $1$ 个点到第 $i$ 个点的最小花费。先列出暴力算法的状态转移，以下 $a$ 数组表示原来的 $h$：\n\n$$f_i=\\min\\limits_{1\\le j<i}f_j+a_i^2-2a_ia_j+a_j^2+C$$\n\n可以看到我把平方式拆开了，这样有利于进一步优化。\n\n将上式变为 $y=kx+b$ 的形式，其中 $x,y$ 只与 $j$ 有关，其他只与 $i$ 有关或是常数。\n\n$$f_j+a_j^2=2a_ia_j-a_i^2-C+f_i$$\n\n$f_j+a_j^2$ 为 $y$，$2a_i$ 为 $k$，$a_j$ 为 $x$，剩下的部分为 $b$。\n\n题目中说了 $a$ 单调递增，所以 $x,k$ 都是单调递增的，也就只需要维护一个上凸壳，每次将斜率 $\\le k$ 的从队头删除，并从队尾插入即可。\n\n```cpp\n#include<iostream>\n#define int long long\nusing namespace std;\nint n,c,a[200010],f[200010];\nstruct node{int x,y;}q[200010];\nint head=1,tail=0;\ndouble slope(node x,node y){\n    return (x.y-y.y)*1.0/(x.x-y.x);\n}\nsigned main()\n{\n    cin>>n>>c;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    q[++tail]={a[1],a[1]*a[1]};\n    for(int i=2;i<=n;i++)\n    {\n        int k=2*a[i];\n        while(head<tail&&slope(q[head],q[head+1])<=k)head++;\n        int x=q[head].x,y=q[head].y;\n        f[i]=y-k*x+a[i]*a[i]+c;\n        node now={a[i],f[i]+a[i]*a[i]};\n        while(head<tail&&slope(q[tail],q[tail-1])>=slope(q[tail],now))tail--;\n        q[++tail]=now;\n    }\n    cout<<f[n]<<endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7u9uqie3"
+  },
+  {
+   "lid": "v6ig9iay",
+   "title": "AT_DP_Z题解",
+   "category": 2,
+   "time": 1706710942,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 998707,
+    "name": "spire001"
+   },
+   "content": "## 思路\n\n没什么可说的，这是一道斜率优化模板题。\n\n重点就是推式子。\n\n可以很容易的得到普通的状态转移方程为：$dp_i = \\max(dp_i , dp_{j-1} + (h_i-h_j)^2+C),i\\in[1 , n],j\\in[1 , i]$。\n\n然后就是化成分式：\n\n我们记 $f(x)=dp_i\n+sum_i^2$ ，其中 $sum$ 为前缀和数组。\n\n若存在 $j$ 比 $i$ 更优，斜率即为:\n$\n\\frac{f(i) - f(j)}{sum_i-sum_j}\n$。\n\n## CODE\n\n```cpp\n# include <iostream>\n# include <cstring>\n# include <cstdlib>\n# include <ctime>\n# include <algorithm>\n# include <queue>\n# include <stack>\n# include <iomanip>\n# include <cctype>\n# include <vector>\n# include <bitset>\n# include <climits>\n# include <random>\n\nusing namespace std;\n# define int long long\ntemplate <typename T>\nvoid Read(T & num)\n{\n\tnum = 0;short f = 1;char c;\n\tfor(c = cin.get(); c < '0' || c > '9'; c = cin.get()) if(c == '-') f = -f;\n\tfor(; c <= '9' && c >= '0'; c = cin.get()) num = (num << 1) + (num << 3) + (c ^ 48);\n\tnum *= f;return;\n}\ntemplate <typename T>\nvoid Write(T num)\n{\n\tif(num < 0) {num = ~num + 1;cout.put('-');}\n\tif(num > 9) Write(num / 10);\n\tcout.put((num % 10) ^ 48);\n}\ntemplate <typename T>\nvoid Write(T num , char __c)\n{\n\tWrite(num);\n\tcout.put(__c);return;\n}\nconstexpr int N = 500001;\nint n , m;\nint a[N] , sum[N];\ntemplate <typename T>\nstruct _deque{\n\t_deque() {p = head = tail = nullptr;}\n\tsize_t SIZE;//\n\tT *p;\n\tT *head , *tail;\n\tT & operator [] (int num) const\n\t{\n\t\treturn *(head + (num - 1));\n\t}\n\tvoid Init(T num)\n\t{\n\t\tp = new T [num * 2 + 2];\n\t\tT *tmp = p;\n\t\ttmp += num;\n\t\thead = tail = tmp;\n\t\ttail--;SIZE = num;\n\t\treturn;\n\t}\n\tint size() {return tail - head + 1;}\n\tvoid push_front(T num)\n\t{\n\t\thead--;\n\t\t*head = num;\n\t\treturn;\n\t}\n\tvoid push_back(T num)\n\t{\n\t\ttail++;\n\t\t*tail = num;\n\t\treturn;\n\t}\n\tvoid pop_back()  {tail--;return;}\n\tvoid pop_front() {head++;return;}\n\tbool empty() {return tail >= head;}\n\tvoid resize(size_t new_size)\n\t{\n\t\tdelete [] p;\n\t\tInit(new_size);\n\t\treturn;\n\t}\n\tvoid clear() {delete [] p;}\n\tbool fail_bad()\n\t{\n\t\treturn abs(tail - p <= SIZE) && abs(p - head) <= SIZE;\n\t}\n\tT back() {return *tail;}\n\tT front() {return *head;}\n\tT * begin() {return head;}\n\tT * end() {return tail + 1;}\n};\nint dp[N];\n# define sum a\ninline int getdp(int i , int j)\n{\n\treturn dp[j] + m + (sum[i] - sum[j]) * (sum[i] - sum[j]);\n}\ninline int getfz(int i , int j)\n{\n\treturn dp[i] - dp[j] + (sum[i] - sum[j]) * (sum[i] + sum[j]);//平方差公式稍微化简一下。。\n}\ninline int getfm(int i , int j)\n{\n\treturn sum[i] - sum[j];\n}\ninline int getk(int i)\n{\n\treturn sum[i] << 1;\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tcout.tie(nullptr);\n\tRead(n);Read(m);\n\t_deque <int> q;//STLdeque太慢\n\tq.Init(n << 1);\n\tfor(int i = 1; i <= n; i++) Read(a[i]);\n\tq.push_back(1);\n\tfor(int i = 2; i <= n; i++)\n\t{\n\t\twhile(q.size() > 1 && getfz(q[2] , q.front()) <= getk(i) * getfm(q[2] , q.front())) q.pop_front();\n\t\tdp[i] = getdp(i , q.front());\n\n\t\twhile(q.size() > 1 && getfz(i , q.back()) * getfm(q.back() , q[q.size() - 1]) <= getfz(q.back() , q[q.size() - 1]) * getfm(i , q.back())) q.pop_back();//这都是斜率优化模板\n\t\tq.push_back(i);\n//\t\tWrite(q.front() , '\\n');\n//\t\tWrite(q.back() , '\\n');\n\t}\n\tWrite(dp[n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v6ig9iay"
+  },
+  {
+   "lid": "1ehy731u",
+   "title": "题解 Frog 3",
+   "category": 2,
+   "time": 1696913253,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 654281,
+    "name": "reclusive"
+   },
+   "content": "## 题目描述\n\n将一个序列分成若干段，每一段的价值为 $(h_i-h_j)^2+C$，求价值和的最小值。\n\n## 具体思路\n\n设 $f_i$ 表示前 $i$ 个数分成若干段的价值和的最小值，并且 $j+1 \\sim i$ 被分成了一段。\n\n那么 $f_i$ 的状态应该由 $f_j$ 转移过来。\n\n状态转移方程：\n\n$$f_i=\\min \\limits_{0 \\le j<i} \\{ {f_j+(h_i-h_j)^2+C} \\}$$\n\n形如：\n\n$$f_i=\\min \\limits_{0 \\le j<i} \\{ {f_j+val} \\}$$\n\n这一类动态规划的优化分为三种：**单调队列**，**斜率优化**，**四边形不等式**。\n\n而这几种优化方式对应的状态转移方程是不同的。\n\n**单调队列**：单调队列对应的 $val$ 一般是一次的，这题不符合。\n\n**斜率优化**：斜率优化对应的 $val$ 一般是二次的，这题符合。\n\n**四边形不等式**：四边形不等式对应的 $val$ 需要满足四边形不等式。\n\n我们现在面临选择斜率优化还是四边形不等式优化。显然斜率优化的时间复杂度 $O(n)$ 是要优于四边形不等式的时间复杂度 $O(n \\log n)$ 的，因此我们考虑斜率优化。\n\n这里考虑将状态转移方程式化为截距式：$b=y-kx$。\n\n$$f_i-C=\\min \\limits_{0 \\le j<i} \\{ {f_j+h_i^2+h_j^2-2h_ih_j} \\}$$\n\n$$f_i-h_i^2-C=\\min \\limits_{0 \\le j<i} \\{ {f_j+h_j^2-2h_ih_j} \\}$$\n\n令 $b=f_i-h_i^2-C$，$y=f_j+h_j^2$，$k=2h_i$，$x=h_j$。\n\n由于题目中说 $h_i$ 单调递增，这里的斜率 $k$ 应该是单调递增的，因此维护下凸壳。\n\n那么我们该怎么维护呢？\n\n我们说了，斜率是单调的，那么自然就想到用单调队列维护下凸壳。\n\n显然，我们每次的最优决策点，即让截距 $b$ 取到的最小值的点 $j$，应当满足它左边的斜率小于当前的斜率，右边的斜率大于当前的斜率。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/5foyjypa.png?x-oss-process=image)\n\n因此我们取队头时应当将所有斜率小于等于 $k$ 的点全部踢出单调队列。\n\n然后我们在队尾维护单调队列的斜率单调递增，即每次将斜率比当前直线斜率大的踢出单调队列。\n\n## 注意\n\n青蛙一开始站在第一块石头上，因此 dp 要从 $2$ 开始。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst int N=211000;\nLL h[N],f[N];\nint l,r,Q[N];\ndouble X(int j){return 1.0*h[j];}\ndouble Y(int j){return 1.0*(f[j]+h[j]*h[j]);}\ndouble slop(int j1,int j2){\n\tif(X(j2)==X(j1))return 1e18;\n\treturn (Y(j2)-Y(j1))/(X(j2)-X(j1));\n}\nint main(){\n\tint n;LL c;scanf(\"%d%lld\",&n,&c);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%lld\",&h[i]);\n\t}\n\tmemset(f,0x3f,sizeof(f));\n\tf[1]=0;\n\tl=1,r=1,Q[l]=1;\n\tfor(int i=2;i<=n;i++){\n\t\twhile(l<r&&slop(Q[l],Q[l+1])<=2.0*h[i])l++;\n\t\tint j=Q[l];\n\t\tf[i]=f[j]+(h[i]-h[j])*(h[i]-h[j])+c;\n\t\twhile(l<r&&slop(Q[r-1],Q[r])>=slop(Q[r],i))r--;\n\t\tQ[++r]=i;\n\t}\n\tprintf(\"%lld\",f[n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ehy731u"
+  },
+  {
+   "lid": "xch35li3",
+   "title": "题解 AT_dp_z Frog 3",
+   "category": 2,
+   "time": 1696595713,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 393934,
+    "name": "zhicheng"
+   },
+   "content": "### 分析\n\n首先可以列出最基础的 DP 式子。设 $dp_i$ 表示跳到 $i$ 的最小花费，有：\n$$dp_i=\\min\\limits_{1\\leq j < i\n}\\{dp_j+(h_i-h_j)^2\\}+C$$\n\n$$dp_1=0$$\n\n直接算的话时间复杂度 $O(n^2)$。\n\n然后化简一下式子，有：\n\n$$dp_i=\\min\\limits_{1\\leq j<i}\\{dp_j+h_j^2-2h_ih_j\\}+h_i^2+C$$\n\n然后就可以使用李超线段树维护了。具体地，计算出一个 $dp_j$ 之后，我们并不知道后面的哪个 $h_i$ 会从它转移过去，因此我们对 $h$ 维护一棵李超线段树，把 $h_i$ 看作自变量，插入一条斜率为 $-2h_j$，截距为 $dp_j+h_j^2$ 的直线。每次要求 $dp_i$ 时询问 $h_i$ 处值最小的一条直线的值再加上 $h_i^2+C$ 即可。时间复杂度 $O(n\\log n)$。\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=200010,M=1000010;\nint h[N],p[M<<2];\nstruct line{\n\tll k,b;\n}pp[N];\nll calc(int now,int x){\n\treturn pp[now].k*x+pp[now].b;\n}\nbool cmp(int a,int b,int x){\n\treturn calc(a,x)<calc(b,x);\n}\nvoid update(int now,int l,int r,int rt){\n\tint mid=(l+r)>>1;\n\tif(cmp(now,p[rt],l)&&cmp(now,p[rt],r)){\n\t\tp[rt]=now;\n\t\treturn;\n\t}\n\telse if(!cmp(now,p[rt],l)&&!cmp(now,p[rt],r)){\n\t\treturn;\n\t}\n\tif(cmp(now,p[rt],mid)){\n\t\tswap(now,p[rt]);\n\t}\n\tif(cmp(now,p[rt],l)){\n\t\tupdate(now,l,mid,rt<<1);\n\t}\n\tif(cmp(now,p[rt],r)){\n\t\tupdate(now,mid+1,r,rt<<1|1);\n\t}\n}\nint query(int x,int l,int r,int rt){\n\tint mid=(l+r)>>1,res;\n\tif(l==r){\n\t\treturn p[rt];\n\t}\n\tif(x<=mid){\n\t\tres=query(x,l,mid,rt<<1);\n\t}\n\telse{\n\t\tres=query(x,mid+1,r,rt<<1|1);\n\t}\n\tif(cmp(p[rt],res,x)){\n\t\tres=p[rt];\n\t}\n\treturn res;\n}\nint main(){\n\tint n,summ=0,maxx=0;\n\tll ans,c;\n\tscanf(\"%d%lld\",&n,&c);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d\",&h[i]);\n\t\tmaxx=max(maxx,h[i]);\n\t}\n\tpp[0].b=1e18;\n\tpp[++summ].k=-2*h[1];\n\tpp[summ].b=1ll*h[1]*h[1];\n\tupdate(summ,1,maxx,1);\n\tfor(int i=2;i<=n;i++){\n\t\tans=calc(query(h[i],1,maxx,1),h[i])+1ll*h[i]*h[i]+c;\n\t\tpp[++summ].k=-2*h[i];\n\t\tpp[summ].b=ans+1ll*h[i]*h[i];\n\t\tupdate(summ,1,maxx,1);\n\t}\n\tprintf(\"%lld\",ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xch35li3"
+  },
+  {
+   "lid": "vawyvdy2",
+   "title": "AT_dp_z Frog 3 题解",
+   "category": 2,
+   "time": 1691330178,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 609249,
+    "name": "Walter_Fang"
+   },
+   "content": "### 大致题意\n\n有 $n$ 个点，每个点有一个属性 $h_i$，$h_i$ 单调递增，从 $i$ 点移动到大于 $i$ 的 $j$ 点，需要付出 $(h_i-h_j)^2+c$ 的代价，其中 $c$ 题中已给出，求点 $1$ 移动到点 $n$ 的最小代价。\n\n### 思路/解析\n\n设 $f_i$ 表示从点 $1$ 移动到点 $i$ 的最小代价，容易列出状态转移方程为 $f_i=\\min_{j<i}(f_j+(a_i-a_j)^2+c)$。\n\n直接转移的时间复杂度是 $O(n^2)$，无法通过本题，于是运用斜率优化，公式就变为了\n\n$$\\begin{aligned}f_i&=f_j+a_i^2-2a_ia_j+a_j^2+c\\\\(f_i-a_i^2)&=(f_j+a_j^2+c)-(2a_i)(a_j)\\end{aligned}$$\n\n将状态 $i$ 视为平面上的点 $(a_i,f_i+a_i^2+c)$，问题就变成了求最小的斜率固定的直线的截距，因为 $a_i$ 单调递增，所以点的坐标也单调递增，斜率也单调递增。使用单调队列维护下凸壳，即可通过本题。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll N=2e5+10;\nll n,c,i,l,r,h[N],q[N],dp[N];\ndouble Y(ll j){return dp[j]+h[j]*h[j];}\ndouble X(ll i){return h[i]<<1;}\ndouble K(ll i,ll j){return (Y(i)-Y(j))/((X(i)-X(j)));}\nint main(){\n\tcin>>n>>c;\n\tfor(i=1;i<=n;i++)cin>>h[i];\n\tl=r=q[1]=1;\n\tfor(i=2;i<=n;i++){\n\t\twhile(l<r&&h[i]>=K(q[l],q[l+1]))l++;\n\t\tdp[i]=dp[q[l]]+c+(h[i]-h[q[l]])*(h[i]-h[q[l]]);\n\t\twhile(l<r&&K(q[r-1],q[r])>=K(q[r],i))r--;\n\t\tq[++r]=i;\n\t}\n\tcout<<dp[n]<<'\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vawyvdy2"
+  },
+  {
+   "lid": "jvnmxuaw",
+   "title": "AT_dp_z",
+   "category": 2,
+   "time": 1687179822,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 638718,
+    "name": "xueruo"
+   },
+   "content": "# 题意\n有 $N$ 个石头，编号为 $1,2,\\dots,N$，第 $i$ 个高为 $h_i$。保证 $h_i$ 严格单调递增。  \n青蛙在第一个石头上，可以跳到石头编号为 $i+1,i+2,\\dots,N$。当他跳到编号 $j$ 石头时的花费是 $(h_i-h_j)^2+C$。求跳到编号为 $N$ 个石头的**最小花费**。 \n# 思路\n首先考虑暴力。   \n我们可以直接暴力枚举每个 $i$，然后计算 $f_i = \\min(f_i, f_j + (h_i - h_j) \\times (h_i - h_j) + C \\times (h_i - h_j) \\times (h_i - h_j) + C)$。  \n```cpp\nfor (int i = 2; i <= n; i++) { \n\tf[i] = 1e18; \n\tfor (int j = 1; j < i; j) { \n\tf[i] = min(f[i], f[j] + (h[i] - h[j]) * (h[i] - h[j]) + C * (h[i] - \th[j]) * (h[i] - h[j]) + C); \n\t}\n}\n```\n暴力的时间复杂度为 $\\Theta(n^2)$。  \n原式子可以化成 $dp_k + h_k^2 =(2 \\times h_i) \\times h_k + dp_i - h_i^2 -c$ 的一次函数式子。用单调队列维护下凸壳即可就好了。    \n此时斜率为定值，求出截距。\n```cpp\n#include <iostream> \n#include <cstring> \n#include <algorithm> \n#define int long long\nusing namespace std; \nconst int N = 4e5 + 10; \nint n, q[N], hh, tt; \nint h[N], f[N], C; \ndouble slope(int j, int k) { //计算斜率\n\treturn (double)(f[j] + h[j] * h[j] - f[k] - h[k] * h[k]) / (h[j] - h[k]);\n} \nsigned main() { \n\tcin >> n >> C; \n\tfor (int i = 1; i <= n; i++) cin >> h[i];\n\thh = 1, tt = 1; q[tt] = 1;\n\tfor (int i = 2; i <= n; i++) { \n    \t//单调队列维护最值\n\t\twhile (hh < tt && slope(q[hh], q[hh + 1]) <= 2 * h[i]) hh++; \n\t\tint j = q[hh];\n\t\tf[i] = f[j] + (h[i] - h[j]) * (h[i] - h[j]) + C;\n\t\twhile (hh < tt && slope(q[tt - 1], q[tt]) >= slope(q[tt], i)) tt--;\n\t\tq[++tt] = i; \n\t}\n   cout << f[n];\n   return 0; \n}\n```  \n~~已经很认真地看过没有空格错误了，求过。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jvnmxuaw"
+  },
+  {
+   "lid": "e0zzxh59",
+   "title": "AT_dp_z 题解",
+   "category": 2,
+   "time": 1703173844,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 439177,
+    "name": "Supor_Shop"
+   },
+   "content": "我们先排除掉数据范围，思考一下如何朴素地 DP。\n\n设 $dp_i$ 表示到达 $i$ 石头的最小花费，考虑枚举 $j\\in[1,i-1]$ 并用 $dp_j$ 去更新 $dp_i$。不难得到转移式：\n\n$$dp_i=\\min\\{dp_j+(h_i-h_j)^2+C\\}$$\n\n这样，$O(n^2)$ 的朴素做法就完成了。\n\n但是 $n\\leq 2\\times 10^5$，有点爆炸，考虑优化 DP。\n\n发现其中的平方式很烦，我们尝试把它拆掉：\n\n$$dp_i=\\min\\{dp_j+h_i^2+h_j^2-2h_ih_j+C\\}$$\n\n猛然发现这就是一个典型的斜率式子！于是我们把**仅与 $i$ 有关**的变量放在等号左边，剩下的放在右边，则有了下面的式子：\n\n$$dp_i-h_i^2=-2h_ih_j+dp_j+h_j^2+C$$\n\n将其转换成一次函数解析式 $y=kx+b$：\n\n$$\\begin{cases} y=dp_i-h_i^2\\\\ x=h_i \\\\k=-2h_j\\\\ b=dp_j+h_j^2+C \\end{cases}$$\n\n这个时候我们就可以使用比斜率优化更无脑的**李超线段树**了！我们每次更新完 $i$ 的答案之后，我们插入一条 $y=-2h_ix+dp_i+h_i^2+C$ 的一次函数。以后每次查询时，就查询 $x=h_i$ 时 $y$ 值最大的函数，这个时候通过 $dp_i=y+h_i^2$ 直接转移就行了。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n#define inf 1000000\n#pragma GCC optimate(2,3,\"Ofast\")\nusing namespace std;\nconst int MAXN=1e6+5;\ntemplate<typename T>\nvoid read(T &x)\n{\n\tx=0;\n\tshort flag=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9')\n\t{\n\t\tif(ch=='-') flag=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9')\n\t{\n\t\tx=(x<<1)+(x<<3)+(ch^48);\n\t\tch=getchar();\n\t}\n\tx*=flag;\n}\nint n;\nlong long C;\nstruct Lines\n{\n\tlong long k,b;\n}ls[MAXN];\nlong long Get(int id,long long x){ return ls[id].k*x+ls[id].b; }\nstruct Segment_Tree\n{\n\tint cnt;\n    struct Node\n\t{\n        int lc,rc,val;\n    }c[MAXN<<5];\n    int New()\n\t{\n        cnt++;\n        c[cnt].val=c[cnt].lc=c[cnt].rc=0;\n        return cnt;\n    }\n    int down(int q,int L,int R,int id)\n\t{\n        if(!q)\tq=New();\n        int mid=L+R>>1;\n        if(Get(id,mid)<Get(c[q].val,mid))\tswap(c[q].val,id);\n        if(Get(id,L)<Get(c[q].val,L))\tc[q].lc=down(c[q].lc,L,mid,id);\n        if(Get(id,R)<Get(c[q].val,R))\tc[q].rc=down(c[q].rc,mid+1,R,id);\n        return q;\n    }\n    int Add(int q,int L,int R,int l,int r,int id)\n\t{\n        if(!q)\tq=New();\n        if(l<=L&&R<=r)\n\t\t{\n            q=down(q,L,R,id);\n            return q;\n        }\n        int mid=L+R>>1;\n        if(l<=mid)\tc[q].lc=Add(c[q].lc,L,mid,l,r,id);\n        if(mid<r)\tc[q].rc=Add(c[q].rc,mid+1,R,l,r,id);\n        return q;\n    }\n    long long query(int q,int L,int R,int x)\n\t{\n        if(!q)\treturn 1e18;\n        if(L==R)\treturn Get(c[q].val,x);\n        int mid=L+R>>1;\n\t\tlong long res;\n        if(x<=mid)\tres=query(c[q].lc,L,mid,x);\n        else\tres=query(c[q].rc,mid+1,R,x);\n        if(res>Get(c[q].val,x))\tres=Get(c[q].val,x);\n        return res;\n    }\n}T;\nlong long a[MAXN];\nlong long dp[MAXN];\nint main()\n{\n\tread(n),read(C);\n\tfor(int i=1;i<=n;i++)   read(a[i]);\n\tint num=0;\n\tT.New(),ls[0].b=1e18;\n\tls[++num]=(Lines){-2*a[1],a[1]*a[1]+C},T.Add(1,1,inf,1,inf,num);\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tdp[i]=T.query(1,1,inf,a[i])+a[i]*a[i];\n\t\tls[++num]=(Lines){-2*a[i],dp[i]+a[i]*a[i]+C},T.Add(1,1,inf,1,inf,num);\n\t}\n\tcout<<dp[n];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e0zzxh59"
+  },
+  {
+   "lid": "lmygg0ec",
+   "title": "AT_dp_z Frog 3 题解",
+   "category": 2,
+   "time": 1702878105,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 542221,
+    "name": "KidA"
+   },
+   "content": "这题的朴素 dp 是显然的。\n\n令 $dp_i$ 表示跳到第 $i$ 个石头的最小花费，有转移方程：\n\n$$\ndp_i=\\min_{j=1}^{i-1}\\{dp_j+(h_i-h_j)^2+C\\}\n$$\n\n直接转移是 $O(n^2)$ 的，考虑优化。\n\n首先对于 $\\min$ 以内的式子化简，得：\n\n$$\ndp_j+h_i^2+h_j^2-2h_ih_j+C\n$$\n\n将与 $j$ 无关的项剔除，得：\n\n$$\ndp_j+h_j^2-2h_ih_j\n$$\n\n令 $f_i$ 表示 $dp_i+h_i^2$，$k$ 表示 $-2h_i$，得：\n\n$$\nf_j+kh_j\n$$\n\n此时，我们考虑有两个转移点 $j_1,j_2$。\n\n若 $j_1<j_2$ 且 $j_2$ 一定不比 $j_1$ 更优，仅当：\n\n$$\nf_{j_1}+kh_{j_1} \\le f_{j_2}+kh_{j_2} \n$$\n\n移项，得：\n\n$$\nkh_{j_1}-kh_{j_2} \\le f_{j_2}-f_{j_1}\n$$\n\n两边同时除以 $h_{j_1}-h_{j_2}$（不等式要变号，因为 $h_{j_1}-h_{j_2}<0$）得：\n\n$$\nk \\ge \\dfrac{f_{j_2}-f_{j_1}}{h_{j_1}-h_{j_2}}\n$$\n\n代入 $k=-2h_i$，得：\n\n$$\n-2h_i \\ge \\dfrac{f_{j_2}-f_{j_1}}{h_{j_1}-h_{j_2}}\n$$\n\n两边同时乘以 $-1$，得：\n\n$$\n2h_i \\ge \\dfrac{f_{j_1}-f_{j_2}}{h_{j_1}-h_{j_2}}\n$$\n\n然后我们发现这个式子与斜率的计算公式十分相似，于是考虑斜率优化。\n\n具体地，我们分析三个候补转移节点 $p_1,p_2,p_3$，它们满足 $p_1<p_2<p_3$。\n\n令 $\\operatorname{slope}(i,j)$ 表示 $\\dfrac{f_i-f_j}{h_i-h_j}$。\n\n若 $p_2$ 是最优转移节点，则有：\n\n$$\n2h_i \\ge \\operatorname{slope}(p_1,p_2)\n$$\n\n表示 $p_1$ 一定不比 $p_2$ 更优，并且有：\n\n$$\n2h_i \\le \\operatorname{slope}(p_2,p_3)\n$$\n\n表示 $p_3$ 一定不比 $p_2$ 更优，也即，当：\n\n$$\n\\operatorname{slope}(p_1,p_2) \\le \\operatorname{slope}(p_2,p_3)\n$$\n\n时，有 $p_2$ 为 $p_1,p_2,p_3$ 中的最优转移节点。\n\n这样每次选取最优转移节点，它们便组成了一个凸包。\n\n由于题目保证 $h_i$ 单调递增，\n\n于是我们采用单调队列维护此凸包，\n\n每次转移时从队头寻找最优转移节点，\n\n转移完成后再从队尾弹出不是最优转移节点的节点即可。\n\n这样转移的单次均摊时间复杂度降至 $O(1)$，总时间复杂度为 $O(n)$。\n\n[实现](https://www.luogu.com.cn/paste/tdoydyz0)是简单的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lmygg0ec"
+  },
+  {
+   "lid": "84urswes",
+   "title": "AT_dp_z 题解",
+   "category": 2,
+   "time": 1700041421,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 526519,
+    "name": "Aisaka_Taiga"
+   },
+   "content": "~~第一次自己推出来斜率优化。~~\n\n设 $f_i$ 表示在石头 $i$ 落脚的最小花费。\n\n看到题目咱可以写出一个 $O(n^2)$ 的 DP 式子：\n\n$$\nf_i= \\min_{j=1}^{i-1}\\{f_j + (h_i - h_j)^2 + C\\}\n$$\n\n然后咱给他拆一下：\n\n$$\nf_i = f_j + h_{i}^2 + h_{j}^2 -2\\times h_i \\times h_j + C\n$$\n\n咱设两个决策点 $a,b$ 且 $a < b$，如果 $a$ 优于 $b$，那么要满足：\n\n$$\nf_a + h_{i}^2 + h_{a}^2 -2\\times h_i \\times h_a + C < f_b + h_{i}^2 + h_{b}^2 -2\\times h_i \\times h_b + C\n$$\n\n$$\nf_a - f_b + h_a^2 - h_b^2 < 2\\times h_i\\times(h_a-h_b)\n$$\n\n$$\n\\frac{f_a - f_b + h_a^2 - h_b^2}{h_a - h_b} < 2\\times h_i\n$$\n\n因为 $h_i$ 严格单调递增，所以咱可以维护一个下凸壳进行斜率优化。\n\n**注意青蛙在第一块石头上！**\n\n```cpp\n/*\n * @Author: Aisaka_Taiga\n * @Date: 2023-11-15 17:08:33\n * @LastEditTime: 2023-11-15 17:38:43\n * @LastEditors: Aisaka_Taiga\n * @FilePath: \\Desktop\\ATDPZ.cpp\n * The heart is higher than the sky, and life is thinner than paper.\n */\n#include <bits/stdc++.h>\n\n#define pf(x) ((x)*(x))\n#define int long long\n#define DB double\n#define N 200010\n\nusing namespace std;\n\ninline int read()\n{\n    int x = 0, f = 1;\n    char c = getchar();\n    while(c < '0' || c > '9'){if(c == '-') f = -1; c = getchar();}\n    while(c <= '9' && c >= '0') x = (x << 1) + (x << 3) + (c ^ 48), c = getchar();\n    return x * f;\n}\n\nint n, m, q[N], f[N], h[N];\n\n/*\nf[i] = min(f[j] + (h[i] - h[j])^2 + C);\nf[i] = f[j] + h[i]^2 + h[j]^2 - 2 * h[i] * h[j] + C;\n*/\n\ninline int X(int x){return h[x];}\n\ninline int Y(int x){return f[x] + pf(h[x]);}\n\ninline DB xl(int i, int j){return (Y(j) - Y(i)) * 1.0 / (X(j) - X(i));}\n\nsigned main()\n{\n    int n = read(), m = read();\n    for(int i = 1; i <= n; i ++) h[i] = read();\n    int H = 1, t = 1;\n    q[1] = 1;\n    for(int i = 2; i <= n; i ++)\n    {\n        while(H < t && xl(q[H], q[H + 1]) <= 2 * h[i]) H ++;\n        f[i] = f[q[H]] + pf(h[i] - h[q[H]]) + m;\n        while(H < t && xl(q[t], i) <= xl(q[t - 1], q[t])) t --;\n        q[++ t] = i;\n    }\n    cout << f[n] << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/84urswes"
+  },
+  {
+   "lid": "mk0u7g3y",
+   "title": "Frog 3 题解",
+   "category": 2,
+   "time": 1694155954,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482965,
+    "name": "_Vix_"
+   },
+   "content": "[原题链接](https://www.luogu.com.cn/problem/AT_dp_z)\n\n## 分析\n\n根据题意我们很好设计出 DP 状态。用 $f_i$ 表示当前在第 $i$ 个石头的最小花费。得出转移方程：\n\n$$f_i = \\min_{j<i} \\{ f_j + (h_i - h_j)^2 + C \\}$$\n\n朴素做是 $O(n^2)$ 的。\n\n观察 DP 式子，发现状态数已经是 $O(n)$ 的了，现在得要优化转移。发现它长的像个斜率优化。先拆括号：\n\n$$f_i = \\min_{j<i} \\{ f_j + h_i^2 - 2h_ih_j+ h_j^2+ C \\}$$\n\n与 $j$ 有关的保留在一起 ：\n\n$$f_i = \\min_{j<i} \\{ f_j - 2h_ih_j+ h_j^2 \\} + h_i^2+ C$$\n\n根据套路，对于两个决策 $j>k$，若 $j$ 更优，则有：\n\n$$f_j - 2h_ih_j + h_j^2 < f_k - 2h_ih_k + h_k^2$$\n\n$$\\dfrac{(f_j+h_j^2) - (f_k+h_k^2)}{h_j-h_k} <2h_i$$\n\n用单调队列维护下凸包即可 $O(n)$ 及解决问题。\n\n## 注意\n由于青蛙一开始就在 $1$ 石头，代码里记得提前把 $1$ 放入队列中\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int N = 2e5 + 10;\nint n, q[N];\nll h[N], f[N], c;\n\ndouble slope(int i, int j) {\n\treturn 1.0 * (f[i] + h[i] * h[i] - f[j] - h[j] * h[j]) / (h[i] - h[j]);\n}\n\nint main() {\n\tcin >> n >> c;\n\tfor (int i = 1; i <= n; i++) cin >> h[i];\n\tint head = 1, tail = 1;\n\tq[++tail] = 1;\n\tfor (int i = 2; i <= n; i++) {\n\t\twhile (head < tail && slope(q[head + 1], q[head]) < 2 * h[i]) head++;\n\t\tf[i] = f[q[head]] + (h[i] - h[q[head]]) * (h[i] - h[q[head]]) + c;\n\t\twhile (head < tail && slope(i, q[tail]) < slope(q[tail], q[tail - 1])) tail--;\n\t\tq[++tail] = i;\n\t}\n\tcout << f[n];\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mk0u7g3y"
+  },
+  {
+   "lid": "avv0ytzm",
+   "title": "AT_dp_z frog 3",
+   "category": 2,
+   "time": 1683898160,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225515,
+    "name": "Forg1weN"
+   },
+   "content": "# 题面\n\n\n有 $N$ 个石头，编号为 $1,2,\\dots,N$，第 $i$ 个高为 $h_i$。保证 $h$ 严格单调递增。\n\n有一只青蛙在第一个石头上，它可以跳到石头编号为 $i+1,i+2,\\dots,N$。当他跳到编号 $j$ 石头时的花费是\n$(h_i-h_j)^2+C$。求跳到编号为 $N$ 石头的最小花费。\n\n\n- $ 2\\ \\leq\\ N\\ \\leq\\ 2\\ \\times\\ 10^5 $\n- $ 1\\ \\leq\\ C\\ \\leq\\ 10^{12} $\n- $ 1\\ \\leq\\ h_1\\ <\\ h_2\\ <\\ \\cdots\\ <\\ h_N\\ \\leq\\ 10^6 $\n\n# Solution\n记 $f_{i}$ 为青蛙跳到编号为 $i$ 的石头后的最小花费。\n\n由于跳到石头 $i$ 之前必须跳到之前的一个石头 $j$，所以有转移方程：\n\n$f_{i}=f_{j}+(h_{i}-h_{j})^2+C$\n\n这个式子明显符合**斜率优化**，往这方面考虑。\n\n对于两个决策 $j,k$，令 $j<k$，则决策 $j$ 严格优于决策 $k$ 时有：\n\n$f_{j}+(h_{i}-h_{j})^2+C  \\geq f_{k}+(h_{i}-h_{k})^2+C$\n\n拆括号，简单变换后移项可得：\n\n$-2\\times h_{i}\\times h_{j}+2\\times h_{i}\\times h_{k} \\geq f_{k}+h_{k}^2-f_{j}-h_{j}^2$\n\n继续推可得：\n\n$2\\times h_{i} \\geq \\dfrac{f_{k}+h_{k}^2-f_{j}-h_{j}^2}{h_{k}-h_{j}}$\n\n令 $a_{i}=f_{i}+h{_i}^2$\n\n则有：$2\\times h_{i} \\geq \\dfrac{a_{k}-a_{j}}{h_{k}-h_{j}}$\n\n也就是说，满足如上条件的情况下，决策 $j$ 一定劣于决策 $k$。\n\n由于 $h_{i}$ 单调递增，满足单调性，使用普通算法即可。\n\n## 实现\n斜率优化的基本流程如下：\n\n- 弹出队列首端满足如上条件的队头，这是因为队内明显有优于队头的决策。\n- 求出 $f_{i}$ 值。\n- 更新队列。\n\n代码如下所示：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst LL maxn=2e5+10;\nLL n,c,hd,tl;\nLL f[maxn],h[maxn];\nLL q[maxn];\ndouble a(LL i) {\n\treturn f[i]*1.0+h[i]*h[i];\n}\ndouble k(LL i,LL j) {\n\treturn (a(j)*1.0-a(i))/(h[j]*1.0-h[i]);\n}\nLL query(LL i,LL j) {\n\treturn (h[i]-h[j])*(h[i]-h[j]);\n}\nint main() { \n\tscanf(\"%lld%lld\",&n,&c);\n\tfor(LL i=1;i<=n;i++)\n\t\tscanf(\"%lld\",&h[i]);\n\thd=1,tl=1;\n\tq[hd]=1;\n\tfor(LL i=2;i<=n;i++) {\n\t\twhile(hd<tl && 2*h[i]>=k(q[hd],q[hd+1]))hd++;\n\t\tf[i]=f[q[hd]]+query(q[hd],i)+c;\n\t\twhile(hd<tl && k(q[tl-1],q[tl]) >= k(q[tl-1],i) )tl--;\n\t\tq[++tl]=i; \n\t}\n\tprintf(\"%lld\",f[n]);\n\treturn 0; \n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/avv0ytzm"
+  },
+  {
+   "lid": "euxx9bm5",
+   "title": "AT4547 Frog 3 题解",
+   "category": 2,
+   "time": 1665909363,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 230865,
+    "name": "EastPorridge"
+   },
+   "content": "斜率优化 dp 好题，提供一种李超线段树的写法。\n\n### 题目分析：\n\n首先我们很容易的到一个 $O(n^2)$ 的转移式：\n\n$$dp[i] = \\min ((h_i - h_j)^2 + dp[j]) +c,(j < i)$$\n\n\n考虑将式子拆开变成：\n\n$$dp[i]= \\min (-2 \\times h_i \\times h_j + {h_j}^2 +dp[j] ) + c$$\n\n下面就可以直接上李超线段树了，将 $h_i$ 看做横坐标，斜率就是 $-2 \\times h_j$，截距就是 ${h_j}^2+dp[j]$，每次更新 $dp[i]$ 就是在 $h[i]$ 上的最小值。\n\n时间复杂度：$O(n \\log n)$。\n\n其实，进一步观察可以发现这是一个一次函数，我们可以用单调队列维护一下下凸壳，做到整体复杂度 $O(n)$。\n\n### Code.\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=2e6+10,M=2e5+10;\nint tr[N<<2],n;  ll c,h[N],f[M];\nstruct node\n{\n\tll k,b;\n\tll calc(ll x) {return x*k+b;}\n} a[M];\nvoid modify(int u,int l,int r,int x)\n{\n\tint mid =(l + r) >> 1;\n\tif(a[x].calc(mid) < a[tr[u]].calc(mid)) swap(tr[u],x);\n\tif(a[x].calc(l) < a[tr[u]].calc(l)) modify(u<<1,l,mid,x);\n\tif(a[x].calc(r) < a[tr[u]].calc(r)) modify(u<<1|1,mid+1,r,x);\n}\nll query(int u,int l,int r,int x)\n{\n\tif(l == r) return a[tr[u]].calc(x);\n\tint mid = (l + r) >> 1; ll res=a[tr[u]].calc(x);\n\tif(x <= mid) res=min(res,query(u<<1,l,mid,x));\n\telse res=min(res,query(u<<1|1,mid+1,r,x));\n\treturn res; \n}\nint main()\n{\n\tscanf(\"%d%lld\",&n,&c); a[0].b=1e18;\n\tfor(int i=1;i<=n;i++) scanf(\"%lld\",h+i);\n\ta[1].k=-2*h[1]; a[1].b=h[1]*h[1];\n\tmodify(1,0,1e6,1);\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tf[i]=query(1,0,1e6,h[i])+h[i]*h[i]+c;\n\t\ta[i].k=-2*h[i]; a[i].b=h[i]*h[i]+f[i];\n\t\tmodify(1,0,1e6,i);\n\t}\n\tprintf(\"%lld\\n\",f[n]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/euxx9bm5"
+  },
+  {
+   "lid": "gheonzab",
+   "title": "AT4547 Frog 3 题解",
+   "category": 2,
+   "time": 1628913354,
+   "upvote": 0,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 250916,
+    "name": "_Dreamer_"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT4547)\n\n[ATcoder DP 专题 传送门](https://atcoder.jp/contests/dp/tasks)\n\n### 题意简述\n有 $N$ 个石头，编号为 $1,2,\\dots,N$ ，第 $i$ 个高为 $h_i$ **注意 $h_i$ 递增**\n\n有一只青蛙在第一个石头上，它可以跳到石头编号为 $i+1,i+2,\\dots,N$ 当他跳到编号 $j$ 石头时的花费是 $(h_i-h_j)^2$+C  求跳到第 $n$ 块石头上的最小花费\n\n### Solution\n\n既然是 DP 专题 首先 设计状态\n\n设 $dp[i]$ 表示 跳到 第 $i$ 个石头上的最小花费\n\n可得转移方程\n\n$$ dp[i]=\\min_{j<i}\\{dp[j]+(h_j-h_i)^2+c\\} $$\n\n时间复杂度 $O(n^2)$ 不能接受\n\n考虑优化 发现这个式子  可以斜率优化\n\n转化后式子变成  形如 $y=k\\,x+b$ 的\n\n$$ dp[j] +h^2_j=dp[i] +2\\times h_i\\times h_j-h_i^2-C$$\n\n维护最小值\n\n用单调队列维护一个 下凸壳即可\n\n### code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=200005;\nint dp[N],h[N];\nint n,c;\ndouble Y(int j){return dp[j]+h[j]*h[j];}\ndouble b(int i){return dp[i]-h[i]*h[i]-c;}\ndouble X(int i){return 2*h[i];}\ndouble K(int i,int j){return (Y(i)-Y(j))/((X(i)-X(j)));}\nint q[N];\nint head,tail;\nsigned main()\n{\n\tscanf(\"%lld%lld\",&n,&c);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&h[i]);\n\t}\n\tmemset(dp,0x3f,sizeof dp);\n\tdp[1]=0;head=tail=q[1]=1;\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\twhile(head<tail&&h[i]>=K(q[head],q[head+1]))head++;\n\t\tdp[i]=dp[q[head]]+c+(h[i]-h[q[head]])*(h[i]-h[q[head]]);\n\t\twhile(head<tail&&K(q[tail-1],q[tail])>=K(q[tail],i))tail--;\n\t\tq[++tail]=i;\n\t}\n\tprintf(\"%lld\",dp[n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gheonzab"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_dp_z",
+ "fetched_at": "2026-12-30T15:55:07+08:00",
+ "source": "luogu.com.cn"
+}

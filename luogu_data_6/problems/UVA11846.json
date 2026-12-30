@@ -1,0 +1,60 @@
+{
+ "pid": "UVA11846",
+ "type": "UVA",
+ "name": "找座位 Finding Seats Again",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 78,
+ "totalAccepted": 32,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   10000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n3.4\n...\n.2.\n7 18\n...4.2.\n...45..\n222..3.\n...2..3\n.24...2\n...2.3.\n22..3..\n0 0",
+   "ABB\nABB\nACC\nAAAABCC\nDDDDBEF\nGHIIBEF\nGHJKBEF\nLLJKBMM\nNOJPQQQ\nNOJPRRR"
+  ]
+ ],
+ "content": {
+  "name": "找座位 Finding Seats Again",
+  "background": "",
+  "description": "有一个$n^2(n<20)$的座位矩阵里坐着$k(k\\leq26)$个研究小组。每个小组的座位都是矩形形状。输入每个小组组长的位置和改组的成员个数，找到一种可能的座位方案。",
+  "formatI": "输入包含多组数据。\n每组数据第一个是两个整数$n,k$。\n\n接下来$n$行是一个$n^2$的矩阵。",
+  "formatO": "对于每组数据，输出$n$行一个$n^2$的矩阵，表示答案。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "if3xxe09",
+   "title": "题解 UVA11846 【找座位 Finding Seats Again】",
+   "category": 2,
+   "time": 1587992874,
+   "upvote": 3,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 282818,
+    "name": "zhonghutx"
+   },
+   "content": "做法是回溯，我的程序的做法是先预处理每个组可能的摆法，之后枚举尝试预处理得到的每个组的摆法（按摆法数量从小到大的顺序枚举组），随时检查是否有冲突，修改状态和判断冲突时充分利用位运算的高效性。做法虽然通过了，但是运行速度比较慢，所以也看了下其他人的做法。\n\n解法2（高效）：直接按坐标顺序从左到右从上到下来做DFS，每到一个还没有确定字母的坐标，枚举矩形的长宽，矩形内部没有字母，且刚好有一个数字，且数字等于矩形面积则进入到递归的\n下一层。在枚举矩形长宽时，先扩展列，如果在x列遇到字母，则行增加后，列也必须小于x，这是一个优化点。\n```cpp\n#include<iostream>\n#include<string>\n#include<cstring>\n#include<fstream>\n\nusing namespace std;\n\nconst int N=20;\nconst int K=26;\n\nint n,k;\nint r[N]; //N位二进制存储目前行占位情况 \nint a[K][3]; //存储每个小组组长的位置和人数\nint way[K][100][3]; //预处理出的每一个小组可能的占位方式，第一维小组，第二维方式编号，第三维三个数分别表示:起始行，结束行，单行占位情况(N位二进制数)\nint way_num[K]; //每个小组的拜访方式总数 \nint ans[K]; \nbool vis[K];\nint w[K];\n\nvoid init(){\n  memset(vis,false,sizeof(vis));\n  memset(r,0,sizeof(r));\n  memset(way_num,0,sizeof(way_num));\n}\n\nbool dfs(int d){\n    if (d==k) return true;\n    else {\n      for (int i=0;i<way_num[w[d]];++i){\n        int ok=true;\n        for (int j=way[w[d]][i][0];j<=way[w[d]][i][1];++j)\n          if (r[j] & way[w[d]][i][2]) {\n            ok=false;\n            break;\n          }\n        if (ok){\n          for (int j=way[w[d]][i][0];j<=way[w[d]][i][1];++j)\n            r[j]=r[j] | way[w[d]][i][2];\n          ans[w[d]]=i;\n          if (dfs(d+1)) return true;\n          for (int j=way[w[d]][i][0];j<=way[w[d]][i][1];++j)\n            r[j]=r[j] ^ way[w[d]][i][2];\n        }\n      }\n      return false;\n    }\n}\n\nvoid pre(){ //预处理每一个小组的可能的占位方式\n  for (int i=0;i<k;++i){\n    int x=a[i][0],y=a[i][1],num=a[i][2];\n    for (int j=1;j<=num;++j)\n      if (num % j==0 && j<=n && num/j<=n){\n        int l=num / j;\n        for (int p=max(y-l+1,0);p<=min(y,n-l);++p){\n          int seat=0;\n          for (int q=p;q<p+l;++q){//得出单行占位情况\n            seat+=(1 << q);\n          }\n          for (int q=max(x-j+1,0);q<=min(x,n-j);++q){\n            bool ok=true;\n            for (int kk=0;kk<k;++kk)\n              if (kk!=i && a[kk][0]>=q && a[kk][0]<q+j && a[kk][1]>=p && a[kk][1]<p+l){//如果方案覆盖了一个组长，则一定不可行 \n                ok=false;\n                break;\n              }\n            if (ok){\n              way[i][way_num[i]][0]=q;\n              way[i][way_num[i]][1]=q+j-1;\n              way[i][way_num[i]][2]=seat;\n              way_num[i]++;\n            }\n          }\n        }\n      }\n  }\n}\n\nvoid printAns(){\n  char map[n][n];\n  for (int i=0;i<k;++i){\n    char c='A'+i;\n    for (int j=way[i][ans[i]][0];j<=way[i][ans[i]][1];++j){\n      for (int l=0;l<n;++l)\n        if (way[i][ans[i]][2] & (1 << l)) map[j][l]=c; \n    }\n  }\n  for (int i=0;i<n;++i){\n    for (int j=0;j<n;++j) cout << map[i][j];\n    cout << endl;\n  }\n    \n      \n}\n\nint main(){\n  \n  while (cin >> n >> k){\n    if (n==0) break;\n    init();\n    int t=0;\n    for (int i=0;i<n;++i){\n      string s;\n      cin >> s;\n      for (int j=0;j<n;++j)\n        if (s[j]!='.'){\n          a[t][0]=i;\n          a[t][1]=j;\n          a[t++][2]=s[j]-'0';\n        }\n    }\n    pre();\n    for (int i=0;i<k;++i){\n      int min=100,now;\n      for (int j=0;j<k;++j)\n        if (!vis[j] & way_num[j]<min) {\n          min=way_num[j];\n          now=j;\n        }\n      w[i]=now;\n      vis[now]=true;\n    }\n    dfs(0); //题意表明一定有解，默认返回true\n    printAns(); \n  }  \n  return 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/if3xxe09"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11846",
+ "fetched_at": "2026-12-30T16:00:10+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,6 +1,6 @@
 # AT_joi2013ho2 IOI 列車で行こう (Take the 'IOI' train)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP
 - 提供者：洛谷
 - 时间限制：1000 ms

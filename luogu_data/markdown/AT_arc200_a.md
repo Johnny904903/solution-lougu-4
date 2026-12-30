@@ -1,6 +1,6 @@
 # AT_arc200_a [ARC200A] Dot Product
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：构造
 - 提供者：洛谷
 - 时间限制：3000 ms

@@ -1,6 +1,6 @@
 # AT_arc161_c [ARC161C] Dyed by Majority (Odd Tree)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：树的遍历, 构造
 - 提供者：洛谷
 - 时间限制：2000 ms

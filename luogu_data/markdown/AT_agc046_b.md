@@ -1,6 +1,6 @@
 # AT_agc046_b [AGC046B] Extension
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 数学, 容斥原理
 - 提供者：洛谷
 - 时间限制：2000 ms

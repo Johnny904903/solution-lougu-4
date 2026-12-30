@@ -1,0 +1,76 @@
+{
+ "pid": "CF400E",
+ "type": "CF",
+ "name": "Inna and Binary Logic",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 53,
+ "totalAccepted": 29,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 4\n1 1 1\n1 1\n2 2\n3 2\n1 2\n",
+   "6\n4\n7\n12\n"
+  ]
+ ],
+ "content": {
+  "name": "Inna and Binary Logic",
+  "background": null,
+  "description": "Inna 厌倦了关于女性逻辑的笑话，于是她开始使用二进制逻辑。\n\nInna 有一个包含 $n$ 个元素的数组 $a_{1}[1],a_{1}[2],...,a_{1}[n]$。女孩喜欢用她的二进制逻辑来训练自己，因此她会完成一个包含 $n$ 个阶段的练习：在第一阶段，Inna 将数组 $a_{1}$ 的所有数字写出来；在第 $i$ 阶段（$i \\geq 2$），她会写出数组 $a_{i}$ 的所有元素。该数组包含 $n-i+1$ 个整数；数组 $a_{i}$ 的第 $k$ 个元素定义如下：$a_{i}[k]=a_{i-1}[k] \\text{ AND } a_{i-1}[k+1]$。这里 AND 表示按位二进制与操作。\n\nDima 决定检验 Inna 的能力。他让 Inna 改变数组，完成该练习，并说出这次练习中她写下的所有元素之和。\n\n请帮助 Inna 回答这些问题！",
+  "formatI": "第一行包含两个整数 $n$ 和 $m$，即数组 $a_{1}$ 的大小和 Dima 的问题数；$1 \\leq n, m \\leq 10^{5}$。  \n第二行包含 $n$ 个整数 $a_{1}[1],a_{1}[2],...,a_{1}[n]$，表示初始数组元素，$0 \\leq a_{i} \\leq 10^{5}$。\n\n接下来的 $m$ 行每行包含两个整数，表示 Dima 的一个问题。每个问题包括两个整数 $p_{i}, v_{i}$，$1 \\leq p_{i} \\leq n; 0 \\leq v_{i} \\leq 10^{5}$。在解决该问题时，Inna 应将 $a_{1}[p_{i}]$ 变为 $v_{i}$，然后执行上述的练习。请注意，改动会从一个问题延续到下一个问题。",
+  "formatO": "对于每个问题，输出 Inna 的答案，每行一个。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "q13kr6w6",
+   "title": "CF400E题解",
+   "category": 2,
+   "time": 1620644900,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 517444,
+    "name": "AladV"
+   },
+   "content": "## 题意分析\n没什么好分析的，都能读懂题。\n## 做法分析\n本题解为线段树题解，对线段树不太熟悉的同学可以先[学习线段树](https://www.cnblogs.com/juruo-wsy/p/14728124.html)。\n\n我们考虑这道题给出的 and 算法。很明显，是需要进行位运算的，即，对于每个数的每个二进制位单独进行计算，而且这些二进制位之间是互相不影响的，最后统计结果的时候，如果某一个二进制位是 1，那么 ans 就可以加上 1<<k，k 是这个位置。当然这是口胡，然后我们来看一下实现。\n\n我们首先观察一下这个数列。如果我给出一个 $a_1={1,1,1,1,0,1,1,1}$ ,那么我们来看一下剩下的数列是什么：\n\n```\n    0 0 0 0   \n   1 0 0 0 0  \n  1 1 0 0 0 1\n 1 1 1 0 0 1 1\n1 1 1 1 0 1 1 1\n```\n到这里就足够了，我们发现最后这些 1 都是会被 0 吞噬的，然后我们发现1的出现形式是以一连串的 1 为底，向上成一个等边三角形。这样只要我们知道这一长串1的长度，我们就可以求出这个三角形的大小。\n\n我们维护18棵线段树，因为 $2^{18}>10^5$ 也就是题目中 $a_i$ 的数据范围。每棵线段树维护一个二进制位。之后呢，对于每个线段树节点，我们维护一个 lmax 一个 rmax ，分别代表当前节点所负责的区间中，最左边的一长串 1 和最右边的一长串 1 的长度。这道题的核心点在于 pushup 函数，这里重点讲一下。\n\n首先对于线段树的节点 p ，我们先把 $t_p.lmax$ 置成 $t_{p<<1}.lmax$ ，即，显而易见他的左儿子的左侧最长可以直接给爸爸拿来用。之后我们考虑，如果他的整个左儿子区间都被1填满，即， $t_{p<<1}.lmax=t_{p<<1}.r-t_{p<<1}.l+1$ ，那么我们就发现它可以跟这个爸爸的右儿子的 lmax 连上！！！重大的惊人发现！于是我们特判，在这种情况下，把 $t_p.lmax+=t_{p<<1|1}.lmax$ ，即加上右儿子的左侧 max 。同理，我们在处理 $t_p.rmax$ 的时候也是使用相同的方法。还记不记得我们之前记录了一个 sum ？这个 sum 记录的是什么呢？是这个区间内以这一大坨 1 为底的三角形的大小。\n\n如何计算 sum ？我们首先把 $t_p.sum$ 置成 $t_{p<<1}.sum+t_{p<<1|1}.sum$ 。完了之后呢我们考虑一下，有可能左儿子的 rmax 和右儿子的 lmax 连上了，这个时候我们就先让 $t_p.sum$ 减去左儿子的 rmax 和右儿子的 lmax ，之后再加上这两个连起来的大小。\n\n建树和 modify 和正常的线段树没什么两样，如果对多棵线段树不熟悉的同学可以去练习几道题。其他的具体细节见代码：\n\n```cpp\n//Copyright: AladV\n//Finish Time: 2021.5.10 18:38\n//Editor: CP-Editor\n//Time Usage: 1746 ms\n//Memory Usage: 255100kib\n#include<bits/stdc++.h>\n#define int long long\n#define lson p<<1\n#define rson p<<1|1\nusing namespace std;\nconst int N=1e5+5;\nstruct SegTree\n{\n\tint sum,lmax,rmax,bit;\n}t[20][N<<2];\nint n,m;\nint a[N];\nint read()\n{\n    int x=0,f=1;\n    char c=getchar();\n    while (c<'0'||c>'9')\n    {\n        if(c=='-') f=-1;\n        c=getchar();\n    }\n    while (c>='0'&&c<='9')\n    {\n        x=(x<<1)+(x<<3)+(c^48);\n        c=getchar();\n    }\n    return x*f;\n}\n// int bit[N];\nvoid pushup(int b,int p,int len)\n{//wsy\n\tt[b][p].lmax=t[b][lson].lmax;\n\tif(t[b][lson].lmax==(len-(len>>1))) t[b][p].lmax+=t[b][rson].lmax;\n\tt[b][p].rmax=t[b][rson].rmax;\n\tif(t[b][rson].rmax==(len>>1)) t[b][p].rmax+=t[b][lson].rmax;\n\t\n\tt[b][p].sum=t[b][lson].sum+t[b][rson].sum;\n\tif(t[b][lson].rmax && t[b][rson].lmax)\n\t{\n\t\tint llen=t[b][lson].rmax,rlen=t[b][rson].lmax;\n\t\tt[b][p].sum-=llen*(llen+1)/2;\n\t\tt[b][p].sum-=rlen*(rlen+1)/2;\n\t\tt[b][p].sum+=(llen+rlen)*(llen+rlen+1)/2;\n\t}\n}\nvoid BuildTree(int b,int p,int l,int r)\n{\n\tif(l==r)\n\t{\n\t\tt[b][p].sum=t[b][p].lmax=t[b][p].rmax=(a[l]&(1<<b)?1:0);\n\t\treturn ;\n\t}\n\tint mid=(l+r)>>1;\n\tBuildTree(b,lson,l,mid);\n\tBuildTree(b,rson,mid+1,r);\n\tpushup(b,p,r-l+1);\n}\nvoid Modify(int b,int p,int l,int r,int pos,int val)\n{\n\tif(l==r)\n\t{\n\t\tt[b][p].sum=t[b][p].lmax=t[b][p].rmax=(val&(1<<b)?1:0);\n\t\treturn ;\n\t}\n\tint mid=(l+r)>>1;\n\tif(pos<=mid) Modify(b,lson,l,mid,pos,val);\n\telse Modify(b,rson,mid+1,r,pos,val);\n\tpushup(b,p,r-l+1);\n}\nsigned main()\n{\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;i++) a[i]=read();\n\tfor(int i=0;i<18;i++)\n\t{\n\t\t// bit[i]=i;\n\t\tBuildTree(i,1,1,n);\n\t}\n\twhile(m--)\n\t{\n\t\tint pos=read(),val=read();\n\t\tint ans=0;\n\t\tfor(int i=0;i<18;i++)\n\t\t{\n\t\t\tModify(i,1,1,n,pos,val);\n\t\t\tans+=(1<<i)*t[i][1].sum;\n\t\t}\n\t\tprintf(\"%lld\\n\",ans);\n\t\t// cout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q13kr6w6"
+  },
+  {
+   "lid": "l05s3v9e",
+   "title": "题解：CF400E Inna and Binary Logic",
+   "category": 2,
+   "time": 1719218487,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 489890,
+    "name": "SFlyAer"
+   },
+   "content": "提供一个非线段树做法。其实本质一样。\n\n考虑到计算每一位的答案，再求和。这样就变成了若干个 $0,1$ 的问题了。因为 $0$ 会使后面无法再次产生贡献，我们只能在 $1$ 之间操作。一段长度为 $l$ 的连续 $1$ 每次操作过后长度会减少 $1$，因此产生的贡献是 $\\frac{l(l+1)}{2}$ 次。\n\n修改操作就是把一个 $0$ 变成 $1$ 或者 $1$ 变成 $0$，前者是把两边的连起来，后者是分开。因此我们直接用 set 来维护所有 $0$ 的位置就可以了。\n\n代码很简单，但是要较长时间。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\n\nconst int N = 1e5+5;\n\nll n,q,a[N],ans;\nset<int> z[18];\n\nvoid upd(int w,int id,int to){\n\tto=(to==1?1:-1);\n\tint l=id-*(--z[w].lower_bound(id))-1;\n\tint r=*z[w].upper_bound(id)-id-1;\n\t#define cn2(x) (1ll*(x)*(x+1)/2)\n\tans+=1ll*(1<<w)*to*(cn2(l+r+1)-cn2(l)-cn2(r));\n\tif (to==1){\n\t\tz[w].erase(id);\n\t}\n\telse{\n\t\tz[w].insert(id);\n\t}\n}\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\n\tcin>>n>>q;\n\tfor (int i=0; i<17; i++){\n\t\tfor (int j=0; j<=n+1; j++){\n\t\t\tz[i].insert(j);\n\t\t}\n\t}\n\tfor (int i=1; i<=n; i++){\n\t\tcin>>a[i];\n\t\tfor (int j=0; j<17; j++){\n\t\t\tif (a[i]>>j&1){\n\t\t\t\tupd(j,i,1);\n\t\t\t}\n\t\t}\n\t}\n\twhile (q--){\n\t\tint p,v;\n\t\tcin>>p>>v;\n\t\tfor (int j=0; j<17; j++){\n\t\t\tif ((a[p]^v)>>j&1){\n\t\t\t\tupd(j,p,v>>j&1);\n\t\t\t}\n\t\t}\n\t\tcout<<ans<<\"\\n\";\n\t\ta[p]=v;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l05s3v9e"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF400E",
+ "fetched_at": "2026-12-30T15:37:05+08:00",
+ "source": "luogu.com.cn"
+}

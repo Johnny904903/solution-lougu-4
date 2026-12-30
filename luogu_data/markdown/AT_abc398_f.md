@@ -1,6 +1,6 @@
 # AT_abc398_f [ABC398F] ABCBA
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：哈希 hashing, KMP 算法, Manacher 算法
 - 提供者：洛谷
 - 时间限制：2000 ms

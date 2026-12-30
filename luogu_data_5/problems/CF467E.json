@@ -1,0 +1,96 @@
+{
+ "pid": "CF467E",
+ "type": "CF",
+ "name": "Alex and Complicated Task",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 72,
+ "totalAccepted": 26,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n3 5 3 5\n",
+   "4\n3 5 3 5\n"
+  ],
+  [
+   "10\n35 1 2 1 2 35 100 200 100 200\n",
+   "8\n1 2 1 2 100 200 100 200\n"
+  ]
+ ],
+ "content": {
+  "name": "Alex and Complicated Task",
+  "background": null,
+  "description": "读完所有题目后，你可能会觉得 Alex 是个天才。确实如此！有一天他提出了以下任务。\n\n给定一个整数序列 $a_{1},a_{2},...,a_{n}$，你需要找到一个最长的序列 $b_{1},b_{2},...,b_{4m}$，满足如下条件：\n\n- 对于所有合法的整数 $k$，都有 $b_{4k+1}=b_{4k+3}$；\n- 对于所有合法的整数 $k$，都有 $b_{4k+2}=b_{4k+4}$；\n- 序列 $b$ 是序列 $a$ 的子序列（不一定是连续子序列）。\n\n最后……Alex 把这个复杂的任务交给了 George，而 George 又交给了你。请帮助 George 完成这个任务。",
+  "formatI": "第一行包含一个整数 $n$，$1 \\leq n \\leq 5 \\cdot 10^{5}$。\n\n下一行包含 $n$ 个整数 $a_{1},a_{2},...,a_{n}$，$1 \\leq a_{i} \\leq 10^{9}$。",
+  "formatO": "第一行输出一个整数 $4m$，表示所求序列 $b$ 的最大可能长度。\n\n第二行输出该序列 $b_{1},b_{2},...,b_{4m}$。如果有多个最优答案，可以输出任意一个。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jfpzzaw0",
+   "title": "CF467E",
+   "category": 2,
+   "time": 1671593415,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "没人写题解？\n\nCF 官方题解好像是一个非常神仙的贪心，那我来说一下 DP 做法。\n\n设 $f_i$ 表示前 $i$ 个能被拿出来多少个子序列，这时候不能直接转移。\n\n必须枚举 $j$，然后判断 $(j,i]$ 里面是否存在一个长度为 $4$ 的合法子序列。\n\n如何确定 $j$ 的范围就是最核心的问题了，如果能确定的话可以随手拿数据结构维护。\n\n思考这么一个问题，我们假设 $nxt_i$ 表示 $i$ 后面第一个和他一样的点。\n\n我们先处理掉 $x,x,x,x$ 的情况，直接找后面的四个相等的就可以了。\n\n那么我们需要寻找的即为 $x,y,nxt_x,nxt_y$，那么这样的话就能从 $x$ 转移到 $nxt_y$ 了。\n\n这一步有个贪心，有没有可能其他的决策更加优秀？\n\n答案是否定的，因为如果出现了 $x,nxt_x,y,nxt_{nxt_x},nxt_y$ 的情况，然后 $x$ 和 $nxt_{nxt_x}$ 匹配，必然有 $nxt_x$ 和 $nxt_{nxt_x}$ 匹配更加优秀。\n\n然后就很好做了，如果我们把 $i$ 视为左端点，$nxt_i$ 视为右端点，就是对每条线段找到和他有交，并且不包含，然后权值为 $i$，要求权值最大。\n\n那么思考这个问题类似于二维数点，也就是说需要满足的条件是：\n\n$[a,b]$ 和 $[c,d]$ 有交。\n\n那么就是 $a \\le c$ 并且 $c \\le b \\le d$。\n\n前面那个可以直接排序消掉，后面那个可以上线段树维护区间最大值。\n\n于是再 DP 一下记录方案即可。\n\n代码写的比较冗余，实际上没那么长，个人认为这种思路更好想。\n\n```cpp\n#include <bits/stdc++.h>\n#define pii pair<int,int>\n#define fi first\n#define se second\nusing namespace std;\nconst int INF=1e6+5;\nint n,nxt[INF],a[INF],id[INF],pre4[INF];\nmap <int,int> la,la1;\nstruct Segment{\n    #define ll tl[id]\n    #define rr tr[id]\n    #define ls(x) x<<1\n    #define rs(x) x<<1|1\n    int tl[INF<<2],tr[INF<<2],sum[INF<<2];\n    void push_up(int id) {\n        sum[id]=max(sum[ls(id)],sum[rs(id)]);\n    }\n    void build(int l,int r,int id) {\n        ll=l;rr=r;\n        if (ll==rr) {sum[id]=0;return ;}\n        int Mid=(ll+rr)>>1;\n        build(l,Mid,ls(id));\n        build(Mid+1,r,rs(id));\n        push_up(id);\n    }\n    void add(int l,int x,int id) {\n        if (ll==rr) {\n            sum[id]=x;\n            return ;\n        }\n        int Mid=(ll+rr)>>1;\n        if (l<=Mid) add(l,x,ls(id));\n        else add(l,x,rs(id));\n        push_up(id);\n    }\n    int query(int l,int r,int id) {\n        if (l<=ll && rr<=r) return sum[id];\n        int Mid=(ll+rr)>>1;\n        if (l>Mid) return query(l,r,rs(id));\n        else if (r<=Mid) return query(l,r,ls(id));\n        else return max(query(l,r,ls(id)),query(l,r,rs(id)));\n    }\n}T1;\nstruct _node_edge{\n    int to_,next_,disv_;\n}edge[INF<<1];\nint tot,head[INF],pre[INF],pre1[INF],pre2[INF],pre3[INF];\nvoid add_edge(int x,int y,int z) {\n    edge[++tot]={y,head[x],z};\n    head[x]=tot;\n}\nnamespace Sub {\n    void print(int x) {\n        if (x==0) return ;\n        print(pre3[x]);\n        if (pre1[x])\n            cout<<a[pre2[x]]<<\" \"<<a[pre1[x]]<<\" \"<<a[pre4[x]]<<\" \"<<a[x]<<\" \";\n    }\n    int f[INF];\n    void main() {\n        f[0]=0;\n        for (int x=1;x<=n;x++) {\n            f[x]=f[x-1];pre3[x]=x-1;\n            for (int i=head[x];i;i=edge[i].next_) {\n                int v=edge[i].to_,d=edge[i].disv_;\n                if (f[v-1]+4<=f[x]) continue;\n                // cout<<v<<\" -> \"<<x<<\" \"<<id[i]<<\" yiw?\\n\";\n                pre[x]=nxt[v];pre1[x]=d;pre2[x]=v;pre3[x]=v-1;\n                pre4[x]=nxt[pre2[x]];\n                if (id[i]) pre4[x]=nxt[nxt[pre2[x]]];\n                f[x]=f[v-1]+4;\n            }\n        }\n\n        cout<<f[n]<<\"\\n\";\n        print(n);\n    }\n}\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    cin>>n;\n    for (int i=1;i<=n;i++) cin>>a[i];\n    for (int i=n;i;i--) {\n        if (la[a[i]]) nxt[i]=la[a[i]];\n        else nxt[i]=n+1;\n        la[a[i]]=i;\n    }\n\n    // for (int i=1;i<=n;i++) f[i][0]=nxt[i],f1[i][0]=i;\n    // for (int i=1;i<=25;i++) {\n    //     if ((1ll<<i)>n) break;\n    //     for (int j=1;j+(1<<i)-1<=n;j++) {\n    //         if (f[j][i-1]>f[j+(1<<(i-1))][i-1]) \n    //             f[j][i]=f[j+(1<<(i-1))][i-1],f1[j][i]=f1[j+(1<<(i-1))][i-1];\n    //         else f[j][i]=f[j][i-1],f1[j][i]=f1[j][i-1];\n    //     }\n    // }\n    // for (int i=1;i<=n;i++)\n    //     cout<<nxt[i]<<\" \";\n    // cout<<\" endl\\n\";\n    T1.build(1,n,1);\n    for (int i=1;i<=n;i++) {\n\n        int R=i;\n        for (int j=1;j<=3;j++) R=nxt[R];\n        if (R<=n) add_edge(R,i,nxt[i]),id[tot]=1;\n    }\n\n    //     if (nxt[i]==n+1) continue;\n    //     if (i==nxt[i]-1) continue;\n    //     pii k1=T1.query(i+1,nxt[i]-1,nxt[i],1);\n    //     int kk=k1.se;\n\n    //     // cout<<kk<<\" kekkqwe\\n\";\n    //     // i->kk->nxt[i]->nxt[kk]\n    //     if (i<kk && kk<nxt[i] && nxt[i]<nxt[kk]) add_edge(nxt[kk],i,kk);\n    // }\n    \n    for (int i=1;i<=n;i++) {\n        if (nxt[i]==n+1) continue;\n        if (i==nxt[i]-1) continue;\n        int kk=T1.query(i+1,nxt[i]-1,1);\n        // cout<<kk<<\" \"<<nxt[i]<<\" yiwiyw\\n\";\n        if (kk<i && i<nxt[kk] && nxt[kk]<nxt[i]) add_edge(nxt[i],kk,i);\n        T1.add(nxt[i],i,1);\n    }\n    Sub::main();\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jfpzzaw0"
+  },
+  {
+   "lid": "a9xkfsy7",
+   "title": "主播主播嘟到ds维护dp题咋办？没事我们有并查集贪心！",
+   "category": 2,
+   "time": 1794407128,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 1023698,
+    "name": "zhuoheng"
+   },
+   "content": "这道题的树状数组和 dp 做法实在是太不牛了。我们有除了离散化外为 $O(N\\alpha(N))$ 的贪心做法。          \n\n首先给出一个直觉贪心碰到更早的能使用的四元组 $\\{x,y,x,y\\}$ 就直接使用。因为当前四元组不会影响下一组，所以这个是对的。  \n\n接着我们考虑怎么继续贪。               \n首先碰到某种元素的第一个就记录下来。            \n后面再碰到相同元素，我们发现，他们和中间的元素可以形成 $\\{x,y,x\\}$ 的结构。这样子的结构可以留下来匹配后面的 $y$。所以我们记录下来。           \n此时我们称这样子的 $y$ 为**可用**的，后面一出现我们就直接记录答案。            \n\n如果暴力枚举两个数之间的位置，应当是 $O(N)$。于是我们的复杂度来到了惊人的 $\\Theta(N^2)$。             \n但是注意到，一个数字作为 $y$ 被多个 $\\{x,....x\\}$ 的结构包含时，只有最早结束的那个结构会对后续转移有效。因此我们用一个并查集维护每个位置后面下一个没有被使用过的位置。        \n而一个位置的元素变得**可用**时，在并查集中将其位置连向下一个位置即可。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define pii pair<int,int>\n#define e_b emplace_back\n#define p_b push_back\n#define fir first\n#define sec second\n#define gc getchar\n#define ios ios::sync_with_stdio(0),cin.tie(0)\nusing namespace std;\nconst int N=5e5+5;\nint fa[N],n,a[N],b[N];\ninline int find(int x){return fa[x]==x?x:fa[x]=find(fa[x]);}\nint ans[N],ps[N],ff[N],tp1,tp2,tp3;\nint fst[N],f[N];\nvoid clear(){\n    for(int i=1;i<=tp2;i++)f[ps[i]]=0;\n    for(int i=1;i<=tp3;i++)fst[ff[i]]=0;\n    tp2=tp3=0;\n}\nvoid init(){\n    for(int i=1;i<=n;i++)b[i]=a[i];\n    sort(b+1,b+n+1);\n    int m=unique(b+1,b+n+1)-b-1;\n    for(int i=1;i<=n;i++)a[i]=lower_bound(b+1,b+m+1,a[i])-b,fa[i]=i;\n    fa[n+1]=n+1;\n}\nvoid solve(){\n    cin>>n;for(int i=1;i<=n;i++)cin>>a[i];\n    init();\n    for(int i=1;i<=n;i++){\n        if(f[a[i]]){\n            ans[++tp1]=b[f[a[i]]],ans[++tp1]=b[a[i]];\n            ans[++tp1]=b[f[a[i]]],ans[++tp1]=b[a[i]];\n            clear();\n        }else if(fst[a[i]]){\n            for(int j=fst[a[i]]+1;j<i;j++){\n                j=find(j);if(j>=i)break;\n                fa[j]=find(j+1);\n                if(!f[a[j]])f[a[j]]=a[i],ps[++tp2]=a[j];\n            }\n        }else fst[a[i]]=i,ff[++tp3]=a[i];\n    }\n    cout<<tp1<<'\\n';\n    for(int i=1;i<=tp1;i++)cout<<ans[i]<<' ';\n}\nsigned main(){ios;solve();}\n```\nP.S. 粘个快读板子就是最优解了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a9xkfsy7"
+  },
+  {
+   "lid": "s9efs9jx",
+   "title": "题解：CF467E Alex and Complicated Task",
+   "category": 2,
+   "time": 1760962104,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 724648,
+    "name": "light_searcher"
+   },
+   "content": "设 $p_i$ 为最大的满足 $[p_i,i]$ 中存在一个以 $i$ 为结尾的长度为 $4$ 的合法子序列，那么有显然的 dp。\n\n设 $f_i$ 表示以 $i$ 为结尾的最长子序列长度，则 $f_i = \\max \\limits_{j=0}^{p_i-1} f_j+4$，可以通过维护前缀最大值做到线性。\n\n接下来考虑如何求 $p$。设 $pre_i$ 为最大的和 $a_i$ 相等的位置。\n\n- 当奇偶位置上的数相等时，$p_i$ 就等于从 $i-1$ 到 $1$ 第三个和 $a_i$ 相等的位置，即 $pre_{pre_{pre_i}}$。\n- 当奇偶位置上的数不相等时，$p_i$ 等于 $\\max \\limits_{j \\in (pre_i,i),pre_j<pre_i} pre_j$，这形如一个二维数点问题，可以用主席树维护。\n\n那么这题就做完了，时间复杂度 $\\mathcal O(n \\log n)$。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=5e5+5,M=1e7+5;\nint n,a[N],b[N],last[N],pre[N],p[N],f[N],mx[N],g[N],rt[N],ls[M],rs[M],sum[M],tot;\nvector<int>ans;\nvoid modify(int sto,int &x,int l,int r,int h){\n\tif(!x) x=++tot;\n\tif(l==r){\n\t\tsum[x]=sum[sto]+1;\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tif(h<=mid) rs[x]=rs[sto],modify(ls[sto],ls[x],l,mid,h);\n\telse ls[x]=ls[sto],modify(rs[sto],rs[x],mid+1,r,h);\n\tsum[x]=sum[ls[x]]+sum[rs[x]];\n}\nint query(int x1,int x2,int l,int r,int k){\n\tif(l==r) return l;\n\tint mid=(l+r)/2,t=sum[ls[x2]]-sum[ls[x1]];\n\tif(k<=t) return query(ls[x1],ls[x2],l,mid,k);\n\treturn query(rs[x1],rs[x2],mid+1,r,k-t);\n}\nint qry(int x1,int x2,int l,int r,int L,int R){\n\tif(L>R) return 0;\n\tif(l>=L&&r<=R) return sum[x2]-sum[x1];\n\tint mid=(l+r)/2;\n\tif(R<=mid) return qry(ls[x1],ls[x2],l,mid,L,R);\n\tif(L>mid) return qry(rs[x1],rs[x2],mid+1,r,L,R);\n\treturn qry(ls[x1],ls[x2],l,mid,L,R)+qry(rs[x1],rs[x2],mid+1,r,L,R);\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tb[i]=a[i];\n\t}\n\tsort(b+1,b+n+1);\n\tint m=unique(b+1,b+n+1)-(b+1);\n\tfor(int i=1;i<=n;i++) a[i]=lower_bound(b+1,b+m+1,a[i])-b;\n\tfor(int i=1;i<=n;i++){\n\t\tpre[i]=last[a[i]];\n\t\tlast[a[i]]=i;\n\t\tmodify(rt[i-1],rt[i],0,n,pre[i]);\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tp[i]=max(pre[pre[pre[i]]],query(rt[pre[i]],rt[i-1],0,n,qry(rt[pre[i]],rt[i-1],0,n,0,pre[i]-1)));\n\t\tif(p[i]) f[i]=mx[p[i]-1]+1;\n\t\tif(f[i]>mx[i-1]) g[i]=i,mx[i]=f[i];\n\t\telse g[i]=g[i-1],mx[i]=mx[i-1];\n\t}\n\tcout<<4*mx[n]<<'\\n';\n\tint u=g[n];\n\twhile(u){\n\t\tans.push_back(a[u]);\n\t\tans.push_back(a[p[u]]);\n\t\tans.push_back(a[u]);\n\t\tans.push_back(a[p[u]]);\n\t\tu=g[p[u]-1];\n\t}\n\treverse(ans.begin(),ans.end());\n\tfor(int i:ans) cout<<b[i]<<\" \";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s9efs9jx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF467E",
+ "fetched_at": "2026-12-30T15:37:36+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,55 @@
+{
+ "pid": "UVA1377",
+ "type": "UVA",
+ "name": "Ruler",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 92,
+ "totalAccepted": 39,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Ruler",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=446&page=show_problem&problem=4123\n\n[PDF](https://uva.onlinejudge.org/external/13/p1377.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "vk1tukze",
+   "title": "UVA1377 Ruler",
+   "category": 2,
+   "time": 1619023105,
+   "upvote": 6,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 117941,
+    "name": "_LPF_"
+   },
+   "content": "[Ruler](https://www.luogu.com.cn/problem/UVA1377)\n\n> 给定 $n$ 个长度，求构造刻度尺上最小的 $m$ 个刻度使之能量出这 $n$ 个长度。\n>\n> 题目保证 $m\\leq 7$。\n\n一开始眼瞎没看到最后那个条件，导致一度认为此题不可做。\n\n看上去没有什么好的方法，贪心又两秒钟被叉掉了，数据范围看上去又很小，这种题搜索没跑了。\n\n求使用的刻度数量尽量小，显然用 bfs 更加合适。\n\n下面先引出几条引理及其证明：\n\n引理 1：\n\n> > 要求在 $m$ 尽可能小的前提下尺子总长度尽量短，尺子的长度一定等于 $n$ 个长度中的最大值。\n>\n> 设尺子长度为 $L$，最大的 $d$ 为 $d_0$。\n>\n> 显然 $L\\geq d_0$，否则 $d_0$ 无法量出。\n>\n> 不难发现 $L\\leq d_0$，否则可以通过将 $>d_0$ 的刻度转移到 $0\\sim d_0$ 中来获得更优的答案。\n>\n> 所以 $L=d_0$。\n\n引理 2：\n\n> > 不同的长度最多有 $21$ 种。\n>\n> 因为 $m\\leq 7$。\n>\n> $7$ 个刻度能产生的不同间距最多为 $C_7^2=21$。\n\n引理 $1$ 可以很好的限定范围，引理 $2$ 保证了时间复杂度。\n\n然后是搜索时的状态转移，由于引理 2，可以考虑直接状压 `state` 表示当前满足的长度。\n\n然后还要记录当前选择的刻度，为了方便这里使用 set，当然 vector 或 定长数组 都是可以的。\n\n显然下一个刻度一定可以由 某个刻度 加上或减去 某个长度 得到，否则这个刻度没有任何用处。 \n\n所以直接 加 / 减 转移即可，重复的 `state` 显然不需要再次入队，利用数组判重即可。\n\n最坏时间复杂度是 $O(n2^n)$，其中 $n$ 是去重后的长度总数，实际远小于这个值。\n\n参考代码：\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<vector>\n#include<set>\n#include<queue>\nusing namespace std;\n\nconst int N = 1000010;\nconst int M = 2100000;\nint n, mx, d[55], id[N];\nbool vis[M];\nvector<int> ans;\nstruct node{int state; set<int> st;};\n#define IT set<int>::iterator it\n\nint read(){\n    int x = 0, f = 1; char c = getchar();\n    while(c < '0' || c > '9') f = (c == '-') ? -1 : 1, c = getchar();\n    while(c >= '0' && c <= '9') x = x * 10 + c - 48, c = getchar();\n    return x * f;\n}\n\nvoid bfs(){\n    queue<node> q;\n    node s;\n    s.state = 0, s.st.insert(0);\n    q.push(s);\n    while(!q.empty()){\n        node u = q.front(); q.pop();\n        if(u.state == (1 << n) - 1){\n            for(IT = u.st.begin(); it != u.st.end(); it ++)\n                ans.push_back(*it);\n            return;\n        }\n        if(u.st.size() == 7) continue;\n        // plus\n        for(int i = 0; i < n; i ++) if(!(u.state >> i & 1)){\n            for(IT = u.st.begin(); it != u.st.end(); it ++) if(*it + d[i] <= mx){\n                int now = *it + d[i];\n                node tmp = u;\n                for(IT = tmp.st.begin(); it != tmp.st.end(); it ++){\n                    int dis = abs(*it - now);\n                    if(id[dis] == -1) continue;\n                    tmp.state |= (1 << id[dis]);\n                }\n                if(vis[tmp.state]) continue;\n                vis[tmp.state] = true;\n                tmp.st.insert(now);\n                q.push(tmp);\n            }\n        }\n        // minus\n        for(int i = 0; i < n; i ++) if(!(u.state >> i & 1)){\n            for(IT = u.st.begin(); it != u.st.end(); it ++) if(*it - d[i] > 0){\n                int now = *it - d[i];\n                node tmp = u;\n                for(IT = tmp.st.begin(); it != tmp.st.end(); it ++){\n                    int dis = abs(*it - now);\n                    if(id[dis] == -1) continue;\n                    tmp.state |= (1 << id[dis]);\n                }\n                if(vis[tmp.state]) continue;\n                vis[tmp.state] = true;\n                tmp.st.insert(now);\n                q.push(tmp);\n            }\n        }\n    }\n}\n\nint main(){\n    int C = 0;\n    while(n = read()){\n        for(int i = 0; i < n; i ++) d[i] = read();\n        sort(d, d + n);\n        n = unique(d, d + n) - d;\n        memset(id, -1, sizeof(id));\n        memset(vis, false, sizeof(vis));\n        mx = d[n - 1];\n        for(int i = 0; i < n; i ++) id[d[i]] = i;\n        ans.clear();\n        bfs();\n        int sz = ans.size();\n        printf(\"Case %d:\\n%d\\n\", ++ C, sz);\n        for(int i = 0; i < sz; i ++)\n            if(i == sz - 1) printf(\"%d\\n\", ans[i]);\n            else printf(\"%d \", ans[i]);\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vk1tukze"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1377",
+ "fetched_at": "2026-12-30T16:00:20+08:00",
+ "source": "luogu.com.cn"
+}

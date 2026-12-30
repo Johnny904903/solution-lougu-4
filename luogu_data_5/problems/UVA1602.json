@@ -1,0 +1,55 @@
+{
+ "pid": "UVA1602",
+ "type": "UVA",
+ "name": "网格动物 Lattice Animals",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 298,
+ "totalAccepted": 105,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "网格动物 Lattice Animals",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=825&page=show_problem&problem=4477\n\n[PDF](https://uva.onlinejudge.org/external/16/p1602.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "l5h2h1hf",
+   "title": "题解 UVA1602 【网格动物 Lattice Animals】",
+   "category": 2,
+   "time": 1599280343,
+   "upvote": 13,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 280855,
+    "name": "rojic12138"
+   },
+   "content": "题意：输入n,w,h(1<=n<=10,1<=w,h<=n).求能放在w*h网格里的不同的n连块的个数(平移,旋转,翻转算一种)\n\n数据结构：块、n连块、n连块的set用来判重\n\n关键：如何在现有的n连块之上添加一个块。尝试在每个块的四周，如果空闲的话，添加一个块，再对这个n+1块做检查：规范化并旋转八个方向，看poly_set中是否含有这个块。\n\n策略是先算出所有答案并存进数组 ans[maxn+1][maxn+1][maxn+1]，这样如果计算量过大就可以打表。\n\n特别注意判断一个n连块能否放进w*h的空间中：\n\n\t\tif(min(maxx,maxy)<min(w,h)&&max(maxx,maxy)<max(h,w))\n\t\t//因为有两种摆法：横放或竖放。是(maxx<w&&maxy<h)||\t(maxx<h&&maxy<w)的简写\n\t\t//为什么没有等于？因为规范化的时候左下角是(0,0)\n\t\t\tcount++;\n总之牢记起点是1还是0，这是很多题WA的点。\n\n注释应该很详细了。\n```cpp\nconst int maxn = 10;\nstruct cell {//块\n\tint x, y;\n\tcell(int x1, int y1):x(x1),y(y1) {}\n\tbool operator<(const cell& a)const {//因为set需要定义<\n\t\treturn x < a.x || ((x == a.x) && y < a.y);\n\t}\n};\n\ntypedef set<cell> poly;//n连块\nset<poly> poly_set[maxn+1];//poly_set[i]是含i个块的（规范化的poly）的集合\nint ans[maxn+1][maxn+1][maxn+1];//存答案\nint dx[4] = { -1,0,1,0 };\nint dy[4] = { 0,1,0,-1 };\n\npoly normalize(poly p) {//规范化，贴着左下角。可能并不占据(0,0)这个点。\n\tpoly newp;\n\tint minx = p.begin()->x, miny = p.begin()->y;\n\tfor (auto q = p.begin(); q != p.end(); q++) {\n\t\tminx = min(minx, q->x);\n\t\tminy = min(miny, q->y);\n\t}\n\tfor (auto q = p.begin(); q != p.end(); q++)\n\t\tnewp.insert(cell(q->x - minx, q->y - miny));\n\treturn newp;\n}\npoly rotate(poly p) {//顺指针旋转90°\n\tpoly newp;\n\tfor (auto q = p.begin(); q != p.end(); q++)\n\t\tnewp.insert(cell(q->y, -q->x));\n\treturn normalize(newp);\n}\npoly flip(poly p) {//上下翻转\n\tpoly newp;\n\tfor (auto q = p.begin(); q != p.end(); q++)\n\t\tnewp.insert(cell(q->x, -q->y));\n\treturn normalize(newp);\n}\n\nvoid check_poly(poly p, cell& c) {//c能否放进p中\n\tp.insert(c);\n\tp = normalize(p);//规范化\n\tint n = p.size();\n\t//旋转八个方向，如果不存在的话加入到poly_set\n\tfor (int i = 0; i < 4; i++) {\n\t\tif (poly_set[n].count(p))\n\t\t\treturn;\n\t\tp = rotate(p);//顺时针旋转90°\n\t}\n\tp = flip(p);//翻转\n\tfor (int i = 0; i < 4; i++) {\n\t\tif (poly_set[n].count(p))\n\t\t\treturn;\n\t\tp = rotate(p);//顺时针旋转90°\n\t}\n\tpoly_set[n].insert(p);\n}\n\nvoid gen_poly() {//生成所有poly\n\tfor (int i = 1; i <= maxn; i++)\n\t\tpoly_set[i] = set<poly>();\n\t//先生成含1个cell的poly\n\tpoly p1;\n\tp1.insert(cell(0, 0));\n\tpoly_set[1].insert(p1);\n\t//int c = 0; //用来看运算量 60000 在我的电脑上用了十几秒但交上去能过，挺玄学的\n\t//根据含i-1个cell的poly_set推出含i个的poly_set\n\tfor (int i = 2; i <= maxn; i++)\n\t\tfor (auto p = poly_set[i - 1].begin(); p != poly_set[i - 1].end(); p++)\n\t\t\t//p类型是set<poly>::iterator\n\t\t\tfor (auto q = p->begin(); q != p->end(); q++) {\n\t\t\t\t//q类型是set<cell>::iterator ，也就是poly::iterator\n\t\t\t\tfor (int j = 0; j < 4; j++) {\n\t\t\t\t\t/*if (c++ % 10000==0) {\n\t\t\t\t\t\tcout << c / 10000;\n\t\t\t\t\t}*/\n\n\t\t\t\t\tcell newc(q->x + dx[j], q->y + dy[j]);\n\t\t\t\t\tif (!p->count(newc))//p中没有newc这个cell，就加入\n\t\t\t\t\t\tcheck_poly(*p, newc);//别忘p是迭代器\n\t\t\t\t}\n\t\t\t}\n\tfor (int i = 1; i <= maxn; i++)//i连块\n\t\tfor (int w = 1; w <= i; w++)\n\t\t\tfor (int h = 1; h <= i; h++) {\n\t\t\t\tint count = 0;\n\t\t\t\tfor (auto p = poly_set[i].begin(); p != poly_set[i].end(); p++) {\n\t\t\t\t\tint maxx = p->begin()->x, maxy = p->begin()->y;\n\t\t\t\t\tfor (auto q = p->begin(); q != p->end(); q++) {\n\t\t\t\t\t\tmaxx = max(maxx, q->x);\n\t\t\t\t\t\tmaxy = max(maxy, q->y);\n\t\t\t\t\t}\n\t\t\t\t\tif(min(maxx,maxy)<min(w,h)&&max(maxx,maxy)<max(h,w))\n\t\t\t\t\t\t//因为有两种摆法：横放或竖放。是(maxx<w&&maxy<h)||(maxx<h&&maxy<w)的简写\n\t\t\t\t\t\t//为什么没有等于？因为规范化的时候左下角是(0,0)\n\t\t\t\t\t\tcount++;\n\t\t\t\t}\n\t\t\t\tans[i][w][h] = count;\n\t\t\t}\n}\n\nint main() {\n\tgen_poly();//生成所有poly并存答案\n\tcout << 1;\n\tint n, w, h;\n\twhile (scanf_s(\"%d %d %d\", &n, &w, &h) == 3)\n\t\tcout << ans[n][w][h] << endl;\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l5h2h1hf"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1602",
+ "fetched_at": "2026-12-30T15:45:40+08:00",
+ "source": "luogu.com.cn"
+}

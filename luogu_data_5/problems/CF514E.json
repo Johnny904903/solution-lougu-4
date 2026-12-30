@@ -1,0 +1,196 @@
+{
+ "pid": "CF514E",
+ "type": "CF",
+ "name": "Darth Vader and Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  146,
+  149
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "动态规划优化",
+  "矩阵加速"
+ ],
+ "totalSubmit": 400,
+ "totalAccepted": 206,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n1 2 3\n",
+   "8\n"
+  ]
+ ],
+ "content": {
+  "name": "Darth Vader and Tree",
+  "background": null,
+  "description": "当 Darth Vader 感到无聊时，他会坐在沙发上，闭上双眼，想象一棵无限大的有根树，这棵树中的每个结点都恰好有 $n$ 个儿子，并且对于每个结点，它与其第 $i$ 个左儿子的距离等于 $d_i$。Sith 勋爵非常喜欢数一数这棵树中距离根节点不超过 $x$ 的结点数量。这里的距离指的是节点之间路径上所有边的长度之和。\n\n但他已经习惯了这个活动，甚至对此感到厌倦。“那他为什么还要这样做呢？”——你可能会问。这仅仅是因为，只有他能解决这个问题让他感到优越。\n\n你想挑战 Darth Vader 吗？计算所需的结点数量。由于答案可能非常大，请将其对 $10^9+7$ 取模。",
+  "formatI": "第一行包含两个用空格分隔的整数 $n$ 和 $x$（$1\\le n\\le 10^5,\\,0\\le x\\le 10^9$）——每个结点的儿子数，以及你需要统计的距离根结点不超过 $x$ 的节点的最大距离。\n\n第二行包含 $n$ 个用空格分隔的整数 $d_i$（$1\\le d_i\\le 100$）——连接每个结点与其第 $i$ 个儿子的边的长度。",
+  "formatO": "输出一个整数，表示距离根节点不超过 $x$ 的树上结点总数。",
+  "hint": "下图为样例的示意图（黄色结点为距离根节点不超过 $3$ 的结点）。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF514E/dfa75ce6cc0df1087a16e02cadbd273a08641d03.png)\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "spcay9ke",
+   "title": "题解 CF514E",
+   "category": 2,
+   "time": 1686226490,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "考虑朴素的 dp。\n\n设 $f_i$ 表示到根节点距离恰好为 $i$ 的节点个数，转移 $f_i = \\sum\\limits_{j = 1}^{n} f_{i - d_j}$。\n\n这样做的复杂度是 $\\mathcal{O}(nx)$ 的，无法接受。\n\n注意到 $d_i \\le 100$，非常小，考虑设 $t_i$ 表示每个节点距离为 $i$ 的儿子个数，转移变成 $f_i = \\sum\\limits_{j = 1}^{100}t_j \\cdot f_{i - j}$。\n\n这个数列是能矩阵加速的，同时我们还要维护个前缀和 $s_i = \\sum\\limits_{j = 1}^{i}f_j$。\n\n$$\\begin{bmatrix}\ns_{i - 1} & f_{i - 1} & f_{i - 2} & \\cdots & f_{i - 100}\n\\end{bmatrix} \\times \\begin{bmatrix}\n1 & 0 & 0 & 0 & \\cdots & 0 \\\\\nt_1 & t1 & 1 & 0 & \\cdots & 0 \\\\\nt_2  & t_2 & 0 & 1 & \\cdots  & 0 \\\\\n\\vdots & \\vdots & \\vdots & 0 & \\ddots & 0 \\\\\nt_{100}  & t_{100} & 0 & \\cdots & 0 & 1\n\\end{bmatrix} = \\begin{bmatrix}\ns_{i} & f_{i} & f_{i - 1} & \\cdots & f_{i - 99}\n\\end{bmatrix}$$\n\n矩阵快速幂即可。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long LL;\ntypedef pair<int, int> PII;\n\nconst int inf = 0x3f3f3f3f;\nconst LL infLL = 0x3f3f3f3f3f3f3f3fLL;\n\n#ifdef ONLINE_JUDGE\n#define debug(...) 0\n#else\n#define debug(...) fprintf(stderr, __VA_ARGS__), fflush(stderr)\n#endif\n\nconst int N = 105, mod = 1e9 + 7;\n\nint n, k;\n\nint t[N];\n\nint ans[N][N], A[N][N];\n\nvoid mul(int c[][N], int a[][N], int b[][N]) {\n    int t[N][N] = {};\n    for (int i = 0; i < 101; i++)\n        for (int j = 0; j < 101; j++)\n            for (int k = 0; k < 101; k++)\n                t[i][j] = (t[i][j] + (LL)a[i][k] * b[k][j] % mod) % mod;\n    memcpy(c, t, sizeof t);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    cin >> n >> k;\n    for (int i = 1, x; i <= n; i++) {\n        cin >> x;\n        t[x]++;\n    }\n    ans[0][0] = ans[0][1] = 1;\n    A[0][0] = 1;\n    for (int i = 1; i <= 100; i++) A[i][0] = A[i][1] = t[i];\n    for (int i = 2; i < 101; i++) A[i - 1][i] = 1;\n    while (k) {\n        if (k & 1) mul(ans, ans, A);\n        mul(A, A, A);\n        k >>= 1;\n    }\n    cout << ans[0][0] << endl;\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/spcay9ke"
+  },
+  {
+   "lid": "w4iztv4f",
+   "title": "题解：CF514E Darth Vader and Tree",
+   "category": 2,
+   "time": 1723775297,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 932311,
+    "name": "Lucky_dpy"
+   },
+   "content": "[CF514E Darth Vader and Tree](https://www.luogu.com.cn/problem/CF514E)\n### **矩阵快速幂优化 DP**\n\n定义 $f_i$ 表示到根距离恰为 $i$ 的点个数。\n\n每个点可以由父亲连接的任意一条边转移，于是有：\n$$f_i=\\sum_{j=1}^{n} f_{j-d_i}$$\n时间复杂度 $O(nx)$，直接 T 飞。\n\n考虑如何优化。\n\n发现 $d_i≤100$ 非常小，所以有很多 $f_{j-d_i}$ 是重复算的。定义 $num_j$ 表示 $d_i=j$ 的点个数，那么状态转移方程就变成了：\n\n$$f_i=\\sum_{j=1}^{100}num_j×f_{i-j}$$\n\n最后要求有多少个节点到根节点的距离小于等于 $x$，于是可以维护一个前缀和：\n$$sum_i=\\sum_{j=1}^{i}f_j$$\n\n考虑到 $x$ 比较大，需要用矩阵快速幂优化。\n\n---\n\n推矩阵：\n\n$$\nf_i=\\sum_{j=1}^{100}num_j×f_{i-j}\n$$\n\n$$\nsum_i=\\sum_{j=1}^{i}f_j\n$$\n\n展开得\n\n$$\nf_i=num_1×f_{i-1}+num_2×f_{i-2}+...+num_{100}×f_{i-100}\n$$\n\n$$\nsum_i=sum_{i-1}+f_i\n$$\n\n于是有\n\n$$\n\\begin{bmatrix}sum_i & f_i\\end{bmatrix}=\\begin{bmatrix}sum_{i-1} & f_{i-1} & f_{i-2} &\\cdots& f_{i-100}\\end{bmatrix}\\begin{bmatrix}1 & 0\\\\num_1 &num_1\\\\ num_2 &num_2\\\\\\vdots&\\vdots\\\\ num_{100}&num_{100}\\end{bmatrix}\n$$\n\n$$\n\\begin{bmatrix}sum_i & f_i &f_{i-1}&\\cdots&f_{i-99}\\end{bmatrix}=\\begin{bmatrix}sum_{i-1} & f_{i-1} & f_{i-2} &\\cdots& f_{i-100}\\end{bmatrix}\\begin{bmatrix}1 & 0&0&0&\\cdots&0\\\\num_1 &num_1&1&0&\\cdots&0\\\\ num_2&num_2&0&1&\\cdots&0\\\\\\vdots&\\vdots&\\vdots&\\vdots&\\ddots&\\vdots\\\\num_{99}&num_{99}&0&0&\\cdots&1\\\\num_{100}&num_{100}&0&0&\\cdots&0\\end{bmatrix}\n$$\n\n$$\n\\begin{bmatrix}sum_i & f_i &f_{i-1}&\\cdots&f_{i-99}\\end{bmatrix}=\\begin{bmatrix}sum_{100} & f_{100} & f_{99} &\\cdots& f_1\\end{bmatrix}\\begin{bmatrix}1 & 0&0&0&\\cdots&0\\\\num_1 &num_1&1&0&\\cdots&0\\\\ num_2&num_2&0&1&\\cdots&0\\\\\\vdots&\\vdots&\\vdots&\\vdots&\\ddots&\\vdots\\\\num_{99}&num_{99}&0&0&\\cdots&1\\\\num_{100}&num_{100}&0&0&\\cdots&0\\end{bmatrix}^{i-100}\n$$\n\n那么我们暴力求出前 $100$ 个解和前缀和，然后套矩阵快速幂模板即可。\n\n#### **注意：特判前 $100$ 个。**\n\n---\n\n**CODE:**\n\n```cpp\n//f[i]=Σ(1<=j<=n)f[i-a[j]]\n//f[i]=Σ(1<=j<=i)num[j]*f[i-j]\n//s[i]=Σ(1<=j<=i)f[j] \n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint n,k;\nint f[105],num[105],sum[100005];\nstruct mat{\n\tint a[105][105];\n\tmat(){\n\t\tmemset(a,0,sizeof(a));\n\t}\n\tmat operator*(const mat& b) const{\n\t\tmat res;\n\t\tint i,j,l;\n\t\tfor(i=1;i<=101;i++){\n\t\t\tfor(j=1;j<=101;j++){\n\t\t\t\tfor(l=1;l<=101;l++){\n\t\t\t\t\tres.a[i][j]=(res.a[i][j]+a[i][l]*b.a[l][j])%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn res;\n\t}\n}s,p;\nvoid init(){\n\tint i;\n\tp.a[1][1]=1;\n\ts.a[1][1]=sum[100];\n\tfor(i=2;i<=101;i++){\n\t\tp.a[i][1]=p.a[i][2]=num[i-1];\n\t\tp.a[i][i+1]=1;\n\t\ts.a[1][i]=f[102-i];\n\t}\n}\nvoid pows(int b){\n\twhile(b){\n\t\tif(b&1)s=s*p;\n\t\tp=p*p;\n\t\tb>>=1;\n\t}\n}\nsigned main(){\n\tint i,j,x;\n\tcin>>n>>k;\n\tfor(i=1;i<=n;i++){\n\t\tscanf(\"%lld\",&x);\n\t\tnum[x]++;\n\t}\n\tsum[0]=f[0]=1;\n\tfor(i=1;i<=100;i++){\n\t\tfor(j=1;j<=i;j++){\n\t\t\tf[i]=(f[i]+num[j]*f[i-j]%mod)%mod;\n\t\t}\n\t\tsum[i]=(sum[i-1]+f[i])%mod;\n\t}\n\tif(k<=100){\n\t\tcout<<sum[k];\n\t\treturn 0;\n\t}\n\tinit();\n\tpows(k-100);\n\tcout<<s.a[1][1]%mod;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w4iztv4f"
+  },
+  {
+   "lid": "h3b3w36c",
+   "title": "题解：CF514E Darth Vader and Tree",
+   "category": 2,
+   "time": 1716510650,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 879904,
+    "name": "WorldMachine"
+   },
+   "content": "好简单的题，我这种蒟蒻都能做出来。这个做法貌似不用维护前缀和。\n\n设 $f_x$ 为距离根节点不超过 $x$ 的节点个数，有：\n$$\nf_x=1+\\sum_{i=1}^nf_{x-d_i}\n$$\n发现这个东西是线性的，意味着我们可以用矩阵快速幂加速递推。转移如下：\n$$\n\\left[\n\\begin{array}{cccccc}\nc_1&c_2&c_3&\\dots&c_{100}&1\\\\\n1&0&0&\\dots&0&0\\\\\n0&1&0&\\dots&0&0\\\\\n\\vdots&\\vdots&\\vdots&\\ddots&\\vdots&\\vdots\\\\\n0&0&0&\\dots&0&0\\\\\n0&0&0&\\dots&0&1\n\\end{array}\n\\right]\n\\left[\n\\begin{array}{c}\nf_x\\\\\nf_{x-1}\\\\\nf_{x-2}\\\\\n\\vdots\\\\\nf_{x-99}\\\\\n1\n\\end{array}\n\\right]\n=\n\\left[\n\\begin{array}{c}\nf_{x+1}\\\\\nf_x\\\\\nf_{x-1}\\\\\n\\vdots\\\\\nf_{x-98}\\\\\n1\n\\end{array}\n\\right]\n$$\n$c_i$ 表示 $\\{d\\}$ 中 $i$ 的个数。第 $2\\sim 100$ 行中第 $i$ 行的第 $i-1$ 列为 $1$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 100005, M = 102, p = 1000000007;\nstruct vec {\n\tint a[M];\n\tvec() { memset(a, 0, sizeof(a)); }\n\tint& operator[](int i) { return a[i]; }\n} V;\nstruct mat {\n\tint a[M][M];\n\tmat() { memset(a, 0, sizeof(a)); }\n\tint* operator[](int i) { return a[i]; }\n\tmat operator*(mat &b) {\n\t\tmat c;\n\t\tfor (int i = 1; i < M; i++) {\n\t\t\tfor (int k = 1; k < M; k++) {\n\t\t\t\tfor (int j = 1; j < M; j++) c[i][j] = (c[i][j] + (ll)a[i][k] * b[k][j]) % p;\n\t\t\t}\n\t\t}\n\t\treturn c;\n\t}\n\tvec operator*(vec &b) {\n\t\tvec c;\n\t\tfor (int i = 1; i < M; i++) {\n\t\t\tfor (int j = 1; j < M; j++) c[i] = (c[i] + (ll)a[i][j] * b[j]) % p;\n\t\t}\n\t\treturn c;\n\t}\n} A;\nmat qpow(mat a, int b) {\n\tmat c;\n\tfor (int i = 1; i < M; i++) c[i][i] = 1;\n\twhile (b) {\n\t\tif (b & 1) c = c * a;\n\t\ta = a * a, b >>= 1;\n\t}\n\treturn c;\n}\nint n, x, a[N];\nint main() {\n\tscanf(\"%d%d\", &n, &x);\n\tfor (int i = 1; i <= n; i++) scanf(\"%d\", &a[i]), A[1][a[i]]++;\n\tA[1][101] = 1;\n\tfor (int i = 2; i <= 100; i++) A[i][i - 1] = 1;\n\tA[101][101] = 1;\n\tA = qpow(A, x);\n\tV[1] = 1, V[101] = 1;\n\tV = A * V;\n\tprintf(\"%d\\n\", V[1]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h3b3w36c"
+  },
+  {
+   "lid": "yzxuhmen",
+   "title": "题解 CF514E 【Darth Vader and Tree】",
+   "category": 2,
+   "time": 1602554183,
+   "upvote": 2,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 61120,
+    "name": "QwQcOrZ"
+   },
+   "content": "考虑朴素的 dp。\n\n设 $f_i$ 表示到根节点距离恰好为 $i$ 的点的个数。\n\n显然有 $f_i=\\sum\\limits_{j=1}^n f_{i-d_j}$，转移之后累加一下即为答案。\n\n再考虑优化这个东西。\n\n因为 $1\\leq d_i\\leq 100$，所以很多 $f_{i-d_j}$ 都会被重复计算。\n\n于是可以考虑将 $d$ 数组离散化，存到一个桶里。\n\n于是转移方程就变成了 $f_i=\\sum\\limits_{j=1}^{100} t_j\\times f_{i-j}$。\n\n其中 $t_j$ 表示  $d_i=j$ 的个数。\n\n然后这个柿子显然就比之前的那个优美多了，可以用矩阵快速幂优化。\n\n记 $sum_i=\\sum\\limits_{j=1}^i f_j$。\n\n则有下面的这个转移矩阵：\n$$\n\\begin{bmatrix}1&t_1&t_2&t_3&t_4&\\cdots&t_{100}\\\\0&t_1&t_2&t_3&t_4&\\cdots&t_{100}\\\\0&1&0&0&0&\\cdots&0\\\\0&0&1&0&0&\\cdots&0\\\\0&0&0&1&0&\\cdots&0\\\\\\vdots&\\ddots&\\ddots&\\ddots&\\ddots&\\ddots&\\vdots\\\\0&\\cdots&0&0&0&1&0\\end{bmatrix}\\times\\begin{bmatrix}sum_{i-1}\\\\f_{i-1}\\\\f_{i-2}\\\\f_{i-3}\\\\f_{i-4}\\\\\\vdots\\\\f_{i-100}\\end{bmatrix}=\\begin{bmatrix}sum_{i}\\\\f_{i}\\\\f_{i-1}\\\\f_{i-2}\\\\f_{i-3}\\\\\\vdots\\\\f_{i-99}\\end{bmatrix}\n$$\n其中矩阵从第 3 行开始到第 101 行是个像单位矩阵一样的东西，也就是斜着的一排 $1$。（可能我文字表述不是很清晰，可以结合代码中的构造方法理解）\n\n构造方法是挺模板的一个东西，因此在这里就不赘述了。\n\n然后就做完了，矩阵快速幂即可。\n\n时间复杂度 $O(100^3\\log x)$。\n\n~~PS：vp 时打的代码，时间紧张，写得有点乱，大家凑合着看吧（~~\n\n$\\texttt{Code Below}$\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1e2+5;\nconst ll p=1e9+7;\n\ninline int read()\n{\n\tregister int s=0;\n\tregister char c=getchar(),lc='+';\n\twhile (c<'0'||'9'<c) lc=c,c=getchar();\n\twhile ('0'<=c&&c<='9') s=s*10+c-'0',c=getchar();\n\treturn lc=='-'?-s:s;\n}\nvoid write(register int x)\n{\n\tif (x<0)\n\t{\n\t\tputchar('-');\n\t\tx=-x;\n\t}\n\tif (x<10) putchar(x+'0');\n\telse\n\t{\n\t\twrite(x/10);\n\t\tputchar(x%10+'0');\n\t}\n}\ninline void print(const register int x,const register char c='\\n')\n{\n\twrite(x);\n\tputchar(c);\n}\nstruct node\n{\n\tll m[N][N];\n}a;\nstruct node2\n{\n\tll m[N];\n}ans;\nnode operator *(node a,node b)\n{\n\tnode ans;\n\tfor (int i=0;i<=100;i++)\n\tfor (int j=0;j<=100;j++) ans.m[i][j]=0;\n\tfor (int i=0;i<=100;i++)\n\tfor (int j=0;j<=100;j++)\n\tfor (int k=0;k<=100;k++) ans.m[i][j]=(ans.m[i][j]+a.m[i][k]*b.m[k][j]%p)%p;\n\treturn ans;\n}\nnode2 operator *(node2 a,node b)\n{\n\tnode2 ans;\n\tfor (int i=0;i<=100;i++) ans.m[i]=0;\n\tfor (int i=0;i<=100;i++)\n\tfor (int k=0;k<=100;k++) ans.m[i]=(ans.m[i]+b.m[i][k]*a.m[k]%p)%p;\n\treturn ans;\n}\nint t[101];\n\nint main()\n{\n\tmemset(t,0,sizeof(t));\n\tmemset(a.m,0,sizeof(a.m));\n\tmemset(ans.m,0,sizeof(ans.m));\n\tint n=read(),k=read();\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tint x=read();\n\t\tt[x]++;\n\t}\n\ta.m[0][0]=1;\n\tfor (int i=1;i<=100;i++) a.m[0][i]=a.m[1][i]=t[i];\n\tfor (int i=2;i<=100;i++) a.m[i][i-1]=1;\n\tans.m[0]=1;//sum[0]=1\n\tans.m[1]=1;//f[0]=1\n\twhile (k)\n\t{\n\t\tif (k&1) ans=ans*a;\n\t\ta=a*a;\n\t\tk/=2;\n\t}\n\tprint(ans.m[0]);\n\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yzxuhmen"
+  },
+  {
+   "lid": "5urysi2c",
+   "title": "CF514E Darth Vader and Tree 题解",
+   "category": 2,
+   "time": 1664715413,
+   "upvote": 1,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 285617,
+    "name": "黑影洞人"
+   },
+   "content": "矩阵加速优化 DP\n\n第二道独立自主写出来的黑题！\n\n首先推朴素 DP 的方程：\n\n设 $dp_i$ 为到根节点距离为 $i$ 的点：\n\n显然，方程就是累加到他距离为 $d_i$ 的点的 $dp$ 值：\n\n$$dp_i=\\sum_{j=1}^{n}dp_{i-d_j}$$\n\n然后对其进行矩阵快速幂优化，$O(n^3\\log x)$ 直接 $T$ 飞。\n\n观察数据范围发现 $d_i$ 的值很小，于是考虑对其开一个桶进行统计，桶记为 $tmp$ 数组：\n\n$$dp_i=\\sum_{j=1}^{100}tmp_j\\times dp_{i-j}$$\n\n最后对其求前缀和，则有：\n\n$$S_i=\\sum_{i=1}^{x}dp_i$$\n\n于是进行矩阵加速优化，珂推得：\n\n$$\n\\begin{bmatrix} \n\t1 & tmp_1 & tmp_2 &…… & tmp_{100}\n\\\\\t0 & tmp_1 & tmp_2 &…… & tmp_{100}\n\\\\  0 & 1 & 0 & …… & 0\n \\\\ …… & …… & …… & …… & ……\n \\\\ 0 & …… & 1 & 0 & 0\n \\\\\t0 & 0 & …… & 1 & 0\n\\end{bmatrix}\\quad\n\\times\n\\begin{bmatrix} \n\tS_{i-1}\n\\\\\tdp_{i-1}\n\\\\  dp_{i-2}\n \\\\ dp_{i-3}\n \\\\ ……\n \\\\\tdp_{i-101}\n\\end{bmatrix}\\quad\n\n=\n\n\\begin{bmatrix} \n\tS_{i}\n\\\\\tdp_{i}\n\\\\  dp_{i-1}\n \\\\ dp_{i-2}\n \\\\ ……\n \\\\\tdp_{i-100}\n\\end{bmatrix}\\quad\n$$\n\n对于前 $100$ 数，直接暴力 DP 预处理出结果即可。\n\n这是暴力 DP 的预处理：\n```cpp\ndp[0]=1;\ns[0]=1;\nfor(int i=1;i<=100;i++){\n\tfor(int j=1;j<=i;j++)dp[i]=(dp[i]+dp[i-j]*tmp[j]%p)%p;\n\ts[i]=(s[i-1]+dp[i])%p;\n}\n```\n\n这是构造矩阵的关键代码（我把矩阵包装在了结构体里，所以略显怪异）：\n\n```cpp\nstruct matrix{\n\tint m[105][105];\n\tmatrix(){memset(m,0,sizeof(m));}\n\tvoid csh(){for(int i=1;i<=101;i++)m[i][i]=1;}\n\tvoid set1(){\n\t\tmemset(m,0,sizeof(m));\n\t\tm[1][1]=1;\n\t\tfor(int i=2;i<=101;i++)m[1][i]=m[2][i]=tmp[i-1];\n\t\tfor(int i=3;i<=101;i++)m[i][i-1]=1;\n\t}\n\tvoid set2(){\n\t\tm[1][1]=s[100];\n\t\tfor(int i=2;i<=101;i++)m[i][1]=dp[102-i];\n\t}\n\tmatrix operator*(const matrix &a)const{\n\t\tmatrix ans;\n\t\tfor(int k=1;k<=101;k++){\n\t\t\tfor(int i=1;i<=101;i++){\n\t\t\t\tfor(int j=1;j<=101;j++){\n\t\t\t\t\tans.m[i][j]=(ans.m[i][j]+(m[i][k]*a.m[k][j])%p)%p;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn ans;\n\t}\n\tmatrix operator^(int b){\n\t\tmatrix res,a=*this;res.csh(); \n\t\twhile(b){\n\t\t\tif(b&1)res=res*a;\n\t\t\ta=a*a;\n\t\t\tb>>=1;\n\t\t}\n\t\treturn res;\n\t}\n\tvoid print(int n){\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=n;j++){\n\t\t\t\tprintf(\"%d \",m[i][j]);\n\t\t\t}\n\t\t\tputs(\"\");\n\t\t}\n\t}\n};\n```\n\n完结撒花！\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5urysi2c"
+  },
+  {
+   "lid": "4j2be4h4",
+   "title": "CF514E Darth Vader and Tree 题解",
+   "category": 2,
+   "time": 1662856080,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 574944,
+    "name": "Micnation_AFO"
+   },
+   "content": "## $\\texttt{description}$\n\n给定一棵无限大的 $n$ 叉树，对于一个非根节点的节点，它到父节点的距离为 $d_i$，其中，$i$ 表示它是第几个子节点。\n\n现在问一共有多少节点到根节点的距离小于等于 $x$，其中，$n {\\color{red} {} \\le {}} 10^5$，$x {\\color{red} {} \\le {}} 10^9$，$d_i {\\color{red} {} \\le {}} 100$。\n\n## $\\texttt{Solution}$\n\n前置知识：简单 DP 和矩阵快速幂。\n\n设 $f_x$ 表示 有多少个节点距离根节点**正好为** $x$，$t_x$ 表示有多少个 $d_i$ 等于 $x$。\n\n由于 $d$ 都在 $100$ 之内，所以有：\n$$\nf_x = \\sum\\limits_{y = 1}^{100}t_y \\times f_{x - y}\n$$\n注意边界，$f_0 = 1$，需要求的就是 $\\sum\\limits_{i= 1}^x f_i$。\n\n可以用 $s$ 数组表示 $f$ 的前缀和。\n\n$f$ 的前一百个元素可以朴素 DP 求出。看到 $x {\\color{red} {} \\le {}} 10^9$，不难联想到矩阵快速幂。\n\n于是构造一个 $101 \\times 101$ 的矩阵，有：\n$$\n\\begin{bmatrix}\n1&t_1&t_2&t_3&t_4&\\cdots&t_{100}\\\\\n0&t_1&t_2&t_3&t_4&\\cdots&t_{100}\\\\\n0&1&0&0&0&\\cdots&0\\\\0&0&1&0&0&\\cdots&0\\\\\n0&0&0&1&0&\\cdots&0\\\\\n0&0&0&0&1&\\cdots&0\\\\\n\\vdots&\\vdots&\\vdots&\\vdots&\\vdots&\\ddots&\\vdots\\\\\n0&\\cdots&0&0&0&1&0\n\\end{bmatrix}\n\n\\times\n\n\\begin{bmatrix}\ns_{i-1}\\\\\nf_{i-1}\\\\\nf_{i-2}\\\\\nf_{i-3}\\\\\nf_{i-4}\\\\\nf_{i-5}\\\\\n\\vdots\\\\f_{i-100}\n\\end{bmatrix}\n\n=\n\n\\begin{bmatrix}\ns_{i}\\\\\nf_{i}\\\\\nf_{i-1}\\\\\nf_{i-2}\\\\\nf_{i-3}\\\\\nf_{i-4}\\\\\n\\vdots\\\\\nf_{i-99}\n\\end{bmatrix}\n$$\n其实横着写可能更容易理解，但是洛谷的显示区太窄了，横着写应该会超出显示范围。\n\n后面就是板子题了，如果还不会详见 [P3390 【模板】矩阵快速幂](https://www.luogu.com.cn/problem/P3390)。\n\n完整代码：\n\n```cpp\n#include <iostream>\n#include <cstring>\n\n#define int long long\nusing namespace std;\n\nconst int N = 110;\nconst int M = 100010;\nconst int mod = 1000000007;\n\nstruct array {\n    int n, m;\n    int a[N][N];\n    array(int x = 0, int y = 0) {\n        n = x, m = y;\n        memset(a, 0, sizeof(a));\n    }\n};\n\nint n, x;\nint t[N];\nint d[M], f[M], sum[M];\n\narray operator * (array x, array y) {\n    array ans(x.n, y.m);\n    for (int i = 1; i <= x.n; i++)\n        for (int j = 1; j <= y.m; j++)\n            for (int k = 1; k <= x.m; k++)\n                ans.a[i][j] = (ans.a[i][j] + (x.a[i][k] * y.a[k][j]) % mod) % mod;\n    return ans;\n}\n\narray power(array a, int b) {\n    array ans(a.n, a.m);\n    for (int i = 1; i <= ans.n; i++) ans.a[i][i] = 1;\n    for (; b; b >>= 1) {\n        if (b & 1) ans = ans * a;\n        a = a * a;\n    }\n    return ans;\n}\n\nsigned main() {\n    cin >> n >> x;\n    for (int i = 1; i <= n; i++) cin >> d[i], t[d[i]]++;\n    f[0] = sum[0] = 1;\n    for (int i = 1; i <= 101; i++) {\n        for (int j = 1; j <= i; j++) f[i] = (f[i] + t[j] * f[i - j]) % mod;\n        sum[i] = (sum[i - 1] + f[i]) % mod;\n    }\n    if (x <= 101) { cout << sum[x] << endl; return 0; }\n    array ans(101, 1);\n    ans.a[1][1] = sum[100];\n    for (int i = 2; i <= 101; i++) ans.a[i][1] = f[101 - (i - 1)];\n    array Ans(ans.n, ans.n);\n    Ans.a[1][1] = 1, Ans.a[2][1] = 0;\n    for (int i = 2; i <= Ans.n; i++) Ans.a[1][i] = Ans.a[2][i] = t[i - 1];\n    for (int i = 3; i <= Ans.m; i++) Ans.a[i][i - 1] = 1;\n    cout << (power(Ans, x - 100) * ans).a[1][1] << endl;\n    return 0;\n}\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4j2be4h4"
+  },
+  {
+   "lid": "3lixhyem",
+   "title": "题解：CF514E Darth Vader and Tree",
+   "category": 2,
+   "time": 1779525949,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1367432,
+    "name": "jcs_pp"
+   },
+   "content": "我有一个思路，更直接一点。\n\n这一题，如果只求距离为 $x$ 的节点数，完全是矩阵快速幂板子题。我们先解决这种情况（其实实现这种情况很简单）。\n\n我们在矩阵中开 $100$ 个元素，每次只用第一个元素来更新。初始时只有第一个元素为 $1$ 代表 $dp_0$，其余为 $0$。\n\n大致相当于基于以下程序优化：\n\n```cpp\ndp[0]=1;\nfor(int i=0;i<=x;i++){\n\tfor(int j<=1;j<=n;j++){\n\t\tdp[i+d[j]]+=dp[i];\n\t}\n}\n```\n\n但是，题目要求我们求出总和，那我们再拓展一维（第 $101$ 维）。在每次更新时，第 $2 - 100$ 维都是待更新的，只有第一维是**一定完成更新的**且在此次更新完成时就将要被覆盖了，此时就将这个值加入第 $101$ 维（计算总和）。这是一个较为简单的解决此问题的方式。\n\n##### 总结：在一个元素位于第一维时，它一定已完成更新，此时将它加入总和。\n\n### Code：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N=1e5+1;\nconst int mod=1e9+7;\nconst int SZ=101;\nstruct Mtx{\n\tll v[SZ+1][SZ+1];\n\tMtx(){\n\t\tmemset(v,0,sizeof v);\n\t}\n\tMtx operator * (const Mtx &b) const{\n\t\tMtx c;\n\t\tfor(int i=1;i<=SZ;i++){\n\t\t\tfor(int k=1;k<=SZ;k++){\n\t\t\t\tif(v[i][k]==0) continue;\n\t\t\t\tfor(int j=1;j<=SZ;j++){\n\t\t\t\t\t(c.v[i][j]+=v[i][k]*b.v[k][j]%mod)%=mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn c;\n\t}\n};\nvoid init(Mtx&a){\n\tfor(int i=1;i<=SZ;i++){\n\t\ta.v[i][i]=1;\n\t}\n}\nMtx ksm(Mtx a,ll k){\n\tMtx ans;\n\tinit(ans);\n\tfor(;k;k>>=1,a=a*a) if(k&1) ans=ans*a;\n\treturn ans;\n}\nint n,x,d[N],dp[N];\nint main(){\n\tMtx a,ans;\n\tcin>>n>>x;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>d[i];\n\t\ta.v[1][d[i]]++;\n\t}\n\tans.v[1][1]=1;\n\tans.v[1][101]=0;\n\tfor(int i=2;i<=100;i++){\n\t\ta.v[i][i-1]++;\n\t}\n\ta.v[1][101]=1;\n\ta.v[101][101]=1;\n\tans=ans*ksm(a,x+1);\n\tcout<<ans.v[1][101];\n\treturn 0;\n}\n\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3lixhyem"
+  },
+  {
+   "lid": "7b9f621o",
+   "title": "题解：CF514E Darth Vader and Tree",
+   "category": 2,
+   "time": 1757080154,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 731650,
+    "name": "RpUtl"
+   },
+   "content": "CF duel 真是太有意思了！\n\n# 思路分析\n\n考虑一下简单的 dp，设 $f_i$ 表示距离根节点不超过 $i$ 的节点数量。则有：\n\n$$f_i=1+\\sum_{j=1}^{n}[i\\ge d_j]f_{i-d_j}$$\n\n其中 $f_0=1$，转移方程的大概意思就是枚举根的第 $j$ 个儿子 $s$ 内有多少个点距离根不超过 $i$，实际就是 $s$ 中有多少个点距离 $s$ 不超过 $i-d_j$。这样就转化为子问题了。\n\n直接推的复杂度为 $O(nx)$。\n\n容易发现若 $d_j$ 一样，和式加的结果也一样，而值域 $V=\\max d_i$ 的量级只有 $100$，考虑统计 $c_j$ 表示满足 $d_k=j$ 的 $k$ 的个数，则有转移：\n\n$$f_i=1+\\sum_{j=1}^{\\min(V,i)}f_{i-j}c_j$$\n\n复杂度被优化到 $O(nV)$，但仍然不够。\n\n注意到转移的形式比较简单，考虑矩阵优化，则设：\n\n$$F_{i}=\\left[\\begin{matrix}1 & f_i & f_{i+1} & \\dots & f_{i+V-1}\\end{matrix}\\right]$$\n\n对于 $f$ 的前 $V$ 项直接暴力递推，考虑构造一个 $G$ 满足 $F_{i}\\times G=F_{i+1}$。\n\n1. $F_i$ 的 $1$ 继承到 $F_{i+1}$。\n\n2. 若 $i+1\\le j< i+V$：则 $F_{i+1}$ 中的 $f_j$ 直接继承 $F_i$ 中的结果即可。\n\n3. 若 $j=i+V$：则 $F_i$ 中任意 $k\\in [i,i+V)$，都乘上系数 $c_{j-k}$ 贡献到 $F_{i+1}$ 中的 $f_{j}$，最后别忘了加上 $1$。\n\n矩阵快速幂算出 $G^{x-m}$ 即可，时间复杂度为 $O(V^3\\log x)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nstruct mat{\n\tint n,m,x[105][105];\n\tvoid init(int r,int c){\n\t\tn=r,m=c;\n\t\tmemset(x,0,sizeof(x));\n\t}\n}f,g;\nmat operator * (const mat &a,const mat &b){\n\tmat c;c.init(a.n,b.m);\n\tfor(int i=1;i<=a.n;i++){\n\t\tfor(int j=1;j<=b.m;j++){\n\t\t\tfor(int k=1;k<=a.m;k++){\n\t\t\t\tc.x[i][j]+=1ll*a.x[i][k]*b.x[k][j]%mod;\n\t\t\t\tc.x[i][j]%=mod;\n\t\t\t}\n\t\t}\n\t}\n\treturn c;\n}\nint n,x,m,c[105],dp[105];\nsigned main(){\n\tscanf(\"%lld %lld\",&n,&x);\n\tfor(int i=1,d;i<=n;i++){\n\t\tscanf(\"%lld\",&d),c[d]++;\n\t\tm=max(m,d);\n\t}\n\tdp[0]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tif(i<j)continue;\n\t\t\tdp[i]+=1ll*dp[i-j]*c[j]%mod;;\n\t\t\tdp[i]%=mod;\n\t\t}\n\t\tdp[i]++;\n\t\tdp[i]%=mod;\n\t}\n\tif(x<=m){\n\t\tprintf(\"%lld\\n\",dp[x]);\n\t\treturn 0;\n\t}\n\tf.init(1,m+1);\n\tf.x[1][1]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tf.x[1][i+1]=dp[i];\n\t}\n\tg.init(m+1,m+1);\n\tg.x[1][1]=1;\n\tfor(int i=1;i<m;i++){\n\t\tg.x[i+2][i+1]=1;\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tg.x[i+1][m+1]=c[m-i+1];\n\t}\n\tg.x[1][m+1]=1;\n\tx-=m;\n\twhile(x){\n\t\tif(x&1)f=(f*g);\n\t\tg=(g*g);\n\t\tx>>=1;\n\t}\n\tprintf(\"%lld\\n\",f.x[1][m+1]);\n\treturn 0;\n}\n```\n\n如有错误，请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7b9f621o"
+  },
+  {
+   "lid": "yzuo8rdt",
+   "title": "CF514E Darth Vader and Tree题解",
+   "category": 2,
+   "time": 1598740144,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 181506,
+    "name": "Jay142753869"
+   },
+   "content": "一个dp+矩阵快速幂的题目。  \n题意：给出一个每个节点有 $n$ 个孩子的多叉树，父亲到第 $i$ 个孩子有固定的长度，问到根节点的距离不超过 $x$ 的节点的数目。\n\n很容易看出当 $x \\le 100$ 时，转移方程为：\n\n$dp_i=\\sum_{j=1}^{100}dp_{i-j}\\times cnt_j$\n\n$ans=\\sum_{j=0}^{x}dp_{i}$\n\n那么因为这是线性的，所以我们可以预处理出 $100$ 以内的然后用矩阵快速幂加速，然后就做完啦。  \n _Code_\n ```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define mod 1000000007\nusing namespace std;\nstruct matrix{\n\tll x,y,a[110][110];\n\tmatrix(){};\n\tmatrix(ll xx,ll yy):x(xx),y(yy){memset(a,0,sizeof(a));}\n}s;\nll n,x,cnt[120],sum[120],dp[120];\ninline ll read(){\n\tregister ll x=0,f=0,ch=getchar();\n\twhile('0'>ch||ch>'9')f^=ch=='-',ch=getchar();\n\twhile('0'<=ch&&ch<='9')x=(x<<1)+(x<<3)+(ch^'0'),ch=getchar();\n\treturn f?-x:x;\n}\ninline matrix mul(matrix A,matrix B){\n\tmatrix C=(matrix){A.x,B.y};\n\tfor(int i=1;i<=A.x;i++)\n\t\tfor(int j=1;j<=B.y;j++)\n\t\t\tfor(int k=1;k<=B.x;k++)\n\t\t\t\tC.a[i][j]=(C.a[i][j]+A.a[i][k]*B.a[k][j])%mod;\n\treturn C;\n}\ninline void init() {\n\tn=read(),x=read();\n\tfor(int i=1;i<=n;i++)\n\t\tcnt[read()]++;\n\tdp[0]=1,sum[0]=1;\n\tfor(int i=1;i<=100;i++) {\n\t\tfor(int j=1;j<=i;j++)\n\t\t\tdp[i]=(dp[i]+dp[i-j]*cnt[j])%mod;\n\t\tsum[i]=(sum[i-1]+dp[i])%mod;\n\t}\n\ts.x=101,s.y=101;\n\tfor(int i=1;i<=99;i++)\n\t\ts.a[i+1][i]=1,s.a[i][100]=cnt[101-i],s.a[i][101]=cnt[101-i];\n\ts.a[100][100]=s.a[100][101]=cnt[1],s.a[101][101]=1;\n}\nmatrix qpow(matrix s,ll b){\n\tmatrix C=(matrix){s.x,s.y};\n\tfor(int i=1;i<=101;i++) C.a[i][i]=1;\n\twhile(b){\n\t\tif(b&1) C=mul(C,s);\n\t\tb>>=1;\n\t\ts=mul(s,s);\n\t}\n\treturn C;\n}\nint main(){\n\tinit();\n\tmatrix A=(matrix){1,101};\n\tfor(int i=1;i<=100;i++)\n\t\tA.a[1][i]=dp[i];\n\tA.a[1][101]=sum[100];\n\tif(x<=100){\n\t\tprintf(\"%lld\\n\",sum[x]);\n\t\treturn 0;\n\t}\n\tA=mul(A,qpow(s,x-100));\n\tprintf(\"%lld\\n\",A.a[1][101]%mod);\n\treturn 0;\n}\n ```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yzuo8rdt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF514E",
+ "fetched_at": "2026-12-30T15:37:58+08:00",
+ "source": "luogu.com.cn"
+}

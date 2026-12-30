@@ -1,0 +1,362 @@
+{
+ "pid": "AT_abc425_g",
+ "type": "AT",
+ "name": "[ABC425G] Sum of Min of XOR",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  300,
+  314
+ ],
+ "tagNames": [
+  "字典树 Trie",
+  "位运算"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2500
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "2 4\r\n1 2",
+   "2"
+  ],
+  [
+   "6 5\r\n0 1 2 3 4 5",
+   "0"
+  ],
+  [
+   "10 8762\r\n347 883 264 816 533 306 190 880 624 279",
+   "34912221"
+  ]
+ ],
+ "content": {
+  "name": "[ABC425G] Sum of Min of XOR",
+  "background": null,
+  "description": "有两个正整数 $N,M$，和一个长度为 $N$ 的非负整数序列 $A$。\n\n求 $\\displaystyle \\sum_{x=0}^{M-1} \\min_{1\\le i\\le N} \\left(x\\oplus A_i \\right)$。\n\n其中 $\\oplus$ 表示位异或。",
+  "formatI": "第一行，两个数 $N,M$。\n\n第二行 $N$ 个数，代表序列 $A$。",
+  "formatO": "输出仅一行，上式的答案。",
+  "hint": "$1\\le N\\le 2\\times 10^5$\n\n$1\\le M\\le 10^9$\n\n$0\\le A_i \\le 10^9$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "q3ce794q",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759311101,
+   "upvote": 6,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 775993,
+    "name": "codwarm"
+   },
+   "content": "# **G - Sum of Min of XOR**\n\n自己想的一个比较不同的做法。\n\n好写好理解。$0$ 观察。$0$ 注意力。\n\n## 题意\n\n令 $m = M - 1$。\n\n求 $\\displaystyle \\sum_{x=0}^{m} \\min_{1\\le i\\le N} \\left(x\\oplus a_i \\right)$。\n\n$M,a_i \\le 10 ^ 9,N \\le 2\\times10^5$。\n\n## 做法\n\n若 $m$ 比较小，则可以建 trie 树，遍历 $0$ 到 $m$，从高位到低位，每次能往相同的走就尽量走。\n\n不能的话则第 $i$ 位会为答案增加一个 $2^i$ 的贡献。\n\n这启发我们去计算 trie 每一个树上的节点产生了多少贡献。\n\n即大概是求一个节点会被多少个数走到，然后有多少个数会向 $0/1$ 走。\n\n但这似乎有点困难。\n\n因为走到一个节点上的数是多个区间。\n\n还有 $m$ 的限制，这导致了一个节点向 $0/1$ 走的数的个数还不一样。\n\n想想看，如果 $m=2^k-1$，那么可以保证的是 trie 树上任何一个节点\n\n向 $0/1$ 走的数个数都是一样的。\n\n在 dfs 的过程中维护当前位和走到当前节点的数的个数即可。\n\n容易想到我们可以把 $[0,m]$ 拆成若干个长度为 $2^k$ 的区间来做。\n\n具体来说，就是先找到一个极大的区间 $[0,2^k-1]$，然后继续去拆 $[2^k,m]$。\n\n对于一个 $[x,x + 2^k-1]$ 的区间，我们可以先在 trie 树上找到他们共同的父亲，然后再跑 dfs。\n\n这样就等价于 $m=2^k-1$ 的问题了。\n\n```cpp\nint n,m,a[N];\nint son[N * 32][2],tot;\nvoid insert(int x)\n{\n\tint p = 0;\n\tfor (int j = 30;j >= 0;j--)\n\t{\n\t\tint ch = (x >> j & 1);\n\t\tif (!son[p][ch]) son[p][ch] = ++tot;\n\t\tp = son[p][ch];\n\t}\n}\nll ans = 0;\nvoid solve(int x,int w,int cnt)\n{\n\tif (!son[x][0] && !son[x][1]) return;\n\tif (son[x][0] && son[x][1])\n\t{\n\t\tsolve(son[x][0],w-1,cnt/2);\n\t\tsolve(son[x][1],w-1,cnt/2);\n\t}\n\telse if (son[x][0])\n\t{\n\t\tans += ((1ll<<w) * cnt / 2);\n\t\tsolve(son[x][0],w-1,cnt);\t\n\t}\n\telse{\n\t\tans += ((1ll<<w) * cnt / 2);\n\t\tsolve(son[x][1],w-1,cnt);\n\t}\n}\n\nvoid solvemain()\n{\n\tcin >> n >> m;\n\tm--;\n\trep(i,1,n) cin >> a[i],insert(a[i]); \n\n\tfor (int i = 30;i >= 0;i--)\n\t\tif (m >> i & 1)\n\t\t{\n\t\t\tint p = 0,cnt = (1<<i);\n\t\t\tfor (int j = 30;j >= i;j--)\n\t\t\t{\n\t\t\t\tint ch = (m >> j & 1);if(j==i)ch=0;\n\t\t\t\tif (son[p][ch])p=son[p][ch];\n\t\t\t\telse p = son[p][!ch],ans += cnt * (1ll<<j); \n\t\t\t}\n\t\t\tsolve(p,i - 1,cnt);\t\t\n\t\t}\n\t\n\tint p = 0,cnt = 1; // 还剩下一个 [m,m]\n\tfor (int j = 30;j >= 0;j--)\n\t{\n\t\tint ch = (m >> j & 1);\n\t\tif (son[p][ch])p=son[p][ch];\n\t\telse p = son[p][!ch],ans += cnt * (1ll<<j); \n\t}\t\n\tcout << ans << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q3ce794q"
+  },
+  {
+   "lid": "a40nmman",
+   "title": "题解：[ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759059778,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 905593,
+    "name": "dongzirui0817"
+   },
+   "content": "01 字典树是一定要建的。\n\n$O(M\\log \\max A)$ 的做法，不必多说。\n\n设 $0$ 为根，$l_i$ 为 $i$ 号点的左儿子（对应 $0$），$r_i$ 为 $i$ 号点的右儿子（对应 $1$），字典树建 $30$ 层。\n\n为什么要建 $30$ 层？因为 $10^9<2^{30}$。\n\n- - -\n\n设 $f(id,m,dep)$ 表示在看 $id$ 号点，其 $m$ 一定在 $[0,2^{dep+1})$ 的范围内 $\\sum_{x=0}^{\\color{red}m} \\min_{1\\le i\\le N}(x\\oplus A_i)$ 的结果。显然答案为 $f(0,M-1,29)$。\n\n下面分类讨论。\n\n- 当 $id$ 号点是叶子时，直接返回 $0$。\n- 当 $id$ 号点只有左儿子时：\n  - 当 $m<2^{dep}$，全都不用在此层做贡献，返回 $f(l_{id},m,dep-1)$。\n  - 否则其中 $2^{dep}$ 个数都可以不为答案做贡献，但 $[2^{dep},m]$ 的数都要做贡献，所以返回 $f(l_{id},2^{dep}-1,dep-1)+f(l_{id},m-2^{dep},dep-1)+2^{dep}(m-2^{dep}+1)$。\n- 当 $id$ 号点只有右儿子时：\n  - 当 $m<2^{dep}$ 时，全都要在此层做贡献，返回 $f(r_{id},m,dep-1)+(m+1)\\cdot2^{dep}$。\n  - 否则前 $2^{dep}$ 个数都要为答案做贡献，其余不用，所以返回 $f(r_{id},2^{dep}-1,dep-1)+f(r_{id},m-2^{dep},dep-1)+2^{2dep}$。\n- 当 $id$ 号点有两个儿子时：\n  - 当 $m<2^{dep}$ 时，全都往左儿子走，返回 $f(l_{id},m,dep-1)$。\n  - 否则前 $2^{dep}$ 个数往左走，其余往右走，所以返回 $f(l_{id},2^{dep}-1,dep-1)+f(r_{id},m-2^{dep},dep-1)$。\n\n- - -\n\n这样看着会 T，实则会 T。考虑优化。\n\n注意到 T 的原因是在只有一个儿子时重复递归一个点，但总有一次遍历时 $m=2^{dep}-1$。而在 $m=2^{dep}-1$ 时遍历后 $m$ 一定也是这样的形式。\n\n那么我们给 $m=2^{dep}-1$ 时专门搞记忆化即可。\n\n时间复杂度 $O(N\\log \\max A)$。\n\n[Submission](https://atcoder.jp/contests/abc425/submissions/69706661)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a40nmman"
+  },
+  {
+   "lid": "4o2mb6kp",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759043457,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 580107,
+    "name": "xixisuper"
+   },
+   "content": "水 G。\n\n## 思路\n\n首先考虑对于一个 $x$ 怎么计算 $\\min(x\\oplus A_i)$？[出门右转字典树](https://oi.wiki/string/trie/)。\n\n我们只关心 01-trie 的形态，所以先把整个 01-trie 建下来。然后考虑对这棵 01-trie 进行 dfs。一个比较简单的思路就是在 dfs 的时候下传一个值域区间，**区间内数满足求其 $\\min(x\\oplus A_i)$ 时会走到当前节点**。但是有一个小问题，那就是实际上满足条件的这些数在值域上并不会连在一起，而是分开排布，如何解决？\n\n由于我们对 trie 进行 dfs 时是从高到低位考虑，所以最开始时的区间一定是 $[0,M)$，而第一次分岔必然是分成 $[0,2^k),[2^k,M)$ 两部分区间。不难发现，当我们往下走的时候，**对答案的贡献是可以拆位进行计算的**，$2^k$ 及更大的位数我们实际上是不需要考虑的，于是你发现问题被归约为了规模更小的子问题。\n\n可是这是理想的情况，即 $0$ 或者 $1$ 都可以走，如果其中一条边在 trie 上不存在怎么办？如果一边不能走，则我们只能把这一边的所有数全部转移到另一边，而由于我们不考虑比当前更大的位数，**所以实际上我们是把相同值域内的数多跑了一遍，而这些数在当前值域内仍旧是连续的。**\n\n于是我们就可以在 dfs 时记录下两个值：\n\n- `block` 表示覆盖当前整个值域的次数。\n- `rest` 表示没有完全覆盖的部分（即 $[0,\\text{rest})$ 内的数）。\n\n根据 01 边的有无直接转移就好啦！\n\n## 代码\n\n```cpp\n#include <iostream>\n#include <algorithm>\n#define ll long long\nusing namespace std;\nconst ll N=2e5+10;\nll trie[N<<5][2],n,ans,m,tot=1;\nvoid dfs(ll now,ll block,ll rest,ll dep){\n\tif(dep<0) return;\n\tif(trie[now][1]!=0&&trie[now][0]!=0){\n\t\tdfs(trie[now][1],block,max(rest-(1LL<<dep),0LL),dep-1);\n\t\tdfs(trie[now][0],block+(rest>=(1LL<<dep)),(rest>=(1LL<<dep)?0:rest),dep-1);\n\t}\n\telse{\n\t\tans+=(1LL<<dep)*(1LL<<dep)*block;\n\t\tif(trie[now][1]){\n\t\t\tans+=(1LL<<dep)*min(rest,(1LL<<dep));\n\t\t\tdfs(trie[now][1],block*2LL+(rest>=(1LL<<dep)),rest%(1LL<<dep),dep-1);\n\t\t}\n\t\telse{\n\t\t\tans+=(1LL<<dep)*max(0LL,rest-(1LL<<dep));\n\t\t\tdfs(trie[now][0],block*2LL+(rest>=(1LL<<dep)),rest%(1LL<<dep),dep-1);\n\t\t}\n\t}\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor(ll i=1;i<=n;i++){\n\t\tll now=1,a;cin>>a;\n\t\tfor(ll j=31;j>=0;j--){\n\t\t\tll way=(a>>j)&1;\n\t\t\tif(!trie[now][way]) trie[now][way]=++tot;\n\t\t\tnow=trie[now][way];\n\t\t}\n\t}\n\tdfs(1,0,m,31);\n\tcout<<ans;\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4o2mb6kp"
+  },
+  {
+   "lid": "4k52mxo3",
+   "title": "题解：[ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1758986592,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 373138,
+    "name": "ddxrS"
+   },
+   "content": "首先，求 $\\min\\limits_{1\\le i\\le N}(x\\oplus A_i)$ 可以直接在 trie 树上贪心。\n\n依次枚举每个 $x$ 来求，可以做到 $O(M\\log V)$，其中 $V$ 是值域。\n\n考虑数位 dp。定义 $f_{i,j}$ 和 $g_{i,j}$ 分别表示考虑了前 $i$ 位且到达了 trie 树上第 $j$ 个点的方案数和答案。\n\n枚举这一位 $p_i$ 填 $0$ 还是 $1$ 即可转移。$j$ 转移到的下一个节点，先看是否存在值为 $p_i$ 的儿子，如果存在就到这个儿子，否则到另一个儿子并增加 $2^i$ 的贡献。\n\n然后你发现每一个 $j$ 对应的 $i$ 是确定的，所以第一维可以省去，时空复杂度均为 $O(n\\log V)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define NO cout<<\"NO\\n\"\n#define YES cout<<\"YES\\n\"\n#define NO_ cout<<-1<<'\\n'\n#define int long long\n#define ll long long\n#define fi first\n#define se second\n#define pii pair<int, int>\nusing namespace std;\nconst ll INF = 0x3f3f3f3f3f3f3f3f;\nconst int N = 2e5 + 5, M = 1e5 + 5, mod = 1e9 + 7, inf = 0x3f3f3f3f, dir[4][2] = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}};\nint n, m, a[N];\nint tr[N * 30][2], cnt, rot;\nvoid insert(int &p, int x, int dep = 30) {\n    if(!p) p = ++cnt;\n    if(dep == -1) return;\n    insert(tr[p][x >> dep & 1], x, dep - 1);\n}\npii dp[N * 30];\npair<int, ll> dfs(int pos, int p, bool limit) {\n    if(pos == -1) return {1, 0};\n    if(!limit && dp[p].fi) return dp[p];\n    int up = limit ? a[pos] : 1;\n    ll tmp = 0, tmp_ = 0;\n    for (int i = 0; i <= up && i <= 1; i++) {\n        int to = tr[p][i], rs = 0;\n        if(!to) to = tr[p][1 - i], rs = 1;\n        pair<int, ll> c = dfs(pos - 1, to, limit & (i == a[pos]));\n        tmp_ += c.fi * (rs << pos) + c.se, tmp += c.fi;\n    }\n    if(!limit) dp[p] = {tmp, tmp_};\n    return {tmp, tmp_};\n}\nll init(int c) {\n    cnt = 0;\n    while (c) a[cnt++] = c % 2, c /= 2;\n    return ans = dfs(30, rot, 1).se;\n}\nvoid solve() {\n    cin>>n>>m; m--;\n    for(int i = 1, x; i <= n; i++) cin>>x, insert(rot, x);\n    cout<<init(m)<<'\\n';\n}\nsigned main() {\n#ifdef ddxrS\n    freopen(\"sample.in\", \"r\", stdin);\n    freopen(\"sample.out\", \"w\", stdout);\n#endif\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    int t = 1;\n    while(t--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4k52mxo3"
+  },
+  {
+   "lid": "at98pusk",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759023799,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 918984,
+    "name": "luckyclover"
+   },
+   "content": "对 $A$ 建一棵 01-trie。当 $M=2^k$ 时，因为第 $i$ 位是 $0$ 的数和第 $i$ 位是 $1$ 的数个数相同，于是有在 trie 上 bfs 的 $O(N\\log A)$ 做法。考虑将这个做法推广到一般的 $M$。\n\n设当前从高到低枚举到了第 $l$ 位。设 $k=\\operatorname{highbit}(M)$ 表示最大的非负整数 $k$ 使得 $2^k\\le M$，即 $M$ 二进制下的最高位。显然对于第 $l$ 至第 $k+1$ 位，只需贪心地在字典树上走 $0$ 边，若无法走到 $0$ 边则贡献为 $2^lM$。\n\n对于第 $k$ 位，按最高位分为 $\\left[0,2^k\\right)$ 和 $\\left[2^k,M\\right)$ 两部分。对于 $\\left[0,2^k\\right)$ 的贡献，可以直接套用 $O(N\\log A)$ 做法。对于 $\\left[2^k,M\\right)$ 部分，贪心地走 $1$ 边，若无法走 $1$ 边则贡献为 $2^k(M-2^k)$，然后转化为 $M'=M-2^k$ 的子问题。于是就对于一般的 $M$ 解决了这个问题。\n\n时间复杂度 $O(N\\log^2A)$，可以做到 $O(N\\log A)$。\n\n[submission](https://atcoder.jp/contests/abc425/submissions/69696698)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/at98pusk"
+  },
+  {
+   "lid": "1nm44zgj",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759195074,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1251124,
+    "name": "michaele"
+   },
+   "content": "### 题解\n\n首先，如果 $M \\le 10^5$，那么是不是可以想到把 $A$ 建成一棵 01trie，然后依次在 tire 上查询每个 $x$。\n\n我们设 $d$ 表示最多有多少层，也就是 $\\log V$，其中 $V$ 是值域，那么时间复杂度就是 $O(Md)$。\n\n那么我们可以先建出一棵 trie，然后考虑如何处理 $M \\le 10^9$ 情况。\n\n思考我们在 trie 上找异或最小值或者异或最大值，一般都是从上往下贪心的去遍历 trie，对于一个数是这样，对于一段连续的数，也是一样的，我们只关注最高位的情况。\n\n所以我们可以将 $0 \\sim val$ 这一个区间的询问当成一个询问，然后对这个询问的情况进行分类讨论。\n\n我们设当前询问为 $0 \\sim val$，保证到第 $k$ 层时 $0 \\sim val$ 二进制最高位的 $1$ 处在第 $k$ 位及以下，分两种情况来讨论：\n\n- $val < 2^k$：也就说明 $0 \\sim val$ 中的所有数的第 $k$ 位都是 $0$，尽量走左子树，如果走右子树，答案要加上 $2^k \\times (val + 1)$。\n\n- $val \\ge 2^k$：这时要分成两段分别处理：\n\n  $0 \\sim 2^k - 1$：和上面的情况一样，尽量走左子树，否则答案加 $2^k \\times 2^k$。\n\n  $2^k \\sim val$：这一段的第 $k$ 位都是 $1$，所以应该尽量走右子树，否则答案加 $(val + 1) \\times 2^k$。这一段走到下一层的时候应该减去 $2^k$，因为要保证每次到下一层时二进制最高位的 $1$ 处在第 $k - 1$ 位及以下。\n\n我们这样去处理的话，时间复杂度最坏还是 $O(Md)$ 的，因为如果每层都分成两段，那么每到一层，询问个数都会翻倍，后面就会有 $10^9$ 个询问，这是不能接受的。\n\n\n\n要解决这个问题，就要用到一个神奇的 trick。\n\n假如有两个询问，都是 $0 \\sim val$，那么我们将两个询问合并，再记录一个 $cnt$ 表示 $0 \\sim val$ 的询问出现了多少次。这样就能将时间复杂度降到 $O(\\frac {d^2} 2 \\times 2^{d/2})$。\n\n\n\n考虑证明，我们将 dfs 的层分成上 15 层和下 15 层：\n\n对于上 15 层，我们最多分出 $2^{15}$ 个询问。\n\n对于下 15 层，因为值域为 $2^{15}$，所以经过合并，最多也只有 $2^{15}$ 个询问。\n\n所以在每一层的询问个数都不会超过 $2^{15}$ 个。\n\n\n\n那么最后的时间复杂度就是 $O(\\frac {d^2} 2 \\times 2^{d/2} )$，其中 $\\frac d 2$ 表示每层将 $2^{d / 2}$ 个询问进行合并，排序的时间复杂度。$d$ 表示一共要遍历 $d$ 层。\n\n关于实现细节，因为每个询问都是从 $0$ 开始的，所以我们只记录右端点即可，在每个节点的询问可以用一个 vector 来储存。\n\n### code\n```\n#include <iostream>\n#include <algorithm>\n#include <cstring>\n#include <cstdio>\n#include <vector>\n\nusing namespace std;\n\nconst int N = 2e5 + 10, M = N * 30;\n\ntypedef long long ll;\ntypedef pair <int, int> pii;\n\nint n, m;\nint a[N], t[M][2], idx;\nll ans = 0;\n\nvoid insert (int x) {\n    int p = 0;\n    for (int i = 30; i >= 0; i --) {\n        int ch = (x >> i) & 1;\n        if (!t[p][ch]) t[p][ch] = ++ idx;\n        p = t[p][ch];\n    }\n}\n\nvoid dfs (vector <pii> Q, int p, int k) {\n    if (k < 0) return;\n    vector <pii> ql, qr;\n    sort (Q.begin (), Q.end ());\n    for (int i = 0; i < (int)Q.size (); i ++) {\n        while (i + 1 < (int)Q.size () && Q[i].first == Q[i + 1].first) {\n            Q[i + 1].second += Q[i].second;\n            i ++;\n        }\n        int val = Q[i].first, cnt = Q[i].second;\n\n        if (val < (1 << k)) {\n            if (t[p][0]) ql.emplace_back (val, cnt);\n            else {\n                ans += 1ll * (val + 1) * (1 << k) * cnt;\n                qr.emplace_back (val, cnt);\n            }\n        } else {\n            if (t[p][0]) ql.emplace_back ((1 << k) - 1, cnt);\n            else {\n                ans += 1ll * (1 << k) * (1 << k) * cnt;\n                qr.emplace_back ((1 << k) - 1, cnt);\n            }\n            if (t[p][1]) qr.emplace_back (val - (1 << k), cnt);\n            else {\n                ans += 1ll * (val - (1 << k) + 1) * (1 << k) * cnt;\n                ql.emplace_back (val - (1 << k), cnt);\n            }\n        }\n    }\n    if (t[p][0] && ql.size ()) dfs (ql, t[p][0], k - 1);\n    if (t[p][1] && qr.size ()) dfs (qr, t[p][1], k - 1);\n}\n\nint main () {\n\n    cin >> n >> m;\n\n    for (int i = 1; i <= n; i ++) {\n        cin >> a[i];\n        insert (a[i]);\n    }\n\n    vector <pii> Q;\n    Q.emplace_back (m - 1, 1);\n    dfs (Q, 0, 30);\n    cout << ans << endl;\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1nm44zgj"
+  },
+  {
+   "lid": "5ai9d83p",
+   "title": "神秘分治",
+   "category": 2,
+   "time": 1759061169,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 815094,
+    "name": "lrb828281"
+   },
+   "content": "考场做法，和官解略微不同\n\n容易想到以下贪心：当 $X$ 第 $i$ 位为 0 时只和第 $i$ 位为 0 的数匹配，$X$ 第 $i$ 位为 1 时只和第 $i$ 位为 1 的数匹配。特别的，当所有数第 $i$ 位均相同时特判\n\n于是想到分治。先把 $a$ 数组从小到大排序，然后令 $g(m,l,r,b)=\\sum\\limits_{x=0}^{m-1}\\min\\limits_{l\\le i\\le r}((x\\oplus a_i)\\bmod 2^{b})$  \n设 $f(m,b)$ 为 $0\\sim m-1$ 中第 $b$ 位为 1 的数个数，$a_l\\sim a_t$ 第 $i$ 位为 0，$a_{t+1}\\sim a_r$ 第 $i$ 位为 1，则  \n$g(m,l,r,b)=g(f(m,b),l,t,b-1)+g(m-f(m,b),t+1,r,b-1)$  \n当所有数第 $i$ 位均相同时特判即可\n\ncode:\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n#define md 998244353\nint n,a[200005];\nll f(int m,int bit){\n\tint t=m/(1<<(bit+1)),r=m%(1<<(bit+1));\n\tif(r>=(1<<bit))return (t-1)*(1<<bit)+r;\n\telse return t*(1<<bit);\n}\nll solve(int m,int l,int r,int bit){\n//\tcout<<m<<\" \"<<l<<\" \"<<r<<\" \"<<bit<<endl;\n\tif(l>r)return 0;\n\tif(bit==-1)return 0;\n\tint t=r;\n\twhile((a[t]&(1<<bit))&&t>=l)t--;\n\tif(t==l-1)return solve(m,l,r,bit-1)+1ll*(1<<bit)*(m-f(m,bit));//all 1\n\tif(t==r)return solve(m,l,r,bit-1)+1ll*(1<<bit)*f(m,bit);//all 0\n\tint k=f(m,bit);\n\treturn solve(m-k,l,t,bit-1)+solve(k,t+1,r,bit-1);\n}\nint m;\nint main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)cin>>a[i];\n\tsort(a+1,a+n+1);\n\tcout<<solve(m,1,n,30);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5ai9d83p"
+  },
+  {
+   "lid": "sfrq853j",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759073749,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1016560,
+    "name": "Imerance1018"
+   },
+   "content": "[可能更好的阅读体验](https://www.cnblogs.com/Antares-qwq/p/19115900)\n\n## Description\n\n建出 01-Trie，在 01-Trie 上递归求解答案。类似最大异或和的思路，考虑当前需要求答案的区间为 $[0,R)$，字典树上节点为 $u$，值域为 $[0,2^{dep_u+1})$，则有 $0 \\le R < 2^{dep_u+1}$。\n\n对叶子节点特判后，分情况讨论：\n1. $R \\le 2^{dep_u}$。此时考虑当前节点是否有 $0$ 子节点，如果有就直接往 $0$ 子节点走；否则只能往 $1$ 子节点走，答案要加上 $R \\times 2^{dep_u}$。\n2. $R > 2^{dep_u}$。此时区间会分裂成 $[0,2^{dep_u})$，$[2^{dep_u},R)$ 两个小区间。可以再细分成 $3$ 种情况:\n    1. 当前节点同时有 $0$ 与 $1$ 子节点。直接把两个区间往各自的子节点下推。注意 $[2^{dep_u},R)$ 此时就变成了 $[0,R-2^{dep_u})$。\n    2. 当前节点只有 $0$ 子节点。这时两个区间都只能往 $0$ 子节点上推，答案要加上 $2^{dep_u} \\times (R-2^{dep_u})$。\n    3. 当前节点只有 $1$ 子节点。同上可得，答案此时需加上 $4^{dep_u}$。\n\n但这是 $O(m)$ 的，会 T。\n\n发现第二种情况有个相同点：答案都有一部分是某个节点 $x$ 上求和区间为 $[0,2^{dep_x+1})$ 的答案。预处理出来，就可以 $O(n \\log n + \\log m)$ 做了。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=2e5+10;\n\nint n,m,tot=1;\nint cnt[N<<5],son[N<<5][2];\nint val[N<<5];\nvoid insert(int x)\n{\n    int u=1;\n    for(int i=30;i>=0;i--)\n    {\n        int &v=son[u][(x>>i)&1];\n        if(!v)v=++tot;\n        cnt[v]++;\n        u=v;\n    }\n}\nvoid build(int u,int dep)\n{\n    if(dep==-1)\n    {\n        val[u]=0;\n        return;\n    }\n    if(cnt[son[u][0]])build(son[u][0],dep-1);\n    if(cnt[son[u][1]])build(son[u][1],dep-1);\n    if(cnt[son[u][0]]&&cnt[son[u][1]])val[u]=val[son[u][0]]+val[son[u][1]];\n    else if(cnt[son[u][0]])val[u]=val[son[u][0]]*2+(1ll<<(2*dep));\n    else if(cnt[son[u][1]])val[u]=val[son[u][1]]*2+(1ll<<(2*dep));\n}\nint solve(int u,int dep,int now)\n{\n    if(dep==-1)return 0;\n\n    if(now<=(1ll<<dep))\n    {\n        if(cnt[son[u][0]])return solve(son[u][0],dep-1,now);\n        else return solve(son[u][1],dep-1,now)+now*(1ll<<dep);\n    }\n    else\n    {\n        if(cnt[son[u][0]]&&cnt[son[u][1]])return val[son[u][0]]+solve(son[u][1],dep-1,now-(1ll<<dep));\n        else if(cnt[son[u][0]])return val[son[u][0]]+solve(son[u][0],dep-1,now-(1ll<<dep))+(1ll<<dep)*(now-(1ll<<dep));\n        else if(cnt[son[u][1]])return val[son[u][1]]+solve(son[u][1],dep-1,now-(1ll<<dep))+(1ll<<dep)*((1ll<<dep));\n    }\n    return 0;\n}\nsigned main()\n{\n    cin>>n>>m;\n    for(int i=1;i<=n;i++)\n    {\n        int x;\n        cin>>x;\n        insert(x);\n    }\n    build(1,30);\n    cout<<solve(1,30,m)<<\"\\n\";\n    return 0;\n}\n``````\n``````",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sfrq853j"
+  },
+  {
+   "lid": "1ixdzzfa",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759053427,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 768287,
+    "name": "Optimistic2"
+   },
+   "content": "妙妙计数题，写了好久，但想起来并不难。\n\n题目大意：\n\n给定 $n (n\\le 2\\times 10^5)$ 个数 $a_i$ 和 $m$ , 要求对于 $x\\in [0,m)$ 的 $a_i \\bigoplus x$ 的最小值求和， $ m,a_i\\le 1e9$\n\n遇到不怎么好处理的异或运算，一般的想法就是拆位来算。\n\n这里要求 $a_i \\bigoplus x$ 的最小值，那么我们先将原数组去重，这样没有影响。\n\n考虑枚举 $i$ 表示 $a_i \\bigoplus x$ 为最小值，那么我们发现：\n\n对于 $a_i$ 的某一位 $w$ 如果为 $1$ ，并且存在 $j \\neq i$ 并且 $a_j$ 的比 $w$ 高的位与 $a_i$ 相同且 $a_j$ 的第 $w$ 为 $0$ , 那么 $x$ 的第 $w$ 位只能为 $1$ ；\n\n同理，若 $a_i$ 的某一位 $w$ 为 $0$ ，并且存在 $j \\neq i$ 并且 $a_j$ 的比 $w$ 高的位与 $a_i$ 相同且 $a_j$ 的第 $w$ 为 $1$ , 那么 $x$ 的第 $w$ 位只能为 $0$ ；\n\n发现这两种情况异或完之后那一位是 $0$ ，也就是说没有贡献。\n\n那么就是说 **有些位置唯一被确定，有些位置可以任选** ，那么我们只需要在指定可以任选的位置要选什么，然后用贡献乘上方案即可。\n\n方案只需要用类似数位 dp 的思想算即可。\n\nhttps://atcoder.jp/contests/abc425/submissions/69702102",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ixdzzfa"
+  },
+  {
+   "lid": "6r10ne3r",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759052428,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 534296,
+    "name": "aCssen"
+   },
+   "content": "### Solution\n\n对于一个确定的 $M$ 是经典问题，对 $a$ 从高到低建 01 trie，然后从高到低遍历 $M$ 的每一位，如果 trie 上存在与当前位相同的就走相同的，否则走不同的，答案加上 $2^i$。正确性是 $2^i > \\sum_{j<i} 2^j$。\n\n现在我们要对一个大范围的所有 $M$ 求和，同时 $M$ 也不是全 $1$ 形式所以代价无法简单计算，因此考虑数位 dp，关注的除了位数还有当前所在的 trie 的节点。\n\n由于 $M$ 也是从高向低走的，我们会用高位的 dp 值更新低位的，因此采用顺序递推写法，设 $g_{i,x,lim}$ 表示考虑了 $i \\sim \\log V$ 位，有无最高位限制的所有贡献之和，转移是枚举当前位（第 $i-1$ 位）的值。若 $M$ 当前位取 $1$，那么在 trie 上会优先走 $1$，如果有 $1$ 的话就会全部走，没有任何代价，否则答案加上 $2^{i-1} \\times $ 当前的方案数，因此还要记 $f_{i,x,lim}$ 表示方案数，这样就好了。\n\n总的复杂度是 $\\mathcal{O}(n \\log^2 V)$，空间复杂度本来也是这个，但是可以滚动数组一下然后是 $\\mathcal{O}(n \\log V)$。当然，他跑的很慢。\n### Code\n```cpp\n#include<bits/stdc++.h>\n#define file(x) freopen(x\".in\",\"r\",stdin);freopen(x\".out\",\"w\",stdout);\nusing namespace std;\ntypedef long long ll;\nnamespace FastIO{\n\ttemplate<typename T=int> T read(){\n\t\tT x=0;int f=1;char c=getchar();\n\t\twhile(!isdigit(c)){if(c=='-') f=~f+1;c=getchar();}\n\t\twhile(isdigit(c)){x=(x<<3)+(x<<1)+(c^48);c=getchar();}\n\t\treturn x*f;\n\t}\n\ttemplate<typename T> void write(T x){\n\t\tif(x<0){putchar('-');x=-x;}\n\t\tif(x>9) write(x/10);\n\t\tputchar(x%10+'0');\n\t}\n\ttemplate<typename T> void Write(T x,char c='\\n'){write(x);putchar(c);}\n}\nusing namespace FastIO;\nbool Mbe;\nconst int maxn=2e5+5;\nll f[2][maxn*30][2],g[2][maxn*30][2];\nint trie[maxn*30][2],a[31],tot;\nbool Med;\nvoid insert(int x){\n\tint p=0;\n\tfor(int i=29;i>=0;i--){\n\t\tint c=(x>>i)&1;\n\t\tif(!trie[p][c]) trie[p][c]=++tot;\n\t\tp=trie[p][c];\n\t}\n}\nvoid Yorushika(){\n\tfprintf(stderr,\"%.2lf MiB\\n\",abs(&Med-&Mbe)/1024.0/1024,0);\n\tint n=read(),m=read()-1;\n\tfor(int i=1;i<=n;i++) insert(read());\n\tint len=0;\n\twhile(m) a[len++]=m%2,m>>=1;\n\tf[0][0][1]=1;\n\tfor(int i=30,now=0;i>0;i--,now^=1){\n\t\tmemset(f[now^1],0,sizeof(f[now^1]));\n\t\tmemset(g[now^1],0,sizeof(g[now^1]));\n\t\tfor(int x=0;x<=tot;x++) for(int lim:{0,1}){\n\t\t\tint upto=lim?a[i-1]:1;\n\t\t\tfor(int d=0;d<=upto;d++){\n\t\t\t\tint nx=(lim&&(d==upto));\n//\t\t\t\tif(i>=5) printf(\"%d %d %d %lld\\n\",i,x,upto,f[now][x][lim]);\n\t\t\t\tif(d==0&&trie[x][0]) f[now^1][trie[x][0]][nx]+=f[now][x][lim],g[now^1][trie[x][0]][nx]+=g[now][x][lim];\n\t\t\t\tif(d==1&&trie[x][1]) f[now^1][trie[x][1]][nx]+=f[now][x][lim],g[now^1][trie[x][1]][nx]+=g[now][x][lim];\n\t\t\t\tif(d==0&&!trie[x][0]) f[now^1][trie[x][1]][nx]+=f[now][x][lim],g[now^1][trie[x][1]][nx]+=g[now][x][lim]+f[now][x][lim]*(1ll<<(i-1));\n\t\t\t\tif(d==1&&!trie[x][1]) f[now^1][trie[x][0]][nx]+=f[now][x][lim],g[now^1][trie[x][0]][nx]+=g[now][x][lim]+f[now][x][lim]*(1ll<<(i-1));\n\t\t\t}\n\t\t}\n\t}\n\tll ans=0;\n\tfor(int i=0;i<=tot;i++) for(int lim:{0,1}) ans+=g[0][i][lim];\n\twrite(ans);\n}\nint main(){\n\tint Tc=1;\n\twhile(Tc--) Yorushika();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6r10ne3r"
+  },
+  {
+   "lid": "64vcpw56",
+   "title": "ABC425G Sum of Min of XOR",
+   "category": 2,
+   "time": 1759020157,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 536743,
+    "name": "arrow_king"
+   },
+   "content": "easiest ABC G ever.\n\n与一堆数中挑一个做异或求最小值的经典方法是建立 01-trie，从高到低遍历，每次贪心的选择使得当前位置贡献最小的方向向下搜索，直到移动到一个叶子节点。\n\n我们考虑如果 $m=2^{30}-1$ 怎么做。此时每一位任意选择，我们对整棵 01-trie 进行搜索。走到一个位置，假设现在可用的值域是 $[l,r)$，考虑这一位是 $0$ 还是 $1$。根据这一位的取值不同，我们将选择一个方向使得让这一位异或上这个方向为 $0$。如果存在这个方向，我们直接向这个儿子向下递归；否则我们只能选择另一个方向递归，此时每个满足要求的数都会在这一位会产生一次贡献，要统计贡献的总和。然而这样做有一个问题，每一次出现上述无法选择最优方向的情况下都会重复遍历一个节点，如果遍历次数过多复杂度会退化为 $O(m)$ 的，无法接受；注意到对于同一个节点它的总贡献是相同的，考虑记忆化设 $dp_u$ 表示进入到节点 $u$ 后的总贡献即可，复杂度为 $O(n\\log V)$。\n\n考虑将上述做法拓展到 $m$ 为任意数的情形，不难发现这类似于一个数位 dp，因此考虑设 $dp_{u,0/1}$ 表示走到 $u$，当前值域是否顶满 $m$ 的上界时的总贡献是多少。如果没有顶满，转移和上面的做法完全相同；否则先求出当前位的上界，再根据上界进行转移。如果一个节点处于顶满上界的情形，那么它的当前值域一定是 $m$，因此我们额外维护目前搜到位置对应的值域就可以了，复杂度不变，空间复杂度就是 01-trie 的复杂度 $O(n\\log V)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/64vcpw56"
+  },
+  {
+   "lid": "8tdjkk6w",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1764294192,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1313387,
+    "name": "aeifean"
+   },
+   "content": "经典 Trie 树。\n\n建出 Trie 树，类似 [kth query](https://qoj.ac/problem/12408)，将 $0 \\sim m - 1$ 一起处理。\n\n从高位向低位贪心，同时对于每个节点记录当前取最小的时候走到这个节点的左右端点 $[L,R]$，表示如果 $x \\in [L, R]$，则取最小值时会走到这个节点。\n\n接下来仅保留后 $d$ 位，记 $cl$ 表示 $L$ 的第 $d$ 位，$cr$ 表示 $R$ 的第 $d$ 位。\n\n如果 $cl = cr$，说明会往相同的方向走，直接走就可以了，如果这一位异或结果必须为 $1$。\n\n否则，$cl \\neq cr$，则会变成两部分，$[L, 2 ^ d - 1]$ 以及 $[2 ^ d, R]$，相当于一部分减去了上界，一部分减去了下界，提前预处理出来 $[L, R] = [0, +\\infty]$ 时的答案，这样的话，可以发现遍历的节点数量是 $\\mathcal{O}(\\log V)$ 个。\n\n然后走的时候顺便加上每一位的贡献就可以了。\n\n总的复杂度 $\\mathcal{O}(N \\log V)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8tdjkk6w"
+  },
+  {
+   "lid": "ndc2jryr",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759308820,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1059739,
+    "name": "jackzhangcn2013"
+   },
+   "content": "# 解法\n\n看到异或想到 01-Trie。\n\n考虑对于每一个 $x$，求出最小的异或值。\n\n我们可以贪心地做。假如我们已经知道了一个数，什么情况下另一个数与这个数的异或值最小呢？对了，就是在这两个数相等的时候。\n\n所以我们在 01-Trie 上从上往下走，每次尽可能走与 $x$ 的这一二进制位一致的数即可。\n\n但是这种方法的时间复杂度依旧过不去，怎么优化呢？\n\n我们换种角度，从 01-Trie 节点的角度来考虑。\n\n从上往下走，记录经过该点的 $x$ 数量 $cnt$ 和深度（从大到小） $dep$。\n\n延续之前的贪心做法，如果两个子节点都存在，那么将所有 $x$ 放进它的下一位对应的子节点里，否则全部放进唯一的子节点里，并且对答案产生贡献。\n\n但有个问题，怎么求出下一位为 $0$ 和 $1$ 的 $x$ 个数呢？\n\n很明显，由于每个 $x$ 都是连续的，所以经过这个节点的 $x$ 的下一位一定是从 $0$ 到 $1$ 的，由于 $0$ 是一定会先加满才会变成 $1$，所以下一位为 $0$ 的个数为 $\\min(cnt,2^{dep-1})$，为 $1$ 的个数为 $cnt-\\min(cnt,2^{dep-1})$。\n\n可以发现，$cnt$ 为 $2^{dep}$ 的节点会经常出现，所以我们可以先预处理出所有这样的节点的答案。\n\n这样时间复杂度就可以足够通过本题了。\n\n# 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nconst int N = 2e5 + 5;\nconst int Mod = 1e9 + 7;\nusing namespace std;\nint n, m;\nint a[N];\nstruct node\n{\n    int ch[2] = {-1, -1};\n    int cnt;\n    int val;\n} trie[N * 30];\nint tot;\nvoid insert(int x, int p)\n{\n    for (int i = 29; i >= 0; i--)\n    {\n        bool c = x & (1ll << i);\n        if (trie[p].ch[c] == -1)\n        {\n            trie[p].ch[c] = ++tot;\n            trie[tot].cnt = 1ll << i;\n        }\n        p = trie[p].ch[c];\n    }\n}\n// 求走满情况下\nvoid pre(int s)\n{\n    int ls = trie[s].ch[0];\n    int rs = trie[s].ch[1];\n    if (ls != -1 && rs != -1)\n    {\n        pre(ls);\n        pre(rs);\n        trie[s].val = trie[ls].val + trie[rs].val;\n    }\n    else if (ls != -1)\n    {\n        pre(ls);\n        trie[s].val = trie[ls].val * 2 + trie[ls].cnt * trie[ls].cnt;\n    }\n    else if (rs != -1)\n    {\n        pre(rs);\n        trie[s].val = trie[rs].val * 2 + trie[rs].cnt * trie[rs].cnt;\n    }\n}\nint bfs()\n{\n    int ans = 0;\n    queue<pair<int, int>> q;\n    q.emplace(0, m);\n    while (!q.empty())\n    {\n        auto [s, cnt] = q.front();\n        q.pop();\n        if (!cnt)\n        {\n            continue;\n        }\n        int ls = trie[s].ch[0];\n        int rs = trie[s].ch[1];\n        int nl = min(cnt, trie[s].cnt >> 1);\n        int nr = cnt - nl;\n        if (!nr)\n        {\n            if (ls != -1)\n            {\n                q.emplace(ls, nl);\n            }\n            else\n            {\n                q.emplace(rs, nl);\n                ans += trie[rs].cnt * nl;\n            }\n        }\n        else\n        {\n            if (ls != -1 && rs != -1)\n            {\n                ans += trie[ls].val;\n                q.emplace(rs, nr);\n            }\n            else if (ls != -1)\n            {\n                q.emplace(ls, nr);\n                ans += trie[ls].cnt * nr + trie[ls].val;\n            }\n            else if (rs != -1)\n            {\n                q.emplace(rs, nr);\n                ans += trie[rs].cnt * nl + trie[rs].val;\n            }\n        }\n    }\n    return ans;\n}\nsigned main()\n{\n    cin >> n >> m;\n    for (int i = 1; i <= n; i++)\n    {\n        cin >> a[i];\n        insert(a[i], 0);\n    }\n    trie[0].cnt = 1ll << 30;\n    pre(0);\n    cout << bfs();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ndc2jryr"
+  },
+  {
+   "lid": "qnqjbdzu",
+   "title": "abc425G || [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759066597,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 556545,
+    "name": "AnllAn"
+   },
+   "content": "没想到思路乱乱地调出来了，感谢 @getaway_car 学弟提供的思路。\n## 思路\n先考虑 $n\\log V+m\\log V$ 的情况，其中 $V$ 为值域。这个就是把 $n$ 个数插入 01trie 里，然后将 $0\\sim m-1$ 依次拿去跑树。\n\n没有想到什么很好的办法能让 $0\\sim m-1$ 一起去跑树，不如考虑让 $n$ 个数去算其的贡献，即去看 $A_i$ 能和哪些数组成最小值。\n\n我们考虑和 $x$ 组成最小值的集合 $S$ 内的数有什么共同点。我们钦定一个非叶节点走向左儿子，它需要满足什么：\n\n- 如果有两个儿子，那么这一位一定是 $0$。因为如果是 $1$ 的话它就会走向右儿子；\n- 如果有一个儿子，那么它有的儿子一定是左儿子，这一位无限制。\n\n所以对于 $x$，我们可以从下往上跑，获得一些位的限制，剩下的那些位就是可 $0$ 可 $1$ 的，但这些位其实也有隐藏限制，就是我们填完之后它的大小要 $<m$。\n\n现在我们来求这个集合 $S$ 的总贡献，这里我用的是拆位贡献的方式，即将每一位的贡献分开进行处理。容易发现，有限制的位 $j$ 一定是没有贡献的。因为 $S_j$ 的这一位一定等于 $A_{i_j}$ 的这一位。所以我们只需要讨论无限制位的填数，这里只需要钦定这一位填 ${A_{i_j}}$ 的取反即可，因为另外一种填法一定没有贡献。然后在钦定这一位的情况下去从高往低地去算方案数。这里的细节有些多，我会在代码里给出注释，不再赘述。\n\n注意如果 $A_i$ 有重复的话，贡献会算重。所以我们需要进行一个去重操作。\n\n## 代码\n```cpp\n#include<iostream>\n#include<algorithm>\n#define int long long\nusing namespace std;\nconst int N=5e5+5;\nint n,m,ans,tid,S,A[N],qzh[35],trie[N*35][2],fas[N*70],id[N],vu[40];\nint add(int x){\n\tint p=0;\n\tfor(int i=31;i>=0;i--){\n\t\tint a=(x>>i&1);\n\t\tif(!trie[p][a]) trie[p][a]=++tid;\n\t\tfas[trie[p][a]]=p;p=trie[p][a];\n\t}\n\treturn p;\n}\nvoid solve(int pos,int s){\n\tint tot=0,X=0,M=m;\n\twhile(pos){\n\t\tint fa=fas[pos];\n\t\tif(!(trie[fa][0]&&trie[fa][1]))\n\t\t\tX+=(1ll<<tot);//这里可以变道 \n\t\telse\n\t\t\t//这里变不了道而且一定会 1 占位\n\t\t\tif((s>>tot&1)) M-=(1<<tot);\n\t\tpos=fa;tot++;\n\t}\n\tfor(int i=0;i<=31;i++) qzh[i]=(X>>i&1)+(i-1>=0?qzh[i-1]:0);\n\tfor(int i=31;i>=0;i--){\n\t\tif(!(X>>i&1)) continue;//这一位不能变道\n\t\tint C=M,an=1,sum=X-(1ll<<i); \n\t\tif(!(s>>i&1)) C-=(1ll<<i);//肯定只有不同才会对答案造成贡献\n\t\tif(C<0) continue;//这里有效那上限就炸了 \n\t\tfor(int j=31;j>=0;j--){//看其它位的填写方案 \n\t\t\tif(!(X>>j&1)||i==j) continue;\n\t\t\tint qwq=sum;\n\t\t\t/*如果第j位不填后面就可以全填，那就可以把后面的全排列都算上；\n\t\t\t如果不行或者要选择填1，那就需要把j的贡献给删掉*/\n\t\t\tif(sum-(1ll<<j)<=C&&(1ll<<j)<=C){\n\t\t\t\tan+=(1ll<<(qzh[j-1]-(i<=j-1?1:0)));\n\t\t\t\tC-=(1ll<<j);\n\t\t\t}\n\t\t\tsum-=(1ll<<j);\n\t\t} \n\t\tans+=an*(1ll<<i);//an默认是1，因为里面全0也是一种方案 \n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);long long c;\n\tcin>>n>>m;m--;\n\tfor(int i=1;i<=n;i++) cin>>A[i];\n\tsort(A+1,A+1+n);A[0]=-1;\n\tfor(int i=1;i<=n;i++)\n\t\tid[i]=add(A[i]);\n\tfor(int i=1;i<=n;i++)\n\t\tif(A[i]!=A[i-1]) solve(id[i],A[i]);\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qnqjbdzu"
+  },
+  {
+   "lid": "05rkbuca",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759045599,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1415227,
+    "name": "Wxb2010"
+   },
+   "content": "# 前言\n\n[AT 传送门](https://atcoder.jp/contests/abc425/tasks/abc425_g)，[洛谷传送门](https://www.luogu.com.cn/problem/AT_abc425_g)。\n\n前置知识：01 trie。\n\n参考资料：[官方题解](https://atcoder.jp/contests/abc425/editorial/14087)。\n\n# 分析\n\n## 初步思路与规定\n\n求一个数与若干个数异或最小值可以利用 01 trie 解决，\n\n然而，此题中 $M$ 可达 $10^9$，需要进一步处理。\n\n先建出 01 trie，考虑按结点计算贡献，同时将求和看作 $M$ 个询问（即有询问 $[0,M-1]$，方便表达），\n\n利用递归解决，假设当前位于结点 $p$，目前有询问 $[l,r]$，\n\n**子节点的高度**（高度指到叶子的距离，即二进制下第几位，叶子高度为 $0$）为 $dep$，\n\n我们需要在当前结点计算出其子结点的贡献。\n\n下文中，涉及到“**位**”的都是针对二进制。\n\n## 解决问题\n\n首先发现，询问为 $[l,r]$ 会对计算造成一些困难，\n\n观察到，$l,r$ 的高位部分在后续不会产生贡献，可以删去，不影响答案。\n\n在递归的过程中，将 $l$ 的 $[0,dep]$ 位都控制为 $0$ 是自然的，因此，询问区间可以简化为 $[0,r]$。\n\n进行一些简单的分类讨论，叶子结点是递归边界，需要先用 $dep=-1$ 判掉。\n\n::::info[当前结点有两个儿子的情况]\n\n这种情况比较容易。\n\n我们可以把第 $dep$ 位为 $0$ 的询问传给左儿子，\n\n为 $1$ 的询问传给右儿子（没有这样的询问则不传），传给右儿子的时候，注意修改 $r$ 的最高位。\n\n这种情况不会产生贡献。\n\n::::\n\n若当前结点仅有一个儿子，\n\n不妨设为左儿子（右儿子只是在统计贡献时有些差异）。\n\n若 $r<2^{dep}$，直接下传即可，没有贡献；\n\n否则，有贡献 $2^{dep}\\times(r+1-2^{dep})$，\n\n下传时，询问区间拆分为 $[0,2^{dep}-1],[0,r-2^{dep}]$，\n\n发现会产生类似的询问区间，这样会造成许多重复计算，\n\n::::info[性质]{open}\n\n除了包含 $M-1$ 的询问区间（注意，此时 $r=M-1$ 未必成立，因为修改过高位），\n\n其它的询问区间都有 $r+1=2^{dep+1}$，则产生的两个询问区间相同。\n\n::::\n\n令 $dp_p$ 表示对于结点 $p$，询问区间恰为 $[0,2^{dep}-1]$ 时的答案，计算过的就利用这个数组直接返回答案，可以减少重复计算。\n\n::::info[注]{open}\n这种方法类似于数位 dp。\n::::\n\n## 复杂度分析\n\n由于需要建 01 trie，空间复杂度是 $O(N\\log{A})$，其中值域 $A=10^9$，\n\n先分析 $\\exist k,M=2^k$ 的情况，此时，拆分出来的区间都相同，每个结点的贡献仅计算一次，时间复杂度 $O(N\\log{A})$。\n\n一般地，设 $k$ 是满足 $2^k\\le M$ 的最大自然数，\n\n则包含 $M-1$ 的区间在拆分时，至多拆分出一个 $r+1\\ne 2^{dep}$ 的区间，另一个（可能没有）满足 $r+1=2^{dep}$，\n\n这些部分单独计算即可，每个高度仅有一个这样的区间，共 $\\log{A}$ 个，不影响复杂度。\n\n# 代码\n\n[提交记录](https://atcoder.jp/contests/abc425/submissions/69704270)。\n\n# 补充\n\n官方题解中没有显式建出 trie 树，可以前往学习。\n\n蒟蒻在赛时写了一个仍存在少量重复计算的方法，时间复杂度 $O(N\\log^2{A})$，但好像比一个 $\\log$ 没慢多少，[赛时记录](https://atcoder.jp/contests/abc425/submissions/69678338)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/05rkbuca"
+  },
+  {
+   "lid": "ur5rfc08",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759039856,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 475403,
+    "name": "Redshift_Shine"
+   },
+   "content": "少数的我能在赛时独立做出的 ABC G 题，特此纪念。\n\n---\n\n显然，在计算最小异或值时，可以贪心地从高位向低位枚举，因为使低位相同一定不优于使高位相同。\n\n由此，使用序列 $A$ 建立字典树。\n\n现在，考虑本题的子问题。\n\n对于字典树上的第 $x$ 个节点，其下辖的节点对应二进制中从低到高的第 $b$ 位（$b\\ge 0$）。在忽略该节点可以管辖的二进制位以上的位置（$b+1$ 或更高位）后，计算从 $0$ 到 $k$ 的整数对答案产生的贡献。将上述问题的结果记为 $f(x,b,k)$。若 $k<0$，$f(x,b,k)=0$。\n\n该问题显然具有独立性，因此可以使用记忆化搜索优化。\n\n记 $t_{x,0/1}$ 为字典树节点 $x$ 的左右儿子。若某个儿子不存在，其值等价于 $0$。\n\n若 $t_{x,0}\\neq 0\\land t_{x,1}\\neq 0$，则无论整数的第 $b$ 位为 $0$ 或 $1$，均可以找到一个合适的整数抵消这一位。\n\n在此情况下，可以使用以下式子计算。\n\n$$\nf(x,b,k)=f(t_{x,0},b-1,\\min(k,2^b-1))+f(t_{x,1},b-1,k-2^b)\n$$\n\n若 $t_{x,0}=t_{x,1}=0$，则该节点为叶子节点。同时，由于在本题中字典树的叶子节点一定对应一个具体的数，此时统计范围必定已经被缩小至该数本身，因此，$f(x,b,k)=0$。\n\n若  $t_{x,0}=0\\land t_{x,1}\\neq 0$，则左子节点不存在。在此情况下，在第 $b$ 位为 $0$ 的情况下，其不得不对答案产生 $2^b$ 的贡献。因此，总贡献可以使用以下式子计算。\n\n$$\nf(x,b,k)=2^b\\min(k+1,2^b)+f(t_{x,1},b-1,\\min(k,2^b-1))+f(t_{x,1},b-1,k-2^b)\n$$\n\n对于 $t_{x,1}=0\\land t_{x,0}\\neq 0$ 同理，只是此处对答案产生贡献的前提是第 $b$ 位为 $1$。此时可以使用以下式子计算。\n\n$$\nf(x,b,k)=2^b\\max(0,k-2^b+1)+f(t_{x,0},b-1,\\min(k,2^b-1))+f(t_{x,0},b-1,k-2^b)\n$$\n\n综上所述，本题得以解决。以下实现对边界情况的处理与上述描述略有不同。\n\n```c++\n// #define Redshift_Debug\n#ifdef Redshift_Debug\n#define debug(...) fprintf(stderr, __VA_ARGS__)\n#include <chrono>\n#else\n#define debug(...)\n#endif\n#include <iostream>\n#include <map>\nusing namespace std;\nconst int N = 2e5 + 10, B = 30;\nint n, m, a[N], tr[N << 5][2], idx = 1, tmn;\nusing ll = long long;\nll sm;\nmap<int, ll> mp[N << 5];\nvoid insert(int x)\n{\n\tint tmp = 1;\n\tfor (int i = B, dir; ~i; i--)\n\t{\n\t\tdir = (x >> i & 1);\n\t\tif (!tr[tmp][dir])\n\t\t\ttr[tmp][dir] = ++idx;\n\t\ttmp = tr[tmp][dir];\n\t}\n}\nll dfs(int bt, int cx, int rv)\n{\n\tif (bt < -1)\n\t\treturn 0ll;\n\tif (mp[cx].count(rv))\n\t\treturn mp[cx][rv];\n\tif (!tr[cx][0] and !tr[cx][1])\n\t{\n\t\treturn 1ll * rv * (rv + 1) / 2;\n\t}\n\tll ret = 0;\n\tif (tr[cx][0] and tr[cx][1])\n\t{\n\t\tret += dfs(bt - 1, tr[cx][0], min(rv, (1 << bt) - 1));\n\t\tif (rv >= (1 << bt))\n\t\t\tret += dfs(bt - 1, tr[cx][1], rv - (1 << bt));\n\t\treturn mp[cx][rv] = ret;\n\t}\n\tif (tr[cx][0])\n\t{\n\t\tif (rv >= (1 << bt))\n\t\t\tret += (1ll << bt) * (rv - (1 << bt) + 1), ret += dfs(bt - 1, tr[cx][0], rv - (1 << bt));\n\t\tret += dfs(bt - 1, tr[cx][0], min(rv, (1 << bt) - 1));\n\t\treturn mp[cx][rv] = ret;\n\t}\n\tret += (1ll << bt) * min(1 << bt, rv + 1);\n\tret += dfs(bt - 1, tr[cx][1], min(rv, (1 << bt) - 1));\n\tif (rv >= (1 << bt))\n\t\tret += dfs(bt - 1, tr[cx][1], rv - (1 << bt));\n\treturn mp[cx][rv] = ret;\n}\nvoid run()\n{\n\tcin.tie(0);\n\tcout.tie(0);\n\tios::sync_with_stdio(0);\n\tcin >> n >> m;\n\tm--;\n\ttmn = 1e9;\n\tfor (int i = 1, x; i <= n; i++)\n\t{\n\t\tcin >> x;\n\t\tinsert(x);\n\t\ttmn = min(tmn, x);\n\t}\n\tcout << dfs(B, 1, m) << '\\n';\n\t// cout << sm << '\\n';\n}\nint main()\n{\n#ifdef Redshift_Debug\n\tauto st = chrono::high_resolution_clock::now();\n#endif\n\trun();\n#ifdef Redshift_Debug\n\tauto ed = chrono::high_resolution_clock::now();\n\tfprintf(stderr, \"%.9lf\\n\", (ed - st).count() / 1e9);\n#endif\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ur5rfc08"
+  },
+  {
+   "lid": "kphnyzt4",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759039649,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553501,
+    "name": "CuteSheep128"
+   },
+   "content": "也许很简单？考虑固定 $x$ 我们考虑以下算法：\n\n把所有 $a_i$ 挂在 trie 上从上往下进行遍历，若当前节点有两个儿子该位是 $0$，按照 $x$ 的这一位往下递归。\n\n如果只有一个儿子，往这个儿子递归，并计算这个儿子的贡献。\n\n考虑 trie 上 DP，转移是好写的。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int B=29;\nint n,m;\nstruct node{\n\tint dep,ch[2],dp[2][2];\n}v[5000006];\n/*\ntwo son:\n*/\nlong long ans=0;\nvoid dfs(int u){\n\tint cnt=(v[u].ch[0]!=0)+(v[u].ch[1]!=0);\n\tif(cnt==0){\n\t\tans+=v[u].dp[0][1];\n\t\treturn;\n\t}\n\tint L=(m>>v[u].dep)&1;\n\tif(cnt==2){\n\t\tint lc=v[u].ch[0],rc=v[u].ch[1];\n\t\tfor(int i=0;i<2;i++){\n\t\t\tfor(int j=0;j<2;j++){\n\t\t\t\tint nl=i;\n\t\t\t\tif(nl==1&&j>L)continue;\n\t\t\t\tif(j<L)nl=0;\n\t\t\t\tint zch=v[u].ch[j];\n\t\t\t\tv[zch].dp[nl][0]+=v[u].dp[i][0];\n\t\t\t\tv[zch].dp[nl][1]+=v[u].dp[i][1];\n\t\t\t}\n\t\t}\n\t\tdfs(lc);dfs(rc);\n\t}else{\n\t\tint ch,g;\n\t\tif(v[u].ch[0]!=0)ch=v[u].ch[0],g=0;\n\t\telse ch=v[u].ch[1],g=1;\n\t\tfor(int i=0;i<2;i++){\n\t\t\tfor(int j=0;j<2;j++){\n\t\t\t\tint nl=i;\n\t\t\t\tif(nl==1&&L<j)continue;\n\t\t\t\tif(L>j)nl=0;\n\t\t\t\tv[ch].dp[nl][0]+=v[u].dp[i][0];\n\t\t\t\tv[ch].dp[nl][1]+=v[u].dp[i][1]+v[u].dp[i][0]*(g^j)*(1<<v[u].dep);\n\t\t\t}\n\t\t}\n\t\tdfs(ch);\n\t}\n}\nint tot=1;\nsigned main(){\n\tcin>>n>>m;\n\tv[1].dep=B;\n\tfor(int i=1;i<=n;i++){\n\t\tint x;\n\t\tcin>>x;\n\t\tint p=1;\n\t\tfor(int j=B;j>=0;j--){\n\t\t\tbool bi=((x>>j)&1);\n\t\t\tif(v[p].ch[bi]==0){\n\t\t\t\tv[p].ch[bi]=++tot;\n\t\t\t}\n\t\t\tp=v[p].ch[bi];\n\t\t\tv[p].dep=j-1;\n\t\t}\n\t}\n\tv[1].dp[1][0]=1;\n\tdfs(1);\n\t// for(int i=1;i<=tot;i++){\n\t// \tcout<<\"node \"<<i<<\"\\n\";\n\t// \tcout<<v[i].ch[0]<<\" \"<<v[i].ch[1]<<\"\\n\";\n\t// \tcout<<v[i].dp[0][1]<<\" \"<<v[i].dp[0][0]<<\"\\n\";\n\t// \tcout<<v[i].dp[1][1]<<\" \"<<v[i].dp[1][0]<<\"\\n\";\n\t// }\n\tcout<<ans<<\"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kphnyzt4"
+  },
+  {
+   "lid": "f1eyiwke",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759019940,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 776307,
+    "name": "ty_xyz"
+   },
+   "content": "对于每一位分别考虑。\n\n我们贪心地考察 $x$ 的当前位，显然是尽可能在 $A_i$ 中取当前位相同的。不考虑只有当前相反位相反的可选的情况，那么当前位相反的接下来一定**不会**也**不能**被 $x$ 取到。也就是说我们每走一位，就要将一部分 $A_i$ 丢掉。这启发我们使用 01-trie，就是一个在 01-trie 上走路的过程。那么我们找到一个 $x$ 的时间就是 $\\mathcal{O}(\\log A_i)$ 的。\n\n不够优秀，考虑对所有 $x$ 一起计算。如果对于一部分数贪心地选择了一个最优前缀，那么就有一部分数再也不能被选，仍然是在 01-trie 上走路的过程。将所有数合在一起，对于当前位，将 $x$ 当前位为 $0$ 或 $1$ 的分开，走到相应 01-trie 上的儿子分别计算。细节上注意一下不能超过 $M$ 即可。只需要遍历 01-trie 的所有结点，所以复杂度为 $\\mathcal{O}(n\\log A_i)$。\n\n赛后几分钟就过了。代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,nxt[10000001][2],tot;\nlong long ans;\nvoid ins(int x)//trie 插入\n{\n\tint now=0;\n\tfor(int i=30;~i;i--)\n\t{\n\t\tint t=(x>>i)&1;\n\t\tif(!nxt[now][t])nxt[now][t]=++tot;\n\t\tnow=nxt[now][t];\n\t}\n}\nvoid dfs(int st,int now,bool high,int cnt/*当前这部分数的数量，最高位到 st+1 位有相同的前缀*/,int xs)\n{\n\tif(st<0)return;\n\tif(high)//有最高位限制\n\t{\n\t\tif(!((m>>st)&1))\n\t\t{\n\t\t\tif(nxt[now][0])dfs(st-1,nxt[now][0],1,cnt,xs);\n\t\t\telse\n\t\t\t{\n\t\t\t\tans+=1ll*(1<<st)*cnt*xs;\n\t\t\t\tdfs(st-1,nxt[now][1],1,cnt,xs);\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(!nxt[now][0])//没有当前位为 0 的右儿子\n\t\t\t{\n\t\t\t\tans+=1ll*(1<<st)*(1<<st)*xs;//答案加上当前位权乘上当前位为 0 的数的数量\n\t\t\t\tdfs(st-1,nxt[now][1],0,1<<st,xs);\n\t\t\t\tdfs(st-1,nxt[now][1],1,cnt-(1<<st),xs);\n\t\t\t}\n\t\t\telse if(!nxt[now][1])//类似\n\t\t\t{\n\t\t\t\tans+=1ll*(1<<st)*(cnt-(1<<st))*xs;\n\t\t\t\tdfs(st-1,nxt[now][0],0,1<<st,xs);\n\t\t\t\tdfs(st-1,nxt[now][0],1,cnt-(1<<st),xs);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tdfs(st-1,nxt[now][0],0,1<<st,xs);\n\t\t\t\tdfs(st-1,nxt[now][1],1,cnt-(1<<st),xs);\n\t\t\t}\n\t\t}\n\t}\n\telse\n\t{\n\t\tif(!nxt[now][0])\n\t\t{\n\t\t\tans+=1ll*(1<<st)*(1<<st)*xs;\n\t\t\tdfs(st-1,nxt[now][1],0,1<<st,xs*2);//这里其实要 dfs 两次，考虑对这一位是 0 的和这一位是 1 的都要向 nxt[now][1] 走。但是直接两遍会 TLE，所以完全一样的过程相当于给接下来乘上 2。\n\t\t}\n\t\telse if(!nxt[now][1])\n\t\t{\n\t\t\tans+=1ll*(1<<st)*(1<<st)*xs;\n\t\t\tdfs(st-1,nxt[now][0],0,1<<st,xs*2);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tdfs(st-1,nxt[now][0],0,1<<st,xs);\n\t\t\tdfs(st-1,nxt[now][1],0,1<<st,xs);\n\t\t}\n\t}\n}\nsigned main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tm--;\n\tfor(int i=1,a;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&a);\n\t\tins(a);\n\t}\n\tdfs(30,0,1,m+1,1);\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f1eyiwke"
+  },
+  {
+   "lid": "4qi9wbpn",
+   "title": "题解：AT_abc425_g [ABC425G] Sum of Min of XOR",
+   "category": 2,
+   "time": 1759142194,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 486677,
+    "name": "FaILuReG_Bot"
+   },
+   "content": "首先考虑一个数的贡献，即通过修改一些位使得其等于其中一个 $a_i$ 的贡献。\n\n可以发现在能够通过修改低位的情况下去修改一个高位显然是不优的。\n\n于是我们可以建 Trie，每次对于不得不改的位统计贡献并修改该位。\n\n接下来这个东西也可以推广到一个区间上。\n\n令 $\\operatorname{solve}(l, r, x, now, B)$ 为对于区间 $[l, r]$ 内的数，位于 Trie 的第 $x$ 个结点，当前数位的和为 $now$，当前位为第 $B$ 位时的贡献。\n\n对于被左右任意一个子区间完全包含的，直接计算即可，否则将其按左右两个部分分别计算贡献。\n\n但是这个东西同样相当于对每个数求了一遍，复杂度是 $O(m \\log m)$ 的。\n\n通过进一步思考我们发现，对于每一次计算答案，若分裂后的两部分在同一边往下计算并且对应的下一步中 $[l, r]$ 完全相同，则两部分完全可以合并。\n\n发现若 $[l, r]$ 满足能够通过改变一些贡献的方式使答案满足在 Trie 中他刚好对应着一个结点的数字范围，这里的贡献就是可合并的。\n\n于是我们将区间 $[0, m - 1]$ 按位拆为 $\\log m$ 个小区间，对于每个区间去跑一遍 $\\operatorname{solve}$ 即可。 \n\n此时对于每一个小区间，树上的每个节点最多会被访问一次，因此复杂度是 $O(n \\log^2 m)$ 的。\n\n[Code](https://atcoder.jp/contests/abc425/submissions/69682881)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4qi9wbpn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc425_g",
+ "fetched_at": "2026-12-30T14:47:01+08:00",
+ "source": "luogu.com.cn"
+}

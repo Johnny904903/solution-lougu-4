@@ -1,0 +1,230 @@
+{
+ "pid": "CF906D",
+ "type": "CF",
+ "name": "Power Tower",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  54,
+  72,
+  415,
+  462
+ ],
+ "tagNames": [
+  "递归",
+  "数论",
+  "欧拉降幂",
+  "欧拉函数"
+ ],
+ "totalSubmit": 3846,
+ "totalAccepted": 1186,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4500
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6 1000000000\n1 2 2 3 3 3\n8\n1 1\n1 6\n2 2\n2 3\n2 4\n4 4\n4 5\n4 6\n",
+   "1\n1\n2\n4\n256\n3\n27\n597484987\n"
+  ]
+ ],
+ "content": {
+  "name": "Power Tower",
+  "background": null,
+  "description": "羽蛇神教的祭司们希望建造一座高塔，以代表他们神的力量。高塔通常由蕴含能量的岩石组成。祭司们通过罕见的魔法将塔顶悬浮起来，并在底部加入新的岩石。如果当前由 $k-1$ 块岩石组成的塔顶拥有能量 $p$，我们现在要在底部加入一块能量为 $w_{k}$ 的岩石，则新高塔的能量为 $w_{k}^{p}$。\n\n岩石的加入顺序是从后往前的。即对于序列 $w_1, ..., w_m$，能量值为\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF906D/a7b9adfbee151f2e3ef09f9dbad2cf6b657882ca.png)高塔建成后，它的能量值可能非常巨大。但祭司们依然希望获得一些信息，他们想知道一个被称作“累积能量”的数值，即实际能量对 $m$ 取模后的结果。祭司们有 $n$ 块岩石，编号从 $1$ 到 $n$。他们请你计算，如果用编号从 $l$ 到 $r$ 的岩石来搭建高塔，高塔的累积能量是多少。",
+  "formatI": "第一行输入两个整数 $n$（$1 \\leq n \\leq 10^5$）和 $m$（$1 \\leq m \\leq 10^9$）。\n\n第二行输入 $n$ 个整数 $w_k$（$1 \\leq w_k \\leq 10^9$），表示祭司们拥有的每块岩石的能量。\n\n第三行输入一个整数 $q$（$1 \\leq q \\leq 10^5$），表示祭司的询问数。\n\n接下来的 $q$ 行，每行输入两个整数 $l_k$ 和 $r_k$（$1 \\leq l_k \\leq r_k \\leq n$），表示用编号从 $l_k$ 到 $r_k$ 的岩石来建塔。",
+  "formatO": "输出 $q$ 行，每行一个整数，第 $k$ 行表示用编号 $l_k, l_k+1, ..., r_k$ 的岩石搭建的高塔最终累积能量。",
+  "hint": "$3^{27} = 7625597484987$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "s7rszzrx",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1574511229,
+   "upvote": 23,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 128239,
+    "name": "C20203030"
+   },
+   "content": "## 一、题目\n\n[点此看题](https://www.luogu.org/problem/CF906D)\n\n## 二、解法\n\n好像是一个欧拉降幂版题，但仔细想想时间复杂度是$O(n^2)$。\n\n考虑$\\varphi$的下降速度，有一个结论，当$n>2$时，$\\varphi(n)$是偶数。\n\n证明可以考虑更相减损术，$\\gcd(i,n)=\\gcd(n-i,n)$，所以$i$和$n-i$要么同时互质，要么同时不互质。\n\n由于$\\varphi(n)=n\\prod\\frac{p_i-1}{p_i}$，而$n$又含有一个偶数因子，所以$\\varphi$的下降是$\\log$级的，时间复杂度就有了保证，因为我们在模数为$1$的时候就可以停止迭代。\n\n但是欧拉降幂的写法我们还是需要注意，一定要严格遵循下列公式：\n\n$a^c=\\begin{cases}\na^c & c<\\varphi(b)\\\\\na^{c\\%\\varphi(b)+\\varphi(b)} & otherwise\n\\end{cases}\\mod b$\n\n原因是当$\\gcd(a,b)\\not =1$是$a^{\\varphi(b)}=1 \\mod b$不一定成立，这也是欧拉降幂的一大难点，代码中会写详细的注释。\n\n\n```cpp\n#include <cstdio>\n#include <cmath>\n#include <map>\nusing namespace std;\n#define int long long\nconst int MAXN = 100005;\nint read()\n{\n\tint x=0,flag=1;char c;\n\twhile((c=getchar())<'0' || c>'9') if(c=='-') flag=-1;\n\twhile(c>='0' && c<='9') x=(x<<3)+(x<<1)+(c^48),c=getchar();\n\treturn x*flag;\n}\nint n,m,q,l,r,a[MAXN];\nmap<int,int> ph;\nint phi(int n)//算欧拉函数\n{\n\tint t=sqrt(n),res=n;\n\tfor(int i=2;i<=t;i++)\n\t{\n\t\tif(n%i==0)\n\t\t{\n\t\t\tres/=i;res*=(i-1);\n\t\t\twhile(n%i==0) n/=i;\n\t\t}\n\t}\n\tif(n>1) res/=n,res*=(n-1);\n\treturn res;\n}\nint qkpow(int a,int b,int MOD)\n{\n\tint res=1;\n\twhile(b>0)\n\t{\n\t\tif(b&1) {res=res*a;if(res>=MOD) res=res%MOD+MOD;}\n\t\ta=a*a;if(a>=MOD) a=a%MOD+MOD;\n\t\t//这里要注意，如果中途出现了>=MOD的情况我们要加上MOD，以满足欧拉降幂的公式\n\t\tb>>=1;\n\t}\n\treturn res;\n}\nint dfs(int x,int p)\n{\n\tif(x==r+1 || p==1)//出口，p=1时要返回1，因为我们要加上p，也就是上一层的phi[p]\n\t\treturn 1;\n\tint t=dfs(x+1,ph[p]);//默认返回的值是满足公式的，qkpow需要维护\n\treturn qkpow(a[x],t,p);\n}\nsigned main()\n{\n\tn=read();m=read();\n\tint cur=m;\n\twhile(cur!=1) ph[cur]=phi(cur),cur=ph[cur];\n\tph[cur]=1;//预处理所有可能用到的phi，存map\n\tfor(int i=1;i<=n;i++)\n\t\ta[i]=read();\n\tq=read();\n\twhile(q--)\n\t{\n\t\tl=read();r=read();\n\t\tprintf(\"%lld\\n\",dfs(l,m)%m);\n\t}\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s7rszzrx"
+  },
+  {
+   "lid": "6vopqawl",
+   "title": "CF906D Power Tower",
+   "category": 2,
+   "time": 1586073489,
+   "upvote": 12,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 164432,
+    "name": "suxxsfe"
+   },
+   "content": "[先安利我的博客](https://www.cnblogs.com/suxxsfe/p/12637571.html)  \n\n## 扩展欧拉定理  \n[CF906D Power Tower](http://codeforces.com/problemset/problem/906/D)  \n\n\n洛谷交的第二个黑题  \n\n## 题意  \n\n给出一个序列$w-1,w_2,\\cdots,w_n$，以及$q$个询问  \n每个询问给出$l,r$，求：  \n$$w_l^{w_{l+1}^{w_{l+2}^{\\cdots^{w_r}}}}\\bmod p$$  \n\n$w_i\\le 10^9,p\\le 10^9,n\\le 10^5,q\\le 10^5$  \n\n-------------  \n\n相似题：[P4139 上帝与集合的正确用法](https://www.luogu.com.cn/problem/P4139)  \n都是用扩展欧拉定理，如果你不知道扩展欧拉定理是啥，[看这里](https://www.cnblogs.com/suxxsfe/p/12527200.html)  \n和那题一样，递归的处理指数，和$p$取模，然后每递归一层，就让$p\\leftarrow \\varphi(p)$  \n然后这样一层层递归下去，直到$p=1$或者$l=r$  \n\n对于任意一个偶数$p$，总有$\\varphi(p)\\le \\dfrac{p}{2}$，因为在小于等于它的数中，一定会有$\\dfrac{p}{2}$个数是二的倍数，不和他互质  \n然后又因为对于$p>2$，总有$\\varphi(p)$为偶数，原因是当$\\gcd(d,p)=1,\\gcd(p-d,p)=1$（这个可以由反证法很容易的得出）  \n\n所以，对于任意一个$p$，先经过一次给他变成$\\varphi(p)$，然后只要$\\log$次就可以把它变成$1$，所以递归最多$O(\\log p)$层  \n\n但是要开一个`map`来记录已经算出的$\\varphi$，否则$O(q\\log p\\sqrt p)$跑不出来  \n\n还有一个问题，就是扩展欧拉定理的应用条件是$b\\ge \\varphi(p)$，$b$是指数  \n所以要判断一下$b$和$\\varphi(p)$的大小关系，然而那个上帝与集合的题不用这样，因为那个是无限个$2$在指数上，显然$b>\\varphi(p)$  \n但是，我们在下一层递归中返回的，已经是对$\\varphi(p)$取模以后$b$的值了，不是真实值，无法比较  \n如果同时记录真实值和取模后的值又比较麻烦，所以考虑每次取模，都是如果大于等于模数，就让他取模后再加上模数，如果小于模数当然就不管  \n\n结束递归回溯的时候也要取模  \n\n$\\texttt{code.}$  \n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<iostream>\n#include<cmath>\n#include<iomanip>\n#include<cstring>\n#include<map>\n#define reg register\n#define EN std::puts(\"\")\n#define LL long long\ninline LL read(){\n\tregister LL x=0;register int y=1;\n\tregister char c=std::getchar();\n\twhile(c<'0'||c>'9'){if(c=='-') y=0;c=std::getchar();}\n\twhile(c>='0'&&c<='9'){x=x*10+(c^48);c=std::getchar();}\n\treturn y?x:-x;\n}\nint w[100006];\nstd::map<LL,LL>map;\ninline LL get_phi(LL n){\n\tif(map.find(n)!=map.end()) return map[n];\n\tLL ret=n;\n\tfor(reg LL i=2;i*i<=n;i++){\n\t\tif(!(n%i)) ret=ret/i*(i-1);\n\t\twhile(!(n%i)) n/=i;\n\t}\n\tif(n>1) ret=ret/n*(n-1);\n\tmap[n]=ret;\n\treturn ret;\n}\ninline LL mo(LL x,LL mod){\n\treturn x<mod?x:(x%mod+mod);\n}\ninline LL power(LL a,LL b,LL mod){\n\tLL ret=1;\n\twhile(b){\n\t\tif(b&1) ret=mo(ret*a,mod);\n\t\ta=mo(a*a,mod);b>>=1;\n\t}\n\treturn ret;\n}\nLL work(int l,int r,LL p){\n\tif(l==r||p==1) return mo(w[l],p);\n\treturn power(w[l],work(l+1,r,get_phi(p)),p);\n}\nint main(){\n\tLL n=read(),p=read(); \n\tfor(reg int i=1;i<=n;i++) w[i]=read();\n\tint q=read();while(q--){\n\t\tint l=read(),r=read();\n\t\tstd::printf(\"%lld\\n\",work(l,r,p)%p);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6vopqawl"
+  },
+  {
+   "lid": "ywzv2uuw",
+   "title": "CF906D 题解",
+   "category": 2,
+   "time": 1640229608,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 438168,
+    "name": "OldVagrant"
+   },
+   "content": "## 题意\n[题意传送门](https://www.luogu.com.cn/problem/CF906D)\n## Solution\n欧拉定理降幂板子题。   \n前置知识：欧拉定理，快速幂，求单个数的欧拉函数值。   \n（~~当然你不会也没事，不过不会的应该不大可能来做这种题~~）。   \n题目让我们求 $w_l^{w_{l+1}^{w_{l+2}^.......^{w_r}}}\\pmod p$,显然暴力快速幂会TLE掉，考虑使用欧拉定理。         \n由欧拉定理得：   \n当 $b\\geq\\varphi(p)$ 时，$a^b\\equiv a^{b\\bmod \\varphi(p)+\\varphi(p)} \\pmod p$，这里 $\\gcd(a,p)$ 可以不为 1。如果 $b<\\varphi(p)$,此时无需降幂，直接快速幂计算即可。  \n定义函数 $G(l,r,p)=w_l^{w_{l+1}^{w_{l+2}^.......^{w_r}}}\\pmod p$。   \n由欧拉定理，上式可以转换为：$G(l,r,p)=w_l^{G(l+1,r,\\varphi(p))+\\varphi(p)}\\pmod p\\  (w_{l+1}^{w_{l+2}^.......^{w_r}}\\ge \\varphi(p))$ 或 $G(l,r,p)=w_l^{G(l+1,r,\\varphi(p))}\\pmod p\\  (w_{l+1}^{w_{l+2}^.......^{w_r}}< \\varphi(p))$。  \n可以观察到，每往下递归一次，模数就会变成上一次的模数的欧拉函数值，而经过 $\\log(p)$ 次后模数就会为1，下面给出证明。   \n由欧拉函数的定义得：\n$\\varphi(m)=m\\prod\\limits_{p|m}\\frac{p-1}{p}$       \n当 $m$ 无素因子 2 时,一个奇素因子一定会产生素因子 2,因为 $p-1$ 是偶数。\n当 $m$ 有素因子 2 时,$\\varphi(m)\\leq \\frac{m}{2}$,值至少减半。\n综上，经过 $\\log(p)$ 次后模数会变为 1，递归计算即可。    \n但还有一个问题，如何判断 $w_{l+1}^{w_{l+2}^.......^{w_r}}$ 和 $\\varphi(p)$ 的大小？  \n考虑让快速幂和 $G$ 函数返回一个二元组 $(val,flag)$,$val$ 为计算结果,$flag$ 为 $w_{l+1}^{w_{l+2}^.......^{w_r}}$ 是否比 $\\varphi(p)$ 大，快速幂进行取模的时候判断一下取模前的数和模数的大小关系并更新 $flag$ 的值，$G(l,r,p)$ 进行快速幂时是否需要加上 $\\varphi(p)$ 就取决于上一层返回的 $flag$ 值，模数为 1 时直接返回 $(0,true)$, 底数为 1 时直接返回 $(1,false)$ (前面已经判断过模数为 1 的情况，所以模数一定大于 1），当 $l=r$ 时还要判断一下 $w_l$ 和模数的关系，如果 $w_l\\geq p$ 就返回 $(w_l\\bmod p,1)$ (注意不是 $\\varphi(p)$) ，否则返回 $(w_l,0)$。   \n欧拉函数的值可以直接暴力计算，用一个哈希表记录下来（可以选择 ```unordered_map``` ）,后面要用的时候直接取即可。    \n单次询问的复杂度为 $O(\\log^2p)$，总复杂度 $O(m\\log^2p)$（计算欧拉函数值的复杂度不计）,可以通过此题。\n## Code\n计算欧拉函数的地方和上面写的有点区别，其他没什么，注释掉的部分为快读快写，可以不加。\n```c\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define rint register int\n#define gc getchar\n#define pc(x) putchar(x)\nint a[100001],n,m,p,l,r,k,ph[1001],cnt,fk;\n/*const int LEN=1<<21;\nchar BUF[LEN],*Pin,*Pin_last,PUF[LEN],*Pout=PUF,*Pout_last=PUF+LEN-1;\nchar gc(){\n\treturn Pin==Pin_last&&(Pin_last=(Pin=BUF)+fread(BUF,1,LEN,stdin),Pin==Pin_last)?EOF:*Pin++;\n}\nvoid pc(char x){\n\tif(Pout==Pout_last) fwrite(PUF,1,Pout-PUF,stdout),Pout=PUF;\n\t*Pout++=x;\n}*/\nint read(){\n\tint x=0;\n\tchar ch=gc();\n\twhile(ch<'0'||ch>'9') ch=gc();\n\twhile(ch>='0'&&ch<='9') x=(x<<3)+(x<<1)+(ch^48),ch=gc();\n\treturn x;\n}\nvoid write(int a){\n\tif(a>9) write(a/10);\n\tpc(a%10+48);\n}\nstruct flag{//big即为判断大小关系的属性，val即为计算结果\n\tint val;\n\tbool big;\n};\nint getphi(int x){//暴力计算欧拉函数值\n\tint a=x;\n\tif(!(x&1)){\n\t\ta>>=1,x>>=1;\n\t\twhile(!(x&1)) x>>=1;\n\t}for(rint i=3;i*i<=x;i+=2){\n\t\tif(!(x%i)){\n\t\t\ta/=i,x/=i,a*=i-1;\n\t\t\twhile(!(x%i)) x/=i;\n\t\t}\n\t}if(x>1) a/=x,a*=x-1;\n\treturn a;\n}\nflag qpow(int a,int b,int p){\n\tint ans=1,ans1=1,la=a,z=0;\n\tflag tmp;\n\twhile(b){\n\t\tif(b&1){\n\t\t\tans=(ll)ans*a%p;\n\t\t\tif(ans1>ans) z=1;//如果上一次的值比这一次的大，那么一定是取模了，因为a为非负整数\n\t\t\tans1=ans;\n\t\t}a=(ll)a*a%p,b>>=1;\n\t\tif(la>a) z=1;//同理\n\t\tla=a;\n\t}tmp.big=z,tmp.val=ans;\n\treturn tmp;\n}\nflag G(int x,int y,int p,int dep){//dep为深度，或者说要把p变成phi（p）多少次\n\tflag f;\n\tif(p<2){//模数为1直接返回（0,1）\n\t\tf.val=0,f.big=1;\n\t\treturn f;\n\t}if(a[x]<2){//底数为1直接返回（1，0）\n\t\tf.val=1,f.big=0;\n\t\treturn f;\n\t}if(x==y){//达到边界要判断一下当前数与模数的关系\n\t\ta[x]<p?(f.val=a[x],f.big=0):(f.val=a[x]%p,f.big=1);\n\t\treturn f;\n\t}f=G(x+1,y,ph[dep],dep+1);//上一层的结果\n\tif(f.big) f.val+=ph[dep];//如果比phi(p)大就加上\n\treturn qpow(a[x],f.val,p);\n}\nsigned main(){\n\tn=read(),p=read(),fk=p;\n\twhile(fk>1) fk=getphi(fk),ph[++cnt]=fk;//这里不断把p变为phi(p)，因为每组数据只有一个p，所以每次递归时的模数是可以预处理出来的\n    ph[++cnt]=1;\n\tfor(rint i=1;i<=n;i++) a[i]=read();\n\tm=read();\n\twhile(m--) l=read(),r=read(),write(G(l,r,p,1).val),pc('\\n');\n\t//fwrite(PUF,1,Pout-PUF,stdout);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ywzv2uuw"
+  },
+  {
+   "lid": "fny2itd8",
+   "title": "题解 CF906D 【Power Tower】/ 欧拉定理 & 扩展欧拉定理学习笔记",
+   "category": 2,
+   "time": 1551697354,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 23243,
+    "name": "VenusM1nT"
+   },
+   "content": "扩展欧拉定理。\n\n在了解这东西之前，我们首先要知道欧拉定理是什么。\n\n本文同步发表于笔者的博客：[题解 CF906D Power Tower / 欧拉定理 & 扩展欧拉定理学习笔记](https://venusnero.github.io/2019/03/04/solution_cf906d_euler_theorem_note/)\n\n欧拉定理：\n\n$$\\text{当}\\ \\gcd(a,p)=1 \\ \\text{时，有}\\ a^{\\varphi(p)}\\equiv1\\ (\\text{mod}\\ p)$$\n\n所以可以得：\n\n$$a^b\\equiv a^{b\\ \\text{mod}\\ \\varphi(p)}\\ (\\text{mod}\\ p)$$\n\n但是因为有一个 $\\gcd(a,p)=1$ 的限制，所以不能对所有情况适用，此时我们就需要引入扩展欧拉定理了。\n\n$$\\text{当}\\ b≥\\varphi(p)\\ \\text{时，有}\\ a^b\\equiv a^{b\\ \\text{mod}\\ \\varphi(p)+\\varphi(p)}\\ (\\text{mod}\\ p)$$\n\n$b<\\varphi(p)$ 时就正常算就行了。\n\n知道这个之后我们可以怎么做呢？显然，我们可以递归求解一些形如 $a^b\\ \\text{mod}\\ p$ 的问题了，对于这题，也可以不递归，递推即可。\n\n当然，因为 $m\\leq1e9$，所以线筛 $\\varphi$ 的办法是刑不通的，我们可以直接暴力算，然后开一个 map 存下我们算的值，重复调用时可以省下很多复杂度。\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 100000\n#define int long long\n#define getchar() (p1==p2 && (p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\nusing namespace std;\nint n,m,Mod,a[MAXN+5];\nmap <int,int> phi;\ntemplate <typename T> void Read(T &x)\n{\n\tx=0;\n\tint fu=1;\n\tchar ch=getchar();\n\tfor(;!isdigit(ch);ch=getchar()) if(ch=='-') fu=-1;\n\tfor(;isdigit(ch);ch=getchar()) x=(x<<3)+(x<<1)+(ch-48);\n\tx*=fu;\n}\nint Phi(int x)\n{\n\tint res=x,pos=x;\n\tif(phi.count(x)) return phi[x];\n\tfor(int i=2;i<=sqrt(x);i++)\n\t{\n\t\tif(!(x%i))\n\t\t{\n\t\t\tres=res/i*(i-1);\n\t\t\twhile(!(x%i)) x/=i;\n\t\t}\n\t}\n\tif(x>1) res=res/x*(x-1);\n\treturn phi[pos]=res;\n}\nint Mo(int x,int p)\n{\n\treturn x<p?x:(x%p+p);\n}\nint QuickPow(int x,int y,int p)\n{\n\tint res=1;\n\twhile(y)\n\t{\n\t\tif(y&1) res=Mo(res*x,p);\n\t\tx=Mo(x*x,p);\n\t\ty>>=1;\n\t}\n\treturn res;\n}\nint Dfs(int l,int r,int p)\n{\n\treturn (l==r || p==1)?Mo(a[l],p):QuickPow(a[l],Dfs(l+1,r,Phi(p)),p);\n}\nsigned main()\n{\n\tfreopen(\"data.in\",\"r\",stdin);\n\tRead(n);\n\tRead(Mod);\n\tfor(int i=1;i<=n;i++) Read(a[i]);\n\tRead(m);\n\twhile(m--)\n\t{\n\t\tint x,y;\n\t\tRead(x);\n\t\tRead(y);\n\t\tprintf(\"%lld\\n\",Dfs(x,y,Mod)%Mod);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fny2itd8"
+  },
+  {
+   "lid": "1wgh38j5",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1524281802,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 48740,
+    "name": "Styx"
+   },
+   "content": "**做这道题，欧拉定理已经不够了，因为无法保证a与mod互质\n此处引出扩展欧拉定理**\n\n\n![](https://images2018.cnblogs.com/blog/1188068/201804/1188068-20180419204041495-690697661.png)\n\n**然后我们尝试展开a^b^c**\n\n![](https://images2018.cnblogs.com/blog/1188068/201804/1188068-20180419204511929-2060606896.png)\n\n**再往下也是一样的,我们可以先预处理出phi[p],phi[phi[p]]……**\n\n**大概要处理几层呢?logn层,为什么呢?**\n\n**假设phi[now]=1了**\n\n**那么之上不管多少层**\n\n**x=1,2,3,4,5……**\n\n**这些数模一都是0**\n\n**所以就成了欧拉函数的衰变速度(我瞎糊的名词,意思是经过几次phi,p会变成1)**\n\n**这个复杂度是logn的,我们可以对这进行一发dfs,加上快速幂的logn复杂度,总复杂度是loglogn的,值得一提的是,快速幂中也要改成扩展欧拉定理的形式,否则小心炸掉~**\n\n**顺便安利一下同类题：bzoj3884 上帝与集合的正确用法**\n\n**以及被我们魔改的不成样子的U23882 天真♂哲学家♂树(Naive Philosopher Tree)**\n\n**嗯，代码如下：**\n\n```cpp\n#include<queue>\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\nusing namespace std;\n\nint a[100010],phi[100],n,m,mod;\n\nint get(int x)\n{\n    int ans=x;\n    for(int i=2;i*i<=x;i++)\n    {\n        if(x%i==0)\n        {\n            ans=ans/i*(i-1);\n            while(x%i==0)\n            {\n                x/=i;\n            }\n        }\n    }\n    if(x!=1)\n    {\n        ans=ans/x*(x-1);\n    }\n    return ans;\n}\n\nint gg(long long x,int p)\n{\n    return x>=p?x%p+p:x;\n}\n\nint kasumi(int a,int b,int p)\n{\n    int ans=1;\n    while(b)\n    {\n        if(b&1)\n        {\n            ans=gg(1ll*ans*a,p);\n        }\n        a=gg(1ll*a*a,p);\n        b>>=1;\n    }\n    return ans;\n}\n\nint dfs(int l,int r,int i)\n{\n    if(l==r||phi[i]==1)\n    {\n        return gg(a[l],phi[i]);\n    }\n    return kasumi(a[l],dfs(l+1,r,i+1),phi[i]);\n}\n\nint main()\n{\n    scanf(\"%d%d\",&n,&mod);\n    phi[0]=mod;\n    for(int i=1;i<=30;i++)\n    {\n        phi[i]=get(phi[i-1]);\n    }\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d\",&a[i]);\n    }\n    scanf(\"%d\",&m);\n    for(int i=1;i<=m;i++)\n    {\n        int l,r;\n        scanf(\"%d%d\",&l,&r);\n        printf(\"%d\\n\",dfs(l,r,0)%mod);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1wgh38j5"
+  },
+  {
+   "lid": "d3c112ou",
+   "title": "CF906D题解",
+   "category": 2,
+   "time": 1645462388,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 439177,
+    "name": "Supor_Shop"
+   },
+   "content": "这道题就只是一道小小的扩展欧拉定理而已。\n\n首先我们可以用一下欧拉降幂公式：\n\n$$n^x \\ mod \\ m=n^{\\phi(m)+x \\ mod \\ \\phi(m)} \\ [x>\\phi(m)]$$\n\n如此一来，这个过程变成了一个递归，每一个数字的指数都等于后一个数字到右端点的幂。也就是题目中提示到的内容。即：\n\n$$x_1=a,x_2=b^{x_1},x_3=c^{x_2}…$$\n\n可是这个递归有多少层呢？\n\n大概就有 $\\log n$ 层。先假设 $\\phi(now)=1$，那么不管往上多少层，对于其中 $x$ 的值都是模一得一。\n\n接着考虑到 $a^b$ 这样的幂，我们需要一个快速幂的函数，带上取模，前提是一定满足欧拉降幂定理。更重要的是，在取模时，必须实在取模之后加上模数，不能忽略欧拉降幂。\n\n一直迭代后，如果模数变成了 $1$，那么我们就只能结束搜索，因为任何整数模 $1$ 的结果都是 $0$。\n\n最后不要忘记记忆化，记忆化这个东西就特别好，在极端条件下还是不容易超时。更何况这是一道考验压缩时间的题。\n\n代码如下：\n```\n#include<bits/stdc++.h>\nusing namespace std;\nint a[100005],s[105];\nint n,m,mod;\nint get(int x)\n{\n    int ans=x;\n    for(int i=2;i*i<=x;i++)\n    {\n        if(x%i==0)\n        {\n            ans=ans/i*(i-1);\n            while(x%i==0)\n            {\n                x/=i;\n            }\n        }\n    }\n    if(x!=1)\n    {\n        ans=ans/x*(x-1);\n    }\n    return ans;\n}\nint pk(long long x,int p)\n{\n    return x>=p?x%p+p:x;\n}\nint Pow(int a,int b,int p)\n{\n    int ans=1;\n    while(b)\n    {\n        if(b&1)\n        {\n            ans=pk(1ll*ans*a,p);\n        }\n        a=pk(1ll*a*a,p);\n        b>>=1;\n    }\n    return ans;\n}\nint dfs(int l,int r,int i)\n{\n    if(l==r||s[i]==1)\n    {\n        return pk(a[l],s[i]);\n    }\n    return Pow(a[l],dfs(l+1,r,i+1),s[i]);\n}\nint main()\n{\n    cin>>n>>mod;\n    s[0]=mod;\n    for(int i=1;i<=30;i++)\n    {\n        s[i]=get(s[i-1]);\n    }\n    for(int i=1;i<=n;i++)\n    {\n        cin>>a[i];\n    }\n    cin>>m;\n    while(m--)\n    {\n        int l,r;\n        cin>>l>>r;\n        cout<<dfs(l,r,0)%mod<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d3c112ou"
+  },
+  {
+   "lid": "myxoyndd",
+   "title": "题解 CF906D Power Tower",
+   "category": 2,
+   "time": 1615816486,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 277863,
+    "name": "BzhH"
+   },
+   "content": "一道比较裸的扩欧模板题。\n\n扩展欧拉定理 $a^c=\\begin{cases}a^{c~mod`\\phi(p)},gcd(a,p)=1\\\\a^c,gcd(a,p) \\ne1,c < \\phi(p)\\\\a^{c~mod~\\phi(p)+\\phi(p)},gcd(a,p)=1,c\\ge \\phi(p)\\end{cases}$\n\n具体证明就不再这里讲解了~~主要是不会~~。\n\n很明显,可以直接用欧拉定理递归降幂,那么怎么保证时间复杂度是对的呢？\n\n我们将m分解为 $\\prod\\limits_{i=1}^k p_i^{q_i}$，\n\n那么 $\\phi(m)=\\phi(\\prod\\limits_{i=1}^k p_i^{q_i})=\\prod\\limits_{i=1}^k (p_i-1)p_i^{q_i-1}$。\n\n到这里就可以看出,每迭代一遍欧拉函数,就相当于把 $m$ 中的所有质因子全部取出来减个一再乘回去,\n\n要得到 $\\phi(m)=1$,只需要迭代 $m$ 中每个质因子可以取出来的2的数量,时间复杂度是 $log$ 级的。\n\n对于题目中的每一个 $\\phi$ 可以先预处理一遍,用 $map$ 存起来。\n\n代码\n```\n#include<iostream>\n#include<cstdio>\n#include<unordered_map>\nusing namespace std;\nconst int N = 1e5 + 5;\ntypedef long long ll;\n\nunordered_map<ll, ll> phi;\nll w[N];\n\nll pi(ll p)\n{\n    ll res = p;\n    for (ll i = 2; i * i <= p; i++)\n    {\n        if (p % i == 0)\n            res -= res / i;\n        while (p % i == 0)\n            p /= i;\n    }\n    if (p > 1)\n        res -= res / p;\n    return res;\n}\n\nll qmi(ll a, ll b, ll c)\n{\n    ll res = 1;\n    bool flag = false;\n    while (b)\n    {\n        if (b & 1)\n        {\n            res *= a;\n            if (res >= c)\n                flag = true;\n            res %= c;\n        }\n        a *= a;\n        if (a >= c)\n            flag = true;\n        a %= c;\n        b >>= 1;\n    }\n    if (flag)\n        res += c;//需要满足欧拉定理\n    return res;\n}\n\nll dfs(ll l, ll r, ll p)\n{\n    if (l == r + 1 || p == 1)\n        return 1;\n    return qmi(w[l], dfs(l + 1, r, phi[p]), p);\n}\n\nint main()\n{\n    ll n, p;\n    scanf(\"%lld%lld\", &n, &p);\n    for (ll i = 1; i <= n; i++)\n        scanf(\"%lld\", &w[i]);\n    ll now = p;\n    while (now != 1)\n        phi[now] = pi(now), now = phi[now];\n    phi[now] = 1;\n    ll q;\n    scanf(\"%lld\", &q);\n    while (q--)\n    {\n        ll l, r;\n        scanf(\"%lld%lld\", &l, &r);\n        printf(\"%lld\\n\", dfs(l, r, p) % p);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/myxoyndd"
+  },
+  {
+   "lid": "2teksjw0",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1595558656,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 184977,
+    "name": "FjswYuzu"
+   },
+   "content": "拓展欧拉定理板题。有如下定理：\n\n若 $\\gcd(a,m)\\not = 1$，满足：\n\n$$\na^p=\n\\begin{cases}\na^p\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ p<\\varphi(m)\\\\\n\na^{p \\bmod \\varphi(m)+\\varphi(m)} \\ \\ \\ \\ \\operatorname{otherwise}\n\\end{cases}\n$$\n\n所以可以直接欧拉定理降幂。注意快速幂中的答案（即后来的指数）也要满足拓展欧拉定理，当答案 $p$ 大于 $m$ 时，$p=p \\bmod m + m$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nchar buf[1<<21],*p1=buf,*p2=buf;\n#define getchar() (p1==p2 && (p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nLL read()\n{\n\tLL x=0,f=1;\n\tchar c=getchar();\n\twhile(c<'0' || c>'9')\n\t{\n\t\tif(c=='-')\tf=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0' && c<='9')\tx=(x<<1)+(x<<3)+(c^'0'),c=getchar();\n\treturn x*f;\n}\nvoid write(LL x)\n{\n\tif(x<0)\tputchar('-'),x=-x;\n\tif(x>9)\twrite(x/10);\n\tputchar(x%10+'0');\n}\nLL varphi(LL n)\n{\n    LL ans=n;\n    for(LL i=2;i*i<=n;++i)\n    {\n        if(n%i==0)\n        {\n            ans-=ans/i;\n            while(n%i==0)\tn/=i;\n        }\n    }\n    if(n>1)\tans-=ans/n;\n    return ans;\n}\nmap<LL,LL> phi;\nLL n,m,w[100005],q;\nLL QuickPow(LL a,LL x,LL mod)\n{\n\tLL base=a,ans=1;\n\twhile(x)\n\t{\n\t\tif(x&1)\tans*=base,ans=(ans>=mod?ans%mod+mod:ans);\n\t\tx>>=1;\n\t\tbase*=base;\n\t\tif(base>=mod)\tbase%=mod,base+=mod;\n\t}\n\treturn ans;\n}\nLL dfs(LL now,LL r,LL mod)\n{\n\tif(now==r+1 || mod==1)\treturn 1;\n\tLL p=dfs(now+1,r,phi[mod]);\n\treturn QuickPow(w[now],p,mod);\n}\nint main(){\n\tn=read(),m=read();\n\tLL tmp=m;\n\twhile(tmp>1)\tphi[tmp]=varphi(tmp),tmp=phi[tmp];\n\tphi[1]=1;\n\tfor(LL i=1;i<=n;++i)\tw[i]=read();\n\tq=read();\n\twhile(q-->0)\n\t{\n\t\tLL l=read(),r=read();\n\t\twrite(dfs(l,r,m)%m);\n\t\tputs(\"\");\n\t}\n\treturn 0;\n}\n```\n\n$\\ \\ \\ $",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2teksjw0"
+  },
+  {
+   "lid": "g6220ak9",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1584525217,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 31294,
+    "name": "功在不舍"
+   },
+   "content": "我直接对着代码详细讲一下细节吧。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<map>\nusing namespace std;\ntypedef long long ll;\nll w[100001],n,p,m,x,y;\nll fastpow(ll di,ll zhi,ll p)//快速幂\n{\n\tll yu=1,flag=0;\n\twhile(zhi>0)\n\t{\n\t\tif(zhi%2==1)yu=yu*di;\n\t\tdi=di*di;//这里和普通的快速幂不同 ，先不要对di和yu取模，\n\t\t//因为扩展欧拉定理的使用需要指数大于模数的欧拉函数值，而在我们递归调用solve的时候\n\t\t//fastpow()就是上一层solve的指数！（它的p是上一层的欧拉函数值）所以要判断是否能达到p。 \n\t\tif(yu>=p)flag=1,yu%=p;//小于p的话没必要取余数，\n\t\tif(di>=p)flag=1,di%=p;//大于等于p的话就可以欧拉降幂了\n\t\tzhi=zhi/2;\n\t}//如果达到了p，根据扩展欧拉定理，还要把yu加上p \n\tif(flag)yu+=p;\n\treturn yu;\n}\n//欧拉函数定义：phi(N)=小于等于N的正整数中与N互质的数的个数\n//这里直接通过通项公式sqrt(N)时间内求解phi(N),不知道的直接取查百度\nmap <ll,ll> tab;\nll phi(ll x)//用一个map来避免重复计算\n{\n\tif(tab[x])return tab[x];\n\tll phi=x,s=x;\n\tfor(ll i=2;i*i<=x;i++)//枚举因数 \n\t{\n\t\tif(x%i==0)//i一定是x的一个质因数，道理看下面 \n\t\t{\n\t\t\twhile(x%i==0)x/=i;//这里去掉了x里所有的i因子，而我们是从小到大枚举的因数， \n\t\t\t//如果此时i是一个合数因子，那么他的最小质因子应该早就被while循环给排除了 \n\t\t\tphi=phi/i*(i-1);\n\t\t}\n\t}\n\tif(x!=1)phi=phi/x*(x-1);//一个数有可能拥有一个大于sqrt(N)的质因子，而且最多只会有一个\n\t//x如果不是1，那么它必定是一个质因子，因为它在上面的循环中没有被排出，说明它没有2-sqrt(N)之间因子，是一个质数。 \n\treturn tab[s]=phi;//存着下次用\n}\n//看似是最坏O（n）的dfs，其实最多执行log层\n//对一个数字不停求欧拉函数，求logn次就会变成1\n//例如phi(100)->phi(40)->phi(16)->phi(8)->phi(4)-phi>(2)->1\n//因为gcd(i,n)=gcd(n-i,n)每次求欧拉函数都是折半的\n//扩展欧拉定理，不知道的建议取做 欧拉定理 那个题目 \nll solve(ll l,ll r,ll p)\n{\n\tif(l==r||p==1)return w[l]>=p?w[l]%p+p:w[l];//注意边界有两个：p已经降到了1或者序列已经取完，还是判断w[l]和p的大小关系 \n    return fastpow(w[l],solve(l+1,r,phi(p)),p);//递归调用solve，注意不要取余数，这可能会导致fastpow里最后加上的p白加了 \n}\nint main()\n{\n\tscanf(\"%lld%lld\",&n,&p);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&w[i]);\n\tscanf(\"%lld\",&m);\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%lld%lld\",&x,&y);\n\t\tprintf(\"%lld\\n\",solve(x,y,p)%p);//注意这里还要%p，因为fastpow()最后一次执行的时候可能加上了P，而solve里是不能取余数的 \n\t}\n\treturn 0;\n}\n```cpp",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g6220ak9"
+  },
+  {
+   "lid": "c18x2r0m",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1524207796,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 20952,
+    "name": "Simphoni"
+   },
+   "content": "# Idea\n欧拉定理:  \n$ (a,b)=1 \\ \\Rightarrow \\ a^{\\varphi(p)} \\equiv 1 \\pmod p $ 所以 $(a,b)=1 \\ \\Rightarrow \\ a^{b} \\equiv a^{b \\ mod \\ \\varphi(p)} \\pmod p $  \n对于$(a,b)\\neq 1$,有扩展定理:\n$ b \\ge \\varphi(p) \\ \\Rightarrow \\ a^{b} \\equiv a^{b \\ mod \\ \\varphi(p)+\\varphi(p)} \\pmod p $\n注意到对一个数不停求$phi$,最多经过log步,我们可以预处理出对k不断求$phi$的值.\n对于每一个询问,从l开始递归求指数部分,复杂度O(Nlog^2N).\n注意递归下去时,如果指数小于phi,要按照原定理而不是扩展定理.\n因此快速幂的时候要对此加以处理\n# Code\n```cpp\ninline int pow(int x, int exp, int mod) {\n  int r = 1;\n  for (; exp; exp >>= 1) {\n    if (exp & 1) {\n      if (1LL * r * x >= mod) r = 1LL * r * x % mod + mod;\n      else r *= x;\n    }\n    if (1LL * x * x >= mod) x = 1LL * x * x % mod + mod;\n    else x *= x;\n  }\n  return r;\n}\ninline int work(int l, int r, int p) {\n  if (l == r) return a[l] >= step[p] ? (a[l] % step[p]) + step[p] : a[l];\n  if (step[p] == 1) return 1;\n  int res = pow(a[l], work(l + 1, r, p + 1), step[p]);\n  if (res >= step[p]) res = res % step[p] + step[p];\n  return res;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c18x2r0m"
+  },
+  {
+   "lid": "zqe46ofh",
+   "title": "题解 CF906D 【Power Tower】",
+   "category": 2,
+   "time": 1610097402,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 179600,
+    "name": "shao0320"
+   },
+   "content": "欧拉降幂板子\n\n由扩展欧拉定理得\n\n当$c>p$时，$b^c\\%p=b^{c\\%\\phi(p)+\\phi(p)}$。\n\n而由于$\\phi(p)$的下降速度是$log$级别的，因此直接暴力算就好了。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<map>\n#include<cmath>\n#define N 1000005\n#define int long long\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=(x<<3)+(x<<1)+(ch^48);ch=getchar();}\n\treturn x*f;\n}\nint n,m,a[N],q,l,r;\nmap<int,int>mp;\nint ksm(int a,int b,int mod)\n{\n\tint r=1;\n\twhile(b)\n\t{\n\t\tif(b&1)\n\t\t{\n\t\t\tr*=a;\n\t\t\tif(r>=mod)r=r%mod+mod;\n\t\t}\n\t\ta*=a;\n\t\tif(a>=mod)a=a%mod+mod;\n\t\tb>>=1;\n\t}\n\treturn r;\n}\ninline int phi(int x)\n{\n\tint u=sqrt(x),res=x;\n\tfor(int i=2;i<=u;i++)\n\t{\n\t\t//cout<<i<<endl;\n\t\tif(x%i==0)\n\t\t{\n\t\t\tres/=i;res*=(i-1);\n\t\t\twhile(x%i==0)x/=i;\n\t\t}\n\t}\n\tif(x>1)res/=x,res*=(x-1);\n\treturn res;\n}\nint dfs(int now,int p)\n{\n\t//cout<<now<<\" \"<<r<<\" \"<<p<<\" \"<<phi(p)<<endl;\n\tif(now==r+1||p==1)return 1;\n\treturn ksm(a[now],dfs(now+1,mp[p]),p);\n}\nsigned main()\n{\n\tn=read();m=read();\n\tfor(int i=1;i<=n;i++)a[i]=read();\n\tq=read();\n\tint now=m;\n\twhile(now!=1)mp[now]=phi(now),now=mp[now];\n\tmp[now]=1;\n\twhile(q--)\n\t{\n\t\tl=read();r=read();\n\t\tprintf(\"%lld\\n\",dfs(l,m)%m);\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zqe46ofh"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF906D",
+ "fetched_at": "2026-12-30T15:59:24+08:00",
+ "source": "luogu.com.cn"
+}

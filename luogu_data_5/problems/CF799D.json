@@ -1,0 +1,216 @@
+{
+ "pid": "CF799D",
+ "type": "CF",
+ "name": "Field expansion",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 496,
+ "totalAccepted": 143,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3 2 4 4\n2 5 4 10\n",
+   "1\n"
+  ],
+  [
+   "3 3 3 3 5\n2 3 5 4 2\n",
+   "0\n"
+  ],
+  [
+   "5 5 1 2 3\n2 2 3\n",
+   "-1\n"
+  ],
+  [
+   "3 4 1 1 3\n2 3 2\n",
+   "3\n"
+  ]
+ ],
+ "content": {
+  "name": "Field expansion",
+  "background": null,
+  "description": "在 Arkady 喜爱的某款游戏中，游戏过程发生在一个矩形场地上。在游戏过程中，Arkady 可以购买场地扩展包，每一个扩展包可以让场地的某一个边长按指定倍数扩大。具体来说，共有 $n$ 个扩展包，第 $i$ 个扩展包可以把宽度或者长度（Arkady 可以任选一个）乘以 $a_{i}$。每个扩展包最多只能用一次，使用顺序任意。\n\n现在 Arkady 的场地尺寸为 $h \\times w$。他希望扩展场地，使得可以在场地上放下一个尺寸为 $a \\times b$ 的矩形（矩形可以平行于场地的边放置，可以旋转 $90$ 度）。请你计算，为达成目标，最少需要用几个扩展包。",
+  "formatI": "第一行包含五个整数 $a$、$b$、$h$、$w$、$n$（$1 \\leq a, b, h, w, n \\leq 100000$）——依次表示需要放置的矩形的尺寸、初始场地的尺寸，以及可用扩展包的数量。\n\n第二行包含 $n$ 个整数 $a_{1}, a_{2}, ..., a_{n}$（$2 \\leq a_{i} \\leq 100000$），其中 $a_{i}$ 表示第 $i$ 个扩展包能将某一边扩大的倍数。",
+  "formatO": "输出达成目标所需的最小扩展包数量。如果即使用上所有扩展包也无法放下矩形，输出 $-1$。如果初始场地就能放下需要的矩形，输出 $0$。",
+  "hint": "在第一个样例中，使用任意一个扩展包即可。例如，使用第二个扩展包可以将 $h$ 扩大 $5$ 倍，这样 $h$ 变为 $10$，就可以放下目标矩形了。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "bgdgaxui",
+   "title": "题解 CF799D 【Field expansion】",
+   "category": 2,
+   "time": 1575878399,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 65735,
+    "name": "yuzhechuan"
+   },
+   "content": "### 题解：\n\n虽然n给的范围很大，但首先要明确，最坏情况下也至多操作34次，因为$a,b\\leq2^{17}$，所以34之后的操作都可以无视\n\n这其实就说明这道题可以用指数级算法解决，如bfs\n\n考虑在bfs设两个参数$x$和$y$，分别表示两边的目标放大倍数，并且使$x<y$\n\n贪心的，操作肯定是从大到小选的\n\n这样每次操作至多只会产生两种新状态，要么在$x$中砍掉一定倍数，要么在$y$中砍掉一定倍数\n\n如果某个时刻$x$和$y$都等于1了，就说明已经合法，输出答案\n\n否则到不了就无解输-1\n\n---\n\n下面的代码看起来可能是$2^{34}$的，但其实是$2^{17}$的，因为在一边达到目标倍数后，它的x就一直会保持1的状态被map记录下，不再增加新状态，从而就从双选变成单选了\n\n---\n\n### 代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<class t> inline t read(t &x){\n\tx=0;char c=getchar();bool f=0;\n\twhile(!isdigit(c)) f|=c=='-',c=getchar();\n\twhile(isdigit(c)) x=(x<<1)+(x<<3)+(c^48),c=getchar();\n\tif(f) x=-x;return  x;\n}\ntemplate<class t> inline void write(t x){\n\tif(x<0){putchar('-'),write(-x);}\n\telse{if(x>9)write(x/10);putchar('0'+x%10);}\n}\n\n#define pii pair<int,int>\n#define x first\n#define y second\n\nconst int N=1e5+5;\nint a,b,h,w,n,val[N];\nqueue<pii> q;\nmap<pii,int> v; //map记录该状态有没有走过，至少走几步\n\npii adjust(pii x){ //维护x和y，使得x始终y\n\tif(x.x>x.y) swap(x.x,x.y);\n\treturn x;\n}\n\nint divi(int x,int y){ //计算目标放大倍数\n\treturn x/y+(x%y!=0);\n}\n\nsigned main(){\n\tread(a);read(b);read(h);read(w);read(n);\n\tfor(int i=1;i<=n;i++) read(val[i]);\n\tsort(val+1,val+1+n,greater<int>()); //倒着排序\n\tint lim=min(34,n); //最大操作次数\n\tpii hii=pii(divi(a,h),divi(b,w)),wii=pii(divi(a,w),divi(b,h)); //旋转也可以，所以有两种起始状态\n\tv[hii]=v[wii]=1; //起始步数为1\n\tq.push(hii);\n\tq.push(wii);\n\twhile(!q.empty()){ //bfs\n\t\tpii now=q.front();\n\t\tq.pop();\n\t\tint step=v[now];\n\t\tif(now.x==1&&now.y==1){\n\t\t\twrite(step-1); //操作次数=步数-1\n\t\t\treturn 0;\n\t\t}\n\t\tif(step>lim) continue;\n\t\tpii nxt=adjust(pii(divi(now.x,val[step]),now.y)); //该操作给x\n\t\tif(v[nxt]==0){ //没有走过就走\n\t\t\tv[nxt]=step+1;\n\t\t\tq.push(nxt);\n\t\t}\n\t\tnxt=adjust(pii(now.x,divi(now.y,val[step]))); //该操作给y\n\t\tif(v[nxt]==0){\n\t\t\tv[nxt]=step+1;\n\t\t\tq.push(nxt);\n\t\t}\n\t}\n\twrite(-1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bgdgaxui"
+  },
+  {
+   "lid": "rcps4aud",
+   "title": "题解：CF799D Field expansion",
+   "category": 2,
+   "time": 1741268664,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 561253,
+    "name": "nb_jzy"
+   },
+   "content": "# 题意\n给你一个 $h\\times w$ 的矩形，和长度为 $n$ 的序列。每个数只能用一次，可以将 $h\\times d_i$ 或 $w\\times d_i$，问你用最少的步数使得操作之后 $a\\times b$ 的矩形可以被放进最终的 $h'\\times w'$ 的矩形中。\n# 思路\n首先，我们注意到 $n\\le 10^5$，但是这显然没用。发现 $a,b,h,w\\le 10^5$，$2\\le d_i\\le 10^5$，这意味着实际上最多只需要操作 $\\log_2 a+\\log_2 b$ 次就可以达成目标。\n\n而又可以贪心地发现**用最大的几个数**就好了，于是这意味着我们只需要在前 $\\min (\\log_2 a+\\log_2 b,n)$ 大的数中考虑。\n# 做法\n首先，我们显然有一种暴力的 dp，设 $f_{i,j}$ 表示 $h'=i,w'=j$ 的最小操作次数。\n\n经过刚刚的分析，我们发现 $f$ 的值域很小，$i,j$ 两维也只有 $10^5$ 级别，所以不难发现可以**交换答案和状态**。\n\n所以我们可以重新设 $f_{i,j}$ 表示用了 $i$ 个数，$h'=min(j,a)$，$w'$ 的最大值就行了。转移即考虑这个数乘在 $h'$ 还是 $w'$ 上。\n\n$$\nf_{i,j}=\\max(f_{i,j},f_{i-1,j}\\times d_i)\n$$\n$$\nf_{i,\\min(a,j\\times d_i)}=\\max(f_{i,\\min(a,j\\times d_i)},f_{i-1,j})\n$$\n\n答案即找到最小的 $i$，使得 $f_{i,a}\\ge b$。\n\n**注意，矩形可以翻转**，所以我们**还需要考虑将 $a,b$ 交换后的情况**，两个答案取最小的就行了。\n\n时间复杂度 $\\mathcal O(\\min(n,\\log_2 a+\\log_2 b)\\times \\max(a,b))$。\n# 代码\n```cpp\n#pragma GCC optimize(\"O3,unroll-loops\")\n#pragma GCC target(\"avx2,bmi,bmi2,lzcnt,popcnt\")\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=1e5+5;\nint f[50][maxn],d[maxn],n;\nint solve(int a,int b,int h,int w){\n\tmemset(f,0,sizeof f);\n\tf[0][min(a,h)]=min(b,w);\n\tfor(int i=1;i<=min(n,36);i++){\n\t\tfor(int k=36;k>=1;k--){\n\t\t\tfor(int j=1;j<=a;j++){\n\t\t\t\tf[k][j]=max((long long)f[k][j],min((long long)b,(long long)f[k-1][j]*d[i]));\n\t\t\t\tf[k][min((long long)d[i]*j,(long long)a)]=max(f[k][min((long long)d[i]*j,(long long)a)],f[k-1][j]);\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=0;i<=36;i++){\n\t\tif(f[i][a]>=b){\n\t\t\treturn i;\n\t\t}\n\t}\n\treturn -1;\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tint a,b,h,w;\n\tcin>>a>>b>>h>>w>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>d[i];\n\t}\n\tsort(d+1,d+n+1,greater<int>());\n\tint ans=solve(a,b,h,w);\n\tif(ans==-1){\n\t\tans=solve(a,b,w,h);\n\t}\n\telse{\n\t\tans=min(ans,solve(a,b,w,h));\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rcps4aud"
+  },
+  {
+   "lid": "reqq868x",
+   "title": "题解：CF799D Field expansion",
+   "category": 2,
+   "time": 1720075941,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754502,
+    "name": "_AyachiNene"
+   },
+   "content": "# 思路：\n首先有一个很显然的贪心，肯定把 $a_i$ 大到小排序，先把大的用了。还有一个很容易发现的性质，如果把 $1$ 去掉后，让一个长度满足条件就只需要 $\\log n$ 次，$n$ 和值域同阶。这样让两个数满足，最坏只要 $40$ 次。考虑 dp，设 $f_{i,j}$ 表示前 $i$ 个数，有一个数是 $j$ 时，另一个数的最大值，转移背包板子，就不讲了。对于旋转，发现没用，只用把两个数交换跑一下就行。\n# Code:\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ninline int read()\n{\n\tint res=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-') f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9'){res=(res<<1)+(res<<3)+(c^48);c=getchar();}\n\treturn res*f;\n}\nvoid write(int x)\n{\n\tif(x<0){putchar('-');x=-x;}\n\tif(x>9) write(x/10);\n\tputchar(x%10+'0');\n}\nint n;\nint x[114514];\nint tmp[114514];\nint cnt;\nint f[41][100005];//Ç°i´Î²Ù×÷£¬h³¤ÎªjÊ±£¬wµÄ×î´ó³¤¶È \nint work(int a,int b,int h,int w)\n{\n\tmemset(f,0,sizeof f);\n\tf[0][min(a,h)]=min(b,w);\n\tfor(int i=1;i<=cnt;i++)\n\t\tfor(int j=1;j<=a;j++)\n\t\t{\n\t\t\tf[i][min(a,j*x[i])]=min(max(f[i][min(a,j*x[i])],f[i-1][j]),b);\n\t\t\tf[i][j]=min(max(f[i][j],f[i-1][j]*x[i]),b);\n\t\t}\n\tfor(int i=0;i<=cnt;i++)\n\t\tif(f[i][a]==b) return i;\n\treturn 1e9;\n}\nsigned main()\n{\n\tint a,b,h,w;\n\ta=read(),b=read(),h=read(),w=read(),n=read();\n\tfor(int i=1;i<=n;i++) tmp[i]=read();\n\tsort(tmp+1,tmp+n+1);\n\tfor(int i=n;i>=1;i--) \n\t\tif(tmp[i]>1) x[++cnt]=tmp[i];\n\tcnt=min(cnt,40ll);\n\tint ans=min(work(a,b,h,w),work(a,b,w,h));\n\tif(ans==1e9) write(-1);\n\telse write(ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/reqq868x"
+  },
+  {
+   "lid": "1f4k5i4i",
+   "title": "「题解」CF799D Field expansion",
+   "category": 2,
+   "time": 1625717458,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 226113,
+    "name": "Resurgammm"
+   },
+   "content": "> 给出一个 $a\\times b$ 的目标矩形和一个 $h\\times w$ 的现有矩形，现在有 $n$ 个操作，每个操作有一个数 $arr_i$，该可将现有矩形 $h$ 边乘上 $arr_i$，或将 $w$ 边乘上 $arr_i$。问：至少进行几次操作，可以使得目标矩形能放入现有矩形中（可以旋转 $90$ 度）。若无解输出 $-1$。\n\n观察数据范围能发现 $a,b\\leq 2^{17}$，所以最坏也只需进行 $34$ 次操作。\n\n那么可以考虑一下指数级算法：BFS。\n\n我们在每个状态里设置三个参数 $x,y,step\\ (x<y)$，分别表示长和宽要达到的目标放大倍数及步数。\n\n贪心一下，将操作数组 $arr$ 从大到小排序。\n\n所以每次就最多能产生两种状态，分别在 $x,y$ 中砍掉一定倍数。\n\n当 $x,y$ 都等于 $1$ 时直接输出答案即可，注意因为 $step$ 是要迎合 $arr$ 数组下标的，所以起始为 $1$，那么最后输出的时候就要减一。\n\n判重有很多方法，可以开个 $map$，这里我手写了一个哈系表。\n\n最后分析一下复杂度，虽然最劣时看着可能像是 $2^{34}$ 的，但其实是 $2^{17}$ 的，因为一边如果已经为 $1$ 的时候，它就不会再增加新的状态了。\n\n这也就是为什么设定要往下砍倍数而不是加倍数，因为加倍数的话如果一边已经合法那么无法控制它不变。\n\n还有就是因为可以旋转 $90$ 度再放入，所以开始时加入两个相反的状态。\n\n$\\texttt{Code:}$\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define ull unsigned long long\n#define rint register int\nusing namespace std;\nnamespace IO{\n\t#define File(x,y) freopen(#x,\"r\",stdin),freopen(#y,\"w\",stdout);\n\tinline int read(){\n\t\tint w=0,f=1; char ch=getchar();\n\t\twhile(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();}\n\t\twhile(ch>='0'&&ch<='9'){w=(w<<3)+(w<<1)+(ch^48); ch=getchar();}\n\t\treturn w*f;\n\t}\n\tinline void write(int x){\n  \t\tstatic int sta[35]; int top=0;\n  \t\tdo{sta[++top]=x%10,x/=10;}while(x);\n  \t\twhile(top) putchar(sta[top--]+48); puts(\"\");\n\t}\n}\nusing namespace IO;\nnamespace CL{\n\t#define fill(x,y) memset(x,y,sizeof(x))\n\t#define copy(x,y) memcpy(y,x,sizeof(x))\n\t\n\tconst int maxn=1e5+5;\n\t\n\tint a,b,h,w,n,border;\n\tint arr[maxn];\n\tstruct node{\n\t\tint x,y,step;\n\t\tnode(){}\n\t\tnode(int a,int b,int c){x=a,y=b,step=c;}\n\t};\n\tnamespace HashTable{//哈希表判重\n\t\tconst int mod=20051107;\n\t\tstruct Hash{\n\t\t\tint head[mod+50],id;\n\t\t\tstruct e{int x,y,next;}edge[maxn*10];\n\t\t\tinline void add(int x,int y){\n\t\t\t\tint u=(1ll*x*(n-1)+y)%mod;\n\t\t\t\tedge[++id]=(e){x,y,head[u]};\n\t\t\t\thead[u]=id;\t\t\t\t\n\t\t\t}\t\n\t\t\tinline int query(int x,int y){\n\t\t\t\tint u=(1ll*x*(n-1)+y)%mod;\n\t\t\t\tfor(int i=head[u];i;i=edge[i].next)\n\t\t\t\t\tif(edge[i].x==x && edge[i].y==y) return 1;\n\t\t\t\treturn -1;\n\t\t\t}\n\t\t}H;\n\t}using namespace HashTable;\n\tinline node maintain(node x){//保持 x<y\n\t\tif(x.x>x.y) swap(x.x,x.y);\n\t\treturn x;\n\t}\n\tinline int calc(int x,int div){return x/div+(x%div!=0);}//往下砍倍数\n\tinline void bfs(){\n\t\tqueue<node> q;\n\t\tnode sta1=maintain(node(calc(a,h),calc(b,w),1));\n\t\tnode sta2=maintain(node(calc(a,w),calc(b,h),1));\n\t\tq.push(sta1); q.push(sta2);\n\t\twhile(!q.empty()){\n\t\t\tnode now=q.front(); q.pop();\n\t\t\tint x=now.x,y=now.y,step=now.step;\n\t\t\tif(x==1 && y==1) return printf(\"%d\\n\",step-1),void();\n\t\t\tif(step>border) continue;\n\t\t\tnode nxt=maintain(node(calc(x,arr[step]),y,step+1));\n\t\t\tif(H.query(nxt.x,nxt.y)==-1){\n\t\t\t\tH.add(nxt.x,nxt.y);\n\t\t\t\tq.push(nxt);\n\t\t\t}\n\t\t\tnxt=maintain(node(x,calc(y,arr[step]),step+1));\n\t\t\tif(H.query(nxt.x,nxt.y)==-1){\n\t\t\t\tH.add(nxt.x,nxt.y);\n\t\t\t\tq.push(nxt);\n\t\t\t}\n\t\t}\n\t\tputs(\"-1\");\n\t}\n\t\n\tinline int main(){\n\t\ta=read(); b=read(); h=read(); w=read(); n=read();\n\t\tfor(int i=1;i<=n;i++) arr[i]=read();\n\t\tsort(arr+1,arr+1+n,greater<int>());//贪心，从大到小\n\t\tborder=min(n,34);\n\t\tbfs();\n\t\treturn 0;\n\t}\n}\nsigned main(){return CL::main();}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1f4k5i4i"
+  },
+  {
+   "lid": "wpn402z4",
+   "title": "【搜索记录】CF799D Field expansion",
+   "category": 2,
+   "time": 1620184964,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 51569,
+    "name": "wgyhm"
+   },
+   "content": "# 【搜索记录】CF799D Field expansion\n\n## 题目大意\n\n给出 $a,b,h,w$，和长度为 $n$ 数列 $g$。可以进行两个操作：\n\n* $h=h*g_i$\n* $w=w*g_i$\n\n每个 $g_i$ 只能使用一次。\n\n求至少进行几次操作，可以使 $a\\le h,b\\le w$ 或 $a\\le w,b\\le h$。\n\n$1\\le a,b,h,w,n\\le 10^5,2\\le g_i\\le 10^5$\n\n## 解法\n\n首先把 $a\\le h,b\\le w$ 的最小操作数求出， $a\\le w,b\\le h$ 同理，最后比较一下就好了。\n\n因为 $a,b\\le 2^{17}$ ，所以最多只需要 $34$ 次操作。排序取前 $34$ 大的即可。\n\n直接求不太好。加二分长度进行判断。\n\n考虑搜索，直接搜比较简单，但是复杂度是 $2^{34}$ 的，显然会 $T$。那么采用折半搜索。\n\n对于两个乘积数列，排序后二分。最后判断即可。\n\n复杂度 $O(2^{17}\\cdot\\log{2^{17}}\\cdot \\log{34})=O(2^{17}\\cdot17\\cdot \\log{34})$。\n\n## Code:\n\n```cpp\n#define rg register\n#define int long long \n#define maxn 100005\n#define maxm 1<<19\n#define put() putchar('\\n')\nusing namespace std;\nint tmp1,tmp2,tmp3,tmp4,n,a[maxn],num,len;\nint rt1[maxm],tot1,rt2[maxm],tot2; \ninline bool cmp(int x,int y){return x>y;}\ninline void dfs1(int id,int sum){\n\tif (id>num) {rt1[++tot1]=sum;return;}\n    dfs1(id+1,sum*a[id]);\n    dfs1(id+1,sum);\n}\ninline void dfs2(int id,int sum){\n\tif (id>len) {rt2[++tot2]=sum;return;}\n    dfs2(id+1,sum*a[id]);\n    dfs2(id+1,sum);\n}\ninline bool check(void){\n\trg int i,l,r,mid,sum1,sum2;\n\tnum=(len+1)/2;tot1=tot2=0;\n\tdfs1(1,1);dfs2(num+1,tmp3);sum1=rt1[1];sum2=rt2[1];\n\tfor (sort(rt1+1,rt1+1+tot1),i=1;i<=tot2;i++){\n\t\tif (sum1*rt2[i]<tmp1) continue;\n\t\tl=0;r=tot1+1;\n\t\twhile (l+1<r){\n\t\t\tmid=l+r>>1;\n\t\t\tif (rt1[mid]*rt2[i]<tmp1) l=mid;\n\t\t\telse r=mid;\n\t\t}\n\t\tif ((sum1/rt1[r])*(sum2/rt2[i])*tmp4>=tmp2) return 0;\n\t}\n\treturn 1;\n}\ninline int solve(void){\n\trg int i,l,r;l=0;r=n+1;\n\twhile (l+1<r){\n\t\tlen=l+r>>1;\n\t\tif (check()) l=len;\n\t\telse r=len;\n\t}\n\treturn r;\n}\nsigned main(){\n\trg int i,x,y,sum;\n\tread(tmp1);read(tmp2);read(tmp3);read(tmp4);read(n);\n\tif (tmp1<=tmp3&&(tmp2<=tmp4)||(tmp1<=tmp4&&tmp2<=tmp3)) return puts(\"0\"),0;\n\tfor (i=1;i<=n;i++) read(a[i]);\n\tsort(a+1,a+1+n,cmp);i=0;\n\tif (tmp3<tmp1) for (sum=tmp3,i=1;i<=n;i++,sum*=a[i]) if (sum*a[i]>tmp1) break;\n\tif (tmp4<tmp2) for (sum=tmp4,i++;i<=n;i++,sum*=a[i]) if (sum*a[i]>tmp2) break;\n\tn=min(n,i);\n\tx=solve();swap(tmp1,tmp2),y=solve();\n\tif (min(x,y)==n+1) puts(\"-1\");\n\telse printf(\"%lld\",min(x,y));\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wpn402z4"
+  },
+  {
+   "lid": "wk249zxw",
+   "title": "题解：CF799D Field expansion",
+   "category": 2,
+   "time": 1720078843,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754311,
+    "name": "#SUSPENDED#"
+   },
+   "content": "考试挂掉了，写个题解记录一下。\n\n## 思路\n\n首先，所有 $a_i>1$。\n\n发现 $a,b,w,h \\le 10^5$，而 $2^{17} > 10^5$，所以，最多只会使用前 $34$ 大的 $a_i$，直接枚举有 $2^{34}$ 种情况，会超时，但是 $3^{11} > 10^5$，$2^{22}$ 不会超时。\n\n\n对于所有大于 $2$ 的 $a_i$，枚举子集，分成两部分，对于 $a,b$ 分别操作完，再枚举它们分别乘几个 $2$。\n\n注意：当 $a$ 大于 $10^5$ 后，不能再乘了，不然会溢出，$b$ 同理。\n\n当 $34$ 也不合法时，输出 `-1` 即可。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\n#define debug(x) cout<<#x<<':'<<x<<endl\n#define IOS ios::sync_with_stdio(0),cin.tie(0),cout.tie(0)\nusing namespace std;\nconst int N=1e5+5;\nint A,B,H,W;\nint len,n,l2;\nint tmp[N],a[N];\nbool cmp(int x,int y){\n\treturn x>y;\n}\nbool ok(int x,int y,int nx,int ny){\n\tif(x>y) swap(x,y);\n\tif(nx>ny) swap(nx,ny);\n\tif(x>=nx&&y>=ny) return 1;\n\telse return 0;\n}\nbool check(int x,int y,int top){\n\tfor(int bit=0;bit<(1<<(min(top,n)));bit++){\n\t\tint xx=x,yy=y;\n\t\tint fx=1,fy=1;\n\t\tfor(int i=1;i<=min(top,n);i++){\n//\t\t\tif(!fx&&!fy) break;\n//\t\t\tdebug(a[i]);\n\t\t\tif(bit&(1<<(i-1))&&fx){\n\t\t\t\tx*=a[i];\n\t\t\t\tif(x>1e5) fx=0;\n\t\t\t}\n\t\t\telse if(fy){\n\t\t\t\ty*=a[i];\n\t\t\t\tif(y>1e5) fy=0;\n\t\t\t}\n\t\t}\n\t\tint nx=x,ny=y;\n\t\tfor(int i=0;i<=max(0ll,top-n);i++){\n\t\t\tfor(int j=1;j<=i;j++){\n\t\t\t\tif(x<=1e5) x*=2;\n\t\t\t}\n\t\t\tfor(int j=1;j<=top-n-i;j++){\n\t\t\t\tif(y<=1e5) y*=2;\n\t\t\t}\n\t\t\tif(ok(x,y,H,W)) return 1;\n\t\t\tx=nx,y=ny;\n\t\t}\n\t\tif(ok(x,y,H,W)) return 1;\n\t\tx=xx,y=yy;\n\t}\n\treturn 0;\n}\nsigned main(){\n\tIOS;\n\tcin>>W>>H>>A>>B>>len;\n\tfor(int i=1;i<=len;i++) cin>>tmp[i];\n\tfor(int i=1;i<=len;i++){\n\t\tif(tmp[i]>2) a[++n]=tmp[i];\n\t\tif(tmp[i]==2) l2++;\n\t}\n\tsort(a+1,a+n+1,cmp);\n\tfor(int i=0;i<=min(34ll ,l2+n);i++){\n\t\tif(check(A,B,i)) return cout<<i,0;\n\t}\n\tcout<<-1;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wk249zxw"
+  },
+  {
+   "lid": "48d8xzyo",
+   "title": "CF799D Field expansion题解",
+   "category": 2,
+   "time": 1711972975,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 939931,
+    "name": "Addicted_Game"
+   },
+   "content": "# [传送门](https://www.luogu.com.cn/problem/CF799D)\n\n## 题目大意\n给定 $n$ 个数，选择其中的数乘上矩形边长直到可以包含现有矩形。\n\n## 思路\n$ n \\le 100000$！这也太大了。但是 $1 \\le a,b,h,w,n \\le 100000$。当扩大的倍数 $a_i$ 为 $1$ 时可以直接忽略它。那么最多也只需要 $2 \\times \\log_{2}{a}=34$ 次操作，完全可以直接搜索。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long a,b,h,w,n;\nlong long kl,kr;\nlong long num[100005];\nstruct node{\n\tlong long x,y,step;\n};\nmap<pair<long,long>,bool> vis;\nbool cmp(long long x,long long y){\n\treturn x>y;\n}\nlong long ans=35;\nqueue<node> q;\nvoid bfs(int kl,int kr){//bfs可以节省大量时间\n\tq.push({h,w,0});\n\tq.push({w,h,0});\n\twhile(!q.empty()){\n\t\tnode t=q.front();\n\t\tq.pop();\n\t\tif(t.x>=kl&&t.y>=kr||t.x>=kr&&t.y>=kl){\n\t\t\tans=t.step;\n\t\t\treturn ;\n\t\t}\n\t\tif(t.step>=n+1||num[t.step+1]==1) return ;\n\t\tif(t.y<kr&&(!vis[{t.x,t.y*num[t.step+1]}])){\n\t\t\tq.push({t.x,t.y*num[t.step+1],t.step+1});\n\t\t\tvis[{t.x,t.y*num[t.step+1]}]=true;\n\t\t}\n\t\tif(t.x<kl&&(!vis[{t.x*num[t.step+1],t.y}])){\n\t\t\tq.push({t.x*num[t.step+1],t.y,t.step+1});\n\t\t\tvis[{t.x*num[t.step+1],t.y}]=true;\n\t\t}\n\t}\n}\nint main(){\n\tscanf(\"%lld%lld%lld%lld%lld\",&a,&b,&h,&w,&n);\n\tfor(int i=1;i<=n;i++) scanf(\"%lld\",&num[i]);\n\tif(h>=a&&w>=b){\n\t\tprintf(\"0\");\n\t\treturn 0;\n\t}\n\tsort(num+1,num+n+1,cmp);\n\tbfs(a,b);\n\tif(ans>=35) printf(\"-1\"); \n\telse printf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/48d8xzyo"
+  },
+  {
+   "lid": "tf32636k",
+   "title": "CF799D",
+   "category": 2,
+   "time": 1709044455,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 783032,
+    "name": "OE_AiHAn"
+   },
+   "content": "## [CF799D](https://codeforces.com/problemset/problem/799/D)\n\n### 题意\n给定一个长宽为 $a$ 和 $b$ 的目标矩形、一个宽高为 $h$ 和 $w$ 的初始矩形及 $n$ 个操作 $a_i$。对于每个操作，可以将初始矩形的宽或高乘以 $a_i$，求使目标矩形能放入初始矩形的最少操作（目标矩形可以旋转 90 度）。\n\n### 解析\n这题算是一道有趣的背包题。\n\n由于 $a, b \\le 10^5$，不可能直接进行二维 dp。考虑到 $a_i \\ge 2$，又有 $\\left \\lceil \\log{10^5} \\right \\rceil = 17$，可以得出结论————至多只需要进行 34 个操作。\n\n我们可以将操作数从大到小进行排序，设 $i$ 为当前进行第几个操作，$j$ 为初始矩形宽度，$dp_{i, j}$ 为进行到第 $i$ 个操作时初始矩形宽为 $j$ 时高最大为多少。则可以得到转移方程：\n\n$$dp_{i,j \\times a_i} = \\max(dp_{i - 1, j \\times a_i} \\times a_i, dp_{i - 1, j})$$\n\n初始化 $dp_{0, w} = h$。当 $j \\times a_i > \\max(a, b)$ 时，可以将 $j \\times a_i$ 并入 $\\max(a, b)$，此做法不会对决策造成影响。\n\n在每次计算转移之后对 $dp_{i, j \\times a_i}$ 进行判定是否符合题目要求，若符合，输出当前的 $i$ 即为答案。要注意目标矩形可以做 90 度旋转（测试点 27 会卡）。\n\n另外，观察每次转移时都只和 $i - 1$ 有关，且 $j < a_i$，可以用类似 01 背包的方式对数组进行滚动优化。\n\n### 代码\n```c++\n#include <bits/stdc++.h>\n#define LL long long\n#define pii pair<int, int>\n#define pll pair<LL, LL>\n\nusing namespace std;\n\nvector<LL> dp(100005, 0);\nLL a[100005];\n\nint main()\n{\n    ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\n    LL h0, w0, h, w, n;\n    cin >> h0 >> w0 >> h >> w >> n;\n    for (int i = 1; i <= n; i++)\n        cin >> a[i];\n\n    //判定是否已符合条件\n    if (h >= h0 && w >= w0 || h >= w0 && w >= h0)\n    {\n        cout << \"0\\n\";\n        return 0;\n    }\n\n    sort(a + 1, a + n + 1, greater<LL>());\n    if (h >= h0 || h >= w0 || w >= h0 || w >= w0) //判断有一条边已符合条件的情况\n    {\n        a[0] = 1;\n        for (int i = 1; i <= n; i++)\n            a[i] *= a[i - 1];\n\n        int ans = n + 5;\n        if (h >= h0)\n        {\n            for (int i = 1; i <= n; i++)\n                if (w * a[i] >= w0)\n                {\n                    ans = min(ans, i);\n                    break;\n                }\n        }\n        if (h >= w0)\n        {\n            for (int i = 1; i <= n; i++)\n                if (w * a[i] >= h0)\n                {\n                    ans = min(ans, i);\n                    break;\n                }\n        }\n        if (w >= h0)\n        {\n            for (int i = 1; i <= n; i++)\n                if (h * a[i] >= w0)\n                {\n                    ans = min(ans, i);\n                    break;\n                }\n        }\n        if (w >= w0)\n        {\n            for (int i = 1; i <= n; i++)\n                if (h * a[i] >= h0)\n                {\n                    ans = min(ans, i);\n                    break;\n                }\n        }\n\n        cout << (ans > n ? -1 : ans) << \"\\n\";\n        return 0;\n    }\n\n    dp[w] = h; //dp数组初始化\n    for (int i = 1; i <= n; i++)\n        for (int j = max(w0, h0); j >= w; j--)\n        {\n            dp[min(j * a[i], max(w0, h0))] = max(dp[j], dp[min(j * a[i], max(w0, h0))]);\n            dp[j] *= a[i];\n            if (j * a[i] >= w0 && dp[min(j * a[i], max(w0, h0))] >= h0 || j >= w0 && dp[j] >= h0) //判断正放目标矩形的情况\n            {\n                cout << i << \"\\n\";\n                return 0;\n            }\n            if (j * a[i] >= h0 && dp[min(j * a[i], max(w0, h0))] >= w0 || j >= h0 && dp[j] >= w0) //判断旋转目标矩形的情况\n            {\n                cout << i << \"\\n\";\n                return 0;\n            }\n        }\n\n    cout << \"-1\\n\";\n}\n```\n\n最后祝各位顺利AC。>w<",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tf32636k"
+  },
+  {
+   "lid": "jza9hswm",
+   "title": "题解 CF799D",
+   "category": 2,
+   "time": 1684222188,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 173864,
+    "name": "Find_Yourself"
+   },
+   "content": "有趣的 BFS 题。\n\n首先发现，一个数最多乘 $2^{17}$ 次后超过上限，所以我们可以考虑 BFS。\n\n将 $a$ 数组元素从大到小排序，定义 $(x,y,t)$ 表示当前长为 $x$，宽为 $y$，操作了 $t$ 次。每次操作将两个数中没超过上限的乘上 $a_i$。\n\n由于可以旋转 $90\\degree$，把长宽交换一下再跑一遍。\n\n复杂度 $O(2^{17})$。\n\ncode:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N=1e5+5;\nll a,b,h,w,n,x[N],ans=1e9;\nbool cmp(int p,int q){return p>q;}\nstruct node{\n  ll x,y,t;\n  node(ll x=0,ll y=0,ll t=0):x(x),y(y),t(t){}\n};\nmap<pair<ll,ll>,int>mp;\nqueue<node>q;\nvoid get(node nw){\n  if(!mp.count(make_pair(nw.x,nw.y))){\n    mp[make_pair(nw.x,nw.y)]=1;\n    q.push(nw);\n  }\n}\nvoid solve(ll aa,ll bb){\n  mp.clear();\n  while(!q.empty())q.pop();\n  ll fir=min(h,aa),sec=min(w,bb);\n  q.push(node(fir,sec,0));\n  mp[make_pair(fir,sec)]=1;\n  while(!q.empty()){\n    node u=q.front(),nw;q.pop();\n    if(u.x==aa&&u.y==bb){\n      ans=min(ans,u.t);\n      break;\n    }if(u.t==n)continue;\n    if(u.x<aa){\n      nw=node(min(aa,u.x*x[u.t+1]),u.y,u.t+1);\n      get(nw);\n    }if(u.y<bb){\n      nw=node(u.x,min(bb,u.y*x[u.t+1]),u.t+1);\n      get(nw);\n    }\n  }\n}\nint main(){\n  ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n  cin>>a>>b>>h>>w>>n;\n  for(int i=1;i<=n;++i)cin>>x[i];\n  sort(x+1,x+n+1,cmp);\n  solve(a,b);solve(b,a);\n  if(ans==1e9)cout<<-1<<endl;\n  else cout<<ans<<endl;\n  return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jza9hswm"
+  },
+  {
+   "lid": "63r2q6u4",
+   "title": "CF799D Field expansion题解",
+   "category": 2,
+   "time": 1666015339,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 145017,
+    "name": "2018ty43"
+   },
+   "content": "首先发现最多只需要 $2\\lceil\\log_2a\\rceil=34$ 次操作。如果直接每个操作给谁爆搜会 TLE。  \n发现如果没有 $2$ 的情况，最多只需要 $2\\lceil\\log_3a\\rceil=22$ 此操作，可以爆搜，于是直接枚举有多少个 $2$ 乘给 $h$ 剩下的全乘给 $w$。然后对其他数爆搜即可。\n\n代码\n```cpp\n\nvoid dfs(int u,long long k1,long long k2)\n{\n\tif((k1>=a1&&k2>=a2)||(k1>=a2&&k2>=a1)||u>ans)\n\t{\n\t//\tprintf(\"%d %d %d %d\\n\",u,k1,k2,ans);\n\t\tans=(ans<u-1)?ans:(u-1);\n\t\treturn;\n\t}\n\tif(u>n)return;\n\tif(a[u]==2)\n\t{\n\t\tif(be[u])\n\t\t{\n\t\t\tif(k1<((a1>a2)?a1:a2))dfs(u+1,k1*2,k2);\n\t\t}\n\t\telse if(k2<((a1>a2)?a1:a2))dfs(u+1,k1,k2*2);\n\t}\n\telse\n\t{\n\t\tif(k1<((a1>a2)?a1:a2))dfs(u+1,k1*a[u],k2);\n\t\tif(k2<((a1>a2)?a1:a2))dfs(u+1,k1,k2*a[u]);\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d%d%d%d\",&a1,&a2,&b1,&b2,&n);\n\tfor(int i(1);i<=n;++i)\n\t{\n\t\tscanf(\"%d\",a+i);\n\t\tif(a[i]==2)que[++tot]=i;\n\t}\n\tstd::sort(a+1,a+n+1,std::greater<int>());\n\tfor(int i(0);i<=tot&&que[i]<ans;be[que[++i]]=1)dfs(1,b1,b2);\n\tprintf(\"%d\\n\",(ans<=n)?ans:-1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/63r2q6u4"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF799D",
+ "fetched_at": "2026-12-30T15:40:14+08:00",
+ "source": "luogu.com.cn"
+}

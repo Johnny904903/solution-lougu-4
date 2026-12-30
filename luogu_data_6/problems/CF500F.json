@@ -1,0 +1,232 @@
+{
+ "pid": "CF500F",
+ "type": "CF",
+ "name": "New Year Shopping",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  3,
+  139,
+  446
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "背包 DP",
+  "线段树分治"
+ ],
+ "totalSubmit": 537,
+ "totalAccepted": 216,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 4\n2 3 2\n3 5 1\n4 7 2\n11 15 5\n4\n1 3\n2 5\n2 6\n5 14\n",
+   "5\n8\n10\n18\n"
+  ],
+  [
+   "5 4\n3 2 1\n7 4 4\n2 1 2\n6 3 5\n3 2 2\n10\n1 5\n2 5\n4 8\n4 9\n4 10\n5 8\n5 9\n5 10\n8 4\n7 9\n",
+   "2\n3\n5\n5\n6\n4\n5\n6\n0\n4\n"
+  ]
+ ],
+ "content": {
+  "name": "New Year Shopping",
+  "background": "",
+  "description": "有 $n$ 种商品，第 $i$ 种商品的价格是 $c_i$ ，购买后可以增加 $h_i$ 的快乐指数，将于第 $t_i$ 天上市。商品的保质期为 $p$ 天，过期后不能再购买，即第 $i$ 种商品只能在第 $t_i$ 天到第 $t_i+p-1$ 天之间购买，每种商品只能购买一次。\n\n有 $q$ 个询问，每次给定两个整数 $a,b$ ，求在第 $a$ 天去购物，最多使用 $b$ 元的情况下可以得到的最大快乐指数。询问之间互不干扰。",
+  "formatI": "第一行有两个整数：$n,p$ 。\n\n接下来 $n$ 行，每行有三个整数，分别表示 $c_i,h_i,t_i$ 。\n\n接下来有一个整数 $q$ 。\n\n最后 $q$ 行，每行两个整数 $a,b$ 代表一次询问。",
+  "formatO": "共输出 $q$ 行，每行表示对应询问的答案。",
+  "hint": "$1\\le n\\le 4\\times 10^3, 1\\le p \\le 10^4$\n\n$1\\le c_i,h_i \\le 4\\times 10^3, 1\\le t_i \\le 10^4$\n\n$1\\le q \\le 2\\times 10^4,1\\le a \\le 2\\times 10^4, 1\\le b \\le 4\\times 10^3$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "egrrrrin",
+   "title": "【CF500F】New Year Shopping",
+   "category": 2,
+   "time": 1550665096,
+   "upvote": 14,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 32878,
+    "name": "foreverlasting"
+   },
+   "content": "[题解同步发表在我的博客里哦](https://foreverlasting1202.github.io/)\n\n动态规划。\n\n神题。如果直接$DP$的话我们必须要每次重新做背包，这样显然复杂度升天。我们考虑这个询问能表示成什么。\n\n由于每个物品在架上的时间长度是一样的，所以每次询问的区间就是$[a_i-p,a_i]$，即上架时间在这段区间内的所有物品。\n\n这样就有点办法了。我们将整个时间轴（长度$L=20000$）平均分成$\\frac {L}{p}$份，每份长度为$p$。我们令这样平均分的区间的端点称为关键点，这样的话每次询问必然能包含一个关键点。\n\n于是我们以每个关键点为中心，分别向两边做长度为$p$的$01$背包。\n\n这里的复杂度是$O(\\frac {L}{p}\\ast p\\ast b_i)=O(L\\ast b_i)$。\n\n那么每次询问，以通过的关键点为中心，我们只要枚举分配给左边区间的金钱数量和右边区间的金钱数量，然后合并一下就可以了。\n\ncode:\n```cpp\n//2019.2.20 by ljz\n#include<bits/stdc++.h>\nusing namespace std;\n#define res register int\n#define LL long long\n#define inf 0x3f3f3f3f\n#define eps 1e-10\ninline int read() {\n    res s=0;\n    bool w=0;\n    char ch=getchar();\n    while(ch<'0'||ch>'9') {\n        if(ch=='-')w=1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9')s=s*10+ch-'0',ch=getchar();\n    return w?-s:s;\n}\ninline void _swap(res &x,res &y) {\n    x^=y^=x^=y;\n}\ninline int _abs(const res &x) {\n    return x>0?x:-x;\n}\ninline int _max(const res &x,const res &y) {\n    return x>y?x:y;\n}\ninline int _min(const res &x,const res &y) {\n    return x<y?x:y;\n}\nconst int N=4e3;\nconst int M=2e4;\nnamespace MAIN {\n    int n,p;\n    typedef pair<int,int> Pair;\n#define mp make_pair\n#define fi first\n#define se second\n    vector<Pair> T[M+10];\n#define pb push_back\n    struct P{\n        int dp[N+10];\n    }a[N*2+10];\n    int cnt;\n    int L[M+10],R[M+10];\n    inline void operator +=(P &a,const Pair &x){\n        for(res i=N;i>=x.fi;i--)a.dp[i]=_max(a.dp[i],a.dp[i-x.fi]+x.se);\n    }\n    inline void MAIN(){\n        n=read(),p=read();\n        for(res i=1;i<=n;i++){\n            res c=read(),h=read(),t=read();\n            T[t].pb(mp(c,h));\n        }\n        for(res i=1;i<=M;i+=p){\n            for(res j=0;j<p&&i+j<=M;j++){\n                if(j)R[i+j]=R[i+j-1];\n                if(T[i+j].size()){\n                    a[++cnt]=a[R[i+j]],R[i+j]=cnt;\n                    for(res k=0,sz=T[i+j].size();k<sz;k++)a[cnt]+=T[i+j][k];\n                }\n            }\n            for(res j=1;j<p&&i-j>0;j++){\n                if(j>1)L[i-j]=L[i-j+1];\n                if(T[i-j].size()){\n                    a[++cnt]=a[L[i-j]],L[i-j]=cnt;\n                    for(res k=0,sz=T[i-j].size();k<sz;k++)a[cnt]+=T[i-j][k];\n                }\n            }\n        }\n        res Q=read();\n        while(Q--){\n            res A=read(),B=read(),ans=0;\n            for(res i=0;i<=B;i++)ans=_max(ans,a[A-p+1>0?L[A-p+1]:0].dp[i]+a[R[A]].dp[B-i]);\n            printf(\"%d\\n\",ans);\n        }\n    }\n}\nint main() {\n    MAIN::MAIN();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/egrrrrin"
+  },
+  {
+   "lid": "4zrtadc4",
+   "title": "线段树分治+01背包",
+   "category": 2,
+   "time": 1658142587,
+   "upvote": 9,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 502410,
+    "name": "EnofTaiPeople"
+   },
+   "content": "将物品和查询看作01背包的正常操作，发现物品只在一段区间上出现，容易联想到线段树分治。\n\n即对于每一个物品在区间上查询，线段树上每一个节点保存这些物品，向下深搜时扫过去，将节点的每一个物品加进来，保存每个节点的状态，就很方便撤销了。\n\n时间复杂度：$O(nb\\log_2t)$\n\n核心代码：\n```cpp\nvoid build(int x=1,int l=1,int r=B,int dep=1){\n    int md=l+r>>1,a=x<<1;d[x]=dep;\n    if(l<r)build(a,l,md,dep+1),build(a|1,md+1,r,dep+1);\n}\npr at;\nvoid ins(int L,int R,int x=1,int l=1,int r=B){\n    if(l>=L&&r<=R){th[x].push_back(at);return;}\n    int md=l+r>>1,a=x<<1;\n    if(L<=md)ins(L,R,a,l,md);\n    if(md<R)ins(L,R,a|1,md+1,r);\n}\nvoid sol(int x=1,int l=1,int r=B){\n    // cerr<<\"start:\"<<d[x]<<endl;\n    memcpy(f[d[x]],f[d[x]-1],sizeof(f[d[x]]));\n    for(auto p:th[x]){\n        for(int i=C;i>=p.first;--i)\n            f[d[x]][i]=max(f[d[x]][i],f[d[x]][i-p.first]+p.second);\n    }\n    if(l<r){\n        int md=l+r>>1,a=x<<1;\n        sol(a,l,md),sol(a|1,md+1,r);\n    }else{\n        for(int i=1;i<=C;++i)f[d[x]][i]=max(f[d[x]][i],f[d[x]][i-1]);\n        // cerr<<\"RT\"<<endl;\n        for(auto p:nd[l])ans[p.second]=f[d[x]][p.first];\n    }\n}\nint main(){\n    read(n,p),build();\n    int i,x,y,z;\n    for(i=1;i<=n;++i){\n        read(x,y,z);at=pr(x,y);\n        ins(z,min(z+p-1,B));\n    }read(m);\n    for(i=1;i<=m;++i)\n        read(x,y),nd[x].push_back(pr(y,i));\n    for(i=1,sol();i<=m;++i)\n        printf(\"%d\\n\",ans[i]);\n    return 0;\n}//test for luogu\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4zrtadc4"
+  },
+  {
+   "lid": "rn7uu2r2",
+   "title": "题解：CF500F New Year Shopping",
+   "category": 2,
+   "time": 1760884438,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 1260861,
+    "name": "lmx_"
+   },
+   "content": "可以发现这是一个回退背包问题。  \n\n可以采用一个经典做法**线段树分治**。\n\n首先记录每个物品的放入时间和取出时间。在时间轴上建立一棵线段树，对于线段树的每个节点都开一个 dp 数组，然后将每个物品放入与其有交的区间中。  \n\n然后遍历线段树，每一个节点的 dp 数组都可以由它的父亲转移而来（父节点的 dp 数组加上新增的物品）。\n\n先记录询问，每个叶节点的 dp 答案就是每个询问的答案。\n\n但是这样处理空间复杂度太大了。  \n\n而我们其实只需要对每一层开一个 dp 数组,每次递归重新赋值就足以记录了。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define ll long long\n#define ull unsigned long long\n#define inf 1e15\n#define eps 1e-4\n#define endl \"\\n\"\n#define il inline\n#define ls 2*k\n#define rs 2*k+1\nusing namespace std;\nconst int N=4e3+5,M=3e4+5;\nconst int mod=998244353;\ninline int read(){\n    int x=0,f=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9'){\n        if(ch=='-') f=-1;\n        ch=getchar();\n    }\n    while(ch>='0' && ch<='9') x=x*10+ch-'0',ch=getchar();\n    return x*f;\n}\nint n,tim,m,q,ans[M];\nstruct object{ int w,v; }e[N];\nvector<pair<int,int> >query[M];\nstruct seg_T{\n    vector<int>t[4*M];\n    int dp[25][M];\n    inline void update(int k,int l,int r,int x,int y,int v){\n        if(x<=l && r<=y){\n            t[k].push_back(v);\n            return ;\n        }\n        int mid=(l+r)>>1;\n        if(x<=mid) update(ls,l,mid,x,y,v);\n        if(y>mid) update(rs,mid+1,r,x,y,v);\n        return ;\n    }\n}T;\ninline void dfs(int k,int l,int r,int dep){\n    if(k!=1)\n        for(int i=0;i<=4e3;i++)\n            T.dp[dep][i]=T.dp[dep-1][i];\n    for(auto now : T.t[k]){\n        int v=e[now].v,w=e[now].w;\n        for(int j=4e3;j>=w;j--)\n            T.dp[dep][j]=max(T.dp[dep][j],T.dp[dep][j-w]+v);\n    }\n    if(l!=r){\n        int mid=(l+r)>>1;\n        dfs(ls,l,mid,dep+1);\n        dfs(rs,mid+1,r,dep+1);\n    }\n    else{\n        for(auto to : query[l]){\n            int V=to.first,id=to.second;\n            ans[id]=T.dp[dep][V];\n        }\n    }\n    return ;\n}\nsigned main(){\n    n=read(),tim=read();\n    for(int i=1,x,y;i<=n;i++){\n        e[i].w=read(),e[i].v=read();\n        x=read(),y=x+tim-1;\n        T.update(1,1,3e4,x,y,i);\n    }\n    q=read();\n    for(int i=1,x,y;i<=q;i++) {\n        x=read(),y=read();\n        query[x].push_back({y,i});\n    }\n    dfs(1,1,3e4,1);\n    for(int i=1;i<=q;i++) printf(\"%lld\\n\",ans[i]);\n    return 0;\n}\n/*\n\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rn7uu2r2"
+  },
+  {
+   "lid": "63me0akn",
+   "title": "题解：CF500F New Year Shopping",
+   "category": 2,
+   "time": 1764163853,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 883092,
+    "name": "LMJOlivia_uu"
+   },
+   "content": "# CF500F New Year Shopping\n\n[CF500F New Year Shopping - 洛谷](https://www.luogu.com.cn/problem/CF500F)\n\n[Problem - 500F - Codeforces](https://codeforces.com/problemset/problem/500/F)\n\n加训分治随机到的（终于能自己做出来了），所以用分治做，然而这是一道**猫树分治**板子题，稍微改一改就可以双倍经验 P6240 。\n\n首先分析一下题意，相当于对若干个询问求一种限制下的 01 背包问题，可以发现询问之间独立，但相近的询问答案可能也想进，所以可以考虑把询问离线下来。\n\n接着，我们又可以发现，如果把商品按照时间维度排序，对于任何询问可以购买的商品集合一定是一个区间，这样我们就把问题转化为了区间 01 背包问题。接下来就可以用猫树分治了。\n\n假如已经知道 $[l,mid],[mid+1,r]$ 的背包 DP 数组，对于一个询问的复杂度就是 $O(b)$ 的，即 $ans=\\max\\{dp_i+dp_{b-i}\\}$ 。这样我们在分治的过程中，从 $mid$ 向两边做背包，然后对于跨过 $mid$ 的询问，按上面的方法做，否则把询问下放给左右两个子区间。\n\n**注意：如果你 WA on test 3，那么一个询问的时间点可能可以购买 $0$ 个商品，要特判！**\n\n:::info[Code]\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\n#define ll long long\n\nconst int N=2e4+5,M=4e3+5;\n\nint n,p,Q;\nstruct node\n{\n    int c,h,t;\n    bool operator <(const node du) const\n    {\n        return t<du.t;\n    }\n} a[M];\nint vt[M];\nstruct quest\n{\n    int l,r,b,id;\n} qr[N],t1[N],t2[N];\nint ans[N];\nint dp[M][M];\n\nvoid solve(int l,int r,int x,int y)\n{\n    if(x>y)\n    {\n        return ;\n    }\n    if(l==r)\n    {\n        // cerr<<\"here?: \"<<l<<\" \"<<r<<\" \"<<x<<\" \"<<y<<\" \"<<qr[x].id<<\"\\n\";\n        for(int i=x;i<=y;i++)\n        {\n            ans[qr[i].id]=(qr[i].b>=a[l].c?a[l].h:0);\n        }\n        return ; \n    }\n    int mid=l+r>>1;\n    memset(dp[mid],0,sizeof dp[mid]);\n    for(int j=M-5;j>=a[mid].c;j--)\n    {\n        dp[mid][j]=a[mid].h;\n    }\n    for(int i=mid-1;i>=l;i--)\n    {\n        for(int j=0;j<=M-5;j++)\n        {\n            dp[i][j]=dp[i+1][j];\n        }\n        for(int j=M-5;j>=a[i].c;j--)\n        {\n            dp[i][j]=max(dp[i][j],dp[i][j-a[i].c]+a[i].h);\n        }\n    }\n    memset(dp[mid+1],0,sizeof dp[mid+1]);\n    for(int j=M-5;j>=a[mid+1].c;j--)\n    {\n        dp[mid+1][j]=a[mid+1].h;\n    }\n    for(int i=mid+2;i<=r;i++)\n    {\n        for(int j=0;j<=M-5;j++)\n        {\n            dp[i][j]=dp[i-1][j];\n        }\n        for(int j=M-5;j>=a[i].c;j--)\n        {\n            dp[i][j]=max(dp[i][j],dp[i][j-a[i].c]+a[i].h);\n        }\n    }\n\n    int to1=0,to2=0;\n    for(int i=x;i<=y;i++)\n    {\n        if(qr[i].r<=mid)\n        {\n            t1[++to1]=qr[i];\n        }\n        else if(qr[i].l>mid) \n        {\n            t2[++to2]=qr[i];\n        }\n        else\n        {\n            int id=qr[i].id;\n            for(int j=0;j<=qr[i].b;j++)\n            {\n                ans[id]=max(ans[id],dp[qr[i].l][j]+dp[qr[i].r][qr[i].b-j]);\n            }\n        }\n    }\n    for(int i=1;i<=to1;i++)\n    {\n        qr[x+i-1]=t1[i];\n    }\n    for(int i=1;i<=to2;i++)\n    {\n        qr[x+to1+i-1]=t2[i];\n    }\n    solve(l,mid,x,x+to1-1);\n    solve(mid+1,r,x+to1,x+to1+to2-1);\n}\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    // freopen(\"1.in\",\"r\",stdin);\n    // freopen(\"1.out\",\"w\",stdout);\n\n    cin>>n>>p;\n    for(int i=1;i<=n;i++)\n    {\n        cin>>a[i].c>>a[i].h>>a[i].t;\n        vt[i]=a[i].t;\n    }\n    sort(vt+1,vt+n+1);\n    sort(a+1,a+n+1);\n    cin>>Q;\n    for(int i=1;i<=Q;i++)\n    {\n        int t,b;\n        cin>>t>>b;\n        qr[i].b=b,qr[i].id=i;\n        qr[i].r=upper_bound(vt+1,vt+n+1,t)-vt-1;\n        qr[i].l=lower_bound(vt+1,vt+n+1,t-p+1)-vt;\n        if(qr[i].l>qr[i].r)\n        {\n            qr[i].b=-114;\n        }\n        // cerr<<qr[i].l<<\" \"<<qr[i].r<<\" \"<<\" \"<<a[qr[i].l].t<<\" \"<<a[qr[i].r].t<<\" \"<<t<<\" \"<<p<<\"\\n\";\n    }\n\n    solve(1,n,1,Q);\n    for(int i=1;i<=Q;i++)\n    {\n        cout<<ans[i]<<\"\\n\";\n    }\n\n    return 0;\n}\n```\n:::\n\n~~差点把题解交错题/yun~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/63me0akn"
+  },
+  {
+   "lid": "z9aavx2f",
+   "title": "题解：CF500F New Year Shopping",
+   "category": 2,
+   "time": 1759146104,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 554145,
+    "name": "Night_sea_64"
+   },
+   "content": "这玩意应该就是猫树板子。\n\n首先可以将商品按时间排序，那么询问就变成了只可以选一个区间内的商品，求背包。\n\n分治求解，假设现在区间为 $[l,r]$，那么只考虑完全被它包含的询问区间。区间中点为 $mid$，那么考虑从 $mid$ 往左到 $l$ 做一遍背包，$mid+1$ 往右到 $r$ 做一遍背包。\n\n再考虑每个询问区间。若它完全被左区间或右区间包含，则递归下去继续算；否则设区间 $[ql,qr]$，那么只需要 $O(m)$（$m$ 为背包大小）就可以合并 $ql$ 和 $qr$ 的答案得到这个区间的答案了。\n\n复杂度分析：递归一共 $O(\\log n)$ 层，每层有 $O(nm)$ 的背包，每个询问用 $O(m)$ 合并得出。总复杂度即为 $O(nm\\log n+qm)$。\n\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<vector>\nusing namespace std;\nint n,p,q;\nconst int nr=4010,mr=4010,qr=20010;\nstruct node{\n\tint w,v,t;\n}a[nr];\nbool operator<(const node &x,const node &y){\n\treturn x.t<y.t;\n}\nstruct query{\n\tint l,r,m,id;\n};\nvector<query>v;\nint ans[qr];\nint f[nr][mr];\nvoid solve(int l,int r,vector<query>v)\n{\n\tif(!v.size())return;\n\tif(l==r)\n\t{\n\t\tfor(auto now:v)ans[now.id]=(now.m>=a[l].w?a[l].v:0);\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tfor(int i=l;i<=r;i++)\n\t\tfor(int j=0;j<=4000;j++)f[i][j]=0;\n\tfor(int j=0;j<=4000;j++)\n\t{\n\t\tif(j>=a[mid+1].w)f[mid+1][j]=a[mid+1].v;\n\t\tif(j>=a[mid].w)f[mid][j]=a[mid].v;\n\t}\n\tfor(int i=mid+2;i<=r;i++)\n\t{\n\t\tfor(int j=0;j<=4000;j++)f[i][j]=f[i-1][j];\n\t\tfor(int j=a[i].w;j<=4000;j++)\n\t\t\tf[i][j]=max(f[i][j],f[i-1][j-a[i].w]+a[i].v);\n\t}\n\tfor(int i=mid-1;i>=l;i--)\n\t{\n\t\tfor(int j=0;j<=4000;j++)f[i][j]=f[i+1][j];\n\t\tfor(int j=a[i].w;j<=4000;j++)\n\t\t\tf[i][j]=max(f[i][j],f[i+1][j-a[i].w]+a[i].v);\n\t}\n\tvector<query>vl,vr;\n\tfor(auto now:v)\n\t{\n\t\tif(now.l<=mid&&now.r>mid)\n\t\t{\n\t\t\tfor(int j=0;j<=now.m;j++)\n\t\t\t\tans[now.id]=max(ans[now.id],f[now.l][j]+f[now.r][now.m-j]);\n\t\t}\n\t\telse if(now.r<=mid)vl.push_back(now);\n\t\telse vr.push_back(now);\n\t}\n\tsolve(l,mid,vl);solve(mid+1,r,vr);\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>p;\n\tfor(int i=1;i<=n;i++)cin>>a[i].w>>a[i].v>>a[i].t;\n\tsort(a+1,a+n+1);\n\tcin>>q;\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tint x;\n\t\tquery now;\n\t\tcin>>x>>now.m;\n\t\tnow.l=lower_bound(a+1,a+n+1,(node){0,0,x-p+1})-a;\n\t\tnow.r=upper_bound(a+1,a+n+1,(node){0,0,x})-a-1;\n\t\tnow.id=i;\n\t\tif(now.l<=now.r)v.push_back(now);\n\t}\n\tsolve(1,n,v);\n\tfor(int i=1;i<=q;i++)cout<<ans[i]<<'\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z9aavx2f"
+  },
+  {
+   "lid": "crfar7bz",
+   "title": "题解 CF500F 【New Year Shopping】",
+   "category": 2,
+   "time": 1570425733,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 81715,
+    "name": "ppp204"
+   },
+   "content": "可能不是很详细，勿喷！\n\n> 做法: DP+分块思想/双栈\n\n这道题是一个很经典的**可删除**背包问题(区间背包)\n\n这道题可以用双栈写，但是我不会……\n\n%了~~烤面筋~~CalVinJin大爷的分块……\n\n首先我们普通的区间背包肯定是每次清空整个背包，然后DP，这样做显然不能拿到高分。\n\n然后我们可以思考一下，可不可以将每k个时间做为一块，进行分块？\n\n我们考虑这个点向右p个时间所能包含到的所有信息，然后做背包dp(搞前缀与后缀)。\n\n接着对于每次询问，找能够影响到这次询问的最早时间与最晚时间\n\n如果他们所处于同一块内的话，此时要与x所在的块进行比较。如果两者在同一个块内，说明右端点所处时间$\\le$x,直接拿右端点的前缀背包去计算即可，否则就用左端点的后缀背包\n\n因为三者在同一个k块内情况下，我们如果用了左端点的前缀背包，我们可能会**导致在x后面的信息也被算入**，而如果三者不在同一块内，我们选择右端点的后前缀背包可能会把左端点前面的信息也算入。\n\n再看左右端点不在同一块内的方案，因为我找的左端点是lower\\_bound a-k+1,右端点是upper\\_bound a -1,所以这两个块肯定是**连在一起的**，因此我们直接分开空间进行DP即可。\n\n#### Code:\n\n```cpp\n#include<bits/stdc++.h>\n#define re register\n#define rep(i,a,b) for(re int i=a,i##end=b; i<=i##end; i++)\n#define drep(i,a,b) for(re int i=a,i##end=b; i>=i##end; i--)\n#define repp(i,a,b) for(re int i=a,i##end=b; i<i##end; i++)\n#define drepp(i,a,b) for(re int i=a,i##end=b; i>i##end; i--)\n#define Erep(i,x) for(int i=head[x]; i; i=Edge[i].nxt)\n#define lowbit(x) (x&-x)\n#define debug(x) cerr<<#x<<\" = \"<<x<<endl\n#define coint const int \n#define ms(x,a) memset(x,a,sizeof x)\n#define PII pair<int,int>\n#define fi first\n#define se second\n#define CM cerr<<(&S2-&S1)/1024./1024.<<\"MB\"<<endl\ntypedef long long ll;\nusing namespace std;\ntemplate<class T>inline T rd(){\n    static bool neg;static char ch;static T x;\n    for(neg=0,ch=0; ch>'9'||ch<'0'; neg|=(ch=='-'),ch=getchar());\n    for(x=0; ch>='0'&&ch<='9'; x=(x<<1)+(x<<3)+(ch^'0'),ch=getchar());\n    return neg?-x:x;\n}\ntemplate<class T>inline T Max(const T &x, const T &y) { return x>y?x:y; }\ntemplate<class T>inline T Min(const T &x, const T &y) { return x<y?x:y; }\n \nbool S1;\ncoint N=4000+5,MX1=4000+5;\n \nint n,q,p;\nint B[N];\n \nstruct student{\n    int c,h,t;\n    inline void read() { c=rd<int>(),h=rd<int>(),t=rd<int>(); return; }\n}A[N];\n \ninline bool cmp1(const student &x, const student &y) { return x.t<y.t; }\n \nstruct DP{\n    int sum[MX1];\n    void Union(const student &stu){\n        drep(i,MX1-5,stu.c) sum[i]=Max(sum[i],sum[i-stu.c]+stu.h);\n        return;\n    }\n}dp1[N],dp2[N];\n \nbool S2;\n \nint main(){\n//  CM;\n//  freopen(\"yummyin\",\"r\",stdin);\n//  freopen(\"yummy.out\",\"w\",stdout);\n    n=rd<int>(); p=rd<int>();\n    rep(i,1,n) A[i].read();\n    sort(A+1,A+n+1,cmp1);\n    rep(i,1,n) B[i]=A[i].t;//,printf(\"%d%c\",B[i],\" \\n\"[i==n]);\n    int st=0,ed=1;\n    rep(block,1,1e9){\n        if(block*p-1<A[ed].t) continue;\n        st=ed;\n        while(ed<n && A[ed+1].t<=block*p-1) ed++;\n        rep(i,st,ed){\n            if(i>st) dp1[i]=dp1[i-1];\n            dp1[i].Union(A[i]);\n        }\n        drep(i,ed,st){\n            if(i<ed) dp2[i]=dp2[i+1];\n            dp2[i].Union(A[i]);\n        }\n        ed++;\n        if(ed>n) break;\n    }\n    int q=rd<int>();\n    rep(i,1,q){\n        int a=rd<int>(),b=rd<int>();\n        int lft=lower_bound(B+1,B+n+1,a-p+1)-B,rgt=upper_bound(B+1,B+n+1,a)-B-1;\n        if(lft>rgt) { printf(\"0\\n\"); continue; }\n        int Lft=A[lft].t/p,Rgt=A[rgt].t/p,now=a/p;\n        if(Lft==Rgt){ //同一块内\n            if(Lft==now) printf(\"%d\\n\",dp1[rgt].sum[b]);\n            else printf(\"%d\\n\",dp2[lft].sum[b]);\n        }else{ //不同块内\n            int ans=0;\n            rep(cost,0,b) ans=Max(ans,dp2[lft].sum[cost]+dp1[rgt].sum[b-cost]);\n            printf(\"%d\\n\",ans);\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/crfar7bz"
+  },
+  {
+   "lid": "o0gezx2d",
+   "title": "CF500F 题解",
+   "category": 2,
+   "time": 1678196283,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 197648,
+    "name": "#SUSPENDED#"
+   },
+   "content": "### 题目传送门\n\n[洛谷](https://www.luogu.com.cn/problem/CF500F)\n\n[CF](https://codeforces.com/problemset/problem/500/F)\n\n### 分析\n\n这题的框架是一个 $0/1$ 背包，但每个物品都有一段存在时间。\n\n我们可以以时间为轴，进行线段树分治。\n\n我们把每个物品的存在时间存到线段树上，把询问存到线段树的叶子节点上，然后把线段树 dfs 一遍，每到一个节点进行一下 $0/1$ 背包 DP，到叶子结点时回答所有询问。\n\n时间复杂度：$O(T \\log T \\times m)$，其中 $T$ 是最大时间。\n\n### 代码：\n\n```cpp\n// LUOGU_RID: 103987670\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<typename T>inline void read(register T &x)\n{\n\tregister T p = 1,num = 0;\n\tchar c = getchar();\n\twhile(c < '0'||c > '9')\n\t{\n\t\tif(c == '-') p = -p;\n\t\tc = getchar();\n\t}\n\twhile('0' <= c&&c <= '9')\n\t{\n\t\tnum = (num<<3)+(num<<1)+(c^48);\n\t\tc = getchar();\n\t}\n\tx = p * num;\n}\ntemplate<typename T>inline void write(register T x)\n{\n\tif(x < 0) putchar('-'),x = -x;\n\tif(x > 9) write(x/10);\n\tputchar(x%10+48);\n}\n#define D(i,a,b) for(register int i=a;i>=b;--i)\n#define F(i,a,b) for(register int i=a;i<=b;++i)\n#define ll long long\n#define pii pair<int,int>\n#define N 20010\n#define M 4010\nint ans[N],dp[20][M];\nvector<pii> s[N];\nstruct Seg\n{\n\t#define mid (l+r)/2\n\t#define ls u<<1\n\t#define rs u<<1|1\n\tvector<pii> g[N<<2];\n\tvoid update(int u,int l,int r,int x,int y,pii t)\n\t{\n\t\tif(x <= l&&r <= y) \n\t\t{\n\t\t\tg[u].push_back(t);\n\t\t\treturn;\t\n\t\t}\t\n\t\tif(x <= mid) update(ls,l,mid,x,y,t);\n\t\tif(y > mid) update(rs,mid+1,r,x,y,t);\n\t}\t\n\tvoid solve(int u,int l,int r,int dep)\n\t{\n\t\tmemcpy(dp[dep],dp[dep-1],sizeof(dp[dep]));\n\t\tfor(auto p:g[u])\n\t\t\tD(i,4000,p.first)\n\t\t\t\tdp[dep][i] = max(dp[dep][i],dp[dep][i-p.first]+p.second);\t\n\t\tif(l == r) \n\t\t{\n\t\t\tfor(auto p:s[l]) ans[p.first] = dp[dep][p.second];\n\t\t\treturn;\n\t\t}\n\t\tsolve(ls,l,mid,dep+1);\n\t\tsolve(rs,mid+1,r,dep+1);\n\t}\n}tree;\nint n,p,q;\nint main()\n{\n\tread(n),read(p);\n\twhile(n--)\n\t{\n\t\tint c,h,t;\n\t\tread(c),read(h),read(t);\n\t\ttree.update(1,1,20000,t,t+p-1,(pii){c,h});\t\t\n\t}\n\tread(q);\n\tF(i,1,q)\n\t{\n\t\tint x,m;\n\t\tread(x),read(m);\n\t\ts[x].push_back((pii){i,m});\n\t}\n\ttree.solve(1,1,20000,1);\n\tF(i,1,q) write(ans[i]),putchar('\\n');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o0gezx2d"
+  },
+  {
+   "lid": "gnd2v56i",
+   "title": "题解 CF500F 【New Year Shopping】",
+   "category": 2,
+   "time": 1587645159,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 46800,
+    "name": "xgzc"
+   },
+   "content": "给个不要脑子的做法。\n\n因为这道题是物品会存在一段时间，对每个时间点求出 $0/1$ 背包的值。然后 $n$ 和背包大小都是 $4000$ 级别，于是考虑线段树分治。\n\n也就是将所有物品丢到线段树上去，dfs 一遍整棵树，将覆盖当前区间的所有物品全部加到 $0/1$ 背包里面去，这样就可以在任意时间点得到 $0/1$ 背包的 dp 数组，回溯的时候撤销当前操作即可。\n\n时间复杂度 $\\mathcal O(n^2 \\log p)$。\n\n代码见我的 [$\\texttt{blog}$](https://www.cnblogs.com/cj-xxz/p/12763336.html)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gnd2v56i"
+  },
+  {
+   "lid": "4rkvejj8",
+   "title": "题解：CF500F New Year Shopping",
+   "category": 2,
+   "time": 1779374074,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1199534,
+    "name": "ycy1124"
+   },
+   "content": "这也有紫。\n### 思路\n注意到所有的商品都是以一段区间的形式出现的，容易想到用[线段树分治](https://www.luogu.com.cn/problem/P5787)消掉时间维。发现 $b$ 比较小，因此直接离线询问后对于整个线段树遍历一遍的同时维护 dp 数组。复杂度 $O(bn\\log t)$。\n### 代码\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 2e4 + 5, MAX = 4e3 + 5;\n\nint n, p, ans[N];\n\nint f[MAX];\n\nstruct node {\n\tint c, h;\n};\n\nstruct qwq {\n\tint b, id;\n};\n\nvector <qwq> Q[N];\n\nstruct Node {\n\tint l, r;\n\tvector <node> v;\n} tr[N << 2];\n\n#define ls(p) (p << 1)\n#define rs(p) (p << 1 | 1)\n#define mid (tr[p].l + tr[p].r >> 1)\n\nvoid Build(int p, int l, int r) {\n\ttr[p].l = l, tr[p].r = r;\n\t\n\tif(l == r) {\n\t\treturn ;\n\t}\n\t\n\tBuild(ls(p), l, mid);\n\tBuild(rs(p), mid + 1, r);\n}\n\nvoid Push_Date(int p, int l, int r, node v) {\n\tif(tr[p].l >= l && tr[p].r <= r) {\n\t\ttr[p].v.push_back(v);\n\t\treturn;\n\t}\n\t\n\tif(l > mid) {\n\t\tPush_Date(rs(p), l, r, v);\n\t}\n\telse if(r <= mid) {\n\t\tPush_Date(ls(p), l, r, v);\n\t}\n\telse {\n\t\tPush_Date(ls(p), l, r, v);\n\t\tPush_Date(rs(p), l, r, v);\n\t}\n}\n\nvoid Query(int p) {\n\tint w[MAX];\n\t\n\tfor(int i = 0; i <= MAX - 1; i ++) {\n\t\tw[i] = f[i];\n\t}\n\t\n\tfor(auto it : tr[p].v) {\n\t\tfor(int i = MAX - 1; i >= it.c; i --) {\n\t\t\tf[i] = max(f[i], f[i - it.c] + it.h);\n\t\t}\n\t}\n\t\n\tif(tr[p].l == tr[p].r) {\n\t\tfor(auto it : Q[tr[p].l]) {\n\t\t\tans[it.id] = f[it.b];\n\t\t}\n\t\t\n\t\tfor(int i = 0; i <= MAX - 1; i ++) {\n\t\t\tf[i] = w[i];\n\t\t}\n\t\t\n\t\treturn;\n\t}\n\t\n\tQuery(ls(p));\n\tQuery(rs(p));\n\t\n\tfor(int i = 0; i <= MAX; i ++) {\n\t\tf[i] = w[i];\n\t}\n}\n\nint main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\t\n\tcin >> n >> p;\n\tBuild(1, 1, 2e4 + 5);\n\t\n\tfor(int i = 1; i <= n; i ++) {\n\t\tint c, h, t;\n\t\tcin >> c >> h >> t;\n\t\tPush_Date(1, t, t + p - 1, {c, h});\n\t}\n\t\n\tint q;\n\tcin >> q;\n\n\tfor(int i = 1; i <= q; i ++) {\n\t\tint a, b;\n\t\tcin >> a >> b;\n\t\tQ[a].push_back({b, i});\n\t}\n\t\n\tQuery(1);\n\t\n\tfor(int i = 1; i <= q; i ++) {\n\t\tcout << ans[i] << '\\n';\n\t}\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4rkvejj8"
+  },
+  {
+   "lid": "h94byg2m",
+   "title": "题解：CF500F New Year Shopping",
+   "category": 2,
+   "time": 1749969443,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 581015,
+    "name": "NyaingCBC"
+   },
+   "content": "## 思路分析\n\n不难发现，这是一个 01DP 问题，但是可以认为带修。而且问题的 DP 式子中含有 $\\max$，不可减。\n\n但是我们注意到每一个商品的影响都只在一段时间内出现，这启示我们思考线段树分治。每一个区间继承上一个区间的答案，只增不减。\n\n事实上，这样做的时间复杂度是 $O(Bn\\log T)$ 的。其中 $B$ 是 $b$ 的最大值 $4000$，$T$ 是涉及到的时间的最大值，偷点懒的话是 $2\\times10^4$。时间复杂度没有炸。\n\n代码如下：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nstruct IO {\n#define mxsz (1 << 21)\n\tchar buf[mxsz], * p1, * p2;\n\tchar pbuf[mxsz], * pp;\n\tIO() : p1(buf), p2(buf), pp(pbuf) {}\n\t~IO() { fwrite(pbuf, 1, pp - pbuf, stdout); }\n\tinline char gc() {\n\t\tif (p1 == p2) p2 = (p1 = buf) + fread(buf, 1, mxsz, stdin);\n\t\treturn p1 == p2 ? ' ' : *p1++;\n\t}\n#ifndef sipt\n\tinline int read() {\n\t\tint r = 0; char c = gc(); while (c < '0' || c>'9') c = gc();\n\t\twhile (c >= '0' && c <= '9') r = r * 10 + (c ^ 48), c = gc();\n\t\treturn r;\n\t}\n#else\n\tinline int read() {\n\t\tint r = 0; char c = gc(); bool rev = 0;\n\t\twhile (c < '0' || c>'9') rev |= (c == '-'), c = gc();\n\t\twhile (c >= '0' && c <= '9') r = r * 10 + (c ^ 48), c = gc();\n\t\treturn rev ? ~r + 1 : r;\n\t}\n#endif\n\tinline void push(const char& c) {\n\t\tif (pp - pbuf == mxsz) fwrite(pbuf, 1, mxsz, stdout), pp = pbuf;\n\t\t*pp++ = c;\n\t}\n\tinline void write(int x) {\n\t\tstatic char sta[22]; int top = 0;\n\t\tdo sta[top++] = x % 10, x /= 10; while (x);\n\t\twhile (top) push(sta[--top] ^ 48);\n\t}\n\tinline void write(int x, char opc) {\n#ifdef sopt\n\t\tif (x < 0) push('-'), x = ~x + 1;\n#endif\n\t\twrite(x), push(opc);\n\t}\n} io;\nint ans[20005], dp[18][4005], n, m, k;\nstruct oper {\n\tint l, r;\n\toper(int l = 0, int r = 0) :l(l), r(r) {}\n}; vector<oper> q[20005];\nstruct seg_tree{\n\tstruct node { int l, r; vector<oper>op; }re[20005 << 2];\n\tinline void build(int l, int r, int p) {\n\t\tre[p].l = l; re[p].r = r;\n\t\tif (l == r) return;\n\t\tbuild((l + r >> 1) + 1, r, p << 1 | 1);\n\t\tbuild(l, (l + r >> 1), p << 1);\n\t}\n\tinline void ins(int cl, int cr, oper cv, int p) {\n\t\tif (cl <= re[p].l && re[p].r <= cr) \n\t\t\treturn void(re[p].op.emplace_back(cv));\n\t\tif (cl <= re[p << 1].r) ins(cl, cr, cv, p << 1);\n\t\tif (cr > re[p << 1].r) ins(cl, cr, cv, p << 1 | 1);\n\t}\n\tinline void dfs(int p, int d){\n\t\tmemcpy(dp[d], dp[d - 1], sizeof dp[d]);\n\t\tfor (const oper& p : re[p].op)\n\t\t\tfor (int i = 4000; i >= p.l; --i)\n\t\t\tdp[d][i] = max(dp[d][i], dp[d][i - p.l] + p.r);\n\t\tif (re[p].l == re[p].r)\n\t\t\tfor (const oper& p : q[re[p].l]) ans[p.l] = dp[d][p.r];\n\t\telse dfs(p << 1, d + 1), dfs(p << 1 | 1, d + 1);\n\t}\n}sgt;\nsigned main(){\n\tios::sync_with_stdio(0);\n\tn = io.read(); m = io.read();\n\tsgt.build(1, 2e4, 1);\n\tfor (int i = 1, v, l, r; i <= n; ++i)\n\t\tv = io.read(), l = io.read(), r = io.read(),\n\t\tsgt.ins(r, r + m - 1, oper(v, l), 1);\n\tk = io.read();\n\tfor (int i = 1, p, v; i <= k; ++i)\n\t\tp = io.read(), v = io.read(),\n\t\tq[p].emplace_back(i, v);\n\tsgt.dfs(1, 1);\n\tfor (int i = 1; i <= k; ++i) io.write(ans[i], '\\n');\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h94byg2m"
+  },
+  {
+   "lid": "gjpi377i",
+   "title": "题解 CF500F New Year Shopping",
+   "category": 2,
+   "time": 1702191946,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 94777,
+    "name": "Jsxts_"
+   },
+   "content": "区间背包，猫树分治板题。\n\n考虑离线后将每个询问 $[ql,qr]$ 存到猫树对应的区间上（即最大的满足 $ql,qr$ 在 $mid$ 两侧的区间），然后进行分治，对于右侧处理出每个前缀的背包数组，然后向左扫得到另一个背包，将得到的两个背包进行合并即可。注意合并时是枚举其中一边取 $i$ 个，另一边取 $\\le b-i$ 个，所以要对之前的背包数组取前缀 $\\max$。\n\n$l=r$ 的时候要特殊处理一下。\n\n时间复杂度 $O((n+q+t)v\\log t)$。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 4e3;\nconst int M = 2e4;\nconst int T = 1e4;\nconst int inf = 1e9;\nconst ll INF = 1e18;\nint read() {\n\tint s = 0,f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) f = ch == '-'? -1 : 1, ch = getchar();\n\twhile(isdigit(ch)) s = s * 10 + ch - '0', ch = getchar();\n\treturn s * f;\n}\nint n,p,q;\nvector<pair<int,int> > vc[M + 10];\nstruct node {\n\tint id,w,l,r;\n};\nvector<node> qu[M + 10],qu2[M + 10];\nint find(int l,int r,int ql,int qr) {\n\tif (l == r) return l;\n\tint mid = l + r >> 1;\n\tif (ql <= mid && mid < qr) return mid;\n\telse if (ql > mid) return find(mid + 1,r,ql,qr);\n\telse return find(l,mid,ql,qr);\n}\nint cmp(node x,node y) {\n\treturn x.l > y.l;\n}\nint ans[M + 10],f[T + 10][N + 10],g[N + 10];\nvoid solve(int l,int r) {\n\tif (l == r) return;\n\tint mid = l + r >> 1;\n\tsolve(l,mid), solve(mid + 1,r);\n\tif (!qu[mid].size()) return;\n\tfor (int i = mid + 1;i <= r;i ++ ) {\n\t\tfor (int j = 0;j <= N;j ++ ) f[i - mid][j] = f[i - mid - 1][j];\n\t\tfor (auto v : vc[i])\n\t\t\tfor (int j = N;j >= v.second;j -- )\n\t\t\t\tf[i - mid][j] = max(f[i - mid][j],f[i - mid][j - v.second] + v.first);\n\t}\n\tfor (int i = mid + 1;i <= r;i ++ ) \n\t\tfor (int j = 1;j <= N;j ++ ) f[i - mid][j] = max(f[i - mid][j - 1],f[i - mid][j]);\n\tsort(qu[mid].begin(),qu[mid].end(),cmp);\n\tint p = 0;\n\tmemset(g,-0x3f,sizeof g);\n\tg[0] = 0;\n\tfor (int i = mid;i >= l;i -- ) {\n\t\tfor (auto v : vc[i])\n\t\t\tfor (int j = N;j >= v.second;j -- )\n\t\t\t\tg[j] = max(g[j],g[j - v.second] + v.first);\n\t\tfor (;p < qu[mid].size() && qu[mid][p].l == i;p ++ ) {\n\t\t\tnode t = qu[mid][p];\n\t\t\tfor (int j = 0;j <= t.w;j ++ )\n\t\t\t\tans[t.id] = max(ans[t.id],g[j] + f[t.r - mid][t.w - j]);\n\t\t}\n\t}\n}\nint main() {\n\tn = read(), p = read();\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\tint c = read(),h = read(),t = read();\n\t\tvc[t].push_back({h,c});\n\t}\n\tq = read();\n\tfor (int i = 1;i <= q;i ++ ) {\n\t\tint a = read(),b = read();\n\t\tif (max(a - p + 1,1) == min(a,T)) {\n\t\t\tqu2[min(a,T)].push_back({i,b,0,0});\n\t\t\tcontinue;\n\t\t}\n\t\tif (max(a - p + 1,1) > min(a,T)) continue;\n\t\tqu[find(1,T,max(a - p + 1,1),min(a,T))].push_back({i,b,max(a - p + 1,1),min(a,T)});\n\t}\n\tmemset(f[0],-0x3f,sizeof f[0]);\n\tf[0][0] = 0;\n\tsolve(1,T);\n\tfor (int i = 1;i <= T;i ++ ) {\n\t\tmemset(g,-0x3f,sizeof g);\n\t\tg[0] = 0;\n\t\tfor (auto v : vc[i])\n\t\t\tfor (int j = N;j >= v.second;j -- )\n\t\t\t\tg[j] = max(g[j],g[j - v.second] + v.first);\n\t\tfor (auto v : qu2[i])\n\t\t\tfor(int j = 0;j <= v.w;j ++ ) ans[v.id] = max(ans[v.id],g[j]);\n\t}\n\tfor (int i = 1;i <= q;i ++ ) printf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gjpi377i"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF500F",
+ "fetched_at": "2026-12-30T15:58:32+08:00",
+ "source": "luogu.com.cn"
+}

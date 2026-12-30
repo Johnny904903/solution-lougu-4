@@ -1,0 +1,330 @@
+{
+ "pid": "CF1416C",
+ "type": "CF",
+ "name": "XOR Inverse",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  152,
+  300
+ ],
+ "tagNames": [
+  "树形 DP",
+  "字典树 Trie"
+ ],
+ "totalSubmit": 1044,
+ "totalAccepted": 439,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n0 1 3 2",
+   "1 0"
+  ],
+  [
+   "9\n10 7 9 10 7 5 5 3 5",
+   "4 14"
+  ],
+  [
+   "3\n8 10 3",
+   "0 8"
+  ]
+ ],
+ "content": {
+  "name": "XOR Inverse",
+  "background": "",
+  "description": "给定长度为 $n$ $(1\\le n\\le3\\times 10^5)$ 的数列 $\\{a_n\\}$ $(0\\le a_n\\le 10^9)$，请求出最小的整数 $x$ 使 $\\{a_n\\oplus x\\}$ 的逆序对数最少，其中 $\\oplus$ 是异或",
+  "formatI": "第一行 $n$，第二行 $\\{a_n\\}$",
+  "formatO": "两个数，逆序对数和 $x$",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 17,
+ "solutions_fetched": 17,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ankjmnpy",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1605227194,
+   "upvote": 15,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 14559,
+    "name": "AFOier"
+   },
+   "content": "因为是异或，所以先把所有数转化为二进制（以下“位”均指二进制位）.\n\n从高到低一位一位地考虑，在第$i$位，统计前面位全部相等且第$i$位不等的数对和逆序对个数\n\n若逆序对个数大于正序对个数，那么$x$的第$i$位应为$1$，否则为$0$\n\n考虑01trie，可以$O(nlogn)$求上面的两个量\n\n具体求法（$siz[i]$为以$i$为根的子树内数字个数）：\n\n逆序对即在插入时若当前位为$0$，则当前节点逆序对数$+=siz[son[1]]$\n\n数对即$siz[son[0]]*siz[son[1]]$\n\n注意开$long long$统计答案\n```\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N = 3e5;\nstruct node {\n\tint son[2];\n\tll siz, inv, num;\n} a[N*30+11];\nint tot, n, b[31], cnt, s, rt;\nll ans, x;\nll sum[31], Inv[31];\nvoid ins(int &k, int w) {\n\tif(!k) k = ++tot;\n\tif(w < 0) {\n\t\ta[k].siz ++;\n\t\treturn;\n\t}\n\tins(a[k].son[b[w]], w-1);\n\tif(b[w] == 0) a[k].inv += a[a[k].son[1]].siz;\n\ta[k].siz = a[a[k].son[0]].siz + a[a[k].son[1]].siz;\n\ta[k].num = a[a[k].son[0]].siz * a[a[k].son[1]].siz;\n}\nvoid dfs(int k, int w) {\n\tif(!k || w < 0) return;\n\tsum[w] += a[k].num;\n\tInv[w] += a[k].inv;\n\tdfs(a[k].son[0], w-1);\n\tdfs(a[k].son[1], w-1);\n}\nint main() {\n\tscanf(\"%d\", &n); rt = 1; tot = 1;\n\tfor(int i = 1; i <= n; i++) {\n\t\tscanf(\"%d\", &s);\n\t\tcnt = 0; memset(b, 0, sizeof(b));\n\t\twhile(s) {\n\t\t\tb[cnt++] = s % 2;\n\t\t\ts /= 2;\n\t\t}\n\t\tins(rt, 30);\n\t}\n\tdfs(rt, 30); \n\tfor(int i = 30; i >= 0; i--) {\n\t\tif(Inv[i] > sum[i] - Inv[i]) x += (1 << i), ans += sum[i] - Inv[i];\n\t\telse ans += Inv[i];\n\t}\n\tcout << ans << \" \" << x << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ankjmnpy"
+  },
+  {
+   "lid": "earpg88o",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1601257287,
+   "upvote": 10,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 237308,
+    "name": "AlanSP"
+   },
+   "content": "### Description\n>给定一个长度为n的序列a，找到一个x $x\\le 10^9$，让每个a中的元素异或x得到序列b，求b的最小逆序对数以及此时x的取值。\n> $n\\le 3\\times10^5$\n---\n### Soluton\n\n看到异或，我们可以想到对原序列建立01trie。\n\n将每个元素依次插入trie，并在插入的路径上维护插入元素的下标。\n\n如果 $i$ 节点有插入的值 $v$ 经过，那么就在他所在节点上插入 $v$ 的下标。\n\n不难发现下标一定是递增的，这为求逆序对提供了很好的基础。\n\n对于01trie上的一个确定的节点，经过它右儿子的数一定严格大于左儿子。\n\n因为他们的前几位是相同的，大小关系由不同位中最高的一位决定。\n\n再利用我们之前维护的节点下标，那么我们可以很轻易的求出当前节点贡献的逆序对数，即右儿子下标小于左儿子下标的对数。\n\n如果求出的 $x$ 的当前位是0，那么对答案没有影响。\n\n反之，那么左右儿子维护的下标对调。\n\n这样的话，当前的逆序对数=总对数-原逆序对数。\n\n在对每个节点求出这样的贡献后，我们就可以贪心并求出交换次数了。\n\n**如果当前位调换比不调换优，就把 $x$ 的当前位赋为 $1$。**\n\n这道题就结束了。\n---\n### Code:\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<vector>\nusing namespace std;\n#define ll long long\nconst int N = (3e5+9)*30;\nint tr[2][N];\nll f[2][39],ans,inv;\nvector<int> pos[N];\nint n,a[N],cnt=1;\n\ninline void insert(int x,int v,int p,int k)\n{\n\tif(k<0) return;\n\tint c=(v>>k)&1;\n\tif(!tr[c][x]) tr[c][x]=++cnt;\n\tpos[tr[c][x]].push_back(p);\n\tinsert(tr[c][x],v,p,k-1);\n}\n\nvoid dfs(int u,int p)\n{\n\tint ls=tr[0][u],rs=tr[1][u];\n\tif(ls) dfs(ls,p-1);\n\tif(rs) dfs(rs,p-1);\n\tif(!ls&&!rs) return;\n\tint num=0;\n\tll res=0;\n\tfor(auto i:pos[ls])\n\t{\n\t\twhile(num<pos[rs].size()&&pos[rs][num]<i) ++num;\n\t\tres+=num;\n\t}\n\tf[0][p]+=res;\n\tf[1][p]+=1ll*pos[ls].size()*pos[rs].size()-res;\n}\n\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++) \n\t{\n\t\tscanf(\"%d\",&a[i]);\n\t\tinsert(1,a[i],i,29);\n\t}\n\tdfs(1,29);\n\tfor(int i=29;i>=0;i--)\n\t{\n\t\tinv+=min(f[0][i],f[1][i]);\n\t\tif(f[1][i]<f[0][i])\n\t\t\tans|=(1<<i);\n\t}\n\tprintf(\"%lld %lld\",inv,ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/earpg88o"
+  },
+  {
+   "lid": "2o83u4f7",
+   "title": "CF1416C XOR Inverse题解",
+   "category": 2,
+   "time": 1662891086,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 168552,
+    "name": "Keids"
+   },
+   "content": "# CF1416C XOR Inverse题解\r\n原题链接 https://www.luogu.com.cn/problem/CF1416C\r\n\r\n看题解多是 01tree，于是写了一份暴力的算法(也更好理解）。\r\n\r\n首先读题，题干要求我们从在范围内找到一个 $x$，对数列 $a$ 的每个元素异或 $x$，使得异或后的 $a$ 数组的逆序对最小。\r\n\r\n最简单的暴力思想是直接枚举 $x$，但是很明显数据范围要炸。\r\n\r\n所以我们考虑如何优化枚举的过程。\r\n\r\n我们观察一个数异或上另一个数，每次异或，都是对当前位置产生影响，而不会影响后面或前面的位置，所以对于一个数的异或，我们考虑在二进制下进行。\r\n\r\n考虑所有数字的二进制表达。\r\n\r\n我们先关注最高位，只有 $0$，$1$ 两种数字。\r\n\r\n我们异或上去的这个数字，要么在这一位是 $0$，也就不改变这一位的数字；\r\n\r\n要么异或上去这个数字，在这一位是 $1$，就会使得最高位 $0$ 变 $1$，$1$  变 $0$ 。\r\n\r\n目前看来，就这两种情况。\r\n\r\n1. 那么我们先考虑这两种情况会产生的逆序对数目，在只关注最高位的情况下，我们只知道，最高位为 $1$ 的数字，一旦出现在了最高位为 $0$ 的数字前面，那么他们一定形成逆序对。\r\n\r\n2. 而对于最高位相同的数字，由于我们目前只关注最高位，所以我们看不出它们的差异。\r\n\r\n因此我们目前只用考虑第 $1$ 种情况下的逆序对数目，来确定最高位到底是异或  $0$ 还是 $1$ 更优。\r\n\r\n从 $2$ 的 $32$ 次方开始枚举，可以完全覆盖需求。\r\n\r\n定义一个数 $xo$ 表示最后的答案，最开始令 $xo$ 为 $0$ 。\r\n\r\n从 $2$ 的 $32$ 次方开始枚举每一位数，先令 $xo$ 加上这个数，让 $xo$ 对 $a$ 数组进行异或操作，判断结果是否更优。如果更优，则保留加上的这一位，否则去掉。然后继续枚举到 $2$ 的 $0$ 次方，这样我们就得到了结果。过程中记录一下逆序对个数最小值，输出即可。\r\n\r\n```c++\r\n#include<cstdio>\r\n#include<iostream>\r\n#include<cstring>\r\nusing namespace std;\r\ntypedef long long ll;\r\nll a[500010],c[500010];\r\nll ans,minn,xo;\r\nll b[500010];\r\nint n;\r\nvoid msort(int x,int y)//归并排序求逆序对\r\n{\r\n    if(x==y)  return;\r\n    int mid=(x+y)/2,i=x,j=mid+1,k=x;\r\n    msort(x,mid),msort(mid+1,y);\r\n    while(i<=mid&&j<=y){\t \r\n    \tif(a[i]<=a[j])c[k++]=a[i++];\r\n    \telse c[k++]=a[j++],ans+=mid-i+1;\r\n    }\t\r\n    while(i<=mid)c[k++]=a[i++];\r\n    while(j<=y)c[k++]=a[j++];\r\n    for(int i=x;i<=y;i++)a[i]=c[i];\r\n} \r\nvoid deal(){//复原a，c数组\r\n\tfor(int i=1;i<=n;i++){\r\n\t\ta[i]=b[i];\r\n\t}\r\n\tmemset(c,0,sizeof(c));\r\n}\r\nint main()\r\n{\r\n    scanf(\"%d\",&n); \r\n    for(int i=1;i<=n;i++)scanf(\"%lld\",&b[i]),a[i]=b[i];\r\n    ll xx=2147483648;//枚举起点\r\n    msort(1,n); deal();//初始化\r\n    minn=ans;//记录最开始的值\r\n    for(int i=31;i>=0;i--){\r\n\t\tans=0;   //每次先把ans复原，用来存储逆序对个数\r\n\t\txo^=xx;  //xo+=xx\r\n\t\tfor(int j=1;j<=n;j++){\r\n\t\t\ta[j]^=xo; //暴力修改每一个数\r\n\t\t}\r\n\t\tmsort(1,n);deal();//求值并复原\r\n\t\tif(ans<minn){//如果更优则替换\r\n\t\t\tminn=ans;\r\n\t\t\txo^=xx;//因为下面操作还要异或一次，所以这里必须先进行一次\r\n\t\t}\r\n\t\txo^=xx;//不优则复原\r\n\t\txx>>=1;//枚举下一位\r\n\t} \r\n    printf(\"%lld %lld\",minn,xo);\r\n    return 0;\r\n}\r\n```\r\n（谢谢dottle老师教我写题解的格式！）",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2o83u4f7"
+  },
+  {
+   "lid": "6a3fcp8v",
+   "title": "CF1416C XOR Inverse 题解",
+   "category": 2,
+   "time": 1662197320,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 275793,
+    "name": "Gmt丶FFF"
+   },
+   "content": "一道十分不错的分治题。\n\n因为要进行异或操作，所以先将所有数拆成二进制数。\n\n可以知道的是对于每一个二进制数，比较时是先比较最高位，然后接着往下面比，直到同一位上一个为 $1$，一个为 $0$。\n\n所以对于每两个不相同的二进制数，只要对它们第一个不同的地方异或 $1$，即可交换两数大小。\n\n那么我们可以从 $2^{30}$ 往下找，找到每一位上对应的数字为 $1$ 或 $0$。\n\n由于每一位上只有 $0$ 与 $1$，所以可以 $O(n)$ 处理出来这一位上的顺序对与逆序对个数，顺序即是将这一位异或 $1$ 后的逆序对个数。如果顺序对的个数小于逆序对的个数，说明异或 $1$ 以后得到的解更优，就将答案累计上。\n\n统计完一个数位以后，会将所有数以此位上的数字分成 $0$ 和 $1$，那么这些数字因为这个位上相同，所以要比较下一位，那么再利用 $O(n\\log{n})$ 的复杂度进行排序，然后分别处理 $0$ 与 $1$ 的区间。最后将下一位的逆序对与顺序对的个数累加，再判断顺序对是否大于逆序对个数，再累加答案即可。\n\n最后求出异或的数 $x$ 后，将 $a_i$ 异或上 $x$,最后离散化加树状数组统计逆序对个数。\n\n递归实现，利用了分治思想，复杂度 $O(30\\times n\\log{n})$。\n\n```\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#define int long long \nusing namespace std;\nconst int N=3e5+5;\nint n,a[N],ans,f[N],cnt,p1[35],p2[35];\nstruct node\n{\n\tint data,name;\n}t[N],s[N];\nint cmp(node fi,node se)\n{\n\tif(fi.data==se.data)return fi.name<se.name;\n\treturn fi.data<se.data;\n}\nint cmp2(node fi,node se)\n{\n\treturn fi.name<se.name;\n}\ninline int lowbit(int x)\n{\n\treturn x&-x;\n}\nvoid update(int x)\n{\n\twhile(x)\n\t{\n\t\tf[x]++;\n\t\tx-=lowbit(x);\n\t}\n}\nint search(int x)\n{\n\tint sum=0;\n\twhile(x<=cnt)\n\t{\n\t\tsum+=f[x];\n\t\tx+=lowbit(x);\n\t}\n\treturn sum;\n}\nvoid dfs(int i,int beg,int ed)\n{\n\tif(beg>=ed)return;\n\tif(i<0)return;\n\tbool ss=((a[beg]&(1<<i)));\n\tint bef=beg,sum1=0,sum2=0,tot1=0,tot2=0;\n\tfor(int j=beg;j<=ed;j++)\n\t{\t\n\t\tint x=s[j].name;\n\t\tif(((a[x]&(1<<i))>0)!=ss)\n\t\t{\n\t\t\tif(ss==1)tot1+=sum2*(j-bef);\n\t\t\tif(ss==0)tot2+=sum1*(j-bef);\n\t\t\tss=((a[x]&(1<<i)));\n\t\t\tbef=j;\n\t\t}\n\t\tsum1+=((a[x]&(1<<i))>0),sum2+=((a[x]&(1<<i))==0);\n\t\ts[j].data=((a[x]&(1<<i))>0);\n\t}\n\tsort(s+beg,s+ed+1,cmp);\n\tif(ss==1)tot1+=sum2*(ed-bef+1);\n\tif(ss==0)tot2+=sum1*(ed-bef+1);\n\tdfs(i-1,beg,ed-sum1);\n\tdfs(i-1,beg+sum2,ed);\n\tp1[i]+=tot1;\n\tp2[i]+=tot2;\n}\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&a[i]),s[i].name=i;\n\tdfs(30,1,n);\n\tfor(int i=0;i<=30;i++)if(p2[i]>p1[i])ans^=(1<<i);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tt[i].name=i;\n\t\tt[i].data=a[i]^ans;\n\t}\n\tsort(t+1,t+1+n,cmp);\n\tint bef=-1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(t[i].data!=bef)cnt++;\n\t\tbef=t[i].data;\n\t\tt[i].data=cnt;\n\t}\n\tsort(t+1,t+1+n,cmp2);\n\tint tot=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\ttot+=search(t[i].data+1);\n\t\tupdate(t[i].data);\n\t}\n\tprintf(\"%lld %lld\",tot,ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6a3fcp8v"
+  },
+  {
+   "lid": "lq4l3y2b",
+   "title": "CF1416C XOR Inverse",
+   "category": 2,
+   "time": 1680660249,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 511639,
+    "name": "ケロシ"
+   },
+   "content": "## 解题思路\n\n本题要求一个数列加上 $x$ 后逆序对的最小值。\n\n不难想到两个数的大小比较取决去最高不同的数位的值，所以考虑构建 01trie。\n\n先把所有的数插进 trie 中，先记录每一个子树的所有经过的数，随后构建 dp 数组 $f_{i,0}$，$f_{i,1}$ 分别表示第 $i$ 位为零的逆序对的个数和第 $i$ 位为一的逆序对的个数。\n\n然后遍历整个 trie，随后用左指针统计 $f_{i,0}$，$f_{i,1}$。\n\n最后，逆序对的个数就为每一位逆序对的最小值的和，即为 $\\sum_{i=0}^{30}\\min(f_{i,0},f_{i,1})$。\n\n当这一位为零的逆序对大于为一的逆序对后，就需要 $x$ 来进行反转，则 $x$ 的值为 $\\sum_{i=0}^{30}[f_{i,0}>f_{i,1}] \\times 2^i$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst int N = 3e5 + 5;\nconst int M = 30;\nint n,a[N];\nint t[N*M][2],idx;\nvector<int>g[N*M];\nll f[M + 1][2];\nvoid insert(int x,int rt) { // 01trie\n    int pos = 0;\n    for(int i=M;i>=0;i--) {\n        int u = (x >> i) & 1;\n        if(!t[pos][u]) t[pos][u] = ++idx; \n        pos = t[pos][u];\n        g[pos].push_back(rt);\n    }\n}\nvoid dfs(int pos,int u) {\n    int tl = t[pos][0], tr = t[pos][1];\n    if(!tl && !tr) return;\n    if(tl) dfs(tl, u - 1);\n    if(tr) dfs(tr, u - 1);\n    ll res = 0;\n    int pl = 0; // 左指针计算逆序对个数\n    for(int i=0;i<g[tl].size();i++) {\n        while(pl < g[tr].size() && g[tr][pl] < g[tl][i]) pl++;\n        res += pl;\n    }\n    f[u][0] += res;\n    f[u][1] += 1ll * g[tl].size() * g[tr].size() - res;\n}\nvoid solve() {\n    cin >> n;\n    for(int i=1;i<=n;i++) cin >> a[i];\n    for(int i=1;i<=n;i++) insert(a[i], i);\n    dfs(0, M);\n    ll ans1 = 0;\n    int ans2 = 0;\n    for(int i=0;i<=M;i++) {\n        ans1 += min(f[i][0], f[i][1]);\n        if(f[i][1] < f[i][0]) ans2 += 1 << i;\n    }\n    cout << ans1 << \" \" << ans2 << endl;\n}\nint main() {\n    ios :: sync_with_stdio(0);\n    cin.tie(0); cout.tie(0);\n    solve();\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lq4l3y2b"
+  },
+  {
+   "lid": "qe2ir783",
+   "title": "CF1416C",
+   "category": 2,
+   "time": 1667392390,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 138960,
+    "name": "Tenshi"
+   },
+   "content": "~~这题是我练 CF DP 标签题目的时候遇到的，但我做完之后根本没见到 DP 的影子啊。。~~\n\n## 分析\n\n考虑从高位到低位拆位决策。\n\n从最高位考虑起，记为第 $k$ 位。\n\n采取分治的思想，只考虑第 $k$ 位造成的贡献，也就是说，我们可以将第 $k$ 位为 $0, 1$ 的数分成 $l, r$ 两份，可以发现二者的逆序对数贡献互不干扰，递归下去即可。\n\n现在的问题转化为给你一个 $0, 1$ 序列，然后统计逆序对数，结果记为 $fir$。\n\n这个问题很简单，我们就统计每次枚举到 $0$ 的时候前缀有多少个 $1$ 即可。\n\n然后我们将原 $0, 1$ 序列取反，再统计一次逆序对数，作为第 $k$ 位如果选择取反后的逆序对数，记为 $sec$。\n\n最后做个贪心，假如第 $k$ 层所有 $fir$ 的和**小于等于** $sec$ 的和，那就没必要取反，否则为了最小化逆序对数必须取反。\n\n## 实现\n\n```cpp\n// Problem: C. XOR Inverse\n// Contest: Codeforces - Codeforces Round #673 (Div. 1)\n// URL: https://codeforces.com/problemset/problem/1416/C\n// Memory Limit: 512 MB\n// Time Limit: 2000 ms\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#include<bits/stdc++.h>\nusing namespace std;\n \n#define debug(x) cerr << #x << \": \" << (x) << endl\n#define rep(i,a,b) for(int i=(a);i<=(b);i++)\n#define dwn(i,a,b) for(int i=(a);i>=(b);i--)\n#define pb push_back\n#define all(x) (x).begin(), (x).end()\n \n#define x first\n#define y second\nusing ll = long long;\nusing pii = pair<ll, ll>;\n \ninline void read(int &x){\n    int s=0; x=1;\n    char ch=getchar();\n    while(ch<'0' || ch>'9') {if(ch=='-')x=-1;ch=getchar();}\n    while(ch>='0' && ch<='9') s=(s<<3)+(s<<1)+ch-'0',ch=getchar();\n    x*=s;\n}\n\nconst int N=3e5+5;\n\nint n;\nvector<int> w;\nll res, det;\nvector<pii> c[35];\n\nvoid solve(vector<int> &w, int k){\n\tif(k==-1 || !w.size()) return;\n\tvector<int> l, r;\n\tvector<int> b;\n\tint n=w.size();\n\trep(i, 0, n-1){\n\t\tint val=w[i]>>k&1;\n\t\tb.pb(val);\n\t\tif(!val) l.pb(w[i]);\n\t\telse r.pb(w[i]);\n\t}\n\tint cnt=0;\n\tll fir=0, sec=0;\n\t\n\tfor(auto &i: b){\n\t\tif(i) cnt++;\n\t\telse fir+=cnt;\n\t\ti^=1;\n\t}\n\tcnt=0;\n\tfor(auto &i: b){\n\t\tif(i) cnt++;\n\t\telse sec+=cnt; \n\t}\n\tc[k].pb({fir, sec});\n\tsolve(l, k-1), solve(r, k-1);\n}\n\nsigned main(){\n\tcin>>n;\n\tw.resize(n);\n\trep(i, 0, n-1) read(w[i]);\n\tsolve(w, 30);\n\trep(i, 0, 30){\n\t\tll fir=0, sec=0;\n\t\tfor(auto [x, y]: c[i]) fir+=x, sec+=y;\n\t\tif(fir>sec) det|=(1<<i);\n\t\tres+=min(fir, sec);\n\t}\n\tcout<<res<<\" \"<<det<<endl;\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qe2ir783"
+  },
+  {
+   "lid": "9u1sj0v0",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1601386899,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 95103,
+    "name": "KellyFrog"
+   },
+   "content": "用一种类似 CDQ 的思路（比赛的时候看有人写了 CDQ）。\n\n对于当前的一个数列，我们先讨论最高位，然后递归计算接下来的低位。\n\n对于逆序对，有这么几种：\n\n- 当前位都是 0 或 都是 1 的逆序对 ——这个我们递归调用\n- 当前位有 0 有 1 的逆序对——显然我们只关心这一位的大小关系，因为当前位是 0 或 1 的内部逆序对会被上面一种情况讨论到\n\n如果我们这一位 $\\operatorname{xor}$ 了一个 1，那么原来有 0 有 1 的顺序对就会变成逆序对，所以我们分别做顺序对和逆序对存起来最后比一下就行了。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <vector>\n#include <algorithm>\n\n#define int long long\n\nusing namespace std;\n\nconst int N = 3e5 + 5;\n\ntypedef long long ll;\ntypedef vector<int> vi; \n\n#define pb push_back\n\nint n;\nll dp[N][2];\n\nvoid Solve(vi& cur, int p) {\n\tif(p < 0 || cur.size() == 0) {\n\t\treturn;\n\t}\n\tint cnt1 = 0, cnt2 = 0;\n\tint ans1 = 0, ans2 = 0;\n\tvi left, right;\n\tfor(int x : cur) { \n\t\tif((x >> p) & 1) {\n\t\t\tans2 += cnt1;\n\t\t\tcnt2++;\n\t\t\tright.pb(x);\n\t\t} else {\n\t\t\tans1 += cnt2;\n\t\t\tcnt1++;\n\t\t\tleft.pb(x);\n\t\t}\n\t}\n\tdp[p][0] += ans2;\n\tdp[p][1] += ans1;\n\tSolve(left, p-1), Solve(right, p-1);\n}\n\nsigned main() {\n\tcin >> n;\n\tvi a(n);\n\tfor(int& x : a) {\n\t\tcin >> x;\n\t}\n\treverse(a.begin(), a.end());\n\t\n\tSolve(a, 30);\n\tll res = 0, ans = 0;\n\tfor(int i = 0; i <= 30; i++) {\n\t\tif(dp[i][0] <= dp[i][1]) {\n\t\t\tans += dp[i][0];\n\t\t} else {\n\t\t\tans += dp[i][1];\n\t\t\tres += 1 << i;\n\t\t}\n\t}\n\tcout << ans << \" \" << res << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9u1sj0v0"
+  },
+  {
+   "lid": "kfudlnng",
+   "title": "CF1416C 题解",
+   "category": 2,
+   "time": 1726836499,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 723993,
+    "name": "__ryp__"
+   },
+   "content": "看到题解区大神都写了 01 trie / 分治，根本看不懂，怎么办！\n\n但是不要急！**本题可以用根本没有思维含量的小常数基数排序 + 树状数组 $O(n\\log n \\log V)$ 狠狠草过去**！\n\n**这就是基数排序带给我的自信**\n\n---\n\n我们直接狠狠贪心，从高到低枚举每一位，然后计算异或上这一位或是不异或的逆序对数。如果变少了，就直接选上这一位。然后就做完了。\n\n**但是……**\n\n如果你就这样天真的写了一颗平衡树 / 离散化 + 树状数组交上去，**就会发现出题人狠狠的草爆了你的码**！\n\n**但是！**\n\n众所周知，存在一种叫做基数排序的东西……它可以用线性的时间把一堆整数排序。\n\n我们这里的问题是，离散化的速度太慢，是个线性对数。考虑到可以用基数排序替代快速排序 + 二分进行离散化，于是我们就做完了。\n\n附一个基数排序离散化模板，它是本题的大功臣！\n\n```c++\nvoid radix_sort (int n)\n{\n\tint mx = 0;\n\tfor (int i = 1; i <= n; i++) ww[i] = { w[i], i };\n\tfor (int i = 1; i <= n; i++) q[w[i] & 0x7fff]++, mx = max (mx, w[i] & 0x7fff);\n\tfor (int i = 1; i <= mx; i++) q[i] += q[i - 1];\n\tfor (int i = n; i >= 1; i--) rr[q[w[i] & 0x7fff]--] = ww[i];\n\tfor (int i = 0; i <= mx; i++) q[i] = 0;\n\tmx = nr = 0;\n\tfor (int i = 1; i <= n; i++) q[rr[i].fi >> 15]++, mx = max (mx, rr[i].fi >> 15);\n\tfor (int i = 1; i <= mx; i++) q[i] += q[i - 1];\n\tfor (int i = n; i >= 1; i--) ww[q[rr[i].fi >> 15]--] = rr[i];\n\tfor (int i = 0; i <= mx; i++) q[i] = 0;\n\tfor (int i = 1; i <= n; i++) w[ww[i].se] = nr += i == 1 || ww[i].fi != ww[i - 1].fi;\n}\n```\n\n以及 [Submission](https://codeforces.com/contest/1416/submission/281990854)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kfudlnng"
+  },
+  {
+   "lid": "0iy3402s",
+   "title": "CF1416C XOR Inverse 题解",
+   "category": 2,
+   "time": 1695804246,
+   "upvote": 1,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 780935,
+    "name": "_ldyex_"
+   },
+   "content": "## 题目\n\n[戳这里](https://www.luogu.com.cn/problem/CF1416C)\n\n## 解决方法\n\n这道题有异或和逆序对，我们一个一个地解决。\n\n### 逆序对\n\n逆序对要用分治的方法，和归并排序很像（解析在模板中），看模板：\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int maxn = 3e5 + 1;\n\nint n, q[maxn], tmp[maxn];\nlong long res;       \n\nvoid qsort(int q[], int l, int r){\n  if(r <= l) return ;\n  int k = 0, mid = (l + r) >> 1, i = l, j = mid + 1;\n  qsort(q, l, mid), qsort(q, mid + 1, r);        //分\n  while(i <= mid && j <= r){\t\t\t\t\t\t\n    if(q[i] <= q[j]){                    //治\n      tmp[++k] = q[i++];\n    }\n    else{\n      tmp[++k] = q[j++];\n      res += mid - i + 1;                //如果这两个数为逆序对，\n    }                                    //则其q[i]至q[mid]都会与其组成逆序对，\n  }                                      //共有mid - i + 1个\n  while(i <= mid) tmp[++k] = q[i++];     //将未处理的数加入数组\n  while(j <= r) tmp[++k] = q[j++];\n  for(int i = l; i <= r; i++){\n    q[i] = tmp[i - l + 1];\n  }\n}\n\n```\n\n### 异或\n\n异或的解决方法很简单，因为它是逐位异或，所以只要枚举 $30$ 次，看看如果将第 $i$ 位与 $1$ 异或后能使结果变得更优，便将其加入答案。\n\n### 注意事项：\n如果数组中的数以降序排列，则逆序对数量会爆 ```int```，要开 ```long long```!\n\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int maxn = 3e5 + 1;\n\nint n, a[maxn], q[maxn], tmp[maxn], ans;\nlong long res, cnt = LLONG_MAX; //不开longlong见祖宗\n\nvoid qsort(int q[], int l, int r){\n  if(r <= l) return ;\n  int k = 0, mid = (l + r) >> 1, i = l, j = mid + 1;\n  qsort(q, l, mid), qsort(q, mid + 1, r);\n  while(i <= mid && j <= r){\n    if(q[i] <= q[j]){\n      tmp[++k] = q[i++];\n    }\n    else{\n      tmp[++k] = q[j++];\n      res += mid - i + 1;\n    }\n  }\n  while(i <= mid) tmp[++k] = q[i++];\n  while(j <= r) tmp[++k] = q[j++];\n  for(int i = l; i <= r; i++){\n    q[i] = tmp[i - l + 1];\n  }\n}\n\nlong long sum(int q[], int x){\n  res = 0;\n  qsort(q, 1, x);\n  return res;\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  cin >> n;\n  for(int i = 1; i <= n; i++){\n    cin >> a[i];\n    q[i] = a[i];\n  }\n  cnt = sum(q, n);\n  for(int i = 0; i <= 30; i++){  //枚举每一位，并将其与1异或\n    int x = (1 << i);\t\t\t\n    for(int j = 1; j <= n; j++){\n      q[j] = a[j] ^ x;\n    }\n    if(sum(q, n) < cnt){\n      ans += x;    \n    }\n  }\n  for(int j = 1; j <= n; j++){\n    q[j] = a[j] ^ ans;\n  }\n  cout << sum(q, n) << ' ' << ans;\n  return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0iy3402s"
+  },
+  {
+   "lid": "ggztpxaq",
+   "title": "CF1416C 题解",
+   "category": 2,
+   "time": 1679878561,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 197648,
+    "name": "#SUSPENDED#"
+   },
+   "content": "### 题目传送门\n\n[洛谷](https://www.luogu.com.cn/problem/CF1416C)\n\n[CF](https://codeforces.com/problemset/problem/1416/C)\n\n### 分析\n\n由于逆序对要求 $i < j$ 且 $a_i > a_j$，我们从二进制位的高位到低位考虑，可以发现，如果已经开始考虑某位二进制位，它的前面的所有位必须都相等。\n\n我们维护 01 字典树，每次插入一个数，求出它在每个二进制位产生的顺序对和逆序对个数。\n\n如果该二进制位逆序对个数大于顺序对个数，则异或以下逆序对或更少，答案的这一个二进制位为 $1$，否则，答案的这一个二进制位为 $0$。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntemplate<typename T>inline void read(register T &x)\n{\n\tregister T p = 1,num = 0;\n\tchar c = getchar();\n\twhile(c < '0'||c > '9')\n\t{\n\t\tif(c == '-') p = -p;\n\t\tc = getchar();\n\t}\n\twhile('0' <= c&&c <= '9')\n\t{\n\t\tnum = (num<<3)+(num<<1)+(c^48);\n\t\tc = getchar();\n\t}\n\tx = p * num;\n}\ntemplate<typename T>inline void write(register T x)\n{\n\tif(x < 0) putchar('-'),x = -x;\n\tif(x > 9) write(x/10);\n\tputchar(x%10+48);\n}\n#define D(i,a,b) for(register int i=a;i>=b;--i)\n#define F(i,a,b) for(register int i=a;i<=b;++i)\n#define ll long long\n#define pii pair<int,int>\n#define N 300010\nint a[N],n;\nll sum[35][2];\nstruct Trie\n{\n\tint son[N<<5][2],sz[N<<5],cnt;\n\tTrie() {cnt = 1;}\n\tint update(int u,int dep,int num)\n\t{\n\t\tif(!u) u = ++cnt;\n\t\t++sz[u];\n\t\tif(dep < 0) return u;\n\t\tint t = (num>>dep)&1;\n\t\tson[u][t] = update(son[u][t],dep-1,num);\n\t\treturn u;\n\t}\n\tvoid calc(int u,int dep,int num)\n\t{\n\t\tif(!u||dep < 0) return;\n\t\tint t = (num>>dep)&1;\n\t\tsum[dep][t] += sz[son[u][t^1]];\n\t\tcalc(son[u][t],dep-1,num);\n\t}\n}tree;\nint main()\n{\n\tread(n);\n\tF(i,1,n)\n\t{\n\t\tread(a[i]);\n\t\ttree.calc(1,30,a[i]);\n\t\ttree.update(1,30,a[i]);\n\t}\n\tll ans1 = 0;\n\tint ans2 = 0;\n\tD(i,30,0)\n\t{\n\t\tif(sum[i][0] > sum[i][1])\n\t\t{\n\t\t\tans2 |= 1<<i;\n\t\t\tans1 += sum[i][1];\n\t\t}\n\t\telse ans1 += sum[i][0];\n\t}\n\twrite(ans1),putchar(' '),write(ans2);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ggztpxaq"
+  },
+  {
+   "lid": "ccnxwa02",
+   "title": "题解：CF1416C XOR Inverse",
+   "category": 2,
+   "time": 1728472790,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 363006,
+    "name": "wangyibo201026"
+   },
+   "content": "## solution\n\nChiFAN 是 $\\log^2$ 的，致敬传奇 DS 神。\n\n但是这道题并不需要用到高级数据结构。\n\n首先我们把所有数丢到 Trie 上，然后发现目前所有数的逆序对个数其实就变成了 Trie 树上从左到右的下标逆序对个数，因为最高不相同的一位已经决定了两个数 $x, y$ 的大小，我们规定 $0$ 子树在左，$1$ 子树在右。\n\n然后我们再考虑异或上 $x$ 怎么解决，发现其实在 Trie 树上的描述很简单，如果 $x$ 第 $dep$ 位为 $1$，那么我们将 Trie 树上的第 $dep$ 层全部 $0, 1$ 翻转，否则我们就不动。\n\n然后我们发现 Trie 树上求下标逆序对有个类似归并的写法，可以快速求出逆序对，**而且最重要的是他可以将第 $dep$ 层分拆开来处理**，因为 Trie 树本身就侧面是一个描述大小的工具，我们只需要考虑相同前缀的数的逆序对即可。\n\n于是你求出每个结点的逆序对和顺序对，如果逆序对比顺序对大就肯定要翻转这一层，否则不需要翻转。仔细分析一下发现这种归并做法时空复杂度均为 $O(n \\log V)$，不过我们并不需要直接写归并，那样太狗屎了，我们用类似标记永久化的方式来维护，具体细节见代码。\n\n## code\n\ncode：\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n#define int long long\n#define fir first\n#define sec second\n#define mkp make_pair \n#define pb push_back\n#define lep( i, l, r ) for ( int i = ( l ); i <= ( r ); ++ i )\n#define rep( i, r, l ) for ( int i = ( r ); i >= ( l ); -- i )\n\ntypedef long long ll;\ntypedef long double ld;\ntypedef unsigned long long ull;\ntypedef pair < int, int > pii;\n\nchar _c; bool _f; template < class type > inline void read ( type &x ) {\n\t_f = 0, x = 0;\n\twhile ( _c = getchar (), !isdigit ( _c ) ) if ( _c == '-' ) _f = 1;\n\twhile ( isdigit ( _c ) ) x = x * 10 + _c - '0', _c = getchar (); if ( _f ) { x = -x; }\n}\n\ntemplate < class type > inline void chkmin ( type &x, type y ) { x = ( x <= y ? x : y ); }\ntemplate < class type > inline void chkmax ( type &x, type y ) { x = ( x >= y ? x : y ); }\n\nconst int N = 3e5 + 5;\n\nint n, cnt, rt, ans, ans2;\nint a[N], p[N], sum[N];\n\nstruct Node {\n  int ch[2], siz;\n} trie[N * 32];\n\nvoid insert ( int &node, int x, int dep ) {\n  if ( !node ) {\n    node = ++ cnt;\n  }\n  trie[node].siz ++;\n  if ( dep == -1 ) {\n    return ;\n  }\n  insert ( trie[node].ch[( x >> dep ) & 1], x, dep - 1 );\n  if ( !( ( x >> dep ) & 1 ) ) {\n    p[dep] += trie[trie[node].ch[1]].siz;\n  }\n}\n\nvoid dfs ( int node, int dep ) {\n  if ( !node ) {\n    return ;\n  }\n  dfs ( trie[node].ch[0], dep - 1 ), dfs ( trie[node].ch[1], dep - 1 );\n  sum[dep] += trie[trie[node].ch[0]].siz * trie[trie[node].ch[1]].siz;\n}\n\nvoid Solve () {\n  cin >> n;\n  for ( int i = 1; i <= n; i ++ ) {\n    cin >> a[i];\n    insert ( rt, a[i], 31 );\n  }\n  dfs ( rt, 31 );\n  for ( int i = 0; i <= 31; i ++ ) {\n    if ( p[i] > sum[i] - p[i] ) {\n      ans |= ( 1 << i );\n      ans2 += sum[i] - p[i];\n    }\n    else {\n      ans2 += p[i];\n    }\n  }\n  cout << ans2 << \" \" << ans;\n}\n\nsigned main () {\n#ifdef judge\n  freopen ( \"Code.in\", \"r\", stdin );\n  freopen ( \"Code.out\", \"w\", stdout );\n  freopen ( \"Code.err\", \"w\", stderr );\n#endif\n  Solve ();\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ccnxwa02"
+  },
+  {
+   "lid": "4j9ax1ze",
+   "title": "题解：CF1416C XOR Inverse",
+   "category": 2,
+   "time": 1728397222,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "由于要两个数异或上 $x$ 后比较大小，所以我们在二进制下看比大小。\n\n不难发现就是二进制下找到两个数最长公共前缀后比较后一位。\n\n那么假若在前面的一个数最长公共前缀后一位是 $1$，在后面的一个数最长公共前缀后一位是 $0$，那么当 $x$ 这一位是 $1$ 时这是顺序对，否则是逆序对。\n\n那么将所有数插入 trie 后在 trie 上以数在原序列中下标做线段树合并，并在这个过程中计算左右儿子带来的贡献，这些贡献形如 $x$ 某一位是 $0/1$ 带来多少个逆序对，由于 $x$ 每一位之间独立，所以每一位都贪心的选择最少的即可。\n\n时间复杂度 $O(n \\times (\\log n + \\log V))$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn = 3e5+114;\nint rot[maxn*31],ls[maxn*31],rs[maxn*31];\nint tr[maxn*31],lson[maxn*31],rson[maxn*31];\nint tot,tt;//trie sgt\nint root;\nlong long val[31][2];\nint a[maxn],n;\nvoid add(int &cur,int lt,int rt,int pos){\n    if(cur==0) cur=++tt;\n    tr[cur]++;\n    if(lt==rt) return ;\n    int mid=(lt+rt)>>1;\n    if(pos<=mid) add(lson[cur],lt,mid,pos);\n    else add(rson[cur],mid+1,rt,pos);\n}\nlong long ans;\nint merge(int u,int v,int lt,int rt){\n    if(u==0||v==0) return u+v;\n    //0 1\n    tr[u]+=tr[v];\n    if(lt==rt){\n        return u;\n    }\n    ans+=1ll*tr[rson[u]]*tr[lson[v]];\n    int mid=(lt+rt)>>1;\n    lson[u]=merge(lson[u],lson[v],lt,mid);\n    rson[u]=merge(rson[u],rson[v],mid+1,rt);\n    return u;\n}\nvoid ins(int x,int pos){\n    int u=root;\n    for(int i=30;i>=0;i--){\n        if((1<<i)&x){\n            if(rs[u]==0) rs[u]=++tot;\n            u=rs[u];\n        }else{\n            if(ls[u]==0) ls[u]=++tot;\n            u=ls[u];\n        }\n    }\n    add(rot[u],1,n,pos);\n}\nvoid solve(int u,int h){\n    if(u==0) return ;\n    solve(ls[u],h-1);\n    solve(rs[u],h-1);\n    if(ls[u]!=0&&rs[u]!=0){\n        ans=0;\n        val[h][1]+=1ll*tr[rot[ls[u]]]*tr[rot[rs[u]]];\n        rot[ls[u]]=merge(rot[ls[u]],rot[rs[u]],1,n);\n        val[h][0]+=ans;\n        val[h][1]-=ans;\n        rot[u]=merge(rot[u],rot[ls[u]],1,n);\n    }else{\n        rot[u]=merge(rot[u],rot[ls[u]],1,n);\n        rot[u]=merge(rot[u],rot[rs[u]],1,n);\n    }\n}\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0),cout.tie(0);\n    root=++tot;\n    cin>>n;\n    for(int i=1;i<=n;i++) cin>>a[i],ins(a[i],i);\n    solve(root,30);\n    long long sum=0,X=0;\n    for(int i=30;i>=0;i--){\n        if(val[i][0]<=val[i][1]) sum+=val[i][0];\n        else sum+=val[i][1],X+=(1<<i);\n    }\n    cout<<sum<<' '<<X<<'\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4j9ax1ze"
+  },
+  {
+   "lid": "dpmrys18",
+   "title": "题解：CF1416C XOR Inverse",
+   "category": 2,
+   "time": 1728201416,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1428495,
+    "name": "KMYC"
+   },
+   "content": "[$\\textbf{题目传送门}$](https://www.luogu.com.cn/problem/CF1416C)\n\n基本思路:\n\n由题目易得：我们需要考虑两个数什么时候会成为逆序对。\n\n其实就是看是否满足 $a_i⊕x>a_j⊕x∧i<j$，我们用二进制的思维去考虑最高位决定大小关系。设 $a_i,a_j$ 的第一个不同的数位是 $d$，那么它们一定会在 $x$ 的 $d$ 这一位判断出大小，如果 $a_i$ 这一位为 $1$，$a_j$ 这一位为 $0$，那么 $x$ 这一位为 $0$ 的时候一定有逆序对,否则一定没有。\n\n所以，每一对数是否产生逆序对是在某一位上决定的，我们可以只统计出这些数对第一个不同的数位，就可以逐位确定 $x$ 了，统计的过程可以用树实现，时间复杂度大概为 $\\text{O(n\\ log\\ n)}$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dpmrys18"
+  },
+  {
+   "lid": "f5lmnsbx",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1621932425,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 105230,
+    "name": "Doubeecat"
+   },
+   "content": "> [CF1416C XOR Inverse](http://codeforces.com/problemset/problem/1416/C)\n>\n> 给定长度为 $n$ 的数列 $\\{a_n\\}$，请求出最小的整数 $x$ 使 $\\{a_n\\oplus x\\}$ 的逆序对数最少\n> \n> $n\\le3\\times 10^5,0\\le a_n\\le 10^9$\n\n<!-- more -->\n\n## 解题思路：\n\n~~和学长一起打的训练赛，喜提 rank 27.~~\n\n首先观察到跟异或有关，就立刻要想到 **0-1 trie**。\n\n把所有数丢到 0-1 trie 上开始考虑怎么处理。\n\n我们思考一下怎么才会产生逆序对，在我们顺序插入的过程中，有一个性质是**右子树上的数是严格大于左子树上的数**。\n\n这启发我们在顺序插入的过程中记录一下经过每个点的数个数，记为 $siz_p$，那么接下来考虑按层进行一个贪心构造。\n\n$f_{i,0/1}$ 表示在第 $i$ 层走 $0$ 或者 $1$ 时产生的逆序对个数。\n\n假设我们当前插入数的二进制下第 $i$ 位为 $tmp$，则逆序对数会增加 $siz_{trie_{p}{tmp \\oplus 1}}$，并且这个逆序对是因为你走了 $tmp \\oplus 1$ 产生的，所以我们就有\n\n$f_{i,tmp \\oplus 1} += siz_{trie_{p}{tmp \\oplus 1}}$\n\n接下来我们按层处理，非常简单，只要比较一下当前层 $f_{i,0},f_{i,1}$ 哪个更小走哪边即可，注意如果走了 $0$，实际上是表示我们 $x$ 当前这位为 $1$，所以需要加上 $2^{dep}$.\n\n考场上比较傻逼加了一个归并排序，实际上不用，走哪边加上哪边的 $f$ 就可以了。\n\n时间复杂度 $O(n \\log n)$\n\n## 代码：\n\n```cpp\n\n\nconst int N = 3e5 + 10;\nconst int K = 31;\n\nint trie[N*K][2],tot,f[N*K][2],siz[N*K*2];\n\nvoid insert(int x) {\n    int p = 0;\n    for (int i = 30;i >= 0;--i) {\n        int tmp = ((x >> i)& 1);\n        if (!trie[p][tmp]) trie[p][tmp] = ++tot;\n        f[i][tmp ^ 1] += siz[trie[p][tmp ^ 1]];\n        p = trie[p][tmp];\n        ++siz[p];\n    }\n    return ;\n}\n\nint n,a[N],b[N],x,ans,tmp[N];\n\nvoid merge(int l, int mid, int r) {\n\tif (l == r) return;\n\tif (l + 1 == r) {\n\t\tif (b[l] > b[r]) {\n\t\t\tans++;\n\t\t\tswap(b[l], b[r]);\n\t\t}\n\t\treturn;\n\t}\n\tmerge(l, (l + mid) >> 1, mid);\n\tmerge(mid + 1, (mid + 1 + r) >> 1, r);\n\tint i = l, j = mid + 1;\n\tfor (int k = l; k <= r; k++)\n\t\tif (j > r || (i <= mid && b[i] <= b[j])) tmp[k] = b[i++];\n\t\telse {\n\t\t\ttmp[k] = b[j++];\n\t\t\tans += mid - i + 1;\n\t\t}\n\tfor (int k = l; k <= r; k++) b[k] = tmp[k];\n}\n\nsigned main() {\n    read(n);\n    for (int i = 1;i <= n;++i) read(a[i]),insert(a[i]);\n    for (int i = 30;i >= 0;--i) {\n        if (f[i][1] > f[i][0]) {\n            x += (1 << i);\n        }\n    }\n    for (int i = 1;i <= n;++i) b[i] = a[i] ^ x;\n    merge(1,(1 + n) >> 1,n);\n    printf(\"%lld %lld\\n\",ans,x);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f5lmnsbx"
+  },
+  {
+   "lid": "d3axk6yy",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1610615732,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 253240,
+    "name": "11D_Beyonder"
+   },
+   "content": "### Idea   \n&emsp;&emsp;将每个数的二进制形式从高位到低位存在字典树中。我们考虑字典树的其中一棵子树 $T_{Sub}$，由于两个数的大小取决于它们二进制位上第一个不同的高位；因此，$T_{Sub}$ 的左子树里的所有数字都小于右子树中的数。只要枚举左子树里有多少数字下标比右子树的下标大，就能得到 $T_{Sub}$ 中的逆序对个数。  \n&emsp;&emsp;接下来考虑贪心构造 $x$ 的过程。我们从低位到高位构造 $x$，每次考虑 $x$ 第 $i$ 位取 $0$ 或 $1$ 时产生的效果。假设当且考察到 $x$ 的第 $i$ 位，若 $x$ 的第 $i$ 位取 $0$，就表明保持所有数字的第 $i$ 位不变；若 $x$ 取 $1$，表面要取反所有数字的第 $i$ 位，即对换第 $i$ 层节点的左右儿子。\n&emsp;&emsp;因此，我们需要开两个数组分别记录数字第 $i$ 位保持原样和取反产生的逆序对个数。自底向上遍历字典树节点并枚举其左右儿子包含数字的下标即可。  \n### Code  \n```cpp\n/******************************************************************\nCopyright: 11D_Beyonder All Rights Reserved\nAuthor: 11D_Beyonder\nProblem ID: CF1416C\nDate: 9/29/2020\nDescription: 01-Trie\n*******************************************************************/\n#include<iostream>\n#include<vector>\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\ntypedef long long ll;\nconst int N=5000006;\nint tot;//Trie节点数量\nint trie[N][2];\nvector<int>ID[N];//节点表示数字的下标\nint n;\nll f[N][2];//表示第i位保持不变或反转的逆序对个数\nvoid insert(const int,const int);\nvoid DFS(const int,const int);\nint main(){\n\tcin>>n;\n\tint i;\n\tfor(i=1;i<=n;i++){\n\t\tint temp;\n\t\tscanf(\"%d\",&temp);\n\t\tinsert(temp,i);\n\t}\n\tDFS(0,29);\n\tll ans=0;\n\tint x=0;\n\tfor(i=0;i<=29;i++){\n\t\tans+=min(f[i][0],f[i][1]);\n\t\tif(f[i][1]<f[i][0]){\n\t\t\tx|=1<<i;//低位向高位构造\n\t\t}\n\t}\n\tcout<<ans<<' '<<x<<endl;\n\treturn 0;\n}\nvoid insert(const int x,const int index){\n\tint p=0;\n\tfor(register int i=29;i>=0;i--){\n\t\tconst bool bit=(x>>i)&1;\n\t\tif(!trie[p][bit]){\n\t\t\ttrie[p][bit]=++tot;\n\t\t}\n\t\tp=trie[p][bit];\n\t\tID[p].push_back(index);//节点p包含的数字下标\n\t}\n}\nvoid DFS(const int x,const int bit){\n\tif(trie[x][0]){\n\t\tDFS(trie[x][0],bit-1);\n\t}\n\tif(trie[x][1]){\n\t\tDFS(trie[x][1],bit-1);\n\t}\n\tif(!trie[x][0]||!trie[x][1]){\n\t\treturn;\n\t}\n\tll sum=0;\n\tfor(auto u:ID[trie[x][0]]){\n\t\tint p=trie[x][1];\n\t\t//ID中有序，直接二分计数\n\t\tsum+=lower_bound(ID[p].begin(),ID[p].end(),u)-ID[p].begin();\n\t}\n\tf[bit][0]+=sum;\n\tf[bit][1]+=1ll*ID[trie[x][0]].size()*ID[trie[x][1]].size()-sum;//容斥原理\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d3axk6yy"
+  },
+  {
+   "lid": "0s4anwgi",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1601258280,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 52748,
+    "name": "Logey"
+   },
+   "content": "给一个 $Trie$ 树的做法。\n\n一个逆序对要满足大小和位置的偏序关系。\n\n从二进制的角度考虑大小关系。考虑 $a_i > a_j$，时，这两个数的二进制表示必然有一个极长的公共前缀，然后 $a_i$ 的下一位变成了 $1$， $a_j$ 的下一位变成了 $0$。\n\n再考虑如果 $x$ 某个二进制位是 $1$ 的话，就意味着这一位的大小关系翻转了。对于一对 $a_i, a_j$，如果翻转他们的公共前缀，是不影响大小关系的。\n\n所以用 $Trie$ 分别统计每个二进制位上产生的逆序对和顺序对个数，取个最小值就可以了。\n\n\n```cpp\n\nvoid ins(int u, int a) {\n    per(i, 30, 0) {\n        int k = (a >> i) & 1;\n        if (!ch[u][k]) ch[u][k] = ++tot;\n        s[u]++;\n        u = ch[u][k];\n    }\n    s[u]++;\n}\n\nvoid query(int u, int a) {\n    per(i, 30, 0) {\n        int k = (a >> i) & 1;\n        cc[i][k ^ 1][k] += s[ch[u][k ^ 1]];\n\n        if (!ch[u][k]) break;\n        u = ch[u][k];\n    }\n}\n\nsigned main() {\n    rd(n);\n    rep(i, 1, n) rd(a[i]), query(1, a[i]), ins(1, a[i]);\n    int x = 0;\n    ll ans = 0;\n    per(i, 30, 0) {\n        if (cc[i][1][0] > cc[i][0][1]) x |= (1 << i), ans += cc[i][0][1];\n        else ans += cc[i][1][0];\n    }\n    printf(\"%lld %lld\\n\", ans, x);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0s4anwgi"
+  },
+  {
+   "lid": "r7h29ktb",
+   "title": "题解 CF1416C 【XOR Inverse】",
+   "category": 2,
+   "time": 1601252681,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 29826,
+    "name": "SSerxhs"
+   },
+   "content": "考虑 $x$ 某一位为 $0,1$ 有什么区别\n\n对于这一位相同的数而言是没有区别的，只会对这一位不同的数贡献，且对后面位数没有影响。所以只需要判断交换之后是否更优即可\n\n注意两个数之间能在某一位贡献要求更高位的数字都相等（否则不能改变大小关系），所以要按照已经处理的二进制位分治处理\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pa;\nconst int N=3e5+2;\npa g[N];\nint a[N],f[N],b[N];\nll ans[30],tot[30],ta;\nint n,c,fh,i,anss;\ninline void read(int &x)\n{\n\tc=getchar();fh=1;\n\twhile ((c<48)||(c>57))\n\t{\n\t\tif (c=='-') {c=getchar();fh=-1;break;}\n\t\tc=getchar();\n\t}\n\tx=c^48;c=getchar();\n\twhile ((c>=48)&&(c<=57))\n\t{\n\t\tx=x*10+(c^48);\n\t\tc=getchar();\n\t}\n\tx*=fh;\n}\nvoid sol(int l,int r,int m)\n{\n\tif ((l>r)||(m==-1)) return;\n\tint i;\n\tf[l-1]=0;\n\tfor (i=l;i<=r;i++) f[i]=f[i-1]+(a[i]>>m&1);\n\tfor (i=l;i<=r;i++) ans[m]+=(1^(a[i]>>m&1))*f[i];\n\tfor (i=l;i<=r;i++) g[i]=make_pair(a[i]>>m&1,i);\n\tsort(g+l,g+r+1);\n\tfor (i=l;i<=r;i++) b[i]=a[g[i].second];\n\tfor (i=l;i<=r;i++) a[i]=b[i];\n\tfor (i=l;i<=r;i++) if (a[i]>>m&1) break;\n\ttot[m]+=(ll)(r-i+1)*(i-l);\n\tsol(l,i-1,m-1); sol(i,r,m-1);\n}\nint main()\n{\n\tread(n);\n\tfor (i=1;i<=n;i++) read(a[i]);\n\tsol(1,n,29);\n\tfor (i=0;i<=29;i++) if ((ans[i]<<1)>(tot[i]))\n\t{\n\t\tanss|=(1<<i);ta+=tot[i]-ans[i];\n\t} else ta+=ans[i];\n\tprintf(\"%lld %d\",ta,anss);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r7h29ktb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1416C",
+ "fetched_at": "2026-12-30T15:27:38+08:00",
+ "source": "luogu.com.cn"
+}

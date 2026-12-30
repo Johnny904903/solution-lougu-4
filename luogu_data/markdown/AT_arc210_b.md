@@ -1,6 +1,6 @@
 # AT_arc210_b [ARC210B] Remove Median Operations
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：二分, 平衡树, 树状数组, STL
 - 提供者：洛谷
 - 时间限制：3000 ms

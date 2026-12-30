@@ -1,0 +1,268 @@
+{
+ "pid": "UVA12655",
+ "type": "UVA",
+ "name": "Trucks",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 667,
+ "totalAccepted": 207,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4 5 4\n1 2 9\n1 3 0\n2 3 8\n2 4 7\n3 4 4\n1 4\n2 1\n3 1\n4 3\n4 5 2\n1 2 30\n2 3 20\n3 4 10\n4 1 40\n2 4 50\n1 3\n1 2",
+   "7\n9\n8\n7\n20\n40"
+  ]
+ ],
+ "content": {
+  "name": "Trucks",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=602&page=show_problem&problem=4384\n\n[PDF](https://uva.onlinejudge.org/external/126/p12655.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12655/ca36cf82788a6785e84805a2e23164198431cf15.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12655/100ed192345d3d3af1a50059622314d1d5240294.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12655/9d8cfbe84a5b05f225fce16c18a6d8f0595741e1.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "hr46ipk2",
+   "title": "UVA12655 Trucks 题解",
+   "category": 2,
+   "time": 1690860933,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 481153,
+    "name": "YxYe"
+   },
+   "content": "**[这道题非常套路，但也有一些细节](https://www.luogu.com.cn/problem/UVA12655)**\n\n## 题意\n\n有多个问题，每次给你一张 $N$ 个点 $M$ 条边的图，询问 $S$ 次从 $L$ 到 $H$ 所有的路径中最小边长的最大值。\n\n## 分析\n\n考虑问题要求最大值最小，那么图里面哪些边需要哪些不需要呢？\n\n首先，我们要求出最大生成树。反证法：假设选了非树边，那么到另一点的答案一定不优，所以我们只能选最大生成树上的边。相信大家都会 Kruskal 求最小生成树，那么把原来最小生成树的代码排序改一改就行。\n\n然后接下来的问题是求出一段路径中的最小的边权。因为我比较懒，所以我就用树链剖分加线段树：\n\n因为题目是边权，为了方便树剖操作，我们要将其转换为点权，即把每一条边的边权转移记录到深度较大的点上。因为每个点向上只有一条边，向下可能有多条边。这样我们就可以对点维护链上最小值。\n\n总的来说，就是先对整张图抠出最大生成树，然后在树上进行树剖查询路径最小值。\n\n具体实现见下方代码。\n\n## 代码\n\n> **Talk is cheap, show you the code.**\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#define fo(i,a,b) for(int i=(a);i<=(b);i++)\n#define fs(i,u) for(int i=head[u];i;i=nxt[i])\n#define ls (now<<1)\n#define rs (now<<1|1)\n#define mid ((l+r)>>1)\nusing namespace std;\nint read(){\n    int x=0,f=1;char ch=getchar();\n    while(!isdigit(ch)){\n        if(ch=='-')f=-1;\n        ch=getchar();\n    }\n    while(isdigit(ch)){\n        x=(x<<1)+(x<<3)+(ch^48);\n        ch=getchar();\n    }\n    return x*f;\n}\nconst int maxn=2e4+10;\nconst int maxm=1e5+10;\nint n,m,q,a[maxn],tr[maxn<<2];\nint dep[maxn],fa[maxn],siz[maxn],son[maxn];\nint dfn[maxn],idx,top[maxn],b[maxn];\nint ver=1,tot,fath[maxn];\nint head[maxn],nxt[maxn<<1],to[maxn<<1],val[maxn<<1],cnt;\nvoid add_e(int u,int v,int w){\n\tto[++cnt]=v,val[cnt]=w,nxt[cnt]=head[u],head[u]=cnt;\n}\nstruct edge{\n\tint u,v,w;\n}e[maxm];\nbool cmp(edge x,edge y){\n\treturn x.w>y.w;\n}\nvoid init(){\n\tmemset(head,0,sizeof(head));\n\tcnt=tot=idx=0,ver=1;//记得设初值\n\tfo(i,1,n)fath[i]=i;\n}\nint fnd(int x){\n\tif(fath[x]==x)return x;\n\treturn fath[x]=fnd(fath[x]);\n}\nvoid merge(int x,int y){\n\tx=fnd(x),y=fnd(y);\n\tfath[x]=y;\n}\nbool pan(int x,int y){\n\treturn fnd(x)==fnd(y);\n}\n//以上为并查集\nvoid dfs1(int u,int father){\n\tsiz[u]=1;son[u]=0;//son 一定要设初值\n\tfa[u]=father;\n\tint maxson=0;\n\tfs(i,u){\n\t\tint v=to[i],w=val[i];\n\t\tif(v==father)continue;\n\t\ta[v]=w;dep[v]=dep[u]+1;\n\t\tdfs1(v,u);\n\t\tsiz[u]+=siz[v];\n\t\tif(siz[v]>maxson){\n\t\t\tmaxson=siz[v];\n\t\t\tson[u]=v;\n\t\t}\n\t}\n}\nvoid dfs2(int u){\n\tdfn[u]=++idx;\n\tb[idx]=a[u];\n\tif(!son[u])return;\n\ttop[son[u]]=top[u];\n\tdfs2(son[u]);\n\tfs(i,u){\n\t\tint v=to[i];\n\t\tif(v==fa[u]||v==son[u])continue;\n\t\ttop[v]=v;\n\t\tdfs2(v);\n\t}\n}\n//以上为树剖预处理\nvoid pushup(int now){\n\ttr[now]=min(tr[ls],tr[rs]);\n}\nvoid build(int now,int l,int r){//建树\n\tif(l==r){\n\t\ttr[now]=b[l];\n\t\treturn;\n\t}\n\tbuild(ls,l,mid);\n\tbuild(rs,mid+1,r);\n\tpushup(now);\n}\nint query_min(int now,int l,int r,int L,int R){//线段树查询区间最小值\n\tif(L<=l&&r<=R){\n\t\treturn tr[now];\n\t}\n\tint ret=998244353;\n\tif(L<=mid)ret=min(ret,query_min(ls,l,mid,L,R));\n\tif(mid+1<=R)ret=min(ret,query_min(rs,mid+1,r,L,R));\n\treturn ret;\n}\nint query_link(int x,int y){//查询路径最小值\n\tint ret=998244353;\n\twhile(top[x]!=top[y]){\n\t\tif(dep[top[x]]<dep[top[y]])swap(x,y);\n\t\tret=min(min(ret,b[dfn[top[x]]]),query_min(1,1,n,dfn[top[x]],dfn[x]));\n\t\tx=fa[top[x]];\n\t}\n\tif(x==y)return ret;//注意特判\n\tif(dep[x]>dep[y])swap(x,y);\n\treturn min(ret,query_min(1,1,n,dfn[x]+1,dfn[y]));//注意要+1\n}\nint main(){\n\twhile(~scanf(\"%d%d%d\",&n,&m,&q)){\n\t\tinit();\n\t\tfo(i,1,m){\n\t\t\te[i].u=read();\n\t\t\te[i].v=read();\n\t\t\te[i].w=read();\n\t\t}\n\t\tsort(e+1,e+m+1,cmp);//最大生成树kruskal按照边权降序排序\n\t\twhile(++tot<n){\n\t\t\tfo(i,ver,m){\n\t\t\t\tif(!pan(e[i].u,e[i].v)){\n\t\t\t\t\tmerge(e[i].u,e[i].v);\n\t\t\t\t\tadd_e(e[i].u,e[i].v,e[i].w);\n\t\t\t\t\tadd_e(e[i].v,e[i].u,e[i].w);\n\t\t\t\t\tver=i+1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tdfs1(1,0);\n\t\tdfs2(1);\n\t\tbuild(1,1,n);\n\t\twhile(q--){\n\t\t\tint x=read(),y=read();\n\t\t\tprintf(\"%d\\n\",query_link(x,y));\n\t\t}\n\t}\n\treturn 0;//好习惯要保持\n}\n```\n\n _觉得不错就点个赞吧！_ ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hr46ipk2"
+  },
+  {
+   "lid": "zbrv9jgc",
+   "title": "题解：UVA12655 Trucks",
+   "category": 2,
+   "time": 1726376470,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 661984,
+    "name": "Stone_Xz"
+   },
+   "content": "## 传送门：[UVA12655](https://www.luogu.com.cn/problem/UVA12655)\n\n[P1967](https://www.luogu.com.cn/problem/P1967)、[P2245](https://www.luogu.com.cn/problem/P2245)、[P9235](https://www.luogu.com.cn/problem/P9235)、[UVA11354](https://www.luogu.com.cn/problem/UVA11354) 五倍经验（SP16113 已经交不了了 QWQ）\n\n## 简要题意：\n\n多组数据，对于每组数据：\n\n> 给定一张无向图以及若干次询问，每次询问给定两个点 $x$ 和 $y$。显然 $x$ 到 $y$ 之间可能有多条路径，每一条路径中都有一个最小边权，求所有路径的最小边权中最大的那一个。\n\n## 分析\n\n1. 想让图上两点之间的路径最小边权最大，就直接让两点间路径的每一条边都尽可能大不就行了？所以我们直接用贪心思路跑一遍 kruscal 最大生成树，这样两点间就只有唯一简单路径，且这条路径上的最小边权即为答案。\n\n2. 问题转化为求树上两点间路径的最小边权，显然，用暴力的话会肥肠的危险，考虑用倍增求解。\n\n3. 其实这是一个很基础的倍增，倍增的 LCA 板子大家都打过吧？只需稍作改动，$dp_{i, j}$ 表示点 $i$ 向上跳 $2 ^ j$ 步到达的点，同时定义 $mini_{i, j}$ 表示从点 $i$ 往上跳 $2 ^ j$ 次，经过的最小边权。$mini$ 的状态转移就跟 ST 表很像了，即 $mini_{i, j} = \\min(mini_{i, j - 1}, mini_{(dp_{i, j - 1}), j - 1})$。$mini$ 的初始化为 $mini_{i, 0} = \\text{i 到其父节点的边权}$。\n\n4. $mini$ 数组是用来干啥的呢？在两点 $x$ 和 $y$ 倍增求 LCA 的过程中，$x$ 和 $y$ 往上跳时，维护一个 $ans$ 求两点跳跃过程中经过的最小边权即为答案。\n\nPS：注意多组数据初始化。\n\n## [code](https://www.luogu.com.cn/article/muuwxygg)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zbrv9jgc"
+  },
+  {
+   "lid": "jakpbu49",
+   "title": "UVA12655 Trucks",
+   "category": 2,
+   "time": 1721624600,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 703489,
+    "name": "kevin1616"
+   },
+   "content": "### 审题\n给你多张无向图，每次询问两点之间的所有的路径中最小边长的最大值。\n***\n### 思路\n既然需要求最小的边长最大值，必然需要使得所有的边长都尽量大，这个时候就需要想到最大生成树。\n\n所以先对图的所有边按照边长从大到小进行排序，再对于这些边的两个点进行查询，只要这两个点还不在同一个连通块里，就连接这条边，需要并查集来维护每个点所在的连通块。\n\n最大生成树建好之后，我们的问题便转化成了对于两个点求简单路径中的最小边长。此时如果一个一个跑，最坏的时间复杂度为 $O(NS)$，这样的方法无法通过这一道题。\n\n那么如何继续优化呢？对于两个点之间的简单路径，自然是必须经过最近公共祖先，而往上的祖先必然不会经过，这是因为经过了就需要掉头回来，而简单路径不可以重复走一条边。\n\n那既然必然需要经过最近公共祖先，为什么不用倍增来优化寻找最小边的操作呢？可以记录第 $i$ 个点向上走 $2^j$ 条边时这些边的最小边，这时可以在每次求最近公共祖先时，统计经过的最小边即可。时间复杂度下降到 $\\log$ 级别，可以通过本题。\n***\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct asdf{\n    int x,y,val;\n}; //原来的图边\nstruct qwer{\n    int it,sum;\n}; //最大生成树的树边\nint n,m,q;\nasdf a[500005];\nint fa[500005];\nbool vis[500005];\nbool flag[500005];\nint dp[500005][25];\nint w[500005][25];\nint dep[500005];\nvector <qwer> ve[500005];\nint cnt,tmp;\nint find(int x){ //并查集\n    if(fa[x] == x) return x;\n    return fa[x] = find(fa[x]); \n}\nbool cmp(asdf a,asdf b){ //将所有图边按照从大到小排序\n    return a.val > b.val;\n}\nvoid dfs(int x,int f,int deep){\n    vis[x] = 1; //该点被访问过\n    dp[x][0] = f; //x向上一步是其父节点\n    dep[x] = deep; //深度\n    for(qwer it : ve[x]){\n        if(it.it == f) continue; //防止重复访问\n        w[it.it][0] = it.sum; //x到其父节点之间的最小边长就是这条边的长度\n        dfs(it.it,x,deep + 1);\n    }\n}\nint doing(int x,int y){\n    if(find(x) != find(y)) return -1; //不在一个连通块中就无法到达\n    if(dep[x] < dep[y]) swap(x,y);\n    int ans = 1e9;\n    for(int i = 20;i >= 0;i--){ //对齐深度\n        if(dep[dp[x][i]] >= dep[y]){\n            ans = min(ans,w[x][i]);\n            x = dp[x][i];\n        }\n    }\n    if(x == y) return ans;\n    for(int i = 20;i >= 0;i--){ //如果不可以跳到一起，就再跳一次\n        if(dp[x][i] != dp[y][i]){\n            ans = min(ans,min(w[x][i],w[y][i]));\n            x = dp[x][i];\n            y = dp[y][i];\n        }\n    }\n    ans = min(ans,min(w[x][0],w[y][0])); //最后再跳一步就肯定可以跳到最近公共祖先上\n    //这时也相当于统计完了从x到y的简单路径中的最小值\n    return ans;\n}\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0); //优化读入时间\n    while(cin >> n >> m){ //多测\n        cin >> q;\n        for(int i = 1;i <= max(n,m);i++){ //清空\n            vis[i] = flag[i] = 0;\n            ve[i].clear();\n        }\n        memset(dp,0,sizeof(dp));\n        memset(w,0,sizeof(w));\n        for(int i = 1;i <= m;i++) cin >> a[i].x >> a[i].y >> a[i].val;\n        for(int i = 1;i <= n;i++) fa[i] = i;\n        sort(a + 1,a + m + 1,cmp); //给边按照从大到小排序\n        for(int i = 1;i <= m;i++){\n            if(find(a[i].x) != find(a[i].y)){ //只要不在同一棵树上\n                fa[find(a[i].x)] = find(a[i].y);\n                flag[i] = 1;\n                cnt++;\n                ve[a[i].x].push_back({a[i].y,a[i].val});\n                ve[a[i].y].push_back({a[i].x,a[i].val}); //建立树\n            }\n        }\n        for(int i = 1;i <= n;i++){\n            //由于此时树不一定联通，所以需要每棵树都找一遍\n            if(!vis[i]) dfs(i,0,1);\n        }\n        for(int j = 1;j <= 20;j++){ //预处理\n            for(int i = 1;i <= n;i++){\n                dp[i][j] = dp[dp[i][j - 1]][j - 1];\n                w[i][j] = min(w[i][j - 1],w[dp[i][j - 1]][j - 1]);\n            }\n        }\n        while(q--){\n            int x,y;\n            cin >> x >> y;\n            int ans = doing(x,y); //找到简单路径的最小边长\n            cout << ans << \"\\n\";\n        }\n    }\n    return 0; //好习惯\n}\n```\n不抄题解，从我做起！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jakpbu49"
+  },
+  {
+   "lid": "0z18v1pl",
+   "title": "题解：UVA12655 Trucks",
+   "category": 2,
+   "time": 1732456291,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 873417,
+    "name": "Istruggle"
+   },
+   "content": "首先，直观上我们可以发现所谓“两个点间所有路径中的权值最小的边最大值”一定在最大生成树上。\n\n所以，我们可以先跑一遍最大生成树，接着将边权转化为这条边的儿子的点权，并把根节点的点权设为无穷大，最后可以使用重链剖分维护最小值即可。\n\n有一点要注意的是：因为将边权转化为了点权，所以使用树剖维护时要将 $dfn_x+1$。\n\n### 参考代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e4+5;\nint n,m,s;\nint a[N],b[N];\nstruct edge{\n\tint u,v,w,next;\n}e[500005],e1[500005];\nbool cmp(edge x,edge y){\n\treturn x.w>y.w;\n}\nint fat[N]; \nint find(int x){return fat[x]==x?x:fat[x]=find(fat[x]);}\nint head[N],cnt;\nvoid addedge(int u,int v,int w){\n\te1[++cnt].v=v;\n\te1[cnt].w=w;\n\te1[cnt].next=head[u];\n\thead[u]=cnt;\n}\nint siz[N],dfn[N],top[N],deep[N],son[N],num,fa[N];\nvoid dfs1(int x,int f){\n\tfa[x]=f; deep[x]=deep[f]+1; siz[x]=1;\n\tfor(int i = head[x];i;i=e1[i].next){\n\t\tint v=e1[i].v;\n\t\tif(v==f) continue;\n\t\ta[v]=e1[i].w;\n\t\tdfs1(v,x);\n\t\tsiz[x]+=siz[v];\n\t\tif(siz[v]>siz[son[x]]) son[x]=v;\n\t}\n}\nvoid dfs2(int x,int tp){\n\tdfn[x]=++num; b[num]=a[x];\n\ttop[x]=tp;\n\tif(!son[x]) return;\n\tdfs2(son[x],tp);\n\tfor(int i = head[x];i;i=e1[i].next){\n\t\tint v=e1[i].v;\n\t\tif(v==fa[x]||v==son[x]) continue;\n\t\tdfs2(v,v);\n\t}\n}\nint t[N<<2];\nvoid push_up(int p){ t[p]=min(t[p<<1],t[p<<1|1]);}\nvoid build(int p,int l,int r){\n\tif(l==r){\n\t\tt[p]=b[l];\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild(p<<1,l,mid);\n\tbuild(p<<1|1,mid+1,r);\n\tpush_up(p);\n}\nint query(int p,int l,int r,int L,int R){\n\tif(L<=l&&R>=r) return t[p];\n\tint mid=(l+r)>>1;\n\tint ans=2147483647;\n\tif(L<=mid) ans=min(ans,query(p<<1,l,mid,L,R));\n\tif(R>mid) ans=min(ans,query(p<<1|1,mid+1,r,L,R));\n\treturn ans;\n}\nint ask(int x,int y){\n\tint ans=2147483647;\n\twhile(top[x]!=top[y]){\n\t\tif(deep[top[x]]<deep[top[y]]) swap(x,y);\n\t\tans=min(ans,query(1,1,n,dfn[top[x]],dfn[x]));\n\t\tx=fa[top[x]];\n\t}\n\tif(x==y) return ans;\n\tif(deep[x]>deep[y]) swap(x,y);\n\tans=min(ans,query(1,1,n,dfn[x]+1,dfn[y]));\n\treturn ans;\n}\nint main(){\n\twhile(~scanf(\"%d%d%d\",&n,&m,&s)){\n\t\tmemset(head,0,sizeof(head)); cnt=0;\n\t\tmemset(e1,0,sizeof(e1));\n\t\tmemset(son,0,sizeof(son));\n\t\tmemset(fa,0,sizeof(fa));\n\t\tmemset(deep,0,sizeof(deep)); num=0;\n\t\tfor(int i = 1;i<=m;i++) scanf(\"%d%d%d\",&e[i].u,&e[i].v,&e[i].w);\n\t\tsort(e+1,e+1+m,cmp);\n\t\tfor(int i = 1;i<=n;i++) fat[i]=i;\n\t\tfor(int i = 1;i<=m;i++){\n\t\t\tint u=find(e[i].u),v=find(e[i].v);\n\t\t\tif(v==u) continue;\n\t\t\tfat[u]=v;\n\t\t\taddedge(e[i].u,e[i].v,e[i].w);\n\t\t\taddedge(e[i].v,e[i].u,e[i].w);\n\t\t}\n\t\tdfs1(1,0); dfs2(1,1);  b[1]=2147483647;\n\t\tbuild(1,1,n);\n\t\twhile(s--){\n\t\t\tint u,v; scanf(\"%d%d\",&u,&v);\n\t\t\tprintf(\"%d\\n\",ask(u,v));\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0z18v1pl"
+  },
+  {
+   "lid": "0tnmonkn",
+   "title": "UVA12655 Trucks",
+   "category": 2,
+   "time": 1698993390,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 533297,
+    "name": "harrygao30"
+   },
+   "content": "先放个三倍经验：\n\n- [P9235](https://www.luogu.com.cn/problem/P9235)\n- [本题](https://www.luogu.com.cn/problem/UVA12655)\n- [P1967](https://www.luogu.com.cn/problem/P1967)\n\n暴力做法：用 floyd 思想求出任意两个点间所有路径中的权值最小的边最大值，明显会超时。转移方程：\n\n$$w[i][j]=\\max(w[i][j],\\min(w[i][k],w[k][j]))$$\n\n时间复杂度：$O(n^3)$。空间复杂度：$O(n^2)$。\n\n正解思路：事实上我们发现在求两点间答案时，很多边是没有必要考虑的，所以我们可以考虑用 Kruskal 算出原图的最大生成树，在树上用倍增求两点之间的最小边权。\n\n**注意：本题图不连通。**\n\n时间复杂度：$O((n+m)\\log(n+m)+q\\log n)$。\n\n定义：\n\n1. $fa[i][k]$ 为点 $i$ 往上跳 $2^i$ 步到达的点。\n1. $g[i][k]$ 为点 $i$ 到点 $f[i][k]$ 这条路径上的最小值。\n1. $p[i]$ 表示点 $i$ 属于的集合编号。\n1. $dep[i]$ 表示点 $i$ 的深度（点 $i$ 到根会经过多少边）。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e4+5,M=N*5,K=15,INF=1e8;\n\nint read(){\n    int x=0,f=1;\n    char c=getchar();\n    while(!isdigit(c) && c!='-') c=getchar();\n    if(c=='-') f=-1,c=getchar();\n    while(isdigit(c)) x=(x<<3)+(x<<1)+(c^48),c=getchar();\n    return x*f;\n}\nint n,m;\nint head[N],ver[M],Next[M],edge[M],tot;//邻接表存图\nint fa[N][K],dep[N],g[N][K],p[N];\nstruct rec{int x,y,z;}a[M];//记录起点、终点编号以及边权\nbool operator <(const rec &a,const rec &b){//按边权从大到小排序，用于求最大生成树\n    return a.z>b.z;\n}\nint get(int x){//并查集求x所在的集合\n    if(x==p[x]) return x;\n    return p[x]=get(p[x]);\n}\nvoid add(int x,int y,int z){//邻接表加边函数\n    ver[tot]=y;\n    Next[tot]=head[x];\n    edge[tot]=z;\n    head[x]=tot++;\n}\nvoid dfs(int u,int father,int depth){//深搜预处理数组 fa,dep,g\n    dep[u]=depth;\n    for(int i=head[u];~i;i=Next[i]){\n        int v=ver[i];\n        if(v==father) continue;//不能往回搜\n        fa[v][0]=u; g[v][0]=edge[i];\n        for(int k=1;k<K;k++){//倍增的数组转移\n            fa[v][k]=fa[fa[v][k-1]][k-1];\n            g[v][k]=min(g[v][k-1],g[fa[v][k-1]][k-1]);\n        }\n        dfs(v,u,depth+1);\n    }\n}\nint query(int x,int y){//由 lca 模板改编\n    if(get(x)!=get(y)) return -1;//如果不在同一个连通块内，无解\n    if(dep[x]<dep[y]) swap(x,y);//将 x 换成深的点\n    int res=INF;\n    for(int k=K-1;k>=0;k--){先将 x 跳到与 y 深度相同，同时计算答案\n        if(dep[fa[x][k]]>=dep[y]){\n            res=min(res,g[x][k]);\n            x=fa[x][k];\n        }\n    }\n    if(x==y) return res;//若 x 和 y 同一条链上，则最后回重合，直接返回\n    for(int k=K-1;k>=0;k--){//x 和 y 同时往上跳\n        if(fa[x][k]!=fa[y][k]){\n            res=min(res,min(g[x][k],g[y][k]));\n            x=fa[x][k]; y=fa[y][k];\n        }\n    }\n    res=min(res,min(g[x][0],g[y][0]));//注意这里是重点，此时 x 和 y 只会跳到他们的 lca 的儿子上，还需在最后计算一次\n    return res;\n}\nint main(){\n    //freopen(Name \".in\", \"r\", stdin);\n    //freopen(Name \".out\", \"w\", stdout);\n    memset(head,-1,sizeof(head));\n    n=read(); m=read();\n    for(int i=1;i<=m;i++){\n        a[i].x=read();\n        a[i].y=read();\n        a[i].z=read();\n    }\n    sort(a+1,a+m+1);//由大到小排序\n    for(int i=1;i<=n;i++) p[i]=i;//并查集初始化\n    for(int i=1;i<=m;i++){//求最大生成树\n        int x=a[i].x,y=a[i].y;\n        if(get(x)!=get(y)){\n            int z=a[i].z;\n            p[get(x)]=get(y);\n            add(x,y,z); add(y,x,z);//加边\n        }\n    }\n    for(int i=1;i<=n;i++){\n        if(!dep[i]) dfs(i,-1,1);//分割连通块\n    }\n    int Q; Q=read();\n    while(Q--){\n        int a,b; a=read(); b=read();\n        printf(\"%d\\n\",query(a,b));\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0tnmonkn"
+  },
+  {
+   "lid": "f9l6umcn",
+   "title": "UVA12655题解",
+   "category": 2,
+   "time": 1700911321,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754467,
+    "name": "f_hxr_"
+   },
+   "content": "[谷谷船送门](https://www.luogu.com.cn/problem/UVA12655)\n\n~~（P1967、P2245、P9235、UVA11354、UVA12655、SP16113）总共六倍经验啊！！！~~\n\n题目要求“权值最小的边最大值”，故我们可以用[克鲁斯卡尔算法](https://baike.baidu.com/item/%E5%85%8B%E9%B2%81%E6%96%AF%E5%8D%A1%E5%B0%94%E7%AE%97%E6%B3%95/4455899?fr=ge_ala)建一颗最大生成树，树上的两点直接的边权的最小值就答案了。\n\n大佬用的都是树链剖分~~但蒟蒻不会树剖~~。注意到我们倍增求 LCA 的过程可以看做向上一点一点地倍增地“爬”。于是可以像求 LCA 一样定义 $DP[u][i]$ 为从结点 $u$ 与它的 $2^i$ 级祖先之间的边权的最小值。也定义 $F[u][i]$ 为从结点 $u$ 开始向上走 $2^i$ 步的祖先。则有 $F[u][i]=F[F[u][i-1]][i-1]$，$DP[u][i]=\\min(DP[u][i-1],DP[F[u][i-1][i-1])$。然后再 DFS 时的时候预处理，最后套上 LCA 板子就行了。注意多测清空。\n\n听说可以用还可以整体二分？但蒟蒻不会。。。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst LL maxn=2e5+7;\nconst LL inf=1e18+7;\nLL N,M,Q;\nLL head[maxn<<1],nxt[maxn<<1],to[maxn<<1],w[maxn<<1],cnt_edge;\nLL f[maxn],F[maxn][30],Max[maxn][30],dep[maxn];\nstruct Edge{LL u,v,val;}E[maxn];\nint cmp(Edge A,Edge B){return A.val>=B.val;}\nvoid AddEdge(LL u,LL v,LL _w){\n\tnxt[++cnt_edge]=head[u];to[cnt_edge]=v;head[u]=cnt_edge;w[cnt_edge]=_w;\n\tnxt[++cnt_edge]=head[v];to[cnt_edge]=u;head[v]=cnt_edge;w[cnt_edge]=_w;\n}\nLL getf(LL v){return f[v]==v?v:f[v]=getf(f[v]);}\nvoid init(LL u,LL v,LL W){\n\tF[u][0]=v;Max[u][0]=W;dep[u]=dep[v]+1;\n\tfor(int i=1;i<20;i++)\n\t\tF[u][i]=F[F[u][i-1]][i-1],Max[u][i]=min(Max[u][i-1],Max[F[u][i-1]][i-1]);\n\tfor(int i=head[u];i;i=nxt[i])\n\t\tif(to[i]!=v)init(to[i],u,w[i]);\n}\nLL LCA(LL u,LL v){\n\tif(getf(u)!=getf(v))return -1;\n\tLL ret=inf;\n\tif(u==v)return 0;\n\tif(dep[u]<dep[v])swap(u,v);\n\tfor(int i=19;i>=0;i--)\n\t\tif(dep[F[u][i]]>=dep[v])\n\t\t\tret=min(ret,Max[u][i]),u=F[u][i];\n\tif(u==v)return ret;\n\tfor(int i=19;i>=0;i--)\n\t\tif(F[u][i]!=F[v][i]){\n\t\t\tret=min(ret,min(Max[u][i],Max[v][i]));\n\t\t\tu=F[u][i];v=F[v][i];\n\t\t}\n\tret=min(ret,min(Max[u][0],Max[v][0]));\n\treturn ret;\n}\nint main(){\n\twhile(scanf(\"%lld%lld%lld\",&N,&M,&Q)!=EOF){\n\t\tfor(int i=0;i<20;i++)\n\t\t\tfor(int j=1;j<=N;j++)\n\t\t\t\tF[j][i]=0,Max[j][i]=inf,dep[j]=0;\n\t\tcnt_edge=0;\n\t\tmemset(head,0,sizeof(head));\n\t\tmemset(nxt,0,sizeof(nxt));\n\t\tmemset(to,0,sizeof(to));\n\t\tfor(int i=0;i<=N;i++)f[i]=i;\n\t\tfor(int i=1;i<=M;i++){\n\t\t\tLL a,b,c;scanf(\"%lld%lld%lld\",&a,&b,&c);\n\t\t\tE[i].u=a,E[i].v=b;E[i].val=c;\n\t\t}\n\t\tsort(E+1,E+M+1,cmp);\n\t\tfor(int i=1;i<=M;i++){\n\t\t\tLL A=E[i].u,B=E[i].v,W=E[i].val;\n\t\t\tif(getf(A)==getf(B))continue;\n\t\t\tf[getf(A)]=f[getf(B)];\n\t\t\tAddEdge(A,B,W);\n\t\t}\n\t\tfor(int i=1;i<=N;i++)\n\t\t\tif(dep[i]==0)init(i,0,inf);\t\n\t\twhile(Q--){\n\t\t\tLL A,B;\n\t\t\tscanf(\"%lld%lld\",&A,&B);\n\t\t\tprintf(\"%lld\\n\",LCA(A,B));\n\t\t}\n\t}\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f9l6umcn"
+  },
+  {
+   "lid": "n6xldimn",
+   "title": "UVA12655 Trucks 题解",
+   "category": 2,
+   "time": 1699882439,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 685162,
+    "name": "NBest"
+   },
+   "content": "### kruskal 重构树\n基于 kruskal 求最小生成树的算法将无向带边权图转化成一种有特殊性质的有 $2n+1$ 个节点的带点权树。\n\n- 如果对原图跑最小生成树的重构，则两点之间最大边的最小值为其在重构树上 LCA 的权值。\n- 如果对原图跑最大生成树的重构，则两点之间最小边的最大值为其在重构树上 LCA 的权值。\n\n有这个优秀的性质，我们就可以做这道题目了。\n\n我们关注到，这道题的本质就是让我们求两个点 $x,y$ 之间的最小值的最大值，所以我们只需要对这个图做一个 kruskal 最小重构树，然后在树上求 LCA 求其点权即可。这里我用的是 dfn 求 LCA，有兴趣的可以自己去学一下，这个还是很有用的，单次查询 $O(1)$，预处理 $O(n\\log n)$。\n#### Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e5+5;\nint read(){\n    int x=0;char c=getchar();\n    for(;!isdigit(c);c=getchar());\n    for(;isdigit(c);c=getchar())x=(x<<3)+(x<<1)+(c^48);\n    return x;\n}\nstruct edge{\n    int x,y,w;\n    inline bool operator <(const edge &o)const{\n        return w>o.w;\n    }\n}e[N];\nint n,m,q,belong[N],fa[23][N<<1],cnt,w[N<<1],dfn[N<<1],dn,lg[N<<1];\nint find(int x){\n    if(x==belong[x])return x;\n    return belong[x]=find(belong[x]);\n}\nvector<int>f[N<<1];\nvoid dfs(int x,int FA){\n    fa[0][dfn[x]=++dn]=FA;\n    for(int y:f[x])dfs(y,x);\n}\ninline int MIN(int x,int y){return dfn[x]<dfn[y]?x:y;}\ninline int LCA(int x,int y){\n    if(x==y)return x;\n    if((x=dfn[x])>(y=dfn[y]))swap(x,y);\n    int k=lg[y-x++];\n    return MIN(fa[k][x],fa[k][y-(1<<k)+1]);\n}\nint main(){\n    while(cin>>n>>m>>q){\n        cnt=n,dn=0;\n        for(int i=1;i<(n<<1);i++)belong[i]=i,lg[i+1]=lg[i+1>>1]+1,f[i].clear();\n        for(int i=1;i<=m;i++)\n            e[i]={read(),read(),read()};\n        sort(e+1,e+1+m);\n        for(int i=1;i<=m;i++){\n            int x=e[i].x,y=e[i].y;\n            if((x=find(x))==(y=find(y)))continue;\n            belong[x]=belong[y]=++cnt;\n            f[cnt].push_back(x);\n            f[cnt].push_back(y);\n            w[cnt]=e[i].w;\n        }\n        dfs(cnt,0);\n        for(int k=1;k<=lg[cnt];k++)\n            for(int i=1;i+(1<<k)-1<=cnt;i++)\n                fa[k][i]=MIN(fa[k-1][i],fa[k-1][i+(1<<k-1)]);\n        for(;q--;){\n            int x=read(),y=read();\n            printf(\"%d\\n\",find(x)==find(y)?w[LCA(x,y)]:-1);\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n6xldimn"
+  },
+  {
+   "lid": "mj7gkhjs",
+   "title": "UVA12655 Trucks 题解",
+   "category": 2,
+   "time": 1696134819,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/UVA12655)\n\n# 前言\n\n中文题目可以看 [link](https://www.luogu.com.cn/problem/P1967) 。\n\n# 前置知识\n\n[Kruskal 重构树](https://oi-wiki.org/graph/mst/#kruskal-重构树) | [最近公共祖先](https://oi-wiki.org/graph/lca/)\n\n# 简化题意\n\n给定一个 $N$ 个点 $M$ 条边的有向图，共有 $S$ 次询问，每次询问从 $L$ 到 $H$ 所有的路径中最小的权值的最大值（多组数据）。\n  - 本题即最大瓶颈路问题。\n\n# 解法\n\n使最小的权值最大，不难想到利用 Kruskal 重构树算法求解。\n  - 最小的权值最大的这个权值一定出现在原图的最大生成树上。\n \n令 $rt$ 表示原图的最大生成树的树根，$dis_{i,j}$ 表示从 $i$ 到 $j$ 的路径上的最小值，不难得出 $dis_{i,j}=\\min(dis_{i,lca_(i,j)},dis_{j,lca(i,j)})$。求任意两点的 LCA 可以用倍增或树剖等做法，此题使用倍增做法。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define sort stable_sort \n#define endl '\\n'\nstruct node\n{\n\tint nxt,from,to,w;\n}e[700001],E[700001];\nint head[700001],dep[700001],fminn[700001][25],fa[700001][25],f[700001],N,cnt=0;\nbool cmp(node a,node b)\n{\n\treturn a.w>b.w;\n}\nvoid add(int u,int v,int w)\n{\n\tcnt++;\n\te[cnt].nxt=head[u];\n\te[cnt].to=v;\n\te[cnt].w=w;\n\thead[u]=cnt;\n}\nint find(int x)\n{\n\tif(f[x]==x)\n\t{\n\t\treturn x;\n\t}\n\telse\n\t{\n\t\treturn f[x]=find(f[x]);\n\t}\n}\nvoid kruskal(int m)\n{\n\tint i,x,y;\n\tsort(E+1,E+1+m,cmp);\n\tfor(i=1;i<=m;i++)\n\t{\n\t\tx=find(E[i].from);\n\t\ty=find(E[i].to);\n\t\tif(x!=y)\n\t\t{\n\t\t\tf[x]=y;\n\t\t\tadd(E[i].from,E[i].to,E[i].w);\n\t\t\tadd(E[i].to,E[i].from,E[i].w);\n\t\t}\n\t}\n}\nvoid dfs(int x,int father,int w)\n{\n\tfa[x][0]=father;\n\tdep[x]=dep[father]+1;\n\tfminn[x][0]=w;\n\tfor(int i=1;(1<<i)<=dep[x];i++)\n\t{\n\t\tfa[x][i]=fa[fa[x][i-1]][i-1];\n\t\tfminn[x][i]=min(fminn[x][i-1],fminn[fa[x][i-1]][i-1]);\n\t}\n\tfor(int i=head[x];i!=0;i=e[i].nxt)\n\t{\n\t\tif(e[i].to!=father)\n\t\t{\n\t\t\tdfs(e[i].to,x,e[i].w);\n\t\t}\n\t}\n}\nint lca(int x,int y)\n{\n\tif(find(x)!=find(y))\n\t{\n\t\treturn -1;\n\t}\n\telse\n\t{\n\t\tint minn=0x7f7f7f7f;\n\t\tif(dep[x]>dep[y])\n\t\t{\n\t\t\tswap(x,y);\n\t\t}\n\t\tfor(int i=N;i>=0;i--)\n\t\t{\n\t\t\tif(dep[x]+(1<<i)<=dep[y])\n\t\t\t{\n\t\t\t\tminn=min(minn,fminn[y][i]);\n\t\t\t\ty=fa[y][i];\n\t\t\t}\n\t\t}\n\t\tif(x==y)\n\t\t{\n\t\t\treturn minn;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tfor(int i=N;i>=0;i--)\n\t\t\t{\n\t\t\t\tif(fa[x][i]!=fa[y][i])\n\t\t\t\t{\n\t\t\t\t\tminn=min(minn,min(fminn[x][i],fminn[y][i]));\n\t\t\t\t\tx=fa[x][i];\n\t\t\t\t\ty=fa[y][i];\n\t\t\t\t}\n\t\t\t}\n\t\t\tminn=min(minn,min(fminn[x][0],fminn[y][0]));\n\t\t\treturn minn;\n\t\t}\n\t}\n\t\n}\nint main()\n{\n\tint n,m,k,i,u,v,w,l,r;\n\twhile(cin>>n>>m>>k)\n\t{\n\t\tcnt=0;\n\t\tmemset(e,0,sizeof(e));\n\t\tmemset(E,0,sizeof(E));\n\t\tmemset(fa,0,sizeof(fa));\n\t\tmemset(dep,0,sizeof(dep));\n\t\tmemset(head,0,sizeof(head));\n\t\tmemset(fminn,0x3f,sizeof(fminn));\n\t\tfor(i=1;i<=n;i++)\n\t\t{\n\t\t\tf[i]=i;\n\t\t}\n\t\tfor(i=1;i<=m;i++)\n\t\t{\n\t\t\tcin>>E[i].from>>E[i].to>>E[i].w;\n\t\t}\n\t\tkruskal(m);\n\t\tN=log2(n)+1;\n\t\tfor(i=1;i<=n;i++)\n\t\t{\n\t\t\tif(dep[i]==0)\n\t\t\t{\n\t\t\t\tdfs(i,0,0x7f7f7f7f);\n\t\t\t}\n\t\t}\n\t\tfor(i=1;i<=k;i++)\n\t\t{\n\t\t\tcin>>l>>r;\n\t\t\tcout<<lca(l,r)<<endl;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n# 后记\n\n多倍经验：P1967 | P9235 | UVA12655 | P2245 | UVA11354 | AT_joisc2014_e",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mj7gkhjs"
+  },
+  {
+   "lid": "pnh4v9cv",
+   "title": "UVA12655 Trucks  题解",
+   "category": 2,
+   "time": 1696131149,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 656765,
+    "name": "STARSczy"
+   },
+   "content": "~~六倍经验啊！！（P1967、UVA11354、P9235、UVA12655、SP16113、P2245）~~\n# 思路：\n由于求边权最小值最大的路径，因此所有路径一定是一棵树。~~因为题目没说图不连通，故图一定联通~~。所以，先跑一遍最大生成树，怎么跑都行，不会的可以去看模板题。\n\n然后，再使用树剖。模板树剖只能求点权，但是这里是求边权。我们可以先以 $1$ 为根节点，然后将边权放到该边两端点中深度较深的点；树剖时，不求两个节点最近公共祖先即可。\n\n这样，我们就可以愉快地使用树剖 A 了这道题。\n\n# 代码：\n```cpp\n#include<bits/stdc++.h>\n#pragma GCC optimize(2)\n#define int long long\nusing namespace std;\nconst int maxn=2e5+10;\ninline int read(){\n\tint c,w=0,n=0;\n\twhile((c=getchar())<'0'||'9'<c) w=c=='-';\n\tdo n=n*10+c-'0';while('0'<=(c=getchar())&&c<='9');\n\treturn w?-n:n;\n}\ninline int write(int n){\n\tif(n<0) putchar('-'),n=-n;\n\tif(n>9) write(n/10);\n\tputchar(n%10+'0');\n\treturn n;\n}\n\nnamespace prim{//普莱姆\n\tconst int maxn=2e5+10;\n\tint p[maxn];\n\tmap<int,int> edge[maxn],ans[maxn];\n\tpriority_queue<pair<int,pair<int,int>>,vector<pair<int,pair<int,int>>>,less/*最大生成树用大顶堆*/<pair<int,pair<int,int>>>> t;\n\tvoid add(int u,int v,int w){edge[u][v]=edge[v][u]=max(edge[v][u]?edge[v][u]:-1,w);}\n\tsigned main(){\n\t\tp[1]=1;\n\t\tfor(auto it:edge[1]) t.push({it.second,{1,it.first}});\n\t\twhile(t.size()){\n\t\t\tauto now=t.top();t.pop();\n\t\t\tif(p[now.second.second]) continue;\n\t\t\tp[now.second.second]=1;\n\t\t\tans[now.second.first][now.second.second]=ans[now.second.second][now.second.first]=now.first;\n\t\t\tfor(auto it:edge[now.second.second]) t.push({it.second,{now.second.second,it.first}});\n\t\t}\n\t\treturn 0;\n\t}\n\tvoid cl(){//多个样例清空。注意，map数组不能用memset，不然要RE\n\t\tfor(int i=1;p[i];++i) edge[i].clear(),ans[i].clear(),p[i]=0;\n\t}\n}\n\nnamespace treecut{//树剖\n\tconst int maxn=2e5+10;\n\tint root=1,top,a[maxn];\n\tstruct node{int size,data,hs,dep,lt,rk,fa;map<int,int> son;}v[maxn];\n\tstruct tree{//树剖内部的线段树\n\t\tstruct node{int l,r,data;}a[maxn];\n\t\tvoid init(int id,int l,int r,int *p){\n\t\t\ta[id].l=l,a[id].r=r;\n\t\t\tif(l>=r){\n\t\t\t\ta[id].data=*(p+l);\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tint mid=(l+r)>>1;\n\t\t\tinit(id<<1,l,mid,p);\n\t\t\tinit(id<<1|1,mid+1,r,p);\n\t\t\ta[id].data=min(a[id<<1].data,a[id<<1|1].data);\n\t\t}\n\t\tint sum(int id,int l,int r){\n\t\t\tif(a[id].l==l&&a[id].r==r) return a[id].data;\n\t\t\tif(a[id<<1|1].l>r) return sum(id<<1,l,r);\n\t\t\tif(a[id<<1].r<l) return sum(id<<1|1,l,r);\n\t\t\treturn min(sum(id<<1,l,a[id<<1].r),sum(id<<1|1,a[id<<1|1].l,r));\n\t\t}\n\t}t;\n\tvoid build(int x){//树剖初始化\n\t\tv[x].size=1;\n\t\tif(!v[x].son.size()) return;\n\t\tint mx=0;\n\t\tfor(auto it:v[x].son){\n\t\t\tv[it.first].data=it.second,v[it.first].son.erase(x),\n\t\t\tv[it.first].dep=v[x].dep+1,v[it.first].fa=x;\n\t\t\tbuild(it.first),v[x].size+=v[it.first].size;\n\t\t\tif(v[it.first].size>v[mx].size) mx=it.first;\n\t\t}\n\t\tv[x].hs=mx,v[x].son.erase(mx);\n\t}\n\tvoid build1(int x){//树剖初始化\n\t\tif(!v[x].lt) v[x].lt=x;\n\t\tv[x].rk=++top,a[top]=v[x].data;\n\t\tif(v[x].hs) v[v[x].hs].lt=v[x].lt,build1(v[x].hs);\n\t\tfor(auto it:v[x].son) build1(it.first);\n\t}\n\tint sum(int a,int b){//求最小值\n\t\tint ans=INT_MAX//ans初值赋为inf\n\t\twhile(v[a].lt!=v[b].lt){\n\t\t\tif(v[v[a].lt].dep<v[v[b].lt].dep) swap(a,b);\n\t\t\tans=min(ans,t.sum(1,v[v[a].lt].rk,v[a].rk));\n\t\t\ta=v[v[a].lt].fa;\n\t\t}\n\t\tif(v[a].rk>v[b].rk) swap(a,b);\n\t\tif(v[v[a].hs].rk<=v[b].rk) ans=min(ans,t.sum(1,v[v[a].hs].rk,v[b].rk));\n\t\treturn ans;\n\t}\n\tvoid cl(){//map数组的清空同上\n\t\tfor(int i=1;v[i].rk;++i) v[i].data=v[i].dep=v[i].fa=v[i].hs=v[i].lt=v[i].rk=v[i].size=0,v[i].son.clear();\n\t\tstd::memset(a,0,sizeof(a)),std::memset(t.a,0,sizeof(t.a)),top=0;\n\t}\n}\n\nint n,m,q,f[maxn];\nint find(int x){return f[x]==x?x:f[x]=find(f[x]);}\n\nsigned main(){\n\twhile(scanf(\"%lld%lld%lld\",&n,&m,&q)!=EOF/*UVA一定要这样输入*/){\n\t\ttreecut::cl(),prim::cl();\n\t\tfor(int i=1;i<=n;++i) f[i]=i;\n\t\tfor(int i=1;i<=m;++i){\n\t\t\tint u=read(),v=read(),w=read();\n\t\t\tf[find(u)]=f[find(v)],prim::add(u,v,w);\n\t\t}\n\t\tf[1]=find(1);\n\t\tfor(int i=2;i<=n;++i){\n\t\t\tf[i]=find(i);\n\t\t\tif(f[i]!=f[i-1]) prim::add(f[i-1],f[i],-1),f[f[i]]=f[i-1],f[i]=f[i-1];\n\t\t}\n\t\tprim::main();\n\t\tfor(int i=1;i<=n;++i) for(auto it:prim::ans[i])\n\t\t\ttreecut::v[i].son[it.first]=treecut::v[it.first].son[i]=it.second;\n\t\ttreecut::build(1);\n\t\ttreecut::build1(1);\n\t\ttreecut::t.init(1,1,n,treecut::a);\n\t\tfor(;q--;){\n\t\t\tint u=read(),v=read();\n\t\t\twrite(treecut::sum(u,v)),puts(\"\");\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pnh4v9cv"
+  },
+  {
+   "lid": "i19n5qz9",
+   "title": "UVA12655 Trucks 题解",
+   "category": 2,
+   "time": 1695901926,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 230825,
+    "name": "许多"
+   },
+   "content": "给定一个 $n$ 个点 $m$ 条边的无向图，使 $x$ 到 $y$ 中经过边的**最小值最大**，**注意多测**。\n\n~~这题多测是真坑，英文题面我都没看出来，还调了半天，还是后来看题解才看出来。~~\n\n由于这题要求最小值最大，那**这条路径一定在这个图的最大生成树上**。这一点比较显然。\n\n然后要怎么求点 $x$ 到点 $y$ 的最小值呢？\n\n首先找到 $x$ 和 $y$ 的 LCA，那问题就转换成了 $x$ 到 LCA 的最小值与 $y$ 到 LCA 的最小值，然后对这两个数据求最小值。\n\n这个是很好维护的，我们可以用树上倍增或树剖加线段树来做。\n\n~~但是因为我不会倍增~~，这里我用的树剖。\n\n\n\n# Code\n\n```cpp\n#include<bits/stdc++.h>\n#include<cstdio>\n#define N 51111\n#define Sum(now) sum[now]=min(sum[now<<1],sum[now<<1|1])\nusing namespace std;\nstruct node {\n    int x,y,v;\n};\nbool operator<(node x,node y){\n    return x.v<y.v;\n}\n\nbool operator>(node x,node y){\n    return x.v>y.v;\n}\nint n,m;\n//初始数据\nint father[N];\nint find(int now){\n    if(now==father[now])return now;\n    return father[now]=find(father[now]);\n}\n//并查集\nvoid init(){\n    for(int i=1;i<=n;i++)father[i]=i;\n    return ;\n}\npriority_queue<node>q;\nvector<int>b[N],c[N];\nvoid kruskal(){\n    init();\n    while(q.size()){\n        int x=q.top().x,y=q.top().y,z=q.top().v;\n        q.pop();\n        if(find(x)==find(y))continue;\n        b[x].push_back(y);c[x].push_back(z);\n        b[y].push_back(x);c[y].push_back(z);\n        father[find(x)]=find(y);\n    }\n}\n//最小生成树\nint fa[N],dep[N],siz[N],son[N],top[N],seg[N],rev[N],v[N];\nvoid dfs(int now,int f){\n    fa[now]=f;\n    dep[now]=dep[f]+1;\n    siz[now]=1;\n    for(int i=0;i<b[now].size();i++)\n        if(b[now][i]!=f){\n            dfs(b[now][i],now);\n            siz[now]+=b[now][i];\n            v[b[now][i]]=c[now][i];\n            if(siz[b[now][i]]>siz[son[now]])son[now]=b[now][i];\n        }\n    return ;\n}\nvoid dfs2(int now,int Top){\n    top[now]=Top;\n    seg[now]=++seg[0];\n    rev[seg[0]]=now;\n    if(son[now])dfs2(son[now],Top);\n    for(int i=0;i<b[now].size();i++)\n        if(b[now][i]!=son[now]&&b[now][i]!=fa[now])\n            dfs2(b[now][i],b[now][i]);\n    return ;\n}\n//树剖\nint sum[N<<2];\nvoid build(int l,int r,int now){\n    if(l==r){\n        sum[now]=v[rev[l]];\n        return ;\n    }\n    int mid=l+r>>1;\n    build(l,mid,now<<1);build(mid+1,r,now<<1|1);\n    Sum(now);\n    return ;\n}\nint query(int l,int r,int now,int x,int y){\n    if(l>=x&&r<=y)return sum[now];\n    int mid=l+r>>1,ans=1000000000;\n    if(x<=mid)ans=query(l,mid,now<<1,x,y);\n    if(y>mid)ans=min(ans,query(mid+1,r,now<<1|1,x,y));\n    return ans;\n}\n//线段树\nint lca(int x,int y){\n    if(find(x)!=find(y))return -1;\n    int ans=1000000000;\n    while(top[x]!=top[y]){\n        if(dep[top[x]]<dep[top[y]])swap(x,y);\n        ans=min(ans,query(1,n,1,seg[top[x]],seg[x]));\n        x=fa[top[x]];\n    }\n    if(x==y)return ans;\n    if(dep[x]<dep[y])swap(x,y);\n    ans=min(ans,query(1,n,1,seg[son[y]],seg[x])); \n    return ans;\n}\nvoid init2(){\n    for(int i=0;i<=51111;i++)\n        b[i].clear(),c[i].clear();\n    memset(sum,0,sizeof(sum));\n    memset(siz,0,sizeof(siz));\n    memset(fa,0,sizeof(fa));\n    memset(son,0,sizeof(son));\n    memset(seg,0,sizeof(seg));\n    memset(rev,0,sizeof(rev));\n    memset(top,0,sizeof(top));\n    memset(v,0,sizeof(v));\n    memset(father,0,sizeof(father));\n    while(q.size())q.top();\n    //多测一定要清空啊！！！！！！\n}\nint main(){\n    int Q;\n    while(scanf(\"%d%d%d\",&n,&m,&Q)!=EOF){\n        init2();\n        for(int i=1;i<=m;i++){\n            int x,y,z;\n            scanf(\"%d%d%d\",&x,&y,&z);\n            q.push({x,y,z});\n        }\n        kruskal();\n        for(int i=1;i<=n;i++)\n            if(!fa[i]){\n                v[i]=1000000000;\n                dfs(i,i);\n                dfs2(i,i);\n            }\n        build(1,n,1);\n        while(Q--){\n            int x,y;\n            scanf(\"%d%d\",&x,&y);\n            printf(\"%d\\n\",lca(x,y));\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i19n5qz9"
+  },
+  {
+   "lid": "xzc3llb2",
+   "title": "UVA 12655 MST+树剖",
+   "category": 2,
+   "time": 1663047521,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 434929,
+    "name": "Usada_Pekora"
+   },
+   "content": "题意：给定无向图 $G$，$q$ 次询问，每次问 $(u,v)$ 之间的简单路径里，最小的边权最大是多少？\n\n这是一个最大瓶颈路问题，使用 MST 算法求解。（最大瓶颈路：无向图中 $u$ 到 $v$ 的最大瓶颈路是这样的一类简单路径，满足这条路径上的最小的边权在所有 $v$ 到 $v$ 的简单路径中是最大的。）\n\n构造原图的一个最大生成树，则该树上两点简单路径上最小边权就是答案，感性理解：若在任意两点间存在一条比当前路径更优的路径，则选出更优路径上的一条边去加入到当前路径中，删掉成环的那一部分里边权最小的一条边，新的生成树就是更大的生成树，与最大生成树定义不符。\n\n更严谨的证明可以参考 OIwiki 的生成树部分。\n\n树上两点之间简单路径上最小边权可以用倍增或者树链剖分求解。这里使用树链剖分，注意到树剖维护边权不方便，我们把一条树边的边权当做儿子的点权，因为一个点的父亲是唯一的，所以除了根节点外每个点对应一条边，注意路径询问边权不包括 lca。\n\n时间复杂度 $O(m\\log m+n\\log ^2 n)$，空间复杂度 $O(n+m)$，由于常数很小所以没有比倍增慢很多。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 2e4 + 5, M = 1e5 + 5;\nint fir[N], nxt[N << 1], to[N << 1], eval[N << 1], cnt;\nint top[N], dfn[N], fa[N], son[N], siz[N], dep[N], idx;\nint n, m, q, dfa[N], a[N], b[N], val[N << 2];\nstruct edge {\n\tint u, v, w;\n\tedge() {}\n\tbool operator < (const edge &o) const {\n\t\treturn w > o.w;\n\t}\n} e[M];\ninline int getfa(int x) {\n\twhile (x ^ dfa[x]) \n\t\tx = dfa[x] = dfa[dfa[x]];\n\treturn x;\n}\ninline void add(int u, int v, int w) {\n\tto[++cnt] = v;\n\teval[cnt] = w;\n\tnxt[cnt] = fir[u];\n\tfir[u] = cnt;\n}\ninline void build(int p, int l, int r) {\n\tif (l == r) {\n\t\tval[p] = b[l];\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(p << 1, l, mid);\n\tbuild(p << 1 | 1, mid + 1, r);\n\tval[p] = min(val[p << 1], val[p << 1 | 1]);\n}\ninline int qmin(int p, int l, int r, int L, int R) {\n\tif (L <= l && r <= R)\n\t\treturn val[p];\n\tint mid = l + r >> 1, res = 1e9;\n\tif (L <= mid) \n\t\tres = min(res, qmin(p << 1, l, mid, L, R));\n\tif (R > mid)\n\t\tres = min(res, qmin(p << 1 | 1, mid + 1, r, L, R));\n\treturn res;\n}\n#define v to[i]\n#define w eval[i]\ninline void dfs1(int u, int rt) {\n\tsiz[u] = 1, son[u] = 0, fa[u] = rt, dep[u] = dep[rt] + 1;\n\tfor (int i = fir[u]; i; i = nxt[i]) {\n\t\tif (v != rt) {\n\t\t\tdfs1(v, u);\n\t\t\ta[v] = w;\n\t\t\tsiz[u] += siz[v];\n\t\t\tif (siz[v] > siz[son[u]])\n\t\t\t\tson[u] = v;\n\t\t}\n\t}\n}\ninline void dfs2(int u, int rt) {\n\tdfn[u] = ++idx, top[u] = rt, b[idx] = a[u];\n\tif (son[u]) \n\t\tdfs2(son[u], rt);\n\tfor (int i = fir[u]; i; i = nxt[i])\n\t\tif (v != fa[u] && v != son[u])\n\t\t\tdfs2(v, v);\n}\n#undef v\n#undef w\ninline int query(int u, int v) {\n\tint res = 1e9;\n\twhile (top[u] ^ top[v]) {\n\t\tif (dep[top[u]] < dep[top[v]]) \n\t\t\tu ^= v ^= u ^= v;\n\t\tres = min(res, qmin(1, 1, n, dfn[top[u]], dfn[u]));\n\t\tu = fa[top[u]];\n\t}\n\tif (dep[u] > dep[v]) \n\t\tu ^= v ^= u ^= v;\n\treturn min(res, qmin(1, 1, n, dfn[u] + 1, dfn[v]));\n}\nsigned main() {\n\twhile (~scanf(\"%d%d%d\", &n, &m, &q)) {\n\t\tidx = cnt = 0;\n\t\tmemset(fir, 0, sizeof fir);\n\t\tfor (int i = 1; i <= n; i++) \n\t\t\tdfa[i] = i;\n\t\tfor (int i = 1; i <= m; i++) \n\t\t\tscanf(\"%d%d%d\", &e[i].u, &e[i].v, &e[i].w);\n\t\tsort(e + 1, e + m + 1);\n\t\tfor (int i = 1, tot = 0; i <= m; i++) {\n\t\t\tint fu = getfa(e[i].u), fv = getfa(e[i].v);\n\t\t\tif (fu ^ fv) {\n\t\t\t\tdfa[fu] = fv;\n\t\t\t\tadd(e[i].u, e[i].v, e[i].w);\n\t\t\t\tadd(e[i].v, e[i].u, e[i].w);\n\t\t\t\ttot++;\n\t\t\t}\n\t\t\tif (tot == n - 1) \n\t\t\t\tbreak;\n\t\t}\n\t\tdep[1] = 0;\n\t\tdfs1(1, 1);\n\t\tdfs2(1, 1);\n\t\tbuild(1, 1, n);\n\t\tfor (int i = 1; i <= q; i++) {\n\t\t\tint u, v;\n\t\t\tscanf(\"%d%d\", &u, &v);\n\t\t\tprintf(\"%d\\n\", query(u, v));\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xzc3llb2"
+  },
+  {
+   "lid": "kvx4rgl7",
+   "title": "UVA12655",
+   "category": 2,
+   "time": 1662949063,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 539211,
+    "name": "lzyqwq"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/UVA12655)\n\n题意：求两点之间所有简单路径中最小边最大的路径，并输出最小边的权值。保证图联通。\n\n最小边最大，自然想到最大生成树。因为从 `Kruskal` 求最大生成树的过程来讲，它确保了两点之间每个圈上的边选取的权值都是最大的，自然所有边都是最大的，最小边也是最大了。\n\n所以建出最大生成树之后，再倍增维护一下一个点往上走 $2^i$ 条边到达的祖先以及最小边，`lca` 求解即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define N 500005\nstruct edge{int x,s;};vector<edge>g[N];\nstruct bian{int u,v,w;}e[N];\nint n,m,q,f[N],fa[20][N],lg[N],dis[20][N],d[N];\nbool cmp(bian a,bian b){return a.w>b.w;}\nint find(int x){return f[x]<0?x:f[x]=find(f[x]);}\nvoid merge(int a,int b)\n{\n\tif(f[a]<=f[b])f[a]+=f[b],f[b]=a;\n\telse f[b]+=f[a],f[a]=b;\n}\nvoid dfs(int u,int f,int s)\n{\n\tif(f)d[u]=d[f]+1,fa[0][u]=f,dis[0][u]=s;\n\tfor(int i=1;i<=lg[d[u]];i++)\n\t\tfa[i][u]=fa[i-1][fa[i-1][u]],dis[i][u]=min(dis[i-1][u],dis[i-1][fa[i-1][u]]);\n\tfor(auto i:g[u])\n\t\tif(i.x!=f)dfs(i.x,u,i.s);\n}\nint lca(int x,int y)\n{\n\tif(find(x)!=find(y))return -1;\n\tint ans=0x3f3f3f3f;\n\tif(d[x]<=d[y])swap(x,y);\n\twhile(d[x]>d[y])\n\t\tans=min(ans,dis[lg[d[x]-d[y]]][x]),x=fa[lg[d[x]-d[y]]][x];\n\tif(x==y)return ans;\n\tfor(int i=lg[d[x]];i>=0;i--)\n\t\tif(fa[i][x]!=fa[i][y])\n\t\t\tans=min({ans,dis[i][x],dis[i][y]}),x=fa[i][x],y=fa[i][y];\n\treturn min({ans,dis[0][x],dis[0][y]});\n}\nint main()\n{\n    for(int i=2;i<N;i++)\n        lg[i]=lg[i-1]+(1<<lg[i-1]+1==i);\n    while (scanf(\"%d%d%d\", &n, &m, &q) != EOF) {\n        memset(f, -1, sizeof(f));\n        memset(g, 0, sizeof(g));\n        memset(d, 0, sizeof(d));\n        memset(dis, 0, sizeof(dis));\n        memset(fa, 0, sizeof(fa));\n        for(int i=1;i<=m;i++)\n            scanf(\"%d%d%d\",&e[i].u,&e[i].v,&e[i].w);\n        sort(e+1,e+m+1,cmp);\n        for(int i=1;i<=m;i++)\n            if(find(e[i].u)!=find(e[i].v))\n            {\n                merge(find(e[i].u),find(e[i].v));\n                g[e[i].u].push_back(edge{e[i].v,e[i].w});\n                g[e[i].v].push_back(edge{e[i].u,e[i].w});\n            }dfs(1,0,0);\n        for(int i=1,x,y;i<=q;i++)\n            scanf(\"%d%d\",&x,&y),printf(\"%d\\n\",lca(x,y));\n    }\n\treturn 0;\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kvx4rgl7"
+  },
+  {
+   "lid": "dn7as4hz",
+   "title": "UVA12655 Trucks",
+   "category": 2,
+   "time": 1689143406,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 820807,
+    "name": "Safari小莫"
+   },
+   "content": "传送门：[link](https://www.luogu.com.cn/problem/UVA12655)\n\n\n很多题解都没有讲明白为什么要用克鲁斯卡尔算法跑一遍最大生成树，~~本蒟蒻根本听不懂~~。\n\n首先，让我们看这样一个图。\n\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/io49zyoi.png)\n\n正常人肯定会先选大的边权走，并且使图成为一颗森林(因为图可能不连通)。\n\n最优方法明显是选 $6,5,3$ 三条边。\n\n这里就需要用到克鲁斯卡尔算法了。\n\n- 前置知识：[并查集](https://www.luogu.com.cn/problem/P3367)\n\n具体流程如下。\n\n1. 先从大到小，根据边权排序每条边。\n2. 如果这条边的两个端点不连通，则合并他们。\n3. 最后，根据选的边，我们获得了一个森林。\n\n那么，有了森林之后，该怎么处理询问呢？\n\n- 前置知识 [静态区间最值](https://www.luogu.com.cn/problem/P3865)\n\n\n1. 如果给出的 $x,y$ 不是同一棵树，证明它们无法联通，输出 -1 。\n2. 否则和普通 LCA 一样，先使 $x,y$ 到达同一深度，再往上跳，每次跳二的次幂，这里运用了倍增的思想。\n3. 再通过记录 w 数组维护区间 RMQ 获取最终答案。\n\n最后，请给作者点上一个大大的赞！\n\n### Main Code\n\n```cpp\ninline void kru()\n{\n    sort(edge1+1, edge1+m+1, CMP); \n    for(int i=1; i<=n; i++)\n        f[i]=i;\n    for(int i=1; i<=m; i++)\n        if(find(edge1[i].x)!=find(edge1[i].y)){\n            f[find(edge1[i].x)]=find(edge1[i].y);\n            addedge(edge1[i].x, edge1[i].y, edge1[i].dis);\n            addedge(edge1[i].y, edge1[i].x, edge1[i].dis);  //无向图，双向加边 \n        }\n    return ;\n}\ninline void dfs(int node)\n{\n    vis[node]=true;\n    for(int i=head[node]; i; i=edge2[i].next){ \n        int to=edge2[i].to;\n        if(vis[to]) continue;\n        deep[to]=deep[node]+1; \n        fa[to][0]=node; \n        w[to][0]=edge2[i].w; \n        dfs(to);\n    }\n    return ;\n}\ninline int lca(int x, int y)\n{\n    int ans=INF;\n    if(deep[x]>deep[y]) swap(x,y);\n    for(int i=20; i>=0; i--)\n        if(deep[fa[y][i]]>=deep[x]){\n            ans=min(ans, w[y][i]); \n            y=fa[y][i];\n        }\n    if(x==y) return ans; \n    for(int i=20; i>=0; i--)\n        if(fa[x][i]!=fa[y][i]){\n            ans=min(ans, min(w[x][i], w[y][i])); \n            x=fa[x][i]; \n            y=fa[y][i]; \n        }\n    ans=min(ans, min(w[x][0], w[y][0])); \n   return ans;\n}\ninline void init(){\n\tfor(int i=1; i<=20; i++)\n        for(int j=1; j<=n; j++){\n            fa[j][i]=fa[fa[j][i-1]][i-1]; \n            w[j][i]=min(w[j][i-1], w[fa[j][i-1]][i-1]);\n    }\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dn7as4hz"
+  },
+  {
+   "lid": "nyh3ech8",
+   "title": "题解【UVA12655 Trucks】",
+   "category": 2,
+   "time": 1690869273,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 544857,
+    "name": "Lrh114514"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/UVA12655)。\n\n题目大意：给出一张图，询问两个点之间的最大边权最小是多少。\n\n### 一种新的思路。\n\n对于每个节点看做一棵树。\n\n**将图内的每一条边从大到小排序，每次找出一条边权最大的边，假如这条边的两个点分别处于两棵树中，给它们的树根新建一个父节点，父节点的值设为这条边的边权，将两棵树合并。**\n\n那么这样有什么用呢？\n\n**每次我们要找最大边权的最小值，不难发现，要找的值就是两个点在树上的最近公共祖先的节点权值。**\n\n同理，假如要找最小边权的最大值，我们就将边权从小到大排序，并将他们按照之前的顺序合并，要找的值仍然是两个点在树上最近公共祖先的节点权值。\n\n例题：[P1967 货车运输](https://www.luogu.com.cn/problem/P1967)。\n\n### 细节\n\nQ：如何判断两个节点是不是在同一棵树中？\n\nA：并查集。\n\nQ：如何找最近公共祖先？\n\nA：LCA。\n\n### 代码实现\n\n[Link](https://www.luogu.com.cn/paste/vh66j4ng)\n\n感谢审题解的管理大大蒟酱！！！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nyh3ech8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12655",
+ "fetched_at": "2026-12-30T15:45:05+08:00",
+ "source": "luogu.com.cn"
+}

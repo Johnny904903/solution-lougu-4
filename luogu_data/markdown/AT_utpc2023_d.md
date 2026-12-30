@@ -1,6 +1,6 @@
 # AT_utpc2023_d DRD String
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：字符串, 动态规划 DP, 动态规划优化, 前缀和
 - 提供者：洛谷
 - 时间限制：2000 ms

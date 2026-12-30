@@ -1,0 +1,314 @@
+{
+ "pid": "AT_abc419_f",
+ "type": "AT",
+ "name": "[ABC419F] All Included",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  301,
+  464
+ ],
+ "tagNames": [
+  "AC 自动机",
+  "状压 DP"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "2 4\nab\nc",
+   "153"
+  ],
+  [
+   "2 6\nabc\ncde",
+   "54"
+  ],
+  [
+   "5 50\nbbfogggj\nzkbach\needirhyc\nffgd\noemmswj",
+   "689020583"
+  ]
+ ],
+ "content": {
+  "name": "[ABC419F] All Included",
+  "background": null,
+  "description": "给定 $N$ 个小写英文字母字符串 $S_1, S_2, \\ldots, S_N$，以及一个整数 $L$。\n\n请你求出长度为 $L$ 的所有小写英文字母字符串中，包含 $S_1, S_2, \\ldots, S_N$ 作为子串的字符串个数，答案对 $998244353$ 取模。\n\n什么是子串？一个字符串 $S$ 的**子串**是指通过从 $S$ 的开头删除零个或多个字符、从结尾删除零个或多个字符后得到的字符串。\n例如，`ab`、`bc` 和 `bcd` 都是 `abcd` 的子串，而 `ac`、`dc` 和 `e` 不是 `abcd` 的子串。",
+  "formatI": "输入从标准输入读入，格式如下：\n\n> $N$ $L$  \n> $S_1$  \n> $S_2$  \n> $\\vdots$  \n> $S_N$",
+  "formatO": "输出答案。",
+  "hint": "### 样例解释 1\n\n满足条件的字符串有如 `abcz` 和 `cabc`。`acbd` 不包含 `ab` 作为子串，因此不满足条件。\n\n### 数据范围\n\n- $1 \\leq N \\leq 8$\n- $1 \\leq L \\leq 100$\n- $N$ 和 $L$ 均为整数。\n- 每个 $S_i$ 是长度在 $1$ 到 $10$ 之间的字符串，仅包含小写英文字母。\n- $S_i \\neq S_j\\ (i \\neq j)$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "q7mj0yfu",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756106476,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 490484,
+    "name": "include13_fAKe"
+   },
+   "content": "第一次实现 ABC 切掉 ABCDEF，也是第一次 Performance $2000+$，纪念一下。\n\n看来集训了那么久起到效果了啊。\n\n---\n\n看到**所有的串都是子串**就可以往 AC 自动机上状压 dp 想了。\n\n设 $dp_{i,j,k}$ 代表已确定了 $[1,i]$ 位，在 AC 自动机的第 $j$ 个位置，包含子串集合为 $\\left \\{ k \\right \\} $ 的情况。\n\n比较棘手的是如何确定走到一个位置时，哪些串被包含了。考虑以下方案：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/4sihcztx.png)\n\n这时，$2$ 号节点的 fail 指针肯定是指向 $3$ 号节点的，考虑类似于 fail 指针改变一个节点指向的节点一样，把 $3$ 号点的到达时包含的子串也上传到 $2$ 号节点上来。\n\n接下来的 dp 是简单的。注意初始化的问题。\n\n用 $n,k,S,T$ 分别表示原题的 $N$，$L$，字符集大小，字符串长度和，时间复杂度 $O(2^nkST)$。\n\n## 代码\n\n人生中第一次独立写 AC 自动机，居然写出来了。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define mp(a,b) make_pair(a,b)\nusing namespace std;\n\nstruct node{\n\tint son[30];\t//一些地方直接指向 fail 指针  \n\tint fail;\t//代表 fail 指针  \n\tint ed;\t//代表这是哪个串  \n\tint fa;\t//代表父亲  \n\tint x;\t//代表来的字符  \n}Trie[100];\t//开得很大 相信跑下 \nint idx=0;\t//就是 0 的这个位置  \n\nint dp[300][300][300];\t//dp[i][j][k] 代表 前 i 个位置、在 j 号节点、包含 k 的情况  \n\nstring s;\nint m;\nvoid insert(int id0,int id1,int id2){\n//\tcout<<'#'<<id0<<' '<<id1<<' '<<id2<<endl;\n\tif(id1==m+1){\n\t\tTrie[id0].ed=(1<<id2);\t//改一种方法  \n\t\treturn;\n\t}\n\tint nxt=Trie[id0].son[s[id1]-'a'+1];\n\tif(!nxt)\tTrie[id0].son[s[id1]-'a'+1]=++idx,nxt=idx;\n\tTrie[nxt].fa=id0;\n\tTrie[nxt].x=s[id1]-'a'+1; \n\tinsert(nxt,id1+1,id2);\t//代表字典树的构建  \n}\nvoid BFS(){\n\tqueue<int> q;\n\tq.push(0);\n\twhile(!q.empty()){\n\t\tint u=q.front();\n\t\tq.pop();\n\t\tTrie[u].fail=Trie[Trie[Trie[u].fa].fail].son[Trie[u].x];\n\t\tTrie[u].ed|=Trie[Trie[u].fail].ed;\n\t\tif(Trie[u].fail==u)\tTrie[u].fail=0;\n\t\tfor(int i=1;i<=26;i++){\n\t\t\tif(!Trie[u].son[i]){\n\t\t\t\tTrie[u].son[i]=Trie[Trie[u].fail].son[i];\n\t\t\t}\n\t\t\telse\tq.push(Trie[u].son[i]);\n\t\t}\n\t}\n}\nconst int mod=998244353;\nint n,k;\nsigned main(){\n\tcin>>n>>k;\n\tfor(int i=0;i<n;i++){\n\t\tcin>>s;\n\t\tm=s.size();\n\t\ts=' '+s;\n\t\tinsert(0,1,i);\n//\t\tcout<<endl;\n\t} \n\tBFS(); \n//\tfor(int i=0;i<=idx;i++){\n//\t\tcout<<'!'<<i<<' '<<Trie[i].fa<<' '<<Trie[i].fail<<' '<<Trie[i].x<<' '<<Trie[i].ed<<endl;;\n//\t}\n//\tcout<<Trie[1].son[3]<<endl;\n//\tcout<<Trie[2].son[3]<<endl;\n\tdp[0][0][0]=1;\t//最初始的情况 \n\tfor(int i=0;i<k;i++){\n\t\tfor(int j=0;j<=idx;j++){\n\t\t\tfor(int k1=0;k1<(1<<n);k1++){\n\t\t\t\tdp[i][j][k1]%=mod;\n\t\t\t\tfor(int l=1;l<=26;l++){\n\t\t\t\t\tdp[i+1][Trie[j].son[l]][k1|Trie[Trie[j].son[l]].ed]+=dp[i][j][k1];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t} \n\tint include13=0;\n\tfor(int j=0;j<=idx;j++){\n//\t\tfor(int k1=0;k1<(1<<n);k1++){\n\t\t\tinclude13+=dp[k][j][(1<<n)-1];\n\t\t\tinclude13%=mod;\n//\t\t}\n\t}\n\tcout<<include13<<endl;\n\treturn 0;\n}//ABC419F \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q7mj0yfu"
+  },
+  {
+   "lid": "or2uilsd",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1765892623,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1418967,
+    "name": "Tomwsc"
+   },
+   "content": "简单题，赛后补个题解。\n\n## 思路\n\n注意到数据范围很小，因此先想到一个暴力的 dp。但是如果只是普通的 dp，表达不了现在的字符串的模样，因此考虑在 trie 或 ACAM 上 dp，又因为需要表示子串之间的包含关系，所以选择 ACAM。\n\n分析 dp 的状态。首先肯定有一维表示的是现在 dp 到第几个字符。然后你观察到 $n$ 很小，所以可以考虑在处理 fail 时状压一下把每一个字符串是否出现搞出来。于是状态就呼之欲出了：\n\n设 $f_{i, j, k}$ 表示此时枚举到字符串的第 $j$ 位、 枚举到 ACAM 上的节点 $i$、且当前状态为 $k$ 的方案数。转移是简单的：\n\n$$f_{i, j, k\\operatorname{OR} \\operatorname{state\\ of}j}\\leftarrow \\sum f_{i-1, fa_j,k}$$\n\n初始值为：$f_{0, 0, 0} = 1$。其中 $\\operatorname{state\\ of}j$ 表示 $j$ 号节点的状压成的状态。\n\n记 $S$ 表示 ACAM 的节点个数，则时间复杂度：$O(2^NLS)$。\n\n## 代码\n\n::::success[Code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\nusing ld = long double;\nusing ull = unsigned long long;\nusing i128 = __int128;\n\nusing PII = pair<int, int>;\nusing PLL = pair<ll, ll>;\n\nconstexpr ll inf = (1ll << 62);\nconstexpr int N = 100;\n\nint n, l;\nstruct acam {\n\tstruct Trie {\n\t\tint c[26], fail, x;\n\t} trie[N];\n\tint tot = 0;\n\n\tint get(char c) { return c - 'a'; }\n\n\tvoid insert(string s, int id) {\n\t\tint p = 0;\n\t\tfor (auto i : s) {\n\t\t\tif (!trie[p].c[get(i)]) {\n\t\t\t\ttrie[p].c[get(i)] = ++tot;\n\t\t\t}\n\t\t\tp = trie[p].c[get(i)];\n\t\t}\n\t\ttrie[p].x |= 1 << id;\n\t}\n\n\tvoid build() {\n\t\tqueue<int> q;\n\t\tfor (int i = 0; i < 26; i++) {\n\t\t\tif (trie[0].c[i]) {\n\t\t\t\tq.push(trie[0].c[i]);\n\t\t\t\ttrie[trie[0].c[i]].fail = 0;\n\t\t\t}\n\t\t}\n\t\twhile (!q.empty()) {\n\t\t\tint u = q.front();\n\t\t\tq.pop();\n\t\t\tfor (int i = 0; i < 26; i++) {\n\t\t\t\tif (!trie[u].c[i]) trie[u].c[i] = trie[trie[u].fail].c[i];\n\t\t\t\telse {\n\t\t\t\t\tq.push(trie[u].c[i]);\n\t\t\t\t\ttrie[trie[u].c[i]].fail = trie[trie[u].fail].c[i];\n\t\t\t\t\ttrie[trie[u].c[i]].x |= trie[trie[trie[u].c[i]].fail].x;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n} ac;\n\ntemplate <typename T>\nconcept Can_bit = requires(T x) { x >>= 1; };\n\ntemplate <int MOD>\nstruct modint {\n    int val;\n    \n    static int norm(long long x) { \n        x %= MOD;\n        if (x < 0) x += MOD;\n        return (int)x;\n    }\n    static constexpr int get_mod() { return MOD; }\n    \n    modint() : val(0) {}\n    modint(long long x) : val(norm(x)) {}\n    modint(int x) : val(norm(x)) {}\n    \n    modint inv() const {\n        assert(val != 0);\n        int a = val, b = MOD, u = 1, v = 0;\n        while (b) {\n            int t = a / b;\n            a -= t * b; swap(a, b);\n            u -= t * v; swap(u, v);\n        }\n        return modint(u);\n    }\n    \n    modint operator-() const { return modint(val == 0 ? 0 : MOD - val); }\n    \n    bool operator==(const modint& o) const { return val == o.val; }\n    bool operator!=(const modint& o) const { return val != o.val; }\n    bool operator<(const modint& o) const { return val < o.val; }\n    bool operator<=(const modint& o) const { return val <= o.val; }\n    bool operator>(const modint& o) const { return val > o.val; }\n    bool operator>=(const modint& o) const { return val >= o.val; }\n    \n    modint& operator+=(const modint& o) { \n        val = (val + o.val) % MOD;\n        return *this;\n    }\n    \n    modint& operator-=(const modint& o) { \n        val = norm(val - o.val);\n        return *this;\n    }\n    \n    modint& operator*=(const modint& o) { \n        val = (int)((long long)val * o.val % MOD);\n        return *this;\n    }\n    \n    modint& operator/=(const modint& o) { \n        return *this *= o.inv();\n    }\n    \n    friend modint operator+(modint a, const modint& b) { return a += b; }\n    friend modint operator-(modint a, const modint& b) { return a -= b; }\n    friend modint operator*(modint a, const modint& b) { return a *= b; }\n    friend modint operator/(modint a, const modint& b) { return a /= b; }\n    \n    friend istream& operator>>(istream& is, modint& a) {\n        long long v;\n        is >> v;\n        a.val = norm(v);\n        return is;\n    }\n    \n    friend ostream& operator<<(ostream& os, const modint& a) {\n        return os << a.val;\n    }\n    \n    template <typename T>\n    modint pow(T b) const {\n        assert(b >= 0);\n        modint x = *this, res = 1;\n        while (b) {\n            if (b & 1) res *= x;\n            x *= x;\n            b >>= 1;\n        }\n        return res;\n    }\n};\n\nusing M107 = modint<1000000007>;\nusing M998 = modint<998244353>;\n\nusing Mint = M998;\n\ntemplate <typename Mint>\nstruct Comb {\n    vector<Mint> fact, invfact;\n    int n;\n    \n    Comb(int _n) : n(_n) {\n        fact.resize(n + 1);\n        invfact.resize(n + 1);\n        fact[0] = 1;\n        for (int i = 1; i <= n; i++) fact[i] = fact[i-1] * i;\n        invfact[n] = fact[n].inv();\n        for (int i = n; i >= 1; i--) invfact[i-1] = invfact[i] * i;\n    }\n    \n    Mint C(int n, int k) {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invfact[k] * invfact[n-k];\n    }\n    \n    Mint A(int n, int k) {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invfact[n-k];\n    }\n    \n    Mint binom(int n, int k) { return C(n, k); }\n    Mint perm(int n, int k) { return A(n, k); }\n};\n\nvoid solve() {\n\tcin >> n >> l;\n\tfor (int i = 0; i < n; i++) {\n\t\tstring s;\n\t\tcin >> s;\n\t\tac.insert(s, i);\n\t}\n\tac.build();\n\tvector<vector<vector<Mint>>> f(l + 1, vector<vector<Mint>> (ac.tot + 1, vector<Mint> (1 << n)));\n\tf[0][0][0] = 1;\n\tfor (int i = 0; i < l; i++) {\n\t\tfor (int j = 0; j <= ac.tot; j++) {\n\t\t\tfor (int k = 0; k < (1 << n); k++) {\n\t\t\t\tfor (int p = 0; p < 26; p++) {\n\t\t\t\t\tf[i + 1][ac.trie[j].c[p]][k | ac.trie[ac.trie[j].c[p]].x] += f[i][j][k];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tMint ans = 0;\n\tfor (int i = 0; i <= ac.tot; i++) {\n\t\tans += f[l][i][(1 << n) - 1];\n\t}\n\tcout << ans << \"\\n\";\n}\n\nint main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint t = 1;\n\t// cin >> t;\n\twhile (t--) {\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/or2uilsd"
+  },
+  {
+   "lid": "vk1skvpl",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756346084,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 461043,
+    "name": "zhangxiaoyu008"
+   },
+   "content": "[本题加强版](https://www.luogu.com.cn/problem/P4045)\n\n一个比较简单的 $\\mathtt{AC}$ 自动机 + 状压 $\\mathtt{DP}$。\n\n令 $f_{i, j, S}$ 表示到了第 $i$ 位，$\\mathtt{AC}$ 自动机上的结点为 $j$，包含的集合 $S$ 的方案数。\n\n然后刷表。\n\n$$\\large f_{i + 1, {\\text{tr}}_{j, k}, S \\lor \\text{ed}_{\\text{tr}_{j, k}}} \\leftarrow f_{i, j, S}$$\n\n:::info[$\\large{\\mathbf{Code}}$]{open}\n```cpp line-numbers\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 15, M = 85, K = 105, mod = 998244353;\nint n, L, idx, fail[M], tr[M][26], ed[M], f[K][M][260];\nchar s[N];\nvoid update(int &v, int c) {\n\tv += c;\n\tif(v >= mod) v -= mod;\n}\nvoid insert(char *s, int id) {\n\tint p = 0;\n\tfor(int i = 0; s[i]; i ++) {\n\t\tint c = s[i] - 'a';\n\t\tif(!tr[p][c]) tr[p][c] = ++ idx;\n\t\tp = tr[p][c];\n\t}\n\ted[p] |= (1 << id);\n}\nqueue<int> q;\nvoid build() {\n\tfor(int i = 0; i < 26; i ++)\n\t\tif(tr[0][i])\n\t\t\tq.push(tr[0][i]);\n\twhile(!q.empty()) {\n\t\tint u = q.front();\n\t\tq.pop();\n\t\ted[u] |= ed[fail[u]];\n\t\tfor(int i = 0; i < 26; i ++)\n\t\t\tif(tr[u][i]) {\n\t\t\t\tfail[tr[u][i]] = tr[fail[u]][i];\n\t\t\t\tq.push(tr[u][i]);\n\t\t\t}\n\t\t\telse tr[u][i] = tr[fail[u]][i];\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d\", &n, &L);\n\tfor(int i = 0; i < n; i ++) {\n\t\tscanf(\"%s\", s);\n\t\tinsert(s, i);\n\t}\n\tbuild();\n\tf[0][0][0] = 1;\n\tfor(int i = 0; i < L; i ++)\n\t\tfor(int j = 0; j <= idx; j ++)\n\t\t\tfor(int k = 0; k < (1 << n); k ++)\n\t\t\t\tif(f[i][j][k])\n\t\t\t\t\tfor(int l = 0; l < 26; l ++) {\n\t\t\t\t\t\tint p = tr[j][l];\n\t\t\t\t\t\tupdate(f[i + 1][p][k | ed[p]], f[i][j][k]);\n\t\t\t\t\t}\n\tint res = 0;\n\tfor(int i = 0; i <= idx; i ++) update(res, f[L][i][(1 << n) - 1]);\n\tprintf(\"%d\\n\", res);\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vk1skvpl"
+  },
+  {
+   "lid": "nb4jl22r",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756137998,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 760998,
+    "name": "rhn7"
+   },
+   "content": "不用 AC 自动机也可以 AC！\n\n令 $dp_{l,a}$ 表示长度为 $l$ 的字符串，串 $S_i$ 匹配了 $a_i$ 位的方案数。\n\n每次转移就枚举下一个字符 $c$，让每个 $a_i$ 变为 $nxt_{i,a_i,c}$。$nxt_{i,j,k}$ 就是 KMP 自动机，表示 $S_i$ 与当前字符串的后缀匹配的最长长度为 $j$ 时，加入字符 $k$ 后的后缀能匹配多少位。注意 $S_i$ 已经匹配完时就不用变 $a_i$ 了。\n\n但状态数高达 $L \\cdot 11^n$，考虑到有效状态很少，用记忆化搜索即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef int ll;\nconst ll P=998244353;\nll n,L,a[15],m[15],nxt[15],f[15][15][26];\nstring s;\nmap<pair<ll,ll>,ll> dp;\nll cal(ll a[15]){\n\tll res=0;\n\tfor(ll i=1;i<=n;i++) res=res*11+a[i];\n\treturn res; \n}\nll dfs(ll l,ll a[15]){\n\tif(l>L){\n\t\tll fl=1;\n\t\tfor(ll i=1;i<=n;i++) fl&=(a[i]==m[i]);\n\t\treturn fl;\n\t}\n\tif(dp.count({l,cal(a)})) return dp[{l,cal(a)}];\n\tll b[15],res=0;\n\tfor(ll i=0;i<26;i++){\n\t\tfor(ll j=1;j<=n;j++) b[j]=(a[j]==m[j])?m[j]:f[j][a[j]][i];\n\t\t(res+=dfs(l+1,b))%=P; \n\t}\n\treturn dp[{l,cal(a)}]=res;\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin>>n>>L;\n\tfor(ll t=1;t<=n;t++){\n\t\tcin>>s;m[t]=s.size();\n\t\ts=\" \"+s;ll i=1,j=0;\n\t\tmemset(nxt,0,sizeof(nxt));\n\t\twhile(i<=m[t]){\n\t\t\tif(s[i+1]==s[j+1]) nxt[++i]=++j;\n\t\t\telse (!j)?i++:j=nxt[j];\n\t\t}\n\t\tfor(ll i=0;i<m[t];i++){\n\t\t\tfor(ll j=0;j<26;j++){\n\t\t\t\tif(j==s[i+1]-'a') f[t][i][j]=i+1;\n\t\t\t\telse f[t][i][j]=f[t][nxt[i]][j];\n\t\t\t}\n\t\t}\n\t}\n\tcout<<dfs(1,a);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nb4jl22r"
+  },
+  {
+   "lid": "k9rrjr0l",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756103628,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 55572,
+    "name": "沃若"
+   },
+   "content": "## ABC 419 F - All Included\n\n### 题目大意\n\n给定 $N$ 个小写英文字符串 $S_i$。\n\n求长度为 $L$ 的包含所有 $S_i$ 为子串的小写英文字符串的方案数，答案为 $998,244,353$ 取模。\n\n### 题目标签\n\n- 状压DP\n- AC自动机\n- trie 图\n\n### 题解\n\n考虑状压DP：当前长度为 $i$，包含 $S_i$ 作为子串的压缩后的状态为 $j (0 \\leq j < 2^N)$。\n\n我们发现，为了能够在状态直接进行转移，我们还需要维护当前的后缀，才能在追加字符的同时判断输入的字符串 $S_i$ 是否出现。\n\n长度为 $10$ 的后缀最多可能有 $26^{10}$ 种，直接将后缀作为状态并不可行。但实际上有效的后缀很少，我们将这一问题类推到多模式字符串匹配问题，则可以想到利用AC自动机进行优化这一过程。\n\n我们先对所有输入的模式串 $S_i$ 建立AC自动机，并加入 trie 图优化。此时状态数只有 $\\sum |S_i|$ 种，且在追加字符时可以直接利用 trie 图上的边找到下一个状态。\n\n根据AC自动机的结论，每当经过一个模板串的 endpos 在 fail 树中的子树，这个模板串就出现一次。所以我们还要做一次拓扑排序，以得到 fail 树上每个节点到根路径上，经过的所有模板串状态的并集。\n\n具体实现请阅读参考代码。\n\n时间复杂度：$O(|\\Sigma| \\cdot 2^N \\cdot L \\cdot \\left( \\sum |S_i| \\right))$。\n\n额外空间复杂度：$O(|\\Sigma| \\cdot \\left( \\sum |S_i| \\right) + 2^N \\cdot L \\cdot \\left( \\sum |S_i| \\right))$。\n\n### 参考代码\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int MOD = 998'244'353;\n\nstruct trie {\n\tint c[26];\n\tint fail;\n\tint d;\n\tint mask;\n};\n\nint n, m;\ntrie t[85];\nint tot;\nint dp[105][85][1 << 8];\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tcin >> n >> m;\n\tfor (int i = 0; i < n; i++) {\n\t\tstring s;\n\t\tcin >> s;\n\t\tint cur = 0;\n\t\tfor (const auto& j : s) {\n\t\t\tint& nxt = t[cur].c[j - 'a'];\n\t\t\tif (nxt == 0)\n\t\t\t\tnxt = ++tot;\n\t\t\tcur = nxt;\n\t\t}\n\t\tt[cur].mask = 1 << i;\n\t}\n\tqueue<int> q;\n\tfor (const auto& i : t[0].c)\n\t\tif (i != 0)\n\t\t\tq.push(i);\n\twhile (!q.empty()) {\n\t\tauto& cur = t[q.front()];\n\t\tq.pop();\n\t\tfor (int i = 0; i < 26; i++) {\n\t\t\tif (cur.c[i] == 0)\n\t\t\t\tcur.c[i] = t[cur.fail].c[i];\n\t\t\telse {\n\t\t\t\tt[cur.c[i]].fail = t[cur.fail].c[i];\n\t\t\t\tt[t[cur.fail].c[i]].d++;\n\t\t\t\tq.push(cur.c[i]);\n\t\t\t}\n\t\t}\n\t}\n\tfor (int i = 0; i <= tot; i++)\n\t\tif (t[i].d == 0)\n\t\t\tq.push(i);\n\tvector<int> v;\n\twhile (!q.empty()) {\n\t\tint cur = q.front();\n\t\tq.pop();\n\t\tv.push_back(cur);\n\t\tconst int f = t[cur].fail;\n\t\tif (--t[f].d == 0)\n\t\t\tq.push(f);\n\t}\n\treverse(begin(v), end(v));\n\tfor (const auto& i : v)\n\t\tt[i].mask |= t[t[i].fail].mask;\n\tdp[0][0][0] = 1;\n\tconst int K = 1 << n;\n\tfor (int i = 0; i < m; i++)\n\t\tfor (int j = 0; j <= tot; j++)\n\t\t\tfor (int k = 0; k < K; k++)\n\t\t\t\tfor (const auto& c : t[j].c)\n\t\t\t\t\tif ((dp[i + 1][c][k | t[c].mask] += dp[i][j][k]) >= MOD)\n\t\t\t\t\t\tdp[i + 1][c][k | t[c].mask] -= MOD;\n\tlong long res = 0;\n\tfor (int i = 0; i <= tot; i++)\n\t\tres += dp[m][i][K - 1];\n\tcout << res % MOD << '\\n';\n\treturn 0;\n}\n```\n\n整场比赛题解：[AtCoder Beginner Contest 419 题解 (A~F)](https://www.luogu.com.cn/article/o5k3zkxu)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k9rrjr0l"
+  },
+  {
+   "lid": "xxdwo3a8",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1765610562,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 726139,
+    "name": "残阳如血"
+   },
+   "content": "多个模式串，考虑往 AC 自动机上 DP 上想。\n\n$n\\le 8$，因此我们可以状压记录当前状态下每个模式串是否被选择。我们定义 $f(i,u,S)$ 表示长度为 $i$，在 AC 自动机上的结点 $u$，已经选择的模式串集合为 $S$ 时的方案数。\n\n假设我们新增了一个结点 $u$，那么对于 $u$ 以及所有通过 $\\rm fail$ 指针可以到达的结点，以其为结尾的每个模式串都可以加入 $S$。直接跳的时间复杂度可能为退化，所以可以在建立 AC 自动机的时候预处理每个结点的贡献集合。\n\n然后直接转移即可。\n\n下面代码时间复杂度是 $O(L|\\Sigma|2^{N}\\sum|S_i|)$ 的。[AC Link](https://atcoder.jp/contests/abc419/submissions/71645204)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xxdwo3a8"
+  },
+  {
+   "lid": "up10wyam",
+   "title": "AT_abc419_f [ABC419F] All Included 题解",
+   "category": 2,
+   "time": 1755658883,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 907368,
+    "name": "andycode"
+   },
+   "content": "## 题目大意\n给出 $N$ 个只包含小写字母的字符串，求有多少个长度为 $L$ 的只包含小写字母的字符串 $S$，使得给出的 $N$ 个字符串均为 $S$ 的子串。\n## 思路\n不会 AC 自动机的同学请移步 [OI-Wiki](https://oi-wiki.org/string/ac-automaton/)。\n\n为了统一描述，之后本文会将字符串 $S_1,S_2,\\cdots,S_N$ 统称为模式串。\n\n看到这种多模式串匹配问题，很容易想到 AC 自动机，那么问题就转化为了求在 AC 自动机的字典图中，从根节点出发经过 $L$ 条边，并使得所有模式串都能被匹配到的路径的数量。\n\n又注意到 $N\\le 8,L\\le 100,|S_i|\\le 10$，数据范围极小，于是我们就可以直接建出字典图在上面进行 dp。\n\n具体而言，我们先预处理出 $G_i$ 表示字典图中的节点（或者说状态） $i$ 能够通过跳 fail 指针匹配到的模式串的集合。设 $f_{i,j,P}$ 表示从起点开始，经过 $i$ 条边，终点为节点 $j$，且能够匹配到的模式串集合为 $P$ 的路径数。然后通过 bfs 进行转移，设当前状态为 $f_{i,j,P}$，那么对于节点 $j$ 所连向的节点 $v$，$f_{i+1,v,P\\cup G_v}\\gets f_{i+1,v,P\\cup G_v}+f_{i,j,P}$，若 $f_{i+1,v,P\\cup G_v}$ 还不在队列中，则将其加入队列。\n\n记所有模式串的集合为 $\\Omega$，所有节点的集合为 $Q$，字符集（即 $26$ 个小写英文字母）为 $\\Sigma$，那么答案为 $\\sum\\limits_{u\\in Q}f_{L,u,\\Omega}$，时间复杂度为 $O(2^NL|Q||\\Sigma|)$，可以轻松通过此题。注意及时取模。\n\n[代码](https://atcoder.jp/contests/abc419/submissions/68649301)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/up10wyam"
+  },
+  {
+   "lid": "tawfnruz",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756282981,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 477597,
+    "name": "robertuu"
+   },
+   "content": "## [ABC419F - All Included](https://www.luogu.com.cn/problem/AT_abc419_f)\n\n### 题目大意\n\n给出了 $N$ 个互不相同的字符串 $S_i$，求有多少个长度为 $L$ 的字符串 $T$ 使得全部 $N$ 个给出的字符串都是其子串。\n\n### 分析\n\n注意到数据范围中的 $N \\le 8$，可以考虑 $O(2^n)$ 和 $O(n!)$ 级别的算法，又因为是涉及“是否包含”的问题，可以优先考虑状态压缩动态规划。\nDP 的决策是每次向 $T$ 的尾部加入一个字母，状态中需要保存有当前的后缀信息，以检验当前是否出现了一个给出的字符串。\n\nDP 状态：$dp_{i,s,p}$ 表示当前处理完成了 $T$ 的前 $i$ 个字母，已经包含的 $S_i$ 构成的集合是 $s$（即状态压缩），当前的后缀状态是 $p$。\n\n但是显然，我们不需要知道当前后缀具体是什么，只需要关心后缀是否构成 $S_i$ 的前缀。因此可以使用 Trie 树保存全部 $S_i$，在其结尾位置进行标记，使用 Trie 上的节点表示后缀状态 $p$。利用 AC 自动机的 fail 指针来进行“在某节点 $p$ 的状态后再增加某一字符”的位置转移，实现在加入字母时对后缀状态 $p$ 进行动态更新。\n\n根据 fail 树的性质，一个节点在 fail 树中的子树中所有节点所对应的字符串都是其后缀，因此需要将结尾位置标记在 fail 树中上传，以实现“判断是否出现了某个 $S_i$”。状态转移时直接根据结尾标记的情况更新 $s$ 即可。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int mod = 998244353;\nstring s[9];\nint cnt = 1,sons[101][26],fail[101],endstr[101];\n// endstr - 结尾标记，直接保存成状态压缩集合的形式\ninline int getfail(int x,int p)\n{\n\tx = fail[x];\n\twhile(x && !sons[x][p]) x = fail[x];\n\treturn sons[x][p];\n}\ninline void init(int x,int id,int p)\n{\n\tif(p == s[id].length())\n\t{\n\t\tendstr[x] |= (1<<(id-1));\n\t\treturn;\n\t}\n\tif(!sons[x][s[id][p]-'a']) sons[x][s[id][p]-'a'] = ++cnt;\n\tinit(sons[x][s[id][p]-'a'],id,p+1);\n}\ninline void makefail() // 创建 fail 树，上传结尾标记 endstr\n{\n\tqueue<int> q; q.push(1);\n\twhile(!q.empty())\n\t{\n\t\tint x = q.front(); q.pop();\n\t\tfor(int i = 0;i < 26;i++)\n\t\t\tif(sons[x][i])\n\t\t\t{\n\t\t\t\tfail[sons[x][i]] = getfail(x,i);\n\t\t\t\tendstr[sons[x][i]] |= endstr[fail[sons[x][i]]];\n\t\t\t\tq.push(sons[x][i]);\n\t\t\t}\n\t}\n}\nint dp[101][1<<8][101];\nint main()\n{\n\tfor(int i = 0;i < 26;i++) sons[0][i] = 1;\n\tint n,l; cin >> n >> l;\n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tcin >> s[i];\n\t\tinit(1,i,0);\n\t}\n\tmakefail();\n\tdp[0][0][1] = 1;\n\tfor(int i = 0;i < l;i++)\n\t\tfor(int j = 0;j < (1<<n);j++)\n\t\t\tfor(int k = 1;k <= cnt;k++)\n\t\t\t\tfor(int l = 0;l < 26;l++)\n\t\t\t\t{\n\t\t\t\t\tint nxt = 0;\n\t\t\t\t\tif(sons[k][l]) nxt = sons[k][l];\n\t\t\t\t\telse nxt = getfail(k,l);\n\t\t\t\t\tif(endstr[nxt])\n\t\t\t\t\t\tdp[i+1][j|endstr[nxt]][nxt] = (dp[i+1][j|endstr[nxt]][nxt] + dp[i][j][k]) % mod;\n\t\t\t\t\telse\n\t\t\t\t\t\tdp[i+1][j][nxt] = (dp[i+1][j][nxt] + dp[i][j][k]) % mod;\n\t\t\t\t}\n\tint ans = 0;\n\tfor(int i = 1;i <= cnt;i++)\n\t\tans = (ans + dp[l][(1<<n)-1][i]) % mod;\n\tcout << ans << endl;\n\treturn 0;\n}\n```\n\n时间复杂度：$O(26\\cdot2^nl\\cdot\\sum|S_i|)$ （$\\sum|S_i|$ 表示所有 $S_i$ 的长度之和，即 Trie 树的节点数）。\n\n[AtCoder AC](https://atcoder.jp/contests/abc419/submissions/68836998)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tawfnruz"
+  },
+  {
+   "lid": "peo90oi7",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756258175,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553501,
+    "name": "CuteSheep128"
+   },
+   "content": "典题。\n\n考虑多字符串匹配的经典做法，把匹配拍到所有 $S$ 串的 AC 自动机上，那么往后接一个字符相当于走一条边。\n\n那么考虑 AC 自动机的一个节点代表一个后缀，记下所有可以匹配上的串 $S$，这里使用状压成一个数 $k$。\n\n那么问题转化为，一张图上从某个点开始的所有长度为 $L$ 的路径上的所有点的按位或为 $2^N-1$ 的条数。\n\n可以 DP。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/peo90oi7"
+  },
+  {
+   "lid": "2sgzu50s",
+   "title": "【copied】419F",
+   "category": 2,
+   "time": 1755356273,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 662425,
+    "name": "Ivan422"
+   },
+   "content": "闲话：出现了 AI 翻译被题面控制，导致部分人类输出了奇奇怪怪的结果。\n\n题意：给你 $n$ 个字符串，让你生成一个长度为 $l$ 的字符串，满足这个字符串的子串包含了所有 $n$ 个字符串。求不同的 $l$ 字符串的个数。\n\n数据范围看起来非常小，$n\\le 8$ 并且 $l\\le 100$。我们思考如何做这个题，显然这个范围是给你暴力或者状压的。暴力复杂度有问题，考虑如何状压。看起来虽然非常不可做，但是我们发现这个东西有关子串，那么可以使用 AC 自动机处理出这些串的模式匹配串，容易记录出一个节点可以走到多少个子串，这个东西记为 $to_p$。\n\n然后我们考虑状压一下，设 $dp_{i,sta,p}$ 为前 $i$ 个位置，包含了 $sta$ 状态下的子串，跳到了自动机上的 $p$ 节点。显然初始值为 $dp_{0,0,0}=1$。我们枚举每一个状态，并且节点 $p$ 进行一个跳 $nxt$ 数组的操作，得出后一个字符串的状态，同时记录新的选择字符串情况 $ns$，这时我们就可以得出一个新的状态 $dp_{i+1,ns,pp}$，这里的 $pp$ 就是跳完 $nxt$ 后的节点。根据加法原理易得转移式 $dp_{i+1,ns,pp}=(dp_{i+1,ns,pp}+dp_{i,sta,p})\\bmod 998244353$。\n\n那么我们这题就几乎做完了。根据状态定义，$\\sum_{i=0}^{cnt}dp_{l,2^n-1,i}\\bmod 998244353$ 就是答案（也就是每一个节点作为终止节点求出的答案），这里的 $cnt$ 是 AC 自动机的节点数。\n\n接下来我们还需要解决一个问题：对于空间的处理。因为字符串很短，只有 $10$ 的长度，所以我们发现再怎么多节点也只有不超过 $80$ 个节点。什么？你说你 RE 了？那就是你开小了。这题竟然有很多种不同的数组开的大小，大家千万不要弄错了，或者你直接像我赛时一样开 $2^8+10$。\n\n到这里就结束了，看代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=(1<<8)+10,M=85,K=105,P=998244353;\nint n,l;\nint nxt[M][26],fail[M],rt,cnt,ans;\nint mrk[M],ed[N],dp[K][N][M];\nvoid insert(string s,int id){\n\tint p=rt;\n\tfor(auto v:s){\n\t\tif(!nxt[p][v-'a'])nxt[p][v-'a']=++cnt;\n\t\tp=nxt[p][v-'a'];\n\t}\n\tmrk[p]|=(1<<id);\n}\nqueue<int>q;\nvoid getf(){\n\tfor(int i=0;i<26;i++)if(nxt[rt][i])\n\t\tq.push(nxt[rt][i]);\n\twhile(q.size()){\n\t\tint f=q.front();q.pop();\n\t\tfor(int i=0;i<26;i++){\n\t\t\tint p=nxt[f][i];\n\t\t\tif(!p)\n\t\t\t\tnxt[f][i]=nxt[fail[f]][i];\n\t\t\telse{\n\t\t\t\tfail[p]=nxt[fail[f]][i];\n\t\t\t\tmrk[p]|=mrk[fail[p]];\n\t\t\t\tq.push(p);\n\t\t\t}\n\t\t}\n\t}\n}\nstring s[15];\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>n>>l;\n\tfor(int i=1;i<=n;i++)\n\t\tcin>>s[i],insert(s[i],i-1);\n\tgetf();\n\tdp[0][0][0]=1;\n\tfor(int i=1;i<=l;i++){\n\t\tfor(int sta=0;sta<(1<<n);sta++){\n\t\t\tfor(int p=0;p<=cnt;p++){\n\t\t\t\tif(!dp[i-1][sta][p])\n\t\t\t\t\tcontinue;\n\t\t\t\tfor(int j=0;j<26;j++){\n\t\t\t\t\tint pp=nxt[p][j];\n\t\t\t\t\tint ns=sta|mrk[pp];\n\t\t\t\t\tdp[i][ns][pp]=(dp[i][ns][pp]+dp[i-1][sta][p])%P;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=0;\n\tfor(int i=0;i<=cnt;i++)\n\t\tans=(ans+dp[l][(1<<n)-1][i])%P;\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2sgzu50s"
+  },
+  {
+   "lid": "q05tha1m",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1755344271,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 377258,
+    "name": "xiaoyin2011"
+   },
+   "content": "## AT_abc419_f [ABC419F] 全部包含 题解\n\n[题目链接](https://www.luogu.com.cn/problem/AT_abc419_f)\n\n### 题目大意\n\n给出 $N$ 个小写英文字母组成的字符串 $S_i$ 和正整数 $L$。问有多少种由小写英文字母组成的长为 $L$ 的字符串，每个 $S_i$ 都是它的一个子串。回答方案数对 $998244353$ 取余。\n\n$N \\le 8, L \\le 100$，且每个 $S_i$ 长度不超过 $10$。\n\n### 思路及实现\n\n作者在场上，~~很快啊~~，就想到思路了，可惜最后一点点实现细节写错，错过半分钟，痛失 $550$ pts。\n\n---\n\n观察到 $N$ 很少，并且每个串在过程中只有出现过和尚未出现两种可能，所以考虑状压。\n\n同时我们观察 $L$ 小，所以考虑类似数位 DP 的思想（但是不是数位 DP）去枚举每一位，然后结合 AC 自动机完成 DP。\n\n---\n\n设计状态，$dp_{i, k}$ 表示填充了前 $i$ 位，并且用二进制 $k$ 表示 $N$ 个串是否完整出现过。但是这就有一个问题，这种状态并不确定有没有串马上就要变完整。\n\n因此，我们引入 Trie 树，提前在其中加入各个字符串，添加一维状态枚举当前在 Trie 的哪个节点上。$dp_{i,j,k}$ 表示填充前 $i$ 位，完成了 $k$，目前在 Trie 树的第 $j$ 个节点上。这样枚举接下来添加到串末的字符，从而在 Trie 上再走一步逐步构成完整的子串，或者则**失配**从其他可能的子串走起。\n\n现在，我们可以利用 KMP 的思想，产生 AC 自动机，建立失配指针，在继续向下走不能构成完整串时改变 $j$ 到前面甚至其他模式串上，从而枚举所有可能。\n\nDP 不需要滚动数组，并且我实现采用了从已有状态转移到后面状态。失配指针在下一个字符不是模式串需要时直接赋值给了 Trie 树数组，相当于字典图而非字典树了。\n\n---\n\n完成匆忙，文章如有疏漏，欢迎指正！\n\n### AC Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll mod = 998244353;\nll N, L;\nstring S;\ninline int ti(char x) { return x - 'a'; }\nll trie[105][30], cnt = 0;\nll fail[105];\nll exist[105];\nvoid insert(string s, ll p)\n{\n\tll now = 0;\n\tfor (int i = 0; i < s.length(); i++)\n\t{\n\t\tll c = ti(s[i]);\n\t\tif (trie[now][c] == 0) trie[now][c] = ++cnt;\n\t\tnow = trie[now][c];\n\t}\n\texist[now] |= (1 << p);\n}\nvoid buildac()\n{\n\tqueue<ll> q;\n\tfor (int c = 0; c <= 25; c++)\n\t{\n\t\tif (trie[0][c] != 0)\n\t\t{\n\t\t\tq.push(trie[0][c]);\n\t\t\tfail[trie[0][c]] = 0;\n\t\t}\n\t}\n\twhile (!q.empty())\n\t{\n\t\tll now = q.front(); q.pop();\n\t\tfor (int c = 0; c <= 25; c++)\n\t\t{\n\t\t\tif (trie[now][c] != 0)\n\t\t\t{\n\t\t\t\tq.push(trie[now][c]);\n\t\t\t\tfail[trie[now][c]] = trie[fail[now]][c];\n\t\t\t\texist[trie[now][c]] |= exist[fail[trie[now][c]]];\n\t\t\t}\n\t\t\telse\n\t\t\t\ttrie[now][c] = trie[fail[now]][c];\n\t\t}\n\t}\n}\nll dp[105][105][260], ans = 0;\nint main()\n{\n\tscanf(\"%lld%lld\", &N, &L);\n\tfor (int i = 1; i <= N; i++)\n\t{\n\t\tcin >> S;\n\t\tinsert(S, i - 1);\n\t}\n\tbuildac();\n\tmemset(dp, 0, sizeof(dp));\n\tdp[0][0][0] = 1;\n\tfor (int i = 0; i <= L - 1; i++)\n\t\tfor (int j = 0; j <= cnt; j++)\n\t\t\tfor (int k = 0; k <= ((1 << N) - 1); k++)\n\t\t\t{\n\t\t\t\tif (dp[i][j][k] == 0) continue;\n\t\t\t\tfor (int c = 0; c <= 25; c++)\n\t\t\t\t{\n\t\t\t\t\tll nj = trie[j][c];\n\t\t\t\t\tll nk = k | exist[trie[j][c]];\n\t\t\t\t\tdp[i + 1][nj][nk] = (dp[i + 1][nj][nk] + dp[i][j][k]) % mod;\n\t\t\t\t}\n\t\t\t}\n\tfor (int j = 0; j <= cnt; j++)\n\t\tans = (ans + dp[L][j][(1 << N) - 1]) % mod;\n\tprintf(\"%lld\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q05tha1m"
+  },
+  {
+   "lid": "gmrwr5sk",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1755397587,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 561833,
+    "name": "DarkShadow"
+   },
+   "content": "## 题目大意：\n\n给出 $N$ 个字符串，求所有长度为 $L$ 的字符串中，包含所有字符串作为子串的数量。\n\n## 思路分析：\n\n首先把 $N$ 个字符串建立 AC 自动机，由于 $N \\le 8$，可以直接在上面做状压 DP。\n\n设 $f_{i,j,k}$ 表示当前考虑到了第 $i$ 个字符，当前是 AC 自动机上的第 $j$ 个节点，状态为 $k$ 的方案数。\n\n转移就直接枚举所有的字母，在自动机上转移就行了。\n\n## 完整代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod=998244353;\nint tr[105][26],fail[105],vis[105],n,l,cnt=1,dp[105][105][305];\nchar s[105];\nqueue<int> q;\nvoid insert(int a){\n\tint u=1,len=strlen(s+1),t;\n\tfor(int i=1;i<=len;i++){\n\t\tt=s[i]-'a';\n\t\tif(!tr[u][t])  tr[u][t]=++cnt;\n\t\tu=tr[u][t];\n\t}\n\tvis[u]|=(1<<a-1);\n}\nvoid bfs(){\n\tint u,v,t;\n\tfail[1]=1;\n\tfor(int i=0;i<26;i++){\n\t\tu=tr[1][i];\n\t\tif(u){\n\t\t\tfail[u]=1;\n\t\t\tq.push(u);\n\t\t}\n\t\telse  tr[1][i]=1;\n\t}\n\twhile(!q.empty()){\n\t\tu=q.front();\n\t\tq.pop();\n\t\tvis[u]|=vis[fail[u]];\n\t\tfor(int i=0;i<26;i++){\n\t\t\tv=tr[u][i];\n\t\t\tif(v){\n\t\t\t\tfail[v]=tr[fail[u]][i];\n\t\t\t\tq.push(v);\n\t\t\t}\n\t\t\telse  tr[u][i]=tr[fail[u]][i];\n\t\t}\n\t}\n}\nint main(){\n\tint t;\n\tscanf(\"%d%d\",&n,&l);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%s\",s+1);\n\t\tinsert(i);\n\t}\n\tbfs();\n\tdp[1][1][0]=1;\n\tfor(int i=1;i<=l;i++)\n\t\tfor(int j=1;j<=cnt;j++)\n\t\t\tfor(int k=0;k<(1<<n);k++){\n\t\t\t\tt=dp[i][j][k];\n\t\t\t\tif(!t)  continue;\n\t\t\t\tfor(int x=0;x<26;x++)\n\t\t\t\t\tdp[i+1][tr[j][x]][k|vis[tr[j][x]]]+=t,dp[i+1][tr[j][x]][k|vis[tr[j][x]]]%=mod;\n\t\t\t}\n\tint ans=0;\n\tfor(int i=1;i<=cnt;i++)\n\t\tans=(ans+dp[l+1][i][(1<<n)-1])%mod;\n\tprintf(\"%d\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gmrwr5sk"
+  },
+  {
+   "lid": "oy49jaou",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756105102,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 925129,
+    "name": "lzdll"
+   },
+   "content": "## 做法\n首先，注意到字符串之间可能有重叠，也就是说上一个字符串的后缀是下一个字符串的前缀，所以想到使用 AC 自动机来解决这个问题。我们只需要使用最基础的 AC 自动机，即带 fail 指针的字典树。\n\n然后注意到 $n$ 比较小，我们考虑使用状压 DP 来解决这道题目。我们在建树的时候，给每一个点加一个 $fin$ 值，如果当前结点是字符串 $i$ 的结尾，那么他的 $fin$ 值二进制下的第 $i$ 位为 $1$。我们在算 fail 指针的时候，假设当前点为 $u$，他的 fail 指针指向 $f$，则把 $fin_u$ 二进制或上 $fin_f$，这样就可以把为当前字符串后缀的串算上了。因为我们建立了 fail 指针，所以一个字符串结束时，会跳到合适的位置，这样就能考虑到重叠的情况。\n\n然后我们设计 $dp[i][j][k]$ 表示当前用了 $i$ 位，处于 AC 自动机的 $j$ 号结点，用的字符串集合为 $k$，其中 $k$ 是一个二进制数。由于 AC 自动机可以方便地访问儿子，所以我们刷表。我们枚举下一个字符 $c$，假设 $v$ 为 $j$ 的字符为 $c$ 的儿子，则可以得到：\n\n$$\ndp[i+1][v][k|fin_v]=dp[i+1][v][k|fin_v]+dp[i][j][k]\n$$\n\n然后就做完了。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=998244353;\nstruct Tree {\n\tint fl;\n\tint vs[26];\n\tint fin;\n} AC[1005];\nint ct=0;\nint n,l;\nint dp[105][105*20][1<<8];\nvoid bld(string s, int idx) {\n\tint ln=s.size();\n\tint nw=0;\n\tfor(int i=0; i<ln; i++) {\n\t\tint c=s[i]-'a';\n\t\tif(AC[nw].vs[c]==0) {\n\t\t\tAC[nw].vs[c]=++ct;\n\t\t}\n\t\tnw=AC[nw].vs[c];\n\t}\n\tAC[nw].fin|=(1<<idx);\n}\nvoid gtfl() {\n\tqueue<int>Q;\n\tfor(int i=0; i<26; i++) {\n\t\tif(AC[0].vs[i]!=0) {\n\t\t\tint child=AC[0].vs[i];\n\t\t\tAC[child].fl=0;\n\t\t\tQ.push(child);\n\t\t}\n\t}\n\twhile(!Q.empty()) {\n\t\tint u=Q.front();\n\t\tQ.pop();\n\t\tfor(int i=0; i<26; i++) {\n\t\t\tif(AC[u].vs[i]!=0) {\n\t\t\t\tint child=AC[u].vs[i];\n\t\t\t\tint f=AC[u].fl;\n\t\t\t\twhile(f!=0&&AC[f].vs[i]==0)f=AC[f].fl;\n\t\t\t\tif(AC[f].vs[i]!=0)f=AC[f].vs[i];\n\t\t\t\tAC[child].fl=f;\n\t\t\t\tAC[child].fin|=AC[f].fin;\n\t\t\t\tQ.push(child);\n\t\t\t} else {\n\t\t\t\tAC[u].vs[i]=AC[AC[u].fl].vs[i];\n\t\t\t}\n\t\t}\n\t}\n}\nsigned main() {\n\tstd::ios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>l;\n\tfor(int i=0; i<n; i++) {\n\t\tstring s;\n\t\tcin>>s;\n\t\tbld(s,i);\n\t}\n\tgtfl();\n\tmemset(dp,0,sizeof(dp));\n\tdp[0][0][0]=1;\n\tfor(int i=0; i<l; i++) {\n\t\tfor(int j=0; j<=ct; j++) {\n\t\t\tfor(int k=0; k<(1<<n); k++) {\n\t\t\t\tfor(int c=0; c<26; c++) {\n\t\t\t\t\tint v=AC[j].vs[c];\n\t\t\t\t\tint nw=k|AC[v].fin;\n\t\t\t\t\tdp[i+1][v][nw]=(dp[i+1][v][nw]+dp[i][j][k])%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=0;\n\tfor(int j=0; j<=ct; ++j) ans=(ans+dp[l][j][(1<<n)-1])%mod;\n\tcout<<ans<<\"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oy49jaou"
+  },
+  {
+   "lid": "3a2l6yo0",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756110201,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1045879,
+    "name": "cheng2010"
+   },
+   "content": "AC 自动机模板。\n\n首先想，如果我们知道那个串，是不是用 AC 自动机直接匹配就可以了？但现在我们不知道这个串，但可以沿用思路。\n\n具体地，让我们在 AC 自动机让 DP，设 $f_{i,j,S}$ 表示我们目前在 $i$ 号节点，填了 $j$ 个字符，匹配了给定串的状态为 $S$（也就是状压一下目前匹配的情况）的方案数。\n\n然后对于 AC 自动机上的某个节点，我们记录一下有几个串以它结尾，把这个信息也状压起来，也就是根到它的匹配情况。注意这里有个细节，详见代码。\n\n那么我们就可以枚举下一步往哪走，然后让匹配状态或上节点状态即可，复杂度 $O(|AC|2^nVl)$，其中 $|AC|$ 表示 AC 自动机大小，$V$ 是字符集的大小，在这里视作 $26$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e5+7;\nconst int M=1e4+7;\nconst int Mod=998244353;\ninline int ks(int a,int b)\n{\n\tint res=1;\n\twhile(b)\n\t{\n\t\tif(b&1)res=res*a%Mod;\n\t\ta=a*a%Mod;\n\t\tb>>=1;\n\t}\n\treturn res;\n} \nstruct Node\n{\n\tint son[26];\n\tint fail;\n\tint hs;\n\tNode()\n\t{\n\t\tmemset(son,-1,sizeof(son));\n\t\tfail=0;\n\t\ths=0;\n\t}\n}tr[N];\nint cnt;\ninline void insert(char *s,int id)\n{\n\tint p=0;\n\tint len=strlen(s);\n\tfor(int i=0;i<len;i++)\n\t{\n\t\tint c=s[i]-'a';\n\t\tif(tr[p].son[c]==-1)\n\t\t\ttr[p].son[c]=++cnt;\n\t\tp=tr[p].son[c];\n\t}\n\ttr[p].hs|=(1<<id);\n}\ninline void build()\n{\n\tqueue<int>q;\n\tfor(int c=0;c<26;c++)\n\t{\n\t\tint v=tr[0].son[c];\n\t\tif(v!=-1) tr[v].fail=0,q.push(v);\n\t\telse tr[0].son[c]=0;\n\t}\n\twhile(!q.empty())\n\t{\n\t\tint u=q.front();\n\t\tq.pop();\n\t\ttr[u].hs|=tr[tr[u].fail].hs;//细节就是这里，在构建 AC 自动机时，fail 的意义是：根到 fail 是根到 u 的后缀。那么 fail 可匹配的 u 一定可以匹配，所以要或上，否则会 WA 得很惨。\n\t\tfor(int c=0;c<26;c++)\n\t\t{\n\t\t\tint v=tr[u].son[c];\n\t\t\tif(v!=-1) tr[v].fail=tr[tr[u].fail].son[c],q.push(v);\n\t\t\telse tr[u].son[c]=tr[tr[u].fail].son[c];\n\t\t}\n\t}\n}\nint n,l;\nint f[101][81][1<<8];\nsigned main()\n{\n\tscanf(\"%lld %lld\",&n,&l);\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tchar s[35];\n\t\tscanf(\"%s\",s);\n\t\tinsert(s,i);\n\t}\n\tbuild();\n\tf[0][0][0]=1;\n\tfor(int i=0;i<l;i++)\n\t{\n\t\tfor(int x=0;x<=cnt;x++)\n\t\t{\n\t\t\tfor(int S=0;S<(1<<n);S++)\n\t\t\t{\n\t\t\t\tfor(int p=0;p<26;p++)\n\t\t\t\t{\n\t\t\t\t\tint v=tr[x].son[p];\n\t\t\t\t\tint T=(S|(tr[v].hs));\n\t\t\t\t\t(f[i+1][v][T]+=f[i][x][S])%=Mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=0; \n\tfor(int i=0;i<=cnt;i++) (ans+=f[l][i][(1<<n)-1])%=Mod;\n\tcout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3a2l6yo0"
+  },
+  {
+   "lid": "fx4jtrq8",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756107341,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1071328,
+    "name": "wzhm54nr"
+   },
+   "content": "这是一道简单的 ACAM 上状压 DP 题目。\n\n观察数据范围，我们不难想到设 $f_{i,j,k}$ 表示考虑到第 $i$ 位，对模式串的匹配情况位 $j$，当前位于自动机上节点 $k$。转移是容易的。我们考虑下一个字母 $c$，那么 $f_{i,j,k}$ 显然可以转移到 $f_{i+1,j|ed_{k'},k'}$，其中 $k'=nxt_{k,c}$，$ed_{i}$ 表示自动机上节点 $i$ 对于各模式串的包含情况。\n\n有一个细节是 $ed$ 数组的处理，需要正确处理串与串之间包含的情况。一个重要结论：一个节点 trie 树上的祖先是它的前缀，fail 树上的祖先是它的后缀。某个串的子串一定是它某个前缀的后缀，所以我们让每个 $ed_{i}|=ed_{fail_{i}}$，这样在顺着 trie 树转移时就能够不重不漏地处理串与串之间的包含关系。当然，也可以直接过滤掉被其他串包含的串，但是这样代码很丑。\n\n:::info[采用 fail 树上转移方式解决]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=15,M=105,K=85,mod=998244353;\nchar s[N];\nint nxt[K][26],fail[K],cnt=0;\nint ed[K];\nvoid insert(char *str,int len,int id){\n\tint p=0;\n\tfor(int i=0;i<len;i++){\n\t\tint c=str[i]-'a';\n\t\tif(!nxt[p][c])  nxt[p][c]=++cnt;\n\t\tp=nxt[p][c];\n\t}\n\ted[p]=(1<<id-1);\n}\nvoid build(){\n\tqueue<int> q;\n\tfor(int i=0;i<26;i++)if(nxt[0][i]) q.push(nxt[0][i]);\n\twhile(!q.empty()){\n\t\tint u=q.front(); q.pop();ed[u]|=ed[fail[u]];\n\t\tfor(int i=0;i<26;i++){\n\t\t\tif(nxt[u][i]){\n\t\t\t\tfail[nxt[u][i]]=nxt[fail[u]][i];\n\t\t\t\tq.push(nxt[u][i]);\n\t\t\t}\n\t\t\telse  nxt[u][i]=nxt[fail[u]][i];\n\t\t}\n\t}\n}\nint n,l,f[M][1<<10][K];\nsigned main(){\n\tscanf(\"%d%d\",&n,&l);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%s\",s);\n\t\tinsert(s,strlen(s),i);\n\t}\n\tbuild();\n\tf[0][0][0]=1;\n\tfor(int i=0;i<l;i++){\n\t\tfor(int j=0;j<=(1<<n);j++){\n\t\t\tfor(int k=0;k<=cnt;k++){\n\t\t\t\tif(!f[i][j][k]) continue;\n\t\t\t\tfor(int c=0;c<26;c++){\n\t\t\t\t\tint v=nxt[k][c];\n\t\t\t\t\tf[i+1][j|ed[v]][v]=(f[i+1][j|ed[v]][v]+f[i][j][k])%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tint ans=0;\n\tfor(int k=0;k<=cnt;k++)  ans=(ans+f[l][(1<<n)-1][k])%mod;\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n```\n:::\n\n:::info[直接过滤子串（赛时代码）]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=15,M=105,K=85,mod=998244353;\nchar s[N][N];\nint nxt[K][26],fail[K],cnt=0;\nint ed[K];\nvoid insert(char *str,int len,int id){\n\tint p=0;\n\tfor(int i=0;i<len;i++){\n\t\tint c=str[i]-'a';\n\t\tif(!nxt[p][c])  nxt[p][c]=++cnt;\n\t\tp=nxt[p][c];\n\t}\n\ted[p]=id;\n}\nvoid build(){\n\tqueue<int> q;\n\tfor(int i=0;i<26;i++)if(nxt[0][i]) q.push(nxt[0][i]);\n\twhile(!q.empty()){\n\t\tint u=q.front(); q.pop();\n\t\tfor(int i=0;i<26;i++){\n\t\t\tif(nxt[u][i]){\n\t\t\t\tfail[nxt[u][i]]=nxt[fail[u]][i];\n\t\t\t\tq.push(nxt[u][i]);\n\t\t\t}\n\t\t\telse  nxt[u][i]=nxt[fail[u]][i];\n\t\t}\n\t}\n}\nint n,l,f[M][1<<9][K];\nstring str[N];bool vis[N];\nint tmp=0;\nsigned main(){\n\t// freopen(\"in.txt\",\"r\",stdin);\n\t// freopen(\"out.txt\",\"w\",stdout);\n\tscanf(\"%d%d\",&n,&l);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%s\",s[i]);\n\t\tstr[i]=s[i];\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=n;j++)if(i!=j)\n\t\t\tif(str[i].find(str[j])!=string::npos)\n\t\t\t\tvis[j]=1;\n\tfor(int i=1;i<=n;i++)if(!vis[i])  memcpy(s[++tmp],s[i],sizeof(s[i]));\n\tn=tmp;\n\tfor(int i=1;i<=n;i++)insert(s[i],strlen(s[i]),i);\n\tbuild();\n\tf[0][0][0]=1;\n\t// cout<<nxt[3][0]<<\" \"<<nxt[3][2]<<endl;\n\tfor(int i=0;i<l;i++){\n\t\tfor(int j=0;j<(1<<n);j++){\n\t\t\tfor(int k=0;k<=cnt;k++){\n\t\t\t\tif(!f[i][j][k]) continue;\n\t\t\t\tfor(int c=0;c<26;c++){\n\t\t\t\t\tint v=nxt[k][c];\n\t\t\t\t\t// cout<<\"now:\"<<i<<\" \"<<j<<\" \"<<k<<\" \"<<f[i][j][k]<<endl;\n\t\t\t\t\t// cout<<\"new:\"<<i+1<<\" \"<<(j|(1<<ed[v]))<<\" \"<<v<<endl;\n\t\t\t\t\tif(ed[v])  f[i+1][j|(1<<ed[v]-1)][v]=(f[i+1][j|(1<<ed[v]-1)][v]+f[i][j][k])%mod;\n\t\t\t\t\telse  f[i+1][j][v]=(f[i+1][j][v]+f[i][j][k])%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\t// for(int i=0;i<l;i++)for(int j=0;j<(1<<n);j++)for(int k=0;k<=cnt;k++)\n\t\t// cout<<i<<\" \"<<j<<\" \"<<k<<\":\"<<f[i][j][k]<<\"\\n\";\n\tint ans=0;\n\tfor(int k=0;k<=cnt;k++)  ans=(ans+f[l][(1<<n)-1][k])%mod;\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fx4jtrq8"
+  },
+  {
+   "lid": "x2v9oc96",
+   "title": "题解：AT_abc419_f [ABC419F] All Included",
+   "category": 2,
+   "time": 1756623456,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 667558,
+    "name": "xAlec"
+   },
+   "content": "### Solution\n\n显然的 ACAM。\n\n感觉很经典（什么。\n\n但是需要状压 dp。\n\n记 $f_{i,j,st}$ 表示考虑到了第 $i$ 位，在 ACAM 上 $j$ 节点，字符串选择状态 $st$ 的方案数，最后答案为 $\\sum\\limits_{i=0}^{siz}{f_{L,i,U}}$，其中 $siz$ 为 ACAM 大小，$U$ 为全集。\n\n那么还需要再字符串末尾记以该节点结尾的总状态，同时在 $fail$ 链顶记总状态。\n\n转移：$\\forall k \\in son_j,f_{i,k,st\\mid val_k} \\leftarrow f_{i,k,st\\mid val_k} + f_{i,j,st}$。\n\n```cpp\n#include <bits/stdc++.h>\n//#define FASTIO\n#define int long long\n#define son(rt,x) acam[rt].son[x]\n#define fail(rt) acam[rt].fail\n#define val(rt) acam[rt].val\nusing namespace std;\n#ifdef FASTIO\n\tstatic int ostk[33];\n\tchar buf[1 << 23], *p1, *p2;\n\t#define getchar() (p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 1 << 23, stdin), p1 == p2) ? EOF : *p1++)\n\tinline int read() {\n\t\tint res = 0, f = 1;\n\t\tchar ch = getchar();\n\t\twhile (!isdigit(ch))\n\t\t\tf = ch == '-' ? -1 : 1, ch = getchar();\n\t\twhile (isdigit(ch))\n\t\t\tres = res * 10 + (ch ^ 48), ch = getchar();\n\t\treturn res * f;\n\t}\n\n\tinline void write(int x) {\n\t\tint top = 0;\n\t\tif (x < 0)\n\t\t\tx = -x, putchar('-');\n\t\tdo {\n\t\t\tostk[top++] = x % 10;\n\t\t\tx /= 10;\n\t\t} while(x);\n\t\twhile(top)\n\t\t\tputchar(ostk[--top] + '0');\n\t}\n\n\tinline void print(int x, char ch) {\n\t\twrite(x), putchar(ch);\n\t}\n#endif\n\nconstexpr int N = 110;\nconstexpr int M = (1 << 8) + 5;\nconstexpr int mod = 998244353;\nint n, L, cnt;\nstring s;\nint f[N][N][M];\n\nstruct ACAM {\n\tint fail;\n\tint son[26];\n\tint val;\n} acam[N];\n\ninline void ins(string str, int id) {\n\tint now = 0;\n\tfor (int i = 0; i < (int)str.length(); i ++) {\n\t\tint chVal = str[i] - 'a';\n\t\tif (!son(now, chVal))\n\t\t\tson(now, chVal) = ++cnt;\n\t\tnow = son(now, chVal);\n\t}\n\tval(now) |= (1 << id);\n}\n\ninline void get() {\n\tqueue<int> q;\n\tfor (int ch = 0; ch < 26; ch ++) {\n\t\tif (son(0, ch)) \t\n\t\t\tq.push(son(0, ch));\n\t}\n\t\n\twhile (!q.empty()) {\n\t\tint now = q.front();\n\t\tq.pop();\n\t\tval(now) |= val(fail(now));\n\t\tfor (int ch = 0; ch < 26; ch ++) {\n\t\t\tif (!son(now, ch)) \n\t\t\t\tson(now, ch) = son(fail(now), ch);\n\t\t\telse {\n\t\t\t\tfail(son(now, ch)) = son(fail(now), ch);\n\t\t\t\tq.push(son(now, ch));\n\t\t\t}\n\t\t}\n\t}\n}\n\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n >> L;\n\tfor (int i = 0; i < n; i ++)\n\t\tcin >> s, ins(s, i);\n\tget();\n\tconst int U = (1 << n) - 1;\n\tf[0][0][0] = 1;\n\tfor (int i = 1; i <= L; i ++) {\n\t\tfor (int now = 0; now <= cnt; now ++) {\n\t\t\tfor (int st = 0; st <= U; st ++) {\n\t\t\t\tfor (int ch = 0; ch < 26; ch ++) {\n\t\t\t\t\tint j = son(now, ch);\n\t\t\t\t\tf[i][j][st | val(j)] = (f[i][j][st | val(j)] + f[i - 1][now][st]) % mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\t\n//\tfor (int now = 0; now <= cnt; now ++)\n//\t\tcout << f[L][now][U] << ' ';\n//\tcout << '\\n';\n\t\t\t\n\tint ans = 0;\n\tfor (int now = 0; now <= cnt; now ++)\n\t\tans = (ans + f[L][now][U]) % mod;\n\tcout << ans << '\\n';\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x2v9oc96"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc419_f",
+ "fetched_at": "2026-12-30T15:54:03+08:00",
+ "source": "luogu.com.cn"
+}

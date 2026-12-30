@@ -1,0 +1,176 @@
+{
+ "pid": "UVA753",
+ "type": "UVA",
+ "name": "UNIX插头 A Plug for UNIX",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  155
+ ],
+ "tagNames": [
+  "图论建模"
+ ],
+ "totalSubmit": 869,
+ "totalAccepted": 211,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "1\n4\nA\nB\nC\nD\n5\nlaptop B\nphone C\npager B\nclock B\ncomb X\n3\nB X\nX A\nX D",
+   "1"
+  ]
+ ],
+ "content": {
+  "name": "UNIX插头 A Plug for UNIX",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=9&page=show_problem&problem=694\n\n[PDF](https://uva.onlinejudge.org/external/7/p753.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA753/bd8d54abcc7626a52e03f403121ef0c4cca175ba.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA753/85bc1d905b0ad29df832c8d7397d8a7fd9dca5b1.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA753/bde1b0921a746e5875af277006a66198bd24ffbb.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ddqsbxu3",
+   "title": "题解 UVA753 【UNIX插头 A Plug for UNIX】",
+   "category": 2,
+   "time": 1552756778,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 71168,
+    "name": "yizimi远欣"
+   },
+   "content": "### 题目简述\n\n有 n 个插座，m 个设备和 k (n, m, k ≤ 100) 种转换器，每种转换器有无限多。已知每个插座的类型，每个设备的插头类型，以及每种转换器的插座类型和插头类型。插头和插座类型都用不超过 2424 个字母表示，插座只能插到类型名称相同的插座中。\n\n例如，有 4 个插座，类型分别为 A，B，C，D；有 5 个设备，插头类型分别为 B，C，B，B，X；还有三种转换器，分别是 B->X，X->A 和 X->D。这里用 B -> X 表示插座类型为 B，插头类型为 X，因此一个插座类型为 B 的设备插上这种转换器之后就 “变成” 了一个插头类型为 X 的设备。转换器可以级联使用，例如插头类型为 A 的设备依次接上 A->B, B->C, C->D 这 3 个转换器之后会 “变成” 插头类型为 D 的设备。\n\n要求插的设备尽量多。问最少剩几个不匹配的设备。\n\n### 主要思路 ：最大流 （此处采用Dinic算法）\n\nDinic的模板就不仔细讲了，有需要的的同学去[网络最大流题解](https://www.luogu.org/problemnew/solution/P3376)中去看，我这里的Dinic是从第一篇题解中学来的，代码有些相似。\n\n这道题最重要的是建图（似乎网络流的题都是这样吧）。\n\n我们建立一个 s = 0 作为源点，既然我们要从抽象的从设备到插座连边，也就是说从设备流入图中，既然我们每个设备只能算 1 ，我们就讲 s 向每一个设备连一条容量为 1 的边。相似的，我们要流到每个插座，最终插座流向汇点 t = n + m + k + 1（n + m + k是题目中所给的可能最大的节点数，为了不重复，我们定的大一些），便于统计答案。\n\n然后处理插座，设备与转换器的关系。\n\n首先是设备，设备可以直接连到插座上，也可以连到转换器上，我们就把接口名字相同的连接起来。然后处理转换器，转换器还可以连转换器，也可以直接连到插座上，也是把名字相同的连接起来，切记，不要把同一个转换器首尾连接（好像可能性不大）。\n\n然后跑个最大流，源点 s 汇点 t。\n\n最后，UVa的毒瘤输出，，，注意代码最后的main函数，，，\n\n### code\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <cmath>\n#include <algorithm>\n#include <string>\nusing namespace std;\n#define go(i, j, n, k) for(int i = j; i <= n; i += k)\n#define rep(i, x) for(int i = h[x]; i != -1; i = e[i].nxt)\n#define curep(i, x) for(int i = cur[x]; i != -1; i = e[i].nxt)\n#define mn 100010\n#define inf 1 << 30\ninline int read(){\n\tint x = 0, f = 1; char ch = getchar();\n\twhile(ch > '9' || ch < '0') { if(ch == '-') f = -f; ch = getchar(); }\n\twhile(ch >= '0' && ch <= '9') { x = x * 10 + ch - '0'; ch = getchar(); }\n\treturn x * f;\n}\n\nint n, m, K;\nstruct edge {\n\tint v, nxt, w;\n} e[mn << 1];\nint h[mn], p = -1;\ninline void add(int a, int b, int c) {\n\te[++p].nxt = h[a], h[a] = p;\n\te[p].v = b, e[p].w = c; \n\te[++p].nxt = h[b], h[b] = p;\n\te[p].v = a, e[p].w = 0;  \n}\nint dep[mn], cur[mn]; \nstring na[mn], naa[mn], name1[mn], name2[mn];\n\ninline bool bfs(int s, int t) {\n\tgo(i, 0, n + m + K + 1, 1) dep[i] = inf;\n\tgo(i, 0, n + m + K + 1, 1) cur[i] = h[i];\n\tqueue<int> q;\n\tdep[s] = 0;\n\tq.push(s);\n\twhile(!q.empty()) {\n\t\tint x = q.front(); q.pop();\n\t\trep(i, x) {\n\t\t\tint v = e[i].v, w = e[i].w;\n\t\t\tif(dep[v] >= inf && w) {\n\t\t\t\tdep[v] = dep[x] + 1;\n\t\t\t\tq.push(v);\n\t\t\t}\n\t\t}\n\t}\n\tif(dep[t] < inf) return true;\n\treturn false;\n}\n\nint dfs(int x, int t, int lim) { \n\tif(!lim || x == t) return lim;\n\tint flow = 0, f = 0;\n\tcurep(i, x) {\n\t\tint v = e[i].v, w = e[i].w;\n\t\tcur[x] = i;\n\t\tif(dep[v] == dep[x] + 1 && (f = dfs(v, t, min(lim, w)))) {\n\t\t\tflow += f;\n\t\t\tlim -= f;\n\t\t\te[i].w -= f;\n\t\t\te[i ^ 1].w += f;\n\t\t\tif(!lim) break;\n\t\t}\n\t} \n\treturn flow;\n}\n\ninline int Dinic(int s, int t) {\n\tint maxflow = 0;\n\twhile(bfs(s, t)) \n\t\tmaxflow += dfs(s, t, inf); \n\treturn maxflow;\n}\n\ninline void solve() {\n\tn = read();\n\tgo(i, 1, n, 1) {\n\t\tcin >> na[i];\n\t}\n\tm = read();\n\tgo(i, 1, m, 1) {\n\t\tstring tmp; cin >> tmp;\n\t\tcin >> naa[i];\n\t}\n\tK = read();\n\tgo(i, 1, K, 1) {\n\t\tcin >> name1[i] >> name2[i];\n\t}\n\tint s = 0, t = n + m + K + 1;\n\tgo(i, 1, n, 1) {\n\t\tadd(i, t, 1);\n\t} \n\tgo(i, 1, m, 1) {\n\t\tadd(s, i + n, 1);\n\t\tgo(j, 1, n, 1) {\n\t\t\tif(naa[i] == na[j])\n\t\t\t\tadd(i + n, j, 1);\n\t\t}\n\t\tgo(j, 1, K, 1) {\n\t\t\tif(naa[i] == name1[j])\n\t\t\t\tadd(i + n, j + n + m, 1e9);\n\t\t}\n\t}\n\tgo(i, 1, K, 1) {\n\t\tgo(j, 1, n, 1) {\n\t\t\tif(name2[i] == na[j])\n\t\t\t\tadd(i + n + m, j, 1e9);\n\t\t} \n\t\tgo(j, 1, K, 1) {\n\t\t\tif(name2[i] == name1[j] && i != j) {\n\t\t\t\tadd(i + n + m, j + n + m, 1e9);\n\t\t\t}\n\t\t}\n\t}\n\tint ans = Dinic(s, t);\n\tcout << m - ans << \"\\n\";\n}\ninline void init() {\n\tmemset(h, -1, sizeof h);\n\tp = -1;\n}\nint main(){\n\tint T = read();\n\twhile(T--) {\n\t\tinit();\n\t\tsolve();\n\t\tif(T) puts(\"\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ddqsbxu3"
+  },
+  {
+   "lid": "c5x42pta",
+   "title": "题解 UVA753 【A Plug for UNIX】",
+   "category": 2,
+   "time": 1533479462,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 79213,
+    "name": "_liet"
+   },
+   "content": "这是一道最大流问题，我们可以以如下方式建图：\n\n1. 首先我们先用容量为 1 的边把设备和插头连起来；\n2. 然后再用容量为无穷大的边把转换器两头连起来；\n3. 接着再添加一个源点 s 与所有设备相连，边容量为 1；\n4. 最后再添加一个汇点 t 与墙上的插头相连，边容量为 1。\n\n建完图之后我们用设备数减去从 s 到 t 的最大流就是答案啦。\n\n代码如下：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <string>\n#include <vector>\n#include <queue>\n#include <algorithm>\n#include <unordered_map>\n#define MAXVERTEX 810\n#define INF 999999999\ntypedef long long ll;\nusing namespace std;\n\nstruct Edge {\n    int from, to, cap, flow;\n    Edge(int u = 0, int v = 0, int c = 0, int f = 0):\n    from(u), to(v), cap(c), flow(f) {}\n};\n\nunordered_map<string, int> idxMapper;\nint a[MAXVERTEX], p[MAXVERTEX], plugOfDevice[MAXVERTEX];\nint id, plugs, plugsOfAdapter, devices, adapters, edges;\nvector<int> g[MAXVERTEX];\nvector<Edge> edge;\n\nvoid init() {\n    id = 1;\n    plugsOfAdapter = 0;\n    for (int i = 0; i < MAXVERTEX; i++) {\n        g[i].clear();\n    }\n    edge.clear();\n    idxMapper.clear();\n}\n\n/* 以下为求最大流常规操作 */\n\nvoid add(int from, int to, int cap) {\n    edge.push_back(Edge(from, to, cap, 0));\n    edge.push_back(Edge(to, from, 0, 0));\n    edges = edge.size();\n    g[from].push_back(edges - 2);\n    g[to].push_back(edges - 1);\n}\n\nint maxflow(int s, int t) {\n    int flow = 0;\n    while (true) {\n        memset(a, 0, sizeof(a));\n        queue<int> q;\n        q.push(s);\n        a[s] = INF;\n        while (!q.empty()) {\n            int x = q.front();\n            q.pop();\n            for (int i = 0; i < g[x].size(); i++) {\n                Edge& e = edge[g[x][i]];\n                if (!a[e.to] && e.cap > e.flow) {\n                    p[e.to] = g[x][i];\n                    a[e.to] = min(a[x], e.cap - e.flow);\n                    q.push(e.to);\n                }\n            }\n            if (a[t]) break;\n        }\n        if (!a[t]) break;\n        for (int u = t; u != s; u = edge[p[u]].from) {\n            edge[p[u]].flow += a[t];\n            edge[p[u]^1].flow -= a[t];\n        }\n        flow += a[t];\n    }\n    return flow;\n}\n\n/* 以上为求最大流常规操作 */\n\n// 把插座映射到数字上\nvoid setIndexOf(string str) {\n    if (idxMapper[str] == 0) {\n        idxMapper[str] = id++;\n    }\n}\n\n// 获取插座对应的数字\nint getIndexOf(string str) {\n    if (idxMapper[str] == 0) {\n        int idx = id++;\n        idxMapper[str] = idx;\n        plugs++;\n        plugsOfAdapter++;\n        return idx;\n    } else {\n        return idxMapper[str];\n    }\n}\n\n// 输入数据\nvoid input() {\n    string plug, device, from, to;\n\n    cin >> plugs;\n    for (int i = 0; i < plugs; i++) {\n        cin >> plug;\n        setIndexOf(plug);\n    }\n\n    cin >> devices;\n    for (int i = 0; i < devices; i++) {\n        cin >> device >> plug;\n        plugOfDevice[i] = getIndexOf(plug);\n    }\n\n    cin >> adapters;\n    for (int i = 0; i < adapters; i++) {\n        cin >> from >> to;\n        add(getIndexOf(from) - 1, getIndexOf(to) - 1, INF);\n    }\n}\n\n// 连边\n// 这里的 s 是 plugs + devices，t 是 plugs + devices + 1\nvoid link() {\n    for (int i = 0; i < devices; i++) {\n        add(plugs + devices, i + plugs, 1);\n        add(i + plugs, plugOfDevice[i] - 1, 1);\n    }\n    // 适配器上的插口不应被连到 t 上，所以这里需要让 plugs - plugsOfAdapter\n    for (int i = 0; i < plugs - plugsOfAdapter; i++) {\n        add(i, plugs + devices + 1, 1);\n    }\n}\n\nint main() {\n    int t;\n\n    ios::sync_with_stdio(false);\n    cin >> t;\n    for (int i = 0; i < t; i++) {\n        // 不要忘了输出 cases 之间的空行\n        if (i != 0) cout << endl;\n        \n        init();\n        input();\n        link();\n\n        int ans = maxflow(plugs + devices, plugs + devices + 1);\n        cout << devices - ans << endl;\n    }\n\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c5x42pta"
+  },
+  {
+   "lid": "tyjs588y",
+   "title": "题解：UVA753 UNIX插头 A Plug for UNIX",
+   "category": 2,
+   "time": 1746251877,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 581015,
+    "name": "NyaingCBC"
+   },
+   "content": "## 思路分析\n\n很明显的网络流转化。我们可以令插座为源点，设备为汇点，各自连向超级源汇点。然后设备与插座同类直连，限制 $1$。设备、插座、不同的转接口与转接口同类相连，不限量。注意区分一下哪里进哪里出。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct node { int p, v, nt; }e[40005]; int h[2005], cne;\ninline void ins(int l, int r, int v) {\n\te[++cne].nt = h[l]; e[cne].p = r; e[cne].v = v; h[l] = cne;\n\te[++cne].nt = h[r]; e[cne].p = l; e[cne].v = 0; h[r] = cne;\n}\nint qp, n, m, k, s, t, d[2005], tp, th[2005], ans; queue<int>q;\nstring a[105], b[105], cl[105], cr[105];\ninline bool bfs() {\n\tmemset(d, 0, sizeof d);\n\td[s] = 1; q.emplace(s);\n\twhile (q.size()) {\n\t\ttp = q.front(); q.pop();\n\t\tfor (int i = h[tp], sp; i; i = e[i].nt)\n\t\t\tif (!d[sp = e[i].p] && e[i].v)\n\t\t\t\td[sp] = d[tp] + 1, q.emplace(sp);\n\t}\n\treturn d[t];\n}\ninline int dfs(int p, int fs) {\n\tif (p == t || !fs) return fs; int ret = 0;\n\tfor (int& i = th[p], sp, v; i; i = e[i].nt)\n\t\tif (d[sp = e[i].p] == d[p] + 1 && (v = dfs(sp, min(fs - ret, e[i].v)))) {\n\t\t\tret += v; e[i].v -= v; e[i ^ 1].v += v;\n\t\t\tif (ret == fs) return ret;\n\t\t}\n\treturn ret;\n}\nsigned main() {\n\tios::sync_with_stdio(0); cin >> qp;\n\tfor (int i = 1; i <= qp; ++i) {\n\t\tmemset(h, 0, sizeof h); cne = 1;\n\t\tcin >> n; ans = 0;\n\t\tfor (int i = 1; i <= n; ++i) cin >> a[i];\n\t\tcin >> m;\n\t\tfor (int i = 1; i <= m; ++i) cin >> b[i] >> b[i];\n\t\tcin >> k;\n\t\tfor (int i = 1; i <= k; ++i) cin >> cl[i] >> cr[i];\n\t\ts = n + m + k + 1, t = s + 1;\n\t\tfor (int i = 1; i <= n; i++) ins(i, t, 1);//设接汇\n\t\tfor (int i = 1; i <= m; i++) {\n\t\t\tins(s, i + n, 1);//源接插\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tif (b[i] == a[j]) ins(i + n, j, 1);//插接设\n\t\t\tfor (int j = 1; j <= k; j++)\n\t\t\t\tif (b[i] == cl[j]) ins(i + n, j + n + m, 1e9);//转接设\n\t\t}\n\t\tfor (int i = 1; i <= k; i++) {\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tif (cr[i] == a[j]) ins(i + n + m, j, 1e9);//插接转\n\t\t\tfor (int j = 1; j <= k; j++)\n\t\t\t\tif (cr[i] == cl[j] && i != j)\n\t\t\t\t\tins(i + n + m, j + n + m, 1e9);//转接转\n\t\t}\n\t\twhile (bfs())\n\t\t\tmemcpy(th, h, sizeof h),\n\t\t\tans += dfs(s, 1e9);\n\t\tcout << m - ans << endl;\n\t\tif (i != qp) cout << endl;\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tyjs588y"
+  },
+  {
+   "lid": "1tvgncqt",
+   "title": "题解：UVA753 UNIX插头 A Plug for UNIX",
+   "category": 2,
+   "time": 1720007599,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1176000,
+    "name": "lg_10"
+   },
+   "content": "## UNIX插头 A Plug for UNIX 题解\n这是一道最大流的题，题中说要求最少有几个不匹配的设备，只要求出匹配的设备数量，然后再用总设备数量减去它即可。求出匹配的设备数量可以用最大流（这里用 Dinic 算法）大致思路如下：\n\n首先对输入的字符串进行操作，将其转换为数字（写哈希比较麻烦，所以用 map），注意一定要从 $2$ 开始，因为 $1$ 是源点。\n然后将远点与每个插座都连一条边权为 $1$ 的边，因为一个插座只能用一次。然后再将每台设备与汇点连 $1$ 条边权为 $1$ 的边，（注意汇点应为 $2000$，保证不会有点与汇点重合）然后按照 $k$ 个关系将相应设备与插头之间连边权为无穷大的边，因为转换器可以使用无限次。然后跑一个最大流，就行了。\n\n### code\n```cpp\n#include<bits/stdc++.h>\n#define N 2003\nusing namespace std;\nconst int inf = 0x7ffffff;\nmap<string , int>qp;\nint n, m, _cot = 1, s = 1, t = 2000;\nstring na;\nint cnt = 1;\nint dis[N];\nint now[N];\nint head[N];\nstruct node\n{\n\tint to, nxt;\n\tint v;\n\tnode(int a=0, int b=0, int c=0)\n\t{\n\t\tto=a, nxt=b, v=c;\n\t}\n}ls[N<<2];\ninline void add(int u, int v, int w)\n{\n\tls[++ _cot] = node(v, head[u], w);\n\thead[u] = _cot; \n}\ninline long long dfs(int x, int sum)\n{\n\tif(x == t) return sum;\n\tlong long k, res = 0;\n\tfor(int i = now[x]; i&&sum; i = ls[i].nxt)\n\t{\n\t\tnow[x] = i;\n\t\tint tmp = ls[i].to;\n\t\tif(ls[i].v > 0 && dis[tmp] == dis[x] + 1)\n\t\t{\n\t\t\tk = dfs(tmp, min(sum, ls[i].v));\n\t\t\tif(k == 0) dis[tmp] = inf;\n\t\t\tls[i].v -= k;\n\t\t\tls[i ^ 1].v += k;\n\t\t\tres += k;\n\t\t\tsum -= k;\n\t\t}\n\t}\n\treturn res;\n}\n\ninline bool bfs(void)\n{\n\tfor(int i = 1; i <= t; i++)\n\t{\n\t\tdis[i] = inf;\n\t}\n\tqueue<int>q;\n\tq.push(s);\n\tdis[s] = 0;\n\tnow[s] = head[s];\n\t\n\twhile(!q.empty())\n\t{\n\t\tint last = q.front(); q.pop();\n\t\tfor(int i = head[last]; i; i = ls[i].nxt)\n\t\t{\n\t\t\tint tmp = ls[i].to;\n\t\t\tif(ls[i].v > 0 && dis[tmp] == inf)\n\t\t\t{\n\t\t\t\tq.push(tmp);\n\t\t\t\tnow[tmp] = head[tmp];\n\t\t\t\tdis[tmp] = dis[last] + 1;\n\t\t\t\tif(tmp == t) return true;\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\ninline int dinic(void)\n{\n\tint ans = 0;\n\twhile(bfs()) ans += dfs(s,inf);\n\treturn ans;\n}//最大流\nint main(void)\n{\n\tcin >> n;\n\tfor(int i = 1; i <= n; ++ i)\n\t{\n\t\tstring f; \n\t\tcin >> f;\n\t\tif(!qp[f]) qp[f] = ++ cnt;\n\t\tadd(qp[f], t, 1);\n\t\tadd(t, qp[f], 0);\n\t}\n\tcin >> m;\n\tfor(int i = 1; i <= m; ++ i)\n\t{\n\t\tcin >> na >> na;\n\t\tif(!qp[na]) qp[na] = ++ cnt;\n\t\tadd(s,qp[na],1);\n\t\tadd(qp[na], s, 0);\n\t}\n\tint k;\n\tcin >> k;\n\tfor(int i = 1; i <= k; ++ i)\n\t{\n\t\tstring u,v;\n\t\tcin >> u >> v;\n\t\tif(!qp[u])qp[u]= ++cnt;\n\t\tif(!qp[v])qp[v]= ++cnt;\n\t\tadd(qp[u],qp[v],inf);\n\t\tadd(qp[v], qp[u], 0);\n\t}\n\tcout << m - dinic() << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1tvgncqt"
+  },
+  {
+   "lid": "1pj5jewj",
+   "title": "题解：UVA753 UNIX插头 A Plug for UNIX",
+   "category": 2,
+   "time": 1720003108,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 937222,
+    "name": "#SUSPENDED#"
+   },
+   "content": "## 思路\n\n可以联想到图。\n\n最开始的建图思路是建两列插口，转换头，根据数据连接。然后就会发现，这样就不能实现“级联使用”，所以我们换一种思路，只要一列插口，转换头。将可以转换的插头连在一起。这样就实现了“级联使用”。\n\n再将其与源点与汇点连接起来，跑一遍网络流就行了。汇点与其的边权为其有多少个相同的插口。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int maxn = 405, maxm = (405 * (405 - 1)) >> 1, inf = 0x7fffffff;   \n\nint n, m, s, t, k;\n\nmap<string, int> m1, m2, m3;\n\nstruct Edge\n{\n    int to, next, weight;\n}edges[maxm]; \n\nint _count = 1, head[maxn], cur[maxn];\n\nvoid add(int x, int y, int w)\n{\n    edges[++ _count].next = head[x];\n    edges[_count].to = y;\n    edges[_count].weight = w;\n    head[x] = _count;\n}\n\nint level[maxn];\n\nbool bfs()\n{\n    memset(level, 0, sizeof(level));\n    memcpy(cur, head, sizeof(head));\n    queue<int> q;\n    q.push(s);\n    level[s] = 1;\n    while (! q.empty())\n\t{\n        int u = q.front();\n        q.pop();\n        for (int i = head[u]; i != 0; i = edges[i].next)\n\t\t{\n            int v = edges[i].to;\n\t\t\tint flow = edges[i].weight;\n            if (flow > 0 && level[v] == 0)\n\t\t\t{\n                level[v] = level[u] + 1;\n                q.push(v);\n            }\n        }   \n    }\n    return (level[t] != 0);\n}\n\nint dfs(int p = s, int cur_flow = inf)\n{\n    if (p == t)\n    {\n    \treturn cur_flow;\n\t}\n    int ret = 0;\n    for (int i = cur[p]; i != 0; i = edges[i].next)\n\t{\n        cur[p] = i;\n        int v = edges[i].to, vol = edges[i].weight;\n        if (level[v] == level[p] + 1 && vol > 0)\n\t\t{\n            int f = dfs(v, min(cur_flow - ret, vol));\n            edges[i].weight -= f;\n            edges[i ^ 1].weight += f;\n            ret += f;\n            if (ret == cur_flow) \n\t\t\t\treturn ret;\n        }\n    }\n    return ret;\n}\n\nint dinic()\n{\n    int max_flow = 0;\n    while (bfs())\n\t{\n        max_flow += dfs();\n    }\n    return max_flow;\n}\n\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    int t;\n    cin >> t;\n    while (t --) {\n      cin >> n;\n      s = 1, t = 805;\n      for (int i = 1;i <= n; ++ i)\n      {\n          string str;\n          cin >> str;\n          ++ m2[str];\t\n          m3[str] = 1;\n      }\n      cin >> m;\n      for (int i = 1;i <= m; ++ i)\n      {\n          string str1, str2;\n          cin >> str1 >> str2;\n          ++ m1[str2];\n          m3[str2] = 1;\n      }\n      int cur = 1;\n      for (auto i : m1)\n      {\n          add(s, ++ cur, i.second);\n          add(cur, s, 0);\n          m3[i.first] = cur;\n          if (m2[i.first] > 0)\n          {\n              add(cur, t, m2[i.first]);\n              add(t, cur, 0);\n              m2.erase(i.first);\n          }\n      }\n      for (auto i : m2)\n      {\n          add(++ cur, t, i.second);\n          add(t, cur, 0);\t\n          m3[i.first] = cur;\n      }\n      cin >> k;\n      for (int i = 1;i <= k; ++ i)\n      {\n          string str1, str2;\n          cin >> str1 >> str2;\n          auto it1 = m3.find(str1), it2 = m3.find(str2);\n          add(it1->second, it2->second, inf);\n          add(it2->second, it1->second, 0);\n      }\n      cout << m - dinic() << endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1pj5jewj"
+  },
+  {
+   "lid": "n3vpl026",
+   "title": "题解 UVA753 【UNIX插头 A Plug for UNIX】",
+   "category": 2,
+   "time": 1594439095,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 303714,
+    "name": "Luckin_Coffee"
+   },
+   "content": "这是一篇极为好懂的题解，适合新手观看。\n\n这道题因为我uva上不去，是在POJ提交的,所以读入是用cin检测而不是组数\n\n前置知识是dinic或者Edmond-Karp算法求最大流，这一点相信点进来的小伙伴们肯定都会，不再详述。\n\n网络流算法只是第一步，最重要的部分是建模，那么我们来分析一下这道题的模型吧。\n\n这道题问有n个适配不同型号插头的插座，m个只能适配特定型号插头的设备，k种将特定型号转为另一种特定型号的转换插头，数量无限，问充分利用手头条件，最少有几个设备分不到插座？\n\n题中的要素有，设备，插头，转换插头，所以我们将图分为两层。第一层是设备和插头的关系，每一个设备对应一个型号的插头，我们将设备和插头之间连上一条容量为1的边。编号方式为i(设备编号)--->设备数量m + j(插头编号)\n\n第二层是插头和插座的关系，因为每种型号的插座只有一个，而且只能插进去对应的插头，所以我们将对等的型号插头和插座之间连上容量为1的边。编号方式为: 设备数量m + j(插头编号)---> m + 插头种类总数 tot + 插座编号k\n\n那现在只剩下转换插头了，这个自然很好想，将转换器转换的插头A和B之间连上一条边，因为A和B都是插头，所以他们在同一层，题面又说转换插头的数量是无限的，所以边的容量为INF。\n\n这样一来我们的模型就建好了，为了方便统计，我们再把所有的设备连上超级源点，所有的插座连上超级汇点，跑一遍Dinic就能求出最多有多少个设备可以插进插座里了。这里注意题目问的是最少有多少个设备插不进插座，所以用设备的总数减去最多能插进去的就是所要求的答案了。\n\n因为输入的是字符串，我们可以用两个map分别将插座和设备的字符串映射到一个int变量上，在读入设备的时候可能会遇到没有插座情况，这样的时候就创建新的编号就行了，最后处理一下源和汇的关系就好了\n\n代码：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define limit (100000 + 5)//防止溢出\n#define INF 0x3f3f3f3f\n#define inf 0x3f3f3f3f3f\n#define lowbit(i) i&(-i)//一步两步\n#define EPS 1e-6\n#define FASTIO  ios::sync_with_stdio(false);cin.tie(0);\n#define ff(a) printf(\"%d\\n\",a );\n#define pi(a,b) pair<a,b>\n#define rep(i, a, b) for(ll i = a; i <= b ; ++i)\n#define per(i, a, b) for(ll i = b ; i >= a ; --i)\n#define MOD 998244353\n#define traverse(u) for(int i = head[u]; ~i ; i = edge[i].next)\n#define FOPEN freopen(\"C:\\\\Users\\\\tiany\\\\CLionProjects\\\\bbb\\\\data.txt\", \"rt\", stdin)\n#define FOUT freopen(\"C:\\\\Users\\\\tiany\\\\CLionProjects\\\\bbb\\\\dabiao.txt\", \"wt\", stdout)\ntypedef long long ll;\ntypedef unsigned long long ull;\nll read(){\n    ll sign = 1, x = 0;char s = getchar();\n    while(s > '9' || s < '0' ){if(s == '-')sign = -1;s = getchar();}\n    while(s >= '0' && s <= '9'){x = (x << 3) + (x << 1) + s - '0';s = getchar();}\n    return x * sign;\n}//快读\nvoid write(ll x){\n    if(x < 0) putchar('-'),x = -x;\n    if(x / 10) write(x / 10);\n    putchar(x % 10 + '0');\n}\nint n,m,vs,ve,k;\nint layer[limit],head[limit], cnt;\nstruct node{\n    int to ,next;\n    ll flow;\n}edge[limit];\nll max_flow;\nvoid add_one(int u , int v, ll flow){\n    edge[cnt].to = v;\n    edge[cnt].next = head[u];\n    edge[cnt].flow = flow;\n    head[u] = cnt++;\n}\ninline void add(int u, int v, ll flow){\n    add_one(u,v,flow);\n    add_one(v, u,0);\n}\ninline void init(bool flag = true){\n    if(flag){\n        memset(head, -1, sizeof(head));\n        max_flow = cnt = 0;\n    }else{\n        memset(layer, -1, sizeof(layer));\n    }\n}\ninline bool bfs(){\n    init(false);\n    queue<int>q;\n    layer[vs] = 0;//从第0层开始\n    q.push(vs);\n    while (q.size()){\n        int u = q.front();\n        q.pop();\n        traverse(u){\n            int v = edge[i].to,flow = edge[i].flow;\n            if(layer[v] == -1 && flow > 0){\n                layer[v] = layer[u] + 1;//迭代加深\n                q.push(v);\n            }\n        }\n    }\n    return ~layer[ve];\n}\nll dfs(int u, ll flow){\n    if(u == ve)return flow;\n    ll rev_flow = 0,min_flow;\n    traverse(u){\n        int v =edge[i].to;\n        ll t_flow = edge[i].flow;\n        if(layer[v] == layer[u] + 1 && t_flow > 0){\n            min_flow = dfs(v, min(flow, t_flow));\n            flow -= min_flow;\n            edge[i].flow -= min_flow;\n            rev_flow += min_flow;\n            edge[i^1].flow += min_flow;\n            if(!flow)break;\n        }\n    }\n    if(!rev_flow)layer[u] = -1;\n    return rev_flow;\n}\nvoid dinic(){\n    while (bfs()){\n        max_flow += dfs(vs,inf);\n    }\n}\nmap<string,int>device,plug;//插头和插座\nint main() {\n#ifdef LOCAL\n    FOPEN;\n#endif\n    FASTIO\n    while (cin>>n){\n        device.clear();//初始化\n        plug.clear();\n        init();//初始化\n        int tot = 0, num = 0;//分别记录插头的数目和设备的数目\n        vs = 80001, ve = vs + 1;\n        rep(i ,1,n){\n            string str;\n            cin>>str;\n            plug[str] = ++tot;//编号\n        }\n        cin>>m;\n        rep(i ,1,m){\n            string item, match;\n            cin>>item>>match;\n            device[item] = ++num;//编号\n            if(plug.find(match) == plug.end())plug[match] = ++tot;\n            add(device[item], m + plug[match],1);\n            add(vs, device[item], 1);//添加便\n        }\n        cin>>k;\n        rep(i ,1, n){\n            add(m + i , m + tot + i, 1);\n            add(m + tot + i , ve, 1);\n        }\n        rep(i ,1, k){\n            string fst, scd;\n            cin>>fst>>scd;\n            add(plug[fst] + m , plug[scd] + m ,INF);\n        }\n        dinic();\n        cout<<(m - max_flow)<<endl;\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n3vpl026"
+  },
+  {
+   "lid": "eethcsj4",
+   "title": "题解：UVA753 UNIX插头 A Plug for UNIX",
+   "category": 2,
+   "time": 1720008227,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1120702,
+    "name": "Arthur_Douglas"
+   },
+   "content": "## 思路\n\n一道网络流经典题。首先我们知道 $m$ 个字符串是记者所用的品牌。所以可以将这些字符串连向源点。这些的含义是从源点 $s$ 出发可以从此到达这些字符串。\n\n而 $n$ 个插座则连向汇点。使得插座最后可以连到汇点 $t$。\n\n**注意**，上述建图流量都为 $1$。\n\n而中间的转接关系则是连向汇点的字符串与连向源点的字符串的建图关系，由于店员给的是无限个插座，所以流量是一个**极大值**。\n\n**这相当于求可以插上插座的人的个数**。\n\n所以这就可以很轻松的得到答案。相当于是所有的人数 $m$ 减去跑出来的最大流。\n\n完\n## code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint s , t;\nmap<string , bool> qp;\nint rs = 1;\nmap<string , int> L;\nstruct line\n{\n\tint to;\n\tint v; \n};\nstruct node\n{\n\tline l;\n\tint next;\n}ll[8001];\nint dist[2001] , Now[2001] , head[2001] , _count = 1;\nvoid add_edge(int a , int b , int c)\n{\n\tll[++ _count].l.to = b;\n\tll[_count].l.v = c;\n\tll[_count].next = head[a];\n\thead[a] = _count ++;\n\tll[_count].l.to = a;\n\tll[_count].l.v = 0;\n\tll[_count].next = head[b];\n\thead[b] = _count;\n}\nbool bfs()//dinic 跑网络流\n{\n\tfor(int i = 2;i <= 2000;++ i)\n\tdist[i] = 0x7fffff;//大了会爆（同下）\n\tqueue < int > q;\n\tq.push(s);\n\tNow[s] = head[s];\n\twhile(!q.empty())\n\t{\n\t\tint tmp = q.front();\n\t\tq.pop();\n\t\tint tp = head[tmp];\n\t\twhile(tp)\n\t\t{\n\t\t\tif(ll[tp].l.v && dist[ll[tp].l.to] == 0x7fffff)\n\t\t\t{\n\t\t\t\tq.push(ll[tp].l.to);\n\t\t\t\tNow[ll[tp].l.to] = head[ll[tp].l.to];\n\t\t\t\tdist[ll[tp].l.to] = dist[tmp] + 1;\n\t\t\t\tif(ll[tp].l.to == t)\n\t\t\t\treturn true;\n\t\t\t}\n\t\t\ttp = ll[tp].next;\n\t\t}\n\t}\n\treturn false;\n}\nint dfs(int start , int cnt)\n{\n\tif(start == t)\n\treturn cnt;\n\tint k , res = 0;\n\tint tp = Now[start];\n\twhile(tp && cnt)\n\t{\n\t\tNow[start] = tp;\n\t\tif(ll[tp].l.v && dist[ll[tp].l.to] == dist[start] + 1)\n\t\t{\n\t\t\tk = dfs(ll[tp].l.to , min(cnt , ll[tp].l.v));\n\t\t\tif(! k)\n\t\t\tdist[ll[tp].l.to] = 0x7fffff;\n\t\t\tll[tp].l.v -= k;\n\t\t\tll[tp ^ 1].l.v += k;\n\t\t\tres += k;\n\t\t\tcnt -= k;\n\t\t}\n\t\ttp = ll[tp].next;\n\t}\n\treturn res;\n}\nint main()\n{\n\tint n , m , k;\n\ts = 1 , t = 2000;\n\tcin >> n;\n\tqp.clear();\n\tfor(int i = 1;i <= n;++ i)\n\t{\n\t\tstring kb;\n\t\tcin >> kb;\n\t\tif(!qp[kb])\n\t\t{\n\t\t\tqp[kb] = true;\n\t\t\tL[kb] = ++ rs;\n\t\t}\n\t\tadd_edge(L[kb] , t , 1);//map 哈希之后转化数字点后建图（同下）\n\t}\n\tcin >> m;\n\tfor(int i = 1;i <= m;++ i)\n\t{\n\t\tstring sr , h;\n\t\tcin >> sr >> h;\n\t\tif(!qp[h])\n\t\t{\n\t\t\tqp[h] = true;\n\t\t\tL[h] = ++ rs;\n\t\t}\n\t\tadd_edge(s , L[h] , 1);\n\t}\n\tcin >> k;\n\tfor(int i = 1;i <= k;++ i)\n\t{\n\t\tstring ab , bb;\n\t\tcin >> ab >> bb;\n\t\tif(!qp[ab])\n\t\t{\n\t\t\tqp[ab] = true;\n\t\t\tL[ab] = ++ rs;\n\t\t}\n\t\tif(!qp[bb])\n\t\t{\n\t\t\tqp[bb] = true;\n\t\t\tL[bb] = ++ rs;\n\t\t}\n\t\tadd_edge(L[ab] , L[bb] , 0x7fffff);\n\t}\n\tint ans = 0;\n\twhile(bfs())\n\t{\n\t\tans += dfs(s , 0x7fffff);\n\t}\n\tcout << m - ans;\n\treturn 0;\n}\n```\n~~（hhhh）~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eethcsj4"
+  },
+  {
+   "lid": "xlz7uyv5",
+   "title": "UVA753 题解",
+   "category": 2,
+   "time": 1626330547,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 275273,
+    "name": "EuphoricStar"
+   },
+   "content": "## 思路\n\n最大流。\n\n首先求出设备 $i$ 是否可以通过接上 $0$ 个或多个转换器之后插到第 $j$ 个插座上。这部分可以使用 Floyd 算法，结点表示插图类型，边表示转换器，计算出任意一种插头类型是否能转化为另一种插头类型。\n\n接下来建立源点 $s$ 和汇点 $t$。$s$ 到所有设备对应的插头类型连一条容量为 $1$ 的弧，所有插座对应的插头类型到 $t$ 连一条容量为 $1$ 的弧。对于所有设备 $i$ 和插座 $j$，如果设备 $i$ 对应的插头类型能转化为插头 $j$ 对应的插头类型，则在它们的插头类型之间连一条容量为 $\\infty$ 的边，代表允许任意多个设备转换。\n\n最后的答案就是设备数量减去最大流。\n\n## 代码\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nconst int maxn = 410, maxm = 1000000;\nconst ll inf = 0x3f3f3f3f3f3f3f3fll;\n\nll tc, n, s, t, p, m, kk, cnt, head[maxn], len;\nstring a[maxn], b[maxn];\nbool can[maxn][maxn];\nmap<string, ll> mp;\n\nll ID(string &s) {\n    if (mp.count(s)) {\n        return mp[s];\n    } else {\n        return mp[s] = ++cnt;\n    }\n}\n\nstruct edge {\n    ll from, to, next, cap, flow;\n} edges[maxm];\n\nvoid add_edge(ll u, ll v, ll c, ll f) {\n    edges[++len].from = u;\n    edges[len].to = v;\n    edges[len].next = head[u];\n    edges[len].cap = c;\n    edges[len].flow = f;\n    head[u] = len;\n}\n\nstruct Dinic {\n    bool vis[maxn];\n    ll d[maxn], cur[maxn];\n\n    void add(ll u, ll v, ll c) {\n        add_edge(u, v, c, 0);\n        add_edge(v, u, 0, 0);\n    }\n\n    bool bfs() {\n        memset(vis, 0, sizeof(vis));\n        queue<ll> q;\n        q.push(s);\n        d[s] = 0;\n        vis[s] = 1;\n        while (q.size()) {\n            ll u = q.front();\n            q.pop();\n            for (int i = head[u]; i; i = edges[i].next) {\n                edge e = edges[i];\n                if (!vis[e.to] && e.cap > e.flow) {\n                    vis[e.to] = 1;\n                    d[e.to] = d[u] + 1;\n                    q.push(e.to);\n                }\n            }\n        }\n        return vis[t];\n    }\n\n    ll dfs(ll u, ll a) {\n        if (u == t || !a) {\n            return a;\n        }\n        ll flow = 0, f;\n        for (ll &i = cur[u]; i; i = edges[i].next) {\n            edge &e = edges[i];\n            if (d[u] + 1 == d[e.to] && (f = dfs(e.to, min(a, e.cap - e.flow))) > 0) {\n                e.flow += f;\n                edges[i ^ 1].flow -= f;\n                flow += f;\n                a -= f;\n                if (!a) {\n                    break;\n                }\n            }\n        }\n        return flow;\n    }\n\n    ll solve() {\n        ll flow = 0;\n        while (bfs()) {\n            for (int i = 1; i <= n; ++i) {\n                cur[i] = head[i];\n            }\n            flow += dfs(s, inf);\n        }\n        return flow;\n    }\n} solver;\n\nint main() {\n    scanf(\"%lld\", &tc);\n    while (tc--) {\n        memset(can, 0, sizeof(can));\n        memset(head, 0, sizeof(head));\n        cnt = 0;\n        len = 1;\n        mp.clear();\n        scanf(\"%lld\", &p);\n        for (int i = 1; i <= p; ++i) {\n            string tmp;\n            cin >> tmp;\n            ID(tmp);\n            a[i] = tmp;\n        }\n        scanf(\"%lld\", &m);\n        for (int i = 1; i <= m; ++i) {\n            string a, tmp;\n            cin >> a >> tmp;\n            ID(tmp);\n            b[i] = tmp;\n        }\n        n = cnt + 2;\n        s = cnt + 1;\n        t = n;\n        scanf(\"%lld\", &kk);\n        while (kk--) {\n            string s, t;\n            cin >> s >> t;\n            can[ID(s)][ID(t)] = 1;\n        }\n        for (int k = 1; k <= cnt; ++k) {\n            for (int i = 1; i <= cnt; ++i) {\n                for (int j = 1; j <= cnt; ++j) {\n                    can[i][j] |= (can[i][k] & can[k][j]);\n                }\n            }\n        }\n        for (int i = 1; i <= m; ++i) {\n            solver.add(s, ID(b[i]), 1);\n        }\n        for (int i = 1; i <= p; ++i) {\n            solver.add(ID(a[i]), t, 1);\n        }\n        for (int i = 1; i <= m; ++i) {\n            for (int j = 1; j <= p; ++j) {\n                int u = ID(b[i]), v = ID(a[j]);\n                if (can[u][v]) {\n                    solver.add(u, v, inf);\n                }\n            }\n        }\n        printf(\"%lld\\n\", m - solver.solve());\n        if (tc) {\n            putchar('\\n');\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xlz7uyv5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA753",
+ "fetched_at": "2026-12-30T16:00:37+08:00",
+ "source": "luogu.com.cn"
+}

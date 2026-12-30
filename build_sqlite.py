@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build luogu_data/luogu.db (SQLite) from per-problem JSON files."""
 import glob
+import argparse
 import json
 import os
 import sqlite3
@@ -17,6 +18,16 @@ except Exception:
 
 
 def main():
+    global DATA, DB
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--difficulty", type=int, default=4)
+    ap.add_argument("--data-dir", default="")
+    args = ap.parse_args()
+    if args.data_dir:
+        DATA = os.path.abspath(args.data_dir)
+    elif args.difficulty != 4:
+        DATA = os.path.join(BASE, f"luogu_data_{args.difficulty}")
+    DB = os.path.join(DATA, "luogu.db")
     if os.path.exists(DB):
         os.remove(DB)
     con = sqlite3.connect(DB)

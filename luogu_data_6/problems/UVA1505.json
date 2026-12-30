@@ -1,0 +1,171 @@
+{
+ "pid": "UVA1505",
+ "type": "UVA",
+ "name": "Flood-it!",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  132
+ ],
+ "tagNames": [
+  "启发式迭代加深搜索 IDA*"
+ ],
+ "totalSubmit": 859,
+ "totalAccepted": 289,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Flood-it!",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=448&page=show_problem&problem=4251\n\n[PDF](https://uva.onlinejudge.org/external/15/p1505.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "w5wpr901",
+   "title": "题解 UVA1505 【Flood-it!】",
+   "category": 2,
+   "time": 1552054759,
+   "upvote": 11,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 64405,
+    "name": "Yae_Sakura"
+   },
+   "content": "### 1.题目描述\n\n给定一个已染色的矩阵，每次可以将与格子（1，1）联通的所有格子染成选定颜色，要求最少次数将矩阵全染成同一种颜色。（联通：颜色相同且有公共边，具有传递性）   \n\n这里虚线部分是与（1,1）相连的联通块，可以看到每次染色时，一整个连通块都会染成同样的颜色。\n\n![](https://cdn.luogu.com.cn/upload/pic/53502.png)\n\n初始矩阵\n\n![](https://cdn.luogu.com.cn/upload/pic/53613.png)\n\n染绿色\n\n![](https://cdn.luogu.com.cn/upload/pic/53614.png)\n\n染黄色\n\n### 2.算法分析\n\n首先注意到数据范围 2$\\le$N$\\le$8：   \n\n状压DP？（雾） $8^2=64$ 的状态太大，难以压缩、转移 。   \n\n爆搜？（大雾）好像可以尝试一下。试着枚举每次染的颜色，因为矩阵小可以直接暴力判定目前状态是否是目标状态 。 \n\n再来看题目所求 “最少次数”：   \n\n（这里的“联通块”都是指与（1，1）联通的那个联通块）\n\n自然而然想到 BFS ，但是可以发现在一次颜色枚举中，染不同的颜色时，联通块扩展的格子数量不同，那这就没法维护队列的“单调性”了。\n\n所以改用 DFS ，常规地进行剪枝 ，然后发现就只过了样例。\n\n~~DFS：哈！你以为我是正解，其实我是dio哒！~~\n\n一般情况下，DFS 都是优先扩展深度寻找问题的解，无法保证解的“最优性”。\n\n既然是要求最优解，那可以尝试其他方法维护队列的“单调性”使 BFS 可以正常求解。于是使用 A* 算法。通过设计一个“估价函数”，与已有代价相加，插入小根堆维护“单调性”。这次貌似可以求解了，又发现 MLE 了（>﹏<）  。\n\n这里因为维护了一个小根堆，每次染色至多弹出一节状态节点，却可能加入6个状态分支，矩阵排列组合数又是 infinity （鄙人数学不好，这里就不计算了），所以就 MLE 了。=\n\n### 3.题目正解\n\n因为空间限制，还是选用空间复杂度的 DFS ；为了求得最优解采用迭代加深，使 DFS 遍历到限制深度下的所有状态节点，从而找到最优解；因为每层节点总数是上一层的6倍，相比于庞大的深层节点增长，重复遍历浅层节点的浪费就是小巫见大巫了。\n\n开始进行剪枝：\n\n跳过不与染色块相邻的颜色；跳过上次染的颜色；跳过矩阵中不存在的颜色——总的就是，若当前染色对答案无贡献就跳过。\n\n![](https://cdn.luogu.com.cn/upload/pic/53613.png)\n\n还是拿刚才的图，显而易见，这时只有染紫色、蓝色、黄色、棕色，才更向答案靠近一步，否则都是浪费次数。\n\n不过剪枝的力度仍然不够，这时就要~~打表找规律~~，可以发现除了联通块外，如果还剩于 i 种颜色，就至少还要再染 i 次才可能求出解。于是设F（x）为状态 x 除联通块外其余的颜色种数，若 **“  x 当前代价+ F（x） >深度限制”**，则回溯当前分支。\n\n其实 F（x）函数的设计就是 IDA* 算法的核心思想之一“启发式”，通过依靠经验或直觉等方法对未来花销做一个预估，从而进行可行性剪枝；许多剪枝要求高的 DFS 题目其实都有这种思想的体现，比如[生日蛋糕](https://www.luogu.org/problemnew/show/P1731)中预处理一个蛋糕最小高、最小体积的数组。\n\n### 4.代码（附注释）\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<iostream>\nusing namespace std;\nconst int maxn=10;\ninline int read(){//快读\n    int s=0,f=1;char ch=getchar();\n    while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){s=s*10+ch-'0';ch=getchar();}\n    return s*f;\n}\ninline void put(int s){//快输\n    if(s<0)putchar('-'),s=-s;\n    if(s>9)put(s/10);\n    putchar(s%10+'0');\n}\nint n,limit;\n//limit限制深度\nbool flag,vis[maxn],use[maxn];\n//flag是否求出解 vis当前状态是否存在该颜色 use初始矩阵中是否存在该颜色\nint map[maxn][maxn],be[maxn][maxn];\nint dx[4]={-1,1,0,0},dy[4]={0,0,-1,1};\ninline int price(){//估价函数 F（）\n    int res=0;\n    memset(vis,0,sizeof(vis));\n    for(int i=1;i<=n;i++)\n    for(int j=1;j<=n;j++)\n    if(be[i][j]!=1&&!vis[map[i][j]]){\n        vis[map[i][j]]=1;\n        res++;\n    }\n    return res;\n}\ninline void turn(int x,int y,int c){//染色操作 \n    be[x][y]=1;\n    for(int i=0;i<4;i++){\n        int nx=x+dx[i],ny=y+dy[i];\n        if(nx<1||nx>n||ny<1||ny>n) continue;\n        if(be[nx][ny]==1) continue;\n        if(map[nx][ny]!=c) be[nx][ny]=2;\n        else turn(nx,ny,c);\n    }\n}\nvoid dfs(int dep,int last){//深搜\n    if(flag) return;\n    if(price()==0){\n        put(dep);puts(\"\");\n        flag=1;\n        return;\n    }\n    if(dep>limit||dep+price()>limit) return;\n    for(int c=0;c<=5;c++){\n        if(c==last||!use[c]) continue;//如上所述的剪枝，优化常数，可以省略\n        int ff=0,tmp[maxn][maxn];\n        for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++)\n            tmp[i][j]=be[i][j];\n        for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++)\n        if(map[i][j]==c&&be[i][j]==2){//最优化剪枝\n            turn(i,j,c);\n            ff=1;\n        }\n        if(ff==0) continue;//对答案无贡献\n        dfs(dep+1,c);\n        for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++)\n            be[i][j]=tmp[i][j];\n    }\n}\nint main(void)\n{\n    while(scanf(\"%d\",&n)&&n>0){\n        flag=false;\n        memset(be,0,sizeof(be));\n        memset(use,0,sizeof(use));\n        for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++){\n            map[i][j]=read();\n            use[map[i][j]]=1;\n        }\n        if(price()==0){put(0);puts(\"\");continue;}\n        turn(1,1,map[1][1]);\n        for(limit=price();!flag;limit++) dfs(0,maxn);\n        //小优化：limit从 F（初始矩阵） 开始枚举\n    }\n    return 0;\n}\n```\n\n**End：Thanks for watching!!! (〃'▽'〃)**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w5wpr901"
+  },
+  {
+   "lid": "yc7chqqx",
+   "title": "题解 UVA1505 【Flood-it!】",
+   "category": 2,
+   "time": 1552211464,
+   "upvote": 12,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 100285,
+    "name": "Froggy"
+   },
+   "content": "# IDA*\n##### 通俗一点,就是迭代加深的A\\*\n##### A\\*就是对未来的估价\n#### 即:当前深度+未来估计步数>深度限制时,就回溯.\n先做个简单的:[P2324 [SCOI2005]骑士精神](https://www.luogu.org/problemnew/show/P2324)\n\n---\n上代码楼~~~\n\n```cpp\n#include<iostream>\n#include<cstring>\nusing namespace std;\nconst int d[4][2]={{-1,0},{0,1},{0,-1},{1,0}};\nint a[9][9],v[9][9],f[6],n,deep;\n//v[i][j]==1时,可以被波及到,==2时反之\nint eva(){//估价函数\n    int temp=0;\n    memset(f,0,sizeof(f));\n    for(int i=1;i<=n;i++){\n        for(int j=1;j<=n;j++){\n            if(!f[a[i][j]]&&v[i][j]!=1){\n                f[a[i][j]]=1;\n                temp++;\n            }\n        }\t\n    }\n    return temp;\n}\nvoid paint(int x,int y,int c){\n    v[x][y]=1;\n    for(int i=0;i<4;i++){\n        int tx=x+d[i][0];\n        int ty=y+d[i][1];\n        if(tx<1||ty<1||tx>n||ty>n||v[tx][ty]==1)continue;\n        v[tx][ty]=2;\n        if(a[tx][ty]==c)paint(tx,ty,c);\n    }\n}\n\nint fill(int c){//填充函数\n    int temp=0;\n    for(int i=1;i<=n;i++){\n        for(int j=1;j<=n;j++){\n            if(a[i][j]==c&&v[i][j]==2){\n                ++temp;\n                paint(i,j,c);\n            }\n        }\t\n    }\n    return temp;\n}\n\nbool dfs(int dep){\n    int g=eva();\n    if(dep+g>deep)return 0;\n    if(!g)return 1;\n    int rec[9][9];\t\t\n    for(int i=0;i<=5;i++){\t\n        memcpy(rec,v,sizeof(v));\n        if(fill(i)&&dfs(dep+1))return 1;\n        memcpy(v,rec,sizeof(v));//更新v\n    }\n    return 0;\n}\n\nint main(){\n    while(cin>>n,n){\n        for(int i=1;i<=n;i++){\n            for(int j=1;j<=n;j++){\n                cin>>a[i][j];\n            }\n        }\n        memset(v,0,sizeof(v));\n        paint(1,1,a[1][1]);\n        for(deep=0;;deep++){//迭代加深,deep为深度限制\n            if(dfs(0))break;\n        }\n        cout<<deep<<endl;\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yc7chqqx"
+  },
+  {
+   "lid": "x7jjp7ol",
+   "title": "UVA1505 Flood-it! 题解",
+   "category": 2,
+   "time": 1619868336,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 90027,
+    "name": "fanypcd"
+   },
+   "content": "最近学到搜索优化，来水一发\n\n\n------------\n\n### 前置芝士：\n\n一些搜索优化\n| 类型 |例  |\n| :----------: | :----------: |\n| 顺序优化 |迭代加深  |\n| 剪枝优化|可行性剪枝，最优化剪枝，启发式剪枝 |\n|其他|最佳优先搜索|\n**注意，上述优化方法只有最佳优先搜索适合优化bfs，剩下四种均为dfs的优化（bfs因为搜索顺序没有子树一说，而bfs和迭代加深的dfs基本相同（大致按层序遍历））**\n\n\n### 例题：\n|  |  |\n| -----------: | -----------: |\n|  迭代加深|  [P1731 [NOI1999] 生日蛋糕](https://www.luogu.com.cn/problem/P1731)|\n| 剪枝优化 |  [P1379 八数码难题](https://www.luogu.com.cn/problem/P1379)|\n|最佳优先搜索|[P4467 [SCOI2007]k短路](https://www.luogu.com.cn/problem/P4467)|\n\n\n------------\n\n### 题目思路\n令$f'(n) = dis(n) + g'(n)$，其中$dis(n)$表示目前搜索到的点到起点的长度（已知），$g'(n)$表示目前位置到终点的估计长度，$g(n)$表示真实长度\n\n则考虑所有可能的方向，计算$f'(n)$并排序，每次选择$f'(n)$最小的点进行扩展\n\n显然，若$G=(V,E)$,对于${\\forall}n \\in G$，若有$g'(n)\\leq g(n)$，则第一次搜索到终点时即为最佳路径\n\n关于本题，可以考虑设置估价函数$g'(n)$为左上方点所在联通块外的点的不同颜色个数\n\n显然每次操作至多令$g'(n)$减少$1$，所以要令左上角的点所在的联通块之外有$0$种颜色，至少需要$g'(n)$次操作，满足$g'(n)\\leq g(n)$\n\n至于如何维护联通块，并查集并不是最好的方法，因为本题只需要知道与左上角点所在的联通块相连的点有哪些就行了\n\n考虑引入一个$N*N$的$v$数组，左上角的格子所在的联通块里的格子标记为$1$，联通块周围一圈的格子标记为$2$，其他格子标记为$0$。如果我们某次选择将左上角的点改编为颜色$c$，则只需要找出在$v$中标记为$2$，且颜色为$c$的区域。若某时刻所有格子标记都为$1$，则搜索结束\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint color[9][9], v[9][9], vis[6], n, ID;\nint dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};\nint check(int x, int y)\n{\n\tif(x < 1 || x > n || y < 1 || y > n)\n\t{\n\t\treturn 0;\n\t}\n\treturn 1;\n}\nint last()\n{\n\tint ret = 0;\n\tmemset(vis, 0, sizeof(vis));\n\tfor(int i = 1; i <= n; i++)\n\t{\n\t\tfor(int j = 1; j <= n; j++)\n\t\t{\n\t\t\tif(v[i][j] != 1)\n\t\t\t{\n\t\t\t\tif(vis[color[i][j]] == 0)\n\t\t\t\t{\n\t\t\t\t\tvis[color[i][j]] = 1;\n\t\t\t\t\tret++;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn ret;\n}\nvoid dfs(int x, int y, int c)\n{\n\tv[x][y] = 1;\n\tfor(int k = 0; k <= 3; k++)\n\t{\n\t\tint xx = x + dx[k], yy = y + dy[k];\n\t\tif(v[xx][yy] == 1)\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tif(check(xx, yy))\n\t\t{\n\t\t\tv[xx][yy] = 2;\n\t\t\tif(color[xx][yy] == c)\n\t\t\t{\n\t\t\t\tdfs(xx, yy, c);\n\t\t\t}\n\t\t}\n\t}\n\treturn;\n}\nint update(int x)\n{\n\tint flag = 0;\n\tfor(int i = 1; i <= n; i++)\n\t{\n\t\tfor(int j = 1; j <= n; j++)\n\t\t{\n\t\t\tif(color[i][j] == x && v[i][j] == 2)\n\t\t\t{\n\t\t\t\tflag = 1;\n\t\t\t\tdfs(i, j, x);\n\t\t\t}\n\t\t}\n\t}\n\treturn flag;\n}\nint IDAstar(int dep)\n{\n\tint g = last();\n\tif(dep + g > ID)\n\t{\n\t\treturn 0;\n\t}\n\tif(g == 0)\n\t{\n\t\treturn 1;\n\t}\n\tint rec[9][9];\n\tfor(int i = 0; i <= 5; i++)\n\t{\n\t\tmemcpy(rec, v, sizeof(v));\n\t\tif(update(i) && IDAstar(dep + 1))\n\t\t{\n\t\t\treturn 1;\n\t\t}\n\t\tmemcpy(v, rec, sizeof(rec));\n\t}\n\treturn 0;\n}\nint main()\n{\n\t//ios::sync_with_stdio(false);\n\t//cin.tie(0);\n\t//cout.tie(0);\n\twhile(cin >> n)\n\t{\n\t\tmemset(color, 0, sizeof(color));\n\t\tif(n == 0)\n\t\t{\n\t\t\tbreak;\n\t\t}\n\t\tfor(int i = 1; i <= n; i++)\n\t\t{\n\t\t\tfor(int j = 1; j <= n; j++)\n\t\t\t{\n\t\t\t\tcin >> color[i][j];\n\t\t\t}\n\t\t}\n\t\tmemset(v, 0, sizeof(v));\n\t\tdfs(1, 1, color[1][1]);\n\t\tfor(ID = 0; ; ID++)\n\t\t{\n\t\t\tif(IDAstar(0))\n\t\t\t{\n\t\t\t\tcout << ID << endl;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n已修改，求过审$qwq$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x7jjp7ol"
+  },
+  {
+   "lid": "corb9xse",
+   "title": "UVA1505 Flood-it! 题解",
+   "category": 2,
+   "time": 1657814165,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 464947,
+    "name": "Code_星云"
+   },
+   "content": "### [题目链接](https://onlinejudge.org/external/15/p1505.pdf)\n---\n#### 此题算法 IDA* \nIDA*  是指带有预估函数的迭代加深算法，相比 A-Star 算法，其优势在于节省了优先队列的 $O(\\log n)$ 的复杂度，同时节省了空间 (A-Star 算法需要用到队列）。 \n\n---\nIDA* 算法要点：  \n\n1 . 控制迭代加深深度。若题目说在 $x$ 步内无法求得答案，则 $x$ 为最大限制深度。  \n\n2 . 设计合理的预估函数。预估函数越大，优化越多。但预估函数不可以大于未来实际代价，这是设计预估函数的基本原则。特别的，当预估函数为 0 时，搜索就是爆搜。\n\n\n---\n### 分析\n\n首先，由于 N 很小，所以自然想到搜索或者状态压缩。此题选择搜索 (IDA*)。\n\n既然是 IDA*  ， 那我们先来求预估函数。显然，本题的预估函数 $f()$ 为还没有走到过的点有多少种颜色，考虑每次开一个桶来求。复杂度:$O(n^2)<=64$ 。\n\n另外，该题不同于 IDA* 模板题的地方就是要扩展一下颜色，代码中详见。代码中的 $vis_{i,j} =1$ 时表示该点已经访问过了，$vis_{i,j}=2 $ 时表示在访问区的边缘（自行理解），$vis_{i,j}=0 $ 时该点还没有用到。\n\n另外，还有 $expand$ 函数和 $change$ 函数的区别在于  $expand$  是维护（扩展）连通块的，而另一个是初步改变\n\n最后，就是套路的迭代加深了。\n\n---\n### 代码\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<iostream>\nusing namespace std;\nint n,map[10][10];\nint dx[4]={1,0,-1,0};\nint dy[4]={0,1,0,-1};\nint vis[10][10];\nint f(){  //预估函数\n\tint cnt=0;\n\tint t[10]={false}; //桶\n\tfor(int i=1;i<=n;i++)\n\t  for(int j=1;j<=n;j++)\n\t    if(!t[map[i][j]]&&vis[i][j]!=1){ //在还没有走到的点中求颜色有多少种\n\t      cnt++;\n\t      t[map[i][j]]=true;\n\t    }\n\treturn cnt; \n}\nbool valid(int x,int y){\n\treturn x>=1&&x<=n&&y>=1&&y<=n&&vis[x][y]!=1;\n}\nvoid expand(int x,int y,int cor){\n\tvis[x][y]=1;  //已访问\n\tfor(int i=0;i<4;i++){\n\t\tint xx=x+dx[i];\n\t\tint yy=y+dy[i];\n\t\tif(!valid(xx,yy)) continue;\n\t\tvis[xx][yy]=2; //在访问的边缘\n\t\tif(map[xx][yy]==cor) expand(xx,yy,cor); //若颜色相同，就还可以扩展\n\t}\n}\nint change(int cor){\n\tint res=0;\n\tfor(int i=1;i<=n;i++)\n\t  for(int j=1;j<=n;j++)\n\t    if(vis[i][j]==2&&map[i][j]==cor){ //在扩展边缘上并且颜色与新选的一致\n\t      expand(i,j,cor); res++;\n\t    }\n\treturn res;\n}\nbool dfs(int dep,int maxdep){\n\tif(dep+f()>maxdep) return false;\n\tif(!f()) return true;\n\tint t[10][10]; //小数组可以开到局部\n\tfor(int i=0;i<=5;i++){\n\t\tmemcpy(t,vis,sizeof vis);\n\t\tif(change(i)&&dfs(dep+1,maxdep)) return true;  //change(i)==true 表示此次颜色扩展有效（也就是有新的格子换了颜色）\n\t\tmemcpy(vis,t,sizeof vis); //还原现场\n\t}\n\treturn false;\n}\nint main(){\n\twhile(scanf(\"%d\",&n)&&n){\n\t\tmemset(vis,0,sizeof vis); //清空不要忘了\n\t\tfor(int i=1;i<=n;i++)\n\t\t  for(int j=1;j<=n;j++)\n\t\t    scanf(\"%d\",&map[i][j]);\n\t\tint maxdep=0;\n\t\texpand(1,1,map[1][1]); //首先处理处左上角同样颜色的点集\n\t\twhile(!dfs(0,maxdep)) maxdep++; //迭代加深\n\t\tprintf(\"%d\\n\",maxdep);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/corb9xse"
+  },
+  {
+   "lid": "1yxkdt41",
+   "title": "UVA1505 Flood-it!",
+   "category": 2,
+   "time": 1553859149,
+   "upvote": 5,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 128517,
+    "name": "Sakuraccess"
+   },
+   "content": "map[maxn][maxn]用来储存原图\n\nvis[maxn][maxn]用来存每个颜色块的状态\n\ncolored[maxn][maxn]被函数estimate()使用来记录剩余颜色\n\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\nconst int maxn = 10;\nint n, lim;//lim为规定迭代深度;\nint map[maxn][maxn];\nint vis[maxn][maxn];\nbool colored[maxn];\n//vis[x][y]==0代表没有访问;\n//vis[x][y]==1代表颜色已经修改;\n//vis[x][y]==2代表访问过但颜色不同;\nconst int dx[] = { 0,0,1,-1 };\nconst int dy[] = { 1,-1,0,0 };\nint estimate();\nvoid paint(int x, int y, int color);\nbool cutlines(int pcolor);\nbool idas(int now_lim);\nint main(void) {\n\twhile (cin >> n) {//多组数据处理;\n\t    ios::sync_with_stdio(false);\n\t    cin.tie(0);\n\t    if (n == 0) break;\n\t    memset(vis, 0, sizeof(vis));\n\t    for (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= n; j++)\n\t\t\tcin >> map[i][j];\n\t    paint(1, 1, map[1][1]);//寻找初始联通块;\n\t    for (lim = estimate();; lim++)\n\t\tif (idas(0) == true) break;\n\t//迭代加深搜索,以初始连通块中颜色个数开始搜索;\n\t//最少需要这么多步;\n\t    cout << lim << endl;\n        //搜索到解,退出输出解;\n\t}\n\treturn 0;\n}\nint estimate() {\n//统计剩余颜色(深度),即为估价函数(判回溯函数);\n    int ans = 0;\n    fill(colored, colored + maxn, false);\n    for (int i = 1; i <= n; i++)\n\tfor (int j = 1; j <= n; j++)\n\t    if (vis[i][j] != 1 && colored[map[i][j]] == false) {\n//当没有访问过或颜色不同时记录剩余颜色个数;\n//每种颜色只统计1次,所以当colored[map[i][j]] == 0时统计;\n\t\t\tans++;\n\t\t\tcolored[map[i][j]] = true;\n\t\t}\n\treturn ans;//返回估值(深度);\n}\nvoid paint(int x, int y, int color) {//搜索染色;\n\tvis[x][y] = 1;//标记为已经染色;\n\tfor (int i = 0; i < 4; i++) {//分别向4个方向搜索;\n\t\tint nx = x + dx[i];//搜索时x坐标;\n\t\tint ny = x + dy[i];//搜索时y坐标;\n\t\tif (nx<1 || ny<1 || nx>n || ny>n) continue;\n        \t//搜索边界;\n\t\tif (vis[nx][ny] == 1) continue;\n\t\t//如果当前方向已经访问则退出当前搜索,向下一个方向搜索;\n\t\tif (map[nx][ny] == color) paint(nx, ny, color);\n\t\t//颜色与当前颜色相同,拓展搜索;\n\t\telse vis[nx][ny] = 2;//标记为访问过但是颜色不同;\n\t}\n\treturn;//回溯\n}\nbool cutlines(int pcolor) {//剪枝函数;\n\tbool ans = false;\n\tfor (int i = 1; i <= n; i++)\n\t    for (int j = 1; j <= n; j++)\n\t\tif (map[i][j] == pcolor && vis[i][j] == 2) {\n\t\t\t//待搜索点，与当前搜索颜色相同;\n\t\t    paint(i, j, pcolor);//修改染色状态(剪枝);\n\t\t    ans = true;\n\t\t}\n\treturn ans;//没有剪枝返回false;\n}\nbool idas(int now_lim) {\n\tint g = estimate();\n\tif (now_lim == lim)//迭代深度达到规定深度;\n\t\tif (g == 0) return true;//判断是否图中剩余未染色点;\n\t\telse return false;\n        //如果无不同颜色点说明染色完成,返回输出;\n\tif (now_lim + g > lim) return false;\n\t//预估深度+当前深度>限制迭代深度,回溯;\n\tfor (int i = 0; i <= 5; i++) {\n\t\tint now_vis[maxn][maxn];\n        \t//now_vis方便回溯使用;\n\t\tmemcpy(now_vis, vis, sizeof(vis));\n\t\tif (cutlines(i) == 0) continue;//剪枝;\n\t\tif (idas(now_lim + 1) == true) return true;\n        \t//染色完成;\n\t\tmemcpy(vis, now_vis, sizeof(now_vis));\n        \t//无解,返还状态,回溯;\n\t}\n\treturn false;//没有完成,返回失败,深度加深继续进行迭代;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1yxkdt41"
+  },
+  {
+   "lid": "bkekoa67",
+   "title": "UVA1505 Flood-it!题解",
+   "category": 2,
+   "time": 1591626354,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 174715,
+    "name": "huang熠"
+   },
+   "content": "-  前置芝士：$IDA^*$ 搜索（ [迭代加深](https://www.cnblogs.com/fusiwei/p/12236592.html)+ 估价函数[估价函数](https://blog.csdn.net/dala_da/article/details/78545394)的广度优先搜索）\n\n\n# 更好的题面描述：\n\n~~[PDF](https://blog.csdn.net/dala_da/article/details/78545394)可自信翻译~~\n\n* **题目描述**\n\n   地毯上的格子有N行N列，每个格子用一个0~5之间的数字代表它的颜色。\n   \n   水叮当可以随意选择一个0~5之间的颜色，然后轻轻地跳动一步，最左上角的格子所在的联通块里的所有格子就会变成她选择的那种颜色。这里连通定义为：两个格子有公共边，并且颜色相同。\n   \n   由于水叮当是施展轻功来跳舞的，为了不消耗过多的真气，她想知道最少要多少步才能把所有格子的颜色变成一样的。\n   \n* **输入**\n\n   每个测试点包含多组数据。\n   \n   每组数据的第一行是一个整数N，表示地摊上的格子有N行N列。\n   \n   接下来N行，每行N个数。每个数都在0~5之间，描述了该格子的颜色。\n\tN=0代表输入的结束。\n\n* **输出**\n\n   对于每组数据，输出一个整数，表示最少步数。用换行符隔开。\n   \n* **自信解释**\n \n   \t题目大意是说在一个六色（六种数字代替）的格表游戏中，每次选择表格中的任一一种颜色，使表格中最左上的格子所在的联通块变为此颜色，求是整个表格的颜色相同时，最少的步数。\n   \n# 分析：\n\n1.  由题中所述：\"她想知道最少要多少步才能把所有格子的颜色变成一样的\"，可得这道题使用搜索，计算常数量$5^{64}$,过大，显然可以想到使用$IDA^*$ 搜索\n\t\n2. 分析整体分为三个函数（当然不算主函数）：更新+估价+剪枝后的dfs，接下来逐个分析。\n\t- **更新函数** \n    \n   \t 贴代码：\n    \n\t  ```cpp\n\t\tvoid paint(int x, int y, int z) //将x行y列的格子所在的连通块\t标记为1，连通块边界处标为2 \n\t\t{\n\t\t   v[x][y] = 1; //1表示是所在的连通块 \n\t\t   for(int i = 0; i < 4; i++) //基础操作\n\t\t   {\n\t\t\tint nx = x + dx[i];//更新横坐标\n\t\t\tint ny = y + dy[i];//更新纵坐标\n\t\t\tif(nx < 1 || nx > n || ny < 1 || ny > n) //将表格外的点跳过\n\t\t   \t   continue;\n\t\t\tif(v[nx][ny] == 1) //更新为1\n\t\t   \t   continue;\n\t\t\tv[nx][ny] = 2;//找出此时联通块边界，若仍有相同颜色的格子与其相接，则下次跑到这个点时会被覆盖成1，若没有，则找到的是最终边界\n\t\t\tif(a[nx][ny] == z)\n\t\t   \t   paint(nx, ny, z);//继续更新\n\t  \t   }\n\t  \t   return ;\n\t  \t}\n\t```\n   \n   - **估价函数**\n   \n   \t\t贴代码：\n    \n    ```cpp\n    int check() //检查剩余格子有几种颜色 （显而易见的可以通过的估价函数）\n\t{\n\t   int ans = 0;\n\t   bool w[6]; //颜色的桶 \n\t   memset(w, 0, sizeof(w));//将桶清空\n\t   for(int i = 1; i <= n; i++)\n\t\t   for(int j = 1; j <= n; j++)\n\t\t\t   if(w[a[i][j]] == 0 && v[i][j] != 1) \n\t\t\t   {\n\t\t\t\t   w[a[i][j]] = 1;//标记此种颜色\n\t\t\t\t   ans++;数量＋1\n\t\t\t   }\n\t   return ans;\n\t}\n    ```\n    \n   - **剪枝后的dfs函数**\n   \n      贴代码：\n      \n      ```cpp\n      bool dfs(int cur) \n\t  {\n\t\t   int cost = check(); //估价函数的体现\n\t\t   if(dep - cur < cost) //可行性剪枝 \n\t\t\t   return false;\n\t\t   if(cost == 0) //已经全部变成同一种颜色 \n\t\t\t   return true;\n\t\t   int w[N][N];\n\t\t   memcpy(w, v, sizeof(w));//为后面的回溯准备\n\t\t   for(int i = 0; i <= 5; i++) //枚举颜色 \n\t\t   {\n\t\t\t   bool flag = false; //假设不能拓展 \n\t\t\t   for(int x = 1; x <= n; x++)\n\t\t\t\t   for(int y = 1; y <= n; y++)\n\t\t\t\t\t   if(a[x][y] == i && v[x][y] == 2) //[x,y]是当前连通块接壤的格子，且颜色为当前操作的颜色 \n\t\t\t\t\t   {\n\t\t\t\t\t\t   flag = true;\n\t\t\t\t\t\t   paint(x, y, i); //更新矩阵连通块 \n\t\t\t\t\t   }\n\t\t\t   if(flag && dfs(cur + 1) == true) \n\t\t\t\t   return true;\n\t\t\t   memcpy(v, w, sizeof(v));\n\t\t   }\n\t\t   return false;\n\t   }\n\t   ```\n       \n 3. **最后的代码汇总**\n \n \t完美AC的代码：\n    \n    solution\n    ```cpp\n    #include <bits/stdc++.h>//万能头的开始\n\tusing namespace std;\n\tconst int N = 10;\n\tint n, a[N][N], dep, v[N][N];\n\tint dx[4] = {1, -1, 0, 0};\n\tint dy[4] = {0, 0, 1, -1};\n\n\n\tvoid paint(int x, int y, int z) //将x行y列的格子所在的连通块标记为1，连通块边界处标为2 \n\t{\n\t   v[x][y] = 1; //1表示是所在的连通块 \n\t   for(int i = 0; i < 4; i++) \n\t   {\n\t\t   int nx = x + dx[i];\n\t\t   int ny = y + dy[i];\n\t\t   if(nx < 1 || nx > n || ny < 1 || ny > n) \n\t\t\t   continue;\n\t\t   if(v[nx][ny] == 1) \n\t\t\tcontinue;\n\t\t   v[nx][ny] = 2;\n\t\t   if(a[nx][ny] == z)\n\t\t\tpaint(nx, ny, z);\n\t   }\n\t   return ;\n    }\n\n\tint check() //检查剩余格子有几种颜色 \n\t{\n\t   int ans = 0;\n\t   bool w[6]; //颜色的桶 \n\t   memset(w, 0, sizeof(w));\n\t   for(int i = 1; i <= n; i++)\n\t\t   for(int j = 1; j <= n; j++)\n\t\t\t   if(w[a[i][j]] == 0 && v[i][j] != 1) \n\t\t\t   {\n\t\t\t\t   w[a[i][j]] = 1;\n\t\t\t\t   ans++;\n\t\t\t   }\n\t   return ans;\n    }\n\n\tbool dfs(int cur) \n\t{\n\t   int cost = check(); //估价 \n\t   if(dep - cur < cost) //可行性剪枝 \n\t\treturn false;\n\t   if(cost == 0) //已经全部变成同一种颜色 \n\t\treturn true;\n\t   int w[N][N];\n\t   memcpy(w, v, sizeof(w));\n\t   for(int i = 0; i <= 5; i++) //枚举颜色 \n\t   {\n\t\tbool flag = false; //假设不能拓展 \n\t\tfor(int x = 1; x <= n; x++)\n\t\t   for(int y = 1; y <= n; y++)\n\t\t\tif(a[x][y] == i && v[x][y] == 2) //[x,y]是当前连通块接壤的格子，且颜色为当前操作的颜色 \n\t\t\t{\n\t\t\t\tflag = true;\n\t\t\t\tpaint(x, y, i); //更新矩阵连通块 \n\t\t\t}\n\t\tif(flag && dfs(cur + 1) == true) \n\t\t   return true;\n\t\tmemcpy(v, w, sizeof(v));//回溯\n\t   }\n\t   return false;\n    }\n\n\tint main() \n\t{\n\t   while(cin >> n && n) \n\t   {\n\t\tfor(int i = 1; i <= n; i++)\n\t\t    for(int j = 1; j <= n; j++)\n\t\t\t cin >> a[i][j];\n\t\tmemset(v, 0, sizeof(v));\n\t\tpaint(1, 1, a[1][1]);\n\t\tdep = 0;\n\t\twhile(dfs(0) == false) \n\t\t   dep++;\n\t\tcout << dep << endl;\n\t   }\n\t   return 0;\n\t}//完美结束，谢谢大家！\n    \n   ```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bkekoa67"
+  },
+  {
+   "lid": "t490vpv0",
+   "title": "题解 UVA1505 【Flood-it!】",
+   "category": 2,
+   "time": 1612345208,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 342868,
+    "name": "qfpjm"
+   },
+   "content": "# 题意\n- 给定一个已染色的矩阵，每次可以将与左上角格子联通的所有格子染成选定的颜色，要求最少次数将矩阵全染成同一种颜色。（联通：两个格子有公共边，并且颜色相同）\n\n\n------------\n# 题解\n- 本题要求的是**最小步数**，可以使用宽度优先搜索或者迭代加深的深度优先搜索；但本题若使用宽度优先搜索有一个问题：不同于平常我们使用的宽度优先搜索，我们平常使用的bfs都是逐层扩张逐个格子，具有“单调性”，即先入队的一定是比后入队的更优先，我们来回顾一下bfs的两个性质：\n1. 若队首为第i层拓展到的节点，则队列中最多只能存在第i层和第i+1层的节点，不可能出现3层节点。\n2. 队列中的元素会严格按照层数单调递增，而且会按照入队的先后来判别拓展的优先程度，即先入队的一定是更优先的，而越往后越次之。\n- 但在本题中，由于染不同的颜色，联通色块扩展的格子数量不同，无法保证bfs队列中的单调性。\n- 为了使进队时保证“单调性”，可使用A*算法，设计估价函数f(n)，与已有代价相加，维护最优的路径，我们在前面也可以看到本题可以使用迭代加深的深度优先搜索，通过引入估价函数，即可以在减少搜索空间的过程中，减少搜索时间。在本题中估价函数可以为状态 n 除联通块外其余的颜色种数，即目前还剩下颜色的个数，若 **当前代价+目前还剩下颜色的个数>深度限制**，则回溯当前分支。\n\n\n------------\n# 代码\n```cpp\n#include<bits/stdc++.h>\n\nconst int N=9;\n\nusing namespace std;\n\nint n,a[N][N];\nint visit[N][N];\n//visit[x][y]==0代表没有访问;\n//visit[x][y]==1代表颜色已经修改;\n//visit[x][y]==2代表访问过但颜色不同;\nint fx[]={-1,0,1,0},fy[]={0,1,0,-1};\n\nvoid dfs(int x,int y)\n{\n\tvisit[x][y]=1;\n\tfor(int i=0;i<4;i++)\n\t{\n\t\tint nx=x+fx[i],ny=y+fy[i];//四个方向的位移\n\t\tif(nx<1||nx>n||ny<1||ny>n||visit[nx][ny]==1) continue;//超出边界或访问过\n\t\tif(a[nx][ny]==a[x][y]) dfs(nx,ny);\n\t\telse visit[nx][ny]=2;\n\t}\n}\n\nbool paint(int col)\n{\n\tbool flag=false;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tif(visit[i][j]==2&&a[i][j]==col)\n\t\t\t{\n\t\t\t\tflag=true;\n\t\t\t\tdfs(i,j);\n\t\t\t}\n\t\t}\n\t}\n\treturn flag;\n}\n\nint value()\n{\n\tint cnt[6],ans=0;\n\tmemset(cnt,0,sizeof(cnt));\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=n;j++)\n\t\t\tif(visit[i][j]!=1)\n\t\t\t\tcnt[a[i][j]]++;\n\tfor(int i=0;i<=5;i++)\n\t\tans+=(cnt[i]>0);\n\treturn ans;\n}\n\nbool IDAstar(int dep,int maxdep)\n{\n\tint val=value();\n\tif(dep==maxdep)\n\t{\n\t\tif(!val) return true;\n\t\treturn false;\n\t}\n\tif(dep+val>maxdep) return false;\n\tint bvisit[N][N];\n\tfor(int i=0;i<=5;i++)\n\t{\n\t\tbool flag=false;\n\t\tmemcpy(bvisit,visit,sizeof(bvisit));\n\t\tif(paint(i)) flag=IDAstar(dep+1,maxdep);\n\t\tmemcpy(visit,bvisit,sizeof(visit));\n\t\tif(flag) return true;\n\t}\n\treturn false;\n}\n\nint main()\n{\n\twhile(cin>>n,n)\n\t{\n\t\tmemset(visit,0,sizeof(visit));\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tfor(int j=1;j<=n;j++)\n\t\t\t\tcin>>a[i][j];\n\t\tdfs(1,1);\n\t\tfor(int maxdep=0;;maxdep++)\n\t\t{\n\t\t\tif(IDAstar(0,maxdep))\n\t\t\t{\n\t\t\t\tcout<<maxdep<<endl;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t490vpv0"
+  },
+  {
+   "lid": "5scydur1",
+   "title": "题解 UVA1505 【Flood-it!】",
+   "category": 2,
+   "time": 1582776162,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118318,
+    "name": "ez_lcw"
+   },
+   "content": "做法：IDA*\n\n首先肯定先想到缩点（把同颜色且相邻的格子缩成一个点）。\n\n例如对于这组样例：\n\n```\n3\n0 1 2\n1 1 2\n2 2 1\n```\n\n我们可以把它们缩成：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/obycjky5.png)\n\n**注意：上面点中的数字不是编号，而是这个点所代表的的颜色。**\n\n那么假如我们把左上角（即最上面那个点）染成颜色1，那么我们又可以缩点，并缩成下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/81ehchq0.png)\n\n至于估价函数 $\\operatorname{value}$ 的设计，我一开始想的是除了最上面那个点之外的所有点的个数（也就是原来网格中除左上角之外连通块的个数），但是这样显然不行。比如上面的最后一个图，显然除了最上面那个点还有 $3$ 个点，但是我们只用 $2$ 步就可以解决问题了。\n\n所以要将估价函数改成剩余颜色的种数，尽管这么做不是最优的，但是它有正确性的保证。\n\n至于怎么维护缩点的过程，其实我们可以不用真正地去缩点，因为我们只要把左上角那个连通块标记一下就好了，具体详见代码。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n\n#define N 9\n\nusing namespace std;\n\nint n,a[N][N];\nint vis[N][N];\nint fx[]={-1,0,1,0},fy[]={0,1,0,-1};\n\nvoid dfs(int x,int y)\n{\n\tvis[x][y]=1;\n\tfor(int i=0;i<4;i++)\n\t{\n\t\tint xx=x+fx[i],yy=y+fy[i]; \n\t\tif(xx<1||xx>n||yy<1||yy>n||vis[xx][yy]==1)continue;\n\t\tvis[xx][yy]=2;\n\t\tif(a[xx][yy]==a[x][y]) dfs(xx,yy);\n\t}\n}\n\nbool update(int col)\n{\n\tbool flag=false;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tif(vis[i][j]==2&&a[i][j]==col)\n\t\t\t{\n\t\t\t\tflag=true;\n\t\t\t\tdfs(i,j);\n\t\t\t}\n\t\t}\n\t}\n\treturn flag;\n}\n\nint value()\n{\n\tint cnt[6],ans=0;\n\tmemset(cnt,0,sizeof(cnt));\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=n;j++)\n\t\t\tif(vis[i][j]!=1)\n\t\t\t\tcnt[a[i][j]]++;\n\tfor(int i=0;i<=5;i++)\n\t\tans+=(cnt[i]>0);\n\treturn ans;\n}\n\nbool IDAstar(int dep,int maxdep)\n{\n\tint val=value();\n\tif(dep==maxdep)\n\t{\n\t\tif(!val) return true;\n\t\treturn false;\n\t}\n\tif(dep+val>maxdep) return false;\n\tint vis2[N][N];\n\tfor(int i=0;i<=5;i++)\n\t{\n\t\tbool flag=false;\n\t\tmemcpy(vis2,vis,sizeof(vis2));\n\t\tif(update(i)) flag=IDAstar(dep+1,maxdep);\n\t\tmemcpy(vis,vis2,sizeof(vis));\n\t\tif(flag) return true;\n\t}\n\treturn false;\n}\n\nint main()\n{\n\twhile(~scanf(\"%d\",&n)&&n)\n\t{\n\t\tmemset(vis,0,sizeof(vis));\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tfor(int j=1;j<=n;j++)\n\t\t\t\tscanf(\"%d\",&a[i][j]);\n\t\tdfs(1,1);\n\t\tfor(int maxdep=0;;maxdep++)\n\t\t{\n\t\t\tif(IDAstar(0,maxdep))\n\t\t\t{\n\t\t\t\tprintf(\"%d\\n\",maxdep);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5scydur1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1505",
+ "fetched_at": "2026-12-30T16:00:31+08:00",
+ "source": "luogu.com.cn"
+}

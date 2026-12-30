@@ -1,0 +1,156 @@
+{
+ "pid": "AT_past202004_o",
+ "type": "AT",
+ "name": "可変全域木",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  43,
+  166,
+  228
+ ],
+ "tagNames": [
+  "倍增",
+  "生成树",
+  "树链剖分"
+ ],
+ "totalSubmit": 7,
+ "totalAccepted": 6,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3 3\r\n1 2 2\r\n2 3 5\r\n3 1 3",
+   "5\r\n7\r\n5"
+  ],
+  [
+   "5 7\r\n1 2 8\r\n2 3 9\r\n2 4 7\r\n3 1 5\r\n3 4 6\r\n4 1 8\r\n3 5 1",
+   "20\r\n21\r\n19\r\n19\r\n19\r\n21\r\n19"
+  ],
+  [
+   "8 10\r\n1 2 314159265\r\n2 3 358979323\r\n3 4 846264338\r\n1 3 327950288\r\n1 4 419716939\r\n2 4 937510582\r\n1 5 97494459\r\n1 6 230781640\r\n1 7 628620899\r\n1 8 862803482",
+   "2881526972\r\n2912556007\r\n3308074371\r\n2881526972\r\n2881526972\r\n3399320615\r\n2881526972\r\n2881526972\r\n2881526972\r\n2881526972"
+  ]
+ ],
+ "content": {
+  "name": "可変全域木",
+  "background": "",
+  "description": "给定一张 $n$ 点（编号 $1$ 到 $n$）$m$ 边（编号 $1$ 到 $m$）的简单联通无向图，边 $i$ 连接顶点 $a_i$ 和 $b_i$，边权为 $c_i$。\n\n对于从 $1$ 到 $m$ 的每条边，找出包含该边且权重最小的生成树，并输出其权重（输入输出样例 #3 证明了结果可能会爆`int`）。",
+  "formatI": "第一行：$n,m$\n\n接下来 $m$ 行：第 $i$ 行为 $a_i,b_i,c_i$",
+  "formatO": "$m$ 行，第 $i$ 行输出包含边 $i$ 的最小权重生成树的权重。\n\n### 约束\n\n$2 \\le n\\le 10^5$\n\n$n-1 \\le m \\le \\min(10^5,n(n-1)/2)$\n\n$1 \\le a_i,b_i \\le n$\n\n$a_i \\neq b_i$\n\n$1 \\le c_i \\le 10^9$",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "td64rjy8",
+   "title": "题解：AT_past202004_o 可変全域木",
+   "category": 2,
+   "time": 1790076040,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 814343,
+    "name": "Bc2_Ch1ckenPr1nce"
+   },
+   "content": "## Solution\n\n超级数据结构大战 Kruskal 重构树！\n\n首先求出原图的最小生成树的权值和 $S$。\n\n手玩一下之后注意到只有两种情况：\n\n第一种，第 $i$ 条边在原图的最小生成树上。\n\n显然，不改动最优，所以答案不变（即答案为 $S$）。\n\n第二种，第 $i$ 条边不在原图的最小生成树上。\n\n这时候就有点难处理了。\n\n手玩一下可以发现，这种情况只会在原来的最小生成树上改动一条边。\n\n那么怎么处理可以让改动最优？\n\n考虑先在原来的最小生成树上加上第 $i$ 条边（设权值为 $W$）。那么容易推出，改动之后原来的最小生成树会变成有 $n$ 条边的基环树。\n\n由于基环树有且仅有一个环，所以，我们只需要在这个环上删除一条权值最大的边即可（注意需要避免加上的这条边）。\n\n如何求出来呢？很简单，考虑把原来的最小生成树以 $1$ 为根做一个树链剖分。然后把第 $i$ 条边连接的两个点 $x, y$ 求一个两点路径求边权最大值即可（这样恰好避免了删除第 $i$ 条边）。\n\n令删除的这一条边权值为 $M$，答案为 $S + W - M$。 \n\n代码实现难度有点大，时间复杂度 $\\mathcal{O}(m \\log^2 n)$。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing ull = unsigned long long;\n\nconst int kMaxN = 2e5 + 10, kMaxM = 2e5 + 10;\n\nll n, m, sz[kMaxN], dep[kMaxN], fa[kMaxN], son[kMaxN], dfn[kMaxN], top[kMaxN], seg[kMaxN], tim, val[kMaxN], valId[kMaxN], mstW, ans[kMaxM], par[kMaxN], rnk[kMaxN];\nbool inMst[kMaxM];\nvector<pair<ll, ll>> e[kMaxN];\n\nstruct Edge {\n  ll u, v, w, id;\n  bool operator<(const Edge& o) const {\n    return w < o.w;\n  }\n} orig[kMaxM], ed[kMaxM];\n\nll F(ll x) {\n  return par[x] == x ? x : par[x] = F(par[x]);\n}\n\nbool U(ll x, ll y) {\n  x = F(x), y = F(y);\n  if (x == y) {\n    return 0;\n  }\n  if (rnk[x] < rnk[y]) {\n    swap(x, y);\n  }\n  par[y] = x;\n  if (rnk[x] == rnk[y]) {\n    ++ rnk[x];\n  }\n  return 1;\n}\n\nstruct Node {\n  ll maxw, maxid;\n} tr[kMaxN << 2];\n\nll ls(ll x) {\n  return (x << 1);\n}\n\nll rs(ll x) {\n  return (x << 1 | 1);\n}\n\nNode Merge(Node a, Node b) {\n  return a.maxw >= b.maxw ? a : b;\n}\n\nvoid PushUp(ll u) {\n  tr[u] = Merge(tr[ls(u)], tr[rs(u)]);\n}\n\nvoid Build(ll u, ll l, ll r) {\n  if (l == r) {\n    tr[u] = {val[seg[l]], valId[seg[l]]};\n    return;\n  }\n  ll mid = (l + r) >> 1;\n  Build(ls(u), l, mid);\n  Build(rs(u), mid + 1, r);\n  PushUp(u);\n}\n\nNode Query(ll u, ll l, ll r, ll ql, ll qr) {\n  if (ql <= l && r <= qr) {\n    return tr[u];\n  }\n  ll mid = (l + r) >> 1;\n  Node res = {-1, -1};\n  if (ql <= mid) {\n    res = Merge(res, Query(ls(u), l, mid, ql, qr));\n  }\n  if (qr > mid) {\n    res = Merge(res, Query(rs(u), mid + 1, r, ql, qr));\n  }\n  return res;\n}\n\nvoid Dfs1(ll x, ll f) {\n  sz[x] = 1;\n  dep[x] = dep[f] + 1;\n  fa[x] = f;\n  for (auto [i, id] : e[x]) {\n    if (i != f) {\n      val[i] = orig[id].w;\n      valId[i] = id;\n      Dfs1(i, x);\n      sz[x] += sz[i];\n      if (!son[x] || sz[son[x]] < sz[i]) {\n        son[x] = i;\n      }\n    }\n  }\n}\n\nvoid Dfs2(ll x, ll tp) {\n  dfn[x] = ++ tim;\n  top[x] = tp;\n  seg[tim] = x;\n  if (!son[x]) {\n    return;\n  }\n  Dfs2(son[x], tp);\n  for (auto [i, id] : e[x]) {\n    if (i != fa[x] && i != son[x]) {\n      Dfs2(i, i);\n    }\n  }\n}\n\nNode PathMax(ll a, ll b) {\n  Node res = {-1, -1};\n  for (; top[a] != top[b]; ) {\n    if (dep[top[a]] <= dep[top[b]]) {\n      res = Merge(res, Query(1, 1, n, dfn[top[b]], dfn[b]));\n      b = fa[top[b]];\n    } else {\n      res = Merge(res, Query(1, 1, n, dfn[top[a]], dfn[a]));\n      a = fa[top[a]];\n    }\n  }\n  if (a == b) { \n    return res;\n  }\n  if (dep[a] > dep[b]) {\n    swap(a, b);\n  }\n  return Merge(res, Query(1, 1, n, dfn[a] + 1, dfn[b]));\n}\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  cin >> n >> m;\n  for (ll i = 1; i <= m; ++ i) {\n    cin >> orig[i].u >> orig[i].v >> orig[i].w;\n    orig[i].id = i;\n    ed[i] = orig[i];\n  }\n  for (ll i = 1; i <= n; ++ i) {\n    par[i] = i;\n  }\n  sort(ed + 1, ed + m + 1);\n  for (ll i = 1; i <= m; ++ i) {\n    ll u = ed[i].u, v = ed[i].v;\n    if (U(u, v)) {\n      inMst[ed[i].id] = 1;\n      mstW += ed[i].w;\n      e[u].push_back({v, ed[i].id});\n      e[v].push_back({u, ed[i].id});\n    }\n  }\n  Dfs1(1, 0), Dfs2(1, 1);\n  Build(1, 1, n);\n  for (ll i = 1; i <= m; ++ i) {\n    if (inMst[i]) {\n      ans[i] = mstW;\n    } else {\n      Node mx = PathMax(orig[i].u, orig[i].v);\n      ans[i] = mstW + orig[i].w - mx.maxw;\n    }\n  }\n  for (ll i = 1; i <= m; ++ i) {\n    cout << ans[i] << '\\n';\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/td64rjy8"
+  },
+  {
+   "lid": "t7oeqa6w",
+   "title": "AT_past202004_o 可変全域木 题解",
+   "category": 2,
+   "time": 1705903951,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 795212,
+    "name": "yangjinhua"
+   },
+   "content": "[原题链接](https://www.luogu.com.cn/problem/AT_past202004_o)\n\n做过 [P4180 [BJWC2010] 严格次小生成树 ](https://www.luogu.com.cn/problem/P4180) 的应该都会这题吧。\n\n\n------------\n## 一. 题意\n对于给定的简单连通无向图中每一条边 $(u,v)$，有边权 $w_{(u,v)}$，求出包含它的且权重最小的**一个**生成树 $T_{(u,v)}$ 的权重 $f_{(u,v)}$ 。\n\n## 二. 题解\n\n对于图的**一个**最小生成树 $M$（权重为 $m$），显然有下列**性质**：\n\n- 存在一个 $T_{(u,v)}$ 与 $M$ 最多只差一条边，具体地：\n\t- 当 $(u,v) \\in M$ 时，$T_{(u,v)}$ 与 $M$ 相同\n\t- 当 $(u,v) \\notin M$ 时，$T_{(u,v)}$ 与 $M$ 有且仅有一条边不同，更具体地：\n    \t- $M$ 中的某一条边 $(x,y)$ 变为了 $(u,v)$，其他部分相同 \n- $f_{(u,v)}$ 的值与 $m$ 的值有关，具体地：\n\t- $f_{(u,v)\\,\\in \\,M}=m$\n    - $f_{(u,v)\\,\\notin \\,M}=m-w_{(x,y)}+w_{(u,v)}$\n    \n\n------------\n\n**证明：**\n\n当 $(u,v) \\in M$ 时，由于 $M$ 为最小生成树，所以上述结论成立。\n\n当 $(u,v) \\notin M$ 时，使用反证法：\n\n假设 $T_{(u,v)}$ 与 $M$ 存在两条不同的边，由于 $M$ 为最小生成树，所以保留 $(u,v)$ 将另外一条边替换为 $M$ 中一边不劣。所以一定存在一个 $T_{(u,v)}$ 使得 $T_{(u,v)}$ 与 $M$ 仅有一条边不同： $(x,y)$ 变为 $(u,v)$ ，而此时 $f_{(u,v)}=m-w_{(x,y)}+w_{(u,v)}$ 。\n\n证毕。\n\n\n------------\n\n我们只要求出 $m$ 与 $(x,y)$ 即可求出答案。\n\n\n\n------------\n所以，我们先使用 [kruskal](https://oi-wiki.org/graph/mst/#kruskal-%E7%AE%97%E6%B3%95) 跑出图的最小生成树。那么 $(u,v)\\in M$ 的情况就解决了。\n\n再来解决 $(u,v)\\notin M$ 的部分，将 $(u,v)$ 加入最小生成树中，就会形成基环树。显然，为了保证修改完后的生成树是一棵树，我们只能删除环上的边。显然，要想让其权重最小，需要删掉环中边权最大的边，也就是最小生成树中 $u$ 到 $v$ 间的最大边权，显然可以用**树链剖分**或**树上倍增**维护。\n\n## 三. 代码\n这里只写了**树上倍增**的：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\ntemplate<typename T>void read(T &x){\n\tx=0;int f=1;\n\tchar c=getchar();\n\tfor(;!isdigit(c);c=getchar()) if(c=='-') f=-1;\n\tfor(;isdigit(c);c=getchar()) x=(x<<3)+(x<<1)+c-'0';\n\tx=x*f;\n}\nconst int N=1e5+5;\nstruct EDGE\n{\n\tint x,y,c;\n\tinline bool operator <(EDGE hh)\n\t{\n\t\treturn c<hh.c;\n\t}\n} path[N],cinx[N];\nint fa[N],Size[N];\nstruct node\n{\n\tint v,next,c;\n} edge[2*N];\nint head[N],cnt;\nvoid add(int x,int y,int c)\n{\n\tedge[++cnt]={y,head[x],c};\n\thead[x]=cnt;\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\n}\nint getfa(int x)\n{\n\tif(fa[x]==x) return x;\n\treturn fa[x]=getfa(fa[x]);\n}\nvoid merge(int x,int y)\n{\n\tif(Size[x]>Size[y]) swap(x,y);\n\tfa[getfa(x)]=getfa(y);\n}\nint n,m,ans=0;\nvoid kruskal()\n{\n\tsort(path+1,path+m+1);\n\tint tot=0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tif(getfa(path[i].x)!=getfa(path[i].y))\n\t\t{\n\t\t\tmerge(path[i].x,path[i].y);\n\t\t\tadd(path[i].x,path[i].y,path[i].c);\n\t\t\tadd(path[i].y,path[i].x,path[i].c);\n\t\t\ttot++;\n\t\t\tans+=path[i].c;\n\t\t}\n\t\tif(tot==n-1) break;\n\t}\n}\nint f[N][30],dist[N][30],dep[N];\nvoid dfs(int s,int fa)\n{\n\tfor(int i=head[s];i!=-1;i=edge[i].next)\n\t\tif(edge[i].v!=fa)\n\t\t{\n\t\t\tdep[edge[i].v]=dep[s]+1;\n\t\t\tf[edge[i].v][0]=s;\n\t\t\tdist[edge[i].v][0]=edge[i].c;\n\t\t\tdfs(edge[i].v,s);\n\t\t}\n}\nvoid init()\n{\n\tfor(int i=1;i<24;i++)\n\t\tfor(int j=1;j<=n;j++)\n\t\t    f[j][i]=f[f[j][i-1]][i-1],dist[j][i]=max(dist[j][i-1],dist[f[j][i-1]][i-1]);\n}\nint lca(int x,int y)\n{\n\tint ans=-1;\n\tif(dep[x]<dep[y]) swap(x,y);\n\tfor(int i=22;i>=0;i--)\n\t\tif(dep[f[x][i]]>=dep[y]) \n\t\t{\n\t\t\tans=max(ans,dist[x][i]);\n\t\t\tx=f[x][i];\n\t\t}\n\tif(x==y) return ans;\n\tfor(int i=22;i>=0;i--)\n\t\tif(f[x][i]!=f[y][i])\n\t\t{\n\t\t\tans=max(ans,max(dist[x][i],dist[y][i]));\n\t\t\tx=f[x][i];\n\t\t\ty=f[y][i];\n\t\t}\n\tans=max(ans,max(dist[x][0],dist[y][0]));\n\treturn ans;\n}\nsigned main()\n{\n\tmemset(head,-1,sizeof(head));\n\tread(n);\n\tfor(int i=1;i<=n;i++) fa[i]=i;\n\tread(m);\n\tfor(int i=1;i<=m;i++) \n\t{\n\t\tread(path[i].x);\n\t\tread(path[i].y);\n\t\tread(path[i].c);\n\t\tcinx[i]=path[i];\n\t}\n\tkruskal();\n\tf[1][0]=1;\n\tdfs(1,1);\n\tinit();\n\tfor(int i=1;i<=m;i++)\n\t\tprintf(\"%lld\\n\",ans-lca(cinx[i].x,cinx[i].y)+cinx[i].c);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t7oeqa6w"
+  },
+  {
+   "lid": "wa5pvh7e",
+   "title": "题解：AT_past202004_o 可変全域木",
+   "category": 2,
+   "time": 1790407034,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1529169,
+    "name": "Little_Cake_qwq"
+   },
+   "content": "这题有啥难的。P4180 削弱版。\n\n先把这个 MST 求出来。显然对于在 MST 上的边，它的答案就是 MST。\n\n那么剩下的边，在 MST 上增加这条边就会形成基环树。运用经典结论：只需要在环上删去除自己以外一条边就能得到这条边的答案。证明不难，这里就不提了。\n\n贪心的，只需要环上删去最大的那条边就可以了。于是自己不删，就变成了维护路径最大值。这个东西树剖或者倍增都是随便维护的。\n\n时间复杂度大概是 $O(m\\log m+m\\log n)$ 的。口胡的就不放代码了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wa5pvh7e"
+  },
+  {
+   "lid": "fznif00b",
+   "title": "题解：AT_past202004_o 可変全域木",
+   "category": 2,
+   "time": 1790076205,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1424067,
+    "name": "ExoplanetaryMigrate"
+   },
+   "content": "[双倍经验。](https://www.luogu.com.cn/problem/CF609E)\n\n首先先求出原图的一棵 MST，对于每条边有两种情况：\n\n- 在 MST 上：边权和即为 MST 边权和。\n- 不在 MST 上：设这条边为 $(u,v)$，则这条边覆盖了 MST 上一条 $u$ 到 $v$ 的路径，形成了一个环。需要替换掉这条路径上的一条边，贪心选边权最大的边即可。\n\n这个查路径最大边权用倍增啥的都能做，我这里用的 Kruskal 重构树。其实就是跑 MST 时每连一次边建一个虚点，作为两个端点的子树的新根，与原来两棵子树的根连边，点权为边权，可以并查集维护，查询直接跳 LCA 就行了，非常好写。\n\n[Submission](https://atcoder.jp/contests/past202004-open/submissions/79436202)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fznif00b"
+  },
+  {
+   "lid": "vxsoxb7n",
+   "title": "题解：AT_past202004_o 可変全域木",
+   "category": 2,
+   "time": 1761482163,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 378915,
+    "name": "zhoujiefu"
+   },
+   "content": "每条边可能是两种情况。第一种是原最小生成树上的边。此时不用管，直接输出原图最小生成树即可。第二种不是原最小生成树上的边。这种情况下加入这条边，原树会变成一颗基环树。此时我们需要在环上删一条边使得生成树仍然是一颗树。此时我们一定会选两点路径上边权最大的边删掉。所以问题被转化成了求树上两点间最大边权。可以树链剖分或树上倍增解决。这里给出树链剖分代码。\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define rep(i,a,b) for(int i=a;i<=b;++i)\n#define debug(x) cerr<<#x<<'='<<x<<'\\n'\nusing namespace std;\nconst int N=1e5+5,inf=1e18;\nint n,m,mst,dfncnt;\nbool vis[N];\nstruct Edge{\n    int u,v,w,id;\n}e[N];\ninline bool cmp(Edge a,Edge b){\n    return a.w<b.w;\n}\ninline bool cmp2(Edge a,Edge b){\n    return a.id<b.id;\n}\nstruct DSU{\n    int fa[N];\n    inline void init(int n){rep(i,1,n)fa[i]=i;}\n    inline int find(int x){return fa[x]==x?x:fa[x]=find(fa[x]);}\n    inline void merge(int u,int v){u=find(u),v=find(v);fa[u]=v;}\n    inline bool query(int u,int v){return find(u)==find(v);}\n}dsu;\nstruct edge{\n    int v,w;\n};\nvector<edge>g[N];\nint fa[N],dep[N],sz[N],hson[N],dfn[N],id[N],top[N],val[N];\nstruct ST{\n    int mx[N][20];\n    inline void build(){\n        rep(i,1,n) mx[i][0]=val[id[i]];\n        rep(j,1,19){\n            rep(i,1,n-(1<<j)+1){\n                mx[i][j]=max(mx[i][j-1],mx[i+(1<<(j-1))][j-1]);\n            }\n        }\n    }\n    inline int query(int l,int r){\n        int k=__lg(r-l+1);\n        return max(mx[l][k],mx[r-(1<<k)+1][k]);\n    }\n}st;\nvoid dfs1(int u,int f){\n    fa[u]=f,dep[u]=dep[f]+1;\n    sz[u]=1;\n    for(edge x:g[u]){\n        int v=x.v,w=x.w;\n        if(v==f) continue;\n        val[v]=w,dfs1(v,u);\n        sz[u]+=sz[v];\n        if(sz[v]>sz[hson[u]]) hson[u]=v;\n    }\n}\nvoid dfs2(int u,int tp){\n    top[u]=tp;\n    dfn[u]=++dfncnt,id[dfncnt]=u;\n    if(hson[u]) dfs2(hson[u],tp);\n    for(edge x:g[u]){\n        int v=x.v;\n        if(v==hson[u]||v==fa[u]) continue;\n        dfs2(v,v);\n    }\n}\ninline int query(int u,int v){\n    int ans=-inf;\n    while(top[u]!=top[v]){\n        if(dep[top[u]]<dep[top[v]]) swap(u,v);\n        ans=max(ans,st.query(dfn[top[u]],dfn[u]));\n        u=fa[top[u]];\n    }\n    if(u==v) return ans;\n    if(dep[u]>dep[v]) swap(u,v);\n    ans=max(ans,st.query(dfn[u]+1,dfn[v]));\n    return ans;\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n    cin>>n>>m;\n    rep(i,1,m){\n        cin>>e[i].u>>e[i].v>>e[i].w;\n        e[i].id=i;\n    }\n    sort(e+1,e+m+1,cmp),dsu.init(n);\n    rep(i,1,m){\n        int u=e[i].u,v=e[i].v,w=e[i].w;\n        if(dsu.query(u,v)) continue;\n        dsu.merge(u,v);\n        mst+=w,vis[e[i].id]=1;\n        g[u].push_back({v,w});\n        g[v].push_back({u,w});\n    }\n    dfs1(1,0),dfs2(1,1);\n    st.build();\n    sort(e+1,e+m+1,cmp2);\n    rep(i,1,m){\n        if(vis[i]) cout<<mst<<'\\n';\n        else cout<<mst-query(e[i].u,e[i].v)+e[i].w<<'\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vxsoxb7n"
+  },
+  {
+   "lid": "ckts8981",
+   "title": "题解：AT_past202004_o 可変全域木",
+   "category": 2,
+   "time": 1713937811,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 84282,
+    "name": "andyli"
+   },
+   "content": "先求原图的最小生成树，对于在最小生成树的边，答案为最小生成树的权重。对于不在最小生成树的边，可以证明包含该边且权重最小的生成树与原最小生成树相差最多一条边。设连接的两个点为 $u,v$，在最小生成树里 $u$ 到 $v$ 的路径上找一条边断掉，连接这条边，则得到的一定仍为原图的一颗生成树。断掉权值最大的边能使新树的权值最小，故只需每次求出路径最大值。  \n\n```cpp\nint main() {\n    dR(int, n, m);\n    auto g = read_graph<int>(n, m);\n    auto [cost, in, mst] = kruskal<i64>(g);\n    Tree tree(mst);\n    Static_Tree_Monoid<decltype(tree), Monoid_Max<int>, true> st(tree, [&](int i) { return mst.edges[i].cost; });\n    _for (i, m) {\n        if (in[i]) {\n            print(cost);\n        }\n        else {\n            auto&& e = g.edges[i];\n            print(cost + e.cost - st.prod_path(e.from, e.to));\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ckts8981"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_past202004_o",
+ "fetched_at": "2026-12-30T15:23:52+08:00",
+ "source": "luogu.com.cn"
+}

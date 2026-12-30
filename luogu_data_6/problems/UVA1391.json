@@ -1,0 +1,176 @@
+{
+ "pid": "UVA1391",
+ "type": "UVA",
+ "name": "Astronauts",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  176
+ ],
+ "tagNames": [
+  "2-SAT"
+ ],
+ "totalSubmit": 985,
+ "totalAccepted": 248,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "16 20\n21\n22\n23\n24\n25\n26\n27\n28\n101\n102\n103\n104\n105\n106\n107\n108\n1 2\n3 4\n5 6\n7 8\n9 10\n11 12\n13 14\n15 16\n1 10\n2 9\n3 12\n4 11\n5 14\n6 13\n7 16\n8 15\n1 12\n1 13\n3 16\n6 15\n0 0\n",
+   "B\nC\nC\nB\nC\nB\nC\nB\nA\nC\nC\nA\nC\nA\nC\nA\n"
+  ]
+ ],
+ "content": {
+  "name": "Astronauts",
+  "background": null,
+  "description": "有 $A$、$B$、$C$ 三个任务,要分配给 $n$ 个宇航员，每个宇航员都必须要且只能分配到一个任务。\n\n设所有宇航员的平均年龄为 $x$，只有年龄大于等于 $x$ 的才能分配 $A$ 任务，年龄小于 $x$ 的才能分配 $B$ 任务，$C$ 任务没有限制。\n\n同时，有 $m$ 对宇航员互相讨厌对方，因此不能分配同一个任务。请你构造出一组在满足以上限制的情况下可行的解，若无解输出 `No solution.`。",
+  "formatI": "输入包含多组数据。\n\n对于每组数据，第一行包含两个整数 $n,m$，若 $n=m=0$ 则代表输入结束，对于该组数据你不需要输出任何东西。\n\n接下来 $n$ 行，每行一个整数，表示一名宇航员的年龄。\n\n接下来 $m$ 行，每行两个整数 $u,v$，表示 $u$ 号宇航员和 $v$ 号宇航员不能分配同一个任务。宇航员的编号从 $1$ 开始。",
+  "formatO": "对于每组数据：\n\n- 若无解输出一行 `No solution.`。\n\n- 否则输出 $n$ 行，第 $i$ 行输出一个字符（`A`、`B` 或 `C`），表示第 $i$ 名宇航员分配到了哪个任务。",
+  "hint": "宇航员的年龄在 $0$ 到 $200$ 之间。\n\n$1\\le n,m\\le 100000$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "e9g0hrbx",
+   "title": "UVA1391 题解",
+   "category": 2,
+   "time": 1624962665,
+   "upvote": 15,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 275273,
+    "name": "EuphoricStar"
+   },
+   "content": "## 思路\n\n不难发现，每个宇航员只有两种选择，可以用一个布尔变量 $x_i$ 表示第 $i$ 个宇航员的分配方案：年龄大于等于平均年龄的宇航员要么被分配任务 A（$x_i = 1$），要么被分配任务 C（$x_i = 0$）；年龄小于平均年龄的宇航员要么被分配任务 B（$x_i = 1$），要么被分配任务 C（$x_i = 0$）。\n\n如果一对宇航员 $u,v$ 是互相讨厌的，那么：\n\n- 如果 $u$ 和 $v$ 的年龄都大于等于平均年龄或都小于平均年龄，则 $x_u \\operatorname{xor} x_v$ 必须为 $1$，也就是 $x_u$ 和 $x_v$ 必定有一个是 $1$，有一个是 $0$。\n- 如果 $u$ 和 $v$ 一个年龄大于等于平均年龄，一个年龄小于平均年龄，则 $x_u \\operatorname{or} x_v$ 必须为 $1$，也就是 $x_u$ 和 $x_v$ 必须不能全为 $0$。\n\n这样这道题就转化成了 2-SAT 问题，可以用 DFS 求解。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int maxn = 200100, maxm = 400100;\n\nint n, m, head[maxn], len, age[maxn];\nbool vis[maxn];\nqueue<int> q;\nstruct edge {\n    int to, next;\n} edges[maxm];\n\nvoid add_edge(int u, int v) {\n    edges[++len].to = v;\n    edges[len].next = head[u];\n    head[u] = len;\n}\n\nvoid add_sub(int u, int a, int v, int b) {\n    add_edge(u + n * (a ^ 1), v + n * b);\n    add_edge(v + n * (b ^ 1), u + n * a);\n}\n\nbool dfs(int u) {\n    if (vis[u + n * (u <= n ? 1 : -1)]) {\n        return 0;\n    }\n    if (vis[u]) {\n        return 1;\n    }\n    vis[u] = 1;\n    q.push(u);\n    for (int i = head[u]; i; i = edges[i].next) {\n        int v = edges[i].to;\n        if (!dfs(v)) {\n            return 0;\n        }\n    }\n    return 1;\n}\n\nbool twoSAT() {\n    for (int i = 1; i <= n; ++i) {\n        if (!vis[i] && !vis[i + n]) {\n            while (q.size()) {\n                q.pop();\n            }\n            if (!dfs(i)) {\n                while (q.size()) {\n                    vis[q.front()] = 0;\n                    q.pop();\n                }\n                if (!dfs(i + n)) {\n                    return 0;\n                }\n            }\n        }\n    }\n    return 1;\n}\n\nint main() {\n    while (scanf(\"%d%d\", &n, &m) == 2 && n) {\n        len = 0;\n        memset(vis, 0, sizeof(vis));\n        memset(head, 0, sizeof(head));\n        int sum = 0;\n        for (int i = 1; i <= n; ++i) {\n            scanf(\"%d\", &age[i]);\n            sum += age[i];\n        }\n        while (m--) {\n            int u, v;\n            scanf(\"%d%d\", &u, &v);\n            if (u == v) {\n                continue;\n            }\n            add_sub(u, 0, v, 0);\n            if ((age[u] * n >= sum) == (age[v] * n >= sum)) {\n                add_sub(u, 1, v, 1);\n            }\n        }\n        if (!twoSAT()) {\n            puts(\"No solution.\");\n            continue;\n        }\n        for (int i = 1; i <= n; ++i) {\n            if (vis[i + n]) {\n                puts(\"C\");\n            } else if (age[i] * n >= sum) {\n                puts(\"A\");\n            } else {\n                puts(\"B\");\n            }\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e9g0hrbx"
+  },
+  {
+   "lid": "letdk4vh",
+   "title": "Astronauts题解",
+   "category": 2,
+   "time": 1684402028,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 774862,
+    "name": "Pwtking"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/UVA1391)\n\n介绍一种 2-sat 的新做法。\n\n考虑在建图时开三倍数组：$[1,n]$ 代表选择 A 任务，$[n+1,2n]$ 代表选择 B 任务，$[2n+1,3n]$ 代表选择 C 任务。\n\n在此基础上分四种情况讨论：\n\n分别设每一对关系中第一个人的年龄为 $a$，第二个人的年龄为 $b$，所有人中总年龄和为 $sum$。\n\n则分别有：\n\n$a\\times n\\ge sum$ 且 $b\\times n<sum$；\n\n$a\\times n< sum$ 且 $b\\times n<sum$；\n\n$a\\times n\\ge sum$ 且 $b\\times n\\ge sum$；\n\n$a\\times n< sum$ 且 $b\\times n\\ge sum$；\n\n对应到代码上如下：\n\n```cpp\nfor (ll i=1;i<=m;++i) {\n\t\t\tll a=in(),b=in();\n        // old[i] 表示下标为 i 的人的年龄\n\t\t\tif (old[a]*n>=sum&&old[b]*n<sum) G[a+2*n].push_back(b+n),G[b+2*n].push_back(a);\n\t\t\telse if(old[a]*n<sum&&old[b]*n<sum) G[a+n].push_back(b+2*n),G[b+n].push_back(a+2*n),G[a+2*n].push_back(b+n),G[b+2*n].push_back(a+n);\n\t\t\telse if (old[a]*n>=sum&&old[b]*n>=sum) G[a].push_back(b+2*n),G[b].push_back(a+2*n),G[b+2*n].push_back(a),G[a+2*n].push_back(b);\n\t\t\telse if (old[a]*n<sum&&old[b]*n>=sum) G[a+2*n].push_back(b),G[b+2*n].push_back(a+n); \n\t\t}\n```\n注意：这个地方是将每个人的年龄乘上 $n$ 来进行比较的，为避免精度问题。\n\n接下来 Tarjan 的时候也是将 $n$ 遍历到三倍。\n\n最后取值的时候只取这个人能取到的即可，代码如下：\n\n```cpp\nfor (ll i=1;i<=n;++i) {\n\t\t\tif (old[i]*n<sum) {\n\t\t\t\tif (color[i+n]>color[i+2*n]) cout<<\"C\"<<endl;\n\t\t\t\telse cout<<\"B\"<<endl;\n\t\t\t}\n\t\t\telse {\n\t\t\t\tif (color[i]>color[i+2*n]) cout<<\"C\"<<endl;\n\t\t\t\telse cout<<\"A\"<<endl;\n\t\t\t}\n\t\t}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/letdk4vh"
+  },
+  {
+   "lid": "cbknfxdf",
+   "title": "UVA1391 Astronauts 题解",
+   "category": 2,
+   "time": 1673525315,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 576934,
+    "name": "Kevin_Mamba"
+   },
+   "content": "## 算法分析\n\n**[2-SAT](https://www.luogu.com.cn/problem/P4782)**\n\n请在食用本题前**务必**先切掉上方的**模板**题。\n\n若你真的掌握了 2-SAT 算法，这一题就轻松切掉。\n\n2-SAT 说白了就是有若干个**布尔**类型的变量，满足一些相互之间的条件，求是否有解和若有解时的解。\n\n例如有两个布尔型变量 $x,y$，满足 $x\\vee y =1$。可以得到以下结论：\n\n1. 若 $x=0$，则 $y=1$。\n\n2. 若 $y=0$，则 $x=1$。\n\n其实就是某个定理：若 $x$ 能推出 $y$，那么 $\\neg y$ 就能推出 $\\neg x$（如果有错请指正）。\n\n可以利用简单数学来证明。若两个三角形对应的边相等，就能推出它们全等（SSS）。\n\n同理，若它们不全等，那肯定至少有一条边不相等，也就是至多两条边对应相等。\n\n代码实现及原理详见上方题目题解。\n\n### 回到本题\n\n原本每个人都可以完成 $2$ 种任务，但因为出现矛盾，可能就只能完成 $1$ 种了，无解时就没有任务做了。\n\n看看怎么处理矛盾。联想到 2-SAT，就会豁然开朗。\n\n设 $x_D$ 表示 $x$ 是否做 $D$ 任务。若 $a,b$ 两人有矛盾，也会出现两种情况。\n\n1. 若**在同一年龄段（都能做 $A$ 或 $B$）**，则 $a_C \\vee b_C=1$。对于它们能做的另一份任务同理。\n\n2. **不在同一年龄段**，如果 $a$ 年龄更大，则 $a_A\\vee b_B=1$。也就是只有一个人能做 $C$。\n\n这样就有会出现几个**明确的（千万不能含糊）** 关系：\n\n1. $a_C=0 \\Rightarrow b_C=1$。换人同理。\n\n2. $a_A=0\\ (a_C=1)\\Rightarrow b_B=1$。换人亦同理。\n\n题目分析毕。\n\n## 代码实现\n\n\n如你真的会 2-SAT，代码就很简单了。但还是有些需要注意的地方。例如**数组大小**。\n\n```\n#include<bits/stdc++.h>\n#define il inline \n#define re register\nusing namespace std;\n\nconst int N=2e6+10,M=4e5+10;\n// N=n*2\n// u (u<=n): A/B; u+n: C \n// M=m*4\n\nint n,m,age[N],s;\n\nbool old[N],vis[N];\n\nint head[N],cnt,to[M],nxt[M];\n\nint dfn[N],low[N],stac[N],top,scc[N],tim,scc_cnt;\n\nil void qian(re int u,re int v) {\n\tto[++cnt]=v;\n\tnxt[cnt]=head[u];\n\thead[u]=cnt;\n}\n\nil void tarjan(re int u) {\n// 塔扬缩点模板 \n\tdfn[u]=low[u]=++tim;\n\tvis[u]=true;\n\tstac[++top]=u;\n\tfor(re int i=head[u];i;i=nxt[i]) {\n\t\tre int v=to[i];\n\t\tif(!dfn[v]) {\n\t\t\ttarjan(v);\n\t\t\tlow[u]=min(low[u],low[v]);\n\t\t}\n\t\telse if(vis[v]) {\n\t\t\tlow[u]=min(low[u],dfn[v]);\n\t\t}\n\t}\n\tif(dfn[u]==low[u]) {\n\t\t++scc_cnt;\n\t\tre int v;\n\t\twhile(v=stac[top--]) {\n\t\t\tscc[v]=scc_cnt;\n\t\t\tvis[v]=false;\n\t\t\tif(u==v) break;\n\t\t}\n\t}\n} \n\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\twhile(true)\n\t{\n\t\tcnt=s=scc_cnt=tim=0;\n\t\tmemset(head,0,sizeof head);\n\t\tmemset(dfn,0,sizeof dfn);\n\t\tcin>>n>>m;\n\t\tif(n==0&&m==0) break;\n\t\tfor(re int i=1;i<=n;i++) {\n\t\t\tcin>>age[i];\n\t\t\ts+=age[i];\n\t\t}\n\t\tfor(re int i=1;i<=n;i++) {\n\t\t\told[i]=(bool)(age[i]*n>=s);\n\t\t\t// 判断每人年龄段（是否为 senior） \n\t\t}\n\t\tfor(re int i=1;i<=m;i++) {\n\t\t\tre int u,v;\n\t\t\tcin>>u>>v;\n\t\t\tqian(u+n,v);\n\t\t\tqian(v+n,u);\n\t\t\t// 如果一个人做了 C，另一个人就不能做 C \n\t\t\tif(old[u]==old[v]) {\n\t\t\t// 如果他们在同一年龄段 \n\t\t\t\tqian(u,v+n);\n\t\t\t\tqian(v,u+n);\n\t\t\t\t// 如果一位不做 C，另一位就必须做 C \n\t\t\t\t// 因为不是 C 的另一个选择 A/B 相同 \n\t\t\t}\n\t\t} \t\t\n\t\tfor(re int i=1;i<=(n<<1);i++) {\n\t\t\t// 注意：要到 n*2 \n\t\t\tif(!dfn[i]) tarjan(i);\n\t\t}\n\t\tre bool f=true; \n\t\tfor(re int i=1;i<=n;i++) {\n\t\t\tif(scc[i]==scc[i+n]) {\n\t\t\t\tf=false;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif(!f) {\n\t\t\tputs(\"No solution\");\n\t\t\tcontinue;\n\t\t}\n\t\tfor(re int i=1;i<=n;i++,putchar('\\n')) {\n\t\t\tif(scc[i]<scc[i+n]) putchar(old[i]?'A':'B');\n\t\t\telse putchar('C');\n\t\t} \n\t}\n\treturn 0;\n} \n```\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cbknfxdf"
+  },
+  {
+   "lid": "t6zdc1pr",
+   "title": "题解 UVA1391 【Astronauts】",
+   "category": 2,
+   "time": 1535027212,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 77211,
+    "name": "#SUSPENDED#"
+   },
+   "content": "# Ad\n个人博客高清重制升级版同步：https://cinema000.xyz/1586.ruby\n\n# 分析\n\n每个宇航员只有两种选择，选AC（AC~）或者选BC，然后用boolean型的$x_i$表示第$i$个宇航员的安排，$age_i>=average$的选A（$x_i=true$）或者C（$x_i=false$）。\n\n然后就跑2-SAT就好啦。\n\n# 代码\n\n```cpp\n#include<cstdio>\n#include<vector>\n#include<algorithm>\nconst int MAXN = 100000 + 6;\nclass TSAT{\npublic:\n\tint n;\n\tstd::vector<int> G[MAXN * 2];\n\tbool mark[MAXN * 2];\n\tint S[MAXN * 2],c;\n\t\n\tbool dfs(int x){\n\t\tif(mark[x ^ 1]) return false;\n\t\tif(mark[x]) return true;\n\t\tmark[x] = true;\n\t\tS[c++] = x;\n\t\tfor(int i = 0;i < G[x].size();i++)\n\t\t\tif(!dfs(G[x][i])) return false;\n\t\treturn true;\n\t}\n\t\n\tvoid init(int n){\n\t\tthis -> n = n;\n\t\tfor(int i = 0;i < n * 2;i++) G[i].clear();\n\t\tstd::fill(mark,mark + MAXN * 2,false);\n\t}\n\t\n\tvoid addClause(int x,int xVal,int y,int yVal){\n\t\tx = x * 2 + xVal;\n\t\ty = y * 2 + yVal;\n\t\tG[x ^ 1].push_back(y);\n\t\tG[y ^ 1].push_back(x);\n\t}\n\t\n\tbool solve(){\n\t\tfor(int i = 0;i < n * 2;i += 2)\n\t\t\tif(!mark[i] && !mark[i + 1]){\n\t\t\t\tc = 0;\n\t\t\t\tif(!dfs(i)){\n\t\t\t\t\twhile(c > 0) mark[S[--c]] = false;\n\t\t\t\t\tif(!dfs(i + 1)) return false;\n\t\t\t\t}\n\t\t\t}\n\t\treturn true;\n\t}\n};\n\nint age[MAXN],n,totAge;\nbool isYoung(int x){return age[x] * n < totAge;}\nTSAT t;\n\nint main(){\n\tint m,u,v;;\n\twhile(scanf(\"%d %d\",&n,&m) == 2 && n){\n\t\ttotAge = 0;\n\t\tfor(int i = 0;i < n;i++){scanf(\"%d\",&age[i]);totAge += age[i];}\n\t\tt.init(n);\n\t\tfor(int i = 0;i < m;i++){\n\t\t\tscanf(\"%d %d\",&u,&v);u--,v--;\n\t\t\tif(u == v) continue;\n\t\t\tt.addClause(u,1,v,1);//Cannot do task C together\n\t\t\tif(isYoung(u) == isYoung(v))//same class\n\t\t\t\tt.addClause(u,0,v,0);\n\t\t}\n\t\tif(!t.solve()) printf(\"No solution.\\n\");\n\t\telse for(int i = 0;i < n;i++){\n\t\t\tif(t.mark[i * 2]) printf(\"C\\n\");//x[i] = false,to do task C\n\t\t\telse if(isYoung(i)) printf(\"B\\n\");//x[i] = true younger\n\t\t\telse printf(\"A\\n\");//x[i] = true elder\n\t\t}\n\t}\n\t\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t6zdc1pr"
+  },
+  {
+   "lid": "gitw7s1u",
+   "title": "UVA1391 Astronauts",
+   "category": 2,
+   "time": 1673520104,
+   "upvote": 0,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 413065,
+    "name": "xiezheyuan"
+   },
+   "content": "[也许有更好的阅读体验](https://www.cnblogs.com/zheyuanxie/p/uva1391.html)\n\n## 题面\n\n有 A,B,C 三个任务要分给 $n$ 个宇航员，其中每个宇航员都要有且只能有一个任务。\n\n假设所有宇航员的平均年龄为 $x$，只有年龄大于等于 $x$ 的才能分配 A 任务，年龄小于 $x$ 的才能分配 B 任务，C 任务没有限制。\n\n有 $m$ 对宇航员互相讨厌对方，他们不能去完成同一个任务。\n\n你需要求出一种方案。若无解输出 `No solution.`。\n\n$1 \\leq n,m \\leq 10^5$\n\n## 思路\n\n首先先说算法，这是一个 2-SAT 问题。\n\n首先 A 和 B 可以看成一类，只是在不同的年龄段有不同的表现形式。所以我们可以看成只需要考虑 A / B,C 两个任务。\n\n然后对于每一对互相讨厌的宇航员 $(x,y)$，如果他们一个只能去 A 和 C，一个只能去 B 和 C，那么我们只需要满足如果一个人去了 A / B，另一个人一定要去 C。连边 $(x+n,y),(y+n,x)$。（其中 $i$ 表示 $i$ 分配到 A / B 任务，$i+n$ 表示 $i$ 分配到 C 任务，下同。）\n\n如果这一对宇航员年龄段相同，我们除了上面连的边外，还需要连 $(x,y+n)$ 和 $(y,x+n)$（想一想，为什么）。\n\n然后正常跑 Tarjan 即可。\n\n时间复杂度 $O(n)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define CL(x) memset(x,0,sizeof(x))\nusing namespace std;\n\nconst int N = 2e6+5;\nint n,m;\nint age[N];\n\nstruct edge{\n    int nxt,to;\n} g[N];\nint head[N],ec;\n\nvoid add(int u,int v){\n    g[++ec].nxt=head[u];\n    g[ec].to=v;\n    head[u]=ec;\n}\n\nint low[N],dfn[N],color[N],ccnt,dfscnt,vis[N];\nstack<int> sta;\n\nvoid tarjan(int u){\n    dfn[u]=low[u]=(++dfscnt);vis[u]=1;\n    sta.push(u);\n    for(int i=head[u];i;i=g[i].nxt){\n        int v=g[i].to;\n        if(!dfn[v]){\n            tarjan(v);\n            low[u]=min(low[u],low[v]);\n        }\n        else if(vis[v]){\n            low[u]=min(low[u],dfn[v]);\n        }\n    }\n    if(low[u]==dfn[u]){\n        ccnt++;\n        while(sta.top()!=u){\n            color[sta.top()]=ccnt;\n            vis[sta.top()]=0;\n            sta.pop();\n        }\n        color[u]=ccnt;\n        vis[u]=0;\n        sta.pop();\n    }\n}\n\nvoid clean(){\n    CL(low);CL(dfn);CL(color);CL(vis);\n    dfscnt=0;ccnt=0;\n    while(!sta.empty()) sta.pop();\n    CL(g);CL(head);ec=0;\n}\n\nint sum;\n\nbool isB(int x){\n    return age[x]*n<sum;\n}\n\nsigned main(){\n    while(cin>>n>>m){\n        if(!n&&!m) break;\n        clean();\n        for(int i=1;i<=n;i++) cin>>age[i];\n        sum=accumulate(age+1,age+n+1,0);\n        for(int i=1;i<=m;i++){\n            int x,y;\n            cin>>x>>y;\n            if(isB(x)!=isB(y)){\n                add(x+n,y);add(y+n,x);\n            }\n            else{\n                add(x+n,y);add(x,y+n);\n                add(y+n,x);add(y,x+n);\n            }\n        }\n        for(int i=1;i<=(n<<1);i++){\n            if(!dfn[i]) tarjan(i);\n        }\n        bool flag=0;\n        for(int i=1;i<=n;i++){\n            if(color[i]==color[i+n]){\n                cout<<\"No solution.\"<<'\\n';\n                flag=1;\n                break;\n            }\n        }\n        if(flag) continue;\n        for(int i=1;i<=n;i++){\n            cout<<((color[i]<color[i+n])?(isB(i)?'B':'A'):'C')<<'\\n';\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gitw7s1u"
+  },
+  {
+   "lid": "jlc8fk34",
+   "title": "题解 UVA1391 Astronauts",
+   "category": 2,
+   "time": 1622039953,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 209808,
+    "name": "银河AI"
+   },
+   "content": "### 解题思路\n\n看到题目有 `A` , `B` , `C` ,三个任务后。差点就以为是一个 3-SAT 问题。\n\n后来仔细想了想，发现只是一个 2-SAT 的模板题。\n\n考虑第 $i$ 个宇航员。\n\n如果 $age_i \\times  n \\geq av$ 那么这个宇航员只用做 `A` 任务或 `C` 任务。（其中 $age_i$ 为第 $i$ 个宇航员的年龄， $av$ 为年龄的平均数）\n\n我们称这种宇航员为第 $0$ 类宇航员。\n\n否则这个宇航员就只能做 `B` 任务或 `C` 任务，我们称为第 $1$ 类宇航员。 \n\n那我们令 `C` 任务为状态 `0` 。\n\n`A` 或 `B` 为状态 `1` 。\n\n如果两个宇航员 $x$,$y$ 互相讨厌，那么如果其中一个选择了 `C` 任务，那么另外一个一定不能选 `C`。\n\n那如果这两个同时为同一类宇航员呢？\n\n以第 `0 ` 类宇航员为例：\n\n首先，肯定如果其中一个选择了 `C` 任务，那么另外一个一定不能选 `C`。\n\n那如果一个选择了 `A` ，则另外一个必选 `C`。\n\n显然就多加了两条边。\n\n第 `1`类宇航员同理。\n\n知道了建图，那剩下的就是 2-SAT 的模板了。\n\n### AC代码\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<cmath>\n#include<iostream>\nusing namespace std;\nconst int N=4e5+1;\nint n,m;\nstruct edge{\n\tint to,ne;\n}e[N<<1];\nint adj[N],l,ag[N];\ninline void add(int x,int y){e[++l].to=y,e[l].ne=adj[x],adj[x]=l;}\nint dfn[N],low[N],vis[N],st[N],top,cnt,le,bel[N];\nvoid dfs(int x){\n\tlow[x]=dfn[x]=++cnt;\n\tvis[x]=1;\n\tst[++top]=x;\n\tfor(int i=adj[x];i;i=e[i].ne){\n\t\tint y=e[i].to;\n\t\tif(!dfn[y]) dfs(y),low[x]=min(low[x],low[y]);\n\t\telse if(vis[y]) low[x]=min(low[x],dfn[y]);\n\t}\n\tif(low[x]==dfn[x]){\n\t\tle++;\n\t\twhile(top){\n\t\t\tint nx=st[top--];\n\t\t\tvis[nx]=0;\n\t\t\tbel[nx]=le;\n\t\t\tif(nx==x) break;\n\t\t}\n\t}\n}\ninline void init(){\n\tmemset(adj,0,sizeof(adj));\n\tmemset(vis,0,sizeof(vis));\n\tmemset(low,0,sizeof(low));\n\tmemset(dfn,0,sizeof(dfn));\n\tmemset(bel,0,sizeof(bel));\n\tcnt=top=le=l=0;\n}\nint main(){\n\twhile(~scanf(\"%d%d\",&n,&m)&&n&&m){\n\t\tinit();\n\t\tint sum=0,trap=0;\n\t\tfor(int i=1;i<=n;i++) scanf(\"%d\",&ag[i]),sum+=ag[i];\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tint a,b,x=0,y=0;\n\t\t\tscanf(\"%d%d\",&a,&b);\n\t\t\tif(a==b) continue;\n\t\t\tif(ag[a]*n>=sum) x=1;\n\t\t\tif(ag[b]*n>=sum) y=1;\n\t\t\tadd(a,b+n),add(b,a+n);\n\t\t\tif(x==y) add(a+n,b),add(b+n,a);\n\t\t}\n\t\tfor(int i=1;i<=n*2;i++) if(!dfn[i]) dfs(i);\n\t\tfor(int i=1;i<=n;i++) if(bel[i]==bel[i+n]){printf(\"No solution.\\n\");trap=1;break;}\n\t\tif(trap) continue;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(bel[i]<bel[i+n]) printf(\"C\\n\");\n\t\t\telse{\n\t\t\t\tif(ag[i]*n>=sum) printf(\"A\\n\");\n\t\t\t\telse printf(\"B\\n\");\n\t\t\t}\n\t\t}\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jlc8fk34"
+  },
+  {
+   "lid": "aghubfis",
+   "title": "题解 UVA1391 【Astronauts】",
+   "category": 2,
+   "time": 1587299254,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 335404,
+    "name": "GenesisQ"
+   },
+   "content": "## UVA1391 Astronauts\n\n**题目描述**\n\n有$A,B,C$三个任务要分给$n$个宇航员，其中每个宇航员都要有且只能有一个任务，假设所有宇航员的平均年龄为$x$，只有年龄大于等于$x$的才能分配$A$任务，年龄小于$x$的才能分配$B$任务，$C$任务没有限制。 但是有$m$对宇航员互相讨厌对方，因此不能去完成同一个任务，请你求出一种方案，满足上述所有条件。\n\n**分析**\n\n不难发现每个宇航员只有两种选择：\n\n- 年龄$\\,\\geq x:$ 做任务$A\\,$或$\\,C$\n\n- 年龄$\\,< x:$ 做任务$B\\,$或$\\,C$\n\n那么我们可以用$\\,bool$ 变量 $x_i$ 来表示第 $i$ 个宇航员的分配方案，则有：\n\n- 年龄$\\,\\geq x$ 的宇航员:    $x_i == true $ 代表选 $A$ 任务\n\n- 年龄$\\,< x$ 的宇航员: $x_i == true $ 代表选 $B$ 任务\n\n- $x_i == false $ 代表选 $C$ 任务\n\n---\n\n下面考虑互相憎恨的宇航员 $i,\\,j$, 有以下情况：\n\n1. 如果他们的年龄属于同一类型，那么他们不能分配相同的任务，即 $x_i$ 和 $x_j$ 必须不同，\n\n2. 如果他们的年龄属于不同类型，那么他们只要不都分到 $C$ 任务就行\n\n我们给每个宇航员 $i$ 设置两个结点 $2i$ 和 $2i+1$，如果标记了 $2i$ 那么 $x_i$ 为假， 如果标记了 $2i+1$ 则代表 $x_i$ 为真。\n\n---\n\n我们根据这些关系建图，两种情况的共同点是\n\n如果 $x_i==false$ 那么 $x_j == true$ \n\n如果 $x_j==false$ 那么 $x_i == true$\n\n对应的我们连接 $2i\\,-\\!>2j+1$ 和 $2j\\,-\\!>2i+1$ 两条有向边\n\n而如果是情况二则多一种 $x_i == true $ 且 $x_j == true$ 的情况，对应的也多一条 $ 2i<\\!-\\!>2j$的无向边\n\n\n---\n\n建好图之后就是一个普通的 $2-SAT$ 问题了，从某一个没有赋值 $x_i$ 的顶点开始，我们假定它为假，那么标记结点 $2i$ ，并且沿着有向边标记所有能标记的结点，如果标记过程中发现某个变量对应的两个结点都被标记，那么$x_i$为假这个假设就不成立，需要修改为$x_i$ 为真，然后重新标记。\n\n需要注意的是，这个算法并没有回溯过程，否则时间复杂度将不可承受，如果当前变量不管是真还是假都引起矛盾，那么可以说明这个问题无解。\n\n**代码**\n\n```cpp\n#include <iostream>\n#include <vector>\n#include <memory.h>\n#include <stack>\n#define rep(i, x, y) for(int i = x; i < y; i++)\nusing namespace std;\nconst int N = 100005;\nint n, m, age[N], x, u, v;\nbool task[N * 2];\nvector<int> G[N * 2];\nstack<int> s;\nbool dfs(int x)\n{\n\tif(task[x ^ 1]) return false;\n\tif(task[x]) return true;\n\ttask[x] = true; s.push(x);\n\trep(i, 0, G[x].size())\n\t\tif(!dfs(G[x][i])) return false;\n\treturn true;\n}\nbool check()\n{\n    rep(i, 0, n) if(!task[2 * i] && !task[2 * i + 1]) \n\t{\n\t\tif(!dfs(2 * i))\n\t\t{\n\t\t\twhile(!s.empty()) task[s.top()] = false, s.pop();\n\t\t\tif(!dfs(2 * i + 1)) return false;\n\t\t}\n\t}\n\treturn true;\n}\nint main()\n{\n\twhile(cin >> n >> m && n && m)\n\t{\n\t\twhile(!s.empty()) s.pop();\n\t\tmemset(task, false, sizeof task);\n\t\trep(i, 0, n * 2) G[i].clear();\n\t\tx = 0;\n\t\trep(i, 0, n) cin >> age[i], x += age[i];\n\t\trep(i, 0, m) \n\t\t{\n\t\t\tcin >> u >> v;  u--;  v--;\n\t\t\tif(u == v) continue;\n\t\t\tG[u * 2].push_back(v * 2 + 1);\n\t\t\tG[v * 2].push_back(u * 2 + 1);\n\t\t\tif((age[u] * n <= x) == (age[v] * n <= x)) \n\t\t\t{\n\t\t\t\tG[u * 2 + 1].push_back(v * 2);\n\t\t\t\tG[v * 2 + 1].push_back(u * 2);\n\t\t\t}\n\t\t}\n\t\tif(check()) rep(i, 0, n) cout << (task[i * 2] ? \"C\": (age[i] * n >= x ? \"A\" : \"B\")) << endl;\n\t\t\telse cout << \"No solution.\\n\";\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aghubfis"
+  },
+  {
+   "lid": "wby9cd2u",
+   "title": "题解 UVA1391 【Astronauts】",
+   "category": 2,
+   "time": 1553859271,
+   "upvote": 0,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 108254,
+    "name": "colemak"
+   },
+   "content": "### 给用tarjan做2-SAT的写一篇题解吧\n虽然题目里有A、B、C三种状态，但是每个人只有两个状态可以选择，显然是一道2-SAT；\n建图的话，假设选择A(或者B)为i,选择C为i+n；首先当两个人讨厌时,一个人选C，则另一个一定选另一个，连两条边（x+n,y）和（y+n,x）,同时若是两个人同类，则还需加上限制使两个人不能同时选A（或同时选B）,就再连两条边(x,y+n),(y,x+n)；最后跑一边tarjan\n\n输出答案的话就不需要在跑一边拓扑排序了，因为在tarjan时强连通分量被染色的顺序就是拓扑序，所以若col(i)<col(i+n)，就表示选择A(或B),否则选C。\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#define FOR(i,a,b) for(i=a;i<=b;++i)\n#define ROF(i,a,b) for(i=a;i>=b;--i)\n#define TU(x) for(k=head[x],v=e[k].to;k;k=e[k].nex,v=e[k].to)\nusing namespace std;\nconst int N(100100);\nint n,m,tc,cc,top,cn1;\nint head[N<<1],dfn[N<<1],low[N<<1],sta[N<<1],col[N<<1],age[N];\nbool in[N<<1];\nstruct Edge{int nex,to;}e[N<<2];\ninline void add(int x,int y)\n{\n\te[++cn1].nex=head[x];\n\te[cn1].to=y;head[x]=cn1;\n}\ninline int read()\n{\n\tregister int x(0),t(1);register char ch(getchar());\n\twhile((ch<'0'||ch>'9')&&ch!='-')ch=getchar();\n\tif(ch=='-')t=-1,ch=getchar();\n\twhile(ch>='0'&&ch<='9')x=(x<<3)+(x<<1)+(ch^'0'),ch=getchar();\n\treturn x*t;\n}\ninline void clear()\n{\n\tcn1=cc=tc=0;\n\tmemset(head,0,sizeof(head));\n\tmemset(dfn,0,sizeof(dfn));\n\tmemset(low,0,sizeof(low));\n\tmemset(col,0,sizeof(col));\n}\nvoid tarjan(register int x)\n{\n\tregister int k,v;\n\tdfn[x]=low[x]=++tc;\n\tsta[++top]=x;in[x]=1;\n\tTU(x)\n\tif(!dfn[v])\n\t{\n\t\ttarjan(v);\n\t\tlow[x]=min(low[x],low[v]);\n\t}\n\telse if(in[v])low[x]=min(low[x],dfn[v]);\n\tif(low[x]==dfn[x])\n\t{\n\t\tcol[x]=++cc;\n\t\twhile(sta[top]!=x)\n\t\t{\n\t\t\tcol[sta[top]]=cc;\n\t\t\tin[sta[top--]]=0;\n\t\t}\n\t\tin[x]=0;--top;\n\t}\n}\nint main()\n{\n\tregister int i,sum,x,y,flag;\n\tn=read();m=read();\n\twhile(1)\n\t{\n\t\tsum=0;\n\t\tFOR(i,1,n)\n\t\t{\n\t\t\tage[i]=read();\n\t\t\tsum+=age[i];\n\t\t}\n\t\tFOR(i,1,n)age[i]=(age[i]*n>=sum);\n\t\tFOR(i,1,m)\n\t\t{\n\t\t\tx=read();y=read();\n\t\t\tif(age[x]==age[y])add(x,y+n),add(y,x+n);\n\t\t\tadd(x+n,y);add(y+n,x);\n\t\t}\n\t\tFOR(i,1,n<<1)\n\t\tif(!dfn[i])tarjan(i);flag=0;\n\t\tFOR(i,1,n)if(col[i]==col[i+n])\n\t\t{flag=1;break;}\n\t\tif(flag)cout<<\"No solution.\\n\";\n\t\telse\n\t\t{\n\t\t\tFOR(i,1,n)\n\t\t\t\tif(col[i]<col[i+n])\n\t\t\t\t{\n\t\t\t\t\tif(age[i])cout<<\"A\\n\";\n\t\t\t\t\telse cout<<\"B\\n\";\n\t\t\t\t}\n\t\t\t\telse cout<<\"C\\n\";\n\t\t}\n\t\tn=read();m=read();\n\t\tif(n!=0)clear();\n\t\telse return 0;\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wby9cd2u"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1391",
+ "fetched_at": "2026-12-30T16:00:23+08:00",
+ "source": "luogu.com.cn"
+}

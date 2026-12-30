@@ -1,0 +1,400 @@
+{
+ "pid": "CF1156F",
+ "type": "CF",
+ "name": "Card Bag",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  254,
+  266
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "前缀和",
+  "概率论"
+ ],
+ "totalSubmit": 654,
+ "totalAccepted": 395,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "5\n1 1 4 2 3\n",
+   "299473306\n"
+  ],
+  [
+   "2\n2 2\n",
+   "1\n"
+  ],
+  [
+   "5\n4 5 1 3 2\n",
+   "0\n"
+  ],
+  [
+   "4\n1 3 4 3\n",
+   "748683265\n"
+  ]
+ ],
+ "content": {
+  "name": "Card Bag",
+  "background": null,
+  "description": "你有一个装有 $n$ 张卡牌的卡包，卡包中第 $i$ 张卡牌上写有数字 $a_i$。在接下来的每一个回合，你会从卡包中等概率随机抽出一张卡牌，每一回合抽出的卡牌不会重新放回卡包中。\n\n从第二回合开始，每一回合，你需要对这一回合抽出的卡牌的点数 $x$ 和上一次抽出的卡牌的点数 $y$ 进行比较：\n\n- 如果 $x < y$，游戏失败并结束；\n- 如果 $x = y$，游戏胜利并结束；\n- 如果 $x > y$，游戏继续。\n\n如果某一次抽牌的时候卡包中没有牌，则游戏失败。\n\n你需要求出游戏胜利的概率，对 $998244353$ 取模。",
+  "formatI": "第一行一个正整数 $n$（$2\\le n\\le 5000$）表示卡牌数量，接下来一行 $n$ 个整数 $a_1,a_2,\\dots,a_n$（$1\\le a_i\\le n$）表示卡包中每张卡牌上的数字。",
+  "formatO": "输出一行一个整数表示游戏获胜的概率，对 $998244353$ 取模。",
+  "hint": "在第一个样例中，获胜概率为 $\\frac{1}{10}$。\n\n在第二个样例中，获胜概率为 $1$。\n\n在第三个样例中，获胜的概率是 $0$。\n\n在第四个样例中，获胜的概率是 $\\frac{1}{4}$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 21,
+ "solutions_fetched": 21,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "9m3qye13",
+   "title": "CF1156F",
+   "category": 2,
+   "time": 1680010914,
+   "upvote": 32,
+   "replyCount": 31,
+   "favorCount": 0,
+   "author": {
+    "uid": 366937,
+    "name": "too_simple"
+   },
+   "content": "前言：这道题的思路和原有题解的做法的不太一样，所以决定写一篇题解\n\n---\n\n题意告诉我们只管关心卡牌上的数字，所以我们开个 $cnt$ 数组记录一下每个数出现了几次。\n\n由于本人太菜了，一看到概率就头大，所以联想到了一个很经典的套路，我们计算合法排列的数量，除以全排列的数量，就是答案了。\n\n然后我们发现合法的序列一定是从小到大填数，因此无后效性，所以我们考虑动态规划。\n\n设 $f_{i,j}$ 为我们已经把小于等于 $i$ 的数填进序列里，最后一个数填的 $i$ ，已经填了 $j$ 个数，且没有两个相同的数字的方案数， $g_{i,j}$ 为答案数组，表示我们已经把小于等于 $i$ 的数填进序列里，最后两个数填的，已经填了 $j$ 个数，且只有最后两个数相同的方案数，可以发现每一个 $g_{i,j}$ 就是一个合法的操作过程，同时我们把没用到的数填到这些数之后就是对应的合法排列的数量。\n\n综上， $ans = \\sum\\limits_{i = 1}^n\\sum\\limits_{j = 1}^ng_{i,j} * fac_{n-j}$\n\n但是直接转移是 $n^3$ 的，我们考虑优化，~~实际上也没有太难~~，其实也就是加上一个前缀和，具体实现看代码。\n\n### 代码\n\n---\n\n```c++\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <algorithm>\n\n#define int long long\n\nusing namespace std;\n\nconst int N = 5050, mod = 998244353;\n\nint n, a[N], cnt[N];\nint f[N][N], g[N][N];\nint fac[N], s[N];\n\nint qmi(int b, int k) {\n    int res = 1;\n    while(k) {\n        if(k & 1) res = res * b % mod;\n        b = b * b % mod;\n        k >>= 1;\n    }\n    return res;\n}\n\nint C(int v) {\n    return v * (v - 1) % mod;\n}\n\nsigned main() {\n    \n    cin >> n;\n    \n    fac[0] = 1;\n    \n    for(int i = 1; i < N; ++ i) {\n        fac[i] = fac[i - 1] * i % mod;\n    }\n    \n    for(int i = 1; i <= n; ++ i) {\n        cin >> a[i];\n        cnt[a[i]] ++;\n    }\n    \n    s[0] = 1;\n    \n    for(int i = 1; i <= n; ++ i) {\n        for(int j = n; j >= 1; -- j) {\n            f[i][j] = s[j - 1] * cnt[i] % mod;\n            g[i][j + 1] = s[j - 1] * C(cnt[i]) % mod;\n            s[j] = (s[j] + f[i][j]) % mod;\n        }\n    }\n    \n    int ans = 0;\n    \n    for(int i = 1; i <= n; ++ i) {\n        for(int j = 1; j <= n; ++ j) {\n            ans = (ans + g[i][j] * fac[n - j] % mod) % mod;\n        }\n    }\n    \n    cout << ans * qmi(fac[n], mod - 2) % mod << endl;\n    \n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9m3qye13"
+  },
+  {
+   "lid": "he2h5sei",
+   "title": "题解 CF1156F 【Card Bag】",
+   "category": 2,
+   "time": 1612517971,
+   "upvote": 34,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "> [题目传送门](https://www.luogu.com.cn/problem/CF1156F)。\n\n> 题意简述：有 $n$ 张卡牌，每张卡牌有数字 $a_1,a_2,\\cdots,a_n$。现在随机抽取卡牌，不放回，设本次抽到的卡牌为 $x$，上次抽到的卡牌为 $y$，若 $x=y$ 则游戏胜利；若 $x<y$ 则输掉游戏；若 $x>y$ 则游戏继续。求获胜概率。\n\n> $a_i\\leq n\\leq 5\\times 10^3$。\n\n下文认为 $a_i$ 与 $n$ 同阶。\n\n---\n\n不难发现我们只关心卡牌上的数字，所以开个桶维护每个数出现了几次。又因为只能从小往大抽，即无后效性，所以考虑 DP。\n\n设 $f_{i,j}$ 为 **共抽了 $j$ 次，每个数最多抽到一次，最后一次抽到数字 $i$** 的概率。\n\n首先考虑如何转移：我们设数字 $i$ 共有 $sz_i$ 个，那么不难列出转移方程\n\n$$f_{i,j}=\\sum_{k=0}^{i-1}f_{k,j-1}\\times \\frac{sz_i}{n-j+1}$$\n\n表示 **在 $[1,i-1]$ 中抽了 $j-1$ 个数** 的概率乘上 **抽到数字 $i$** 的概率。这样转移的时间复杂度为 $\\mathcal{O}(n^3)$，无法接受。\n\n如果设 $s_{i,j}$ 为 **在 $i$ 中抽了 $j$ 个数** 的概率，则有\n\n$$s_{i,j}=\\sum_{k=1}^{i}f_{i,j}$$\n\n则转移方程可变形为\n\n$$f_{i,j}=\\frac{s_{i-1,j-1}sz_i}{n-j+1}$$\n\n预处理逆元做到时间复杂度 $\\mathcal{O}(n^2)$，可以接受。\n\n~~这实际上就是具有实际意义的前缀和优化。~~\n\n最后使用滚动数组可以将空间优化到 $\\mathcal{O}(n)$。\n\n需要注意初始值 $f_{0,0}=1$。\n\n```cpp\nconst int N=5e3+5;\nll n,ans,sz[N],f[2][N],s[2][N];\nint main(){\n\tinit(),cin>>n,s[0][0]=s[1][0]=1;\n\tfor(int i=1,a;i<=n;i++)cin>>a,sz[a]++;\n\tfor(int i=1,p=1;i<=n;i++,p^=1){\n\t\tfor(int j=1;j<=i;j++){\n\t\t\tf[p][j]=s[p^1][j-1]*sz[i]%mod*iv[n-j+1]%mod;\n\t\t\tans=(ans+s[p^1][j-1]*sz[i]*(sz[i]-1)%mod*iv[n-j+1]%mod*iv[n-j])%mod;\n\t\t\ts[p][j]=(s[p^1][j]+f[p][j])%mod;\n\t\t}\n\t} cout<<ans<<endl;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/he2h5sei"
+  },
+  {
+   "lid": "7umqli8l",
+   "title": "题解 CF1156F 【Card Bag】",
+   "category": 2,
+   "time": 1599019337,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 112921,
+    "name": "zhimao"
+   },
+   "content": "此题我有一个奇奇怪怪的做法，还跑得飞快，~~暂时~~上了第一~~马上会被赶下~~。\n## 分析\n首先离散化，搞出点数从大到小的每种牌各有几张。\n\n考虑枚举每组胜利卡牌最后抽的相同两张，设为点数第 i 小的，则之前还可以从前 i-1 种各取一张牌或不取。再枚举一共取 j 张牌，m每组牌有 $\\frac{(n-j)!}{n!}$ 的概率抽到，那么我们只要算出有多少组最后两张牌是点数第 i 小的。设点数第 i 小的牌有 $a_i$ 张，从前 i-1 种牌中**合法地**取 j-2 张 的方案数为 $s_{i-1,j-2}$ ，则总方案数为 $a_i\\times (a_i-1)\\times s_{i-1,j-2}$ ，所以问题就转化为求 $s_{i,j}$ ,这个其实很简单， $s_{i,j}=s_{i-1,j}+s_{i-1,j-1}\\times a_i\\ s_{i,1}=\\sum_{j=1}^ia_j$ ,读者可以自行思考。\n\n小细节：阶乘要预处理，不然会 T 飞。同时 s 数组可以滚动优化一下，让空间变为 $O(n)$ 。\n\n## 代码\n真不明白为什么这么快？？？\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long mod=998244353;\nlong long x,y,inv,ans,s1[10000],s2[10000],a[10000],k,jc[10000];\nint n;\nvoid exgcd(int a,int b)\n{\n\tif(b==0)\n\t{\n\t\tx=1;y=0;\n\t\treturn;\n\t}\n\texgcd(b,a%b);\n\tlong long z=x;\n\tx=y;\n\ty=z-(a/b)*y;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x;\n\t\tscanf(\"%d\",&x);\n\t\t++a[x];\n\t}\n\tjc[1]=jc[0]=1;\n\tfor(int i=2;i<=n;i++) jc[i]=jc[i-1]*i%mod;\n\texgcd(jc[n],mod);\n\tinv=(x%mod+mod)%mod;\n\ts2[0]=1;\n        int boo=0;\n\tfor(int i=1;i<=n;i++)\n\t\tif(a[i])\n\t\t{\n\t\t\tif(a[i]>1)\n\t\t\t{\n\t\t\t\tboo=1;\n\t\t\t\tlong long anss=0;\n\t\t\t\tfor(int j=0;j<=k;j++) anss=(anss+jc[n-j-2]*s2[j])%mod;\n\t\t\t\tans=(ans+(a[i]-1)*a[i]%mod*anss)%mod;\n\t\t\t}\n\t\t\t++k;\n\t\t\tfor(int j=1;j<=k;j++) s1[j]=s2[j];\n\t\t\ts2[1]=s1[1]+a[i];\n\t\t\tfor(int j=2;j<=k;j++) s2[j]=(s1[j]+s1[j-1]*a[i])%mod;\n\t\t}\n\tif(!boo) puts(\"0\");\n\telse\n\t{\n\t\tans=(ans*inv)%mod;\n\t\tprintf(\"%lld\",ans);\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7umqli8l"
+  },
+  {
+   "lid": "gvqml7v7",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1792670169,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1536497,
+    "name": "zhanjinghan"
+   },
+   "content": "### 题意\n\n有 $n$ 个卡片，每次抽一张（不放回），若大于上一张则继续，等于上一张则胜利，小于上一张则失败；牌抽完后也算失败。\n\n### 题解\n\n设 $cnt_i$ 为 $i$ 的出现次数，$dp_{i,j}$ 为前 $i$ 个中抽出 $j$ 个（包含第 $i$ 个）的概率，则：\n\n$$\ndp_{i,j} = \\frac{cnt_{a_i}}{n-j+1}\\sum_{k=0}^{i-1}{dp_{k,j-1}}\n$$\n\n我们可以用前缀和优化。\n\n设 $sum_{i,j}=\\sum\\limits_{k=0}^{i}{dp_{k,j}}$，则 $dp_{i,j}=\\frac{cnt_{a_i}}{n-j+1} \\times sum_{i-1,j-1}$。\n\n最后答案为 $\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{i}{dp_{i,j}\\times \\frac{cnt_{a_i}-1}{n-j}}$。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N = 5e3+5,mod = 998244353;\nint n,m,a[N],cnt[N];\nll dp[N][N],inv[N],sum[N][N];\n// 前i个中抽出j个（包含i）的概率\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tinv[1] = 1;\n\tfor (int i = 2;i <= 5e3;++ i){\n\t\tinv[i] = (mod - mod / i) * inv[mod % i] % mod; // 预处理乘法逆元\n\t}\n\tcin>>n;\n\tfor (int i = 1;i <= n;++ i){\n\t\tcin>>a[i];\n\t\tcnt[a[i]] ++;\n\t}\n\tsort(a+1,a+n+1); // 从小到大，因为先大后小就输了\n\tm = unique(a+1,a+n+1) - a - 1; // 去重\n\tsum[0][0] = 1;\n\tll ans = 0;\n\tfor (int i = 1;i <= m;++ i){\n\t\tsum[i][0] = 1;\n\t\tfor (int j = 1;j <= i;++ j){\n\t\t\t// dp[i][j] = sum[i - 1][j - 1] * cnt[a[i]] / (n - j + 1)\n\t\t\tdp[i][j] = sum[i - 1][j - 1] * cnt[a[i]] % mod * inv[n - j + 1] % mod;\n\t\t\tsum[i][j] = (sum[i - 1][j] + dp[i][j]) % mod;\n\t\t\t// ans += dp[i][j] * (cnt[a[i]] - 1) / (n - j)\n\t\t\tans = (ans + dp[i][j] * (cnt[a[i]] - 1) % mod * inv[n - j] % mod) % mod;\n\t\t}\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gvqml7v7"
+  },
+  {
+   "lid": "6tzekb7j",
+   "title": "题解 CF1156F 【Card Bag】",
+   "category": 2,
+   "time": 1598776830,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 42156,
+    "name": "feecle6418"
+   },
+   "content": "比较简单的概率 dp。\n\n题意可以写为：求选到一个递增子集之后再选到与最后一个数相同的数的概率。\n\n首先离散化，设 $cnt_i$ 为 $i$ 出现的次数，$f_{i,j}$ 为选从小到大前 $i$ 个数，选了 $j$ 个（$i$ 必须选，不必赢）的概率，则：\n\n$$f_{i,j}=\\dfrac{cnt_i}{n-j+1}\\sum_{k=0}^{i-1} f_{k,j-1}$$\n\n意思是枚举上一个选的数。显然可以用前缀和优化，时间复杂度 $O(n^2)$。答案等于 $\\sum\\limits_{i,j} f_{i,j}\\dfrac{cnt_i-1}{n-j}$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int mod=998244353;\nint ans=0,n,m,b[5005],cnt[5005],a[5005],f[5005][5005],sum[5005][5005],ny[5005]={0,1};\nint main(){\n\tcin>>m;\n\tfor(int i=1;i<=m;i++)cin>>b[i];\n\tfor(int i=2;i<=m;i++)ny[i]=1ll*(mod-mod/i)*ny[mod%i]%mod;\n\tsort(b+1,b+m+1);\n\tfor(int i=1;i<=m;i++)if(b[i]^b[i-1])a[++n]=b[i],cnt[n]=1;else cnt[n]++;\n\tsum[0][0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tsum[i][0]=1;\n\t\tfor(int j=1;j<=i;j++){\n\t\t\tf[i][j]=1ll*sum[i-1][j-1]*cnt[i]%mod*ny[m-j+1]%mod;\n\t\t\tsum[i][j]=(sum[i-1][j]+f[i][j])%mod;\n\t\t\tans=(ans+1ll*f[i][j]*ny[m-j]%mod*(cnt[i]-1))%mod;\n\t\t}\n\t}\n\tcout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6tzekb7j"
+  },
+  {
+   "lid": "z4a950ci",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1790331298,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1597658,
+    "name": "cbcyh"
+   },
+   "content": "把 $a$ 序列按非降序排序。容易发现排完序后如果选到一张牌又选到左边的一张牌，游戏就必定结束。\n\n令 $f_{i, j}$ 表示选完 $i$ 张牌，最后一次选的是 $a_j$ 的获胜概率。\n\n转移就倒着来。设下一轮选到了 $a_k$。如果 $a_k < a_j$ 贡献为 $0$，不需要考虑。$a_k = a_j$ 获胜概率则为 $1$，选到的概率为 $\\frac{cnt_{a_j}-1}{n-i}$，即：\n\n$$f_{i,j} \\leftarrow \\frac{cnt_{a_j}-1}{n-i}$$。\n\n$a_k > a_j$ 这种情况的贡献为 $\\sum_{k=l+1}^{n} \\frac{f_{i+1,k}}{n-i}$，其中 $l$ 是最大的、满足 $a_l=a_j$ 的正整数。把 $\\frac{1}{n-i}$ 提出来就可以后缀和优化了。\n\n时间复杂度 $\\mathcal{O}(n^2)$，如果用二分求 $l$ 就是 $\\mathcal{O}(n^2 \\log n)$。\n\n:::success[Code & [AC Link](https://codeforces.com/contest/1156/submission/391967526)]\n```\n#include <bits/stdc++.h>\n#include <assert.h>\nusing namespace std;\n#define ll long long\n#define unll unsigned long long\n#define bint __int128\n#define set_q priority_queue\n#define unmp unordered_map\nmt19937_64 mrand((unll) std::chrono::steady_clock::now().time_since_epoch().count());\n\ninline ll in () {\n  ll x = 0; bool f = false; char ch = getchar();\n  while (ch < '0' || ch > '9') {f |= ch == '-'; ch = getchar();}\n  while (ch >= '0' && ch <= '9') {x = x * 10 + ch - '0'; ch = getchar();}\n  return f ? -x : x;\n}\n\nconstexpr ll mod = (ll)(1e14) + 1773297, inf = 1ll << 60ll, infless = -(1ll << 60ll), base = 9973;\n\ninline ll quickmul (ll a, ll n) { ll res = 0ll;\n  for (; n; n >>= 1) { if (n & 1) res += a; if (res >= mod) res -= mod; a = 2 * a; if (a >= mod) a -= mod; }\n  return res;\n}\n\ninline ll quickpow (ll a, ll n) { ll res = 1ll;\n  for (; n; n >>= 1) { if (n & 1) res = quickmul(res, a); a = quickmul(a, a); }\n  return res;\n}\n\ninline ll fastpow (ll a, ll n = mod - 2) { ll res = 1ll;\n  for (; n; n >>= 1) { if (n & 1) res = res * a % mod; a = a * a % mod; }\n  return res;\n}\n\nconst int N = 5010, M = 520;\n\nconst ll Mod = 998244353;\n\nint test, n, a[N], cnt[N];\nll ans = 0ll, inv[N], f[N][N], suf[N];\n\ninline void solve () {\n  ans = 0ll;\n  //solve clear !\n  n = in(); for (int i = 1; i <= n; i++) a[i] = in(), cnt[a[i]]++;\n  sort(a + 1, a + n + 1); cnt[0]++;\n  inv[1] = 1ll; for (int i = 2; i <= n; i++) inv[i] = (Mod - Mod / i) * inv[Mod % i] % Mod, assert(1ll * i * inv[i] % Mod == 1);\n  for (int i = 1; i <= n; i++) f[n][i] = 0ll;\n  for (int i = n - 1; i >= 0; i--) {\n    for (int j = n, k = n; j >= i; j--) { while (k > j && a[k] != a[j]) k--;\n      f[i][j] = inv[n - i] * (cnt[a[j]] - 1) % Mod;\n      //(k, n]\n      f[i][j] += inv[n - i] * suf[k] % Mod;\n      if (f[i][j] >= Mod) f[i][j] -= Mod;\n    } suf[n] = 0ll; for (int j = n; j; j--) suf[j - 1] = (suf[j] + f[i][j]) % Mod;\n  } printf(\"%lld\\n\", f[0][0]); \n  return;\n}\n\nint main() { \n  for (test = 1; test--; solve());\n  return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z4a950ci"
+  },
+  {
+   "lid": "ehlh351p",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1790038323,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1025679,
+    "name": "leather_handbag"
+   },
+   "content": "因为抽取排列一定递增，考虑 DP。\n\n设 $cnt_i$ 表示数字 $i$ 出现了几次，$f_{i,j}$ 表示最后选了数字 $i$，选了 $j$ 个数。\n\n转移式：\n\n$$f_{i,j}=\\sum_{k=0}^{i-1}f_{k,j-1}\\times \\frac{sz_i}{n-j+1}$$\n\n答案为：\n\n$$\\sum_{i=1}^{n}\\sum_{j=1}^i f_{i,j}\\times \\frac{sz_i-1}{n-j}$$\n\n设 $s_{i,j}=\\sum_{k=0}^{i}f_{k,j}$，前缀和优化，时间复杂度 $O(n^2)$。\n\n## code\n\n```cpp\nint n,a[N],cnt[N],f[N][N],s[N][N],inv[N]={0,1},ans;\nsigned main(){\n    read(n);s[0][0]=1;\n    rep(i,1,n) read(a[i]),cnt[a[i]]++;\n    rep(i,2,n) inv[i]=(P-P/i)*inv[P%i]%P;\n    rep(i,1,n){\n        s[i][0]=1;\n        rep(j,1,i){\n            f[i][j]=(s[i-1][j-1]*cnt[i]%P*inv[n-j+1])%P;\n            s[i][j]=(s[i-1][j]+f[i][j])%P;\n            ans=(ans+f[i][j]*(cnt[i]-1)%P*inv[n-j])%P;\n        }\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ehlh351p"
+  },
+  {
+   "lid": "3giiy6ae",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1756551218,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 636936,
+    "name": "tyccyt"
+   },
+   "content": "一道不是很难的题——这道题最重要的就是观察到数只能从小到大选，不然就会退出游戏。\n\n具体地，就是开一个桶来统计每个数出现的次数，设 $f[i][j]$ 表示现在是第 $i$ 轮，选 $j$ 的概率， 转移（其中 $siz_i$ 表示 $i$ 这个数出现的次数）：\n\n$$\nf[i][j]=\\sum_{k<j}\\frac{siz_i}{n-i+1}f[i-1][j]\n$$\n\n你可以注意到转移是 $O(n^3\\log_2 n)$ ，此时就需要前缀和优化加上预处理逆元了做到 $O(n^2)$ 即可通过。\n\n得出概率之后，考虑答案就是 $\\sum_{i>1}\\sum_j \\frac{siz_j-1}{n-i+1}f[i-1][j]$\n\n[查看代码](https://codeforces.com/problemset/submission/1156/336244951)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3giiy6ae"
+  },
+  {
+   "lid": "3fmlm1bw",
+   "title": "solution - CF1156F",
+   "category": 2,
+   "time": 1734698478,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 541634,
+    "name": "littlebug"
+   },
+   "content": "很容易的概率 dp。\n\n## Solution\n\n首先我们发现，每个数的具体值是不重要的，有用的只有相对大小，于是可以离散化一下，设卡牌种类数为 $m$，设第 $i$ 种卡牌的数量为 $c_i$。\n\n显然，在这个博弈过程中，「继续」这一状态是重要的，只要得知了达到「继续」状态的概率，就能知道「胜利」的概率了。而又由于满足「继续」状态的时候，选的卡牌只能越选越大，且不能重复选，于是我们可以设 $f_{i,j}$ 为只考虑前 $i$ **种**卡牌，选 $j$ 张且第 $i$ 种必选，可以达到「继续」状态的概率。\n\n转移是容易的，考虑之前选的牌数和选中当前牌的概率即可，可以得到柿子：\n\n$$\nf_{i,j} = \\frac {c_i} {n-j+1} \\sum _{k=0} ^{i-1} f_{k,j-1}\n$$\n\n直接转移是 $O(n^3)$ 的，不过可以前缀和把那个 $\\sum$ 优化掉，复杂度 $O(n^2)$。\n\n那么统计答案也很简单了，考虑每种「继续」的情况可以直接达到「胜利」状态的概率即可。则答案为：\n\n$$\n\\sum _{i=1} ^m \\sum _{j=1} ^i (\\frac {c_i-1} {n-j} f_{i,j})\n$$\n\n总复杂度 $O(n^2)$。\n\n如果你 TLE on #7 或以后，注意要预处理逆元做到 $O(n^2)$ 而不是每次 $O(\\log n)$ 计算逆元。\n\n## Code\n\n```cpp\nsigned main()\n{\n    //freopen(\".in\",\"r\",stdin),freopen(\".out\",\"w\",stdout);\n    ios::sync_with_stdio(0),ios_base::sync_with_stdio(0),cin.tie(nullptr),cout.tie(nullptr);\n\n    init_inv(0); // 预处理逆元\n\n    read(n); _::r(a,n);\n    int m=disc(a,n); // 离散化\n    sort(a+1,a+n+1);\n    rep(i,1,n) ++c[a[i]];\n\n    f[0][0]=s[0][0]=1;\n    rep(i,1,m) s[i][0]=1;\n    rep(i,1,m) rep(j,1,i)\n    {\n        f[i][j]=c[i]*ginv(n-j+1)%mod*s[i-1][j-1]%mod; // ginv(x) 的意思是得到 x 的逆元\n        s[i][j]=(s[i-1][j]+f[i][j])%mod;\n    }\n\n    int ans=0;\n    rep(i,1,m) rep(j,1,i) (ans+=f[i][j]*(c[i]-1)%mod*ginv(n-j)%mod)%=mod;\n    write(ans,'\\n');\n\n    return ot(),0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3fmlm1bw"
+  },
+  {
+   "lid": "sqz30ecp",
+   "title": "题解 CF1156F 【Card Bag】",
+   "category": 2,
+   "time": 1560928217,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 54214,
+    "name": "wucstdio"
+   },
+   "content": "首先考虑什么情况下会赢。我们发现当且仅当选出来的数单调上升，且最后两个数字相等。\n\n首先把这个数组排序，然后考虑DP。设$f[i][j]$表示选择了$i$个数，其中第$i$个数是$j$，整个游戏未结束的概率。\n\n为了方便，我们约定当一个数字出现了多次的时候，一定要从左到右选择。这样如果$a[j]==a[j-1]$，那么就说明选到这个数的时候游戏已经赢了，因此可以在DP到这个数的时候统计答案。\n\n需要注意的是，统计答案之后DP数组就不能再填了，因为状态表示的是整个游戏未结束的概率。\n\n状态转移方程就比较简单了：\n\n$$\\begin{cases}f[i][j]=\\dfrac{cnt[a[j]]}{n-i+1}\\sum_{k<j}f[i-1][k]&\\text{if $a[j]\\neq a[j-1]$}\\\\Ans+=\\dfrac{cnt[a[j]]-1}{n-i+1}f[i-1][j-1]&\\text{else}\\end{cases}$$\n\n直接DP是$O(n^3)$的，前缀和优化后时间复杂度为$O(n^2)$\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#define ll long long\nusing namespace std;\nconst ll MOD=998244353;\nll quick_pow(ll x,ll a)\n{\n\tll ans=1;\n\twhile(a)\n\t{\n\t\tif(a&1)ans=ans*x%MOD;\n\t\tx=x*x%MOD;\n\t\ta>>=1;\n\t}\n\treturn ans;\n}\nint n,a[5005],num[5005];\nll f[5005][5005],s[5005][5005],inv[5005],ans;\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&a[i]);\n\t\tnum[a[i]]++;\n\t\tinv[i]=quick_pow(i,MOD-2);\n\t}\n\tsort(a+1,a+n+1);\n\tf[0][0]=1;\n\tfor(int i=0;i<=n;i++)s[0][i]=1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tif(a[j]==a[j-1])\n\t\t\t{\n\t\t\t\tans+=f[i-1][j-1]*inv[n-i+1]%MOD*(num[a[j]]-1)%MOD;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tf[i][j]=s[i-1][j-1]*inv[n-i+1]%MOD*num[a[j]]%MOD;\n\t\t}\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\ts[i][j]=s[i][j-1]+f[i][j];\n\t\t\tif(s[i][j]>=MOD)s[i][j]-=MOD;\n\t\t}\n\t}\n\tprintf(\"%I64d\\n\",ans%MOD);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sqz30ecp"
+  },
+  {
+   "lid": "6vtj2zmg",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1758265933,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 559526,
+    "name": "wwwwwza"
+   },
+   "content": "设 $f_{i,j}$ 表示第 $i$ 次选择了 $j$，游戏一直在进行。\n\n设 $cnt_j$ 表示有有多少个 $j$。\n\n$f_{i,j}=\\sum\\limits_{k=0}^{j-1}f_{i-1,k}\\times \\frac{cnt_j}{n-i+1}$。\n\n转移方程看某个状态能从哪个状态转移过来，选数从还没选的 $n-i+1$ 中选择 $j$，$j$ 有 $cnt_j$ 个，前缀和优化即可。\n\n考虑成功情况。\n\n$ans=\\sum\\limits_{i=1}^n\\sum\\limits_{j=1}^n f_{i,j}\\times\\frac{cnt_j-1}{n-i}$。\n\n就是对于一种选数方案考虑让它结束，即在第 $i$ 次选 $j$ 后再选一次 $j$，计算和转移方程相同。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=5e3+5,mod=998244353;\nint n,a[N],dp[N][N],sum[N][N],cnt[N],inv[N],ans=0;\nint ksm(int a,int b){\n\tint res=1;\n\twhile(b){\n\t\tif(b&1)res=res*a%mod;\n\t\ta=a*a%mod;\n\t\tb>>=1;\n\t}\n\treturn res;\n}\nsigned main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin >>n;\n\tfor(int i=1;i<=n;i++)cin >>a[i],cnt[a[i]]++;\n\tfor(int i=0;i<=n;i++)inv[i]=ksm(i,mod-2);\n\tdp[0][0]=1;\n\tfor(int i=0;i<=n;i++)sum[0][i]=1;\n\tfor(int i=1;i<=n;i++)for(int j=1;j<=n;j++){\n\t\tif(cnt[j])dp[i][j]=(inv[n-i+1]*cnt[j]%mod)*sum[i-1][j-1]%mod;\n\t\tsum[i][j]=(sum[i][j-1]+dp[i][j])%mod;\n\t}\n\tfor(int i=1;i<=n;i++)for(int j=1;j<=n;j++)if(cnt[j]>1){\n\t\tans=(ans+(dp[i][j]*inv[n-i]%mod)*(cnt[j]-1)%mod)%mod;\n\t}\n\tcout <<ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6vtj2zmg"
+  },
+  {
+   "lid": "7btspi6w",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1749472359,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511959,
+    "name": "_Weslie_"
+   },
+   "content": "复健概率第一题！（好像也只会这一题了。）\n\n## Solution CF1156F\n\n### Idea\n\n显然是 dp。\n\n不妨设 $g_{i,j}$ 为 $[1,i]$ 中选了 $j$ 个胜利情况的数量。\n\n那么显然有 $g_{i,j}$ 表示的每一个状态都是：前面单调递增，然后最后两个数相等。\n\n那么 $g_{i,j}$ 就要从 $[1,i-1]$ 中，选了 $j-2$ 个数，并且单调递增的方案数转移而来。\n\n那么我们设 $f_{i,j}$ 为 $[1,i]$ 中选了 $j$ 个，单调递增的方案数。\n\n下面设 $cnt_i$ 为原序列中 $i$ 的个数。\n\n那么有：\n\n$$f_{i,j}=(\\sum_{k=1}^{i-1}f_{k,j-1})cnt_i$$\n\n$$g_{i,j}=(\\sum_{k=1}^{i-1} f_{k,j-2})(cnt_j-1)cnt_j$$\n\n我们不妨通过序列来考虑这个转移。如果我们一共执行 $n$ 次取球，我们有 $n!$ 种方案。在这 $n!$ 种方案中，前后均相同，中间两个位置填 $(a,b)$ 和 $(b,a)$ 是不一样的。所以这就是 $g$ 的转移式没有除以 $2$ 的原因。\n\n那么我们注意到 $f$ 和 $g$ 的转移式中都要 $\\sum f$，所以我们对 $f$ 求个前缀和 $sum$（注意这个 $sum$ 是选了 $j$ 个数的 $sum$）。\n\n然后答案统计：显然和 $g_{i,j}$ 有关。根据操作序列理论，前 $j$ 个数的方案确定之后，后面 $n-j$ 个数可以随便填，有 $(n-j)!$ 种方案。\n\n别忘了我们求的是方案数，最后需要除以总的排列数 $n!$。\n\n### Code\n\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=5005,mod=998244353;\nll f[N][N],g[N][N],sum[N];\nll fac[N],cnt[N];\nll qpow(ll a,ll b){\n\tll res=1;\n\twhile(b){\n\t\tif(b&1)res=res*a%mod;\n\t\ta=a*a%mod;\n\t\tb>>=1;\n\t}\n\treturn res;\n}\nint n,a[N];\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d\",&a[i]);\n\t\tcnt[a[i]]++;\n\t}\n\tfac[0]=1;\n\tfor(int i=1;i<N;i++){\n\t\tfac[i]=fac[i-1]*i%mod;\n\t}\n\tsum[0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=n;j>=1;j--){\n\t\t\tf[i][j]=sum[j-1]*cnt[i]%mod;\n\t\t\tif(j>=2)g[i][j]=sum[j-2]*(cnt[i])%mod*(cnt[i]-1)%mod;\n\t\t\tsum[j]=(sum[j]+f[i][j])%mod;\n\t\t}\n\t}\n    ll ans=0;\n    \n    for(int i=1;i<=n;i++) {\n        for(int j=1;j<=n;j++) {\n            ans=(ans+g[i][j]*fac[n-j]%mod)%mod;\n        }\n    }\n\tcout<<ans*qpow(fac[n],mod-2)%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7btspi6w"
+  },
+  {
+   "lid": "nzjebyo9",
+   "title": "CF1156F Card Bag",
+   "category": 2,
+   "time": 1732852249,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 535063,
+    "name": "Jerrywang09"
+   },
+   "content": "不是很困难的概率 DP 题。\n\n考虑摸牌的过程是什么样的。其一定形如先摸了若干张权值下降的牌，最后摸了两张权值相同的牌。\n\n不难设出 DP 状态和转移：$f(i,j)$ 表示当前最后一张摸到的牌权值为 $i$，目前一共摸出 $j$ 张牌的概率。转移显然：\n$$\nf(i,j)=\\sum_{k=1}^{i-1} f(k,j-1)\\cdot \\frac {cnt[i]} {n-j+1}\n$$\n其中，$cnt[i]$ 表示权值为 $i$ 的牌的数量。\n\n考虑前缀和优化并预处理逆元，维护 $sum(j)=\\sum_{k=1}^{i-1}\\frac {f(k,j)} {n-j}$，即可保证复杂度。需要枚举最后一步是哪张牌并统计答案。\n\n```cpp\n// Title:  Card Bag\n// Source: CF1156F\n// Author: Jerrywang\n#include <cstdio>\n#include <iostream>\n#define ll long long\n#define rep(i, s, t) for(int i=s; i<=t; ++i)\n#define debug(x) cerr<<#x<<\":\"<<x<<endl;\nconst int N=5005, mod=998244353;\nusing namespace std;\nchar buf[1<<23], *p1=buf, *p2=buf;\n#define gc() (p1==p2 && (p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\ninline int read()\n{\n    int x=0, f=1; char c=gc();\n    while(c<'0' || c>'9') c=='-' && (f=-1), c=gc();\n    while('0'<=c && c<='9') x=(x<<3)+(x<<1)+c-'0', c=gc();\n    return x*f;\n}\n \nint n, cnt[N], a[N]; ll f[N][N], sum[N], inv[N];\ninline void upd(ll &x, ll y)\n{\n    x+=y; if(x>=mod) x-=mod;\n}\nll qp(ll x, ll y=mod-2)\n{\n    ll res=1;\n    for(; y; y>>=1, x=x*x%mod) if(y&1) res=res*x%mod;\n    return res;\n}\n \nint main()\n{\n#ifdef Jerrywang\n    freopen(\"E:/OI/in.txt\", \"r\", stdin); ios::sync_with_stdio(0);\n#endif\n    n=read();\n    rep(i, 1, n) a[i]=read(), cnt[a[i]]++;\n    rep(i, 0, n) inv[i]=qp(i);\n    rep(i, 1, n)\n    {\n        f[i][1]=cnt[i]*inv[n]%mod;\n        rep(j, 2, n)\n        {\n            upd(f[i][j], sum[j-1]*cnt[i]%mod);\n            // rep(k, 1, i-1)\n            // {\n            //     f[i][j]=(f[i][j]+f[k][j-1]*cnt[i]%mod*qp(n-j+1)%mod)%mod;\n            // }\n        }\n        rep(j, 1, n)\n        {\n            upd(sum[j], f[i][j]*inv[n-j]%mod);\n        }\n    }\n    ll res=0;\n    rep(i, 1, n) rep(j, 1, n)\n    {\n        upd(res, f[i][j]*(cnt[i]-1)%mod*inv[n-j]%mod);\n    }\n    printf(\"%lld\", res);\n \n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nzjebyo9"
+  },
+  {
+   "lid": "xyhfpber",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1730943386,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 413065,
+    "name": "xiezheyuan"
+   },
+   "content": "## 简要题意\n\n有 $n$ 个小球，第 $i$ 个小球上写的数字为 $a_i$。\n\n你需要重复以下操作：\n\n- 如果现在没有小球了，游戏失败，结束操作。\n- 从现在的小球中随机选取一个（不放回）。\n- 如果你现在手上的小球数 $\\geq 2$，则令上一次选取的小球上写的数字为 $x$，此次选取的小球上写的数字为 $y$。若 $x<y$，回到第一步；如果 $x=y$，游戏胜利，结束操作；如果 $x>y$，游戏失败，结束操作。\n\n求游戏胜利的概率。答案对 $998,244,353$ 取模。\n\n$2\\leq n\\leq 5000$。\n\n## 思路\n\n简单题。\n\n首先考虑一个朴素的 dp，设 $f(i,j)$ 已经拿了 $i$ 个球，最后一次拿的球为第 $j$ 个球的概率，不难列出下面的转移方程：\n\n$$\nf(i,j)=\\sum_{a_k<a_j} \\frac{1}{n-(i-1)}f(i-1,k)\n$$\n\n也就是枚举倒数第二个选择的球是 $k$。\n\n我们还需要统计答案，对于每一个 $f(i,j)$，维护答案 $\\mathrm{ans}$，则有：\n\n$$\n\\mathrm{ans}\\leftarrow \\mathrm{ans}+\\sum_{a_k=a_j,k\\neq j} \\frac{1}{n-(i-1)}f(i-1,k)\n$$\n\n直接转移，时间复杂度 $O(n^3)$ 难以承受。\n\n我们不妨将 $a$ 排序，那么可以发现计算 $f(i,j)$ 的时候，本质上在求前缀和，在计算 $\\mathrm{ans}$ 的时候，本质上在计算区间和。所以我们可以用前缀和优化转移。\n\n时间复杂度 $O(n^2)$ 可以通过本题。\n\n注意如果你 TLE on #7，那么说明你的时间复杂度是 $O(n^2\\log n)$ 的，无法通过本题，需要将每次转移的快速幂求逆元改为预处理逆元。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n//#define int long long\nusing namespace std;\n\nconstexpr int mod = 998244353;\nint Add(int x, int y){ return (x + y) >= mod ? (x + y - mod) : (x + y); }\nint Sub(int x, int y){ return (x - y) < 0 ? (x - y + mod) : (x - y); }\nint Mul(int x, int y){ return 1ll * x * y % mod; }\n\nconst int N = 5005;\nint f[N][N], g[N][N], n, a[N], lst[N], L[N], R[N], inv[N], ans;\n\nint fastpow(int x, int y){\n    int ret = 1;\n    for(;y;y>>=1,x=Mul(x, x)){ if(y & 1) ret = Mul(ret, x); }\n    return ret;\n}\n\nmap<int,int> mp;\n\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin >> n;\n    for(int i=1;i<=n;i++) cin >> a[i];\n    sort(a + 1, a + n + 1);\n    inv[1] = 1;\n    for(int i=2;i<=n;i++) inv[i] = Mul(mod - mod / i, inv[mod % i]);\n    for(int i=1;i<=n;i++) f[1][i] = inv[n], g[1][i] = Add(g[1][i - 1], f[1][i]);\n    fill(L + 1, L + n + 1, n + 1);\n    for(int i=1;i<=n;i++){\n        if(!mp.count(a[i])) lst[i] = i - 1, mp[a[i]] = i - 1;\n        else lst[i] = mp[a[i]];\n        L[a[i]] = min(i, L[a[i]]);\n        R[a[i]] = max(i, R[a[i]]);\n    }\n    for(int i=2;i<=n;i++){\n        for(int j=1;j<=n;j++){\n            ans = Add(ans, Mul(Sub(Sub(g[i - 1][R[a[j]]], g[i - 1][L[a[j]] - 1]), f[i - 1][j]), inv[n - (i - 1)]));\n            f[i][j] = Mul(g[i - 1][lst[j]], inv[n - (i - 1)]);\n            g[i][j] = Add(g[i][j - 1], f[i][j]);\n        }\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n\n// Written by xiezheyuan\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xyhfpber"
+  },
+  {
+   "lid": "nv4h8rix",
+   "title": "题解 - CF1156F Card Bag",
+   "category": 2,
+   "time": 1730792127,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 793708,
+    "name": "aoeiuv"
+   },
+   "content": "怎么才可以获胜？一定是一个单调递增的子序列再添上一个相同的数，所以首先要对数组进行排序。\n\n$\\mathcal{O}(n^3)$ 的 DP 是很容易的，记 $f_{i,k}$ 表示以 $i$ 结尾的序列，选了 $k$ 次，游戏仍在继续的概率。转移就是枚举 $i$ 前面每个 $j$，如果 $a_i \\neq a_j$，那么就把对应的贡献加上去：$f_{i,k}\\leftarrow f_{j,k-1}\\times\\dfrac{1}{n-k+1}$。最终的答案在转移的过程中一并计算，就是说，如果转移过程中有 $a_i = a_j$，那么 $ans\\leftarrow f_{j,k-1}\\times\\dfrac{1}{n-k+1}$。\n\n优化到 $n^2$ 是容易的！注意到枚举 $j$ 这一维其实很多余，因为 $j$ 只分为了 $a_j = a_i$ 和 $a_j \\neq a_i$ 两种情况，对于这两种情况分别开一个前缀和数组统计一下即可。\n\n唯一可能有点疑惑的地方就是我的答案最终需要 $\\times 2$，因为在选 $a_i=a_j$ 的时候多算了一个概率……\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 5e3 + 5, P = 998244353;\n\nint n,a[N],f[N][N],ans,g[N],h[N][N];\n\nint inv[N];\n\nsigned main(){\n    cin >> n;\n    for (int i = 1;i <= n;i++) inv[i] = (i == 1 ? 1 : 1ll * (P - P / i) * inv[P % i] % P);\n    for (int i = 1;i <= n;i++)\n        cin >> a[i];\n    sort(a + 1,a + n + 1);\n    f[0][0] = 1; g[0] = 1;\n    for (int i = 1;i <= n;i++){\n        for (int k = 1;k <= i;k++){\n            (ans += 1ll * h[a[i]][k - 1] * inv[n - k + 1] % P) %= P;\n            (f[i][k] += 1ll * (g[k - 1] - h[a[i]][k - 1] + P) * inv[n - k + 1] % P) %= P;\n        }\n        for (int k = 1;k <= i;k++)\n            (g[k] += f[i][k]) %= P, (h[a[i]][k] += f[i][k]) %= P;\n    }\n    cout << 1ll * ans * 2 % P;\n    return 0;\n}\n```\n\n能预处理一定要预处理逆元，否则会 T。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nv4h8rix"
+  },
+  {
+   "lid": "t9e8q3f9",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1728467290,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 731925,
+    "name": "happy_zero"
+   },
+   "content": "由小往大取，无后效性，因此可以 dp。\n\n记 $cnt_i$ 为点数为 $i$ 的卡牌个数。$f_{i,j}$ 表示取了 $i$ 次还未胜利，其中第 $i$ 次取了 $j$。\n\n转移枚举上一次取了什么：\n\n$$f_{i,j}=\\sum_{k=1}^{j-1}f_{i-1,k}\\times \\frac{cnt_j}{n-i+1}$$\n\n复杂度 $O(n^3)$，但发现可以把 $\\frac{cnt_j}{n-i+1}$ 提出来，$k$ 一维前缀和优化掉。\n\n答案统计就是枚举 $i,j$，然后乘上再取一张 $j$ 的概率：\n\n$$ans=\\sum_{i=1}^n\\sum_{j=1}^n f_{i,j}\\times\\frac{cnt_j-1}{n-i}$$\n\n复杂度 $O(n^2)$。注意预处理逆元否则可能会被卡常。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 5005;\nconst int P = 998244353;\nint f[N][N], cnt[N], s[N], g[N][N], inv[N];\nint qpow(int a, int b = P - 2) {\n\tint res = 1;\n\twhile (b) {\n\t\tif (b & 1) res = res * a % P;\n\t\ta = a * a % P;\n\t\tb >>= 1;\n\t}\n\treturn res;\n}\nsigned main() {\n\tint n; cin >> n; inv[0] = 1;\n\tfor (int i = 1, x; i <= n; i++)\n\t\tcin >> x, cnt[x]++, inv[i] = qpow(i);\n\tfor (int i = 1; i <= n; i++) \n\t\tg[1][i] = (g[1][i - 1] + cnt[i] * inv[n] % P) % P, s[i] = s[i - 1] + cnt[i];\n\tint ans = 0;\n\tfor (int i = 1; i <= n; i++) \n\t\tans = (ans + cnt[i] * inv[n] % P * (cnt[i] - 1) % P * inv[n - 1] % P) % P;\n\tfor (int i = 2; i <= n; i++) \n\t\tfor (int j = 1; j <= n; j++) {\n\t\t\tf[i][j] = (f[i][j] + g[i - 1][j - 1] * cnt[j] % P * inv[n - i + 1] % P) % P;\n\t\t\tans = (ans + f[i][j] * (cnt[j] - 1) % P * inv[n - i] % P) % P;\n\t\t\tg[i][j] = (g[i][j - 1] + f[i][j]) % P;\n\t\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t9e8q3f9"
+  },
+  {
+   "lid": "p23ws01e",
+   "title": "题解：CF1156F Card Bag",
+   "category": 2,
+   "time": 1720693067,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "先离散化，记不同个数为 $m$，每种数出现次数为 $c_i$。\n\n考虑 DP，记 $f_{i,j}$ 表示当前到了第 $i$ 种数，选了 $j$ 次，且选了第 $i$ 种数，目前游戏仍然在继续的概率。\n\n考虑转移，枚举上一次选的数 $k<i$，$f_{i,j} \\leftarrow f_{k,j-1} \\times \\dfrac{c_i}{n-j+1}$。\n\n注意后面的数是定值直接对于每个 $j$ 维护当前的和即可。预处理 $n-j+1$ 的逆元即可做到 $O(n^2)$。\n\n计算答案时对于所有 $i,j$，$ans \\leftarrow f_{i,j} \\times \\dfrac{c_i-1}{n-j}$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p23ws01e"
+  },
+  {
+   "lid": "yg1zryn5",
+   "title": "题解：CF1156F Card Bag（评分：7.7）",
+   "category": 2,
+   "time": 1715253360,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 508032,
+    "name": "int08"
+   },
+   "content": "## 前言\nduel 时候发现的，花了半个小时才切 ~~，对于我做 DP 来说这算很快的~~，不过有人写挂了所以还是没输。\n\n朴素线性 DP 好题。\n## Solution\n先~~个人习惯性地~~改求方案数，其实在本题没有必要。\n\n首先，深情注视数据范围，得出正解复杂度显然是 $O(n^2)$，一点 $\\log$ 都不能带。\n\n那么，$O(n^2)$ 的朴素 DP 一般有两种情况：$O(n)$ 状态和 $O(n)$ 转移，以及 $O(n^2)$ 状态和可优化的 $O(n)$ 转移。\n\n但是本题中，容易发现，方案数跟剩余数字数量和当前位置数都相关，所以前者并不好做。\n\n然后我们发现，能够不失败或者获胜的选中序列顺序显然是单调递增的，所以决定接下来选了某个数会不会失败的只是最后一位，前面的并不重要。\n\n那么，设 $f_{i,j}$ 表示当前已经选中了 $i$ 个数，目前选中的最后一位是 $j$ 且游戏还没失败或者成功的方案数，$t_j$ 表示数字 $j$ 出现次数，则转移是简单的：\n\n$$f_{i,j}=\\sum_{x=1}^{j-1}f_{i-1,x}\\times t_j$$\n\n解释一下，意思是说，上一位可以从任何一个小于 $j$ 的数，转移过来，而且我可以在 $t_j$ 个 $j$ 中任选一个填入，注意填入这个位置之前显然不可能使用过 $j$，否则序列不满足单调递增游戏就结束了。\n\n然后我们发现这个前缀和的调用是静态的，预处理出结果即可，不用每次重算。\n\n计算答案就是如果对于 $f_{i,j}$，下一位又选 $j$，就赢了，后面咋填都无所谓了，应该等于:\n\n$$f_{i,j}\\times (t_j-1)\\times (n-1-i)!$$\n\n复杂度变成了 $O(n^2)$，可以通过。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define mod 998244353\nint n,a,i,j,tong[5080],dp[5080][5080],jc[5000],sm[5080][5080],ans=0;\nint qp(int x,int y)\n{\n\tint ans=1;\n\tfor(int i=1,j=x;i<=y;i*=2,j=j*j%mod) if(i&y) ans=ans*j%mod;\n\treturn ans;\n}\nsigned main()\n{\n\tcin>>n;jc[0]=1;\n\tfor(i=1;i<=n;i++) cin>>a,tong[a]++,jc[i]=jc[i-1]*i%mod;\n\tfor(i=1;i<=n;i++) dp[1][i]=tong[i],sm[1][i]=sm[1][i-1]+dp[1][i],ans=(ans+dp[1][i]*(tong[i]-1)%mod*jc[n-2])%mod;\n\tfor(i=2;i<n;i++)\n\t\tfor(j=1;j<=n;j++) dp[i][j]=sm[i-1][j-1]*tong[j]%mod,sm[i][j]=sm[i][j-1]+dp[i][j],ans=(ans+dp[i][j]*(tong[j]-1)%mod*jc[n-1-i])%mod;\n\tfor(i=1;i<=n;i++) ans=ans*qp(i,mod-2)%mod;\n\tcout<<ans;\n\treturn 0;\n}\n```\n# The End.",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yg1zryn5"
+  },
+  {
+   "lid": "f14ew5lk",
+   "title": "solution-cf1156f",
+   "category": 2,
+   "time": 1703315642,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 247388,
+    "name": "WRuperD"
+   },
+   "content": "生日前最后一场比赛阿克了，心情好写篇题解。\n\n### 正文\n\n注意到题目给的限制是什么 $x < y$ 游戏失败。这件事情很好啊，意味着只有 $x \\geq y$ 的卡片可以对赢得概率做贡献。还有一个很美好的性质，就是你接下来能取得卡片不用计入状态里面增加额外状态数，原因是假设当前你选了 $x$ 那么你之前选的数都不可能 $> x$ 吧。（好像在说废话）。\n\n大眼瞪完上面的性质之后，考虑设 $f_{i,j}$ 表示你在 $i$ 次抽卡中选到数字 $j$ 后你赢的概率。这里还要对这个状态做一个限制，就是你是第1次选到这个数字。设 $num_i$ 为数字 $i$ 在 $a$ 中出现的次数。所以显然的有 $f_{i,j} = {{num_j-1}\\over {n-i}} + \\sum \\limits_{k=j+1} \\limits^{n} f_{i+1,k} \\cdot {sum_k \\over n -i}$ 这个式子。然后后缀和优化一下即可。\n\n预处理一下逆元，总时间复杂度 $O(n^2)$。\n\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long inf = 1e18;\nconst int mininf = 1e9 + 7;\n#define int long long\n#define pb emplace_back\ninline int read(){int x=0,f=1;char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}while(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}return x*f;}\ninline void write(int x){if(x<0){x=~(x-1);putchar('-');}if(x>9)write(x/10);putchar(x%10+'0');}\n#define put() putchar(' ')\n#define endl puts(\"\")\nconst int mod = 998244353;\nconst int MAX = 5e3 + 10;\n\nint a[MAX];\nint f[MAX][MAX];\nint rt[MAX], sum[MAX];\nint inv[MAX];\n\nvoid solve(){\n\tint n = read();\n\tfor(int i = 1; i <= n; i++){\n\t\ta[i] = read();\n\t\tsum[a[i]]++;\n\t}\n\tinv[1] = 1;\n\tfor(int i = 2; i <= n; i++){\n\t\tinv[i] = inv[mod % i] * (mod - mod / i) % mod;\n\t}\n\tsort(a + 1, a + n + 1);\n\tfor(int i = 1; i <= n; i++){\n\t\trt[a[i]] = i;\n\t}\n\tfor(int i = n - 1; i >= 1; i--){\n\t\tint pre = 0;\n\t\tfor(int j = n; j >= i; j--){\n\t\t\tif(!sum[j])\tcontinue;\n\t\t\tint tmp2 = inv[n - i];\n\t\t\tf[i][j] = (sum[j] - 1) * tmp2 % mod;\n\t\t\tf[i][j] += pre;\n\t\t\tf[i][j] %= mod;\n\t\t\tpre += f[i + 1][j] * sum[j] % mod * tmp2 % mod;\n\t\t\tpre %= mod;\n\t\t}\n\t}\n\tint ans = 0;\n\tint tmp = inv[n];\n\tfor(int i = 1; i <= n; i++){\n\t\tans += f[1][i] * sum[i] % mod * tmp % mod;\n\t\tans %= mod;\n\t}\n\twrite(ans), endl;\n}\n\nsigned main(){\n\tint t = 1;\n\twhile(t--)\tsolve();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f14ew5lk"
+  },
+  {
+   "lid": "gh0nbnxw",
+   "title": "CF1156F",
+   "category": 2,
+   "time": 1668763352,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 302383,
+    "name": "Feyn"
+   },
+   "content": "[link](https://www.luogu.com.cn/problem/CF1156F) & [my blog](https://feynn.github.io/)\n\n思考取卡的过程。你胜利的过程肯定是这样的：先取了一个单升的序列，然后下一个刚好拿到了一个和前一个卡一样的卡。所以我们就对这两个阶段分别计算。\n\n第一个阶段，显然用 $f_{x,y}$ 代表选出来一个以 $x$ 结尾、长度为 $y$ 的串的概率。显然有 $O(N^3)$ 的做法：\n\n$$f_{x,y}=\\sum\\limits_{t<x}f_{t,y-1}\\times\\frac{num_x}{m+1-y}$$\n\n含义是说枚举上一次取的数 $t$，用它的概率乘上下一个刚好取到 $x$ 的概率（总共有 $m+1-y$ 个数没取，其中有 $num_x$ 个 $x$），累加即可。发现系数只和 $x,y$ 有关。所以对 $f$ 做前缀和即可。然后就是 $O(N^2)$ 的了。\n\n第二个阶段更加简单，当前还有 $m-y$ 个数没选，而还剩下 $num_x-1$ 个数，乘起来即可。\n\n```cpp\n#include<bits/stdc++.h>\n//#define feyn\n#define int long long \nusing namespace std;\nconst int N=5010;\nconst int mod=998244353;\ninline void read(int &wh){\n\twh=0;char w=getchar();int f=1;\n\twhile(w<'0'||w>'9'){if(w=='-')f=-1;w=getchar();}\n\twhile(w<='9'&&w>='0'){wh=wh*10+w-'0';w=getchar();}\n\twh*=f;return;\n}\ninline int qp(int s1,int s2){\n\tif(s2==1)return s1;int an=qp(s1,s2>>1);\n\tif(s2&1)return an*an%mod*s1%mod;else return an*an%mod;\n}\n\nint m,a[N],num[N],f[2][N],inv[N],ans;\n\nsigned main(){\n\t\n\t#ifdef feyn\n\tfreopen(\"in.txt\",\"r\",stdin);\n\t#endif\n\t\n\tread(m);for(int i=1;i<=m;i++)read(a[i]),num[a[i]]++;\n\tf[0][0]=1;for(int i=1;i<=m;i++)inv[i]=qp(i,mod-2);\n\tfor(int len=1;len<=m;len++){\n\t\tint nowSum=f[len+1&1][0];\n\t\tmemset(f[len&1],0,sizeof(f[len&1]));\n\t\tfor(int x=1;x<=m;x++){\n\t\t\tif(num[x]==0)continue;\n\t\t\tf[len&1][x]=nowSum*num[x]%mod*inv[m+1-len]%mod;\n\t\t\tans=(ans+f[len&1][x]*(num[x]-1)%mod*inv[m-len]%mod)%mod;\n\t\t\tnowSum=(nowSum+f[len+1&1][x])%mod;\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",ans);\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gh0nbnxw"
+  },
+  {
+   "lid": "sg7hdvc5",
+   "title": "题解 CF1156F 【Card Bag】",
+   "category": 2,
+   "time": 1598854646,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 93286,
+    "name": "Yuno"
+   },
+   "content": "# [CF1156F Card Bag](https://www.luogu.com.cn/problem/CF1156F)\n\n### 题意：\n\n你有一个装有 $n$ 张卡牌的卡包，卡包中第 $i$ 张卡牌上写有数字 $a_i$。在接下来的每一个回合，你会从卡包中等概率随机抽出一张卡牌，每一回合抽出的卡牌不会重新放回卡包中。\n\n从第二回合开始，每一回合，你需要对这一回合抽出的卡牌的点数 $x$ 和上一次抽出的卡牌的点数 $y$ 进行比较：\n\n- 如果 $x < y$，游戏失败并结束；\n- 如果 $x = y$，游戏胜利并结束；\n- 如果 $x > y$，游戏继续。\n\n### 题解：\n\n一个合法的胜利序列必然是由一个严格递增的序列加上一个与最后一个数相同的数。\n\n考虑枚举胜利的回合数，最终把每回合胜利的概率相加即可。\n\n假设在第 $k$ 回合胜利，合法的胜利序列有 $X$ 个，那么概率即为 **$\\frac X {A_n^k}$**\n\n相当于合法数除以总数。\n\n所以只要求出 $X$ ，这道题就做完了。\n\n$f_{i,j}$ 表示以 $a_i$ （注意是 $a_i$ 不是 $i$ ，因为每个数是两两不同的)这个数为结尾，长度为 $j$ 的严格递增序列个数。\n\n则\n\n$f_{i,1}=1$\n\n$f_{i,j}=\\sum\\limits_{a_k<a_i}f_{k,j-1}$\n\n直接转移是 $O(n^3)$ 的，可以用前缀和优化到 $O(n^2)$\n\n然后做完了。\n\n注意处理排列数时逆元预处理，不然会 $T$ 。\n\n$Code:$\n\n```cpp\n#include <bits/stdc++.h>\nusing std::cin;\nusing std::cout;\n#define int long long\nconst int mo = 998244353, N = 5007;\nint n, a[N], f[N][N], s[N], cnt[N], A[N];\n\nint qp(int base, int p) {\n\tint res = 1;\n\twhile (p) {\n\t\tif (p & 1) (res *= base) %= mo;\n\t\t(base *= base) %= mo;\n\t\tp >>= 1;\n\t}\n\treturn res;\n}\n\nsigned main() {\n\tstd::ios::sync_with_stdio(0);\n\tcin >> n;\n\tint max = 0;\n\tfor (int i = 1; i <= n; ++ i) {\n\t\tcin >> a[i];\n\t\t++ cnt[a[i]];\n\t\tmax = std::max(max, a[i]);\n\t}\n\tfor (int i = 1; i <= n; ++ i) f[i][1] = 1;\n\tfor (int j = 1; j < n; ++ j) {\n\t\tmemset(s, 0, sizeof(s));\n\t\tfor (int i = 1; i <= n; ++ i) {\n\t\t\ts[a[i]] += f[i][j];\n\t\t\ts[a[i]] %= mo;\n\t\t}\n\t\tfor (int i = 1; i <= max; ++ i) {\n\t\t\ts[i] += s[i - 1];\n\t\t\ts[i] %= mo;\n\t\t}\n\t\tfor (int i = 1; i <= n; ++ i) {\n\t\t\tf[i][j + 1] = s[a[i] - 1];\n\t\t\tf[i][j + 1] %= mo;\n\t\t}\n\t}\n\tA[n + 1] = 1;\n\tfor (int i = n; i >= 1; -- i) A[i] = A[i + 1] * i % mo;\n\tfor (int i = 1; i <= n; ++ i) A[i] = qp(A[i], mo - 2);\n\tint ans = 0;\n\tfor (int i = 2; i <= n; ++ i) {//which round\n\t\tfor (int j = 1; j <= n; ++ j) {//ends up with which number\n\t\t\tint fz = f[j][i - 1] * (cnt[a[j]] - 1) % mo, fm = A[n - i + 1];\n\t\t\t(ans += fz * fm % mo) %= mo;\n\t\t}\n\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sg7hdvc5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1156F",
+ "fetched_at": "2026-12-30T15:25:20+08:00",
+ "source": "luogu.com.cn"
+}

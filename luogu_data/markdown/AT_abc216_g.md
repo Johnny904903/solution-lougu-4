@@ -1,6 +1,6 @@
 # AT_abc216_g [ABC216G] 01Sequence
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 树状数组, 差分约束
 - 提供者：洛谷
 - 时间限制：2000 ms

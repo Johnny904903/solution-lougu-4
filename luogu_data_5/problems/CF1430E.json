@@ -1,0 +1,148 @@
+{
+ "pid": "CF1430E",
+ "type": "CF",
+ "name": "String Reversal",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 737,
+ "totalAccepted": 400,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5\naaaza",
+   "2"
+  ],
+  [
+   "6\ncbaabc",
+   "0"
+  ],
+  [
+   "9\nicpcsguru",
+   "30"
+  ]
+ ],
+ "content": {
+  "name": "String Reversal",
+  "background": null,
+  "description": "给定一个字符串 $s$。你需要将其反转——即原本的第一个字母变为反转后的最后一个字母，原本的第二个字母变为反转后的倒数第二个字母，依此类推。例如，如果你的目标是反转字符串 \"abddea\"，你应该得到字符串 \"aeddba\"。为实现目标，你可以交换字符串中相邻的元素。\n\n你的任务是计算将给定字符串反转所需的最少相邻元素交换次数。",
+  "formatI": "第一行包含一个整数 $n$（$2 \\le n \\le 200\\,000$），表示字符串 $s$ 的长度。\n\n第二行包含字符串 $s$，由 $n$ 个小写拉丁字母组成。",
+  "formatO": "输出一个整数，表示将字符串反转所需的最少相邻元素交换次数。",
+  "hint": "在第一个样例中，你需要先交换第三个和第四个元素，使字符串变为 \"aazaa\"。然后再交换第二个和第三个元素，使字符串变为 \"azaaa\"。因此，可以通过两次交换将字符串反转。\n\n由于第二个样例中的字符串本身就是回文串，所以无需进行任何操作即可完成反转。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "cgkvqjru",
+   "title": "CF1430E",
+   "category": 2,
+   "time": 1624607099,
+   "upvote": 12,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 361432,
+    "name": "Froranzen"
+   },
+   "content": "## CF1430E\n\n\n\n------------\n\n### 前言\n\n\n如果序列 $B$ 正好是序列 $A$ 的翻转序列，那么这道题直接倒序赋值，求逆序对即可，详细可以参考其他题解。笔者在这里讨论一下如果 $B$ 序列是被无序打乱后的 $A$ 序列该如何求最小移动数。\n\n------------\n\n### 思路\n\n设数组 $p$，$p_i$ 表示序列 $B$ 中的第 $i$ 个字符经过移动后，最终在序列 $A$ 中的位置。\n\n显然，如果序列 $B$ 中没有重复的字符，那么我们直接将 $B_i$ 的 $p_i$ 赋值为该字符在 $A$ 中的位置即可。\n\n问题是如果 $B$ 中有多个相同的字符，该如何处理呢？\n\n这种问题有一个性质：\n\n设 $i < j$，且 $B_i = B_j$，那么 $p_i < p_j$。\n\n证明：\n\n若交换 $p_i$, $p_j$ 的值：\n1. 首先会增加一对逆序对，因为 $i<j$，且之前 $p_i < p_j$。\n2. 交换后，因为之前 $p_i < p_j$，所以交换后原本以 $j$ 结尾的逆序对数不会减少，因为比 $p_j$ 大的数也比 $p_i$ 大；\n3. 因为 $i < j$ ，所以交换后原本以 $p_j$ 开头的逆序对数不会减少，因为在 $j$ 后比 $p_j$ 小的数也在 $i$ 后；\n4. 因为原本 $p_j > p_i$ ，所以交换后原本以 $i$ 开头的逆序对数不会减少，因为在 $i$ 后比 $p_i$ 小的数也比 $p_j$ 小；\n5. 因为 $j > i$，所以交换后原本以 $p_i$ 结尾的逆序对数不会减少，因为在 $i$ 前比 $p_i$ 大的数也在 $j$ 前。\n\n综上，如果交换 $p_i$，$p_j$，逆序对数至少会 + 1，答案会更劣。\n\n根据上文的性质这道题就很容易写了。用一个 vector 存下 $A$ 中每种字符出现的位置。然后 $B$ 中的第 $i$ 个字符 $k$ 所对应的 $p$ 就是 $A$ 中第 $i$ 个 $k$ 所对应的位置。最后树状数组求逆序对即可。\n\n\n------------\n\n\n### 代码 \n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n#define rep(i, f, t) for(register int i(f); i <= t; ++i)\n#define per(i, f, t) for(register int i(t); i >= f; --i)\ntypedef long long ll;\n\nint n;\nchar s[200003];\nchar t[200003];\nint val[200003];\nint now[27];\nvector<int>vis[27];\nint tr[200003];\n\ninline int lowbit (int a) {return a & -a;}\n\nvoid update (int a) {\n    while(a <= n) {\n        ++tr[a];\n        a += lowbit(a);\n    }\n}\n\nint query (int a) {\n    int res = 0;\n    while(a) {\n        res += tr[a];\n        a -= lowbit(a);\n    }\n    return res;\n}\n\nint main () {\n    scanf(\"%d %s\", &n, s);\n    rep(i, 0, n-1) {\n        t[i] = s[n-1-i];\n    }\n    rep(i, 0, n-1) {\n        vis[s[i] - 'a'].push_back(i);\n    }\n    rep(i, 0, n-1) {\n        int u = vis[t[i]-'a'][now[t[i]-'a']++];\n        val[i+1] = u+1;\n    }\n    long long ans = 0;\n    rep(i, 1, n) {\n        ans += 1ll*(query(n) - query(val[i]));\n        update(val[i]);\n    }\n    printf(\"%lld\\n\", ans);\n}   \n```\n\n\n------------\n\n\n感谢您能阅读本篇博客~\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cgkvqjru"
+  },
+  {
+   "lid": "y9g7734j",
+   "title": "CF1430E",
+   "category": 2,
+   "time": 1626077501,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 360930,
+    "name": "Jairon314"
+   },
+   "content": "$ \\text{Solution} $\n\n$ \\text{\\small 前置芝士——树状数组} $\n\n____________\n\n学习过用树状数组求逆序对的人应该都会做这题吧？但是不管是求逆序对的题解还是这题的题解，对于一些问题都没有严格的证明，所以我想来记录一下，顺便巩固自己的知识。\n\n首先我们来看以下的一个问题：\n\n> 求证：一个数列，每次能交换相邻的两个元素，代价为1，使这个数列达到升序的最小代价是逆序对的数量\n\n\n这个怎么证明呢？我们可以想到，如果一个数列不是升序（不减）的，那么这个数列中一定存在一组相邻的数对 $ {(a_i,a_{i+1})} $ ，满足 $ a_i>a_{i+1} $，那么我们花费 $ 1 $ 的代价，把这个数对交换。那么可以发现，交换完成后该数对的逆序对数量 $-1.$ 此时如果数列还不是升序（不减）的话，仍然能找到符合要求的数对进行交换。当某一次交换完成的时候，如果数列成为不递减数列了，那么它也就没有逆序对了。每次花费一个代价，都能够减少数列中的一个逆序对，则最后花费的代价就是原数列的逆序对数量。\n\n于是，因为一个数列越接近升序（不减），它的逆序对越少，因而得证。\n\n> $ \\text{Question} $：已知一个数列，比如说 $ {[1,3,2,5,4]} $ ，我想要通过一种方式把该数列变成 $ [1,2,4,3,5] $ ，能不能用逆序对的知识求交换的最小次数呢？\n\n这个问题的答案显然是可行的。我们可以把后面的数列的每一个元素都赋一个值，满足后面的这个数列中元素所赋的值是严格升序的。再新建立一个数列，即第一个数列根据后面这个数列的对应关系形成的数列。于是问题就转化成了将这个数列变成升序的过程，即前面咱们证明的问题。\n\n$ \\text{\\color{red} e.g. [1,2,4,3,5] 变成 [1,2,3,4,5]，即满足对应关系：} $\n\n$ {\\color{red} 1 \\to 1,2 \\to 2,4 \\to 3,3 \\to 4,5 \\to 5 } $\n\n$ \\text{\\color{red} 根据该对应关系，我们可以把第一个数列转化成为 [1,4,2,5,3] } $\n\n$ \\text{\\color{red} 于是该问题就转化成为使 [1,4,2,5,3] 不减的最小步骤，即它的逆序对数量} $\n\n> $ \\text{Question} $：如果上面的问题变成 $ [a,e,c,d,b] \\to [c,e,a,b,d] $，我们还能用逆序对解决吗？\n\n答案是：“当然可以！”\n\n首先我们都知道所有的字母都有 ``ascii`` 码，把字母转化成数字就跟上面一样了。其实如果就算不是字母，是毫无规律可言的符号，通过上面建立对应关系，依然可以这么解。\n\n其他的就根据树状数组求逆序对的板子就行了，接下来就是代码时间喽？\n\n____________\n\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <cmath>\nusing namespace std;\n\n#define int long long\n\n/***************快读***************/\n\nnamespace IO {\nchar buf[1<<21], *p1 = buf, *p2 = buf, buf1[1<<21];\ninline char gc () {return p1 == p2 && (p2 = (p1 = buf) + fread (buf, 1, 1 << 21, stdin), p1 == p2) ? EOF : *p1++;}\n\n#ifndef ONLINE_JUDGE\n#endif\n\n#define gc getchar\n\ntemplate<class I>\ninline void read(I &x) {\n    x = 0; I f = 1; char c = gc();\n    while(c < '0' || c > '9') {if(c == '-') f = -1; c = gc(); }\n    while(c >= '0' && c <= '9') {x = x * 10 + c - '0'; c = gc(); }\n    x *= f;\n}\n\ntemplate<class I>\ninline void write(I x) {\n    if(x == 0) {putchar('0'); return;}\n    I tmp = x > 0 ? x : -x;\n    if(x < 0) putchar('-');\n    int cnt = 0;\n    while(tmp > 0) {\n        buf1[cnt++] = tmp % 10 + '0';\n        tmp /= 10;\n    }\n    while(cnt > 0) putchar(buf1[--cnt]);\n}\n\n#define in(x) read(x)\n#define outn(x) write(x), putchar('\\n')\n#define out(x) write(x), putchar(' ')\n\n} using namespace IO;\n\n/***************快读***************/\n\n#define maxn 2000010\n\nint n;\n// std::string s1,s2;\nchar s1[maxn],s2[maxn];\n\nstruct Arr{\n\tint val;\n\tint pos;\n}arr[maxn],brr[maxn];\n\nint change[maxn];\n\nbool my_cmp(Arr a,Arr b){\n\tif(a.val==b.val){return a.pos<b.pos;}\n\treturn a.val<b.val;\n}\n\nclass Tree_Array{\n\t#define lowbit(k) ((k)&(-k))\n\n\tprivate:\n\n\tpublic:\n\t\tint tree[maxn];\n\n\t\tvoid add(int x,int k){\n\t\t\tfor(;x<=n;x+=lowbit(x)){\n\t\t\t\ttree[x]+=k;\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\n\t\tint sum(int x){\n\t\t\tint res=0;\n\t\t\tfor(;x;x-=lowbit(x)){\n\t\t\t\tres+=tree[x];\n\t\t\t}\n\t\t\treturn res;\n\t\t}\n}ta;\n\nsigned main(){\n\tread(n);\n\tstd::cin>>s1;\n\tfor(int i=n;i>=1;i--){\n\t\ts2[i-1]=s1[n-i];\n\t}\n\tfor(int i=0;i<n;i++){\n\t\tarr[i+1].val=s1[i]-'a'+1;\n\t\tarr[i+1].pos=i+1;\n\t}\n\tfor(int i=0;i<n;i++){\n\t\tbrr[i+1].val=s2[i]-'a'+1;\n\t\tbrr[i+1].pos=i+1;\n\t}\n\tstd::sort(arr+1,arr+n+1,my_cmp);\n\tstd::sort(brr+1,brr+n+1,my_cmp);\n\tfor(int i=1;i<=n;i++){\n\t\tchange[arr[i].pos]=brr[i].pos;\n\t}\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tta.add(change[i],1);\n\t\tans=(ans+(i-ta.sum(change[i])));\n\t}\n\toutn(ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y9g7734j"
+  },
+  {
+   "lid": "p7vhh10e",
+   "title": "题解 CF1430E 【String Reversal】",
+   "category": 2,
+   "time": 1602507776,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 85682,
+    "name": "绝顶我为峰"
+   },
+   "content": "~~难得切一个 E。~~\n\n~~不过这个确实比较水。/youl~~\n\n题目大意：将一个字符串翻转，每次可以交换相邻两个字符，求最少交换次数。\n\n看到**交换相邻字符**这种操作，自然想到逆序对，显然逆序对的数量就是交换次数。\n\n那么有一个很 naive 的想法就是给每个字符一个目标位置，生成一个目标序列，然后统计一遍这个序列的逆序对就好了。\n\n难点在于这个字符串里是有相同字符的，这样我们直接将 $i$ 的目标位设置成 $n-i+1$ 显然不是最优解（参见样例）\n\n显然，我们的目标就是要生成一个 $1\\sim n$ 的排列 $a$，使得 $\\forall1\\leq i\\leq n,stringvalue_i=stringvalue_{a_i}$，且 $a$ 的逆序对数量最少。（**这里认为原串下标是 $1\\sim n$**）\n\n那么自然我们想到对于相同字符，把他们的 $a_i$ 倒序赋值就是最优解。\n\n这个结论比较显然，因为序列 $a$ 越接近升序，他的逆序对就越少。\n\n所以我们统计一下每种字母出现位置，同种字母倒序构造目标序列就好了。\n\n置于实现方法，数组 哈希 $vector$ $queue$ $set$ 什么的全都可以。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<string>\n#include<algorithm>\nusing namespace std;\n#define int long long\nstring s;\nint n,ans,a[200001],b[200001];\nvector<int> v[31];\nvoid qqsort(int l,int r)\n{\n    if(l==r)\n        return;\n    int mid=(l+r)>>1;\n    qqsort(l,mid);\n    qqsort(mid+1,r);\n    int i=l,j=mid+1,cnt=l-1;\n    while(i<=mid&&j<=r)\n        if(a[i]<=a[j])\n            b[++cnt]=a[i++];\n        else\n        {\n            ans+=mid-i+1;\n            b[++cnt]=a[j++];\n        }\n    while(i<=mid)\n        b[++cnt]=a[i++];\n    while(j<=r)\n        b[++cnt]=a[j++];\n    for(register int i=l;i<=r;++i)\n        a[i]=b[i];\n}\nsigned main()\n{\n    scanf(\"%lld\",&n);\n    cin>>s;\n    s=\" \"+s;\n    for(register int i=1;i<=n;++i)\n        v[s[i]-'a'].push_back(i);\n    for(register int i=0;i<26;++i)\n        for(register int j=0;j<(int)v[i].size();++j)\n            a[v[i][j]]=v[i][v[i].size()-j-1];//倒序赋值\n    for(register int i=1;i<=n;++i)\n        a[i]=n-a[i]+1;//因为前面赋值的是没有经过倒序的位置，所以这里统一倒序\n    //for(register int i=1;i<=n;++i)\n        //cout<<a[i]<<endl;\n    qqsort(1,n);\n    printf(\"%lld\\n\",ans);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p7vhh10e"
+  },
+  {
+   "lid": "0x1l5dd7",
+   "title": "题解 CF1430E 【String Reversal】",
+   "category": 2,
+   "time": 1606915632,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240952,
+    "name": "Flowery"
+   },
+   "content": "# 简单描述：\n\n显然，我们肯定不会对两个相同字符做交换。\n\n因此可以根据每类字符的起点和对应的⽬的地，算出每个字符最终要转移到哪⾥。\n\n如果两个字符的起始相对位置与⽬的相对位置前后顺序发⽣改变，就说明他们两个⼀定有⼀次交换。\n\n因此问题变成求逆序对个数。\n\n# e.g.\n\n小样例 3 ：\n\n\t9  \n\ticpcsguru\n\n对于原顺序：\n\n\ticpcsguru\n\t123456789\n\n翻转后：\n\n\turugscpci\n\t789652341\n\n对于数列：789652341的逆序对个数，即为答案\n\n所以，现在问题变成了：\n\n1. 求出翻转后的序列顺序\n\n2. 求出序列的逆序对个数\n\n第一个问题的解决方法，可以用一个二位数组记录每个字母的出现顺序，倒过来之后直接赋值即可，效率O(2n)\n\n第二个问题，求逆序对个数，可以直接用树状数组解决（树状数组大家应该都会写吧），就直接倒着枚n，值域树状数组记录就好啦！\n\n# Code\n\n```cpp\n#define Flowery\n#define maxn 400000\n#define ll long long\n#define rg register int     \n#define lowbit(x) ((x)&-(x))                 \n#include<bits/stdc++.h>\nusing namespace std;\nint n,a[27][maxn],b[maxn],cnt[27],c[maxn];\nll ans;\nchar s[maxn],t[maxn];\nvoid add(int x,int y)\n{\n\tfor(;x<=n;x+=lowbit(x))c[x]+=y;\n}\nint ask(int x)\n{\n\tint ret=0;\n\tfor(;x;x-=lowbit(x))ret+=c[x];\n\treturn ret;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tscanf(\"%s\",s+1);\n\tfor(int i=1;i<=n;i++)t[n-i+1]=s[i];\n\tif(strcmp(s+1,t+1)==0){printf(\"0\");return 0;}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\ta[t[i]-'a'+1][++cnt[t[i]-'a'+1]]=i;\n\t}\n\tfor(int i=1;i<=26;i++)cnt[i]=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tb[i]=a[s[i]-'a'+1][++cnt[s[i]-'a'+1]];\n\t}\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tadd(b[i],1);\n\t\tans+=ask(b[i]-1);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n\n[my blog](https://www.luogu.com.cn/blog/flowery/)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0x1l5dd7"
+  },
+  {
+   "lid": "oz942w1f",
+   "title": "题解 CF1430E 【String Reversal】",
+   "category": 2,
+   "time": 1602507252,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 227824,
+    "name": "JK_LOVER"
+   },
+   "content": "# 分析\n我们可以模拟一下样例 $aaaza$ 经过翻转之后变为了 $azaaa$ 。那么我们考虑哪些字母要交换位置，对于一个 $A_i \\not= B_i$ 的位置，那么这个位置是必须要变动的。而对于相同字母，如果 $A_i = A_j (i<j)$ 而且 $B_{l}=B_{r}(l < r)$ ，那么把 $i$ 移动到 $l$ ， $j$ 移动到 $r$ 这个一定是最优的。那么现在我们就是要求对于每个字母到底要移动多少步。[更差的阅读体验。](https://www.luogu.com.cn/blog/xzc/solution-cf1430e)\n\n- $aaaza$ 变为了 $azaaa$ 那么我们把对应位置写出来，应该为 $1,3,4,2,5$ ，那么通过观察我们其实就是要求这个序列的逆序对。满足 $val_i > val_j,i < j$ 找个树状数组就过了。\n\n# 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define LL long long\nLL read() {\n\tLL x=0,f=0;char ch = getchar();\n\twhile(!isdigit(ch)) {if(ch=='-')f=1;ch=getchar();}\n\twhile(isdigit(ch)) {x=x*10+ch-'0';ch=getchar();}\n\treturn f?-x:x;\n}\nconst int N = 2e6 + 100,M = 2e6;\nLL A[N],B[N],n,ans,t[N],num[30];\nchar ch[N],s[N];\nvector<LL> pos[30];\nvoid add(LL a,LL b) {for(LL i=a;i<=M;i+=i&-i) t[i] += b;}\nLL ask(LL a) {LL tot = 0;for(LL i=a;i;i-=i&-i) tot += t[i];return tot;}\nint main() {\n\tscanf(\"%lld%s\",&n,ch + 1);\n\tfor(LL i = 1;i <= n;i++) s[i] = ch[n - i + 1];\n\tfor(LL i = 1;i <= n;i++) pos[s[i]-'a'].push_back(i);\n\tfor(LL i = 1;i <= n;i++) {\n\t\tLL c = ch[i] - 'a';\n\t\tA[i] = pos[c][num[c]];\n\t\tnum[c]++;\n\t}\n\tfor(LL i = 1;i <= n;i++) B[A[i]] = i;\n\tfor(LL i = 1;i <= n;i++) {\n\t\t// cout << B[i] << \" \";\n\t\tans += ask(B[i]);\n\t\tadd(1,1);add(B[i],-1);\n\t}\n\t// cout << endl;\n\tcout << ans << endl;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oz942w1f"
+  },
+  {
+   "lid": "d5k6yvll",
+   "title": "题解 CF1430E 【String Reversal】",
+   "category": 2,
+   "time": 1602495242,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 223298,
+    "name": "do_while_true"
+   },
+   "content": "[$\\text{更佳的阅读体验}$](https://www.cnblogs.com/do-while-true/p/13799080.html)\n\n# E. String Reversal\n\n### Translate\n\n给定长度为 $n$ 的字符串，每次可以交换两个相邻位置的字符，求这个字符串到它原串反转后的串的最小交换次数。\n\n$n\\leq 2\\cdot 10^5$\n\n### Solution\n\n最小交换次数，交换相邻的...想到逆序对。\n\n有能力的读者就可以停下来了，仔细想想发现这是个非常常见的套路。\n\n把原串反转后的串的第一个字符到最后一个字符依次给予一个递增的权值，然后再传递给原串相应的位置那个权值，发现就是[这道题](https://www.luogu.com.cn/problem/P1774)。\n\n那原串的反串的各个位的权值可以 $1$ 到 $n$，这个已经确定了，怎么传递给原串对应字符呢？相同的字符传递给谁更优呢？\n\n因为求的是逆序对个数，所以原串相同字符的权值也递增会使答案更小。\n\n这样就比较简单了，处理一下每个字符的权值然后逆序对即可。\n\n### Code\n\n采用树状数组求解。\n\n```cpp\n#define ll long long\n\nconst int N = 1e6 + 10;\n\nint n, a[N], cnt[N], go[N];\nchar ch1[N], ch2[N];\nll tree[N << 1], ans;\n\ninline int lowbit(int x) { return x & (-x); }\nll sum(int x) { ll rsum = 0; for(; x; x -= lowbit(x)) rsum += tree[x]; return rsum; }\nvoid modify(int x, ll k) { for(; x <= n; x += lowbit(x)) tree[x] += k; }\n\nstd::vector<int>vec[27];\nsigned main() {\n\tn = read();\n\tfor(int i = 1; i <= n; ++i) {\n\t\tchar now;\n\t\tstd:: cin >> now;\n\t\tch1[i] = now; ch2[n - i + 1] = now;\n\t}\n\tfor(int i = 1; i <= n; ++i) {\n\t\tvec[ch2[i] - 'a'].push_back(i);\n\t\t++go[ch2[i] - 'a'];\n\t}\n\tfor(int i = 1; i <= n; ++i) {\n\t\tint now = ch1[i] - 'a';\n\t\ta[i] = vec[now][cnt[now]++];\n\t}\n\tfor(int i = 1; i <= n; ++i) {\n\t\tmodify(a[i], 1ll);\n\t\tans += i - sum(a[i]);\n\t}\n\tprintf(\"%lld\\n\", ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d5k6yvll"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1430E",
+ "fetched_at": "2026-12-30T15:27:45+08:00",
+ "source": "luogu.com.cn"
+}

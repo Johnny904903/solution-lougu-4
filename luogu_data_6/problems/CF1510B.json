@@ -1,0 +1,136 @@
+{
+ "pid": "CF1510B",
+ "type": "CF",
+ "name": "Button Lock",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  79,
+  187,
+  204
+ ],
+ "tagNames": [
+  "网络流",
+  "二分图",
+  "费用流"
+ ],
+ "totalSubmit": 171,
+ "totalAccepted": 77,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "2 2\n10\n11",
+   "2\n0 1"
+  ],
+  [
+   "3 4\n001\n111\n101\n011",
+   "6\n2 0 R 1 2 0"
+  ]
+ ],
+ "content": {
+  "name": "Button Lock",
+  "background": null,
+  "description": "有 $d$ 个按钮，编号从 $0$ 到 $d-1$，在按下一个按钮之后，按钮不会复位。有一个重置键，按下这个重置键之后，所有被按下的按钮都会被复位。\n\n现在有一些按钮状态集合，你需要找到一个最短的操作序列，使得每一个集合表示的按钮是否被按下的状态在整个过程中都出现过至少一次，求这个序列。",
+  "formatI": "第一行两个数字 $d$ 和 $n$，分别表示按钮的数量和集合的数量。\n\n接下来 $n$ 行每行一个长度为 $d$ 的只包含 `0` 和 `1` 的字符串，表示每一个按钮状态集合。其中 `0` 表示按钮未被按下，`1` 表示按钮被按下。",
+  "formatO": "第一行一个数字 $k$，表示序列的长度。\n\n第二行输出你构造的操作序列，用数字表示按下该编号的按钮，用 `R` 表示按下重置键。序列中每两个元素用空格隔开。\n\n如果有多个答案，输出任意一个。",
+  "hint": "### 数据范围\n\n$ 1 \\leq d \\leq 10 $，$ 1 \\leq n \\leq 2^d - 1 $。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "1u34ja6l",
+   "title": "Button Lock",
+   "category": 2,
+   "time": 1691911349,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 253608,
+    "name": "Tx_Lcy"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF1510B)\n\n## 思路\n\n考虑二分图最大匹配。\n\n$s_i$ 表示第 $i$ 个集合。\n\n我们先建图：$s_i$ 和 $s_j$ 之间有边当且仅当 $s_i$ 是 $s_j$ 的子集。\n\n这显然是个 $\\rm DAG$，那么问题转化成：选择若干条路径覆盖此 $\\rm DAG$ 的所有点，每条路径的权值是结尾节点的 $\\rm popcnt+1$，要求权值最小。\n\n然后我们发现，出现 $s_i$ 这个状态后，我们需要选择一个 $j$，满足 $i,j$ 有边，然后把状态 $s_i$ 改成状态 $s_j$，这样的 $j$ 只能选一个。\n\n这个条件相当于 $i$ 可以跟与 $i$ 有边的 $j$ 中的一个匹配。\n\n如果说 $i$ 没有匹配上，$i$ 就是某条路径的终点。\n\n最优解肯定是拆点二分图最大匹配中的一个，这是显然的，因为如果还能匹配，那么答案一定还能减少。\n\n现在有权值的条件，我们按照权值从大到小排序，然后按照这个顺序进行二分图最大匹配即可。\n\n输出方案可以从每条路径的终点开始暴力跳匹配。\n\n最坏情况图中有 $2^d$ 个点，$3^d$ 条边，时间复杂度 $\\mathcal O(6^d)$。\n\n## 代码\n\n```cpp\n//A tree without skin will surely die.\n//A man without face is invincible.\n#include<bits/stdc++.h>\nusing namespace std;\nint const N=1e4+10;\nint a[N],g[N],matched[N],vis[N],id[N];\nvector<int>b[N];\nbool Hungary(int x,int co){\n\tfor (auto v:b[x]){\n\t\tif (vis[v]==co) continue;\n\t\tvis[v]=co;\n\t\tif (!matched[v] || Hungary(matched[v],co))\n\t\t\treturn matched[v]=x,1;\n\t}\n\treturn 0;\n}\nvoid solve(){\n\tint n,k;cin>>n>>k;\n\tfor (int i=1;i<=k;++i){\n\t\tstring s;cin>>s;\n\t\tfor (int j=0;j<n;++j)\n\t\t\tif (s[j]=='1') a[i]+=1<<j,++g[i];\n\t}\n\tfor (int i=1;i<=k;++i)\n\t\tfor (int j=1;j<=k;++j)\n\t\t\tif (i!=j && (a[i]&a[j])==a[i]) b[i].push_back(j);\n\tfor (int i=1;i<=k;++i)\n\t\tsort(b[i].begin(),b[i].end(),[&](int x,int y){return g[x]>g[y];});\n\tint ans=-1,idx=0;\n\tvector<int>res;\n\tfor (int i=1;i<=k;++i) id[i]=i;\n\tsort(id+1,id+k+1,[&](int x,int y){return g[x]>g[y];});\n\tfor (int i=1;i<=k;++i)\n\t\tif (!Hungary(id[i],++idx)) res.push_back(id[i]),ans+=g[id[i]]+1;\n\tcout<<ans<<'\\n';\n\tfor (auto i:res){\n\t\tint x=i;vector<int>g;\n\t\twhile (x) g.push_back(a[x]),x=matched[x];\n\t\treverse(g.begin(),g.end());\n\t\tint la=0;\n\t\tfor (auto i:g){\n\t\t\tfor (int k=0;k<n;++k)\n\t\t\t\tif ((la^i)>>k&1) cout<<k<<' ',--ans;\n\t\t\tla=i;\n\t\t}\n\t\tif (ans) cout<<\"R \",--ans;\n\t}\n\tcout<<'\\n';\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tint t=1;\n\t// cin>>t;\n\twhile (t--) solve();\n\tcerr<<\"Running Time: \"<<(double)clock()/CLOCKS_PER_SEC<<\" s\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1u34ja6l"
+  },
+  {
+   "lid": "fmysaxlo",
+   "title": "题解 CF1510B 【Button Lock】",
+   "category": 2,
+   "time": 1617798609,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 125124,
+    "name": "ywy_c_asm"
+   },
+   "content": "这题其实不需要枚举子集建图啊……~~为什么官方题解也是这个啊……~~\n\n我先说说我一开始的假的建图：把所有01串当成普通点，对每个关键状态$i$，向$T$连流量为1费用为0的边（这样是为了保证最大流经过了所有关键状态）。对于所有的$0...2^d-1$，枚举自身为0的位，把这位填成1后连流量无限费用为1的边，表示按了一位。并且让它们都向0连流量无限费用为1的边，表示按了Reset。最后让$S$向0连流量无限的边，表示初始状态。\n\n然后这样建图后你发现连样例都过不去。因为我们把关键状态向$T$连了边，第一次到达这个关键状态后，流就会流到$T$，但是实际上我们还是可以在这个关键状态基础上继续进行操作的，就只能从$S$重新引一个流流到这，会产生额外的费用。\n\n为了解决上面的问题，我们需要发现两个比较显然的性质：\n\n**1.所有关键状态一定都能被到达。**\n\n**2.Reset一定是在第一次到达某个关键状态后按的。**\n\n关键状态必须要向$T$连边，那么该如何解决“继续操作”的问题呢？根据性质1，反正我迟早都要到达某个关键状态，那么我可以把第一次到达关键状态之后的继续操作，视作**与其无关**的一个新的开始。具体点说，就是我对每个关键状态$i$都建立一个副本$i'$，让它连和$i$一样的出边（除了$T$以外），让$S$直接向$i'$连流量为1（因为这仅用于第一次到达该关键状态）费用为0的边。这样，$i'$是不是被流，就和$i$是不是被到达过没有任何直接关系了，因为$i$一定会被到达过。\n\n至于Reset的问题可以采用类似的解决方法，因为它和副本点一样，都是在第一次到达某个关键状态后的。我让$S$向0连两条边，一条流量为1费用为0，表示最初的状态，一条流量无限费用为1，表示再次从0开始需要按Reset。\n\n于是这样建的图的点数是$O(2^d)$，边数$O(d2^d)$。\n\n至于方案的构造，我们可以通过残量网络，推断出对于哪个01串按了哪一位，可以建一个新的普通有向图$G$，在$G$中互相连边表示01串之间的转移。而Reset，根据性质2，如果某个关键状态的副本点未被经过，那么我们在第一次到达这个关键状态后一定没有继续进行操作。这就有两种情况：①它是终止状态，这仅有一个。②它按了Reset。那么我们不妨假设它们都是②，让它们向0连表示Reset的边。然后对$G$求一条从0开始的欧拉路即可，显然，最后经过的一条边一定是Reset边，这是多走的，删掉即可。\n\ncode:\n\n```cpp\n#pragma GCC optimize(2)\n#pragma GCC optimize(3)\n#pragma GCC optimize(\"Ofast\")\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<vector>\n#define N 2100\nusing namespace std;\nnamespace ywy{\n\ttypedef struct _b{\n\t\tint dest;int nxt;int len;int c;\n\t}bian;bian memchi[100000];\n\tint gn=2,heads[N],mincol[N],bv[N],que[100000],dis[N],gj[N],pre[N];\n\tinline void add(int s,int t,int l,int c){\n\t\tmemchi[gn].dest=t;memchi[gn].len=l;memchi[gn].c=c;memchi[gn].nxt=heads[s];heads[s]=gn;gn++;\t\n\t}\n\tinline int spfa(int s,int t){\n\t\tmemset(dis,0x3f,sizeof(dis));\n\t\tint head=0,tail=1;\n\t\tmincol[que[0]=s]=1234567890;\n\t\tdis[s]=0;\n\t\twhile(head<tail){\n\t\t\tint me=que[head++]; bv[me]=0;\n\t\t\tfor(int i=heads[me];i;i=memchi[i].nxt){\n\t\t\t\tif(!memchi[i].c)continue;\n\t\t\t\tif(dis[me]+memchi[i].len<dis[memchi[i].dest]){\n\t\t\t\t\tdis[memchi[i].dest]=dis[me]+memchi[i].len;\n\t\t\t\t\tpre[memchi[i].dest]=i;\n\t\t\t\t\tmincol[memchi[i].dest]=min(mincol[me],memchi[i].c);\n\t\t\t\t\tif(!bv[memchi[i].dest])bv[que[tail++]=memchi[i].dest]=1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(dis[t]==dis[0]) return(dis[0]);\n\t\tint ans=dis[t]*mincol[t],cur=t;\n\t\twhile(cur!=s){\n\t\t\tint me=pre[cur];memchi[me].c-=mincol[t];memchi[me^1].c+=mincol[t];cur=memchi[me^1].dest;\n\t\t}\n\t\treturn ans;\n\t}\n\tnamespace euler{\n\t\ttypedef struct _b{\n\t\t\tint dest;int nxt;char c;int vis;\n\t\t}bian;bian memchi[100001];int gn=1,heads[N];\n\t\tinline void add(int s,int t,char c){\n\t\t\tmemchi[gn].dest=t;memchi[gn].c=c;memchi[gn].nxt=heads[s];heads[s]=gn;gn++;\t\n\t\t}\n\t\tvoid solve(int pt,vector<char> &vec){\n\t\t\tfor(int i=heads[pt];i;i=memchi[i].nxt){\n\t\t\t\tif(memchi[i].vis) continue;\n\t\t\t\tmemchi[i].vis=1;\n\t\t\t\tsolve(memchi[i].dest,vec);\n\t\t\t\tvec.push_back(memchi[i].c);\t\n\t\t\t}\n\t\t}\n\t}\n\tvoid ywymain(){\n\t\tint d,n; cin>>d>>n;\n\t\tint cnt=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tchar str[12]; cin>>str;\n\t\t\tint x=0;\n\t\t\tfor(int j=0;j<d;j++)x=x*2+str[j]-'0';\n\t\t\tif(!x)continue;\n\t\t\tgj[x]=1; cnt++;\n\t\t}\n\t\tif(!cnt){\n\t\t\tcout<<0<<endl; return;\t\n\t\t}\n\t\tint s=(1<<d)*2+1,t=s+1;\n\t\tadd(s,1,0,1); add(1,s,0,0);\n\t\tadd(s,1,1,1234567890); add(1,s,-1,0);\n\t\tfor(int i=0;i<(1<<d);i++){\n\t\t\tif(gj[i]){\n\t\t\t\tadd(s,i+1,0,1); add(i+1,s,0,0);\n\t\t\t\tadd(i+(1<<d)+1,t,0,1); add(t,i+(1<<d)+1,0,0);\n\t\t\t}\t\n\t\t\tfor(int j=0;j<d;j++){\n\t\t\t\tif(!(i&(1<<j))){\n\t\t\t\t\tadd(i+1,i+(1<<j)+(1<<d)+1,1,1234567890);\n\t\t\t\t\tadd(i+(1<<j)+(1<<d)+1,i+1,-1,0);\n\t\t\t\t\tadd(i+(1<<d)+1,i+(1<<j)+(1<<d)+1,1,1234567890);\n\t\t\t\t\tadd(i+(1<<j)+(1<<d)+1,i+(1<<d)+1,-1,0);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tint ans=0;\n\t\twhile(1){\n\t\t\tint x=spfa(s,t);\n\t\t\tif(x==0x3f3f3f3f)break;\n\t\t\tans+=x;\t\n\t\t}\n\t\tfor(int i=0;i<(1<<d);i++){\n\t\t\tif(gj[i]){\n\t\t\t\tfor(int j=heads[i+1];j;j=memchi[j].nxt){\n\t\t\t\t\tif(memchi[j].dest==s&&!memchi[j].c){\n\t\t\t\t\t\teuler::add(i,0,'R'); break;\t\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tfor(int j=heads[i+1];j;j=memchi[j].nxt){\n\t\t\t\tif((j&1)||memchi[j].dest==t||memchi[j].dest==s) continue;\n\t\t\t\tchar op;\n\t\t\t\tfor(int k=0;k<d;k++){\n\t\t\t\t\tif(!(i&(1<<k))&&((memchi[j].dest-(1<<d)-1)&(1<<k))) op=d-k-1+'0';\t\n\t\t\t\t}\n\t\t\t\tfor(int k=0;k<memchi[j^1].c;k++) euler::add(i,memchi[j].dest-(1<<d)-1,op);\t\n\t\t\t}\n\t\t\tfor(int j=heads[i+(1<<d)+1];j;j=memchi[j].nxt){\n\t\t\t\tif((j&1)||memchi[j].dest==t||memchi[j].dest==s) continue;\n\t\t\t\tchar op;\n\t\t\t\tfor(int k=0;k<d;k++){\n\t\t\t\t\tif(!(i&(1<<k))&&((memchi[j].dest-(1<<d)-1)&(1<<k))) op=d-k-1+'0';\t\n\t\t\t\t}\n\t\t\t\tfor(int k=0;k<memchi[j^1].c;k++) euler::add(i,memchi[j].dest-(1<<d)-1,op);\t\n\t\t\t}\n\t\t\t\n\t\t}\n\t\tvector<char> vec;\n\t\teuler::solve(0,vec);\n\t\tcout<<vec.size()-1<<endl;\n\t\tfor(int i=(int)vec.size()-1;i>=1;i--) cout<<vec[i]<<\" \";\n\t}\n}\nint main(){\n\tywy::ywymain();\n\treturn 0;\t\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fmysaxlo"
+  },
+  {
+   "lid": "fszcvl41",
+   "title": "题解 CF1510B【Button Lock】",
+   "category": 2,
+   "time": 1617615770,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123369,
+    "name": "xtx1092515503"
+   },
+   "content": "考虑若两个串 $s_i$ 与 $s_j$，有 $s_i\\subset s_j$（指 $s_i$ 的 $1$ 位是 $s_j$ 的 $1$ 位的子集），则显然 $s_i$ 可以通过加边加成 $s_j$。我们对所有此种 $i,j$ 对，连一条从 $i$ 到 $j$ 的有向边。显然，边数最多是子集数，也即 $O(3^n)$ 级别的，可以建出。\n\n考虑初始答案为所有串都暴力建出，即为 $\\sum|s_i|$。我们可以用某个 $s_i$ 去匹配任一包含它的 $j$，这样子就可以在 $s_i$ 的基础上建出 $s_j$，也就是说总费用减少了 $|s_i|$。又因为包含关系必是DAG，故我们会发现这是一个DAG上最大路径覆盖问题。\n\n考虑用网络流解决。设 $(x,y,z,c)$ 表示一条从 $x$ 到 $y$ 流量为 $z$ 费用为 $c$ 的边。于是我们拆点，对于原图中一条边 $(i,j)$，连边 $(i,j',1,-|s_i|)$，其中 $j'$ 表示 $j$ 的出点。同时，对于所有 $i$，连边 $(S,i,1,|s_i|)$ 与 $(i',T,1,0)$。同时，为了表示一条路径的终点享受不到优惠同时还要多花一次来重置状态，所以连边 $(i,T,1,1)$。这样子跑最小费用最大流就得到了答案（别忘了减一，因为最后一次不用重置）。方案可以直接由残量网络构造得出。\n\n点数最大为 $2^n=1024$，边数最大为 $3^n=59049$，可以通过。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,a[2010],res,nex[2010],las[2010];\nchar s[20];\nnamespace MCMF{\n\tconst int N=3000,M=2000000;\n\tint head[N],cnt,dis[N],fr[N],id[N],S,T,cost;\n\tstruct node{\n\t\tint to,next,val,cost;\n\t}edge[M];\n\tvoid ae(int u,int v,int w,int c){\n\t\tedge[cnt].cost=c,edge[cnt].next=head[u],edge[cnt].to=v,edge[cnt].val=w,head[u]=cnt++;\n\t\tedge[cnt].cost=-c,edge[cnt].next=head[v],edge[cnt].to=u,edge[cnt].val=0,head[v]=cnt++;\n\t}\n\tqueue<int>q;\n\tbool in[N];\n\tbool SPFA(){\n\t\tmemset(dis,0x3f,sizeof(dis)),dis[S]=0,q.push(S),in[S]=true;\n\t\twhile(!q.empty()){\n\t\t\tint x=q.front();q.pop(),in[x]=false;\n\t//\t\tprintf(\"%d\\n\",x);\n\t\t\tfor(int i=head[x];i!=-1;i=edge[i].next){\n\t\t\t\tif(!edge[i].val)continue;\n\t\t\t\tif(dis[edge[i].to]>dis[x]+edge[i].cost){\n\t\t\t\t\tdis[edge[i].to]=dis[x]+edge[i].cost,fr[edge[i].to]=x,id[edge[i].to]=i;\n\t\t\t\t\tif(!in[edge[i].to])in[edge[i].to]=true,q.push(edge[i].to);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(dis[T]==dis[0])return false;\n\t\tint x=T,mn=0x3f3f3f3f;\n\t\twhile(x!=S)mn=min(mn,edge[id[x]].val),x=fr[x];\n\t\tcost+=dis[T]*mn,x=T;\n\t\twhile(x!=S)edge[id[x]].val-=mn,edge[id[x]^1].val+=mn,x=fr[x];\n\t\treturn true;\n\t}\n}\nusing namespace MCMF;\nvector<int>v;\nint main(){\n\tscanf(\"%d%d\",&n,&m),memset(head,-1,sizeof(head)),S=2*m+1,T=2*m+2;\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%s\",s);\n\t\tfor(int j=0;j<n;j++)if(s[j]=='1')a[i]+=(1<<j),res++;\n\t\tae(S,i,1,__builtin_popcount(a[i])),ae(i+m,T,1,0),ae(i,T,1,1);\n\t}\n\tfor(int i=1;i<=m;i++)for(int j=1;j<=m;j++){\n\t\tif(i==j)continue;\n\t\tif((a[i]&a[j])==a[j])ae(j,m+i,1,-__builtin_popcount(a[j]));\n\t}\n\twhile(SPFA());\n\tfor(int i=1;i<=m;i++)for(int j=head[i];j!=-1;j=edge[j].next)if(!edge[j].val&&edge[j].to!=S&&edge[j].to!=T)nex[i]=edge[j].to-m,las[edge[j].to-m]=i;\n\tfor(int i=1;i<=m;i++){\n//\t\tprintf(\"%d %d\\n\",nex[i],las[i]);\n\t\tif(las[i])continue;\n\t\tfor(int j=i;j;j=nex[j])for(int k=0;k<n;k++)if((a[j]^a[las[j]])&(1<<k))v.push_back(k);\n\t\tv.push_back(-1);\n\t}\n\tprintf(\"%d\\n\",cost-1);\n\tv.pop_back();\n\tfor(auto i:v)putchar(i>=0?'0'+i:'R'),putchar(' ');putchar('\\n');\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fszcvl41"
+  },
+  {
+   "lid": "llnpxcmt",
+   "title": "题解：CF1510B Button Lock",
+   "category": 2,
+   "time": 1760403474,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 790188,
+    "name": "bsdsdb"
+   },
+   "content": "题意：有 $d$ 个按钮和一个集合 $S$，其元素是按钮按下的状态。你按下某个按钮之后就不能把他单独重置，但是旁边有个 reset 键可以重置所有按钮。问让过程中按钮按下的状态覆盖 $S$ 需要按动多少次（包括 reset 键）。$d\\le10$。\n\n解：做出一个 DAG，其点是所有 $2^d$ 种按钮按下的状态。如果 $i$ 能通过按一个按钮（不 reset）按到 $j$ 就连 $i\\to j$。这样问题变成让一些可交的从 $\\varnothing$ 出发的路径覆盖所有关键点，代价是路径长度和加上路径个数。这种计算方式需要让路径重复地从 $0$ 出发，而且无法规避重复覆盖点，即使做出了传递闭包边也会变得带边权，更麻烦。于是考虑改变计算方式，给每个点赋权 $v(i)\\coloneqq|i|+1$（$i$ 是集合），于是一种路径覆盖的代价就变成了所有终点的权值和。\n\n做出传递闭包（$i\\subsetneq j$ 时 $i\\to j$ 连边），之后可以让这个 DAG 只留下 $S$ 中的点，不改变答案，也少去了「路径要覆盖所有关键点」的要求。把 DAG 拆点成二分图，发现左部未匹配的点就是一个路径的终点（怎么想到的呢？可以自己模拟一次增广然后看答案变化），左部匹配的点就不是终点。我们要最小化未匹配的点的权值和，就是要最大化匹配点权值和。于是变成了一个左部带权的最大权匹配，从大往小尝试增广即可（正确性证明在[这里](https://www.luogu.com.cn/article/wqjufqlp)，Ctrl+F「对于一个左部点带正权的二分图」）。点数 $\\Omicron(2^d)$ 边数 $\\Omicron(3^d)$ 总复杂度 $\\Omicron(6^d)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/llnpxcmt"
+  },
+  {
+   "lid": "2kv5iupt",
+   "title": "CF1510B",
+   "category": 2,
+   "time": 1699184694,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 305854,
+    "name": "Drind"
+   },
+   "content": "## 题目解析\n\n每次可以使二进制数任意一位变成1，或者把二进制数清零。问需要至少多少次操作能出现所有给定状态？\n\n我们考虑把每个状态看成一个点，这样就变成了一张有向无环图，于是我们在这张图上跑最小费用可行流即可。注意这题是有源汇的（每个点都可以到汇点），对于需要达成的状态，拆点把下界设成 1 即可。\n\n输出方案稍微有点复杂。我们发现如果在原来的图上，只需要贪心地走有流量的边，并且每次减一，得到的绝对是对的（因为每次从这个点出发走不同的边没有先后关系，先走哪儿没有区别）。考虑上下界网络流的建图方式，就是先流满下界再在残余网络上修改，所以我们只需要把下界加回原图即可。\n\n省略费用流板子如下。\n\n```cpp\nint d[N];\nqueue<int>q;\n\nvoid dfs2(int u,int f){//输出方案\n\tq.push(u);\n\tfor(int i=head[u];~i;i=edge[i].nxt){\n\t\tif(i%2==1) continue;//不走反边，只走正边\n\t\tint v=edge[i].to; \n\t\tif(v==t) continue;//注意别流到新建汇点去了\n\t\tif(v==f) continue;\n\t\tif(edge[i^1].flow){//贪心地流，注意反边才是这条边流过的流量，正边是残余流量\n\t\t\tedge[i^1].flow--; dfs2(v,u);\n\t\t}\n\t}\n}\n\nint st[N],to[N];\nqueue<int>ans;\n\ninline void fake_main(){\n\tmemset(head,-1,sizeof head);\n\tint n,m; cin>>n>>m; s=N-1,t=s-1;\n\tint ss=t-1; int tt=ss-1;\n\tfor(int i=1;i<=m;i++){\n\t\tstring s; cin>>s;\n\t\tint tmp=0; for(int j=0;j<s.size();j++) tmp*=2,tmp+=s[j]-'0';\n\t\td[tmp*2]++; d[tmp*2+1]--; st[tmp]=1; to[i]=tmp;//存下来有下界的边是谁\n\t}\n\tadde(ss,0,inf,0);\n\tfor(int i=0;i<(1<<n);i++){\n\t\tadde(i*2+1,tt,inf,1);\n\t\tif(st[i]==1) st[i]=cnt+1;\n\t\tadde(i*2,i*2+1,inf,0);\n\t\tfor(int j=0;j<n;j++){\n\t\t\tif(i&(1<<j)) continue;\n\t\t\tadde(i*2+1,(i|(1<<j))*2,inf,1);//加边\n\t\t}\n\t}\n\tfor(int i=1;i<(1<<(n+1));i++){//上下界网络流的补全流量边\n\t\tif(d[i]<0) adde(s,i,-d[i],0);\n\t\tif(d[i]>0) adde(i,t,d[i],0);\n\t}\n\tadde(tt,ss,inf,0);\n\tmcmf();\n\tcout<<mncos-1<<\"\\n\";\n\tfor(int i=1;i<=m;i++){//下界加回边中，注意这里也是加在反边上\n\t\tedge[st[to[i]]^1].flow++;\n\t}\n\tdfs2(ss,-10086);//统计答案\n\tint pre=q.front(); q.pop();\n\twhile(!q.empty()){ \n\t\tint tmp=q.front(); q.pop();\n\t\tif(pre==(tmp^1)){//如果是拆点中间的边，不输出\n\t\t\tpre=tmp; continue;\n\t\t}else{\n\t\t\tif(pre==ss){//如果回到原图源点，不输出\n\t\t\t\tpre=tmp; continue;\n\t\t\t}\n\t\t\tif(tmp==tt){//如果走到汇点，也就是清零了，注意这里的 9999999 在下文等于字符 R\n\t\t\t\t\tans.push(9999999);\n\t\t\t}\n\t\t\telse{//统计答案，这里的最高位相当于原来的第 0 位所以要取反\n\t\t\t\tans.push((n-1)-log2((tmp/2)^((pre-1)/2)));\n\t\t\t}\n\t\t}\n\t\tpre=tmp;\n\t}\n\t\n\t\n\twhile(!ans.empty()){//输出答案，最后一个 R 不用输出（所以前面的 mncos 要减去 1）\n\t\tint tmp=ans.front(); ans.pop(); if(tmp==9999999&&!ans.empty()){\n\t\t\tcout<<\"R \";\n\t\t}\n\t\tif(tmp<9999999) cout<<tmp<<\" \";\n\t}\n}\n\nsigned main(){fake_main();}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2kv5iupt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1510B",
+ "fetched_at": "2026-12-30T15:56:26+08:00",
+ "source": "luogu.com.cn"
+}

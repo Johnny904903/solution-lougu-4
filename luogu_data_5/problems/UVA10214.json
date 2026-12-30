@@ -1,0 +1,180 @@
+{
+ "pid": "UVA10214",
+ "type": "UVA",
+ "name": "树林里的树 Trees in a Wood.",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  251,
+  254,
+  289
+ ],
+ "tagNames": [
+  "莫比乌斯反演",
+  "前缀和",
+  "分块"
+ ],
+ "totalSubmit": 551,
+ "totalAccepted": 240,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3 2\n0 0",
+   "0.7058824"
+  ]
+ ],
+ "content": {
+  "name": "树林里的树 Trees in a Wood.",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=14&page=show_problem&problem=1155\n\n[PDF](https://uva.onlinejudge.org/external/102/p10214.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10214/50c1f69fedc915b5433ce438aa7604af34fd8f42.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10214/808df44b8756dba5507bc71c957bf48ed7059f7f.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10214/0067dbf9991a54b975861cf5bbf94ec6b6db62d0.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "lh068m6a",
+   "title": "题解 UVA10214 【树林里的树 Trees in a Wood.】",
+   "category": 2,
+   "time": 1564189048,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 111890,
+    "name": "fa_555"
+   },
+   "content": "under 题解 [UVA10214](https://www.luogu.org/problem/UVA10214)\n\n---\n\n真心推荐刚学莫反的同学来做一下这道题目，这才是真正的 Mobius 反演入门题啊！\n\n[P2158 仪仗队](https://www.luogu.org/problem/P2158)是这题的特殊情况，前者可以用欧拉 $\\varphi$ 函数解决，而这题用 Mobius 反演简单得多。\n\n没学过莫反的可以来我的[这篇题解](https://www.luogu.org/blog/fa555/solution-p4450)的 前置知识 部分学习一下。\n\n我们回到这题。\n\n---\n\n分析题意，我们只需将四个象限之一的答案求出，就可推广到整个坐标系。\n\n简化版题意：给定一个 N * M 的矩阵，求\n\n$$ \\sum \\limits_{i = 1}^N \\sum \\limits_{j = 1}^M [\\gcd(i, j) = 1] $$\n\n尝试对这个式子进行套路性的莫反变形，得到\n\n$$ \\sum \\limits_{i = 1}^N \\sum \\limits_{j = 1}^M \\sum \\limits_{d | \\gcd(i, j)} \\mu(d) $$\n\n可以将 $d | \\gcd(i, j)$ 拆开\n\n$$ \\sum \\limits_{i = 1}^N \\sum \\limits_{j = 1}^M \\sum \\limits_{d | i, d | j} \\mu(d) $$\n\n改变枚举顺序，得到\n\n$$ \\sum \\limits_{d = 1}^{\\min(N, M)} \\mu(d) \\lfloor \\tfrac{N}{d} \\rfloor \\lfloor \\tfrac{M}{d} \\rfloor $$\n\n就可以单次 $O(n)$ 枚举答案了！\n\n但是我们并不知道数据组数 ~~垃圾UVA~~，所以优化是必要的。和式含有两个形如 $\\lfloor \\tfrac{N}{d} \\rfloor$ 的因子，意味着可以通过数论分块优化到单次 $O( \\sqrt{N})$ 的复杂度，可以通过本题。\n\nTIPS:\n\n1. 求出的 `ans` 是单个象限中的答案，加上坐标轴四个方向的贡献均为 `1`，因此答案的分子是 `ans * 4 + 4`。\n\n2. 原点是没有树的，因此分母是 `(N * 2 + 1) * (M * 2 + 1) - 1`。\n\n3. 极端数据的分母会爆 `int`，不要忘记 `long long` 和强制类型转换。\n\ncode(c++):\n\n*请手动优化常数*\n\n```\n#include<algorithm>\n#include<bitset>\n#include<iomanip>\n#include<iostream>\n\nusing namespace std;\ntypedef long long ll;\n\nbitset<2003> v; // 此处作用等价于 bool v[2003];\nint N, M, p[305], mu[2003];\nll ans, tot;\n\ninline void sieve(int N) {\n\tint m = 0;\n\tmu[1] = 1;\n\tfor(int i = 2; i <= N; ++i) {\n\t\tif(!v[i]) p[++m] = i, mu[i] = -1;\n\t\tfor(int j = 1, x; j <= m && i * p[j] <= N; ++j) {\n\t\t\tx = i * p[j];\n\t\t\tv.set(x); // v[x] = 1;\n\t\t\tif(i % p[j] == 0) break; // 此时 mu[x] = 0;\n\t\t\tmu[x] = -mu[i];\n\t\t}\n\t\tmu[i] += mu[i - 1]; // 顺便求出前缀和\n\t}\n}\n\nint main() {\n\tcout << fixed << setprecision(7);\n\t\t// 规定输出小数位数\n\tsieve(2000); // min(maxa, maxb) = 2000\n\twhile(cin >> N >> M) {\n\t\tif(!N) return 0;\n\t\tans = 0; // 多测不清空，爆零两行泪\n\t\tif(N > M) swap(N, M);\n\t\tfor(int i = 1, j, n, m; i <= N; i = j + 1) {\n\t\t\tn = N / i, m = M / i; // 可有可无的小常数优化\n\t\t\tj = min(N / n, M / m);\n\t\t\tans += (ll)(mu[j] - mu[i - 1]) * n * m;\n\t\t}\n\t\tans = ans * 4 + 4;\n\t\ttot = (ll)(N * 2 + 1) * (M * 2 + 1) - 1;\n\t\tcout << (double)ans / tot << '\\n';\n\t}\n}\n\n\n```\n如果有错误或不懂的地方，请在私信或评论中告知我。**谢谢大家！**\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lh068m6a"
+  },
+  {
+   "lid": "u48p3qb9",
+   "title": "题解 UVA10214 【树林里的树 Trees in a Wood.】",
+   "category": 2,
+   "time": 1612620146,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 207812,
+    "name": "Chouquet"
+   },
+   "content": "感觉题解讲得太简略了（其实是我太弱了），而且用不到莫比乌斯反演的，讲一下我的思路吧。\n\n本题输入只有 $a,b$ 两个数，还有多组数据。要想能过显然时间复杂度与 $b$ 无关，不然一定 $TLE$ 。根据题意，如果几棵树在一条直线上时，只能看到离原点最近的，而此时横坐标和纵坐标一定互质。如果只考虑第一象限且 **不算坐标轴** 的情况，这就是欧拉函数模板题。\n\n但这题跟[P2158](https://www.luogu.com.cn/problem/P2158)的区别就在于，这道题 $a$ 与 $b$ 是不相等的。又因为 $a$ 的范围较小，所以只能枚举 $x$ 坐标，根据每一个 $x$ 计算这一竖线上能看到的树的个数。根据 $x$ 枚举 $y$ 是不可能的，只能~~分块~~分段计算了。假设 $y>x:$\n\n$1 \\sim x:$ 显然为 $\\phi(x)$ 。\n\n$x+1 \\sim 2x:$ 因为 $gcd(kx+y,x)=gcd(y,x)$ （$k$ 为整数），所以仍然是 $\\phi(x)$ 。\n\n$2x+1 \\sim 3x:$ 同上，仍为 $\\phi(x)$ 。\n\n$...$\n\n$kx+1 \\sim b:$ 该区间长度小于 $a$ 且没有固定的公式，只要暴力判断就行了。\n\n用 $ans$ 累加，因为有四个象限而且还要算坐标轴（坐标轴向四个方向只能看到四棵），所以能看到 $4*ans+4$ 棵树，最后除以树的总数就行了(**注意不能算上原点**)。\n\n时间复杂度：最差 $O(n^2logn)$ ，但做不到这么多。\n\n代码：\n\n```cpp\n#include <cstdio>\nlong long a, b, phi[2003] = {0, 1}, ans;\nvoid init() {//预处理phi的值\n    for (int i = 2; i <= 2000; i++)\n        if (!phi[i])\n            for (int j = i; j <= 2000; j += i) {\n                if (!phi[j])\n                    phi[j] = j;\n                phi[j] = phi[j] / i * (i - 1);\n            }\n}\nlong long gcd(long long x, long long y) {\n    return !y ? x : gcd(y, x % y);\n}\nint main() {\n    init();\n    while (scanf(\"%lld%lld\", &a, &b) != EOF) {\n        if (!a && !b)\n            break;\n        ans = 0;\n        for (long long x = 1; x <= a; x++) {\n            ans += b / x * phi[x];//计算1~kx的phi个数\n            for (long long i = b / x * x + 1; i <= b; i++)//暴力判断\n                if (gcd(x, i) == 1)\n                    ++ans;\n        }\n        printf(\"%.7lf\\n\", 1.0 * ((ans << 2ll) + 4) / (((a << 1ll) + 1) * ((b << 1ll) + 1) - 1));\n        //树总共有(2a+1)*(2b+1)-1棵，写成位运算会快一丢丢\n    }\n    return 0;\n}\n```\n\n注：结果可能会爆int，所以最好全开long long",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u48p3qb9"
+  },
+  {
+   "lid": "ovxbh432",
+   "title": "题解 UVA10214 【树林里的树 Trees in a Wood.】",
+   "category": 2,
+   "time": 1581662275,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 107484,
+    "name": "maohua"
+   },
+   "content": "咦？没有用欧拉函数做的吗？那么我就发表一篇吧。\n\n还记得[这道题](https://www.luogu.com.cn/problem/P2158)吗？是一个欧拉函数的裸题，那么我们可以按着那道题的思路来做吧！但是有一个问题，那道题是正方形，这道题是矩形！\n\n我最开始有一个思路，就是把一个 $n \\times m,n \\leq m$ 的矩形拆成 $\\lfloor \\frac{m}{n} \\rfloor $ 个边长为 $n$ 的正方形和另外一个矩形，继续递归处理。但是这样会有反例，比如 $n=7,m=9$ 的时候，自己可以动手试一试。\n\n其实，小矩形的面积没有多大，暴力即可，不用递归处理。然后就可以 AC 了。\n\n代码：\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<cstdlib>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nint gcd(int a,int b){return b==0?a:gcd(b,a%b);}\nint tp[2][2]={{8,12},{12,16}};\nint s[2005],d[2005],tot=0,oul[2005];\nvoid print()\n{\n\ts[1]=1;\n\tfor(int i=2;i<=2000;i++)\n\t{\n\t\tif(!s[i])d[++tot]=i;\n\t\tfor(int j=1;j<=tot&&i*d[j]<=2000;j++)\n\t\t{\n\t\t\ts[i*d[j]]=1;\n\t\t\tif(i%d[j]==0)break;\n\t\t}\n\t}\n}\nvoid print2()\n{\n\toul[1]=1;\n\tfor(int i=2;i<=2000;i++)\n\t{\n\t\tint pp=i;\n\t\tfor(int j=1;j<=tot;j++)if(i%d[j]==0)pp=pp/d[j]*(d[j]-1);\n\t\toul[i]=pp;\n\t}\n}\nlong long solve(int n,int m)\n{\n\tlong long ans=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint qq=m/i;\n\t\tans+=qq*oul[i];\n\t\tfor(int j=qq*i+1;j<=m;j++)if(gcd(i,j)==1)ans++;\n\t}\n\treturn ans;\n}\nint main()\n{\n\tprint();\n\tprint2();\n\tint n,m;\n\twhile(cin>>n>>m&&(n||m))\n\t{\n\t\tdouble ans;\n\t\tif(n<=2&&m<=2)ans=1.0*tp[n-1][m-1]/((n*2+1)*(m*2+1)-1);\n\t\telse ans=1.0*(solve(n,m)*4+4)/(1ll*(n*2+1)*(m*2+1)-1);\n\t\tprintf(\"%.7f\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ovxbh432"
+  },
+  {
+   "lid": "ojlnid4n",
+   "title": "UVA10214 Trees in a Wood 题解",
+   "category": 2,
+   "time": 1629006901,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 306573,
+    "name": "Arghariza"
+   },
+   "content": "- 一句话题意：\n\n$$ans=\\frac{(\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{m}[\\gcd(i,j)=1])\\times 4+4}{(2n+1)(2m+1)-1}$$\n\n考虑计算 $t=\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{m}[\\gcd(i,j)=1]$，然后我们发现可以**莫比乌斯反演**。\n\n根据莫比乌斯反演的式子 $[n=1]=\\sum\\limits_{d\\mid n}\\mu(d)$ ，套进去。\n\n$$\\begin{aligned}t&=\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{m}[\\gcd(i,j)=1]\\\\&=\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{m}\\sum\\limits_{d\\mid \\gcd(i,j)}\\mu(d)\\\\&=\\sum\\limits_{i=1}^{n}\\sum\\limits_{j=1}^{m}\\sum\\limits_{d\\mid i,d\\mid j}\\mu(d)\\\\&=\\sum\\limits_{d=1}^{n}\\mu(d)\\sum\\limits_{d\\mid i}^{n}\\sum\\limits_{d\\mid j}^{m}1\\\\&=\\sum\\limits_{d=1}^{n}\\mu(d)(\\sum\\limits_{d\\mid i}^{n}1)(\\sum\\limits_{d\\mid j}^{m}1)\\\\&=\\sum\\limits_{d=1}^{n}(n/d)(m/d)\\mu(d)\\end{aligned}$$\n\n于是就可以快乐地 $O(\\sqrt{n})$ 整除分块了，最后套进最上面那个式子即可。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nnamespace mystd {\n    inline int read() {\n        int w = 1, q = 0;\n        char ch = ' ';\n        while (ch != '-' && (ch < '0' || ch > '9')) ch = getchar();\n        if (ch == '-') w = -1, ch = getchar();\n        while (ch >= '0' && ch <= '9') q = q * 10 + ch - '0', ch = getchar();\n        return w * q;\n    }\n    inline void write(int x) {\n        if (x < 0) {\n            x = ~(x - 1);\n            putchar('-');\n        }\n        if (x > 9) write(x / 10);\n        putchar(x % 10 + '0');\n    }\n}\nusing namespace std;\nusing namespace mystd;\n\nconst int maxn = 2020;\nint n, m, ans, tot;\nint p[maxn], mu[maxn], vis[maxn];\n\nvoid init() {\n\tmu[1] = 1;\n\tfor (int i = 2; i <= maxn - 1; i++) {\n\t\tif (!vis[i]) mu[i] = -1, p[++tot] = i;\n\t\tfor (int j = 1; j <= tot && i <= (maxn - 1) / p[j]; j++) {\n\t\t\tvis[i * p[j]] = 1;\n\t\t\tif (i % p[j] == 0) {\n\t\t\t\tmu[i * p[j]] = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i * p[j]] = -mu[i];\n\t\t}\n\t}\n\tfor (int i = 2; i <= maxn; i++) mu[i] += mu[i - 1];\n}\n\nint calc(int n, int m) {\n\tint l = 1, r, res = 0;\n\twhile (l <= min(n, m)) {\n\t\tr = min(n / (n / l), m / (m / l));\n\t\tres += 1ll * (mu[r] - mu[l - 1]) * (n / l) * (m / l);\n\t\tl = r + 1;\n\t}\n\treturn res;\n}\n\nsigned main() {\n\tinit();\n    while (~scanf(\"%lld%lld\", &n, &m) && !(!n && !m)) {\n        printf(\"%.7lf\\n\", 1.0 * (calc(n, m) * 4.0 + 4.0) / (1.0 * (n * 2 + 1) * (m * 2 + 1) - 1.0));\n    }\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ojlnid4n"
+  },
+  {
+   "lid": "styin6cq",
+   "title": "题解 UVA10214 【Trees in a Wood.】",
+   "category": 2,
+   "time": 1521546665,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 77211,
+    "name": "#SUSPENDED#"
+   },
+   "content": "```cpp\n这题有两种方法：\n第一种：来自刘汝佳的算法竞赛入门经典第二版的339页，介绍了用欧拉函数的解法，然而我并不会qwq，所以只有第二种方法。\n\n第二种：\n莫比乌斯反演：\n\n其实这题很像[https://www.luogu.org/problemnew/show/P2158](P2158 仪仗队)，只是四个象限而已，不过有很多坑点。\n\n这题数据灰常大（这里不是指会超时（如果不是的暴力的呼话）），2000 * 2000000 会爆int，所以得开long long。然后记得转换成浮点数相除。\n\n其实题意很简单，就是求：\n n   m\n ∑   ∑ [gcd(i,j)=k]的个数\ni=1 j=1\n\n其中n = a,m = b,k = 1,然后把答案乘上4再加4；\n\n而求上式便是莫比乌斯反演（~~懵逼钨丝反演~~）的一大应用\n\n设f(k)为gcd(i,j) = k的个数，g(k)为满足k | gcd(i,j)的对数，\n         floor(n/k)\n则g(k) =     ∑     f(kx)\n           x = 1\n       = floor(n/k)floor(m/k)\n由反演有：\n\t   floor(n/k)\nf(k) =    ∑ mu(x)g(kx)\n\t\tx = 1\n        \n        floor(n/k)\n     =    ∑ mu(x)floor(n/k)floor(m/k)\n     \tx = 1\n其中mu(x)为莫比乌斯函数，可用线性筛求出\n\n代码如下：（注意：下面的代码中使用了分块的思想（公共乘积优化），预处理了前缀和（我不打算在题解里讲了，有兴趣的去看我的LuoGu博客））\n\n#include<cstdio>\n#include<algorithm>\n\nconst int L = 40000 + 6;\n\ntypedef long long Long;//简化代码\n\nint primes[L],mu[L],num,sum[L];\nbool isPrime[L];\n\n//线性筛莫比乌斯函数，就是线筛加了点东西\nvoid sieve(int len){\n\tstd::fill(isPrime,isPrime + len + 1,true);\n\t\n\tmu[1] = 1;//由定义mu(1)=1\n\tnum = 0;\n\t\n\tfor(int i = 2;i < len;++i){\n\t\tif(isPrime[i]){\n\t\t\tprimes[num++] = i;\n\t\t\tmu[i] = -1;\n\t\t}\n\t\tstatic int d;\n\t\tfor(int j = 0;j < num && (d = i * primes[j]) < len;++j){\n\t\t\tisPrime[d] = false;\n\t\t\tif(i % primes[j] == 0){\n\t\t\t\tmu[d] = 0;\n\t\t\t\tbreak;\n\t\t\t}else{\n\t\t\t\tmu[d] = -mu[i];\n\t\t\t}\n\t\t}\n\t}\n\t\n    //处理前缀和，用于分块\n\tsum[0] = 0;\n    for(int i = 1;i <= L;i++){\n        sum[i] = sum[i - 1] + mu[i];\n    }\n}\n\n//求解f(x),n,m是上界，d = k\nLong f(int n, int m, int d) {\n    if(n > m){\n    \tstd::swap(n, m);\n\t}\n    Long ans = 0;\n    n /= d, m /= d;\n    for(int i = 1, last = 1; i <= n; i = last + 1){\n        last = std::min(n / (n / i), m / (m / i));\n        ans += (Long)(sum[last] - sum[i - 1]) * (n / i) * (m / i);\n    }\n\t \n    return ans * 4 + 4;//上述代码求出的是一个象限，总数需要*4 + 4个坐标轴上的4个点\n}\n\nint main(){\n\tsieve(L);//记得调用，我每次都忘qwq\n\t\n\tint a,b;\n\twhile(scanf(\"%d %d\",&a,&b) == 2 && a){\n\t\tLong K = f(a,b,1);\n\t\tLong N = (Long)(a * 2 + 1) * (b * 2 + 1) - 1;//这里一定记得赋值号右边也要强制类型转换\n\t\t\n\t\tprintf(\"%.7lf\\n\",(double)K / (double)N);\n\t}\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/styin6cq"
+  },
+  {
+   "lid": "ag4rmthw",
+   "title": "UVA10214 树林里的树 Trees in a Wood",
+   "category": 2,
+   "time": 1648085627,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "## 题目大意\n\n求\n\n$$\\dfrac{4+4\\sum_{i=1}^{n}\\sum_{j=1}^{m}[\\gcd(i,j)=1]}{(2n+1)(2m+1)-1}$$\n\n## 思路分析\n\n莫比乌斯反演 $+$ 整除分块板子题。\n\n我们先看 $\\sum_{i=1}^{n}\\sum_{j=1}^{m}[\\gcd(i,j)=1]$ 部分。\n\n$$\n\\begin{aligned}\n&\\quad\\  \\sum_{i=1}^{n}\\sum_{j=1}^{m}[\\gcd(i,j)=1] \\\\ \n&= \\sum_{i=1}^{n}\\sum_{j=1}^{m}\\sum_{d|\\gcd(i,j)}\\mu(d)\\\\\n&= \\sum_{i=1}^{n}\\sum_{j=1}^{m}\\sum_{d|i,d|j}\\mu(d) \\\\\n&= \\sum_{d=1}^{\\min(n,m)}\\mu(d)\\lfloor\\frac nd\\rfloor\\lfloor\\frac md\\rfloor\\\\\n\\end{aligned}\n$$\n\n发现有形如 $\\lfloor\\dfrac xd\\rfloor$ 的式子。可以整除分块。\n\n简单介绍一下整除分块：\n\n例如对于 $x=10$ 时，有表格如下：\n\n| $d=$ | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ | $7$ | $8$ | $9$ | $10$ |\n| :----------: | :----------: | :----------: | :----------: | :----------: | :----------: | :----------: | :----------: | :----------: | :----------: | :----------: |\n| $\\lfloor\\dfrac xd\\rfloor=$ | $10$ | $5$ | $3$ | $2$ | $2$ | $1$ | $1$ | $1$ | $1$ | $1$ |\n\n\n发现 $1\\sim 1,\\ 2\\sim 2, \\ 3\\sim 3, \\ 4\\sim 5,\\ 6\\sim 10$ 都是相同的数值。\n\n并且注意到每一块的最右一块必然是 $\\lfloor\\dfrac{x}{\\lfloor \\dfrac {x}{d}\\rfloor}\\rfloor$。\n\n所以这样就可以在小于 $O(n)$ 的时间复杂度里完成求和了。\n\n## 主要坑点\n\n多组数据，还有要开 `long long`。\n\n注意多组数据的时候开始 `ans` 要清零。\n\n然后就没了。\n\n## 完整代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define double long double\n\nusing namespace std;\n\nconst int maxn = 1e5;\nconst double epslon = 1e-6;\n\nbool vis[maxn + 1];\nint mb[maxn + 1], prime[maxn + 1], cnt = 0;\nint presum[maxn + 1];\n\nint n, m;\ndouble ans;\n\nvoid generate_mb() {\n\tmb[1] = 1;\n\tfor (int i = 2; i <= maxn; i++) {\n\t\tif (!vis[i]) {\n\t\t\tprime[++cnt] = i;\n\t\t\tmb[i] = -1;\n\t\t}\n\t\tfor (int j = 1; j <= cnt && i * prime[j] <= maxn; j++) {\n\t\t\tvis[i * prime[j]] = 1;\n\t\t\tif (i % prime[j]) {\n\t\t\t\tmb[i * prime[j]] = -mb[i];\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tbreak;\n\t\t}\n\t}\n}\n\nvoid generate_presum() {\n\tfor (int i = 1; i <= maxn; i++) {\n\t\tpresum[i] = presum[i - 1] + mb[i];\n\t}\n}\n\nvoid generate_ans() {\n\tans = 0;\n\tint l = 1, r = 0;\n\twhile (l <= n) {\n\t\tr = min(n / (n / l), m / (m / l));\n\t\tans += (presum[r] - presum[l - 1]) * (n / l) * (m / l);\n\t\tl = r + 1;\n\t}\n\tans = (ans * 4 + 4) / ((n * 2 + 1) * (m * 2 + 1) - 1);\n}\n\nsigned main() {\n\t// freopen(\"r.out\", \"w\", stdout);\n\tgenerate_mb();\n\tgenerate_presum();\n\twhile (cin >> n >> m && (n || m)) {\n\t\tif (n > m) swap(n, m);\n\t\tgenerate_ans();\n\t\tcout << fixed << setprecision(7) << ans << endl;\n\t}\n}\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ag4rmthw"
+  },
+  {
+   "lid": "6ggyrjp6",
+   "title": "题解：UVA10214 树林里的树 Trees in a Wood.",
+   "category": 2,
+   "time": 1723701436,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1184328,
+    "name": "#SUSPENDED#"
+   },
+   "content": "### 思路\n很明显，树林里的树能被分成答案完全相等的四块，只需计算一块即可。\n\n显然，每块树林对答案的贡献为：\n$$\n\\sum_{i=1}^{a}\\sum_{j=1}^{b}[\\gcd(i,j)=1]\n$$\n\n### 推导\n$$\n\\begin{aligned}\n&\\sum_{i=1}^{a}\\sum_{j=1}^{b}[\\gcd(i,j)=1]&\\\\\n=&\\sum_{i=1}^{a}\\sum_{j=1}^{b}\\sum_{d\\mid i,d \\mid j}\\mu(d)&\\\\\n=&\\sum_{d=1}^{\\min(a,b)}\\mu(d)\\lfloor \\frac{a}{d} \\rfloor \\lfloor \\frac{b}{d} \\rfloor \n\n\\end{aligned}\n$$\n\n线性筛莫比乌斯函数，并求前缀和。\\\n再套上数论分块即可。\n\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e6+7;\nint mu[N],prime[N],top;\nbitset<N> vis;\n\nvoid init(){\n\tmu[1]=1;\n\tfor(int i=2;i<N;++i){\n\t\tif(!vis[i]){\n\t\t\tprime[++top]=i;\n\t\t\tmu[i]=-1;\n\t\t}\n\t\tfor(int j=1;j<=top&&i*prime[j]<N;++j){\n\t\t\tvis[i*prime[j]]=true;\n\t\t\tif(!(i%prime[j])){\n\t\t\t\tmu[i*prime[j]]=0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i*prime[j]]=-mu[i];\n\t\t}\n\t}\n\tfor(int i=2;i<N;++i)\n\t\tmu[i]+=mu[i-1];\n}\n\nlong long compute(int a,int b){\n\tlong long res=0;\n\tfor(int l=1,r;l<=a;l=r+1){\n\t\tr=min(a/(a/l),b/(b/l));\n\t\tres+=(mu[r]-mu[l-1])*1ll*(a/l)*1ll*(b/l);\n\t}\n\treturn res;\n}\n\nint main(){\n\tint a,b;\n\tinit();\n\twhile(cin>>a>>b){\n\t\tif(!a)\n\t\t\treturn 0;\n\t\tif(a>b)\n\t\t\tswap(a,b);\n\t\tprintf(\"%.7lf\\n\",(double(1ll*compute(a,b)*4+4))/double(1ll*4*1ll*a*1ll*b+2*1ll*a+2*1ll*b));\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6ggyrjp6"
+  },
+  {
+   "lid": "sib79zbq",
+   "title": "题解：UVA10214 树林里的树 Trees in a Wood.",
+   "category": 2,
+   "time": 1720526170,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 557800,
+    "name": "luuia"
+   },
+   "content": "### 题目大意\n\n给定一个坐标系，满足 $x \\in [-n,n]$，$y \\in [-m,m]$，求从原点能直接看到的点（不被其它点遮挡）的数量。\n\n### Solution\n\n我们考虑一个点 $(x,y)$ 能被直接看到的条件。\n\n如果 $\\gcd(x,y) \\neq 1$，那么设 $\\gcd(x,y) = d$，那么 $(\\frac{x}{d},\\frac{y}{d})$ 与 $(x,y)$ 显然应该是共线的。因此，我们得到一个点能被直接看到的条件是 $\\gcd(x,y) = 1$。\n\n根据对称性，我们只需要统计一个象限内的点的数量，再乘以 $4$ 就得到了四个象限的情况。在坐标轴上的点显然有且只有 $4$ 个点能被看到，最后答案加 $4$ 即可。\n\n因此，我们得到这个式子：\n\n$$\\operatorname{ans} = 4 \\times \\sum_{i = 1}^n\\sum_{j = 1}^m[\\gcd(i,j) = 1] + 4$$\n\n这个式子直接算是 $O(nm\\log n)$ 的，所以我们需要优化。莫比乌斯反演能够很好的解决这种问题。\n\n不知道莫比乌斯反演的可以看 [我的专栏](https://www.luogu.com.cn/article/lycvbvlm) 。\n\n这道题里莫比乌斯反演的核心式子是 $\\mu * 1 = \\varepsilon$，即：\n\n$$\\sum_{d \\mid n}\\mu(d) = [n = 1]$$\n\n于是我们开始推式子。\n\n$$\n\\begin{aligned}\n\n\\operatorname{ans'}\n\n&= \\sum_{i = 1}^n\\sum_{j = 1}^m \\,\\,[\\gcd(i,j) = 1] \\\\\n\n&= \\sum_{i = 1}^n\\sum_{j = 1}^m\\sum_{d \\mid \\gcd(i,j)}\\mu(d) \\\\ \n\n&= \\sum_{i = 1}^n\\sum_{j = 1}^m\\sum_{d=1}^{\\min(n,m)}\\mu(d)[d \\mid i][d \\mid j] \\\\ \n\n&= \\sum_{d=1}^{\\min(n,m)}\\mu(d)\\sum_{i = 1}^n\\sum_{j = 1}^m[d \\mid i][d \\mid j] \\\\\n\n&= \\sum_{d=1}^{\\min(n,m)}\\mu(d)\\lfloor\\frac{n}{d}\\rfloor\\lfloor\\frac{m}{d}\\rfloor \\\\\n\n\\end{aligned}\n$$\n\n现在这个式子的计算是 $O(n)$ 的，只需要线性筛出 $\\mu$ 然后直接计算即可。\n\n复杂度更优的解法是对 $\\lfloor\\frac{n}{d}\\rfloor\\lfloor\\frac{m}{d}\\rfloor$ 进行整除分块，然后对 $\\mu$ 杜教筛即可做到 $O(n^{\\frac{2}{3}})$。\n\n最后还需要除以所有点的数量即 $(2n + 1)(2m + 1)$。\n\n### Code\n\n[AC 记录](https://www.luogu.com.cn/record/152010670)\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nint read()\n{\n    int s = 0,w = 1;\n    char ch = getchar();\n    while(ch < '0' || ch > '9')\n    {\n        if(ch == '-') w = -1;\n        ch = getchar();\n    }\n    while(ch >= '0' && ch <= '9')\n    {\n        s = (s << 1) + (s << 3) + (ch ^ 48);\n        ch = getchar();\n    }\n    return s * w;\n}\n\nconst int N = 1e4 + 10;\nlong long T,n,m,tot,ans,mu[N],p[N];\nbool flg[N];\n\nvoid euler() \n{\n\tmu[1] = 1;\n\tfor(int i = 2;i <= N;i++) \n\t{\n\t\tif(!flg[i]) p[++tot] = i, mu[i] = -1;\n\t\tfor(int j = 1;j <= tot && i * p[j] <= N;j++) \n\t\t{\n\t\t\tflg[i * p[j]] = 1;\n\t\t\tif(i % p[j] == 0) \n\t\t\t{\n\t\t\t\tmu[i * p[j]] = 0;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tmu[i * p[j]] = -mu[i];\n\t\t}\n\t}\n}\n\nint main()\n{\n    //freopen(\"input.in\",\"r\",stdin);\n    euler();\n    while(1)\n    {\n        n = read(),m = read(),ans = 0;\n        if(n == 0 && m == 0) break;\n        if(n > m) swap(n,m);\n        for(int i = 1;i <= n;i++) ans += mu[i] * (n / i) * (m / i);\n        ans = ans * 4 + 4;\n        cout << fixed << setprecision(7) << ans * 1.0 / ((2 * n + 1) * (2 * m + 1) - 1) << endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sib79zbq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10214",
+ "fetched_at": "2026-12-30T15:43:45+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,100 @@
+{
+ "pid": "SP5152",
+ "type": "SP",
+ "name": "BFALG - Brute-force Algorithm EXTREME",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  149,
+  260,
+  415
+ ],
+ "tagNames": [
+  "矩阵加速",
+  "Fibonacci 数列",
+  "欧拉降幂"
+ ],
+ "totalSubmit": 91,
+ "totalAccepted": 19,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n3 4 10 3\r\n4 5 13 5\r\n3 2 19 100",
+   "Case #1: 2\r\nCase #2: 11\r\nCase #3: 12"
+  ]
+ ],
+ "content": {
+  "name": "BFALG - Brute-force Algorithm EXTREME",
+  "background": "",
+  "description": "Please click [here](http://www.spoj.com/content/john_jones:shanghai2009.pdf) to download a PDF version of the contest problems. The problem is problem B in the PDF. But the data limits is slightly modified: 1\n\n`=========(EDIT, Francky)===============`Professor Brute is not good at algorithm design. Once he was asked to solve a path finding problem. He worked on it for several days and finally came up with the following algorithm:\n\n ```\nFunction Find(integer n,function func)\n\tIf n=1\n\t\tFor i = 1 to a do func()\n\tElseif n=2\n\t\tFor i = 1 to b do func()\n\tElse Find(n-1,Find(n-2,func))\nFunction Main\n\tFind(n,funny)\n```\nAny fool but Brute knows that the function “funny” will be called too many times. Brute wants to investigate the number of times the function will be called, but he is too lazy to do it.  \n Now your task is to calculate how many times the function “funny” will be called, for the given a, b and n. Because the answer may be too large, you should output the answer module by P.",
+  "formatI": "There are multiple test cases. The first line of the input contains an integer T, meaning the number of the test cases.  \n For each test cases, there are four integers a, b, P and n in a single line. You can assume that 1",
+  "formatO": "For each test case, output the answer with case number in a single line.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "gmrrhnud",
+   "title": "SP5152 题解",
+   "category": 2,
+   "time": 1735350831,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1608908,
+    "name": "Volsania"
+   },
+   "content": "细节比较多，很好的思维题。\n\n# 题意\n\n[题目传送门](https://www.luogu.com.cn/problem/SP5152)\n\n**题目大意：**\n\n对于数列 $f_i$，给定初值 $f_1=a,\\; f_2=b$，且满足 $\\forall i>2,\\; f_i=f_{i-2}f_{i-1}$。求 $f_n\\bmod p$ 的值。\n\n# 思路\n\n首先题意的转换是显然的，其次我们发现直接用广义矩乘优化这个递推式子并不可行，因为幂运算并不满足结合律。\n\n考虑拆式子，发现它结果的次数跟斐波那契数列有关。定义广义斐波那契数列 $g_i$，初值 $g_1=g_2=1$，且满足 $\\forall i\\in \\mathbb{Z},\\; g_i=g_{i-1}+g_{i-2}$，那么易得 $f_i=a^{g_{i-2}}b^{g_{i-1}}$。这样 $g_i$ 是可以 $\\log$ 求的，但显然斐波那契数列增长极快，所以可以用扩展欧拉定理降幂。它可以简写成如下形式：\n\n$$\na^b\\equiv\n\\begin{cases}\na^{b\\bmod \\varphi(p)+\\varphi(p)} & \\gcd(a,p)\\not=1\\text{ and }b>\\varphi(p) \\\\\na^{b\\bmod \\varphi(p)} & \\text{otherwise.}\n\\end{cases}\n\\pmod{p}\n$$\n\n这样我们求 $g_i\\bmod \\varphi(p)$ 就可以了。但是我们发现这样就没法判断上式第一行的条件了。解决办法也很简单，发现每次转移的矩阵只有结果那一个值是有用的，所以开个全局变量在矩乘的时候判断一下有没有大于模数即可。那如果等于模数怎么办？仔细想想发现直接记录也不会对结果产生任何影响。最后记得多测清空就做完了。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ntypedef long long ll;\n// const int MAXN=100005,mod=998244353,inf=0x3f3f3f3f;\nint a,b,p,n,T;\nint mod;\nbool larger;\nstruct matrix{\n    int a,b,  // a,b\n        c,d;  // c,d\n    matrix(){}\n    matrix(const matrix& o):a(o.a),b(o.b),c(o.c),d(o.d){}\n    matrix(const int& a_,const int& b_,const int& c_,const int& d_):a(a_),b(b_),c(c_),d(d_){}\n    void init0(){a=b=c=d=0;}\n    void init1(){a=d=1,b=c=0;}\n    matrix operator*(const matrix& o) const{\n        if(a*o.b+b*o.d>=mod)\n            larger=true;\n        return (matrix){\n        (a*o.a+b*o.c)%mod,\n        (a*o.b+b*o.d)%mod,\n        (c*o.a+d*o.c)%mod,\n        (c*o.b+d*o.d)%mod,\n        };\n    }\n    matrix& operator*=(const matrix& o){\n        return (*this)=(*this)*o;\n    }\n}f;\nint phi(int x){\n    int reans=x;\n    for(int i=2;i*i<=x;i++)\n        if(x%i==0){\n            reans=reans/i*(i-1);\n            while(x%i==0)\n                x/=i;\n        }\n    if(x>1)\n        reans=reans/x*(x-1);\n    return reans;\n}\nint power(int x,int m,int mod){\n    int reans=1;\n    while(m){\n        if(m&1)\n            (reans*=x)%=mod;\n        (x*=x)%=mod;\n        m>>=1;\n    }\n    return reans;\n}\nmatrix power(matrix x,int m){\n    if(m==-1)\n        return (matrix){0,1,1,-1};\n    matrix reans;\n    reans.init1();\n    while(m){\n        if(m&1)\n            reans*=x;\n        x*=x;\n        m>>=1;\n    }\n    return reans;\n}\nint ans;\nint solve(){\n    larger=false;\n    cin>>a>>b>>p>>n;\n    mod=phi(p);\n    // cout<<\"phi(\"<<p<<\")=\"<<mod<<\", \";\n    f=(matrix){1,1,1,0};\n    f=power(f,n-2);\n    // cout<<\"f[\"<<n-2<<\"]=\"<<f.b<<\", \";\n    if(larger&&__gcd(a,p)!=1)\n        ans=power(a,f.b%mod+mod,p);\n    else\n        ans=power(a,f.b%mod,p);\n    f*=(matrix){1,1,1,0};\n    // cout<<\"f[\"<<n-1<<\"]=\"<<f.b<<\", so ans=\";\n    if(larger&&__gcd(b,p)!=1)\n        return ans*power(b,f.b%mod+mod,p)%p;\n    else\n        return ans*power(b,f.b%mod,p)%p;\n}\nsigned main(){\n    cin.tie(nullptr)->sync_with_stdio(false);\n    cin>>T;\n    for(int i=1;T--;i++)\n        cout<<\"Case #\"<<i<<\": \"<<solve()<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gmrrhnud"
+  },
+  {
+   "lid": "onn75sak",
+   "title": "Solution:SP5152(BFALG - Brute-force Algorithm EXTREME)",
+   "category": 2,
+   "time": 1632539805,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 372983,
+    "name": "Argon_Cube"
+   },
+   "content": "* **【题目链接】**\n\n[Link:SP5152](https://www.luogu.com.cn/problem/SP5152)\n\n* **【前置知识】**\n\n\t* 矩阵快速幂，矩阵加速\n\n\t* 扩展欧拉定理\n\n* **【解题思路】**\n\n看到这个数据范围，我们应该能想到，这是一道结论题。\n\n再看一下 SPOJ 几页的 $0.00\\operatorname s$，我们猜想这题正解复杂度为 $\\Theta(1)$。\n\n那么，我们推一下结论吧。\n\n首先，我们设 $f(n)=1$，那么计算 $F_{n,f}$ 中调用 $f$ 的次数即为 $F_{n,f}$ 的返回值。（这里 $F$ 请用题目翻译中的定义。）\n\n然后，我们又可以知道， $F_{a,F_{b,f}}=F_{a,f}F_{b,f}$。因为，显然，$F_{a,F_{b,f}}$ 会把 $F_{b,f}$ 调用 $F_{a,f}$ 次。\n\n看起来也没有什么思路，我最开始用的是暴力展开。然后，有一个问题，就是不可避免的要计算任意 $n$ 对应的 $F_{n,f}$ 的值。于是又绕回了原来的问题。不过，我们可以试着，如果把所有的 $F_{n,f}$ 的值列出来，会怎样呢？\n\n接着，我们就来从 $F_1,f$ 开始写出它对应的值：\n\n$F_{1,f}=a,F_{2,f}=b,F_{3,f}=F_{2,F_{1,f}}=ab,F_{4,f}=F_{3,F_{2,f}}=ab^2,F_{5,f}=F_{4,F_{3,f}}=a^2b^3\\cdots$\n\n发现了吗？$a$ 与 $b$ 的指数是斐波那契数列！\n\n其实这个性质的证明也很显然，因为把前两项指数相加就是这一项的指数，而这正是斐波那契数列的定义。\n\n那么，我们对斐波那契数列的边界条件做点微调：设数列 $g$，它满足以下条件：\n\n$$\ng_i=\n\\begin{cases}\n1&i=1\\\\\n0&i=2\\\\\ng_{i-1}+g_{i-2}&i>2\n\\end{cases}\n$$\n\n则答案即为 $a^{g_n}b^{g_{n+1}}\\bmod p$。\n\n而我们发现，$g_n$ 与 $g_{n+1}$ 可以通过矩阵加速 $\\Theta(\\log_2 n)$ 求出！\n\n那么，接下来就是一个快速幂，没了。复杂度 $\\Theta(\\log_2n)$。\n\n没了？真没了？\n\n好好再想一想，我们该对指数怎么处理？如果像平常那样把指数对 $p$ 取模，你会发现样例都过不了。我们总不能用高精算一遍再取模吧？\n\n你可能想，对 $p-1$ 取模不就行了？然后，你会发现，**题目中没有说过 $p$ 是质数，所以费马小定理不能用。** 而且，最阴间的是，题目同样没有对 $a,b$ 作额外限定。\n\n那么，还有一种方法：扩展欧拉定理。它不需要 $a,b$ 与 $p$ 互质。\n\n到这里，这个问题就被真正的解决了。\n\n也许你可能会说：开始不是说要 $\\Theta(1)$ 吗？\n\n是的。但是，这个 $\\operatorname O(\\sqrt p+\\log_2 n)$ 算法确实是本题的正解。之所以我会说是 $\\Theta(1)$ 的结论题，是因为这个猜想会引导我们往这个方向去想，从而导出真正的正解。\n\n* **【实现细节】**\n\n问题虽然被解决了，代码还是要注意的。\n\n扩展欧拉定理怎么实现，就看你自己了。我的做法是在矩阵乘法函数里判定是否大于 $\\varphi(p)$。\n\n还有一种极为阴间的情况：$p=1$！注意这一点，特判好了，就能过了。\n\n对了，我曾经特判输出 $0$ 的时候忘记输出测试信息了，调了好久……\n\n* **【代码实现】**\n\n```cpp\n#include <iostream>\n#include <vector>\n\nusing namespace std;\n\ntypedef unsigned long long lrg_l;\ntypedef vector<vector<lrg_l>> matrix;\n\nlrg_l moder,prime;\nmatrix greater_varphi;\n\nlong long fast_pow(long long base,long long exp)\n{\n    long long result;\n    for(result=1;exp;exp&1?result=result*base%prime:true,base=base*base%prime,exp>>=1);\n    return result;\n}\n\nmatrix operator*(matrix& src,matrix& param)\n{\n\tconst int len=src.size();\n\tmatrix result(len,vector<lrg_l>(len,0));\n\tfor(int k=0;k<len;k++)\n\t\tfor(int i=0;i<len;i++)\n\t\t\tfor(int j=0;j<len;j++)\n\t\t\t{\n\t\t\t\tresult[i][j]=result[i][j]+src[i][k]*param[k][j];\n\t\t\t\tif(result[i][j]>moder)\n\t\t\t\t\tresult[i][j]%=moder,greater_varphi[i][j]=true;\n\t\t\t}\n\treturn result;\n}\n\nint main(int argc,char *argv[],char *envp[])\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tlong long testcnt,power,base_A,base_B,tmp;\n\tcin>>testcnt;\n\tmatrix result(2,vector<lrg_l>(2)),base(2,vector<lrg_l>(2)),\n\t\tinitstate={{1,1},{1,0}},resstate={{0,1},{0,0}},greater_varphi_init={{false,false},{0,0}};\n\tfor(int t=1;t<=testcnt;t++)\n\t{\n\t\tcin>>base_A>>base_B>>prime>>power;\n\t\tpower--;\n\t\tif(prime==1)\n\t\t{\n\t\t\tcout<<\"Case #\"<<t<<\": 0\\n\";\n\t\t\tcontinue;\n\t\t}\n\t\tbase=initstate;\n\t\tresult=resstate;\n\t\tgreater_varphi=greater_varphi_init;\n\t\tmoder=prime;\n\t\ttmp=prime;\n\t\tfor(int i=2;i*i<=prime;i++)\n\t\t\tif(prime%i==0)\n\t\t\t{\n\t\t\t\tmoder=moder/i*(i-1);\n\t\t\t\twhile(prime%i==0)\n\t\t\t\t\tprime/=i;\n\t\t\t}\n\t\tif(prime>1)\n\t\t\tmoder=moder/prime*(prime-1);\n\t\tprime=tmp;\n\t\twhile(power)\n\t\t{\n\t\t\tif(power&1)\n\t\t\t\tresult=result*base;\n\t\t\tbase=base*base;\n\t\t\tpower>>=1;\n\t\t}\n\t\tcout<<\"Case #\"<<t<<\": \"<<fast_pow(base_A,result[0][1]+greater_varphi[0][1]*moder)*fast_pow(base_B,result[0][0]+greater_varphi[0][0]*moder)%prime<<'\\n';\n\t}\n \treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/onn75sak"
+  },
+  {
+   "lid": "vp3nu722",
+   "title": "简单扩欧降幂题。",
+   "category": 2,
+   "time": 1699833376,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 213699,
+    "name": "MistZero"
+   },
+   "content": "首先发现对于 $n=1,2,3,4,5,6,\\cdots$，有答案 $ans_n$ 依次为 $a,b,ab,ab^2,a^2b^3,a^3b^5,\\cdots$。\n\n令斐波那契数列 $f_0=1,f_1=1,\\forall i \\ge 2,f_i=f_{i-1}+f_{i-2}$。\n\n那么发现对于 $n=3$ 有答案为 $a^{f_{0}}b^{f_1}$，$n=4$ 有答案为 $a^{f_1}b^{f_2}$。\n\n则 $\\forall n \\ge 3,ans_n=a^{f_{n-3}}b^{f_{n-2}}$。\n\n首先斐波那契数列可以矩阵快速幂求。\n\n即：\n\n$$\\begin{bmatrix}f_{n+1}&f_n\\end{bmatrix}=\\begin{bmatrix}1&1\\end{bmatrix} \\times \\begin{bmatrix}1&1\\\\1&0\\end{bmatrix}^n$$\n\n发现 $f_i$ 增长很迅速，可以用扩展欧拉定理降幂。\n\n$$\na^b \\equiv \\begin{cases}\n  a^{b \\bmod \\varphi(m)},                &\\gcd(a,m) =  1,                   \\\\\n  a^b,                                   &\\gcd(a,m)\\ne 1, b <   \\varphi(m), \\\\\n  a^{(b \\bmod \\varphi(m)) + \\varphi(m)}, &\\gcd(a,m)\\ne 1, b \\ge \\varphi(m).\n\\end{cases} \\pmod m\n$$\n\n算出 $\\varphi(p)$，由于 $n$ 较小的时候一般不需要降幂，所以预处理出一些差不多在 $\\varphi(p)$ 范围内的 $f_n$（此处直接处理到了 $f_{44}$）爆算即可。\n\n剩下的矩阵乘法完再加上 $\\varphi(p)$ 即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nint t,a,b,p,n,phi,f[100];\nvoid md(int &x,int y) { ((x+=y)>=phi)&&(x-=phi); }\n\nstruct Matrix {\n    int v[2][2];\n    Matrix() { memset(v,0,sizeof(v)); }\n    friend Matrix operator *(Matrix x,Matrix y) {\n        Matrix res;\n        for(int i=0;i<2;++i)\n            for(int k=0;k<2;++k)\n                for(int j=0;j<2;++j)\n                    md(res.v[i][j],x.v[i][k]*y.v[k][j]%phi);\n        return res;\n    }\n};\n\nint qpow(int bas,int pw,int mul=1) {\n    for(;pw;pw>>=1,bas=bas*bas%p)\n        if(pw&1) mul=mul*bas%p;\n    return mul;\n}\n\nvoid solve() {\n    cin>>a>>b>>p>>n;\n    if(n==1) return cout<<a%p<<\"\\n\",void();\n    if(n==2) return cout<<b%p<<\"\\n\",void();\n    if(n==3) return cout<<a*b%p<<\"\\n\",void();\n    Matrix mul,bas; phi=p; int now=p;\n    for(int i=2;now>1&&i*i<=p;++i) {\n        if(now%i) continue; phi=phi/i*(i-1);\n        while(!(now%i)) now/=i;\n    }\n    if(now>1) phi=phi/now*(now-1);\n    if(n<=46) {\n        int pwb=f[n-2],pwa=f[n-3];\n        return cout<<qpow(a,pwa)*qpow(b,pwb)%p<<\"\\n\",void();\n    }\n    mul.v[0][0]=mul.v[1][1]=1;\n    bas.v[0][0]=bas.v[0][1]=bas.v[1][0]=1;\n    for(int pw=n-3;pw;pw>>=1,bas=bas*bas)\n        if(pw&1) mul=mul*bas;\n    int pwb=(mul.v[0][0]+mul.v[1][0])%phi+phi;\n    int pwa=(mul.v[0][1]+mul.v[1][1])%phi+phi;\n    cout<<qpow(a,pwa)*qpow(b,pwb)%p<<\"\\n\";\n}\n\nsigned main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    f[0]=f[1]=1;\n    for(int i=2;i<=44;++i) f[i]=f[i-1]+f[i-2];\n    cin>>t;\n    for(int i=1;i<=t;++i)\n        cout<<\"Case #\"<<i<<\": \",solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vp3nu722"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP5152",
+ "fetched_at": "2026-12-30T15:43:10+08:00",
+ "source": "luogu.com.cn"
+}

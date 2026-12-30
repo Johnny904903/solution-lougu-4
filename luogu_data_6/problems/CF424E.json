@@ -1,0 +1,60 @@
+{
+ "pid": "CF424E",
+ "type": "CF",
+ "name": "Colored Jenga",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 79,
+ "totalAccepted": 33,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\nRGB\nGRG\nBBB\nGGR\nBRG\nBRB\n",
+   "17.119213696601992\n"
+  ]
+ ],
+ "content": {
+  "name": "Colored Jenga",
+  "background": null,
+  "description": "托木斯克寒冷的冬夜非常无聊——在这样的天气下，没人愿意待在街上。托木斯克的居民们坐在温暖的公寓里打发时间，发明了许多不同的游戏。其中之一叫做“彩色积木”。\n\n这个游戏需要三种颜色的木块：红色、绿色和蓝色。用这些木块搭建一个有 $ n $ 层的塔。每层由三个木块组成。每层木块可以是任意颜色，但总是紧挨着且彼此平行。下图展示了这样一个塔的例子。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF424E/5bfa10b7ff0cc446ecac2856516e57c041e0fdb2.png)\n\n这个游戏由一名玩家进行。每分钟，玩家会投掷一个特殊的六面骰子。骰子的六个面分别为：两个绿色、两个蓝色、一个红色和一个黑色。每个面出现的概率相同。\n\n如果骰子掷出红、绿或蓝，玩家必须在本分钟内从塔中抽取任意一个这种颜色的积木，且保持塔不会倒。如果无法抽取，则该分钟玩家什么也不做，只等待时间过去。如果骰子掷出黑色，同样什么也不做，一分钟后继续。禁止从塔的最顶层取积木（无论顶层是否已补齐）。\n\n玩家将积木抽出后，必须将它放在塔顶，形成一个新层或补齐尚未完成的最顶层。新建层应和原有层保持一致的规则。如果顶层未补齐，禁止新开一层。\n\n为保证塔不倒，除了最顶层之外的每一层都必须至少有一个积木。此外，如果某一层只剩下一个积木且这个积木不是中间那个，塔就会倒塌。\n\n游戏在无法再取出任何积木且塔不会倒的情况下结束。\n\n托木斯克的居民发明了这样一个有趣的游戏。我们想知道，如果玩家始终最优操作（即每次选择要取的积木以期望最小化游戏持续时长），这场游戏最多能持续多少分钟的期望？\n\n你的任务是编写一个程序，计算期望的最多游戏分钟数。",
+  "formatI": "第一行输入一个整数 $ n $（$ 2\\leq n\\leq 6 $），表示塔的层数。\n\n接下来 $ n $ 行，描述塔从底到顶的各层（第一行是塔顶）。每一行为三个字符，表示该层从左到右的三个木块。每个字符为 'R'（红色）、'G'（绿色）或 'B'（蓝色）。",
+  "formatO": "输出一行，表示所求的数学期望值。如果输出的相对误差或绝对误差不超过 $ 10^{-6} $，则视为正确。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "zwdnzs3v",
+   "title": "CF424E",
+   "category": 2,
+   "time": 1661340382,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 689650,
+    "name": "f_x_f"
+   },
+   "content": "这题本身模型不难，直接进行记忆化搜索算出每个状态的答案即可。 这题的\n关键在于状态数量的优化，有几个比较关键的优化点（其余一些细节 可以参考\n标程）：\n\n1、顶层以下所有的层都是无序的。\n\n2、每层只需要记录能抽出的木板的状态即可，如果一层不能抽出木板了，那\n么就可以在状态表示中删掉这一层。\n\n3、每层中的两侧是对称的。 实现时，将状态进行 hash 判重，或者使用 STL\n实现应该也可以（没试过） 做完以上优化后，对于一个 6 层的叠叠乐游戏，在\n标程中不同的状态数量不 超过 20W，足以在出题人的机子上 1s 内求得结果。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace jenga {\n    inline char get_unempty_char()\n    {\n        char ch;\n        while(isspace(ch=getchar())) ;\n        return ch;\n    }\n    const double eps(1e-12),Inf=1e+64;\n    typedef unsigned long long i64u;\n    const int RED=1,BLUE=2,GREEN=3,EMPTY=0,N=6,Base=67,mod=1<<20,modd=mod-1;\n    int n,last[mod]={},next[mod]={},total_edge=0,s[N*3-1]={},tot=0;\n    int order[1<<6]={};\n    i64u hv[mod]={};\n    double f[mod]={};\n        inline void add(i64u hash,double v){\n            int u=hash&modd;\n            next[++total_edge]=last[u];\n            last[u]=total_edge;\n            f[total_edge]=v;\n            hv[total_edge]=hash;\n        }\n        inline int get_num(char ch){\n            if(ch=='R') \n                return RED;\n            if(ch=='B') \n                return BLUE;\n            if(ch=='G') \n                return GREEN;\n            if(ch=='E') \n                return EMPTY;\n            assert(false);\n        }\n        void init(){\n            n=get_unempty_char()-'0';\n            for(int a=0;a<=3;++a)\n                for(int b=0;b<=3;++b)\n                    for(int c=0;c<=3;++c)\n                        order[a|(b<<2)|(c<<4)]=a<c?(a|(b<<2)|(c<<4)):(c|(b<<2)|(a<<4));\n            for(int i=1;i<=n;++i){\n                s[i]|=get_num(get_unempty_char())<<0;\n                s[i]|=get_num(get_unempty_char())<<2;\n                s[i]|=get_num(get_unempty_char())<<4;\n                s[i]=order[s[i]];\n            }\n            tot=n;\n        }\n        inline i64u hash(int *s,int k,int up){\n            static int v[N*3+10]={};\n            i64u h=0;\n            int tot=0;\n            for(int i=1;i<=k;++i)\n                if(s[i])\n                    v[++tot]=s[i];\n            sort(v+1,v+tot+1);\n            for(int i=1;i<=tot;++i)\n                h=h*Base+v[i];\n            h=h*Base+up;\n            return h;\n        }\n        double work(int *s,int tot,int up){\n        up=order[up];\n        i64u h=hash(s,tot,up);\n        for(int i=last[h&modd];i;i=next[i])\n            if(hv[i]==h)\n                return f[i];\n        double v[4]={Inf,Inf,Inf,Inf};\n        int to=tot,D=6;\n        if((up&3) && ((up>>2)&3) && ((up>>4)&3))\n            s[++to]=up , up=0;\n        for(int i=1;i<=tot;++i){\n            int c1=s[i]&3,c2=(s[i]>>2)&3,c3=(s[i]>>4)&3,ns=s[i];\n            if(c1 && c2 && c3 && v[c2]>eps){\n                s[i]=0;\n                if(!(up&3))\n                    v[c2]=min(v[c2],work(s,to,up|c2));\n                else if(!(up>>4&3))\n                    v[c2]=min(v[c2],work(s,to,up|c2<<4));\n                if(!(up>>2&3))\n                    v[c2]=min(v[c2],work(s,to,up|c2<<2));\n                s[i]=ns;\n            }\n            if(c1 && v[c1]>eps){\n                s[i]=c3;\n                if(!(up&3))\n                    v[c1]=min(v[c1],work(s,to,up|c1));\n                else if(!(up>>4&3))\n                    v[c1]=min(v[c1],work(s,to,up|c1<<4));\n                if(!(up>>2&3))\n                    v[c1]=min(v[c1],work(s,to,up|c1<<2));\n                s[i]=ns;\n            }\n            if(c3 && v[c3]>eps){\n                s[i]=c1;\n                if(!(up&3))\n                    v[c3]=min(v[c3],work(s,to,up|c3));\n                else if(!(up>>4&3))\n                    v[c3]=min(v[c3],work(s,to,up|c3<<4));\n                if(!(up>>2&3))\n                    v[c3]=min(v[c3],work(s,to,up|c3<<2));\n                s[i]=ns;\n            }\n        }\n        double sum=0;\n        if(v[1]!=Inf) sum+=v[1] , D-=1;\n        if(v[2]!=Inf) sum+=v[2]*2 , D-=2;\n        if(v[3]!=Inf) sum+=v[3]*2 , D-=2;\n        sum=D==6 ? 0 : (sum+6)/(6-D);\n        add(h,sum);\n        return sum;\n    }\n    int Main(){\n        init();\n        printf(\"%.7f\\n\",work(s,tot-1,s[tot]));\n        return 0;\n    }\n}\nint main(){\n    jenga::Main();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zwdnzs3v"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF424E",
+ "fetched_at": "2026-12-30T15:58:21+08:00",
+ "source": "luogu.com.cn"
+}

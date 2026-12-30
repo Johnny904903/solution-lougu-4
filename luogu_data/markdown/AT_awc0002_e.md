@@ -1,6 +1,6 @@
 # AT_awc0002_e お菓子の詰め合わせ
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：二分, 折半搜索 meet in the middle
 - 提供者：洛谷
 - 时间限制：2000 ms

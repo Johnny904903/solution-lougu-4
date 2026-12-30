@@ -1,0 +1,116 @@
+{
+ "pid": "CF440D",
+ "type": "CF",
+ "name": "Berland Federalization",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 119,
+ "totalAccepted": 47,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 2\n1 2\n2 3\n3 4\n4 5\n",
+   "1\n2\n"
+  ],
+  [
+   "5 3\n1 2\n1 3\n1 4\n1 5\n",
+   "2\n3 4\n"
+  ],
+  [
+   "1 1\n",
+   "0\n\n"
+  ]
+ ],
+ "content": {
+  "name": "Berland Federalization",
+  "background": null,
+  "description": "最近，Berland 面临着越来越重的联邦化的要求。许多支持者建议将国家分成几个独立的州。此外，她们还要求有一个州恰好包含 $k$ 个城市。\n\n现在，Berland 有 $n$ 个城市，有一些城市间通过双向道路连接，共有 $n−1$ 条道路。你可以从首都到达任何城市，也就是说，道路网络组成了树形结构。\n\n道路部害怕分离后，连接不同州的道路会惹麻烦。\n\n你的任务是想出一个满足一下要求的划分方案：\n\t\n- 每一个州是一个连通块，即每个州内部是互相连通的。\n- 存在一个州，它恰好包含 $k$ 个城市。\n- 连接不同州的道路数量尽可能小。",
+  "formatI": "第一行包含两个正整数 $n,k$（$1\\le k\\le n\\le400$）。\n\n接下来的 $n−1$ 行，每行描述一条道路，其中包含两个整数 $x_i,y_i$（$1\\le x_i\\ne y_i\\le n$），表示有一条道路连接城市 $x_i$ 和 $y_i$。",
+  "formatO": "第一行输出一个整数，表示连接不同州的道路数量的最小值 $t$。\n\n第二行输出 $t$ 个整数，表示连接不同州的道路对应的编号。道路按照输入的顺序从 $1$ 开始编号。如果有多种方案，输出任意一个。\n\n如果没有满足条件的方案，输出一个 `0`，并空着第二行或根本不输出第二行。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "k4ka6n8q",
+   "title": "【题解】CF440D Berland Federalization",
+   "category": 2,
+   "time": 1640861438,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 134623,
+    "name": "HyperSQ"
+   },
+   "content": "树形DP，\n\n$f_{u,i}$ 表示以 $u$ 为根，取出 $i$ 个节点子树的最少删边次数。\n\n有 \n$$f_{u,i}=\\min\\{f_{u,i-k}+f_{v,k}\\}$$\n\n过程类似分组背包。特别地，当 $k=0$ 时 $f_{u,i}$ 强制加 $1$。\n\n但题目要输出方案怎么办呢？可以用 $g_{u,i}$ 记录一下  $f_{u,i}$ 的后继状态，转移时从 $g_{u,i-k}$ 复制。后继状态中显然当 $i=0$ 时 $u$ 要被删去。\n\n复制后继状态看似给复杂度加了一维，但由于复制时间只与该点的子节点数决定，而子节点数是均摊的，所以不会超时。\n\n注意，当根节点不为 $1$ 时 ans++。\n\nCode:\n```cpp\n#include <bits/stdc++.h>\n#define pii pair<int,int>\n#define mp make_pair\n#define pb push_back\nusing namespace std;\n\nconst int maxn=405;\nint n,k;\nint id[maxn][maxn];\nvector<pii> g[maxn][maxn];\n\nstruct node{\n\tint v,nxt;\n}edge[maxn*2];int head[maxn],cntE;\n\n\nvoid add(int u,int v){\n\tedge[++cntE]=(node){v,head[u]};\n\thead[u]=cntE;\n}\n\nint sz[maxn],fa[maxn];\nint f[maxn][maxn];\n\nvoid cpy(int u,int j,int t){\n\tg[u][j].clear();\n\tfor(int i=0;i<g[u][t].size();i++){\n\t\tg[u][j].pb(g[u][t][i]);\n\t}\n}\n\nvoid init(int u,int p){\n\tsz[u]=1;\n\tfa[u]=p;\n\tfor(int i=head[u];i;i=edge[i].nxt){\n\t\tint v=edge[i].v;\n\t\tif(v==p) continue;\n\t\tinit(v,u);\n\t\tsz[u]+=sz[v];\n\t}\n}\n\nvoid dfs(int u,int p){\n\tf[u][1]=f[u][sz[u]]=0;\n\tfor(int i=head[u];i;i=edge[i].nxt){\n\t\tint v=edge[i].v;\n\t\tif(v==p) continue;\n\t\tdfs(v,u);\n\t\tfor(int j=sz[u];j>=0;j--){\n\t\t\tfor(int k=0;k<=min(sz[v],j);k++){\n\t\t\t\tif(!k){\n\t\t\t\t\tf[u][j]++;\n\t\t\t\t\tg[u][j].pb(mp(v,0));\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\tif(f[u][j-k]+f[v][k]<f[u][j]){\n\t\t\t\t\tf[u][j]=f[u][j-k]+f[v][k];\n\t\t\t\t\tcpy(u,j,j-k);\n\t\t\t\t\tg[u][j].pb(mp(v,k));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n\nvoid get_ans(int u,int w){\n\tfor(int i=0;i<g[u][w].size();i++){\n\t\tif(g[u][w][i].second==0){\n\t\t\tif(g[u][w][i].first!=1) printf(\"%d \",id[u][g[u][w][i].first]);\n\t\t}else get_ans(g[u][w][i].first,g[u][w][i].second);\n\t}\n}\n\nint main(){\n\tscanf(\"%d%d\",&n,&k);\n\tmemset(f,0x3f,sizeof f);\n\tfor(int i=1;i<=n-1;i++){\n\t\tint u,v;\n\t\tscanf(\"%d%d\",&u,&v);\n\t\tid[u][v]=id[v][u]=i;\n\t\tadd(u,v);add(v,u);\n\t}\n\tinit(1,1);\n\tdfs(1,1);\n\tint ans=f[1][k],rt=1;\n\tfor(int u=2;u<=n;u++){\n\t\tif(k>sz[u]) continue;\n\t\tif(f[u][k]+1<ans){\n\t\t\tans=f[u][k]+1;\n\t\t\trt=u;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n\tif(rt!=1){\n\t\tprintf(\"%d \",id[fa[rt]][rt]);\n\t}\n\tif(k!=sz[rt])\n\tget_ans(rt,k);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k4ka6n8q"
+  },
+  {
+   "lid": "4hzx6zmw",
+   "title": "题解：CF440D Berland Federalization",
+   "category": 2,
+   "time": 1769090544,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1813421,
+    "name": "I_am_cjr"
+   },
+   "content": "## 题目大意：\n给定一棵 $n$ 个节点的树，需要将树划分为若干连通块，使得：\n+ 存在一个连通块恰好包含 $k$ 个节点。\n+ 不同连通块之间的边数尽可能少。\n\n输出最少需要切断的边数和这些边的编号。\n## 思路：\n问题等价于：在树中找到一个恰好包含 $k$ 个节点的连通子树，使得切断的边数最少。需要切断的边就是该连通子树的边界边（连接该子树与树中其他部分的边）。\n\n核心思想是枚举每个节点作为目标连通子树的根，然后进行树形 DP。\n\n状态定义：$dp_{u,s}$：在以 $u$ 为根的子树中，选择一个包含 $u$ 的连通块，大小为 $s$，需要切断的最少边数（这里切断的边是连通块与子树外部相连的边）。\n\n### **状态转移：**\n对于节点 $u$ 的子节点 $v$：\n\n切断边 $(u,v)$：连通块不包含 $v$ 的子树，切断数加 $1$。\n\n保留边 $(u,v)$：从 $v$ 的子树中选择 $t$ 个节点加入连通块，切断数为 $dp_{v,t}$。\n\n### 输出方案：\n\n输出方案需要确定对于每个节点，如何处理它的子节点：\n\n对于节点 $u$，要构造大小为 $nd$ 的连通块。\n\n如果 $nd=1$：只包含 $u$，切断所有到子节点的边。\n\n否则对于每个子节点 $v$，要么切断边 $(u,v)$，要么从 $v$ 的子树中选择 $t$ 个节点。\n\n重建过程用另一个 DP 实现，记录每个状态的决策，最后回溯得到需要切断的边。\n\n## 代码：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define dd double\n#define fs first\n#define sc second\nusing namespace std;\nconst int N=405,INF=1e9;\nint n,k,dp[N][N],sz[N],id[N][N],bct=INF,br;//bct:最佳切断处，br：最佳根节点\nvector<pair<int,int>>g[N];\nvector<int>ch[N],be;//be：最终需要切断的边列表\nvoid dfs(int u,int p){\n    sz[u]=1;// 子树大小初始化为1（只有u自己）\n    for(int i=0;i<=n;i++)dp[u][i]=INF;\n    dp[u][1]=0;\n    ch[u].clear();\n    for(auto e:g[u]){\n        int v=e.first,d=e.second;\n        if(v==p)continue;// 跳过父节点\n        ch[u].push_back(v);\n        id[u][v]=d;\n        dfs(v,u);\n        vector<int>t(n+1,INF);// 临时数组，用于合并子节点v的DP值\n        for(int i=1;i<=sz[u];i++){\n            if(dp[u][i]>=INF)continue;\n            t[i]=min(t[i],dp[u][i]+1);//切断边u-v\n            for(int j=1;j<=sz[v];j++)\n                if(dp[v][j]<INF)t[i+j]=min(t[i+j],dp[u][i]+dp[v][j]);\n        }//保留边u-v，从v的子树中选择j个节点\n        sz[u]+=sz[v];\n        for(int i=1;i<=sz[u];i++)dp[u][i]=t[i];// 将临时数组的结果复制回dp[u]\n    }\n}\n//确定需要切断哪些边来获得大小为nd的连通块\nvector<int>reb(int u,int nd){\n    if(nd<=0)return{};// 不需要选择节点，返回空\n    vector<int>c;// 存储需要切断的边\n    int m=ch[u].size();\n    if(nd==1){\n        for(int v:ch[u])c.push_back(id[u][v]);\n        return c;\n    }// 特殊情况：只需要选择u自己\n    vector<vector<int>>f(m+1,vector<int>(nd,INF));// f[i][j]: 考虑前i个子节点，已经选择了j个节点（不包括u自己）的最小切断数\n    vector<vector<pair<int,int>>>dc(m+1,vector<pair<int,int>>(nd,{-1,-1}));// dc[i][j]: 记录决策,类型0: 切断边, 类型1: 从子节点子树中选择值个节点\n    f[0][0]=0;// 没有子节点时，选择0个节点，切断数为0\n    for(int i=1;i<=m;i++){\n        int v=ch[u][i-1];\n        for(int j=0;j<nd;j++){\n            if(f[i-1][j]>=INF)continue;\n            if(f[i-1][j]+1<f[i][j]){\n                f[i][j]=f[i-1][j]+1;\n                dc[i][j]={0,0};\n            }//切断边u-v\n            for(int t=1;t<=min(sz[v],nd-1-j);t++){\n                if(dp[v][t]>=INF)continue;\n                if(f[i-1][j]+dp[v][t]<f[i][j+t]){\n                    f[i][j+t]=f[i-1][j]+dp[v][t];\n                    dc[i][j+t]={1,t};\n                }\n            }//从v的子树中选择t个节点\n        }\n    }\n// 回溯：从最终状态开始，确定每个子节点的处理方式\n    int j=nd-1;// 已经选择了u，还需要选择nd-1个节点\n    for(int i=m;i>=1;i--){\n        int v=ch[u][i-1];\n        auto p=dc[i][j];\n        int ty=p.fs;\n        int vl=p.sc;\n        if(ty==0)c.push_back(id[u][v]);// 切断边u-v\n        else if(ty==1){\n            vector<int>tc=reb(v,vl);// 递归处理子节点\n            vc.insert(c.end(),tc.begin(),tc.end());// 合并结果\n            j-=vl;// 已选择的节点数减少vl\n        }\n    }// 从v的子树中选择vl个节点\n    return c;\n}\nint main(){\n    ios::sync_with_stdio(0);cin.tie(0);\n    cin>>n>>k;\n    if(n==1&&k==1){cout<<\"0\\n\";return 0;}\n    for(int i=1;i<n;i++){\n        int u,v;cin>>u>>v;\n        g[u].push_back({v,i});\n        g[v].push_back({u,i});\n    }\n// 尝试每个节点作为连通块的根\n    for(int r=1;r<=n;r++){\n        for(int i=1;i<=n;i++)ch[i].clear();\n        memset(dp,0x3f,sizeof dp);\n        memset(sz,0,sizeof sz);\n        dfs(r,-1);// 以r为根计算DP值\n        int ct=dp[r][k];// 以r为根的连通块大小为k需要的切断数\n        if(ct<bct){bct=ct;br=r;}\n    }\n    if(bct>=INF){cout<<\"0\\n\";return 0;}// 如果没有可行解\n    for(int i=1;i<=n;i++)ch[i].clear();\n    memset(dp,0x3f,sizeof dp);\n    memset(sz,0,sizeof sz);\n    dfs(br,-1);// 重新计算最佳根节点的DP值\n    be=reb(br,k);// 重建方案\n    sort(be.begin(),be.end());\n    cout<<be.size()<<\"\\n\";\n    if(!be.empty()){\n        for(int i=0;i<be.size();i++)\n            cout<<be[i]<<\" \";\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4hzx6zmw"
+  },
+  {
+   "lid": "86bfphls",
+   "title": "题解：CF440D Berland Federalization",
+   "category": 2,
+   "time": 1768997021,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 763026,
+    "name": "Ding_Wenqi"
+   },
+   "content": "## 题意\n\n有一棵 $n$ 个点的树。需要把它划分为若干连通块。其中必须有一个连通块恰好有 $k$ 个点。最小化连接连通块的边的数量。\n\n## 分析\n\n考虑树形 DP。设 $f_{u,i}$ 表示 $u$ 所在的连通块有 $i$ 个点，其子树中最小的连接连通块的边的数量。对于每个点，我们遍历它的儿子。对于每个儿子枚举 $u$ 所在的连通块的大小 $i$，再枚举从 $v$ 子树中取出的点的数量 $j$。如果 $j$ 为 $0$，我们需要对 $f_{u,i}$ 加一；如果 $j$ 不为 $0$，我们从 $f_{v,j}$ 转移过来。\n\n因此我们有如下转移：\n\n$$f_{u,i}=\\min\\limits_{v\\in\\operatorname{son}(u)}\\min[f_{u,i}+1,\\min\\limits_{j=1}^{i-1}(f_{u,i-j}+f_{v,j})]$$\n\n式中 $[P]$ 是艾弗森括号，当 $P$ 为真时，结果为 $1$，否则为 $0$。\n\n外层 $i$ 应倒序枚举，防止 $f_{u,i-j}$ 是已经计算过的。\n\n初始条件应为 $f_{u,i}=+\\infty(i\\ne1),f_{u,1}=0$。\n\n答案即为 $\\min\\limits_{i=1}^n(f_{i,k}+[i\\ne1])$。加上 $[i\\ne1]$ 的原因是因为如果 $i$ 不为根，需要有一条边与这棵子树外的部分连接（此时这棵子树外的部分直接划入一个连通块）。\n\n接下来考虑计算方案。我们对每个 $(u,i)$ 维护一个数组（可以用 `vector`），记录它的最优方案。跟随 $f$ 一起转移即可。\n\n时间复杂度 $\\mathcal O(nk^2)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 401;\nint n, k, fa[N];\nint f[N][N];\nvector<int> p[N][N];\nvector<pair<int, int>> g[N];\nvoid DFS(int u, int pa, int id)\n{\n\tf[u][1] = 0;\n\tfa[u] = id;\n\tfor (pair<int, int> e: g[u])\n\t{\n\t\tint v = e.second, id = e.first;\n\t\tif (v == pa) continue;\n\t\tDFS(v, u, id);\n\t\tfor (int i = k; i >= 1; i--)\n\t\t{\n\t\t\tf[u][i]++;\n\t\t\tp[u][i].push_back(id);\n\t\t\tfor (int j = 1; j < i; j++)\n\t\t\t\tif (f[u][i] > f[u][i - j] + f[v][j])\n\t\t\t\t{\n\t\t\t\t\tf[u][i] = f[u][i - j] + f[v][j];\n\t\t\t\t\tp[u][i] = p[u][i - j];\n\t\t\t\t\tp[u][i].insert(p[u][i].end(), p[v][j].begin(), p[v][j].end());\n\t\t\t\t}\n\t\t}\n\t}\n}\nint main()\n{\n\tcin >> n >> k;\n\tfor (int i = 1, u, v; i < n; i++)\n\t{\n\t\tcin >> u >> v;\n\t\tg[u].push_back(make_pair(i, v));\n\t\tg[v].push_back(make_pair(i, u));\n\t}\n\tmemset(f, 0x3f, sizeof f);\n\tDFS(1, 0, 0);\n\tint ans = 0x3f3f3f3f;\n\tvector<int> a;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tif (ans > f[i][k] + (i != 1))\n\t\t{\n\t\t\tans = min(ans, f[i][k] + (i != 1));\n\t\t\ta = p[i][k];\n\t\t\tif (i != 1) a.push_back(fa[i]);\n\t\t}\n\t}\n\tif (ans == 0x3f3f3f3f)\n\t{\n\t\tcout << 0;\n\t\treturn 0;\n\t}\n\tcout << ans << endl;\n\tfor (int u: a)\n\t\tcout << u << ' ';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/86bfphls"
+  },
+  {
+   "lid": "1bua90qb",
+   "title": "CF440D Berland Federalization 题解",
+   "category": 2,
+   "time": 1734168255,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 554886,
+    "name": "yqr123YQR"
+   },
+   "content": "### 分析\n为了方便考虑，我们钦定根必定在那个大小为 $k$ 的块里，每次枚举根单独算。又各条边断开后相当于从全树的 $n$ 个点中删去一些子树，故可将子树大小设做权值，代价为 $1$，选了的点不可为祖孙关系，问选出点的权值和恰好为 $n-k$ 时的最小代价。\n\n这个很明显是树上背包，单次 $O(n^2)$，跑 $n$ 边也才 $O(n^3)$。问题来到了方案的记录。我们可以记 `pre[i][j][k]` 表示在 $i$ 子树内，删去子树大小和为 $j$ 时，$i$ 的第 $k$ 个儿子的子树内分担了多少。看似 $n^3$，实际因为每个点只会被作为儿子统计一遍，故 $(i,k)$ 总共只有 $n-1$ 对，单次共计 $O(n^2)$。\n\n### 代码\n```cpp\n//...\ntypedef long long ll;\ntypedef unsigned long long ull;\nconstexpr int maxn = 405;\nstd::vector<int> g[maxn];\nint n, k, sz[maxn], f[maxn][maxn], son[maxn], pre[maxn][maxn][maxn], idx[maxn][maxn];\nvoid dfs(int k, int pre)\n{\n\tsz[k] = 1;\n\tint &son = ::son[k] = 0;\n\tf[k][0] = 0;\n\tfor(int i : g[k]) if(i != pre)\n\t{\n\t\tdfs(i, k);\n\t\t++son;\n\t\tfor(int p = sz[k]; p >= 0; p--)\n\t\t\tfor(int j = sz[i]; j >= 0; j--)\n\t\t\t{\n\t\t\t\tint val = f[k][p] + f[i][j];\n\t\t\t\tif(f[k][p + j] > val) f[k][p + j] = val, ::pre[k][p + j][son] = j;\n\t\t\t}\n\t\tsz[k] += sz[i];\n\t}\n\tf[k][sz[k]] = 1;\n\tif(sz[k] == ::k) puts(\"1\"), printf(\"%d\\n\", idx[k][pre]), exit(0);//直接取该子树即可\n}\nvoid print(int now, int sum, int idx, int pre)\n{\n\tif(!sum) return;\n\tif(sum == sz[now]) return printf(\"%d \", ::idx[pre][now]), void();\n\tint cnt = 0;\n\tstd::reverse(g[now].begin(), g[now].end());\n\tfor(int i : g[now]) if(i != pre)\n\t{\n\t\tprint(i, ::pre[now][sum][idx], son[i], now);\n\t\tsum -= ::pre[now][sum][idx--];\n\t}\n}\nint main()\n{\n\t// freopen(\".in\", \"r\", stdin);\n\t// freopen(\".out\", \"w\", stdout);\n\tread(n, k);\n\tfor(int i = 1, u, v; i < n; i++) read(u, v),\n\t\tg[u].push_back(v), g[v].push_back(u), idx[u][v] = idx[v][u] = i;\n\tif(k == n) return puts(\"0\"), 0;//直接满足条件\n\tint step = n, rt;\n\tfor(int i = 1; i <= n; i++)//枚举根\n\t{\n\t\tmemset(f, 0x3f, sizeof f);\n\t\tfor(int j = 1; j <= n; j++)\n\t\t\tfor(int k = 0; k <= sz[j]; k++)\n\t\t\t\tfor(int p = 0; p <= son[j]; p++)\n\t\t\t\t\tpre[j][k][p] = 0;\n\t\tdfs(i, -1);\n\t\tif(step > f[i][n - k]) step = f[i][n - k], rt = i;\n\t}\n\tmemset(f, 0x3f, sizeof f);\n\tfor(int j = 1; j <= n; j++)\n\t\tfor(int k = 0; k <= sz[j]; k++)\n\t\t\tfor(int p = 0; p <= son[j]; p++)\n\t\t\t\tpre[j][k][p] = 0;\n\tdfs(rt, -1);\n\tprintf(\"%d\\n\", step);\n\tprint(rt, n - k, son[rt], -1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1bua90qb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF440D",
+ "fetched_at": "2026-12-30T15:37:23+08:00",
+ "source": "luogu.com.cn"
+}

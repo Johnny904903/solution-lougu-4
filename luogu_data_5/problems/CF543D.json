@@ -1,0 +1,294 @@
+{
+ "pid": "CF543D",
+ "type": "CF",
+ "name": "Road Improvement",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  152
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "树形 DP"
+ ],
+ "totalSubmit": 1396,
+ "totalAccepted": 508,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 1\n",
+   "4 3 3"
+  ],
+  [
+   "5\n1 2 3 4\n",
+   "5 8 9 8 5"
+  ]
+ ],
+ "content": {
+  "name": "Road Improvement",
+  "background": null,
+  "description": "这个国家有 $n$ 座城市和 $n-1$ 条双向道路，你可以沿道路从一个城市到任意一个其他城市。这些城市被编号为整数 $1$ 到 $n$。\n\n所有的道路最初都是不良的，但是部门想要改善一些路的状况。我们认为如果从首都 $x$ 城到其他城市的道路最多包含一条不良道路，市民会对此感到满意。\n\n你的任务是——对于每一个可能的 $x$，求出所有能够满足市民条件的改良道路的方式。由于这些值可能很大，你需要输出这些值对 $1000000007$（$10^9+7$）取模后的结果。",
+  "formatI": "第一行有一个整数 $n$（$2 \\le n \\le 2 \\cdot 10^5$）——这个国家中城市的数量。\n\n第二行包括 $n-1$ 个描述城市道路的整数 $p_2,p_3,p_4\\dots,p_n$（$1 \\le p_i \\le i-1$）——$p_i$ 表示有一条连接城市 $p_i$ 和城市 $i$ 的道路。",
+  "formatO": "输出 $n$ 个整数 $a_1,a_2,\\dots,a_n$，$a_i$ 表示在城市 $i$ 为首都时，改良道路的方式对 $1000000007$（$10^9+7$）取模后的结果。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "owmqyl0j",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1570709013,
+   "upvote": 21,
+   "replyCount": 11,
+   "favorCount": 1,
+   "author": {
+    "uid": 40985,
+    "name": "Binary_Search_Tree"
+   },
+   "content": "[题目传送门](https://www.luogu.org/problem/CF543D)\n\n**首先，考虑当根固定时本题怎么做。**\n\n~~看到答案这么大，显然是DP不用说了吧~~\n\n设$F(i)$表示以$i$为根的子树中改良道路的方案数，考虑如何转移\n\n当i为叶子节点时，没有可以改善的道路，所以$F(i)=1$\n\n枚举$i$的每一个子树，设当前i的子树为$j$\n\n若$i$到$j$这条路不改善，则i的子树中的道路必须全部维修，方案数为$1$\n\n若$i$到$j$这条路改善，则显然方案数为$F(j)$\n\n综上所述，由乘法原理可得$F(i)=\\prod\\limits_{j\\in son(i)}(F(j)+1)$\n\n**那么当根不固定时，答案应该如何计算呢？**\n\n发现当根从$i$变成$i$的某个孩子$j$时，只有$F(i)$和$F(j)$发生了变化。\n\n设$F'(i)$表示根变化后$F(i)$的值，则\n\n$F'(i)=\\prod\\limits_{k\\in son(i),k\\neq j}(F(k)+1)  $&#8195;$F'(j)=F(j)(F(i)+1)$\n\n前面的式子可以直接通过前缀积/后缀积求出。\n\n（如果直接乘逆元可能会碰到0不存在逆元的情况）\n\n**这就是换根DP的思想。**\n\n代码：\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <cmath>\n#include <iostream>\n#include <algorithm>\n#include <vector>\n#define M 1000005\n#define mod 1000000007ll\nusing namespace std;\nint n,nxt[M],head[M],to[M],tot;\nlong long F[M],ans[M];\nvector <long long> F1[M],F2[M];//用vector记，防止MLE\nint read(){//快读\n\tchar c=getchar();int ans=0;\n\twhile (c<'0'||c>'9') c=getchar();\n\twhile (c>='0'&&c<='9') ans=(ans<<1)+(ans<<3)+(c^48),c=getchar();\n\treturn ans;\n}\nvoid add(int u,int v){//加边（双向边）\n\tnxt[++tot]=head[u];head[u]=tot;to[tot]=v;\n\tnxt[++tot]=head[v];head[v]=tot;to[tot]=u;\n\treturn;\n}\nvoid dfs1(int x,int fa){//先预处理F数组\n\tF[x]=1;\n\tfor (register int i=head[x];i;i=nxt[i])\n\t\tif (to[i]!=fa) dfs1(to[i],x),F[x]=F[x]*(F[to[i]]+1)%mod;\n\treturn;\n}\nvoid dfs2(int x,int fa){//换根DP\n\tans[x]=1;\n\tfor (register int i=head[x];i;i=nxt[i]){\n\t\tans[x]=ans[x]*(F[to[i]]+1)%mod;\n\t\tif (to[i]!=fa) F1[x].push_back(F[to[i]]+1),F2[x].push_back(F[to[i]]+1);\n\t}//F1表示前缀积，F2表示后缀积\n\tfor (register int i=1;i<F1[x].size();i++) F1[x][i]=F1[x][i]*F1[x][i-1]%mod;\n\tfor (register int i=F2[x].size()-2;i>=0;i--) F2[x][i]=F2[x][i]*F2[x][i+1]%mod;\n\tint cnt=0;\n\tfor (register int i=head[x];i;i=nxt[i]){\n\t\tif (to[i]==fa) continue;F[x]=(fa?F[fa]+1:1);\n\t\tif (cnt>0) F[x]=F[x]*F1[x][cnt-1]%mod;//防止越界\n\t\tif (cnt<F2[x].size()-1) F[x]=F[x]*F2[x][cnt+1]%mod;//防止越界\n\t\tdfs2(to[i],x);++cnt;\n\t}\n\treturn;\n}\nint main(){\n\tn=read();\n\tfor (register int i=2;i<=n;i++) add(read(),i);\n\tdfs1(1,0);dfs2(1,0);\n\tfor (register int i=1;i<=n;i++) printf(\"%lld \",ans[i]);\n\treturn 0;\n}\n```\n\n如果有帮助就点个赞吧~ ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/owmqyl0j"
+  },
+  {
+   "lid": "8548x81p",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1593698330,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 65681,
+    "name": "UltiMadow"
+   },
+   "content": "换一个姿势换根dp（好像也差不多？）\n\n按照换根dp的老套路，我们令 $g_u$ 为修好以 $u$ 为根的**子树**当中的路有多少种方案；$f_u$ 为修好以 $u$ 为根的**整棵树**的路，**并且除去原来以 $u$ 为根的子树**有多少种方案\n\n先考虑 $g$\n\n考虑一条 $u\\rightarrow v$ 的边，如果这条边不修，则 $v$ 子树中的所有边必须要修，则有 1 种修法；如果这条边修，则 $v$ 子树中的贡献为 $g_v$，则 $v$ 子树的总贡献为 $g_v+1$\n\n那么，$g_u=\\prod_{v\\in son_u}(g_v+1)$\n\n再考虑 $f$\n\n设 $v$ 为 $u$ 的一个儿子，则有 $f_v=f_u\\times \\frac{g_u}{g_v+1}+1=f_u\\times \\prod_{w\\in son_u,w\\not=v}(g_w+1)+1$\n\n（其中加一的原因是和上面一样的）\n\n$\\prod_{w\\in son_u,w\\not=v}(g_w+1)$ 可以预处理一个前缀积和一个后缀积 $\\Theta(1)$ 求出\n\n然后每个点的答案即为 $f_u\\times g_u$\n\n感觉这样做的思路比楼上那么写容易理解一点？\n\n时间复杂度 $\\Theta(n)$\n\ncode:\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 200010\n#define pb push_back\n#define int long long\n#define p 1000000007\nusing namespace std;\nint n;\nstruct Node{int to,next;}Edge[MAXN<<1];\nint Head[MAXN],cnt_Edge;\nvoid Add_Edge(int u,int v){Edge[++cnt_Edge]={v,Head[u]};Head[u]=cnt_Edge;}\nint g[MAXN],f[MAXN],son[MAXN];//g&f&每个点儿子数量\nvector<int>pre[MAXN],suf[MAXN];//前缀积&后缀积\nvoid dp1(int u,int fa)\n{\n\tg[u]=1;pre[u].pb(1);suf[u].pb(1);\n\tfor(int i=Head[u];i;i=Edge[i].next)\n\t{\n\t\tint v=Edge[i].to;if(v==fa)continue;\n\t\tdp1(v,u);g[u]=g[u]*(g[v]+1)%p;son[u]++;\n\t\tpre[u].pb(g[v]+1);suf[u].pb(g[v]+1);\n\t}pre[u].pb(1);suf[u].pb(1);//前后建立哨兵点防止溢出问题\n\tfor(int i=1;i<=son[u];i++)pre[u][i]=pre[u][i]*pre[u][i-1]%p;\n\tfor(int i=son[u];i;i--)suf[u][i]=suf[u][i]*suf[u][i+1]%p;\n}//处理g,前缀积和后缀积\nvoid dp2(int u,int fa)\n{\n\tfor(int i=Head[u],j=1;i;j++,i=Edge[i].next)\n\t{\n\t\tint v=Edge[i].to;if(v==fa)continue;\n\t\tint now=(u==1)?1:f[u];\n\t\tf[v]=(now*pre[u][j-1]%p*suf[u][j+1]%p+1)%p;\n\t\tdp2(v,u);\n\t}\n}//处理f\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tint u;scanf(\"%lld\",&u);\n\t\tAdd_Edge(u,i);Add_Edge(i,u);\n\t}dp1(1,0);f[1]=1;dp2(1,0);printf(\"%lld\",g[1]%p);\n\tfor(int i=2;i<=n;i++)printf(\" %lld\",f[i]*g[i]%p);//输出答案\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8548x81p"
+  },
+  {
+   "lid": "twyqvz21",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1613437049,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 196899,
+    "name": "lndjy"
+   },
+   "content": "首先，看到每个首都，想到换根 dp。\n\n先考虑指定 $1$ 为根时怎么做。\n\n首先有一个容易的转化，就是转化为一开始全是好的，根到 叶节点只能有一个变坏。\n\n设 $f[u][0/1]$ 表示 $u$ 子树，$1$ 为已经有变坏的，$0$ 为没有。转移为：\n\n$$f[leaf][0]=1,f[leaf][1]=0$$\n\n$$f[u][0]=\\prod f[v][0]$$\n\n$$f[u][1]=\\prod (f[v][0]+f[v][1]+f[v][0])-1$$\n\n$$ans=f[root][0]+f[root][1]$$\n\n第三个方程解释一下，就是对于一个子树，如果不变连接边，里面随便，变了的话里面只能没变过，最后如果都选择不变也会计入其中，所以要减一。\n\n然后看着这个方程发现，$f[u][0]$ 恒等于 $1$，数学上解释就是 $1^n=1$，从实际上解释就是都不变只有一种方案。\n\n那么我们可以化简这个方程：\n\n$f[u]$ 表示 $f[u][0]+f[u][1]$。\n\n$$f[leaf]=1$$\n\n$$f[u]=\\prod (f[v]+1)$$\n\n这个方程简单的多，可以考虑换根了。\n\n设 $g[i]$ 表示以 $i$ 为根的答案。\n\n$$g[1]=f[1]$$\n\n$$g[v]=f[v]\\times (\\frac{g[u]}{f[v]+1}+1)$$\n\n然后注意 $f[v]+1$ 可能没有逆元，需要特殊处理。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/twyqvz21"
+  },
+  {
+   "lid": "l0b574ap",
+   "title": "CF543D",
+   "category": 2,
+   "time": 1681455606,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 234469,
+    "name": "activeO"
+   },
+   "content": "## 题目大意\n\n给定一颗 $ n $ 个点的无根树，当把一个点 $ x $ 设置为首都时，要求从 $ x $ 到任意别的点的路径上有不超过 $ 1 $ 条未维修的边，现在问你当每一个点作为首都的维修方案数。\n\n## 思路\n\n先考虑设置了首都为 $ x $，那它就是一个简单的树形 dp，令 $ dp_u $ 表示以 $ u $ 为根的子树内满足条件的维修方案，可以发现如果 $ u \\rightarrow v $ 的这条边不维修的话，那么以 $ v $ 为根的子树内的所有边都必须维修，并且所有 $ u $ 的儿子 $ v $ 是互不影响的。所以得 dp 方程：\n\n$ dp_u \\leftarrow \\prod_{ v \\in son_u} (dp_v + 1) $\n\n但是这只是确定根后的做法，数据范围：\n\n$ n \\leq 2 \\cdot 10^5 $\n\n所以我们显然不能枚举每个点作为根。\n\n这时候就要换根 dp。考虑当根节点从 $ u $ 变为儿子 $ v $ 时：\n\n- 对于 $ u $ 就是少了一颗子树，所以 $ dp_u \\leftarrow \\prod_{ k \\in son_u} (dp_k + 1)  (k \\neq v) $。这个东西不能用逆元，只能用前后缀积，因为 $ 0 $ 没有逆元。\n\n- 对于儿子 $ v $，就是多了它父亲这颗子树，所以 $ dp_v \\leftarrow dp_v \\cdot (dp_u+1) $，这里的 $ dp_u $ 当然就是变更后的了。\n\n具体看代码实现。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>//祝大家学习愉快！\n\nusing namespace std;\n\nconst int maxn=2e5+5;\nconst int mod=1e9+7;\nstruct edge{\n\tint to,nxt;\n}e[maxn<<1];\nint head[maxn],len;\nint dp[maxn],res[maxn];\nvector<int> pre[maxn],suf[maxn];\n\ninline void init(){\n\tmemset(head,-1,sizeof(head));\n\tlen=0;\n}\nvoid add(int u,int v){\n\te[++len].to=v;\n\te[len].nxt=head[u];\n\thead[u]=len;\n}\n\nvoid dfs1(int u,int fa){\n\tdp[u]=1;\n\tfor(int i=head[u];i!=-1;i=e[i].nxt){\n\t\tint v=e[i].to;\n\t\tif(v==fa) continue;\n\t\tdfs1(v,u);\n\t\tdp[u]=(1ll*dp[u]*(dp[v]+1))%mod;\n\t}\n}\nvoid dfs2(int u,int fa){\n\tres[u]=dp[u];\n\tfor(int i=head[u];i!=-1;i=e[i].nxt){\n\t\tint v=e[i].to;\n\t\t// if(v==fa) continue;\n\t\t// res[u]=1ll*res[u]*(dp[v]+1)%mod;\n\t\tpre[u].push_back((dp[v]+1));\n\t\t// printf(\"jjjjjjjjjjjjjj%d %d\\n\",v,dp[v]+1);\n\t\tsuf[u].push_back((dp[v]+1));\n\t}\n\t// reverse(suf[u].begin(),suf[u].end());\n\tint lpre=pre[u].size(),lsuf=suf[u].size();\n\tfor(int i=1;i<lpre;i++) pre[u][i]=1ll*pre[u][i-1]*pre[u][i]%mod;\n\tfor(int i=lsuf-2;i>=0;i--) suf[u][i]=1ll*suf[u][i+1]*suf[u][i]%mod;\n\tint j=0;\n\tfor(int i=head[u];i!=-1;i=e[i].nxt,j++){\n\t\tint v=e[i].to;\n\t\tif(v==fa) continue;\n\t\t// if(u==2){\n\t\t\t// for(int k=0;k<(int)pre[u].size();k++) printf(\"%d \",pre[u][k]);\n\t\t\t// puts(\"\");\n\t\t\t// for(int k=0;k<(int)suf[u].size();k++) printf(\"%d \",suf[u][k]);\n\t\t\t// puts(\"\");\n\t\t// }\n\t\tdp[u]=1ll*(j>0?pre[u][j-1]:1ll)*(j<lsuf-1?suf[u][j+1]:1ll)%mod;\n\t\tdp[v]=(1ll*dp[v]*(dp[u]+1))%mod;\n\t\t// printf(\"%d -> %d : %d && %d\\n\",u,v,dp[u],dp[v]);\n\t\tdfs2(v,u);\n\t}\n}\n\nint main(){\n\t\n\tinit();\n\t\n\tint n;\n\t\n\tscanf(\"%d\",&n);\n\tfor(int i=2;i<=n;i++){\n\t\tint x;\n\t\tscanf(\"%d\",&x);\n\t\tadd(x,i);\n\t\tadd(i,x);\n\t}\n\t\n\tdfs1(1,0);\n\t\n\t// for(int i=1;i<=n;i++) printf(\"%d \",dp[i]);\n\t// puts(\"\");\n\t\n\tdfs2(1,0);\n\t\n\tfor(int i=1;i<=n;i++) printf(\"%d \",res[i]);\n\tputs(\"\");\n\t\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l0b574ap"
+  },
+  {
+   "lid": "ba1w10fx",
+   "title": "AT dp_v & CF543D",
+   "category": 2,
+   "time": 1704369816,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 265204,
+    "name": "CWzwz"
+   },
+   "content": "[CF543D](https://www.luogu.com.cn/problem/CF543D) 题解\n\n[CodeForces](https://codeforces.com/problemset/problem/543/D)\n\n------------\n\n独立做出来了，开心。\n\n考虑从 $x$ 出发、到叶子的一条链，中间有了一条“不良的路”后，后面的边一定都是“改善的路”。\n\n设 $f_i$ 表示 $i$ 的子树内的方案数，$ans_i$ 表点 $i$ 的答案。\n\n$f$ 利用乘法原理转移（儿子子树方案数相乘）：\n\n$$f_u=\\prod_{v\\in \\operatorname{son}_u}(f_v+1)$$\n\n（加的那个 $1$ 是不良道路正好在 $u,v$ 间的情况。）\n\n- 算出 $f_u$ 后，$ans$ 的转移（除掉 $u$ 子树的贡献，得到**点 u 子树外的答案**，然后把结果转化为以 $u$ 为根时的贡献，再把 $u$ 子树乘回去）：\n\n$$ans_u=(\\frac{ans_{fa}}{f_u+1}+1)\\times f_u$$\n\n（把 $\\frac{ans_{fa}}{f_u+1}$ 加 $1$ ，加的是不良道路正好在 $u$ 和 $fa$ 间的情况。）\n\n但是做除法的话，可能出现 $10^9+7$ 的倍数导致没有逆元而出错。所以考虑另一种统计方法。\n\n求上面“点 $u$ 子树外的答案”的时候出了问题，考虑重新表示这个东西，设 $g_u$ 表示点 $u$ 的子树以外的答案。\n\n转移平凡，从 $fa$ 到 $u$，会多包含 $u$ 的 $brother$。\n\n$$g_u=g_{fa}\\times\\prod_{v\\in\\operatorname{brother}_u}(f_v+1)+1$$\n\n这个 $+1$ 就是加的不良道路正好在 $u$ 和 $fa$ 间的情况。\n\n前后缀积优化即可，记录所有儿子的 $f_v+1$ 的前后缀积。\n\n那么 $ans$ 的转移中的 $\\frac{ans_{fa}}{f_u+1}+1$ 就换成 $g_u$ 了。\n\n[Submission](https://codeforces.com/contest/543/submission/240226230)\n\n------------\n\n双倍经验：[AT dp_v](https://www.luogu.com.cn/problem/AT_dp_v)，方程完全一样。\n\n前者的“不良道路”可以理解为后者的“黑白点间的分界边”，只能有一条不良道路，就是说黑点互相联通，否则一条根叶路径上就有多条不良道路了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ba1w10fx"
+  },
+  {
+   "lid": "k6yh0rw5",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1541312191,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 21267,
+    "name": "titititing"
+   },
+   "content": "解题思路：\n\n可以写出n^2的dp\n\n每个点的值=它子树的值相乘\n\n经过一定的思考之后我们可以发现\n\n换根操作是可以在O（1）时间内完成的\n\n我们只需要把那个子树的传回来的值除掉（*逆元）\n\n但是：\n\n这道题好像还卡了模数，当dp值=1e9+6的时候\n\n（你能算逆元吗？）\n\n所以我们对于这种点单独处理\n\n下面来看代码：\n\n```cpp\n\n#include<bits/stdc++.h>\n#define N 200005\nusing namespace std;\nstruct Edge{\n\tlong long to,nxt;\n}E[N*2];\nlong long Head[N],x,y,n,tot,dp[N],aux[N],ans[N];\nbool vis[N];\nconst long long mod=1000000007;\nvoid addedge(long long x,long long y){\n\tE[++tot]=(Edge){y,Head[x]};\n\tHead[x]=tot;\n}\ninline long long ksm(long long b,long long p){\n    long long res=1;\n    for (p<<=1;p>>=1;b=b*b%mod)\n        if (p&1) res=res*b%mod;\n    return res;\n}//快速幂 \ninline long long getinv(long long x){\n\tlong long res=ksm(x,mod-2);\n\treturn res;\n}//逆元 \nvoid dfs(long long v,long long fa){//第一遍dfs算出根 为1 \n\tdp[v]=1;\n\tbool skip=false;\n\tfor (int i=Head[v];i;i=E[i].nxt){\n\t\tif (E[i].to==fa) continue;\n\t\tdfs(E[i].to,v);\n\t\tif (dp[E[i].to]+1==mod&&!skip)\n\t\t\tvis[E[i].to]=true,skip=true; else\n\t\t\tdp[v]*=(dp[E[i].to]+1),\n\t\t\tdp[v]%=mod;\n\t} \n\tif (skip)\n\t\taux[v]=dp[v],dp[v]=0;\n}\nvoid dfs_2(int v,int fa){//第二遍dfs换根 \n\tans[v]++;\n\tfor (int i=Head[v];i;i=E[i].nxt){\n\t\tif (E[i].to==fa) continue;\n\t\tif (!vis[E[i].to])\n\t\t\tans[E[i].to]=ans[v]*dp[v]%mod*getinv(dp[E[i].to]+1)%mod; else \n\t\t\tans[E[i].to]=ans[v]*aux[v]%mod;\n\t\tdfs_2(E[i].to,v);\n\t}\n}\nvoid read(){\n\tscanf(\"%lld\",&n);\n\tfor (int i=2;i<=n;i++){\n\t\tscanf(\"%lld\",&x);\n\t\taddedge(i,x);\n\t\taddedge(x,i);\n\t}\n} \nvoid solve(){\n\tdfs(1,0);\n\tmemset(ans,0,sizeof(ans));\n\tdfs_2(1,0); \n\tfor (int i=1;i<=n;i++)\n\t\tprintf(\"%lld \",ans[i]*dp[i]%mod);\n}\nint main(){\n\tread();\n\tsolve();\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k6yh0rw5"
+  },
+  {
+   "lid": "ymbdknrx",
+   "title": "CF543D Road Improvement 题解",
+   "category": 2,
+   "time": 1704954663,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 542879,
+    "name": "_HCl_"
+   },
+   "content": "简单的换根 DP，但除法真不好处理。\n\n# CF543D 题解\n\n**题意简述**\n\n给定一棵无根树，现在对树上的边进行染色，当以 $x$ 为特殊点时，要求 $x$ 到任意一点的路径上又不超过 $1$ 条未染色边。求出每个点事特殊点时的染色方案树。\n\n**思路引导**\n\n先考虑固定根的情况。设 $f_x$ 是以 $x$ 为根的子树的染色方案，并且从根到 $x$ 的路径都被染过色。\n\n接下来考虑如何从子节点 $y$ 转移到父节点 $x$。\n\n- 如果 $e_{x,y}$ 不染色，那么以 $y$ 为根的子树必须全部染色。否则其中一点到根的路径上就有两条未染色边。方案数为 $1$。\n- 如果 $e_{x,y}$ 染色，那么以 $y$ 为根的子树染色方案数是 $f_y$。\n\n根据乘法原理，$f_x=\\prod_{y\\in son_x}\\limits(f_y+1)$。\n\n然后考虑换根。用 $h_x$ 表示以 $x$ 往上的区域的方案数。如图所示。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/al2m940t.png)\n\n其中，$h_y$ 是绿色区域，$h_x$ 是红色区域。$h_y$ 可以由 $h_x$ 转移而来，可以视为是 $x$ 下面的小三角形（子树）和红色区域 $h_x$ 合并的结果。那么有 $h_y=(h_x+1)\\dfrac{f_x}{f_y+1}$。其中，$\\dfrac{f_x}{f_y+1}$ 就是小三角形所表示的。\n\n设 $g_x$ 是以 $x$ 为特殊点（根）的答案，那么有 $g_x=f_x(h_x+1)$。\n\n但是考虑到可能 $MOD\\mid (f_y+1)$，此时 $(f_y+1)$ 的逆元不存在，所以不能用逆元处理。因此我们考虑，对于 $x$，求出 $(f_y+1)$ 的前缀积 $pre$ 和后缀积 $suf$，其中 $y$ 是 $x$ 的儿子。这样就可以用 $pre$ 和 $suf$ 相乘代替除法。\n\n对于 DP 的边界条件，$f_x=1$ 当 $x$ 是叶子节点时；$g_1=f_1$；$h_1=0$。\n\n**代码**\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=200005,MOD=1000000007;\nint n;\nvector<int> e[N];\nint f[N],g[N],h[N],pre[N],suf[N];\nvoid dfs1(int x,int fa){\n\tf[x]=1;\n\tfor(auto y:e[x]){\n\t\tif(y==fa)continue;\n\t\tdfs1(y,x);\n\t\tf[x]=(f[x]*(f[y]+1))%MOD;\n\t}\n} \nint las[N],nxt[N];\nvoid dfs2(int x,int fa){\n\tpre[0]=1;\n\tint ls=0;\n\tfor(int i=0;i<e[x].size();++i){\n\t\tint y=e[x][i];\n\t\tif(y==fa)continue;\n\t\tlas[i]=ls;//las 是 y 左边的节点在 pre 中的下标 \n\t\tpre[i+1]=pre[ls]*(f[y]+1)%MOD;//为了方便，整体往右移 \n\t\tls=i+1;\n\t}\n\tsuf[e[x].size()]=1;\n\tint nx=e[x].size();\n\tfor(int i=e[x].size()-1;i>=0;--i){\n\t\tint y=e[x][i];\n\t\tif(y==fa)continue;\n\t\tnxt[i]=nx;//nxt 是 y 右边的节点在 suf 中的下标 \n\t\tsuf[i]=suf[nx]*(f[y]+1)%MOD;\n\t\tnx=i;\n\t}\n\tfor(int i=0;i<e[x].size();++i){\n\t\tint y=e[x][i];\n\t\tif(y==fa)continue;\n\t\th[y]=(h[x]+1)*pre[las[i]]%MOD*suf[nxt[i]]%MOD;\n\t\tg[y]=f[y]*(h[y]+1)%MOD;\n\t}\n\tfor(auto y:e[x]){\n\t\tif(y==fa)continue;\n\t\tdfs2(y,x);\n\t} \n}\nsigned main(){\n\tcin>>n;\n\tfor(int i=2;i<=n;++i){\n\t\tint p;scanf(\"%lld\",&p);\n\t\te[i].push_back(p);\n\t\te[p].push_back(i);\n\t}\n\tdfs1(1,0);\n\tg[1]=f[1];\n\tdfs2(1,0);\n\tfor(int i=1;i<=n;++i)cout<<g[i]<<\" \";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ymbdknrx"
+  },
+  {
+   "lid": "izdtetaa",
+   "title": "CF543D 题解",
+   "category": 2,
+   "time": 1684030266,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/CF543D)\n\n[更好的阅读体验？](https://www.cnblogs.com/liangbowen/p/17398821.html)\n\n比较有趣的换根 DP。\n\n## 思路\n\n### First DFS\n\n按照换根 DP 套路，先钦定 $1$ 为首都（即根节点），并计算。\n\n显然是树形 DP。设 $dp_{u}$ 表示以 $u$ 为根的子树全部满足的方案数。\n\n对于一条树边 $(u, v)$：\n\n+ 如果 $(u,v)$ 修，就意味着 $v$ 对应子树的所有点，还有一次不修的机会，即 $dp_v$。\n+ 如果 $(u,v)$ 不修，没容错了，下面的全得修，就是 $1$。\n\n综上，$dp_u=\\prod\\limits_{\\text{son}=v} dp_u \\times (dp_v+1)$。\n\n### Second DFS\n\n进行换根。\n\n假设当前根为 $u$。对于一条树边 $(u, v)$，我们可以换根 $\\text{root}=v$，那么：\n\n+ $u$ 少了 $v$ 原本的那个子树。相当于原本答案去除 $(dp_v+1)$ 这个分支，即除法（考虑逆元？）。\n+ $v$ 多了 $u$ 这个子树。同样的，相当于添加了 $(dp_u+1)$ 这个分支，即乘法。\n\n按照上述转移就做完了。但是！由于 $0$ 没有逆元，所以直接除不可取。使用前后缀积的方式快速维护，参考代码。\n\n## 代码\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <vector>\nusing namespace std;\nconst int N = 2e5 + 5, mod = 1e9 + 7;\nstruct Edge {int now, nxt;} e[N << 1];\nint head[N], cur;\nvoid add(int u, int v)\n{\n\te[++cur].now = v, e[cur].nxt = head[u];\n\thead[u] = cur;\n}\nint dp[N]; //dp[u] : 以u为根的方案数 \n//如果(u,v)修，就是 dp[v]：如果(u,v)不修，下面的全得修，就是1。dp[u]=prod dp[u] * (dp[v]+1)\nvoid dfs(int u, int fa)\n{\n\tdp[u] = 1;\n\tfor (int i = head[u]; i; i = e[i].nxt)\n\t{\n\t\tint v = e[i].now;\n\t\tif (v == fa) continue;\n\t\tdfs(v, u), dp[u] = 1ll * dp[u] * (dp[v] + 1) % mod;\n\t}\n}\n#define update(x) pre.push_back(x + 1), suf.push_back(x + 1)\nvoid DFS(int u, int fa, int mulfa)\n{\n\tvector <int> pre, suf;\n\tfor (int i = head[u]; i; i = e[i].nxt)\n\t{\n\t\tint v = e[i].now;\n\t\tif (v == fa) {if (mulfa != -1) update(mulfa);}\n\t\telse update(dp[v]);\n\t}\n\tint siz = pre.size();\n\t\n\t#define lst(i) (i == 0 ? 1 : pre[i - 1])\n\t#define nxt(i) (i == siz - 1 ? 1 : suf[i + 1])\n\tfor (int i = 0; i < siz; i++) pre[i] = 1ll * pre[i] * lst(i) % mod;\n\tfor (int i = siz - 1; ~i; i--) suf[i] = 1ll * suf[i] * nxt(i) % mod;\n\t\n\tfor (int i = head[u], pos = 0; i; i = e[i].nxt, pos++)\n\t{\n\t\tint v = e[i].now;\n\t\tif (v == fa) continue;\n\t\tint tmp = 1ll * lst(pos) * nxt(pos) % mod;\n\t\tdp[v] = 1ll * dp[v] * (tmp + 1) % mod, DFS(v, u, tmp);\n\t}\n}\nint main()\n{\n\tint n;\n\tscanf(\"%d\", &n);\n\tfor (int i = 2; i <= n; i++)\n\t{\n\t\tint u;\n\t\tscanf(\"%d\", &u);\n\t\tadd(i, u), add(u, i);\n\t}\n\tdfs(1, 0), DFS(1, 0, -1);\n\tfor (int i = 1; i <= n; i++) printf(\"%d \", dp[i]);\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/izdtetaa"
+  },
+  {
+   "lid": "1y6hwyqj",
+   "title": "CF543D 题解",
+   "category": 2,
+   "time": 1704952421,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 461359,
+    "name": "huangrenheluogu"
+   },
+   "content": "感觉这道题重点根本不是树形 dp，而是逆元的处理。\n\n定首都为根，并且认为不良边为特殊边。\n\n所以首都到任何一个节点之多只有一条特殊边。\n\n因为到任何节点只有一条特殊边，所以可以得到 $x$ 的子树内有特殊边，那么 $x$ 到它父亲的边必然不是特殊边。\n\n这样就有转移了，$f_{x,0/1}$ 表示 $x$ 子树内有/无特殊边的方案总数，细想发现 $f_{x,0}=1$，所以只用考虑 $f_{x,1}$，但是是后来想到了，所以代码里还有 $f_{x,0}=1$ 的描述。\n\n下文中仍然用 $f_{x,0}$ 和 $f_{x,1}$ 描述。\n\n转移是显然的，$f_{x,1}=(\\prod\\limits_{v\\in son_x}(2f_{v,0}+f_{v,1}))-f_{x,0}$。\n\n就是一个简单的容斥。考虑 $(x,v)$ 这一条边，如果 $v$ 子树内没有特殊边，那么可以选择特殊或者不特殊，否则这一条边必须是不特殊的。最后，还会加上所有 $f_{v,0}$ 都选择了不特殊边这样一种情况，那么就减掉 $f_{x,0}$ 即可。\n\n如果上面合并了，可能这个转移比较难解释。\n\n换根很简单，就是记录父亲的贡献，然后对于一个点，去掉答案的贡献（乘上逆元）就可以了。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 2e5 + 5, mod = 1e9 + 7;\nint n, fir[N], nxt[N], son[N], tot, u, v, f[N][2], ans[N];\ninline void add(int x, int y){\n    nxt[++tot] = fir[x];\n    fir[x] = tot;\n    son[tot] = y;\n}\ninline int ksm(int x, int y){\n    int res = 1ll;\n    while(y){\n        if(y & 1) res = res * x % mod;\n        x = x * x % mod, y >>= 1;\n    }\n    return res;\n}\ninline int inv(int x){\n    x %= mod;\n    return ksm(x, mod - 2);\n}\ninline void dfs(int x){\n    f[x][0] = f[x][1] = 1ll;\n    for(int i = fir[x]; i ; i = nxt[i]){\n        dfs(son[i]);\n        (f[x][1] *= (f[son[i]][0] * 2 + f[son[i]][1]) % mod) %= mod;\n        (f[x][0] *= f[son[i]][0]) %= mod;\n    }\n    (f[x][1] -= f[x][0] - mod) %= mod;\n    return ;\n}\ninline void dfs2(int x, int fa0 = 1ll, int fa1 = 1ll){\n    if(x != 1){\n        f[x][1] = (f[x][1] + f[x][0]) % mod * ((fa0 * 2 + fa1) % mod) % mod;\n        (f[x][0] *= fa0) %= mod;\n    }\n    else (f[x][1] += f[x][0]) %= mod;\n    ans[x] = f[x][1];\n    int val0, val1;\n    for(int i = fir[x]; i ; i = nxt[i]){\n        val0 = f[x][0], val1 = f[x][1];\n        (val1 *= inv(f[son[i]][0] * 2 + f[son[i]][1] % mod)) %= mod;\n        (val0 *= inv(f[son[i]][0])) %= mod;\n        dfs2(son[i], val0, (val1 - val0 + mod) % mod);\n    }\n}\nsigned main(){\n    //freopen(\"data.in\", \"r\", stdin);\n    scanf(\"%lld\", &n);\n    for(int i = 2; i <= n; i++){\n        scanf(\"%lld\", &u), v = i;\n        add(u, v);\n    }\n    dfs(1);\n    //for(int i = 1; i <= n; i++) printf(\"%lld %lld %lld\\n\", i, f[i][0], f[i][1]);\n    dfs2(1);\n    for(int i = 1; i <= n; i++) printf(\"%lld \", ans[i]);\n    puts(\"\");\n    return 0;\n}\n```\n\n发现 WA on test 10。原因在于逆元中会有 $0$，这样需要特殊关照，写写看比较麻烦（可能我太弱了，现在想来其实挺简单的），所以介绍一种 trick（其实是题解看过来的）。\n\n记录前缀积和后缀积，到时候前缀积和后缀积乘起来，就可以避免逆元的操作。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define pb push_back\nusing namespace std;\nconst int N = 2e5 + 5, mod = 1e9 + 7;\nint n, fir[N], nxt[N], son[N], tot, u, v, f[N][2], ans[N];\nvector<int>a[N], b[N];\ninline void add(int x, int y){\n    nxt[++tot] = fir[x];\n    fir[x] = tot;\n    son[tot] = y;\n}\ninline int ksm(int x, int y){\n    int res = 1ll;\n    while(y){\n        if(y & 1) res = res * x % mod;\n        x = x * x % mod, y >>= 1;\n    }\n    return res;\n}\ninline int inv(int x){\n    x %= mod;\n    return ksm(x, mod - 2);\n}\ninline void dfs(int x){\n    f[x][0] = f[x][1] = 1ll;\n    for(int i = fir[x]; i ; i = nxt[i]){\n        dfs(son[i]);\n        (f[x][1] *= (f[son[i]][0] * 2 + f[son[i]][1]) % mod) %= mod;\n        (f[x][0] *= f[son[i]][0]) %= mod;\n    }\n    (f[x][1] -= f[x][0] - mod) %= mod;\n    return ;\n}\ninline void dfs2(int x, int fa0 = 0ll, int fa1 = 1ll){\n    if(x != 1){\n        //printf(\"%lld %lld %lld\\n\", x, fa0, fa1);\n        f[x][1] = (f[x][1] + f[x][0]) % mod * ((fa0 * 2 + fa1) % mod) % mod;\n        (f[x][0] *= fa0) %= mod;\n    }\n    else (f[x][1] += f[x][0]) %= mod;\n    ans[x] = f[x][1];\n    a[x].pb(1ll), b[x].pb(1ll);\n    for(int i = fir[x]; i ; i = nxt[i]){\n        a[x].pb((2 * f[son[i]][0] + f[son[i]][1]) % mod);\n        b[x].pb((2 * f[son[i]][0] + f[son[i]][1]) % mod);\n    }\n    a[x].pb((2 * fa0 + fa1) % mod);\n    b[x].pb((2 * fa0 + fa1) % mod);\n    int cnt = a[x].size(), val0, val1;\n    for(int i = 1; i < cnt; i++) a[x][i] = a[x][i] * a[x][i - 1] % mod;\n    for(int i = cnt - 2; ~i; i--) b[x][i] = b[x][i] * b[x][i + 1] % mod;\n    cnt = 0;\n    for(int i = fir[x]; i ; i = nxt[i]){\n        cnt++;\n        val0 = 1ll;\n        val1 = a[x][cnt - 1] * b[x][cnt + 1] % mod;\n        dfs2(son[i], 1ll, (val1 - 1ll + mod) % mod);\n    }\n}\nsigned main(){\n    //freopen(\"data.in\", \"r\", stdin);\n    scanf(\"%lld\", &n);\n    for(int i = 2; i <= n; i++){\n        scanf(\"%lld\", &u), v = i;\n        add(u, v);\n    }\n    dfs(1);\n    //for(int i = 1; i <= n; i++) printf(\"%lld %lld %lld\\n\", i, f[i][0], f[i][1]);\n    dfs2(1);\n    for(int i = 1; i <= n; i++) printf(\"%lld \", ans[i]);\n    puts(\"\");\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1y6hwyqj"
+  },
+  {
+   "lid": "4uot7yve",
+   "title": "CF543D Road Improvement 题解",
+   "category": 2,
+   "time": 1659837134,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 271736,
+    "name": "Daidly"
+   },
+   "content": "换根 dp 保姆级题解。\n\n按照一般换根 dp 的思路，可以考虑在子树 $u$ 中进行操作，第一维即为 $u$。此题也明确了一个“良”与“不良”，“良”占多数，所以可以考虑用 $0/1$ 来记录。而求解的是方案数，将这一信息记录在数值中。\n\n设 $f[u][0/1]$ 为在子树 $u$ 中是否有不良边的方案数。\n\n考虑转移，将 $f[u][0/1]$ 与 $f[v][0/1]$ 联系起来，其中 $v\\in son(u)$。\n\n可以发现：若子树 $u$ 中无不良边，则方案数一定为 $1$，也可以看作转移成所以无不良边的儿子子树方案数之积；若子树 $u$ 中有不良边，就稍微有点难转移了。\n\n难在哪里？我们只能枚举子树 $v$ 中是否有不良边，并不能保证 $u$ 的所有儿子的子树中一共至少有一条不良边，若枚举后全都是良边，就不对了。\n\n使用“一般减特殊”的方法，一般即为“枚举 $u$ 的儿子子树，从而计算出 $u$ 的子树中有不良边的方案数”，特殊即为“枚举时可能全是良边”有且仅有一种情况，大减小即可，也就是最后减去 $1$。\n\n问题转换成：如何枚举子树 $u$ 中边的方案数。\n\n由于只需要转移到 $v$，问题又转化成：枚举 $u,v$ 之间连边是否为良边，然后扔到 $v$ 子树中算就行了。根据乘法原理，对每一个子树方案数相乘即为答案。\n\n当连边为良边，则 $v$ 子树中可以全为良边 $f[v][0]$ 也可以有不良边 $f[v][1]$；当连边为不良边，则 $v$ 子树中只能全为良边（想一想为什么？）\n\n因为若 $(u,v)$ 为不良边，且 $v$ 子树中有不良边，则 $v$ 子树中一定有一个点到根节点的路径上经过了两条不良边，不符合题意。\n\n把一个子树中的方案数全部加起来，再把每个子树中的方案数乘起来即可。\n\n列出状态转移方程：\n\n$$f[u][0]=\\prod_{v\\in son(u)}\\big(f[v][0]\\big),f[u][1]=\\prod_{v\\in son(u)}\\big((f[v][0]+f[v][1])+(f[v][0])\\big)-1$$\n\n即为：\n\n$$f[u][0]=1,f[u][1]=\\prod_{v\\in son(u)}\\big(f[v][1]+2\\big)-1$$\n\n而 $f[u][0]+f[u][1]$ 就是以 $u$ 为根的整棵子树的方案数，所以我们考虑合并：记 $f[u]=f[u][0]+f[u][1]$。\n\n则有：\n$$\nf[u]=\\prod_{v\\in son(u)}\\big(f[v]+1\\big)\n$$\n每棵 $v$ 子树对 $u$ 子树的贡献是 $v$ 子树本身加上与 $u$ 的连边，又由于每棵子树之间贡献独立，根据乘法原理乘起来即可。\n\n计算完了 $f[u]$，考虑如何换根，计算 $g[u]$ 表示已 $u$ 为整颗树的根的方案数。\n\n若第一次钦定根节点为 $1$，它的答案在 dfs1 中就已经求出，就有 $g[1]=f[1]$。\n\n接下来看一张图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/qpbl3bvr.png)\n\n我们现在知道了 $f[1]=g[1],f[2]$，如何求 $g[2]$？\n\n考虑 $g[2]$ 的组成，将 $2$ 看成根，则有 $g[2]=(f[4]+1)(f[5]+1)(f[6]+1)(f_2[1]+1)=f[2](f_2[1]+1)$，其中 $f_2[1]$ 表示以 $2$ 为整颗数的根时 $1$ 的 $f$ 值。但是，这个值我们不知道，我们只知道以 $1$ 为根时 $1$ 的 $f$ 值。想想，$f_2[1]$ 又等于什么？等于 $f[3]+1$。\n\n然后我们看 $2$ 换根到 $5$ 的过程：$g[5]=f[5](f_5[2]+1)$，那么这个 $f_5[2]$ 有等于什么呢？$f_5[2]=(f[4]+1)(f[6]+1)(f_5[1]+1)$。咦？这里出现了 $f_5[1]$，它是不是等于 $f_2[1]$ 呢？在这里是等于的，但我们再换个点瞧瞧。如果 $f_i[u],i\\ne 1$ 全都相等，我们可以预处理。\n\n看 $3$ 换根到 $7$ 的过程：$g[7]=f[7](f_7[3]+1),f_7[3]=f_7[1]+1$，这里的 $f_7[1]$ 明显不等于 $f_5[1],f_2[1]$。\n\n根据以上探究（手玩），我们可以得出以下三个结论：（这里的 $u,v$ 关系始终是以 $1$ 为根时的关系）\n\n- 以 $v$ 为根的答案等于 $u$ 除 $v$ 以外的邻居的 $f$ 值 $+1$ 的成绩再 $+1$ 乘上 $f[v]$，即 $g[v]=f[v]\\big(\\prod (f[i]+1)+1\\big)$，其中 $i$ 为 $u$ 的邻居。\n- 邻居中不是 $u$ 的父亲的点好处理，直接用前后缀积计算即可，但 $fa_u$ 对于不同点的贡献不固定，不能与预处理，所以我们可以将传参下去，作为 `void dfs2(int u,int fa,int faw)` 的一个参数。\n- 而父亲节点的贡献就等于父亲节点在计算时的前后缀积乘上 $fa_{fa}$ 的贡献。初始点 $1$ 的父亲 $0$ 的贡献记为 $1$。\n\n第三个可以参照代码理解：\n\n```cpp\ng[v]=f[v]*(pre[u][i]*suf[u][i+1]%mod*faw%mod+1)%mod;\ndfs2(v,u,pre[u][i]*suf[u][i+1]%mod*faw%mod+1);\n```\n\n[完整代码链接（开完隐的同学可能就看不到了哦）](https://www.luogu.com.cn/record/82749731)\n\n总的来说：这一道题会意很容易，完全理解还要下一番功夫哦，可以作为一道换根 dp 的入门题。\n\n换根 dp 常见套路：\n\n- 两次 dfs。不要写混，比如 `dfs1()` 里套 `dfs2()`\n- 前后缀积避免无逆元的情况。\n\n完结撒花！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4uot7yve"
+  },
+  {
+   "lid": "z3ll009e",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1599216634,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 105254,
+    "name": "Piwry"
+   },
+   "content": "花了敲代码框架一倍多的时间解决逆元的问题... (\n\n## 解析\n\n题目要求求出以每个点为首都的答案，已经非常明显地提示换根 dp 了\n\n首先考虑固定首都该怎么做\n\n这个还是挺显然的。如果确定一个点到根的路径上的某条边是不良的，显然再往上都不可能再放置不良的边了；也就是说，一旦某个子树中存在不良的边，那么这颗子树根到它父亲（乃至到整棵树根）的边一定是良的\n\n于是状态就可以设为：$dp(u, 1/0)$，表示以 $u$ 为根的子树是/否含有不良的道路，的所有可能的方案数\n\n接下来考虑转移，\n\n注意到，如果一颗子树只含有良的道路，那么它有且仅有一种方案。于是我们没必要特地开数组记录这类状态\n\n接着考虑转移含有不良道路的状态。对于有不良道路的子树只能放置良道路；对于没有不良道路的子树既可以放也可以不放良道路——因为只要有一颗子树或和这颗子树之间的道路是不良的就可以了\n\n在枚举每颗子树时考虑可能错误统计的没有不良道路的状态会很复杂；实际上，不含有不良道路的状态有且仅有一种，我们在**最后减掉**就可以了\n\n含有不良道路状态的转移方程就为：$dp(u, 1) =\\prod\\limits_v(dp(v, 1)+2dp(v, 0))-1$，其中 $v$ 是 $u$ 的儿子。这个方程也可以写为 $dp(u, 1) =\\prod\\limits_v(dp(v, 1)+2)-1$\n\n&nbsp;\n\n至于换根，可以想到只要除掉当前子树的贡献即可，题目要求模数那么求逆元即可\n\n但注意到，在个别情况下连乘中**是可能存在 $0$ 的**；于是考虑处理连乘的前缀/后缀积，这样就可以计算没有某个子树的贡献了（且能避免乘 $0$ 情况）\n\n另外还要注意在换根 dfs 中也要维护前缀/后缀积。可以想到父亲结点（作为子树）的贡献是**一定计入**的，于是给前缀积**或**后缀积的每一项都乘上这个贡献即可\n\n## CODE\n\n感觉换根 dp 部分的状态设计还是很简单的，但逆元部分着实坑到了我（\n\n```cpp\n#include <cstdio>\n#include <vector>\nusing std::vector;\nusing std::min;\n\nconst int MAXN =2e5+50;\nconst int M =1e9+7;\n\ninline int del1(int x){ return (x == 0) ? M-1 : x-1; }\n\n/*------------------------------Times------------------------------*/\n\nvector<int> pre[MAXN], post[MAXN];/*前缀后缀积*/\n\nint qPow(int x, int k){\n\tint ans =1;\n\tfor(; k; x =1ll*x*x%M, k >>=1) if(k&1) ans =1ll*ans*x%M;\n\treturn ans;\n}\n\ninline int Inv(int x){ return qPow(x, M-2); }\n\n/*------------------------------Map------------------------------*/\n\nvector<int> E[MAXN];\nint son[MAXN];\n\n/*------------------------------Dfs------------------------------*/\n\nint dp[MAXN]/*子树内有至少一条不良道路且合法 ( 该点到子树内任意点路径最多一条不良 ) 的方案数*/;\n\nvoid dfs1(int u, int fa){\n\tdp[u] =1;\n\tint k =0;\n\tpre[u].push_back(1);\n\tfor(int v:E[u])\n\t\tif(v != fa){\n\t\t\tdfs1(v, u);\n\t\t\tdp[u] =1ll*dp[u]*(dp[v]+1+1)%M;/*子树有不良该边良，或子树全良 (1) 该边不良，或子树全良该边良*/\n\t\t\t/*因为只要有一个儿子有不良即可*/\n\t\t\tpre[u].push_back(dp[u]);\n\t\t\t++k;\n\t\t}\n\t\n\tint tmp =1;\n\tpost[u].push_back(1);\n\tfor(int vi =E[u].size()-1; vi >= 0; --vi)\n\t\tif(E[u][vi] != fa){\n\t\t\ttmp =1ll*tmp*(dp[E[u][vi]]+1+1)%M;\n\t\t\tpost[u].push_back(tmp);\n\t\t}\n\t\n\tson[u] =k;\n\tdp[u] =del1(dp[u]);/*对于无儿子，这会使贡献为 0；对于有儿子，这会减掉全良的贡献*/\n}\n\nvoid dfs2(int u, int fa){\n\tint k =0;\n\tfor(int v:E[u])\n\t\tif(v != fa){\n\t\t\t++k;\n\t\t\tint res =del1(1ll*pre[u][k-1]*post[u][son[u]-k]%M);\n\t\t\tdp[v] =1ll*(dp[v]+1)*(res+1+1)%M;\n\t\t\tdp[v] =del1(dp[v]);\n\t\t\t/*维护前缀后缀和，形象理解下。相当于在最前面 ( 最后面也可 ) 强制乘一个数*/\n\t\t\tfor(int i =0; i < (int)pre[v].size(); ++i)\n\t\t\t\tpre[v][i] =1ll*pre[v][i]*(res+1+1)%M;\n\t\t//\tfor(int i =0; i < (int)post[v].size(); ++i)\n\t\t//\t\tpost[v][i] =1ll*post[v][i]*(res+1+1)%M;\n\t\t\tdfs2(v, u);\n\t\t}\n}\n\n/*------------------------------Main------------------------------*/\n\ninline int read(){\n\tint x =0; char c =getchar();\n\twhile(c < '0' || c > '9') c =getchar();\n\twhile(c >= '0' && c <= '9') x = (x<<3) + (x<<1) + (48^c), c =getchar();\n\treturn x;\n}\n\nint main(){\n\tint n =read();\n\tfor(int i =2; i <= n; ++i){\n\t\tint pi =read();\n\t\tE[i].push_back(pi), E[pi].push_back(i);\n\t}\n\tdfs1(1, 0);\n\tdfs2(1, 0);\n\tfor(int i =1; i <= n; ++i)\n\t\tprintf(\"%d \", (dp[i]+1)%M);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z3ll009e"
+  },
+  {
+   "lid": "e0txl5je",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1597214474,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 31518,
+    "name": "zhr1502"
+   },
+   "content": "~~看到题解里用的都是vector，我决定写一篇手打邻接表的题解~~\n### 题意\n- 给定一棵含 $n$ 个点， $n-1$ 条边的树。\n\n- 选一个点为根，选若干条边打上标记（可以一条也不打），要求从任何一个节点到根节点路径上有标记的边不超过一条。\n\n- 对于编号为 $1$ ~ $n$ 的每个点，你需要求出该点作为根节点一共有多少种打标记的方法，答案对 $1000000007$ 取模。\n\n### 暴力做法：树形DP\n\n规定题面中“不良好的道路”为打上标记的边。\n\n对一颗根节点确定的树，我们容易发现**一个点**与它的**一个儿子节点**的连边有**打上标记与不打上标记**两种可能。\n\n在**根节点确定的树**中，我们设 $f_{i}$ 为以 $i$ 为根的**子树**的合法方案。\n- **如果打上标记，就要求该儿子所在子树不能有一个标记**（否则就会存在一个点到根节点路径上存在多条有标记的边），此时只有一种方案，即该子树的边全部没有标记。这种可能  的方案数为 $1$ 。\n- **如果该边不打上标记**，那么该儿子所在子树只要也满足“路径上打标记的边不超过一条”即可。设 $j$ 为 $i$ 的一个儿子的编号，这种可能  的方案数为 $f_{j}$ 。\n\n因此，对于一颗子树 $j$ 而言，可能的方案数为 $f_{j}+1$ 。由乘法原理易知：\n\n$f_{i}=\\prod (f_{j}+1)$\n\n其中 $j$ 是 $i$ 的一颗子树。那么对于一颗根已经确定的树，我们就可以 $O(N)$ 求出对于这个根的可能的方案数。由于我们要求出所有节点为根的方案数，也就要跑 $n$ 次，所以总的时间复杂度为 $O(N^{2})$ 。\n~~于是我们成功的爆掉了~~。\n\n### AC做法：树形DP+换根\n其实与上一种做法大致是一样的。我们可以 $O(N)$ 计算出以**一个确定的点为根**的所有 $f$ 值。然后对于以 $i$ 为根的一颗**树**，选择其一个儿子 $j$ 作为新的根，此时可以将 $f_{i}$ 更改为 $\\frac{f_{i}}{f_{j}+1}$ 去递归更新 $j$ （可以理解为 $i$ 降格为 $j$ 的子树），更新完成后再还原 $f_{i}$ 。\n\n**那要怎么算 $\\frac{f_{i}}{f_{j}+1}$ 呢？**\n\n~~逆元~~\n\n这道题卡了逆元，可能出现不存在逆元的情况。所以我们需要预处理前缀/后缀积以计算。即：\n\n $\\frac{f_{i}}{f_{j}+1}=(f_{s_{1}}+1)\\cdot (f_{s_{2}}+1) \\cdots (f_{s_{p-1}}+1) \\cdot (f_{s_{p+1}}+1) \\cdots (f_{s_{k-1}}+1) \\cdot (f_{s_{k}}+1)$\n\n其中s为节点 $i$ 子节点编号构成的序列，且 $s_{p}=j$ 。所以需预处理出 $(f_{s_{1}}+1)\\cdot (f_{s_{2}}+1) \\cdots (f_{s_{p-1}}+1)$ 和 $(f_{s_{p+1}}+1) \\cdots (f_{s_{k-1}}+1) \\cdot (f_{s_{k}}+1)$ 即可。(第一次dp时就可以顺带进行预处理）\n\n当然你可以使用vector来储存前/后缀积。但是我~~太菜不会用vector~~用了**邻接表**~~居然还摸了个最优解~~。细节见代码注释。\n\n\n------------\n\n### upd\n一位巨神**随手**帮忙优化了一下空间。我们不需要使用邻接表存储，可以在预处理时直接将前缀积与后缀积的乘积记录在每一个子树上。核心部分见第二段代码。\n\n------------\n\n## code\n#### 邻接表做法\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\n#define MAXN 200010\n#define MOD 1000000007\nint n,hed[MAXN*2],nxt[MAXN*2],edg[MAXN*2],tot;\t\t//hed,nxt,edg为存储树边的邻接表\nint hepr[MAXN],nxpr[MAXN],tpr,helt[MAXN],nxlt[MAXN],tlt;\n//hepr nxpr valpr (pr为pre)为存储前缀积的邻接表，topr为前缀积邻接表长度\n//helt nxlt vallt (lt为last)为存储后缀积的邻接表,tolt为后缀积邻接表长度\n//翻译:he=head nx=next val=value\nlong long valpr[MAXN],reg[MAXN],vallt[MAXN],mult[MAXN],ans[MAXN];\nlong long f[MAXN];\ninline int getn(){\t\t\t\t\t\t\t\t\t\t\t\t\t//快读\n\tregister int a=0;\n\tbool b=1;\n\tregister char c=getchar();\n\tfor(;!((c>='0'&&c<='9')||c=='-');) c=getchar();\n\tfor(;(c>='0'&&c<='9')||c=='-';){\n\t\tif(c=='-') b=0,c=getchar();\n\t\ta=(a<<1)+(a<<3)+int(c)-48;\n\t\tc=getchar();\n\t}\n\tif(!b) return -a;\n\treturn a;\n}\ninline void add(int x,int y){\n\tedg[++tot]=y; nxt[tot]=hed[x]; hed[x]=tot;\n\treturn;\n}\nvoid dp(int t,int fa){\n\tf[t]=1; int len=0,p=1;\n\tfor(int i=hed[t];i;i=nxt[i]){\n\t\tif(edg[i]==fa) continue;\t\t\t//遍历不经过父节点\n\t\tdp(edg[i],t);\n\t\tf[t]=(f[t]*(f[edg[i]]+1))%MOD;\t\t\t//转移方程详见上面的解释\n\t}\n\tfor(int i=hed[t];i;i=nxt[i])\n\t\tif(edg[i]!=fa) reg[++len]=f[edg[i]]+1;\n//由于前缀积和后缀积，两者的方向相反\n//邻接表的双向查询又较为麻烦，所以储存在一个数组中方便处理\n\tmult[1]=1;\n\tfor(int i=1;i<=len;i++){\n\t\tmult[i+1]=(mult[i]*reg[i])%MOD;\n\t\tvallt[++tlt]=p; nxlt[tlt]=helt[t]; helt[t]=tlt;\n//邻接表的插入会使得数列的方向反了一次，所以后缀积可以直接插入\n\t\tp=(p*reg[len-i+1])%MOD;\n\t}\n\tfor(int i=len;i>=1;i--){\n\t\tvalpr[++tpr]=mult[i]; nxpr[tpr]=hepr[t]; hepr[t]=tpr;\n     //反向插入前缀积\n\t}\n\treturn;\n}\nvoid dfs(int t,int fa){\n\tint s=1,a=hepr[t],b=helt[t];\n\tfor(int i=hed[t];i;i=nxt[i]) s=(s*(f[edg[i]]+1))%MOD;   //更新该节点\n\tans[t]=s;\n\tfor(int i=hed[t];i;i=nxt[i]){\n\t\tif(edg[i]==fa) continue;\n\t\tf[t]=(((valpr[a]*vallt[b])%MOD)*(f[fa]+1))%MOD;\n\t\t//后缀积*前缀积*父节点权值 更改该节点\n\t\ta=nxpr[a]; b=nxlt[b];\n\t\tdfs(edg[i],t);\n\t}\n\treturn;\n}\nsigned main(){\n\tn=getn();\n\tfor(int i=2;i<=n;i++){\n\t\tint p=getn();\n\t\tadd(p,i); add(i,p);\n\t}\n\tdp(1,0);\t//第一次dp\n\tdfs(1,0);\t\t//换根法\n\tfor(int i=1;i<=n;i++) printf(\"%lld \",ans[i]);\n\treturn 0;\n}\n```\n#### 无邻接表做法（dp+换根部分）\n```cpp\nvoid dp(int t,int fa){\n\tf[t]=1; int len=0,p=1;\n\tfor(int i=hed[t];i;i=nxt[i]){\n\t\tif(edg[i]==fa) continue;\n\t\tdp(edg[i],t);\n\t\tf[t]=(f[t]*(f[edg[i]]+1))%MOD;\n\t}\n\tfor(int i=hed[t];i;i=nxt[i])\n\t\tif(edg[i]!=fa) reg[++len]=f[edg[i]]+1;\n\tmult[len]=1;\n\tfor(int i=len-1;i>=1;i--)\n\t\tmult[i]=(mult[i+1]*reg[i+1])%MOD;\n    //计算后缀积\n\tfor(int i=hed[t],j=1;i;i=nxt[i],j++){\n\t\tif(edg[i]==fa) continue;\n\t\tv[edg[i]]=(p*mult[j])%MOD;\n        //将前缀积和后缀积的乘积直接记录在子树中\n\t\tp=(p*reg[j])%MOD;\n        //计算前缀积\n\t}\n\treturn;\n}\nvoid dfs(int t,int fa){\n\tint s=1;\n\tfor(int i=hed[t];i;i=nxt[i]) s=(s*(f[edg[i]]+1))%MOD;   //更新该节点\n\tans[t]=s;\n\tfor(int i=hed[t];i;i=nxt[i]){\n\t\tif(edg[i]==fa) continue;\n\t\tf[t]=(v[edg[i]]*(f[fa]+1))%MOD;\n\t\t//调用之前已经运算的后缀积*前缀积\n\t\tdfs(edg[i],t);\n\t}\n\treturn;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e0txl5je"
+  },
+  {
+   "lid": "ji931bs4",
+   "title": "题解 CF543D 【Road Improvement】",
+   "category": 2,
+   "time": 1593144855,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 53994,
+    "name": "81179332_"
+   },
+   "content": "换根 dp\n\n先考虑固定根的情况：设 $f_i$ 表示子树 $i$ 的方案数\n\n对于叶子节点，显然 $f_i=1$\n\n设当前节点为 $u$，它的一个儿子节点为 $v$，若改善 $u\\rightarrow v$ 的边，则方案为 $f_v$；若不改善，则方案为 $1$\n\n所以 $f_u=\\prod\\limits_{v\\in son(u)}(f_v+1)$\n\n考虑将 $u$ 从根变为 $v$ 的儿子，则 $f'_u=\\dfrac{f_u}{f_v+1}=\\prod\\limits_{j\\in son(u),j\\neq v}(f_j+1)$\n\n这个维护一个前缀积一个后缀积即可\n\n```cpp\n//timeuse:15min\nconst int N = 200010,M = N;\nint n;EE(1);\nll dp[N],ans[N];\nvoid dfs1(int u,int fa)\n{\n\tdp[u] = 1;\n\tfor(int i = head[u],v;i;i = e[i].nxt) if((v = e[i].to) != fa)\n\t\tdfs1(v,u),dp[u] = dp[u] * (dp[v] + 1) % mod;\n}\nvoid dfs2(int u,int fa)\n{\n    ans[u] = 1;vector<ll> pre,suf;\n    int tot = 0;\n    for(int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint v = e[i].to;\n\t\tans[u] = ans[u] * (dp[v] + 1) % mod;\n\t\tif(v != fa) pre.push_back(dp[v] + 1),suf.push_back(dp[v] + 1),tot++;\n\t}\n\tfor(int i = 1;i < tot;i++) pre[i] = pre[i] * pre[i - 1] % mod;\n\tfor(int i = tot - 2;i >= 0;i--) suf[i] = suf[i] * suf[i + 1] % mod;\n    int now = 0;\n    for(int i = head[u],v;i;i = e[i].nxt) if((v = e[i].to) != fa)\n\t{\n\t\tdp[u] = dp[fa] + 1;\n\t\tif(now > 0) dp[u] = dp[u] * pre[now - 1] % mod;\n        if(now < tot - 1) dp[u] = dp[u] * suf[now + 1] % mod;\n        dfs2(v,u),now++;\n    }\n}\nint main()\n{\n\tn = read();for(int i = 2;i <= n;i++) add_edge(read(),i);\n\tdfs1(1,0),dfs2(1,0);\n    for(int i = 1;i <= n;i++) pprint(ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ji931bs4"
+  },
+  {
+   "lid": "rhb9nm7g",
+   "title": "【题解】CF543D",
+   "category": 2,
+   "time": 1688034773,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "记 $f_i$ 为 $i$ 到子树内点都满足要求的方案数，$g_i$ 为 $i$ 到子树外点都满足要求的方案数，那么对于最后的每个点的答案就是 $f_i \\cdot g_i$。\n\n首先考虑 $f_i$，我们显然有转移 $f_u = \\prod_{v \\in \\text{son}_u} (f_v + 1)$。然后我们考虑换根计算 $g_i$，我们考虑当前计算的是 $g_u$，那么我们的答案就分为两个部分，第一个部分是 $g_{fa_u}$，代表先从 $u$ 走到 $fa_u$ 然后满足条件的方案数，第二种是走到 $fa_u$ 其他子树的点，这种情况的答案为 $\\prod_{v \\in \\text{son}_{fa_u}, v \\neq u} (f_v + 1)$，用一个前缀积和一个后缀积即可计算，这两个部分乘起来即可，但是这样我们没考虑所有边都修的情况，所以答案要加 $1$。时间复杂度 $O(n)$。[Code](https://codeforces.com/contest/543/submission/211349997)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rhb9nm7g"
+  },
+  {
+   "lid": "r7aop9mv",
+   "title": "【题解】【CF543D Road Improvement】",
+   "category": 2,
+   "time": 1617373349,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225734,
+    "name": "derta"
+   },
+   "content": "以下的转移方程均在模 $10^9+7$ 意义下进行\n\n设 $f_i$ 为以 $i$ 为根的子树首都为 $i$ 时改良道路的方案数，则有\n$$f_i=\\prod_{j \\in \\text{son}(i)} (f_j+1)$$\n$f_j$ 代表改良 $i$ 到 $j$ 这条路，$1$ 代表不改良 $i$ 到 $j$ 这条路（此时以 $j$ 为根的子树中的道路必须全部被改良，故只有 $1$ 种）\n\n之后考虑换根 dp，设 $g_i$ 为首都为 $i$ 时道路改良的方案数，则\n$$g_i=f_i\\left(\\frac{g_{\\text{father}(i)}}{f_i+1}+1\\right)$$\n再令 $f_i=g_i$，求解子树即可\n\n但这样就完了吗？不是的，如果 $f_i+1=0$ 上式就炸了。于是设 $h_i$ 表示去掉一个满足 $f_j+1=0$ 的以 $j$ 为根的子树后改良道路的方案数，可以发现不管去掉哪棵子树 $h_i$ 都是一样的。转移方程不太好解释，具体见代码\n\n```cpp\nvoid get_f(int i, int father) {\n\tbool flag = false; //有没有去掉过方案数为0的子树 \n\tf[i] = h[i] = 1; //别忘了给h赋初始值 \n\tfor(int j = 0; j < (int)G[i].size(); ++j) {\n\t\tint s = G[i][j];\n\t\tif(s != father) {\n\t\t\tget_f(s, i);\n\t\t\tf[i] = 1LL*f[i]*(f[s] + 1)%MOD; \n\t\t\tif(f[s] + 1 != MOD || flag == true) //子树方案数不为0 或 已经去掉一个方案数为0的子树了 \n\t\t\t\th[i] = 1LL*h[i]*(f[s] + 1)%MOD; //注意是乘，不是直接赋f[i] \n\t\t\telse //子树方案数为0 且 没有去掉过方案数为0的子树 \n\t\t\t\tflag = true; //把当前子树去掉，更新标记 \n\t\t}\n\t}\n}\n```\n\n然后就是换根，注意及时更新 $f_i$ 和 $h_i$\n\n```cpp\nvoid get_g(int i, int father) {\n\t//这里是用g[i]转移到g[son(i)] \n\tfor(int j = 0; j < (int)G[i].size(); ++j) {\n\t\tint s = G[i][j];\n\t\tif(s != father) {\n\t\t\tint fs = f[s], fi = (fs + 1 == MOD ? h[i] : 1LL*f[i]*inv(fs + 1)%MOD), hs = h[s];\n\t\t\t//fs表示题解中的f[i]，fi表示题解中的g[father(i)]，hs表示题解中的h[i] \n\t\t\tg[s] = f[s] = 1LL*fs*(fi + 1)%MOD;\n\t\t\tif(f[s] != 0 || fs == 0) //没有方案数为0的子树 或 已经去掉过方案数为0的子树了 \n\t\t\t\th[s] = 1LL*h[s]*(fi + 1)%MOD; //注意这里不是直接赋f[s] \n\t\t\tget_g(s, i);\n\t\t\tf[s] = fs, h[s] = hs; //回溯 \n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r7aop9mv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF543D",
+ "fetched_at": "2026-12-30T15:38:12+08:00",
+ "source": "luogu.com.cn"
+}

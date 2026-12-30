@@ -1,6 +1,6 @@
 # AT_abc435_e [ABC435E] Cover query
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：线段树, 并查集, 颜色段均摊（珂朵莉树 ODT）, 离散化
 - 提供者：洛谷
 - 时间限制：2000 ms

@@ -1,6 +1,6 @@
 # AT_abc488_e [ABC488E] High Average Segments
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：二分, 树状数组, 离散化, 分治
 - 提供者：洛谷
 - 时间限制：2000 ms

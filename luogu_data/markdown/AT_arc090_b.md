@@ -1,6 +1,6 @@
 # AT_arc090_b [ABC087D] People on a Line
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：搜索, 并查集, 深度优先搜索 DFS, 差分约束, 差分
 - 提供者：洛谷
 - 时间限制：2000 ms

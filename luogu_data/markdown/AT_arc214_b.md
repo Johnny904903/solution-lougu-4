@@ -1,6 +1,6 @@
 # AT_arc214_b [ARC214B] Missing Number in Graph
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：搜索, 位运算, 分类讨论
 - 提供者：洛谷
 - 时间限制：2000 ms

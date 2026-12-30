@@ -1,6 +1,6 @@
 # AT_agc039_b [AGC039B] Graph Partition
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：最短路, 二分图
 - 提供者：洛谷
 - 时间限制：2000 ms

@@ -1,6 +1,6 @@
 # AT_abc266_g [ABC266G] Yet Another RGB Sequence
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：组合数学, 排列组合, 容斥原理
 - 提供者：洛谷
 - 时间限制：2000 ms

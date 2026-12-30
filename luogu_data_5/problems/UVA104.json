@@ -1,0 +1,176 @@
+{
+ "pid": "UVA104",
+ "type": "UVA",
+ "name": "Arbitrage",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  476
+ ],
+ "tagNames": [
+  "Floyd 算法"
+ ],
+ "totalSubmit": 430,
+ "totalAccepted": 81,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3\n1.2 .89\n.88 5.1\n1.1 0.15\n4\n3.1    0.0023    0.35\n0.21   0.00353   8.13\n200    180.559   10.339\n2.11   0.089     0.06111\n2\n2.0\n0.45",
+   "1 2 1\n1 2 4 1\nno arbitrage sequence exists"
+  ]
+ ],
+ "content": {
+  "name": "Arbitrage",
+  "background": "",
+  "description": "最近金融行业中电脑的使用已经引起了争议，因为使用程序交易（旨在利用非常小的价格波动）的方法已被许多华尔街公司取缔。计算机编程的道德规范是一个有许多棘手问题的新兴领域。\n\n套利（Arbitrage）是在一种货币和另一种货币间交易，利用几种货币间汇率的微小差异实现盈利的行为。比如，如果 $1.00$ 美元能兑换 $0.7$ 英镑，$1$ 英镑能兑换 $9.5$ 法郎，而 $1$ 法郎能兑换 $0.16$ 美元，则一个套利商人可以从 $1.00$ 美元开始兑换并最终获得 $1 \\times 0.7 \\times 9.5 \\times 0.16 = 1.064$ 美元，从而获得 $6.4\\%$ 的利益。\n\n编写一个程序，判定一个汇率序列能否产生上述的盈利方法。",
+  "formatI": "输入文件包含多组数据。\n\n每组数据第一行为货币数 $n$（$2 \\leq n \\leq 20$），然后给出 $n$ 行的汇率表。\n\n汇率表按照行优先顺序排列，但是缺少所有的对角线元素（假定一种货币兑换自身汇率为 $1.0$）。因此，表的第一行表示货币 $1$ 与其他 $n - 1$ 种货币间的汇率，即 $1$ 单位货币 $1$ 可以购买的货币 $i$（$2 \\leq i \\leq n$）的数量。",
+  "formatO": "输出盈利超过 $1\\%$（$0.01$）的交易序列，如果有多个则输出长度最小的。由于 IRS（美国国内税收局）会注意到过长的交易序列，所有交易序列的长度不得超过 $n$（该汇率表的货币数）。\n\n对于每组数据，首先输出交易序列的起始货币，然后依次输出不超过 $n$ 个整数，整数 $i$ 代表汇率表中第 $i$ 行的货币。序列中的第一个整数代表该交易序列的起始货币，它应该与序列中的最后一个数相同。\n\n如果不存在一个长度不超过 $n$ 的盈利序列，则输出 `no arbitrage sequence exists`。",
+  "hint": "感谢 @zhec 提供的翻译、@nr0728 修正了 KaTeX",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "5c3r7408",
+   "title": "题解：UVA104 Arbitrage",
+   "category": 2,
+   "time": 1756380803,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1368983,
+    "name": "Sunrise_up"
+   },
+   "content": "注意到这题的输入格式很像全源最短路。\n\n实际上这题确实与 floyd 恰恰相关。\n\n## 题意\n\n给你 $n$ 种货币，再给所有货币之间的汇率，求其中任何一个货币开始进行兑换，兑换回来实现 $1\\%$ 以上的盈利的最短操作，并输出路径。\n\n## 思路\n\n就是要在这个图做个环，并且路径最短，盈利大于 $1\\%$。\n\n注意到数据范围很小，且输入格式很像全源最短路，思考一下，我们完全可以使用 floyd。\n\n但此时是最长路，但是不影响，因为答案只要超出 $101\\%$ 就可以停止了，不会无限加量。\n\n在这个图做个环，那答案即为 $dp_{x,x}(x\\le n)$，当其中答案超过 $101\\%$ 时就可以直接终止了。\n\n注意到有个限制，路径最短，那直接加一维就行了。$dp_{t,i,j}$ 表示当从 $i\\rightarrow j$，只走 $t$ 步的路径最大的盈利。\n\n于是循环再加一维，边枚举 $t$ 边检查是否有盈利大于 $1\\%$。\n\n那么转移方程：\n\n$$dp_{t,i,j}=\\max(dp_{t,i,j},dp_{t-1,i,k}\\times dp_{1,k,j})$$\n\n记录路径太简单了就不说了。\n\n## 代码\n\n记得有一些坑点。\n\n注意 UVA 恶心的输出格式。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,pre[21][21][21],l;\ndouble x[21][21],dp[21][21][21];//你double了吗\nbool check(int t){\n\tl=0;\n\tfor(int i=1;i<=n;i++)if(dp[t][i][i]>1.01)l=i;//不是dp[t][i][i]>=1.01\n\treturn l;//输出l有无答案，有答案为1，否则为0\n}\nvoid print(int t,int x){\n\tif(!t)return;\n\tprint(t-1,pre[t][l][x]);\n\tcout<<' '<<x;\n}//递归输出\nvoid floyd(){\n\tfor(int t=2;t<=n;t++){\n\t\tfor(int k=1;k<=n;k++){\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tfor(int j=1;j<=n;j++){\n\t\t\t\t\tif(dp[t][i][j]<dp[t-1][i][k]*dp[1][k][j])dp[t][i][j]=dp[t-1][i][k]*dp[1][k][j],pre[t][i][j]=k;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(check(t)){\n\t\t\tcout<<l,print(t,l),cout<<'\\n';\n\t\t\treturn;\n\t\t}\n\t}\n\tcout<<\"no arbitrage sequence exists\\n\";\n}\nint main(){\n\tios::sync_with_stdio(0);cin.tie(0);\n\twhile(cin>>n){\n\t\tmemset(dp,0,sizeof(dp)),memset(pre,0,sizeof(pre));//记得初始化\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=n;j++){\n\t\t\t\tif(i==j)dp[1][i][j]=1;//这个不输入的，要自己填写为1\n\t\t\t\telse cin>>dp[1][i][j];\n\t\t\t}\n\t\t}\n\t\tfloyd();\n\t}\n} \n```\n\n求点赞 qwq！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5c3r7408"
+  },
+  {
+   "lid": "lb5yk13e",
+   "title": "题解 UVA104 【Arbitrage】",
+   "category": 2,
+   "time": 1567228722,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 204424,
+    "name": "真的超爱信息"
+   },
+   "content": "## START\n\n\n------------\n\nemmmm，做法和其他几个题解应该差不多，但是我觉得解释可以再多一点。\n\n那么废话不多说。\n\n\n------------\n\n\n这道题的要求比较简单，只是要求最后转换成原来的那种货币时获利大于0.01（1%），而且转换次数不超过n次（越少越好），然后输出最短次数的路径。\n\n注意！！！！！：题目并没有要求是最大获利，只要求获利大于0.01。并且对路径也没有具体要求，只是最短并不超过n次，路径长度相同的情况下任何一条都是可以的。\n\n那么！我们就抓住一个比较重要的点——转换次数。\n\n也就是说，每转换一次，我们就将其转换成原来的货币，判断获利是否达到0.01，如果达到了，那么输出之后整个程序就结束了。（如果有多种货币超过0.01，输出其中一种即可）\n\n所以，我们就先在外层一个for循环，循环转换次数，不可超过n。 （如果超过n就输出\"no arbitrage sequence exists\"好惹）。\n\n并且！！！我们需要保存好每次转换的货币种类，最后要输出的鸭！！！\n\n那么！大概框架出现，我们就需要写核心liao，没错，这道题的核心就是Floyd算法辣。\n\n我们常用的Floyd一般是开一个二维数组，但其实它是三维压缩而来，所以这道题我们用三维数组ans[i][j][k],i表示第i种货币，j表示第j种货币，k表示第k次转换，整体表示从第i种货币转换成第j种货币中第k次转换时的获利。（可能有点绕8）\n\n另外用nxt[i][j][k]表示从第i种货币转换成第j种货币中第k次转换时的货币种类。\n\n那么！转换式就出来liao（虽然不知道为什么）！ans[i][l][k]=max（ans[i][l][k],ans[i][j][k-1]*ans[j][l][1]）\n\n它的意思就是说在前一次转化后，现在想从i转换到j，试图通过k，看能不能让值更大，能的话就变大（变大一定不吃亏，因为题目也没要求货币变成多少，只是要求要大于0.01，所以当前要是能变大的话那当然变大，可能有点贪心的意思？？？）\n\n具体i j k l是啥就进程序康康8\n\n\n------------\n\n\nCode：\n\n```cpp\n#include<bits/stdc++.h>//万能头xixi（懒人福音） \n#define MAXN 101//宏定义\ndouble ans[MAXN][MAXN][MAXN];\nint nxt[MAXN][MAXN][MAXN];//数组意义已经解释过辣 \nint n;\nusing namespace std;\nvoid print(int x,int y,int z){//最后的输出，做成函数会方便一些 \n\tif(z==0){//如果是第零次转换 \n\t\tprintf(\"%d\",x);//就把初始货币种类输出 \n\t\treturn;//退出函数 \n\t}\n\tprint(x,nxt[x][y][z],z-1);//通过nxt数组的定义来想想这一句yo(＾Ｕ＾)ノ~ＹＯ \n\tprintf(\" %d\",y);//输出货币种类 \n\treturn;\n}\nvoid solve(){//核心部分！ \n\tint i,tmp;\n\tfor(i=2;i<=n;i++){//转换次数 \n\t\tfor(int j=1;j<=n;j++)\n\t\t\tfor(int k=1;k<=n;k++)\n\t\t\t\tfor(int l=1;l<=n;l++)\n\t\t\t\t\tif(ans[k][l][i]<ans[k][j][i-1]*ans[j][l][1]){//如果从k \n\t\t\t\t\t\tans[k][l][i]=ans[k][j][i-1]*ans[j][l][1];\n\t\t\t\t\t\tnxt[k][l][i]=j;//一定要存储！ \n\t\t\t\t\t}//Floyd \n\t\tint j;\n\t\tfor(j=1;j<=n;j++)\n\t\t\tif(ans[j][j][i]>1.01){//如果已经达到要求 \n\t\t\t\ttmp=j;\n\t\t\t\tbreak;\n\t\t\t}\n\t\tif(j<=n)//如果j符合提议，就可以跳出所有的循环惹 \n\t\t\tbreak;\n\t}\n\tif(i>n)\n\t\tprintf(\"no arbitrage sequence exists\");//如果次数大于n liao \n\telse\n\t\tprint(tmp,tmp,i);//输出答案 \n}\nint main(){\n\twhile(scanf(\"%d\",&n)!=EOF){//scanf这个用法见最后 \n\t\tmemset(ans,0,sizeof(ans));\n\t\tmemset(nxt,0,sizeof(nxt));//多组数据一定要初始化！！！ \n\t\tfor(int i=1;i<=n;i++)\n\t\t\tfor(int j=1;j<=n;j++){\n\t\t\t\tif(i==j){\n\t\t\t\t\tans[i][j][1]=1;//如果是相同货币获利就是1 \n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tscanf(\"%lf\",&ans[i][j][1]);//输入，不可以用%d哦 \n\t\t\t\tnxt[i][j][1]=j;//从i转换到j的第一次转换是j \n\t\t\t}\n\t\tsolve();//进入函数 \n\t\tprintf(\"\\n\");//每组数据输出后记得换行！！ \n\t}\n\treturn 0;\n} \n```\n\n\n------------\n\n\nscanf的EOF用法：\n\nEOF，为End Of File的缩写，通常在文本的最后存在此字符表示资料结束。\n\n例如scanf（“%d%d”，&a，&b）；\n\n如果a b都成功输入，那么返回值为2，如果只有其中一个成功输入，那么返回值为1，如果a和b都未被成功读入，返回值为0，如果遇到错误或遇到end of file，返回值为EOF（-1）。\n\n那么while（scanf（“%d”，&n）！=EOF）就相当于，while（cin>>n）。\n\n\n------------\n\n\n## END",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lb5yk13e"
+  },
+  {
+   "lid": "7gohz1z7",
+   "title": "题解 UVA104 【Arbitrage】",
+   "category": 2,
+   "time": 1541421120,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 99460,
+    "name": "Hiraeth"
+   },
+   "content": "对Floyd最短路算法的理解应用\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n;\ndouble dp[25][25][25];//dp[i][j][p]记录i到j且遍历的国家数为p的乘积\nint path[25][25][25];//path[i][j][p]记录i到j的第p个遍历的国家\nvoid print(int i,int j,int p)//打印i到j的第p个遍历的国家\n{\n    if(p==0)\n        printf(\"%d\",i);\n    else\n    {\n        print(i,path[i][j][p],p-1);\n        printf(\" %d\",j);\n    }\n}\nvoid floyd()\n{\n    for(int p=1;p<n;p++)\n    {\n        for(int k=1;k<=n;k++)\n            for(int i=1;i<=n;i++)\n            for(int j=1;j<=n;j++)\n            if(dp[i][k][p]*dp[k][j][1]>dp[i][j][p+1])\n        {\n            dp[i][j][p+1]=dp[i][k][p]*dp[k][j][1];\n            path[i][j][p+1]=k;\n        }\n        for(int i=1;i<=n;i++)\n            if(dp[i][i][p+1]>1.01)\n        {\n            print(i,i,p+1);\n            return ;\n        }\n    }\n    printf(\"no arbitrage sequence exists\");\n}\n\nint main()\n{\n    while(scanf(\"%d\",&n)!=EOF)\n    {\n        memset(path,0,sizeof(path));\n        memset(dp,0,sizeof(dp));\n        for(int i=1;i<=n;i++)\n            for(int j=1;j<=n;j++)\n            if(i!=j)\n            {\n                scanf(\"%lf\",&dp[i][j][1]);\n                path[i][j][1]=i;\n            }\n           floyd();\n           printf(\"\\n\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7gohz1z7"
+  },
+  {
+   "lid": "9jl2hqnf",
+   "title": "题解：UVA104 Arbitrage",
+   "category": 2,
+   "time": 1797579072,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 786914,
+    "name": "Sakument_tree"
+   },
+   "content": "## 题意简述\n\n有一个 $n$ 个点的有向完全图 $G$，边有正实数边权，一条路径的权值定义为其经过的所有边的权值**之积**。你需要找到一个经过的边数不超过 $n$、权值大于 $1.01$ 的回路（不一定是简单环），或者报告不存在这样的回路。\n\n若有多解，输出边数最少的。\n\n数据范围：$n \\le 20$。\n\n## 解法分析\n\n由于是完全图，直接枚举回路的复杂度大约是 $O(n^n)$ 状物，看到 $20$ 的数据范围，考虑大力 DP。\n\n定义状态 $\\mathrm{dp}_{c,i,j}$ 表示从 $i$ 到 $j$ 经过 $c$ 条边的最大权值，初始化 $\\mathrm{dp}_{0,i,i}=1$，其余为 $0$。转移可以使用类似 Floyd 的方式：枚举中转点 $k$，然后尝试用 $\\mathrm{dp}_{c-1,i,k}$ 的路径拼上边 $(k,j)$ 去更新 $\\mathrm{dp}_{c,i,j}$，转移方程为：\n\n$$\n\\mathrm{dp}_{c,i,j}=\\max_{1\\le k \\le n}(\\mathrm{dp}_{c-1,i,k}\\times G_{k,j})\n$$\n\n正确性证明同 Floyd。\n\n记录方案非常套路，可以使用前驱法，具体可以看代码。输出方案时按边数从少到多枚举，找到第一个合法的就输出即可。\n\n时间复杂度 $O(n^4)$，空间复杂度 $O(n^3)$。\n\n## 代码实现\n\n:::success[AC Code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace{\n//=======================\nint n,pre[25][25][25];\ndouble g[25][25],dp[25][25][25];\nvoid output(int c,int i,int j){\n    if(c==1){\n        cout<<i<<' '<<j;\n        return;\n    }\n    output(c-1,i,pre[c][i][j]);\n    cout<<' '<<j;\n}\nvoid run(){\n    for(int i=1;i<=n;i++){\n        for(int j=1;j<=n;j++){\n            if(i==j)g[i][j]=1;\n            else cin>>g[i][j];\n        }\n    }\n    memset(dp,0,sizeof(dp));\n    for(int i=1;i<=n;i++)\n        dp[0][i][i]=1;\n    for(int c=1;c<=n;c++)\n        for(int k=1;k<=n;k++)\n            for(int i=1;i<=n;i++)\n                for(int j=1;j<=n;j++){\n                    if(dp[c-1][i][k]*g[k][j]<=dp[c][i][j])continue;\n                    dp[c][i][j]=dp[c-1][i][k]*g[k][j];\n                    pre[c][i][j]=k;\n                }\n    for(int c=1;c<=n;c++)\n        for(int i=1;i<=n;i++)\n            if(dp[c][i][i]>1.01){\n                output(c,i,i);\n                cout<<'\\n';\n                return;\n            }\n    cout<<\"no arbitrage sequence exists\\n\";\n}\n//=======================\n}\nsigned main(){\n    while(cin>>n)run();\n}\n```\n\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9jl2hqnf"
+  },
+  {
+   "lid": "qjk1v68x",
+   "title": "题解：UVA104 Arbitrage",
+   "category": 2,
+   "time": 1759406058,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1399537,
+    "name": "liangcc"
+   },
+   "content": "### 状态设计\n设 $f_{c,i,j}$ 表示从第 $i$ 种货币经过 $c$ 次转移成第 $j$ 种货币的汇率。\n### 状态转移\n类似在图上求**多源最长路**，可以用 Floyd-warshall 算法那样通过枚举中间点 $k$ 转移：\n$$\nf_{c,i,j}=\\max_{1\\le k\\le n}f_{c-1,i,k}×f_{1,k,j}\n$$\n### 初始化\n$f_{1,i,j} \\leftarrow i$ 货币和 $j$ 货币之间的汇率，在输入时处理。\n### 答案输出\n设 $p_{c,i,j}$ 为转移到 $j$ 点的上一种货币，每次在转移 $f_{c,i,j}$ 时，若点 $k$ 能更新，则令 $p_{c,i,j} \\leftarrow k$，输出答案是递归处理，不断往前跳然后倒序输出。\n\n时间复杂度 $O(Tn^4)$。\n\n```\n#include <iostream>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\nconst int N = 25;\nint n, p[N][N][N];\ndouble f[N][N][N]; //注意double\nvoid output(int S, int T, int c){ //输出S到T路径上的点\n    if (!c){ printf(\"%d\", S); return; }\n    output(S, p[c][S][T], c - 1);\n    printf(\" %d\", T);\n}\nint main(){\n    while (~scanf(\"%d\", &n)){\n        memset(f, 0, sizeof f);\n        memset(p, 0, sizeof p);\n        for (int i = 1; i <= n; i ++ )\n            for (int j = 1; j <= n; j ++ )\n                if (i == j) f[1][i][j] = 1.0; //补齐汇率\n                else scanf(\"%lf\", &f[1][i][j]);\n        for (int c = 2; c <= n; c ++ ){\n            for (int k = 1; k <= n; k ++ )\n                for (int i = 1; i <= n; i ++ )\n                    for (int j = 1; j <= n; j ++ )\n                        if (f[c][i][j] < f[c - 1][i][k] * f[1][k][j])\n                            f[c][i][j] = f[c - 1][i][k] * f[1][k][j], p[c][i][j] = k; //记录从哪个点转移过来的\n            for (int i = 1; i <= n; i ++ )\n                if (f[c][i][i] > 1.01){\n                    output(i, i, c);\n                    goto out;\n                }\n        }\n        printf(\"no arbitrage sequence exists\");\n        out:;\n        puts(\"\");\n    }\n    return 0;\n}\n```\n点个赞吧 $Q\\omega Q$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qjk1v68x"
+  },
+  {
+   "lid": "wsi9ovkm",
+   "title": "UVA104 Arbitrage题解",
+   "category": 2,
+   "time": 1671112790,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 649872,
+    "name": "liupei"
+   },
+   "content": "## 题意\n\n给出了 $n$ 种货币，然后给出了每种货币和其他 $n-1$ 种货币的汇率，问是否能有一种货币换算情况使一种货币能从本身 $1$ 经过换算后增加 $0.01$ 以上，如果有输出最短的换算方式，否则输出 no。\n\n\n## 题解\n\n 本质是求一个最小环，要求边权的积大于或等于 $1.02$，可以使用动态规划和   Floyd - Warshall 算法（实际上  Floyd - Warshall 本身就已经使用了动态规划的思想）来解决本题。\n\n 用 $profit(i, j, step)$ 表示 “由 $i$ 经过 $step$ 步套汇得到 $j$ 可以得到的最大 $profit$ 值”。则有以下递推关系：\n\n $profit(i, j, step) = profit(i, k, step-1) \\times profit(k, j, 1)$。\n \n 条件是：$profit(i, k, step-1) \\times profit(k, j, 1) > profit(i, j, step)$。\n \n 递推初始值：$profit(i, i, 1) = 1.0$。\n \n## 代码\n\n\t\n```cpp\n    #include <iostream>\n\n    using namespace std;\n\n    #define MAXN 20\n\n    double profit[MAXN + 1][MAXN + 1][MAXN + 1];\n    int memo[MAXN + 1][MAXN + 1][MAXN + 1];\n    int n;\n\n    void output(int start, int end, int step)\n    {\n        if (step >= 2)\n        {\n            output(start, memo[start][end][step], step - 1);\n            cout << \" \" << memo[start][end][step];\n        }\n    }\n\n    int main(int argc, char *argv[])\n    {\n        while (cin >> n)\n        {\n            for (int i = 1; i <= n; i++)\n                for (int j = 1; j <= n; j++)\n                    for (int k = 1; k <= n; k++)\n                        profit[i][j][k] = 0.0;\n\n            for (int i = 1; i <= n; i++)\n                for (int j = 1; j <= n; j++)\n                    if (i == j)\n                    {\n                        profit[i][j][1] = 1;\n                        memo[i][j][1] = i;\n                    }\n                    else\n                    {\n                        cin >> profit[i][j][1];\n                        memo[i][j][1] = i;\n                    }\n\n            int start, steps;\n            bool arbitrage = false;\n\n            for (int step = 2; step <= n; step++)\n                for (int k = 1; k <= n; k++)\n                    for (int i = 1; i <= n; i++)\n                        for (int j = 1; j <= n; j++)\n                        {\n                            double temp = profit[i][k][step - 1] * profit[k][j][1];\n                            if (temp > profit[i][j][step])\n                            {\n                                profit[i][j][step] = temp;\n                                memo[i][j][step] = k;\n\n                                if (i == j && profit[i][j][step] > 1.01)\n                                {\n                                    arbitrage = true;\n                                    start = i;\n                                    steps = step;\n                                    goto out;\n                                }\n                            }\n                        }\n\n    out:\n            if (arbitrage)\n            {\n                cout << start;\n                output(start, start, steps);\n                cout << \" \" << start << endl;\t\t\n            }\n            else\n                cout << \"no arbitrage sequence exists\" << endl;\n        }\n\n        return 0;\n    }\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wsi9ovkm"
+  },
+  {
+   "lid": "39bk2brh",
+   "title": "题解：UVA104 Arbitrage",
+   "category": 2,
+   "time": 1760535651,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1125645,
+    "name": "DyingEncoder"
+   },
+   "content": "### 题意\n把每种货币看作一个节点，把货币 $i$ 到货币 $j$ 的一次兑换的汇率看作一条边的边权。\n\n我们就是要在一个 $n$ 个节点的完全图上找到一条长度不超过 $n$ 的回路，使得路径上边权之积大于 $1.01$ 。点可以重复经过。\n### 分析\n这可以看作是序列 DP 的经典问题。你想：你找到的这个路径，无非就是一个点的序列嘛！我们要做的是求出构造序列的可能性，也就是求构造长度不超过 $n$  的序列（首尾点编号相同）的边权之积最大值是不是大于 $1.01$ 嘛！\n### 做法\n\n本题中，构造序列的方法是拼接序列。如 `1 2 1` 是 `1 2` 和 `2 1` 拼接而成的。拼接序列的要求是什么呢？就是序列的端点需要相同！所以显然状态设计要包含序列的两个端点。\n\n既然是拼接，那么就有两种做法：\n#### 做法一\n考虑线性 DP 。\n\n设 $g_{i,j,t}$ 表示从 $i$ 开始兑换，兑换结果为 $j$ ，兑换次数为 $t$ 的边权之积最大值。设输入的货币 $i$ 到货币 $j$ 的的汇率为 $dis_{i,j}$ 。\n\n于是有状态转移方程：\n$f_{x,z,t} =\\max\\limits_{y=1}^{n} (f_{x,y,t-1} \\times dis_{y,z})$ 。\n\n边界状态 $f_{x,y,1}=dis_{x,y}$。\n\n时间复杂度 $\\mathcal{O(n^4)}$\n\n线性 DP 核心代码如下：\n```cpp\nfor(int t=1;t<=n;t++){\n\tfor(int x=1;x<=n;x++){\n\t\tfor(int y=1;y<=n;y++){\n\t\t\tif(t>1) g[x][y][t]=0;//多测清空\n\t\t\telse g[x][y][t]=dis[x][y];\n\t\t}\n\t}\n}\nfor(int t=2;t<=n;t++){\n\tfor(int x=1;x<=n;x++){\n\t\tfor(int y=1;y<=n;y++){\n\t\t\tfor(int z=1;z<=n;z++){\n\t\t\t\tif(g[x][z][t]<g[x][y][t-1]*dis[y][z]){\n\t\t\t\t\tg[x][z][t]=g[x][y][t-1]*dis[y][z];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n```\n#### 做法二\n考虑区间 DP 。\n\n设 $g_{i,j,t}$ 表示从 $i$ 开始兑换，兑换结果为 $j$ ，兑换次数为 $t$ 的边权之积最大值。设输入的货币 $i$ 到货币 $j$ 的的汇率为 $dis_{i,j}$ 。\n\n于是有状态转移方程：\n$f_{x,y,t} =\\max\\limits_{y=1}^{n}(\\max\\limits_{tt=1}^{t-1} (f_{i,y,t-tt} \\times f_{y,z,tt}))$\n\n边界状态 $f_{x,y,1}=dis_{x,y}$。\n\n时间复杂度 $\\mathcal{O(n^5)}$\n\n区间 DP 核心代码如下：\n```cpp\nfor(int t=2;t<=n;t++){\n\tfor(int x=1;x<=n;x++){\n\t\tfor(int y=1;y<=n;y++){\n\t\t\tfor(int z=1;z<=n;z++){\n\t\t\t\tfor(int tt=1;tt<t;tt++){\n\t\t\t\t\tif(g[x][z][t]<g[x][y][tt]*g[y][z][t-tt]){\n\t\t\t\t\t\tg[x][z][t]=g[x][y][tt]*g[y][z][t-tt];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n```\n\n#### 结果输出\n我知道有些同学会卡在如何输出方案上。事实上，由于只要大于 $1.01$ 即可，所以在维护 $g_{x,z,t}$ 的最大值时，同时维护这一最大值从何处转移来的即可。\n\n我们维护一个 $mid_{x,z,t}$ 数组来维护 $g_{x,z,t}$ 从何处转移来的。在维护最大值时添加下面这行即可：\n```cpp\n#define PII pair<int,int>\n//线性 DP\nif(g[x][z][t]<g[x][y][t-1]*dis[y][z]){\n\tg[x][z][t]=g[x][y][t-1]*dis[y][z];\n\tmid[x][z][t]=(PII){y,t-1};\n}\n//区间 DP\nif(g[x][z][t]<g[x][y][tt]*g[y][z][t-tt]){\n\tg[x][z][t]=g[x][y][tt]*g[y][z][t-tt];\n\tmid[x][z][t]=(PII){y,tt};\n}\n```\n然后利用维护的 $mid$ 数组递归输出即可。\n```cpp\n//设 print(x,y,t) 的任务是输出从 x 开始兑换，兑换结果为 y ，兑换次数为 t 的过程，且不输出最右边的 y（为了方便拼接）\nvoid print(int x,int y,int t){\n\tif(t==1){//递归边界\n\t\tcout<<x<<\" \";\n\t\treturn;\n\t}\n\tint mm=mid[x][y][t].first,tt=mid[x][y][t].second;\n\tprint(x,mm,tt);print(mm,y,t-tt);\n}\n```\n**备注**：事实上，由于线性 DP 的分裂断点一定是 $t-1$ ，所以如果使用线性 DP 做法，也可以不维护兑换次数 $tt$，只维护断点位置 $mm$ 。但是为了读者更好理解这个函数，以及更好理解线性 DP 与区间 DP 的转换，在这里保留了维护 $tt$ 的写法。\n### 全部代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define PII pair<int,int>\nconst int N=23;\nint n;\ndouble dis[N][N],g[N][N][N];\nPII mid[N][N][N];\nvoid print(int x,int y,int t){\n\tif(t==1){\n\t\tcout<<x<<\" \";\n\t\treturn;\n\t}\n\tint mm=mid[x][y][t].first,tt=mid[x][y][t].second;\n\tprint(x,mm,tt);print(mm,y,t-tt);\n}\nvoid solve(){\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tif(i==j){\n\t\t\t\tcontinue;\n\t\t\t\tdis[i][j]=1;\n\t\t\t}\n\t\t\tcin>>dis[i][j];\n\t\t}\n\t}\n\tfor(int t=1;t<=n;t++){\n\t\tfor(int x=1;x<=n;x++){\n\t\t\tfor(int y=1;y<=n;y++){\n\t\t\t\tif(t>1) g[x][y][t]=0;\n\t\t\t\telse g[x][y][t]=dis[x][y];\n\t\t\t}\n\t\t}\n\t}\n\tfor(int t=2;t<=n;t++){\n\t\tfor(int x=1;x<=n;x++){\n\t\t\tfor(int y=1;y<=n;y++){\n\t\t\t\tfor(int z=1;z<=n;z++){\n\t\t\t\t\tif(g[x][z][t]<g[x][y][t-1]*dis[y][z]){\n\t\t\t\t\t\tg[x][z][t]=g[x][y][t-1]*dis[y][z];\n\t\t\t\t\t\tmid[x][z][t]=(PII){y,t-1};\n\t\t\t\t\t}\n\t\t\t\t\tif(x==z&&g[x][z][t]>1.01){\n\t\t\t\t\t\tprint(x,z,t);\n\t\t\t\t\t\tcout<<z<<endl;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n//  区间 DP 写法： \n//\tfor(int t=2;t<=n;t++){\n//\t\tfor(int x=1;x<=n;x++){\n//\t\t\tfor(int y=1;y<=n;y++){\n//\t\t\t\tfor(int z=1;z<=n;z++){\n//\t\t\t\t\tfor(int tt=1;tt<t;tt++){\n//\t\t\t\t\t\tif(g[x][z][t]<g[x][y][tt]*g[y][z][t-tt]){\n//\t\t\t\t\t\t\tg[x][z][t]=g[x][y][tt]*g[y][z][t-tt];\n//\t\t\t\t\t\t\tmid[x][z][t]=(PII){y,tt};\n//\t\t\t\t\t\t}\n//\t\t\t\t\t}\n//\t\t\t\t\tif(x==z&&g[x][z][t]>1.01){\n//\t\t\t\t\t\tprint(x,z,t);\n//\t\t\t\t\t\tcout<<z<<endl;\n//\t\t\t\t\t\treturn;\n//\t\t\t\t\t}\n//\t\t\t\t}\n//\t\t\t}\n//\t\t}\n//\t}\n\tcout<<\"no arbitrage sequence exists\\n\";\n}\nint main(){\n\twhile(1){\n\t\tn=-1;\n\t\tcin>>n;\n\t\tif(n==-1) break;\n\t\tsolve();\n\t}\n\treturn 0;\n} \n```\n### 后记\n本题中的提到的两种 DP 做法，其实有很广泛的应用场景。在这里也安利一下我的另一篇专门谈 DP 状态设计及其优化的专栏：[DP 的状态设计及 DP 状态设计的优化](https://www.luogu.com.cn/article/lopwz3tx)\n（[洛谷保存站地址点这里](https://www.luogu.me/article/lopwz3tx)）,希望能帮到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/39bk2brh"
+  },
+  {
+   "lid": "5tr7zbh4",
+   "title": "题解 UVA104 【Arbitrage】",
+   "category": 2,
+   "time": 1565157704,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 112124,
+    "name": "XCD_OIworld_rookie"
+   },
+   "content": "题意\n\n几个国家的汇率已知，通过几次转换，使汇率超过1.01，赚便宜。\n\n这个题目和floyd原理很像，所以用动归里的floyed即可。代码如下\n \n代码\n```cpp\n\n\n\n#include<iostream>\n#include<string.h>\n#define N 25\nusing namespace std;\n\ndouble dp[N][N][N];\nint p[N][N][N];\nint n;\n\nvoid print(int i, int j, int s )\n{\n    if( s == -1)\n    {\n        cout << i + 1 ;\n        return;\n    }\n    print( i, p[i][j][s],s - 1);\n    cout << ' ' << j + 1 ;\n    return;\n}\n\nvoid bfs()\n{\n    int s, m;\n    for( s = 1; s < n; s++ )\n    {\n        for( int k = 0; k < n; k++ )\n            for (int i = 0; i < n; i++)\n                for (int j = 0; j < n; j++ )\n                {\n                    double temp = dp[i][k][s-1]*dp[k][j][0];              //第一次运行不通过，因为这里错了，dp[k][j][0]，而不是dp[k][j][s-1]!!!\n                    if (dp[i][j][s] < temp)\n                    {\n                        dp[i][j][s] = temp;\n                        p[i][j][s] = k;\n                    }\n                }\n        int i;\n        for( i = 0; i < n; i++ )\n            if( dp[i][i][s] > 1.01 )\n        {\n            m = i;\n            break;\n        }\n       if( i < n)\n        break;\n    }\n     if( s >= n)\n        cout << \"no arbitrage sequence exists\" ;\n    else\n        print( m, m, s);\n        cout << endl;\n}\n\nint main()\n{\n    while( cin >> n)\n    {\n        memset(dp,0,sizeof(dp));\n        memset(p,0,sizeof(p));\n        for(int i = 0; i < n; i++)\n            for (int j = 0; j < n; j++)\n        {\n            if(i==j)\n                dp[i][j][0]=1;\n            else cin >> dp[i][j][0];\n            p[i][j][0] = j;\n        }\n\n        bfs();\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5tr7zbh4"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA104",
+ "fetched_at": "2026-12-30T15:43:53+08:00",
+ "source": "luogu.com.cn"
+}

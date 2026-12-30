@@ -1,0 +1,119 @@
+{
+ "pid": "SP7734",
+ "type": "SP",
+ "name": "TWIST - Twist and whirl - want to cheat",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 78,
+ "totalAccepted": 25,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   460
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "TWIST - Twist and whirl - want to cheat",
+  "background": "",
+  "description": " [English](/problems/TWIST/en/) [Vietnamese](/problems/TWIST/vn/)A well-known sharper I\\*\\*\\* invented a new way to swindle people. There are N thimbles on the table, and there is a small ball with the number under each of them. The balls are numbered with numbers from 1 to N from left to right. At one operation I\\*\\*\\* changes the order of some subsequence of successive thimbles to the opposite. Your task is to find the order of numbers (from left to right) in sequence after all of his manipulations. The total number of manipulations is M.",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "9urcxg2j",
+   "title": "TWIST - Twist and whirl - want to cheat （文艺平衡树板子）",
+   "category": 2,
+   "time": 1692702182,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 726992,
+    "name": "ccxswl"
+   },
+   "content": "# TWIST - Twist and whirl - want to cheat （文艺平衡树板子）\n\n此篇运用 FHQ-treap，如果不会普通的 FHQ-treap 请另行学习。\n\n***\n## 题目分析\n\n普通的 `split` 函数是按**值**进行分裂的，文艺平衡树应按**元素的数量**分裂，即将前 $k$ 个元素分为一部分，其余的分为一部分。\n\n### 输出答案\n先不管怎样修改，怎样在最后输出答案呢？是用前序遍历、后序遍历还是中序遍历？\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/nvau0jkf.png)\n\n观察一下这个图片，我们想从左向右输出，发现用**中序遍历**可以解决。\n\n### 修改\n\n还是上面那个例子，在不反转的时候，输出 $\\mathtt{1\\ 2\\ 3\\ 4\\ 5}$，反转后就是 $\\mathtt{5\\ 4\\ 3\\ 2\\ 1}$。\n\n怎么处理？\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/zrilbsqh.png)\n\n上面那个东西就是我们想要的，其实就是**交换这棵树内所有子树的左右儿子**，可以理解为左半区间的所有元素要到右半区间去，右半区间的所有元素要到左半区间，左子树就代表左半区间，右子树代表右半区间，所以交换左右子树就相当于交换左右区间（感性理解下QAQ）。\n\n就有了一个初步的思路，找到代表目标区间的子树（通过对 `split` 函数的小修改，很容易就能做到），再将这棵子树的所有子树交换左右儿子。那一次修改就是 $O(r-l+1)$，复杂度爆炸。**区间修改**让我们想到**懒标记**（可以类比线段树），用到子节点时下传一下就行了。\n\n细节见代码。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nint read() {\n\tint x;\n\tscanf(\"%d\", &x);\n\treturn x;\n}\n\nmt19937 rd(388651);// %5k\n\nconst int maxN = 1e5 + 7;\n\nint root, tot;\nstruct Tree {\n\tint ls, rs;\n\tint siz, key;\n\tint val, tg = 0;\n} t[maxN];\nint add(int x) {\n\tt[++tot].siz = 1;\n\tt[tot].key = rd();\n\tt[tot].val = x;\n\treturn tot;\n}\nvoid upd(int cur) {\n\tt[cur].siz = t[t[cur].ls].siz + t[t[cur].rs].siz + 1;\n}\nvoid down(int cur) {\n\tif (!t[cur].tg) return;\n\tswap(t[cur].ls, t[cur].rs);\n\tt[t[cur].ls].tg ^= 1;//tag为1为翻转，为0就不翻转。翻转后再翻转一次，就相当于没翻转。\n\tt[t[cur].rs].tg ^= 1;\n\tt[cur].tg = 0;\n}\nint merge(int x, int y) {\n\tif (!x || !y) return x | y;\n\tif (t[x].key <= t[y].key) {\n\t\tdown(x);\n\t\tt[x].rs = merge(t[x].rs, y);\n\t\tupd(x);\n\t\treturn x;\n\t} else {\n\t\tdown(y);\n\t\tt[y].ls = merge(x, t[y].ls);\n\t\tupd(y);\n\t\treturn y;\n\t}\n}\nvoid split(int cur, int k, int &x, int &y) {\n\tif (!cur) x = y = 0;\n\telse {\n\t\tdown(cur);\n\t\tif (t[t[cur].ls].siz + 1 <= k)//按size分裂\n\t\t\tx = cur, split(t[cur].rs, k - t[t[cur].ls].siz - 1, t[cur].rs, y);\n\t\telse\n\t\t\ty = cur, split(t[cur].ls, k, x, t[cur].ls);\n\t\tupd(cur);\n\t}\n}\n\nint n, m;\n\nvoid put(int cur) {\n\tif (!cur) return;\n\tdown(cur);//别忘了下传懒标记！\n\tput(t[cur].ls);\n\tcout << t[cur].val << ' ';\n\tput(t[cur].rs);\n}\n\nint main() {\n\tn = read(); m = read();\n\tfor (int i = 1; i <= n; i++)\n\t\troot = merge(root, add(i));\n\t\n\twhile (m--) {\n\t\tint l = read(), r = read(), g = 0;//取出目标区间\n\t\tsplit(root, r, g, r);//先取出[1,r]和[r+1,n]\n\t\tsplit(g, l - 1, l, g);//再从[1,r]中取[1,l-1]和[l,r]\n\t\tt[g].tg ^= 1;//修改这个区间的tag\n\t\troot = merge(merge(l, g), r);\n\t}\n\t\n\tput(root);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9urcxg2j"
+  },
+  {
+   "lid": "dlfli6ts",
+   "title": "题解：SP7734 TWIST - Twist and whirl - want to cheat",
+   "category": 2,
+   "time": 1751372272,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 581015,
+    "name": "NyaingCBC"
+   },
+   "content": "## 思路分析\n\n你这序列题怎么文艺的？不难发现和[【模板】文艺平衡树](https://www.luogu.com.cn/problem/P3391) 是同一道题，可以用 FHQTreap 飞过去。\n\n具体怎么做呢？我们考虑让每一个节点表示一个下标，这样子树的中序遍历就是原数列。\n\n然后我们在翻转一个区间的时候，先通过排名将原树分成几个子树，显然每一个子树表示的就是一个连续的区间，然后我们将要翻转的那个子树打上翻转标记，最后再合并到一起。\n\n显然均摊时间复杂度还是 $O(\\log)$ 的，然后常数也比较小，跑的还是挺快的。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n#include<ctime>\nusing namespace std;\n#ifdef _WIN32\n#define getchar_unlocked getchar\n#define putchar_unlocked putchar\n#endif\ninline int read() {\n\tint r = 0; char c = getchar_unlocked();\n\twhile (c < '0' || c>'9') c = getchar_unlocked();\n\twhile (c >= '0' && c <= '9') r = r * 10 + (c ^ 48), c = getchar_unlocked();\n\treturn r;\n}\ninline void write(int x) {\n\tif (x > 9) write(x / 10);\n\tputchar_unlocked(x % 10 ^ 48);\n\treturn;\n}\ninline void writi(int args) {\n\twrite(args); putchar_unlocked(32);\n}\nmt19937 mt(time(0));\nstruct FHQ {\n\tstruct node {\n\t\tint v, sz, rv, sp[2]; bool fp;\n\t}re[100005]; int cnt;\n\tinline void pud(int p) {\n\t\tswap(re[p].sp[0], re[p].sp[1]);\n\t\tif (re[p].sp[0]) re[re[p].sp[0]].fp ^= 1;\n\t\tif (re[p].sp[1]) re[re[p].sp[1]].fp ^= 1;\n\t\tre[p].fp = 0;\n\t}\n\tinline void pup(int p) {\n\t\tre[p].sz = re[re[p].sp[0]].sz + re[re[p].sp[1]].sz + 1;\n\t}\n\tinline int newn(int v) {\n\t\tcnt++; re[cnt].v = v; re[cnt].sz = 1; re[cnt].rv = mt();\n\t\treturn cnt;\n\t}\n\tinline int merge(int l, int r) {\n\t\tif (!l || !r) return l | r;\n\t\tif (re[l].rv < re[r].rv) {\n\t\t\tif (re[l].fp) pud(l);\n\t\t\tre[l].sp[1] = merge(re[l].sp[1], r);\n\t\t\tpup(l); return l;\n\t\t}\n\t\telse {\n\t\t\tif (re[r].fp) pud(r);\n\t\t\tre[r].sp[0] = merge(l, re[r].sp[0]);\n\t\t\tpup(r); return r;\n\t\t}\n\t}\n\tinline void split(int p, int v, int& l, int& r) {\n\t\tif (!p) return void(l = r = 0); if (re[p].fp) pud(p);\n\t\tif (re[re[p].sp[0]].sz < v) l = p, split(re[p].sp[1], v - re[re[p].sp[0]].sz - 1, re[p].sp[1], r);\n\t\telse r = p, split(re[p].sp[0], v, l, re[p].sp[0]); pup(p);\n\t}\n\tinline void solve(int p) {\n\t\tif (!p) return; if (re[p].fp) pud(p);\n\t\tsolve(re[p].sp[0]);\n\t\twriti(re[p].v);\n\t\tsolve(re[p].sp[1]);\n\t}\n}fhq;\nint n, m, l, r, rt, r1, r2, r3;\nsigned main() {\n\tn = read(); m = read();\n\tfor (int i = 1; i <= n; ++i)\n\t\trt = fhq.merge(rt, fhq.newn(i));\n\twhile (m--) {\n\t\tl = read(); r = read();\n\t\tfhq.split(rt, l - 1, r1, r2);\n\t\tfhq.split(r2, r - l + 1, r2, r3);\n\t\tfhq.re[r2].fp ^= 1;\n\t\trt = fhq.merge(r1, fhq.merge(r2, r3));\n\t}\n\tfhq.solve(rt); return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dlfli6ts"
+  },
+  {
+   "lid": "6snbnlof",
+   "title": "SP7734 TWIST - Twist and whirl - want to cheat 题解",
+   "category": 2,
+   "time": 1695286416,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 408385,
+    "name": "WhitD"
+   },
+   "content": "这题是文艺平衡树板子题，不需要思路。\n\n[双倍经验](https://www.luogu.com.cn/problem/P3391)。\n## 文艺平衡树\n（如果你还不了解普通平衡树，[点这里](https://oi-wiki.org/ds/bst/)）。\n\n因为本题中我们进行的不是查询排名、前驱、后继等关于权值的操作，显然没必要用普通平衡树（二叉权值查找树）来维护权值排序。现在我们进行的是区间反转操作，也就是需要通过平衡树来维护编号排序。\n\n此时我们便可以按照子树大小来进行平衡树的操作：当我们翻转 $[l,r]$ 时，可以把 $size+1=l-1$ 的节点先旋转到根节点，然后把 $size+1=r+1$ 的节点旋转到根节点的右子树，给这个节点打上标记。在每次查找 $size=k$ 的节点时，若该节点上有标记，将该节点的左右子树交换，并下传标记，在输出结果同时也下传标记就行了。\n\n此时我们的平衡树已经不再是一个二叉权值查找树，它维护的是原序列对应下标，它的中序遍历就代表着原序列（因此我们输出时本质上是在中序遍历平衡树）。因此我们可以根据子树大小查找原序列下标，维护区间时就可以跟线段树一样打上标记，然后下传就可以了。\n##  AC 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1000005;\nint m,n,tot=1,rt=1,ch[N][2],s[N],rev[N];\nint rotate(int o,int d)\n{\n    int k=ch[o][d^1];\n    ch[o][d^1]=ch[k][d];\n    ch[k][d]=o;\n    s[o]=1+s[ch[o][0]]+s[ch[o][1]];\n    s[k]=1+s[ch[k][0]]+s[ch[k][1]];\n    return k;\n}\nint build(int l,int r)\n{\n    if(l==r) \n\t\treturn s[l]=1,l;\n    int m=(l+r)>>1;\n    if(m-1>=l) \n\t\tch[m][0]=build(l,m-1);\n    if(m+1<=r) \n\t\tch[m][1]=build(m+1,r);\n    s[m]=r-l+1;\n    return m;\n}\nvoid pushdown(int x)\n{ \n    swap(ch[x][0],ch[x][1]);\n    rev[ch[x][0]]^=1;\n    rev[ch[x][1]]^=1;\n    rev[x]^=1;\n}\nvoid print(int x) \n{ \n    if(rev[x]) \n\t\tpushdown(x);  \n    if(ch[x][0]) \n\t\tprint(ch[x][0]); \n    if(x>=2&&x<=n+1) \n\t\tcout<<x-1<<\" \";\n    if(ch[x][1]) \n\t\tprint(ch[x][1]);\n}\nvoid rotateKth(int k,int x,int &p,bool toRt)\n{\n    if(rev[x]) \n\t\tpushdown(x);\n    if(k==s[ch[x][0]]+1) \n\t\treturn;\n    int d=k>(s[ch[x][0]]+1);\n    rotateKth(k-d*(s[ch[x][0]]+1),ch[x][d],ch[x][d],toRt);\n    if(toRt||x!=rt) \n\t\tp=rotate(x,d^1);\n}\nint main()\n{\n    cin>>n>>m;\n    rt=build(1,n+2);\n    for(int i=1;i<=m;i++)\n\t{\n\t\tint l,r;\n        cin>>l>>r;\n\t\tl++,r++;\n        if(l==r) \n\t\t\tcontinue;\n        rotateKth(l-1,rt,rt,true);\n        rotateKth(r+1,rt,rt,false);\n        rev[ch[ch[rt][1]][0]]^=1;\n    }\n    print(rt); \n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6snbnlof"
+  },
+  {
+   "lid": "aitu2xxu",
+   "title": "SP7734 题解",
+   "category": 2,
+   "time": 1683949802,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 716965,
+    "name": "_zaa_"
+   },
+   "content": "#### 这道题和[文艺平衡树](https://www.luogu.com.cn/problem/P3391)是双倍经验。\n\n为了不会的同学们，我还是讲一讲。\n\n详见[我的博客园](https://www.cnblogs.com/pdpdzaa/p/17389039.html)\n\n# fhq Treap\n普通的 ```Treap``` 每次都要旋来旋去的，泰麻饭啦！于是出现了 ```fhq treap```，也就是无旋 ```treap```。\n\n```fhq treap``` 整体是拥有二叉搜索树的性质，但是它的每一个节点都会有一个附加权值，它的附加权值是符合堆的性质。附加权值需要随机，这样能让他尽量平衡，防止成一条链（当然也有可能成链，不过比出门被核弹创死的可能性还要低）。\n\n```treap``` 主要有两个操作 ```split``` 和 ```merge```，也就是分裂与合并。\n\n## split\n思想就是把一个 ```treap``` 分成两个。\n\n用两种方法：按值分裂、按大小分裂。\n\n首先是按值分裂，\n\n这个就是按照他的权值，因为满足二叉搜索树，所以只需要判断比当前节点大还是小，就可以知道要分得值是在在左边还是右边。\n\n```\nvoid split(int p,int x,int &l,int &r){//分裂 \n\t    if(!p){\n\t        l=r=0;\n\t        return ;\n\t    }\n\t    if(tree[p].key<=x){//判断权值是小还是大，根据权值去找比他小的。\n\t        l=p;\n\t        split(tree[l].r,x,tree[l].r,r);\n\t    }else{\n\t        r=p;\n\t        split(tree[r].l,x,l,tree[r].l);\n\t    }\n\t    pushup(p);//标记上传\n\t}\n```\n\n然后就是按大小分裂：\n```\nvoid split(int p,int x,int &l,int &r) {\n\tif(p==0){\n\t\tl=r=0;\n\t\treturn;\n\t}\n\tif(tree[tree[p].l].size+1<=x){\n\t\tl=p;\n\t\tsplit(tree[p].r,x-tree[tree[p].l].x-1,tree[p].r,r);\n\t} \n\telse{\n\t\tr=p;\n\t\tsplit(tree[p].l,x,l,tree[p].l);\n\t}\n\tpushup(p);\n}\n```\n## merge\n\n将两棵平衡树合起来，同时满足其 ```heap``` 值的堆性质，返回合并后的根序号，保证以 $a$ 为根的树种每个节点的权值都小于以 $b$ 为根的每个节点的权值。\n\n当两棵子树其中有一棵为空时，将根设为 $a+b$（即非空树的根序号）；\n\n当 $val_a \\leq val_b$ 时，将当前根设为 $a$，同时合并 $l_r$ 和 $b$。\n\n否则，将当前根设为 $b$，同时合并 $a$ 和 $r_l$。\n\n```\n\nint merge(int l,int r){//合并 \n\tif(!l||!r)\n\t    return l+r;\n\tif(tree[l].val<=tree[r].val){\n\t    tree[l].r=merge(tree[l].r,r);\n\t    pushup(l);\n\t    return l;\n\t}else{\n\t    tree[r].l=merge(l,tree[r].l);\n\t    pushup(r);\n\t    return r;\n\t}\n}\n```\n\n好，```fhq treap``` 的基本操作差不多讲完了，现在来谈谈这道题。\n\n## 翻转\n然后捏，由于上文说过，分裂的时候可以按照大小来划分，那么只需要将比 $l$ 小的分裂出来，再把比 $r$ 大的分裂出来，那么剩下的不就是 $l$ 到 $r$ 了吗。 \n\n```\nfhq_Treep.splitq(rt,y,dl,dr);\nfhq_Treep.splitq(dl,x-1,dl,p);\ntree[p].lazy^=1;\nrt=fhq_Treep.mergeq(fhq_Treep.mergeq(dl,p),dr);\n```\n\n## Code\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=500005;\ninline int read()\n{\n\tint f = 1, res = 0;\n\tchar c = getchar();\n\twhile (c < '0' || c > '9')\n\t{\n\t\tif (c == '-') f = -1;\n\t\tc = getchar();\n\t}\n\twhile (c >= '0' && c <= '9')\n\t{\n\t\tres = (res << 3ll) + (res << 1ll) + c - '0';\n\t\tc = getchar();\n\t}\n\treturn f * res;\n}\nint n,m,cnt,dl,dr,tmp,rt,p;\nint y,x;\nstruct node{\n    int l,r,val,key,size,lazy;\n}tree[N];\nstruct FHQ_Treep{\n\tint getrand(int x){\n\t    tree[++cnt].val=x;\n\t    tree[cnt].key=rand();//防止成链 \n\t    tree[cnt].size=1;\n\t    tree[cnt].l=0;\n\t    tree[cnt].r=0;\n\t    return cnt;\n\t}\n\tvoid pushup(int p){\n\t    tree[p].size=tree[tree[p].l].size+tree[tree[p].r].size+1;\n\t}\n\tvoid pushdown(int u){//下传懒标记\n\t\tswap(tree[u].l,tree[u].r);\n\t\ttree[tree[u].l].lazy^=1;\n\t\ttree[tree[u].r].lazy^=1;\n\t\ttree[u].lazy=0;\n\t}\n\tvoid splitq(int p,int x,int &l,int &r){\n\t\tif(!p){\n\t\t\tl=r=0;\n\t\t\treturn ;\n\t\t}\n\t\tif(tree[p].lazy)\n\t\t\tpushdown(p);\n\t\tif(tree[tree[p].l].size+1<=x){\n\t\t\tl=p;\n\t\t\tsplitq(tree[p].r,x-tree[tree[p].l].size-1,tree[p].r,r);\n\t\t}\n\t\telse{\n\t\t\tr=p;\n\t\t\tsplitq(tree[p].l,x,l,tree[p].l);\n\t\t}\n\t\tpushup(p);\n\t}\n\tint mergeq(int l,int r){//合并 \n\t\tif(!l||!r)\n\t\t\treturn l+r;\n\t\tif(tree[l].key<tree[r].key){\n\t\t\tif(tree[l].lazy)\n\t\t\t\tpushdown(l);\n\t\t\ttree[l].r=mergeq(tree[l].r,r);\n\t\t\tpushup(l);\n\t\t\treturn l;\n\t\t}\n\t\telse{\n\t\t\tif(tree[r].lazy)\n\t\t\t\tpushdown(r);\n\t\t\ttree[r].l=mergeq(l,tree[r].l);\n\t\t\tpushup(r);\n\t\t\treturn r;\n\t\t}\t\n\t}\n\tvoid print(int x){\n\t\tif(tree[x].lazy){\n\t\t\tpushdown(x);\n\t\t}\n\t\tif(tree[x].l)\n\t\t\tprint(tree[x].l);\n\t\tprintf(\"%d \",tree[x].val);\n\t\tif(tree[x].r)\n\t\t\tprint(tree[x].r);\n\t}\n}fhq_Treep;\nint main(){\n    n=read();m=read();\n    for(int i=1;i<=n;++i)\n    \trt=fhq_Treep.mergeq(rt,fhq_Treep.getrand(i));\n    for(int i=1;i<=m;++i){\n        x=read();y=read();\n\t\tfhq_Treep.splitq(rt,y,dl,dr);\n\t \tfhq_Treep.splitq(dl,x-1,dl,p);\n\t\ttree[p].lazy^=1;\n\t\trt=fhq_Treep.mergeq(fhq_Treep.mergeq(dl,p),dr);\n    }\n    fhq_Treep.print(rt);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aitu2xxu"
+  },
+  {
+   "lid": "7jrf0fd1",
+   "title": "SP7734 TWIST - Twist and whirl - want to cheat 题解",
+   "category": 2,
+   "time": 1695106267,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 701254,
+    "name": "Mu_leaf"
+   },
+   "content": "~~SP 很多都是板题诶。~~\n\n这里有一道[双倍经验](https://www.luogu.com.cn/problem/P3391)。\n\n在正式开始前，你需要了解 FHQ-Treap。\n\n## [思路]：\n\n可能开始思路是将 $[l,r]$ 这段区间分裂出来，然后在考虑怎么操作。\n\n所以我们假设分裂出来了一颗子树，如图 1：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/qkpshhbm.png)\n\n在不翻转的情况下，肯定是考虑使用**中序遍历**输出：$3 \\to 2 \\to 1 \\to 4$。\n\n翻转后其实就是**转换每个节点的左右儿子**。\n\n因为要是翻转时，也满足 Treap 的性质，则便不能按权值大小来分，应该来按子树大小来分来确保满足 Treap 的性质。\n\n这是要解决一个区间被多次翻转的情况于是，引用线段树中的懒标记。\n\n以下是给出的一段伪代码：\n\n\n```cpp\ninline void push_down(int u)\n{\n    交换子树。\n    修改懒标记。\n    return;\n}\n\n```\n最后就只需要在执行完 $m$ 个操作后中序遍历整颗树，遇到懒标记，就交换左右子树。\n\n于是，此时的时间复杂度被修改为了 $O(n \\log n)$。\n\n完整代码：\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nconst int N=100005;\nstruct node{\n\tint ls,rs,siz,maxn,lazy,revs,rnd,val;\n}tr[N];\nint n,m,tot,rot;\nint nes(int val){\n\ttr[++tot].siz=1;\n\ttr[tot].val=val;\n\ttr[tot].rnd=rand();\n\ttr[tot].maxn=val;\n\treturn tot;\n}\nvoid push_up(int x){\n\ttr[x].siz=tr[tr[x].ls].siz+tr[tr[x].rs].siz+1;\n\ttr[x].maxn=tr[x].val;\n\tif(tr[x].ls) tr[x].maxn=max(tr[x].maxn,tr[tr[x].ls].maxn);\n\tif(tr[x].rs) tr[x].maxn=max(tr[x].maxn,tr[tr[x].rs].maxn);\n}\nvoid push_down(int x){\n\tif(tr[x].revs==1){\n\t\tif(tr[x].ls) tr[tr[x].ls].revs^=1;\n\t\tif(tr[x].rs) tr[tr[x].rs].revs^=1;\n//\t\ttr[x].ls^=tr[x].rs^=^=rsz;\n\t\ttr[x].ls^=tr[x].rs^=tr[x].ls^=tr[x].rs;\n//\t\tswap(tr[x].ls,tr[x].rs);\n\t\ttr[x].revs=0;\n\t}\n\tif(tr[x].lazy){\n\t\tif(tr[x].ls){\n\t\t\ttr[tr[x].ls].lazy+=tr[x].lazy;\n\t\t\ttr[tr[x].ls].val+=tr[x].lazy;\n\t\t\ttr[tr[x].ls].maxn+=tr[x].lazy;\n\t\t}if(tr[x].rs){\n\t\t\ttr[tr[x].rs].lazy+=tr[x].lazy;\n\t\t\ttr[tr[x].rs].val+=tr[x].lazy;\n\t\t\ttr[tr[x].rs].maxn+=tr[x].lazy;\n\t\t}tr[x].lazy=0;\n\t}\n\t\t\n}\nint merge(int x,int y){\n\tint now;\n\tpush_down(x);\n\tpush_down(y);\n\tif(!x||!y) return x+y;\n\tif(tr[x].rnd<tr[y].rnd){\n\t\tnow=x,tr[x].rs=merge(tr[x].rs,y);\n\t}\n\telse{\n\t\tnow=y,tr[y].ls=merge(x,tr[y].ls);\n\t}\n\tpush_up(now);\n\treturn now;\n}\nvoid split(int rt,int val,int &x,int &y){\n\tif(!rt){x=y=0;return;}\n\tpush_down(rt);\n\tif(tr[tr[rt].ls].siz>=val) y=rt,split(tr[rt].ls,val,x,tr[rt].ls);\n\telse x=rt,split(tr[rt].rs,val-tr[tr[rt].ls].siz-1,tr[x].rs,y);\n\tpush_up(rt);\n}\nvoid add(int val){\n\tint x,y;\n\tsplit(rot,val,x,y);\n\trot=merge(merge(x,nes(val)),y);\n}\nvoid update(int l,int r,int k){\n\tint x,y,z;\n\tsplit(rot,l-1,x,y);\n\tsplit(y,r-l+1,y,z);\n\ttr[y].maxn+=k;\n\ttr[y].lazy+=k;\n\ttr[y].val+=k;\n\trot=merge(merge(x,y),z);\n}\nvoid resver(int l,int r){\n\tint x,y,z;\n\tsplit(rot,l-1,x,y);\n\tsplit(y,r-l+1,y,z);\n\ttr[y].revs^=1;\n\trot=merge(merge(x,y),z);\n}\nvoid print(int x){\n\tif(!x) return;\n\tif(tr[x].revs) push_down(x);\n\tprint(tr[x].ls);\n\tprintf(\"%d \",tr[x].val);\n\tprint(tr[x].rs);\n}\nint main(){\n\tsrand(time(0));\n\tcin >> n >> m;\n\tfor(int i=1;i<=n;i++) add(i);\n\twhile(m--){\n\t\tint que,l,r,val;\n\t\tcin >> l>> r;\n\t\tresver(l,r); \n\t\t\n\t}\n\tprint(rot);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7jrf0fd1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP7734",
+ "fetched_at": "2026-12-30T15:43:23+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,369 @@
+{
+ "pid": "SP8093",
+ "type": "SP",
+ "name": "JZPGYZ - Sevenk Love Oimaster",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  53,
+  101,
+  301,
+  303
+ ],
+ "tagNames": [
+  "树状数组",
+  "后缀自动机 SAM",
+  "AC 自动机",
+  "后缀数组 SA"
+ ],
+ "totalSubmit": 1900,
+ "totalAccepted": 752,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   161
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "JZPGYZ - Sevenk Love Oimaster",
+  "background": "",
+  "description": "  Oimaster and sevenk love each other.  \n  But recently,sevenk heard that a girl named ChuYuXun was dating with oimaster.As a woman's nature, sevenk felt angry and began to check oimaster's online talk with ChuYuXun. Oimaster talked with ChuYuXun n times, and each online talk actually is a string.Sevenk asks q questions like this, \"how many strings in oimaster's online talk contain this string as their substrings?\"  \n Input  \n There are two integers in the first line,  the number of strings n and the number of questions q. And n lines follow, each of them is a string describing oimaster's online talk.  And q lines follow, each of them is a question.n<=10000, q<=60000 the total length of n strings<=100000, the total length of q question strings<=360000  \n Output For each question, output the answer in one line. Example ",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 20,
+ "solutions_fetched": 20,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8i68k6ox",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1604459615,
+   "upvote": 14,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 225048,
+    "name": "ghr_226"
+   },
+   "content": "提供一种 **SAM+线段树合并** 的在线做法。\n\n建出 广义SAM 后每一个询问的答案就是表示询问字符串的节点的子树中出现过的模式串个数。\n\n~~（这一点其他题解都讲得很清楚了，就不细说了）~~。\n\n发现这是一个线段树合并的裸题。\n\n于是我们可以预处理所有节点的答案，对于每个询问都到 SAM 上去跑一次。\n\n预处理时间复杂度：$O(|S|log|S|)$，询问时间复杂度是字符串长度和。\n\ncode：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define re register\n#define LL long long\ntypedef unsigned int uint;\ntypedef unsigned long long ull;\n#define fir first\n#define sec second\n#define pb push_back\n#define mp make_pair\n\nnamespace IO {\nchar buf_[1 << 21], *p1_ = buf_, *p2_ = buf_;\n#define ch()                                                                 \\\n  (p1_ == p2_ &&                                                             \\\n           (p2_ = (p1_ = buf_) + fread(buf_, 1, 1 << 21, stdin), p1_ == p2_) \\\n       ? EOF                                                                 \\\n       : *p1_++)\ninline int in() {\n  int s = 0, f = 1;\n  char x = getchar();\n  for (; x < '0' || x > '9'; x = getchar())\n    if (x == '-') f = -1;\n  for (; x >= '0' && x <= '9'; x = getchar()) s = (s * 10) + (x & 15);\n  return f == 1 ? s : -s;\n}\nchar _buf[1 << 21];\nint _pos = -1;\ninline void flush() { fwrite(_buf, 1, _pos + 1, stdout), _pos = -1; }\ninline void pc(char x) {\n  if (_pos == (1 << 21) - 1) flush();\n  _buf[++_pos] = x;\n}\ninline void out(int x) {\n  char k[30];\n  int pos = 0;\n  if (!x) return pc('0');\n  if (x < 0) pc('-'), x = -x;\n  while (x) k[++pos] = (x % 10) | 48, x /= 10;\n  for (int i = pos; i; i--) pc(k[i]);\n}\ninline void out(string x) {\n  int len = x.size();\n  for (int i = 0; i < len; i++) pc(x[i]);\n}\n}  // namespace IO\nusing namespace IO;\n\nconst int A = 5e5 + 5;\nconst int logA = 20;\nint n, Q;\nchar a[A];\n\nnamespace SAM {\n\nstruct Node {\n  int ch[26];\n  int len, f;\n} tr[A];\nint las, sz;\n\ninline void clean() {\n  las = sz = 1;\n  tr[1].len = tr[1].f = 0;\n  for (int i = 0; i < 26; i++) tr[1].ch[i] = 0;\n  return;\n}\n\ninline int insert(int x) {\n  if (tr[las].ch[x]) {\n    int p = las, q = tr[p].ch[x];\n    if (tr[q].len == tr[p].len + 1)\n      return q;\n    else {\n      int cur = ++sz;\n      tr[cur].len = tr[p].len + 1;\n      for (int i = 0; i < 26; i++) tr[cur].ch[i] = tr[q].ch[i];\n      while (p && tr[p].ch[x] == q) tr[p].ch[x] = cur, p = tr[p].f;\n      tr[cur].f = tr[q].f, tr[q].f = cur;\n      return cur;\n    }\n  }\n  int p = las, cur = ++sz;\n  tr[cur].len = tr[p].len + 1;\n  while (p && !tr[p].ch[x]) tr[p].ch[x] = cur, p = tr[p].f;\n  if (!p)\n    tr[cur].f = 1;\n  else {\n    int q = tr[p].ch[x];\n    if (tr[q].len == tr[p].len + 1)\n      tr[cur].f = q;\n    else {\n      int cn = ++sz;\n      tr[cn].len = tr[p].len + 1;\n      for (int i = 0; i < 26; i++) tr[cn].ch[i] = tr[q].ch[i];\n      while (p && tr[p].ch[x] == q) tr[p].ch[x] = cn, p = tr[p].f;\n      tr[cn].f = tr[q].f, tr[q].f = tr[cur].f = cn;\n    }\n  }\n  return cur;\n}\n\n}  // namespace SAM\n\nvector<int> t[A];\nint head[A], tot_road;\nstruct Road {\n  int nex, to;\n} road[2 * A];\ninline void edge(int x, int y) {\n  road[++tot_road] = {head[x], y}, head[x] = tot_road;\n}\n\nstruct SGT {\n  int ls, rs;\n  int num;\n} tr[A * logA];\nint rt[A], tot;\n\n#define ls(x) tr[x].ls\n#define rs(x) tr[x].rs\n\ninline void pushup(int x) { tr[x].num = tr[ls(x)].num + tr[rs(x)].num; }\n\ninline void insert(int &x, int l, int r, int w) {\n  int y = x;\n  x = ++tot;\n  tr[x] = tr[y];\n  if (l == r) {\n    tr[x].num = 1;\n    return;\n  }\n  int mid = (l + r) >> 1;\n  if (w <= mid)\n    insert(ls(x), l, mid, w);\n  else\n    insert(rs(x), mid + 1, r, w);\n  pushup(x);\n  return;\n}\n\ninline int merge(int x, int y, int l, int r) {\n  if (!x || !y) return x | y;\n  if (l == r) {\n    tr[x].num = tr[x].num | tr[y].num;\n    return x;\n  }\n  int mid = (l + r) >> 1;\n  ls(x) = merge(ls(x), ls(y), l, mid), rs(x) = merge(rs(x), rs(y), mid + 1, r);\n  pushup(x);\n  return x;\n}\n\n#undef ls\n#undef rs\n\nint res[A];\n\ninline void DFS(int x) {\n  for (int y = head[x]; y; y = road[y].nex) {\n    int z = road[y].to;\n    DFS(z);\n    rt[x] = merge(rt[x], rt[z], 1, n);\n  }\n  for (int i = 0; i < t[x].size(); i++) insert(rt[x], 1, n, t[x][i]);\n  res[x] = tr[rt[x]].num;\n  return;\n}\n\nsigned main() {\n  n = in(), Q = in();\n  SAM::clean();\n  for (int i = 1; i <= n; i++) {\n    scanf(\"%s\", a + 1);\n    SAM::las = 1;\n    int len = strlen(a + 1);\n    for (int j = 1; j <= len; j++) {\n      SAM::las = SAM::insert(a[j] - 'a');\n      t[SAM::las].pb(i);\n    }\n  }\n  for (int i = 2; i <= SAM::sz; i++) edge(SAM::tr[i].f, i);\n  DFS(1);\n  while (Q--) {\n    scanf(\"%s\", a + 1);\n    int len = strlen(a + 1);\n    int p = 1, pos = 0;\n    for (int i = 1; i <= len; i++) {\n      if (!SAM::tr[p].ch[a[i] - 'a']) {\n        pos = 1;\n        break;\n      }\n      p = SAM::tr[p].ch[a[i] - 'a'];\n    }\n    if (pos)\n      out(\"0\\n\");\n    else\n      out(res[p]), pc('\\n');\n  }\n  flush();\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8i68k6ox"
+  },
+  {
+   "lid": "v5ifb0ji",
+   "title": "题解：SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1724398028,
+   "upvote": 11,
+   "replyCount": 7,
+   "favorCount": 3,
+   "author": {
+    "uid": 982513,
+    "name": "lyht"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/SP8093)\n\n$\\text{Upd on 2024.9.10}$：把“模式串的长度最多有几种”那改了一下（原已过审）。\n\n四倍经验：[CF710F](https://www.luogu.com.cn/problem/CF710F) [P3966](https://www.luogu.com.cn/problem/P3966) [P2336](https://www.luogu.com.cn/problem/P2336)\n\n\n其中 CF710F 和 P3966 和此题做法一样，CF710F 多用一个 `set` 来维护，P3966 只有一个文本串，这个文本串就是所有模式串连起来，两个模式串之间加个空格分隔。至于 P2336，它除了要求“对于每个模式串，有多少个文本串包含它”，还要求“对于每个文本串，它包含多少个模式串”。\n\n# Problem\n\n给定 $n$ 个文本串和 $m$ 个模式串，求对于每个模式串，有几个文本串包含它。\n\n# Solution\n\n一看，这四题全是 AC 自动机，还是紫题，恐怖如斯。\n\n但其实可以用超短的 Hash 水过。\n\n首先肯定不是枚举每个模式串，而是枚举每个文本串，看有哪些模式串是它的子串，然后把那些模式串统计一下。\n\n先把模式串的 Hash 值求出来，丢进一个 `unordered_map` 里。\n\n因为 $1+2+3+\\dots+2\\sqrt{len}=\\frac{2\\sqrt{len}\\cdot(2\\sqrt{len}+1)}{2}=\\sqrt{len}\\cdot(2\\sqrt{len}+1)\\ge len$，所以模式串的长度最多有 $2\\sqrt{len}$ 种（$len$ 表示所有模式串的长度之和），把这些长度记录下来。\n\n枚举每个文本串 $s$，对于每种模式串的长度 $l$，枚举 $s$ 所有长度为 $l$ 的子串，若这个子串是一个模式串（用 Hash 判断），那么记录这**种**模式串被这个文本串包含，由于一种模式串可能有多个，所以可以开个 `unordered_map` 维护。\n\n时间复杂度 $O(len\\sqrt{len})$。\n\n# Code\n\n本题 SP8093：\n\n```cpp\n#include <bits/stdc++.h>\n#define int unsigned long long\nusing namespace std;\n\nconst int N = 2e5 + 7, BASE = 1e9 + 7;\nint n, m, p[N], h[N];\nvector<int> s[N], v;\nunordered_map<int, int> cnt, tot, vis;\nstring str;\n\ninline int read() {\n\tint x = 0;\n\tchar c = getchar();\n\twhile (c < '0' || c > '9') c = getchar();\n\twhile (c >= '0' && c <= '9') x = (x << 3) + (x << 1) + (c ^ 48), c = getchar();\n\treturn x;\n}\n\ninline int Hash(int l, int r, int k) {\n\treturn s[k][r] - s[k][l - 1] * p[r - l + 1];\n}//Hash 函数 \n\nmain() {\n\tn = read(), m = read(), p[0] = 1;\n\tfor (int i = 1; i < N; ++i) p[i] = p[i - 1] * BASE;\n\tfor (int i = 1; i <= n; ++i) {\n\t\tcin >> str;\n\t\ts[i].push_back(0);\n\t\tfor (int j = 1; j <= str.size(); ++j)\n\t\t\ts[i].push_back(s[i].back() * BASE + str[j - 1] + 1);\n\t}//s 是文本串的 Hash \n\tfor (int i = 1, s; i <= m; ++cnt[h[i++] = s]) {\n\t\tcin >> str, v.push_back(str.size()), s = 0;\n\t\tfor (int j = 1; j <= v.back(); ++j) s = s * BASE + str[j - 1] + 1;\n\t}//cnt 记录模式串的 Hash，v 记录模式串长度，待会 Hash 用，下面是去重 \n    sort(v.begin(), v.end()), v.erase(unique(v.begin(), v.end()), v.end());\n\tfor (int i = 1, hsh; i <= n; ++i) {\n\t\tvis.clear();//vis 去重，tot[hsh] 只能加一次 \n\t\tfor (int l : v) for (int j = l; j < s[i].size(); ++j)\n\t\t\tif (cnt.count(hsh = Hash(j - l + 1, j, i)) && !vis[hsh])\n\t\t\t\t++tot[hsh], vis[hsh] = 1;//记录 \n\t}\n\tfor (int i = 1; i <= m; ++i) cout << tot[h[i]] << '\\n';\n\treturn 0;\n}\n```\n\nCF710F：\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int N = 3e5 + 7, mod = 1e9 + 7;\nint n, m, o, l, hsh, ans, p[N], hs[N];\nunordered_map<int, int> cnt[N];\nstring str;\nset<int> s;\n\ninline int Hash(int l, int r) {\n\treturn (hs[r] + mod - hs[l - 1] * p[r - l + 1] % mod) % mod;\n}\n\nmain() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n, p[0] = 1;\n\tfor (int i = 1; i < N; ++i) p[i] = p[i - 1] * 131 % mod;\n\twhile (n--) {\n\t\tcin >> o >> str, m = str.size();\n\t\tfor (int j = 1; j <= m; ++j)\n\t\t\ths[j] = (hs[j - 1] * 131 + str[j - 1]) % mod;\n\t\tif (o == 1) ++cnt[m][hs[m]], s.insert(m);\n\t\tif (o == 2) --cnt[m][hs[m]];\n\t\t//由于删了一个可能还有，用 set 不能删，用 multiset 会超时， \n\t\t//又懒得用 map，所以干脆不删，不影响答案，但 cnt 要减 \n\t\tif (o == 3) {\n\t\t\tl = ans = 0;\n\t\t\tfor (auto i : s) {\n\t\t\t\tif (i == l) continue;\n\t\t\t\tfor (int j = l = i; j <= m; ++j)\n\t\t\t\t\tif (cnt[l].count(hsh = Hash(j - l + 1, j))) ans += cnt[l][hsh];\n\t\t\t}//cnt[l][hsh] 表示长度为 l 的模式串中，Hash 值为 hsh 的数量 \n\t\t\tcout << ans << endl;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\nP3966：\n\n```cpp\n#include <bits/stdc++.h>\n#define int unsigned long long\nusing namespace std;\n\nconst int N = 1e6 + 1e3 + 7, BASE = 1e9 + 7;\nint n, m, p[N], h[N];\nvector<int> v, ss;\nstring str;\n\ninline int Hash(int l, int r) {\n\treturn ss[r] - ss[l - 1] * p[r - l + 1];\n}\n\nmain() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n, p[0] = 1, ss.push_back(0);\n\tfor (int i = 1; i < N; ++i) p[i] = p[i - 1] * BASE;\n\tfor (int i = 1, s; i <= n; ++i) {\n\t\tcin >> str, v.push_back(str.size()), s = 0;\n\t\tfor (int j = 0; str[j]; ++j) ss.push_back(ss.back() * BASE + str[j]);\n\t\tfor (int j = 0; str[j]; ++j) s = s * BASE + str[j];\n\t\tss.push_back(ss.back() * BASE + ' '), h[i] = s;\n\t}//文本串就是所有模式串连起来，注意两个模式串中间要加个神奇符号，比如空格 \n\tfor (int i = 1, ans; i <= n; ++i) {\n\t\tans = 0;\n\t\tfor (int j = v[i - 1]; j < ss.size(); ++j)\n\t\t\tif (Hash(j - v[i - 1] + 1, j) == h[i]) ++ans;\n\t\tcout << ans << '\\n';//暴力 Hash \n\t}\n\treturn 0;\n}\n```\n\nP2336：\n\n```cpp\n#include <bits/stdc++.h>\n#define int unsigned long long\nusing namespace std;\n\nconst int N = 2e5 + 7, BASE = 1e9 + 7;\nint n, m, p[N], h[N], ans[N];\nvector<int> miao[N], v;\nunordered_map<int, int> cnt, tot, vis;\n\ninline int read() {\n\tint x = 0;\n\tchar c = getchar();\n\twhile (c < '0' || c > '9') c = getchar();\n\twhile (c >= '0' && c <= '9') x = (x << 3) + (x << 1) + (c ^ 48), c = getchar();\n\treturn x;\n}\n\ninline int Hash(int l, int r, int k) {\n\treturn miao[k][r] - miao[k][l - 1] * p[r - l + 1];\n}\n\nmain() {\n\tn = read(), m = read(), p[0] = 1;\n\tfor (int i = 1; i < N; ++i) p[i] = p[i - 1] * BASE;\n\tfor (int i = 1; i <= n; ++i) {\n\t\tmiao[i].push_back(0);\n\t\tfor (int j = 1, ed = read(); j <= ed; ++j)\n\t\t\tmiao[i].push_back(miao[i].back() * BASE + read() + 2);\n\t\tmiao[i].push_back(miao[i].back() * BASE + 1);//把“姓”和“名 ”合并 \n\t\tfor (int j = 1, ed = read(); j <= ed; ++j)\n\t\t\tmiao[i].push_back(miao[i].back() * BASE + read() + 2);\n\t}\n\tfor (int i = 1, s; i <= m; ++cnt[h[i++] = s]) {\n\t\tv.push_back(read()), s = 0;\n\t\tfor (int j = 1; j <= v.back(); ++j) s = s * BASE + read() + 2;\n\t}//cnt 记录点名单，v 记录点名长度，待会 Hash 用，下面是去重 \n    sort(v.begin(), v.end()), v.erase(unique(v.begin(), v.end()), v.end());\n\tfor (int i = 1, hsh; i <= n; ++i) {\n\t\tvis.clear();//vis 去重，tot 只能加一次，因为喵喵被点名只会“喵”一次 \n\t\tfor (int l : v) for (int j = l; j < miao[i].size(); ++j)\n\t\t\t//如果点名单上有这串且这只喵喵没有“喵”过 \n\t\t\tif (cnt.count(hsh = Hash(j - l + 1, j, i)) && !vis[hsh])\n\t\t\t\t++tot[hsh], vis[hsh] = 1, ans[i] += cnt[hsh];\n\t\t\t//那么这只喵喵被点到了，“喵”，然后记录它“喵”过，记录它被点到了几次 \n\t}\n\tfor (int i = 1; i <= m; ++i) cout << tot[h[i]] << '\\n';\n\tfor (int i = 1; i <= n; ++i) cout << ans[i] << ' ';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v5ifb0ji"
+  },
+  {
+   "lid": "xfxx8hv4",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1633752911,
+   "upvote": 8,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 150843,
+    "name": "唐一文"
+   },
+   "content": "根号分治。\n\n设一个阈值 $B$，长度大于 $B$ 的查询串不超过 $\\dfrac{\\sum|q_i|}{B}$ 个，对这些串直接跑暴力复杂度 $O(\\dfrac{\\sum|q_i|}{B}\\sum|s_i|)$。\n\n长度不大于 $B$ 的串预处理答案。枚举模板串中长度为 $1\\sim B$ 的所有子串，记录下它们的出现次数。可以用哈希优化，复杂度 $O(B\\sum|s_i|)$。\n\n总复杂度 $O(\\dfrac{\\sum|q_i|}{B}\\sum|s_i|+B\\sum|s_i|)$，$B$ 取 $\\sqrt{\\sum|q_i|}$ 时最优。但是我~~比较懒~~判重时直接用的 $\\text{set}$，所以多了个 $\\log$（。\n\n[Code](https://www.luogu.com.cn/paste/jdmc3fdj)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xfxx8hv4"
+  },
+  {
+   "lid": "ljs8qydy",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1545569544,
+   "upvote": 10,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 35178,
+    "name": "asuldb"
+   },
+   "content": "怎么全是广义后缀自动机，我$AC$自动机不服\n\n这道题可以使用的算法很多，$SA$或者$SAM$应该都可以\n\n但是我都不会\n\n但是这毕竟是一个多串匹配问题，$AC$自动机还是可以刚一刚的\n\n我们先考虑一下暴力做法\n\n先将操作离线下来，之后对于所有的询问串建立$AC$自动机，之后我们把$n$个给出串放到$AC$自动机上跑一遍，统计一下有多少个询问串可以是其子串，给这些询问串打上标记，最后输出每一个询问串被打了几次标记就好了\n\n但是这个做法需要我们暴力去跳$fail$指针，于是很容易被卡成平方级别\n\n思考一下跳$fail$的实质就是在$fail$树上暴力从当前点访问到根，而最后的查询也只是查询一个子树内部不同的标记数\n\n于是我们熟练地想到了把$fail$树抽离出来，现在的问题转化为一个子树内部有多少个不同颜色的标记\n\n是不是非常眼熟，这不就是HH的项链多了个$dfs$序吗\n\n于是现在莫队或者树状数组都可以上了，不过可以树状数组谁写莫队啊\n\n代码\n\n```cpp\n#include<iostream>\n#include<cstring>\n#include<cstdio>\n#include<algorithm>\n#include<queue>\n#include<vector>\n#define re register\n#define maxn 360005\n#define lowbit(x) ((x)&(-x))\nint n,m,num,__,cnt;\nstruct E {int v,nxt;}e[maxn<<1];\nstruct Ask{int x,y,rk;}a[maxn];\nchar S[maxn];\nstd::string s[10005];\nstd::vector<int> v[maxn],pre[maxn];\nint son[360005][26],fail[maxn],to[maxn];\nint deep[maxn],dfn[maxn],head[maxn],sum[maxn],lst[maxn];\nint c[maxn],f[maxn],E[100005],Ans[maxn];\ninline void add_edge(int x,int y){e[++num].v=y,e[num].nxt=head[x],head[x]=num;}\ninline int add(int x,int val){for(re int i=x;i<=__;i+=lowbit(i)) c[i]+=val;}\ninline int ask(int x){int ans=0;for(re int i=x;i;i-=lowbit(i)) ans+=c[i];return ans;}\ninline void ins(int x)\n{\n\tint now=0;\n\tscanf(\"%s\",S+1);\n\tint len=strlen(S+1);\n\tfor(re int i=1;i<=len;i++)\n\t{\n\t\tif(!son[now][S[i]-'a']) son[now][S[i]-'a']=++cnt;\n\t\tnow=son[now][S[i]-'a'];\n\t}\n\tE[x]=now;\n}\ninline void Build()\n{\n\tstd::queue<int> q;\n\tfor(re int i=0;i<26;i++) if(son[0][i]) q.push(son[0][i]);\n\twhile(!q.empty())\n\t{\n\t\tint k=q.front();\n\t\tq.pop();\n\t\tif(k) add_edge(fail[k],k);\n\t\tfor(re int i=0;i<26;i++)\n\t\tif(son[k][i]) fail[son[k][i]]=son[fail[k]][i],q.push(son[k][i]);\n\t\t\telse son[k][i]=son[fail[k]][i];\n\t}\n}\nvoid dfs(int x)\n{\n\tdfn[++__]=x,to[x]=__;\n\tsum[x]=1;\n\tfor(re int i=head[x];i;i=e[i].nxt)\n\tif(!deep[e[i].v])\n\t{\n\t\tdeep[e[i].v]=deep[x]+1;\n\t\tdfs(e[i].v);\n\t\tsum[x]+=sum[e[i].v];\n\t}\n}\ninline void query(int x)\n{\n\tint len=s[x].size();\n\tint now=0;\n\tfor(re int i=0;i<len;i++)\n\t{\n\t\tnow=son[now][s[x][i]-'a'];\n\t\tif(!f[now]) v[now].push_back(x);\n\t\tif(!f[fail[now]]) \n\t\t\tv[fail[now]].push_back(x);\n\t\tf[fail[now]]=f[now]=1;\n\t}\n\tnow=0;\n\tfor(re int i=0;i<len;i++)\n\t{\n\t\tnow=son[now][s[x][i]-'a'];\n\t\tf[now]=f[fail[now]]=0;\n\t}\n}\ninline int cmp(Ask A,Ask B){return A.y<B.y;}\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(re int i=1;i<=n;i++) std::cin>>s[i];\n\tfor(re int i=1;i<=m;i++) ins(i);\n\tBuild(),deep[0]=1,dfs(0);\n\tfor(re int i=1;i<=n;i++) query(i);\n\tfor(re int i=1;i<=m;i++) a[i].x=to[E[i]],a[i].y=to[E[i]]+sum[E[i]]-1,a[i].rk=i;\n\tstd::sort(a+1,a+m+1,cmp);\n\tfor(re int i=1;i<=__;i++)\n\t\tfor(re int j=0;j<v[dfn[i]].size();j++)\n\t\t\tpre[i].push_back(lst[v[dfn[i]][j]]),lst[v[dfn[i]][j]]=i;\n\tint top=1;\n\tfor(re int i=1;i<=__;i++)\n\t{\n\t\tfor(re int j=0;j<pre[i].size();j++)\n\t\t{\n\t\t\tadd(i,1);\n\t\t\tif(pre[i][j]) \n\t\t\t\tadd(pre[i][j],-1);\n\t\t}\n\t\twhile(a[top].y==i) \n\t\t\tAns[a[top].rk]=ask(a[top].y)-ask(a[top].x-1),top++;\n\t}\n\tfor(re int i=1;i<=m;i++) printf(\"%d\\n\",Ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ljs8qydy"
+  },
+  {
+   "lid": "53gkix63",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1534163167,
+   "upvote": 12,
+   "replyCount": 17,
+   "favorCount": 0,
+   "author": {
+    "uid": 41781,
+    "name": "bztMinamoto"
+   },
+   "content": "竟然没人写题解……\n\n直接对原串建一个广义SAM，然后把每一个原串放到SAM上跑一跑，记录一下每一个状态属于多少个原串，用$size$表示。这样的话查询串直接在SAM上跑，如果失配输出0，否则直接输出记录在上面的$size$就好了。\n\n如果不理解什么是广义SAM的话……就是每建完一个串之后把last置为0就好了\n```\n//minamoto\n#include<cstdio>\n#include<cstring>\n#include<iostream>\nusing namespace std;\n#define getc() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\ninline int read(){\n    #define num ch-'0'\n    char ch;bool flag=0;int res;\n    while(!isdigit(ch=getc()))\n    (ch=='-')&&(flag=true);\n    for(res=num;isdigit(ch=getc());res=res*10+num);\n    (flag)&&(res=-res);\n    #undef num\n    return res;\n}\nchar sr[1<<21],z[20];int C=-1,Z;\ninline void Ot(){fwrite(sr,1,C+1,stdout),C=-1;}\ninline void print(int x){\n    if(C>1<<20)Ot();if(x<0)sr[++C]=45,x=-x;\n    while(z[++Z]=x%10+48,x/=10);\n    while(sr[++C]=z[Z],--Z);sr[++C]='\\n';\n}\nconst int N=100005;\nint fa[N<<1],ch[N<<1][26],sz[N<<1],l[N<<1],las[N<<1],len[N],s[N];\nint n,m,cnt=1,last=1,tot=0;\nvoid ins(int c){\n    int p=last,np=++cnt;last=np,l[np]=l[p]+1;\n    for(;p&&!ch[p][c];p=fa[p]) ch[p][c]=np;\n    if(!p) fa[np]=1;\n    else{\n        int q=ch[p][c];\n        if(l[p]+1==l[q]) fa[np]=q;\n        else{\n            int nq=++cnt;l[nq]=l[p]+1;\n            memcpy(ch[nq],ch[q],sizeof(ch[q]));\n            fa[nq]=fa[q];fa[q]=fa[np]=nq;\n            for(;ch[p][c]==q;p=fa[p]) ch[p][c]=nq;\n        }\n    }\n}\ninline void update(int x,int y){\n\tfor(;x&&las[x]!=y;x=fa[x])\n\t++sz[x],las[x]=y;\n}\nint main(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;++i){\n\t\tlast=1;\n\t\tchar ch;\n\t\twhile((ch=getc())!='\\n') ins(s[++tot]=ch-'a'),++len[i];\n\t}\n\ttot=0;\n\tfor(int i=1;i<=n;++i)\n\tfor(int j=1,x=1;j<=len[i];++j)\n\tupdate(x=ch[x][s[++tot]],i);\n\twhile(m--){\n\t\ttot=0;\n\t\tchar c;bool flag=true;int x=1;\n\t\twhile((c=getc())!='\\n'&&c!=EOF){\n\t\t\tint k=c-'a';\n\t\t\tif(flag)\n\t\t\tch[x][k]?x=ch[x][k]:flag=false;\n\t\t}\n\t\tprint(flag?sz[x]:0);\n\t}\n\tOt();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/53gkix63"
+  },
+  {
+   "lid": "s3dd7j2i",
+   "title": "题解 SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1655798003,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 132533,
+    "name": "FutaRimeWoawaSete"
+   },
+   "content": "很久之前在 cmd 那里看到的套路，但是现在去找文章找不到了只能自己推一下了（\n\n好像又找到了。\n\n结论：记 $P_u$ 为一个节点的子树中，具有原串 endpos 的原串个数，则 $\\sum |P_u|$ 的数量级为 $O(len \\sqrt {len})$，其中 $len$ 为所有串长总和。\n\n通过根号分治，我们令 $T = \\sqrt {len}$，则若一个串长 $S > T$，这样的串显然不超 $\\sqrt {len}$ 个，而由于广义 $SAM$ 上的节点数量级线性所以这里的总贡献数量级 $O(len \\sqrt {len})$。\n\n对于 $S < T$，我们知道其贡献可写成 $\\sum |S_i| ^ 2$。\n\n设串数量 $n$ 和串长 $len$ 同数量级，则：\n\n$\\sum |S_i| = n$，且任意 $|S_i| \\leq \\sqrt {n}$，最大化 $\\sum |S_i|^2$。\n\n显然经过定性讨论，我们可以得到其最大取值为 $O(n \\times \\max |S_i|) = O(n \\sqrt n)$。\n\n综合一下就得到了上述的数量级。\n\n所以对于此题，我们直接暴力跳数每个点的颜色就好了，反正数据比较水，根号跑的很不满。\n\n```cpp\n/*\n什么啊，难不成这个东西就要线段树合并？ \n*/\n#include \"bits/stdc++.h\"\nusing namespace std;\nconst int Len = 3.6e5 + 5;\nstruct node\n{\n\tint ch[28];\n\tint len,fa;\n\tnode(){memset(ch , 0 , sizeof ch);len = fa = 0;}\n};\nvector<int> Ps;\nbool flag[Len << 1];\nstruct Auto//|U| = 2n - 1,|V| = 3n - 4\n{\n\tnode t[Len << 1];\n\tint sum[Len << 1];\n\tint tot;\n\tAuto(){tot = 1;}\n\tinline int ins(int c,int lst)\n\t{\n\t\tif(t[lst].ch[c])\n\t\t{\n\t\t\tint p = lst , q = t[lst].ch[c];\n\t\t\tif(t[q].len == t[p].len + 1) return q;\n\t\t\telse\n\t\t\t{\n\t\t\t\tint nq = ++ tot;t[nq] = t[q];\n\t\t\t\tt[nq].len = t[p].len + 1;\n\t\t\t\tt[q].fa = nq;\n\t\t\t\tfor( ; p && t[p].ch[c] == q ; p = t[p].fa) t[p].ch[c] = nq;\n\t\t\t\treturn nq;\n\t\t\t}\n\t\t}\n\t\tint p = lst;\n\t\tint np = lst = ++ tot;t[np].len = t[p].len + 1;\n\t\tfor( ; p && !t[p].ch[c] ; p = t[p].fa) t[p].ch[c] = np;\n\t\tif(!p) t[np].fa = 1;\n\t\telse\n\t\t{\n\t\t\tint q = t[p].ch[c];\n\t\t\tif(t[q].len == t[p].len + 1) t[np].fa = q;\n\t\t\telse\n\t\t\t{\n\t\t\t\tint nq = ++ tot;t[nq] = t[q];\n\t\t\t\tt[nq].len = t[p].len + 1;\n\t\t\t\tt[q].fa = t[np].fa = nq;\n\t\t\t\tfor( ; p && t[p].ch[c] == q ; p = t[p].fa) t[p].ch[c] = nq; \n\t\t\t}\n\t\t}\n\t\treturn np;\n\t}\n\tinline int Add(int x){sum[x] ++;}\n\tinline int Ask(int x){return sum[x];}\n\tinline int upstr(int x,int c){return t[x].ch[c];}\n\tinline void Up(int x)\n\t{\n\t\twhile(1)\n\t\t{\n\t\t\tif(x == 1 || flag[x]) return;\n\t\t\tflag[x] = 1;\n\t\t\tPs.push_back(x);\n\t\t\tsum[x] ++;\n\t\t\tx = t[x].fa;\n\t\t}\n\t}\n}At;\nstring s[Len];\nstring qs;\nint n,m;\nint main()\n{\n\tscanf(\"%d %d\",&n,&m);\n\tfor(int i = 1 ; i <= n ; i ++) \n\t{\n\t\tcin >> s[i];\n\t\tint sz = s[i].size();int rt = 1;\n\t\tfor(int j = 0 ; j < sz ; j ++) rt = At.ins(s[i][j] - 'a' , rt);\n\t}\n\tfor(int i = 1 ; i <= n ; i ++)\n\t{\n\t\tint sz = s[i].size();int rt = 1;\n\t\tfor(int j = 0 ; j < sz ; j ++)\n\t\t{\n\t\t\trt = At.upstr(rt , s[i][j] - 'a');\n\t\t\tAt.Up(rt);\n\t\t}\n\t\tfor(int j = 0 ; j < Ps.size() ; j ++) flag[Ps[j]] = 0;\n\t\tvector<int> fyy;swap(fyy , Ps);\n\t}\n\tfor(int i = 1 ; i <= m ; i ++)\n\t{\n\t\tcin >> qs;\n\t\tint sz = qs.size();int rt = 1;\n\t\tfor(int j = 0 ; j < sz ; j ++) \n\t\t{\n\t\t\trt = At.upstr(rt , qs[j] - 'a');\n\t\t\tif(!rt) break;\n\t\t}\n\t\tif(!rt) puts(\"0\");\n\t\telse printf(\"%d\\n\",At.Ask(rt));\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s3dd7j2i"
+  },
+  {
+   "lid": "4i2hxzrs",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1602210743,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 224236,
+    "name": "GoPoux4"
+   },
+   "content": "_推销博客：https://www.cnblogs.com/syc233/p/13784426.html_\n\n---\n\n广义SAM+区间数颜色。\n\n几篇写广义SAM的题解似乎都没写对啊/fad，都是插入新串时直接将 $las$ 设为 $1$ 的，在[这篇博客](https://www.luogu.com.cn/blog/ChenXingLing/solution-p6139)中提到这样建出来的广义SAM是有问题的。\n\n所以这里再写一篇题解来讲一下如何正确使用广义SAM解决这道题（当然也不能保证完全正确，毕竟我也才学广义SAM）。\n\n---\n\n对所有模板串建立一个广义SAM，每个结点记录它存储的串的信息的编号。因为在广义SAM中，一个结点可能**保存了多个模式串的状态**，所以需要每个点开一个vector来记录，而不是单纯的使用一个数组。\n\n查询时，找到查询串在SAM上的对应结点，那么现在只需要知道这个结点代表的字符串在哪些模板串中出现过。\n\n由于parent树的性质，若一个结点代表的字符串在某个模板串中出现，那么它的祖先代表的字符串也会在这个模板串中出现。\n\n于是问题就变成了：查询parent树上一个子树内结点存储的模板串种类数，即子树内颜色数，转换成dfs序即为区间数颜色问题。\n\n区间数颜色问题可以参考 [P1972 [SDOI2009]HH的项链](https://www.luogu.com.cn/problem/P1972) 。\n\n---\n\n$\\text{Code}:$\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <vector>\n#define Rint register int\n#define INF 0x3f3f3f3f\nusing namespace std;\ntypedef long long lxl;\nconst int maxn=1e4+5,maxq=6e4+5,maxnode=2e5+5;\n\ntemplate <typename T>\ninline void read(T &x)\n{\n\tx=0;T f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9') {if(ch=='-') f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9') {x=(x<<1)+(x<<3)+ch-'0';ch=getchar();}\n\tx*=f;\n}\n\nstruct edge\n{\n\tint u,v,next;\n\tedge(int u,int v,int next):u(u),v(v),next(next){}\n\tedge(){}\n}e[maxnode];\n\nint head[maxnode],ecnt;\n\ninline void add(int u,int v)\n{\n\te[ecnt]=edge(u,v,head[u]);\n\thead[u]=ecnt++;\n}\n\nint n,m;\n\nstruct State\n{\n\tint len,fa;\n\tint ch[30];\n}S[maxnode];\n\nint tot=1;\n\ninline int insert(int c,int las)\n{\n\tint p=las;\n\tif(S[p].ch[c])\n\t{\n\t\tint q=S[p].ch[c];\n\t\tif(S[q].len==S[p].len+1) return q;\n\t\telse\n\t\t{\n\t\t\tint nq=++tot;S[nq]=S[q];\n\t\t\tS[nq].len=S[p].len+1;\n\t\t\tS[q].fa=nq;\n\t\t\tfor(;p&&S[p].ch[c]==q;p=S[p].fa) S[p].ch[c]=nq;\n\t\t\treturn nq;\n\t\t}\n\t}\n\tint np=++tot;\n\tS[np].len=S[p].len+1;\n\tfor(;p&&!S[p].ch[c];p=S[p].fa) S[p].ch[c]=np;\n\tif(!p) S[np].fa=1;\n\telse\n\t{\n\t\tint q=S[p].ch[c];\n\t\tif(S[q].len==S[p].len+1) S[np].fa=q;\n\t\telse\n\t\t{\n\t\t\tint nq=++tot;S[nq]=S[q];\n\t\t\tS[nq].len=S[p].len+1;\n\t\t\tS[q].fa=S[np].fa=nq;\n\t\t\tfor(;p&&S[p].ch[c]==q;p=S[p].fa) S[p].ch[c]=nq;\n\t\t}\n\t}\n\treturn np;\n}\n\nstruct BIT\n{\n\tint sum[maxnode];\n\tinline int lowbit(int x){return x&-x;}\n\tinline void add(int x,int d)\n\t{\n\t\tfor(int i=x;i<=tot;i+=lowbit(i))\n\t\t\tsum[i]+=d;\n\t}\n\tinline int query(int x)\n\t{\n\t\tint res=0;\n\t\tfor(int i=x;i>=1;i-=lowbit(i))\n\t\t\tres+=sum[i];\n\t\treturn res;\n\t}\n}bit;\n\nstruct ques\n{\n\tint l,r,id;\n\tques(int l,int r,int id):l(l),r(r),id(id){}\n\tques(){}\n\tinline bool operator < (const ques &T)const\n\t{\n\t\treturn r<T.r;\n\t}\n}q[maxq];\nint qcnt;\n\nchar s[maxnode<<1];\nint ans[maxq];\nvector<int> color[maxnode];\nint pre[maxn];\n\nint dfn[maxnode],idx[maxnode],siz[maxnode],dfs_cnt;\n\nvoid dfs(int u)\n{\n\tdfn[u]=++dfs_cnt;\n\tidx[dfs_cnt]=u;\n\tsiz[u]=1;\n\tfor(int i=head[u];~i;i=e[i].next)\n\t{\n\t\tint v=e[i].v;\n\t\tdfs(v);\n\t\tsiz[u]+=siz[v];\n\t}\n}\n\nint main()\n{\n#ifndef ONLINE_JUDGE\n\tfreopen(\"SP8093.in\",\"r\",stdin);\n#endif\n\tread(n),read(m);\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tscanf(\" %s\\n\",s+1);\n\t\tint len=strlen(s+1);\n\t\tfor(int j=1,las=1;j<=len;++j)\n\t\t{\n\t\t\tlas=insert(s[j]-'a',las);\n\t\t\tcolor[las].push_back(i);\n\t\t}\n\t}\n\tmemset(head,-1,sizeof(head));\n\tfor(int i=2;i<=tot;++i)\n\t\tadd(S[i].fa,i);\n\tdfs(1);\n\tfor(int i=1;i<=m;++i)\n\t{\n\t\tscanf(\" %s\\n\",s+1);\n\t\tint u=1,len=strlen(s+1);\n\t\tfor(int j=1;j<=len&&u;++j)\n\t\t\tu=S[u].ch[s[j]-'a'];\n\t\tif(u) q[++qcnt]=ques(dfn[u],dfn[u]+siz[u]-1,i);// 询问离线\n\t}\n\tsort(q+1,q+qcnt+1);\n\tfor(int i=1,p=1;i<=qcnt;++i)\n\t{\n\t\tint u=idx[p];\n\t\twhile(p<=q[i].r)\n\t\t{\n\t\t\tfor(auto c:color[u])\n\t\t\t{\n\t\t\t\tif(pre[c]) bit.add(pre[c],-1);\n\t\t\t\tbit.add(pre[c]=p,1);\n\t\t\t}\n\t\t\tu=idx[++p];\n\t\t}\n\t\tans[q[i].id]=bit.query(q[i].r)-bit.query(q[i].l-1);\n\t}\n\tfor(int i=1;i<=m;++i)\n\t\tprintf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4i2hxzrs"
+  },
+  {
+   "lid": "mswkhryu",
+   "title": "SP8093 JZPGYZ - Sevenk Love Oimaster 题解",
+   "category": 2,
+   "time": 1634212912,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 158846,
+    "name": "xixike"
+   },
+   "content": "[博客食用更佳](https://www.cnblogs.com/xixike/p/15408285.html)\n\n# Description\n\n给定 $n$ 个模板串，以及 $m$ 个查询串。\n\n依次查询每一个查询串是多少个模板串的子串。\n\n[洛谷传送门](https://www.luogu.com.cn/problem/SP8093)\n\n# Solution\n\n发现题解区好多用 SAM 的，这里提供一篇**AC自动机**做法的题解。\n\n我们先对询问串建 AC 自动机，然后计算每一个文本串对每一个询问串的贡献。\n\n那么这个贡献要如何计算呢？\n\n考虑对于一个文本串 $S$。我们先枚举它的每一位，相当于是在枚举前缀。\n\n从每一位跳 fail 指针时，每跳到一个节点，这个节点所代表的字符串都是 $S$ 的一个后缀，也就是 $S$ 的一个字串。\n\n现在我们要求的就是 $S$ 在 AC 自动机上跳到的每一个点到根的链上的点集并（多读几遍吧……）。\n\n容易想到树上差分来维护，即在 $x$ 点，$y$ 点上 +1，$lca(x, y)$ 上 -1。\n\n但暴力是 $n^2$ 的，考虑优化。我们可以把 fail 树的 dfs 序计算出来，然后就变成了区间加以及区间求和。\n\n所以直接用线段树或树状数组维护一下即可。\n\n我用的树状数组。\n\n# Code\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <queue>\n\nusing namespace std;\n\ninline int read(){\n\tint x = 0; char ch = getchar();\n\twhile(ch < '0' || ch > '9') ch = getchar();\n\twhile(ch >= '0' && ch <= '9') x = (x << 3) + (x << 1) + ch - '0', ch = getchar();\n\treturn x;\n}\n\nconst int N = 1e5 + 10;\nconst int M = 4e5 + 5;\nint n, m;\nint trie[M][27], tot = 1, End[M];\nchar s[M], tmp[10010][N];\nint fail[M];\n\ninline void insert(char s[], int id){\n\tint len = strlen(s + 1), now = 1;\n\tfor(int i = 1; i <= len; i++){\n\t\tint c = s[i] - 'a';\n\t\tif(!trie[now][c]) trie[now][c] = ++tot;\n\t\tnow = trie[now][c];\n\t}\n\tEnd[id] = now;\n}\n\ninline void build(){\n\tqueue <int> q;\n\tfor(int i = 0; i < 26; i++)\n\t\ttrie[0][i] = 1;\n\tq.push(1);\n\tfail[1] = 0;\n\twhile(!q.empty()){\n\t\tint now = q.front();\n\t\tq.pop();\n\t\tfor(int i = 0; i < 26; i++){\n\t\t\tif(trie[now][i]) fail[trie[now][i]] = trie[fail[now]][i], q.push(trie[now][i]);\n\t\t\telse trie[now][i] = trie[fail[now]][i];\n\t\t}\n\t}\n}\n\nstruct node{\n\tint v, nxt;\n}edge[M];\nint head[M], num;\nint siz[M], son[M], dep[M];\nint top[M], dfn[M], cnt;\nint seq[M];\n\ninline bool cmp(int a, int b){\n\treturn dfn[a] < dfn[b];\n}\n\ninline void add_edge(int x, int y){\n\tedge[++num] = (node){y, head[x]};\n\thead[x] = num;\n}\n\ninline void dfs1(int x){\n\tdep[x] = dep[fail[x]] + 1, siz[x] = 1;\n\tfor(int i = head[x]; i; i = edge[i].nxt){\n\t\tint y = edge[i].v;\n\t\tdfs1(y);\n\t\tsiz[x] += siz[y];\n\t\tif(!son[x] || siz[y] > siz[son[x]])\n\t\t\tson[x] = y;\n\t}\n}\n\ninline void dfs2(int x, int topfa){\n\ttop[x] = topfa, dfn[x] = ++cnt;\n\tif(!son[x]) return;\n\tdfs2(son[x], topfa);\n\tfor(int i = head[x]; i; i = edge[i].nxt){\n\t\tint y = edge[i].v;\n\t\tif(y == son[x]) continue;\n\t\tdfs2(y, y);\n\t}\n}\n\ninline int lca(int x, int y){\n\twhile(top[x] != top[y]){\n\t\tif(dep[top[x]] < dep[top[y]]) swap(x, y);\n\t\tx = fail[top[x]];\n\t}\n\treturn dep[x] < dep[y] ? x : y;\n}\n\nstruct BIT{\n\tint c[M];\n\tvoid add(int x, int y){\n\t\tfor(; x <= tot; x += x & (-x)) c[x] += y;\n\t}\n\tint query(int x){\n\t\tint res = 0;\n\t\tfor(; x > 0; x -= x & (-x)) res += c[x];\n\t\treturn res;\n\t}\n}t;\n\ninline void update(char s[]){\n\tint len = strlen(s + 1);\n\tint now = 1;\n\tfor(int i = 1; i <= len; i++){\n\t\tnow = trie[now][s[i] - 'a'];\n\t\tseq[i] = now;\n\t}\n\tsort(seq + 1, seq + 1 + len, cmp);\n\tfor(int i = 1; i <= len; i++) t.add(dfn[seq[i]], 1);\n\tfor(int i = 1; i < len; i++) t.add(dfn[lca(seq[i], seq[i + 1])], -1);\n}\n\nint main(){\n\tn = read(), m = read();\n\tfor(int i = 1; i <= n; i++)\n\t\tscanf(\"%s\", tmp[i] + 1);\n\tfor(int i = 1; i <= m; i++){\n\t\tscanf(\"%s\", s + 1);\n\t\tinsert(s, i);\n\t}\n\tbuild();\n\tfor(int i = 2; i <= tot; i++)\n\t\tadd_edge(fail[i], i);\n\tdfs1(1), dfs2(1, 1);\n\tfor(int i = 1; i <= n; i++)\n\t\tupdate(tmp[i]);\n\tfor(int i = 1; i <= m; i++){\n\t\tint x = End[i];\n\t\tprintf(\"%d\\n\", t.query(dfn[x] + siz[x] - 1) - t.query(dfn[x] - 1));\n\t}\n\treturn 0;\n}\n```\n\n# End",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mswkhryu"
+  },
+  {
+   "lid": "5d6jxdnu",
+   "title": "SP8093 JZPGYZ - Sevenk Love Oimaster 题解",
+   "category": 2,
+   "time": 1652491401,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 251324,
+    "name": "stntn"
+   },
+   "content": "# SA+莫队\n\n## 题意\n\n与 [[SCOI2012]喵星球上的点名](https://www.luogu.com.cn/problem/P2336) 第一问类似，多个模式串，多个询问串，求每个询问串是多少模式串的字串。\n\n## 1、SA\n\n先将所有模式串串联成一个串，为了防止链接处的影响，在每个串后插入一个奇怪的字符如 `#`。\n\n然后跑出 $\\text{SA}$，我们发现，若一个询问串 $s_i$ 是某个模式串 $s_j$ 的字串，一定会有 $lcp(s_i,s_j) = len_j$ ($len_i$ 为 $s_i$ 的长度）。所以我们可以在 $\\text{SA}$ 上二分，找到一个区间使其间任意元素 $i$ 满足 $lcp(s_i,s_j) = len_j$。\n\n## 2、莫队\n\n找到各询问区间后，显然答案就是该区间内所有后缀所属模式串的总数，类似区间不同颜色个数，跑莫队即可。\n\n## CODE\n\n```cpp\n\n#include<bits/stdc++.h>\n#define N 600010\n#define M 6000010\n#define LL long long\n#define ULL unsigned long long\n#define DB double\n#define rep(i,a,b) for(int i=a;i<=b;i++)\n#define per(i,a,b) for(int i=a;i>=b;i--)\n#define tep(i,u) for(int i=head[u];~i;i=e[i].nxt)\n#define INF 0x3f3f3f3f\nusing namespace std;\ntemplate <typename T> inline void read(T &a)\n{\n\ta=0;T w=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')w=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){a=(a<<3)+(a<<1)+(ch^48);ch=getchar();}\n\ta*=w;\n}\ntemplate <typename T,typename ...Args> inline\nvoid read(T &x,Args &...args){read(x);read(args...);}\nchar s[N];\nint n,m,id[N],a[M],len;\nint blen,belong[N],qcc,cnt[N],now,ans[N];\nstruct QUERY{int l,r,id;}q[N];\ninline bool cmp(QUERY x,QUERY y){return (belong[x.l]^belong[y.l]) ? belong[x.l]<belong[y.l] : ((belong[x.l]&1) ? x.r<y.r : x.r>y.r);}\nnamespace SA\n{\n\tint sa[N],rk[N],tp[N],t[N],ce;\n\tinline void qsort()\n\t{\n\t\trep(i,0,ce) t[i]=0;\n\t\trep(i,1,len) t[rk[i]]++;\n\t\trep(i,1,ce) t[i]+=t[i-1];\n\t\tper(i,len,1) sa[t[rk[tp[i]]]--]=tp[i];\n\t}\n\tinline void get_SA()\n\t{\n\t\trep(i,1,len) rk[i]=a[i],tp[i]=i;\n\t\tqsort();\n\t\t\n\t\tfor(int k=1,cc=0;cc<len;k<<=1,ce=cc)\n\t\t{\n\t\t\tcc=0;\n\t\t\trep(i,1,k) tp[++cc]=len-k+i;\n\t\t\trep(i,1,len) if(sa[i]>k) tp[++cc]=sa[i]-k;\n\t\t\tqsort();swap(tp,rk);\n\t\t\trk[sa[1]]=cc=1;\n\t\t\trep(i,2,len)\n\t\t\t\trk[sa[i]]=(tp[sa[i-1]]==tp[sa[i]]&&tp[sa[i-1]+k]==tp[sa[i]+k]) ? cc : ++cc;\n\t\t}\n\t}\n}\nusing namespace SA;\ninline void add(int x){cnt[id[x]]++;if(cnt[id[x]]==1) now++;}\ninline void del(int x){cnt[id[x]]--;if(!cnt[id[x]])   now--;}\nsigned main()\n{\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>n>>m;ce='z';\n\trep(i,1,n)//连串 \n\t{\n\t\tcin>>s+1;\n\t\tint slen=strlen(s+1);\n\t\trep(j,1,slen) a[++len]=(int)s[j],id[len]=i;\n\t\ta[++len]=++ce;id[len]=i;\n\t}\n\tget_SA();//SA\n\trep(i,1,m)//二分求区间 \n\t{\n\t\t#define mid (l+r>>1)\n\t\tint L=1,R=len,slen;\n\t\tcin>>s+1;\n\t\tslen=strlen(s+1);\n\t\trep(j,1,slen)\n\t\t{\n\t\t\tint l=L,r=R;\n\t\t\twhile(l<=r){(a[sa[mid]+j-1]<(int)s[j]) ? l=mid+1 : r=mid-1;}\n\t\t\tswap(l,L);r=R;\n\t\t\twhile(l<=r){(a[sa[mid]+j-1]<=(int)s[j]) ? l=mid+1 : r=mid-1;}\n\t\t\tR=r;\n\t\t}\n\t\tif(L<=R) q[++qcc]={L,R,i};\n\t\t#undef mid\n\t}\n\t//莫队 \n\tblen=sqrt(len);\n\trep(i,1,len) belong[i]=(i-1)/blen+1;\n\tsort(q+1,q+qcc+1,cmp);\n\tint l=1,r=0;\n\trep(i,1,qcc)\n\t{\n\t\twhile(l<q[i].l) del(sa[l++]);\n\t\twhile(l>q[i].l) add(sa[--l]);\n\t\twhile(r<q[i].r) add(sa[++r]);\n\t\twhile(r>q[i].r) del(sa[r--]);\n\t\tans[q[i].id]=now;\n\t}\n\trep(i,1,m) cout<<ans[i]<<'\\n';\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5d6jxdnu"
+  },
+  {
+   "lid": "i6nzac6k",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1542508598,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 125124,
+    "name": "ywy_c_asm"
+   },
+   "content": "感谢给我提供区间数颜色这个思路的i207M神犇qwq……\n\n很显然我们要对所有模板串建一个广义后缀自动机，然后对每个询问串在上面运行看能跑到哪个点（如果是空节点就不是任何串的子串了），那么现在我们的问题就变成了求后缀自动机上的点表示的字符串都在哪些串内出现过。\n\n由于$Parent$树上子节点出现过的地方其祖先也一定出现过，所以我们在建$SAM$的时候不妨对新建的节点标记一下他属于当前字符串，那么问题就转化为了这个点的$Parent$子树里有多少种不同的标记，我们把这个树转换为$dfs$序列，就变成了经典的区间数颜色问题。\n\n这个区间数颜色并没有修改，因此我们可以离线做，就是扫一遍$dfs$序列，然后把询问存在右端点上，维护每个颜色最后的出现位置，用树状数组维护这个地方作为最后出现位置有多少个颜色，于是就能做了。\n\n上代码~\n\n```cpp\n#pragma GCC optimize(2)\n#pragma GCC optimize(3)\n#pragma GCC optimize(\"Ofast\")\n#include<iostream>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nnamespace ywy\n{\n\tchar str[400001];\n\tint sam[800001][26],fa[800001],len[800001];\n\tinline int get()\n\t{\n\t\tchar c;\n\t\tregister int ptr=1;\n\t\twhile((c=getchar())||23333)if(c>='a'&&c<='z')break;\n\t\tstr[ptr]=c;\n\t\tptr++;\n\t\twhile((c=getchar())||23333)\n\t\t{\n\t\t\tif(c>='a'&&c<='z')str[ptr]=c,ptr++;\n\t\t\telse return(ptr-1);\n\t\t}\n\t} int c[800001],heads[800001],fheads[800001],dfn[800001],size[800001];\n\ttypedef struct _b\n\t{\n\t\tint dest;\n\t\tint nxt;\n\t} bian;\n\tbian memchi[800001];\n\tint gnn=1;\n\tinline void add(int s,int t)\n\t{\n\t\tmemchi[gnn].dest=t;\n\t\tmemchi[gnn].nxt=heads[s];\n\t\theads[s]=gnn;\n\t\tgnn++;\n\t} int col[800001],idfn[800001];\n\ttypedef struct _q\n\t{\n\t\tint l;\n\t\tint nxt;\n\t} query;\n\tquery nodes[60001];\n\tint gdfn=1;\n\tvoid dfs(int pt)\n\t{\n\t\tsize[pt]=1;\n\t\tdfn[pt]=gdfn;\n\t\tidfn[gdfn]=pt;\n\t\tgdfn++;\n\t\tfor(register int i=heads[pt]; i; i=memchi[i].nxt)\n\t\t{\n\t\t\tdfs(memchi[i].dest);\n\t\t\tsize[pt]+=size[memchi[i].dest];\n\t\t}\n\t} int anss[60001];\n\tvoid print(int num)\n\t{\n\t\tif(num>=10)print(num/10);\n\t\tputchar(num%10+'0');\n\t} int gn=2;\n\tinline int zhuanyi(int p,int x,int cjr)\n\t{\n\t\tint me=gn;\n\t\tgn++;\n\t\tlen[me]=len[p]+1;\n\t\tcol[me]=cjr;\n\t\twhile(p&&!sam[p][x])sam[p][x]=me,p=fa[p];\n\t\tif(!p)\n\t\t{\n\t\t\tfa[me]=1;\n\t\t\treturn(me);\n\t\t}\n\t\tint q=sam[p][x];\n\t\tif(len[q]==len[p]+1)\n\t\t{\n\t\t\tfa[me]=q;\n\t\t\treturn(me);\n\t\t}\n\t\tint nq=gn;\n\t\tgn++;\n\t\tlen[nq]=len[p]+1;\n\t\tfor(register int i=0; i<26; i++)sam[nq][i]=sam[q][i];\n\t\tfa[nq]=fa[q];\n\t\tfa[q]=fa[me]=nq;\n\t\twhile(p&&sam[p][x]==q)sam[p][x]=nq,p=fa[p];\n\t\treturn(me);\n\t} int pos[10001];\n\tvoid ywymain()\n\t{\n\t\tint N,q;\n\t\tcin>>N>>q;\n\t\tint p;\n\t\tfor(register int cjr=1; cjr<=N; cjr++)\n\t\t{\n\t\t\tp=1;\n\t\t\tint n=get();\n\t\t\tfor(register int i=1; i<=n; i++)p=zhuanyi(p,str[i]-'a',cjr);\n\t\t}\n\t\tfor(register int i=2; i<gn; i++)add(fa[i],i);\n\t\tdfs(1);\n\t\tfor(register int cjr=1; cjr<=q; cjr++)\n\t\t{\n\t\t\tint cur=1;\n\t\t\tint n=get();\n\t\t\tfor(register int i=1; i<=n; i++)cur=sam[cur][str[i]-'a'];\n\t\t\tif(!cur)continue;\n\t\t\tnodes[cjr].l=dfn[cur];\n\t\t\tnodes[cjr].nxt=fheads[dfn[cur]+size[cur]-1];\n\t\t\tfheads[dfn[cur]+size[cur]-1]=cjr;\n\t\t}\n\t\tfor(register int i=1; i<gn; i++)\n\t\t{\n\t\t\tif(col[idfn[i]])\n\t\t\t{\n\t\t\t\tif(pos[col[idfn[i]]])\n\t\t\t\t{\n\t\t\t\t\tfor(register int j=pos[col[idfn[i]]]; j<=gn; j+=(j&-j))c[j]--;\n\t\t\t\t}\n\t\t\t\tfor(register int j=i; j<=gn; j+=(j&-j))c[j]++;\n\t\t\t\tpos[col[idfn[i]]]=i;\n\t\t\t}\n\t\t\tfor(register int j=fheads[i]; j; j=nodes[j].nxt)\n\t\t\t{\n\t\t\t\tint tot=0;\n\t\t\t\tfor(register int k=nodes[j].l-1; k>0; k-=(k&-k))tot-=c[k];\n\t\t\t\tfor(register int k=i; k>0; k-=(k&-k))tot+=c[k];\n\t\t\t\tanss[j]=tot;\n\t\t\t}\n\t\t}\n\t\tfor(register int i=1; i<=q; i++)print(anss[i]),putchar('\\n');\n\t}\n}\nint main()\n{\n\tywy::ywymain();\n\treturn(0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i6nzac6k"
+  },
+  {
+   "lid": "1ful7v7x",
+   "title": "SP8093",
+   "category": 2,
+   "time": 1705895773,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 381053,
+    "name": "highkj"
+   },
+   "content": "# 前言\n是通过另一道题来的，觉得这道题是神题就发题解了。\n# 思路\n这里我用的 SA 和莫队，我们首先可以得到一个很显然的性质，那就是对于两个串如果互相 $A$ 在 $B$ 中出现过那么 $lcp(A,B)=\\min(|A|,|B|)$ 然后我们就可以将所有的模式串拼在一起做一遍 SA。\n\n然后我们继续观察就能发现对于一个查询串，包含它的后缀一定是连续的一串，所以我们可以对于一个查询串在 $rk$ 数组上求出是哪个区间（这里可以将左右端点分开求，可以二分出小于查询串中的最后一个作为 $l$ 然后二分出小于等于查询串的最后一个作为 $r$）。\n\n那么我们就将问题转换为了：给你一个序列，再给你 $m$ 次询问给你 $l$ 和 $r$ 让你求出 $l\\sim r$ 中不同元素的数量。\n\n这不是一眼莫队或者树状数组吗？其实有原题[HH的项链](https://www.luogu.com.cn/problem/P1972)。\n\n这里由于我不会 SA 所以用的二分和哈希，要比标算多一个 $\\log$。\n# 代码\n~~代码又臭又长~~\n```cpp\n#include <bits/stdc++.h>\nusing namespace std ;\n#define int long long\n#define rep(i,x,y) for(int i=x;i<=y;i++)\n#define rep1(i,x,y) for(int i=x;i>=y;i--)\n#define fire signed\n#define kong putchar(' ')\n#define end putchar('\\n')\n#define in(x) scanf(\"%lld\",&x)\n#define lcm(x,y) x*y/__gcd(x,y)\n#define il inline\nil void print(int x) {\n\tif(x>=10) print(x/10);\n\tputchar(x%10+'0');\n}\nint n;\nstring s,t;\nconst int N=6e6+10,mod=998244353;\nint f[N],jc[N];\nint sa[N],l,m;\nint get(int u,int r) {\n\treturn (f[r]-f[u-1]*jc[r-u+1]%mod+mod)%mod;\n}\nbool cmp(int x,int y) {\n\tint L=0,r=min(l-x+1,l-y+1),res=0;\n\twhile(L<=r) {\n\t\tint mid=L+r>>1;\n\t\tif(get(x,x+mid-1)==get(y,y+mid-1)) L=mid+1,res=mid;\n\t\telse r=mid-1;\n\t}\n\treturn s[x+res]<s[y+res];\n}\nint len;\nstruct node{\n\tint l,r,id;\n\tfriend bool operator<(const node&a,const node&b) {\n\t\treturn a.l/len!=b.l/len?a.l<b.l:a.r<b.r;\n\t}\n}q[N];\nint cnt[N],id[N],ans,res[N],idx;\nvoid pl(int x) {\n\tcnt[id[sa[x]]]++;\n\tif(cnt[id[sa[x]]]==1) ans++;\n}\nvoid jian(int x) {\n\tcnt[id[sa[x]]]--;\n\tif(cnt[id[sa[x]]]==false) ans--;\n}\nfire main() {\n\tin(n),in(m);\n\tchar u='z'+1;\n\ts=\" \";\n\trep(i,1,n) {\n\t\tcin>>t;\n\t\ts+=t+'&';\n\t\tfor(auto j:t) id[++l]=i;\n\t\tl++;\n\t\tid[l]=i;\n\t}\n\tjc[0]=1;\n\trep(i,1,l) jc[i]=jc[i-1]*131%mod,f[i]=(f[i-1]*131%mod+s[i]-'a'+1)%mod,sa[i]=i;\n\tstable_sort(sa+1,sa+1+l,cmp);\n\trep(i,1,m) {\n\t\tcin>>t;\n\t\tint lt=t.size();\n\t\tt=\" \"+t;\n\t\tint resl=1,resr=l;\n\t\trep(j,1,lt) {\n\t\t\tint l=resl,r=resr,res=resl;\n\t\t\twhile(l<=r) {\n\t\t\t\tint mid=l+r>>1;\n\t\t\t\tif(s[sa[mid]+j-1]<t[j]) l=mid+1,res=mid;\n\t\t\t\telse r=mid-1;\n\t\t\t}\n\t\t\tint lo=resl;\n\t\t\tresl=res+1;\n\t\t\tres=1;\n\t\t\tl=lo;\n\t\t\tr=resr;\n\t\t\twhile(l<=r) {\n\t\t\t\tint mid=l+r>>1;\n\t\t\t\tif(s[sa[mid]+j-1]<=t[j]) l=mid+1,res=mid;\n\t\t\t\telse r=mid-1;\n\t\t\t}\n\t\t\tresr=r; \n\t\t}\n\t\tif(resl<=resr) q[++idx]={resl,resr,i};\n\t}\n\tlen=sqrt(idx);\n\tsort(q+1,q+1+idx);\n\tint l=1,r=0;\n\trep(i,1,idx) {\n\t\twhile(l<q[i].l) jian(l++);\n\t\twhile(l>q[i].l) pl(--l);\n\t\twhile(r<q[i].r) pl(++r);\n\t\twhile(r>q[i].r) jian(r--);\n\t\tres[q[i].id]=ans;\n\t}\n\trep(i,1,m) print(res[i]),end;\n\treturn false;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ful7v7x"
+  },
+  {
+   "lid": "ci6rnl48",
+   "title": "SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1698636036,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 539211,
+    "name": "lzyqwq"
+   },
+   "content": "**[题目传送门](https://www.luogu.com.cn/problem/SP8093)**\n\n> - 给出 $n$ 个模板串 $s_1\\sim s_n$ 和 $m$ 个查询串 $t_1\\sim t_m$，每次询问一个查询串是多少个模板串的子串。\n> - $n\\le 10^4$，$m\\le 6\\times 10^4$，$\\sum\\limits_{i=1}^n|s_i|\\le 10^5$，$\\sum\\limits_{i=1}^m|t_i|\\le 3.6\\times 10^5$。\n\n先将所有字符串用奇怪字符拼成一个大串 $S$ 然后做一遍后缀排序，求出 $sa,rk,\\text{height}$ 等数组。\n\n对于每一个询问串，以它为前缀的后缀的排名一定是一个区间，考虑二分出这个区间 $[L,R]$。\n\n我们记排名为 $i$ 的后缀的颜色 $col_i$ 为它是哪个模板串的后缀。则要求区间 $[L,R]$ 内有多少种不同的颜色。\n\n主席树维护每一个位置的前驱，数有多少个前驱在区间外即可。但是询问串之间也可能存在包含关系，所以要数的颜色必须是 $[1,n]$ 内的颜色。\n\n因此主席树的一个节点的定义为：当前版本中，有多少个位置满足这个位置的颜色在 $[1,n]$ 内，且该位置的前驱在该区间内。插入的时候，若当前位置的颜色在 $[1,n]$ 内则插入，否则继承上一个版本。\n\n时间、空间复杂度均为 $\\mathcal{O}(|S|\\log |S|)$。\n\n**[提交记录](https://www.luogu.com.cn/record/132406645) [代码](https://www.luogu.com.cn/paste/wxboa0g9)**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ci6rnl48"
+  },
+  {
+   "lid": "2u87jxj1",
+   "title": "SP8093 题解",
+   "category": 2,
+   "time": 1692771454,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 486484,
+    "name": "Gaode_Sean"
+   },
+   "content": "来一发 AC 自动机的题解。\n\n常见套路，先对于所有询问串建立 AC 自动机并求出 fail 指针，接着建出 fail 树，同时求出每个子树的大小和每个节点 的 dfs 序。\n\n考虑对于每一个模板串 $S$ 和一个询问串 $T$，如果 $T$ 是 $S$ 的子串，则需要满足 $S$ 中的其中一段前缀在 $T$ 的 fail 子树中。\n\n因此我们可以扫描所有模板串，并对这些串的前缀打上标记。\n\n接下来对于所有询问串，统计其 fail 子树中有多少不同模板串的标记，即“树上数颜色”问题。\n\n由于已经求出了 fail 树上的 dfs 序，我们可以把每个询问拍到序列上。\n\n此时我们显然可以用树状数组或者莫队来维护，我使用的是树状数组。\n\n实现略微复杂。\n\n时间复杂度 $\\mathcal{O}(m \\log n+ \\sum |S|)$。\n\n## AC Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int M=4e5,N=1e5+5;\nint n,m,tot,cnt,dfn[M],mp[M],sz[M],num[M],c[M],lst[M],ans[M];\nbool v[M];\nqueue<int> Q;\nchar ch[M];\nstring s[N];\nvector<int> edge[M],vec[M],pre[M];\nstruct AC{int fail,son[128];}t[M];\nstruct node{int l,r,id;}q[M];\nbool cmp(node a,node b){return a.r<b.r;}\nvoid add(int x,int y)\n{\n\tif(!x) return;\n\tfor(;x<M;x+=x&-x) c[x]+=y;\n}\nint ask(int x)\n{\n\tint res=0;\n\tfor(;x;x-=x&-x) res+=c[x];\n\treturn res;\n}\nvoid bfs()\n{\n\tfor(int i=0;i<128;i++) if(t[0].son[i]) Q.push(t[0].son[i]);\n\twhile(!Q.empty())\n\t{\n\t\tint x=Q.front(); Q.pop();\n\t\tfor(int i=0;i<128;i++)\n\t\t{\n\t\t\tint y=t[x].son[i];\n\t\t\tif(y) t[y].fail=t[t[x].fail].son[i],Q.push(y);\n\t\t\telse t[x].son[i]=t[t[x].fail].son[i];\n\t\t}\n\t}\n}\nvoid dfsfail(int x)\n{\n\tmp[dfn[x]=++cnt]=x,sz[x]=1;\n\tfor(int i=0;i<edge[x].size();i++) dfsfail(edge[x][i]),sz[x]+=sz[edge[x][i]]; \n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1;i<=n;i++) cin>>s[i];\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%s\",ch+1);\n\t\tint now=0,len=strlen(ch+1);\n\t\tfor(int j=1;j<=len;j++)\n\t\t{\n\t\t\tint id=(int)ch[j];\n\t\t\tif(!t[now].son[id]) t[now].son[id]=++tot;\n\t\t\tnow=t[now].son[id];\n\t\t}\n\t\tnum[i]=now;\n\t}\n\tbfs();\n\tfor(int i=1;i<=tot;i++) edge[t[i].fail].push_back(i);\n\tdfsfail(0);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint now=0,len=s[i].size();\n\t\tfor(int j=0;j<len;j++)\n\t\t{\n\t\t\tnow=t[now].son[(int)s[i][j]];\n\t\t    if(!v[now]) vec[now].push_back(i);\n\t\t    v[now]=1;\n\t\t}\n\t\tnow=0;\n\t\tfor(int j=0;j<len;j++) now=t[now].son[(int)s[i][j]],v[now]=0;\n\t}\n\tfor(int i=1;i<=m;i++) q[i].l=dfn[num[i]],q[i].r=dfn[num[i]]+sz[num[i]]-1,q[i].id=i;\n\tfor(int i=1;i<=cnt;i++)\n\t{\n\t    for(int j=0;j<vec[mp[i]].size();j++) pre[i].push_back(lst[vec[mp[i]][j]]),lst[vec[mp[i]][j]]=i;\n\t}\n\tsort(q+1,q+1+m,cmp);\n\tfor(int i=1,j=1;i<=cnt&&j<=m;i++)\n\t{\n\t\tfor(int k=0;k<pre[i].size();k++) add(pre[i][k],-1),add(i,1);\n\t\tfor(;q[j].r==i&&j<=m;j++) ans[q[j].id]=ask(i)-ask(q[j].l-1);\n\t}\n\tfor(int i=1;i<=m;i++) printf(\"%d\\n\",ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2u87jxj1"
+  },
+  {
+   "lid": "hlfffdfc",
+   "title": "题解 SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1662989610,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 312393,
+    "name": "ADay"
+   },
+   "content": "[更逊的阅读体验](https://www.cnblogs.com/aday526/p/solution-sp8093.html)  \n\n后缀树+$\\texttt{bitset}$ \n\n## Solution\n\n对于 $n$ 个文本串，直接在每个串的间隔加入特殊字符后连成一个字符串，并对此建立后缀树。\n\n那么每次查询模式串时，就将模式串放在后缀树中匹配，匹配完成后的节点的子树中属于不同文本串的后缀数就是要求的东西，形象化地讲就是区间数颜色，但是事弱化版（\n\n而区间数颜色，因为 $n$ 较小，我们可以暴力地用 $\\texttt{bitset}$ 记录属于每个文本串的后缀是否存在，则当前匹配完成后的节点的 $\\texttt{bitset}$ 中 $1$ 的个数就是答案。用一次 $\\texttt{dfs}$ 就可以求出所有节点的 $\\texttt{bitset}$，直接或运算就行。\n\n时间复杂度 $\\mathcal O(|S|\\times \\dfrac{n}{\\omega})$，其中 $\\omega$ 是计算机位长。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\nusing namespace std;\nconst int N=2e5+5,inf=1e8;\nint bel[N];\nbitset<10005>lf[N];\nstruct Suffix_Tree{\n\tint n,tot,cnt,now,rem,link[N],s[N],len[N],st[N];\n\t__gnu_pbds::gp_hash_table<int,int>ch[N];\n\tSuffix_Tree():n(0),tot(1),now(1),rem(0){len[0]=inf;}\n\tint node(int p,int l){link[++tot]=1;st[tot]=p;len[tot]=l;return tot;}\n\tvoid ins(int x){\n\t\ts[++n]=x;rem++;\n\t\tfor(int lst=1;rem;){\n\t\t\twhile(rem>len[ch[now][s[n-rem+1]]])\n\t\t\t\trem-=len[now=ch[now][s[n-rem+1]]];\n\t\t\tint &v=ch[now][s[n-rem+1]],c=s[st[v]+rem-1];\n\t\t\tif(!v||x==c){\n\t\t\t\tlink[lst]=now;lst=now;\n\t\t\t\tif(!v)v=node(n,inf);\n\t\t\t\telse break;\n\t\t\t}else{\n\t\t\t\tint u=node(st[v],rem-1);\n\t\t\t\tch[u][c]=v;ch[u][x]=node(n,inf);\n\t\t\t\tst[v]+=rem-1;len[v]-=rem-1;\n\t\t\t\tlink[lst]=v=u;lst=u;\n\t\t\t}if(now==1)rem--;else now=link[now];\n\t\t}\n\t}\n\tvoid dfs(int u,int dep){\n\t\tif(dep>=inf)return;\n\t\tfor(auto x:ch[u]){\n\t\t\tint v=x.second;\n\t\t\tif(dep+len[v]>=inf){\n\t\t\t\tint id=bel[n-(dep+(n-st[v]+1))+1];//计算此后缀属于哪个文本串\n\t\t\t\tlf[v].set(id);\n\t\t\t}dfs(v,dep+len[v]);\n\t\t\tlf[u]|=lf[v];\n\t\t}\n\t}\n\tint ask(char*t,int L){\n\t\tint u=1,dep=0;\n\t\tfor(int i=1;i<=L;){\n\t\t\tif(dep>=inf||ch[u].find(t[i]-'a')==ch[u].end())return 0;\n\t\t\tu=ch[u][t[i]-'a'],dep+=len[u];\n\t\t\tfor(int j=st[u];j<st[u]+len[u]&&j<=n&&i<=L;j++,i++)\n\t\t\t\tif(s[j]!=t[i]-'a')return 0;//匹配失败\n\t\t}return u;\n\t}\n}T;\nint n,m;\nchar s[N];\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1,L;i<=n;i++){\n        scanf(\"%s\",s+1);L=strlen(s+1);\n\t\tfor(int j=1;j<=L;j++)T.ins(s[j]-'a'),bel[T.n]=i,s[j]=0;\n\t\tT.ins(26+i),bel[T.n]=i;\n    }T.dfs(1,0);\n\tfor(int i=1,L;i<=m;i++){\n\t\tscanf(\"%s\",s+1);L=strlen(s+1);\n\t\tint u=T.ask(s,L);fill(s+1,s+L+1,0);\n\t\tprintf(\"%d\\n\",lf[u].count());\n\t}\n\treturn 0;\n}\n```\n\n~~后缀树大法好哇~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hlfffdfc"
+  },
+  {
+   "lid": "3a9slniq",
+   "title": "SP8093",
+   "category": 2,
+   "time": 1650731396,
+   "upvote": 2,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 361432,
+    "name": "Froranzen"
+   },
+   "content": "提供一个比较简单的做法\n\n首先对 $n$ 个模板串建出它们的广义SAM，因为这道题只需要知道是否出现过而不是出现的次数，所以我们可以用 bitset 来存储信息。$u$ 节点向 $link_u$ 贡献时两个 bitset 进行一次或运算就可以了。\n\n部分代码：\n\n------------\n\n\n```cpp\nconst int N = 1e5+5;\nconst int M = 4e5+5;\nchar s[N], t[M];\nint n, m, l;\n\nnamespace SAM {\n\n    struct node {\n        int len, link;\n        bitset<10005>siz;\n        int nxt[26];\n    }st[N*2];\n\n    int siz = 1;\n\n    inline int insert (int c, int lst, int id) {\n        int p = lst;\n        if(st[p].nxt[c]) {\n            int q = st[p].nxt[c];\n            if(st[q].len == st[p].len + 1) {\n                st[q].siz.set(id);\n                return q;\n            }\n            int clone = ++siz;\n            st[clone].len = st[p].len + 1;\n            st[clone].link = st[q].link;\n            rep(i, 0, 25) st[clone].nxt[i] = st[q].nxt[i];\n            while(p && st[p].nxt[c] == q) {\n                st[p].nxt[c] = clone;\n                p = st[p].link;\n            }\n            st[q].link = clone;\n            st[clone].siz.set(id);\n            return clone;\n        }\n        int cur = ++siz;\n        st[cur].len = st[p].len + 1;\n        st[cur].siz.set(id);\n        while(p && !st[p].nxt[c]) {\n            st[p].nxt[c] = cur;\n            p = st[p].link;\n        }\n        if(!p) {\n            st[cur].link = 1;\n        }\n        else {\n            int q = st[p].nxt[c];\n            if(st[q].len == st[p].len + 1) {\n                st[cur].link = q;\n            }\n            else {\n                int clone = ++siz;\n                st[clone].link = st[q].link;\n                st[clone].len = st[p].len + 1;\n                rep(i, 0, 25) st[clone].nxt[i] = st[q].nxt[i];\n                while(p && st[p].nxt[c] == q) {\n                    st[p].nxt[c] = clone;\n                    p = st[p].link;\n                }\n                st[cur].link = st[q].link = clone;\n            }\n        }\n        return cur;\n    }\n\n    int a[N*2], b[N*2];\n\n    void init () {\n        re(i, siz) ++b[st[i].len];\n        re(i, siz) b[i] += b[i-1];\n        re(i, siz) a[b[st[i].len]--] = i;\n        pe(i, siz) {\n            int u = a[i];\n            st[st[u].link].siz |= st[u].siz;\n        }\n    }\n\n    void homo () {\n        int p = 1, len = 0;\n        rep(i, 0, l-1) {\n            int c = t[i] - 'a';\n            if(st[p].nxt[c]) {\n                ++len;\n                p = st[p].nxt[c];\n            }\n            else break;\n        }\n        int ans = 0;\n        if(len == l) {\n            ans += st[p].siz.count();\n        }   \n        io << ans << \"\\n\";\n    }\n\n}using namespace SAM;\n\nint main () {\n    io >> n >> m;\n    re(i, n) {\n        io >> s;\n        l = strlen(s);\n        int lst = 1;\n        rep(j, 0, l-1) lst = SAM::insert(s[j] - 'a', lst, i);\n    }\n    SAM::init();\n    re(i, m) {\n        io >> t;\n        l = strlen(t);\n        SAM::homo();\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3a9slniq"
+  },
+  {
+   "lid": "c1s7xb98",
+   "title": "SP8093 Sevenk Love Oimaster 题解",
+   "category": 2,
+   "time": 1704364274,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 374433,
+    "name": "ppip"
+   },
+   "content": "[题目传送门](/problem/SP8093)\n\n在线线性做法。[P2336 [SCOI2012]喵星球上的点名](/problem/P2336)也可用此做法做到相同复杂度。\n\n将所有的字符串用特殊字符拼起来建立后缀树。然后对于每个模式串对应的所有后缀（对应若干个叶子）建虚树，给每个叶子赋 $1$ 的权值，然后给虚树上每个结点减去儿子数量减一。这样对每个模式串做完之后树上前缀和（每个点权值加上子树内所有点的），每个模式串对有贡献的点的贡献正好是 $1$。\n\n然后对于每个询问串，直接在后缀树上匹配，找到对应结点之后答案即为其权值。\n\n然后发现不用建虚树，对非叶子修改的部分可以理解为对该模式串的所有叶子按照 DFS 序排序，相邻两两 LCA 的权值减一。显然这是正确的。\n\nDFS 序排序可以一遍 DFS，然后把沿途遇到的每个叶子归类的正确的模数串下。\n\nLCA 怎么线性应该都会。\n\n然后用 umap 存后缀树结点儿子，没了。\n\n喵星球那个题多求每个模式串包含了多少询问串，这个直接在虚树上数有多上个结点是被询问串匹配的就行了。显然也可以只处理 DFS 序上相邻两两叶结点的 LCA 即可，注意下不要重复计数。 \n\n不想写线性 LCA，代码写的 tarjan，复杂度是带 $\\log$ 的。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconstexpr int N{110000};\nstruct SufT {\n    static constexpr int N{::N*2},inf=1e7;\n    unordered_map<int,int> ch[N+5];\n    int st[N+5],len[N+5],link[N+5],s[::N+5];\n    int col[N+5],vl[N+5],f[N+5];\n    int now{1},rem{0},n{0},tot{1};\n    SufT() {len[0]=inf;}\n    vector<int> leaf;\n    int prv[::N];\n    vector<int> Q[N+5];\n    int new_node(int s,int le) {\n        ++tot;\n        if (le==inf) leaf.push_back(tot);\n        st[tot]=s;len[tot]=le;\n        return tot;\n    }\n    void extend(int x) {\n        s[++n]=x;++rem;\n        for (int lst{1};rem;) {\n            while (rem>len[ch[now][s[n-rem+1]]])\n                rem-=len[now=ch[now][s[n-rem+1]]];\n            int &v{ch[now][s[n-rem+1]]},c{s[st[v]+rem-1]};\n            if (!v||x==c) {\n                lst=link[lst]=now;\n                if (!v) v=new_node(n,inf);\n                else break;\n            } else {\n                int u{new_node(st[v],rem-1)};\n                ch[u][c]=v;ch[u][x]=new_node(n,inf);\n                st[v]+=rem-1;len[v]-=rem-1;\n                lst=link[lst]=v=u;\n            }\n            if (now==1) --rem;\n            else now=link[now];\n        }\n    }\n    void init(int u) {\n        if (col[u]) {\n            // cerr<<u<<\" \"<<col[u]<<endl;\n            if (prv[col[u]]) Q[u].emplace_back(prv[col[u]]);\n            prv[col[u]]=u;\n            return;\n        }\n        for (auto [c,v]:ch[u])\n            init(v);//cerr<<u<<\" \"<<v<<\" \"<<c<<endl;\n    }\n    int find(int x) {return x==f[x]?x:f[x]=find(f[x]);}\n    void tarjan(int u) {\n        for (auto [c,v]:ch[u])\n            tarjan(v),f[v]=u;\n        for (auto v:Q[u])\n            --vl[find(v)];\n    }\n    void collect(int u) {\n        for (auto [c,v]:ch[u])\n            collect(v),vl[u]+=vl[v];\n    }\n    int match(char S[],int t) {\n        int now{1},rem{0};\n        for (int i{1};i<=t;++i) {\n            while (rem>=len[ch[now][S[i-rem]]])\n                rem-=len[now=ch[now][S[i-rem]]];\n            if (rem==0) {\n                if (!ch[now].count(S[i])) return 0;\n                ++rem;\n            } else if (s[st[ch[now][S[i-rem]]]+rem]==S[i]) {\n                ++rem;\n            } else return 0;\n        }\n        if (rem==0) return vl[now];\n        else return vl[ch[now][S[t-rem+1]]];\n    }\n} T;\nchar s[N];\nint main() {\n    int n,m;cin>>n>>m;\n    for (int _{1};_<=n;++_) {\n        scanf(\"%s\",s+1);\n        for (int i{1};s[i];++i)\n            T.extend(s[i]);\n        T.extend(_+256);\n        for (auto v:T.leaf) T.col[v]=_,T.vl[v]=1;\n        T.leaf.clear();\n    }\n    iota(T.f+1,T.f+1+T.tot,1);\n    T.init(1);T.tarjan(1);T.collect(1);\n    while (m--) {\n        scanf(\"%s\",s+1);\n        cout<<T.match(s,strlen(s+1))<<\"\\n\";\n    }\n    return 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c1s7xb98"
+  },
+  {
+   "lid": "i7w2eb4p",
+   "title": "题解 SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1624010379,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 79075,
+    "name": "mzgwty"
+   },
+   "content": "这题显然是个AC自动机\n\n首先我们把所有的询问串拎出来建AC自动机，考虑对于每一个模板串，怎样将它的所有子串出现次数加 $1$\n\n我们考虑 $fail$ 指针的定义，它是指向当前字符串的 $border$ ，那么我们如果从所有的 $fail_x$ 向 $x$ 连边，一个节点的所有祖先都是这个节点对应字符串的后缀，那么找出一个字符串所有子串的方法就有了。\n\n我们只需要把这个字符串在AC自动机上跑一遍匹配，把经过的节点全部加到 $S$ 中，那么 $S$ 中所有的节点到根节点的路径的并就是这个字符串的所有在询问串中出现过的子串。\n\n至于将这些路径上的节点全部加 $1$ ，我们有一个结论，将所有的点按 $dfs$ 序排好之后每相邻两个节点的路径我们全部加上 $1$ ， 然后对于头尾两个节点我们再次将其间的路径加 $1$ ，最终每个节点的权值就是应有权值的两倍，这个可以用一个树上差分，不过要注意这时候不能出现重复的点，得去下重。\n\n其实还有一个更厉害的做法，就是我们可以直接按 $dfs$ 序排好之后将每个节点的值都加 $1$ ，然后将 $dfs$ 序相邻的两个节点的 $lca$ 的权值减掉 $1$ ，这样每个点子树的权值之和就是这个点的出现次数。\n\n放下代码\n\n```cpp\n#include<stdio.h>\n#include<string.h>\n#include<time.h>\n#include<stdlib.h>\n#include<math.h>\n#include<algorithm>\n#include<iostream>\n#include<queue>\nusing namespace std;\n\nconst int N=4e5+5,M=1e5+5;\n\nchar spool[N*2];\nint ls,n,m,ed[N];\nchar *s[M],t[N];\n\nint ch[N][26],fail[N],cnt;\n\ninline void insert(char *s,int id) {\n\tint u=0,len=strlen(s);\n\tfor(int i=0 ; i<len ; ++i) {\n\t\tint c=s[i]-'a';\n\t\tif(!ch[u][c]) ch[u][c]=++cnt;\n\t\tu=ch[u][c];\n\t}\n\ted[id]=u;\n}\n\nqueue <int> q;\n\nstruct Edge {\n\tint next,to;\n}a[N];\n\nint head[N],sze;\n\ninline void add(int u,int v) {a[++sze].next=head[u],a[sze].to=v,head[u]=sze;}\n\nint dep[N],size[N],f[N],son[N],top[N],dfn[N],tim;\n\nvoid dfs(int u,int fa) {\n\tdep[u]=dep[fa]+1,size[u]=1,f[u]=fa,son[u]=0,dfn[u]=++tim;\n\tfor(int i=head[u],v ; i ; i=a[i].next)\n\t\tdfs(v=a[i].to,u),size[u]+=size[v],son[u]=(!son[u]||size[v]>size[son[u]])?v:son[u];\n}\n\nvoid df5(int u) {\n\tint v=son[u];\n\tif(v) top[v]=top[u],df5(v);\n\tfor(int i=head[u],v ; i ; i=a[i].next) if(!top[v=a[i].to]) top[v]=v,df5(v);\n}\n\ninline void build() {\n\tfor(int c=0 ; c<26 ; ++c) if(ch[0][c]) q.push(ch[0][c]);\n\twhile(!q.empty()) {\n\t\tint u=q.front();q.pop();\n\t\tfor(int c=0 ; c<26 ; ++c)\n\t\t\tif(!ch[u][c]) ch[u][c]=ch[fail[u]][c];\n\t\t\telse fail[ch[u][c]]=ch[fail[u]][c],q.push(ch[u][c]);\n\t}\n\tfor(int i=1 ; i<=cnt ; ++i) add(fail[i],i);\n\tdfs(0,0),df5(0);\n}\n\ninline int LCA(int x,int y) {\n\twhile(top[x]!=top[y]) {\n\t\tif(dep[top[x]]<dep[top[y]]) swap(x,y);\n\t\tx=f[top[x]];\n\t}\n\treturn dep[x]<dep[y]?x:y;\n}\n\nint c[N];\n\nint st[N],tp;\n\ninline bool cmp(int a,int b) {return dfn[a]<dfn[b];}\n\ninline void isrt(char *s) {\n\tint u=0,len=strlen(s);tp=0;\n\tfor(int i=0 ; i<len ; ++i) {\n\t\tint c=s[i]-'a';\n\t\tu=ch[u][c];\n\t\tif(u) st[++tp]=u;\n\t}\n\tsort(st+1,st+tp+1,cmp);\n\tfor(int i=1 ; i<=tp ; ++i) ++c[st[i]];\n\tfor(int i=2 ; i<=tp ; ++i) --c[LCA(st[i-1],st[i])];\n}\n\nvoid Dfs(int u) {\n\tfor(int i=head[u],v ; i ; i=a[i].next) Dfs(v=a[i].to),c[u]+=c[v];\n}\n\nint main() {\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1,ln ; i<=n ; ++i) {\n\t\tscanf(\"%s\",t),ln=strlen(t);\n\t\ts[i]=spool+ls,ls+=ln+1;\n\t\tfor(int j=0 ; j<ln ; ++j) s[i][j]=t[j];\n\t}\n\tfor(int i=1 ; i<=m ; ++i) scanf(\"%s\",t),insert(t,i);\n\tbuild();\n\tfor(int i=1 ; i<=n ; ++i) isrt(s[i]);\n\tDfs(0);\n\tfor(int i=1,x ; i<=m ; ++i) x=ed[i],printf(\"%d\\n\",c[x]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i7w2eb4p"
+  },
+  {
+   "lid": "uoc126ru",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1550228149,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 53241,
+    "name": "partychicken"
+   },
+   "content": "## SA+二分+BIT\n\n首先，套路地把所有串接在一起，相邻两个串之间用一些奇怪的字符接起来，把每个原串（相对于询问串）染上不同颜色。\n\n然后，求整个串的SA和height数组，用st表预处理lcp。\n\n考虑对于一个询问串$a$，若一个后缀$b$与其最长公共前缀$lcp(a,b)==length(a)$。则说明该后缀所在的串包含询问串$a$，对答案有贡献。\n\n因此，我们可以分别二分出每个询问串$a$的”答案区间“$[l,r]$,满足对于任意的$l\\le i \\le r$均有$lcp(i,a)==length(a)$。\n\n对于每个后缀，我们输入时对它进行了染色，所以每个询问答案就是其”答案区间“里的颜色种类数。\n\n于是我们可以愉快的数颜色了。\n\n数颜色例题：[SP3267 DQUERY - D-query](https://www.luogu.org/problemnew/show/SP3267)   [HH的项链](https://www.luogu.org/problemnew/show/P1972)\n\n莫队在bz上过不去，spoj好像能过，没试QAQ\n\n至于HH的项链题解第一篇的做法，没试，有兴趣的同学可以试一下，万一过了呢？\n\n我们说一下树状数组的做法：\n\n将询问按右端点排序，在右端点确定时，每种颜色只有在右端点前最后一次出现的位置才有用。（貌似是病句，语文不好勿怪）\n\n所以我们动态维护每种颜色最后一次出现的位置，每次更新时原位置的值-1，新位置的值+1。这样每次统计答案就是区间[l,r]的和，用树状数组维护一下就好了。\n\n如果没看明白，请去HH的项链的题解区，里面有个神仙讲的很清晰。\n\n这样，这道题就可以A掉了。时间复杂度$O(nlogn)$。代码不贴了~~毕竟是懒得打代码抄的~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uoc126ru"
+  },
+  {
+   "lid": "mgksux7j",
+   "title": "SP8093 JZPGYZ - Sevenk Love Oimaster",
+   "category": 2,
+   "time": 1719133850,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544520,
+    "name": "Departure_"
+   },
+   "content": "[SP8093 JZPGYZ - Sevenk Love Oimaster](https://www.luogu.com.cn/problem/SP8093)\n\n感谢 @Kalenist 学长的帮助。\n\n---\n\nACAM 的做法不再赘述，许多题解都有讲到按 $\\text{dfn}$ 排序，两两相邻的 $\\text{lca}$ 处减去一份贡献，但大多都没讲清楚为什么可以这么做，于是在此浅谈一下。\n\n称查询一个点到根的链为覆盖这条链上所有的边，则我们的目标是**使每一条边至多被覆盖一次**。\n\n其实学过虚树就好理解了，相邻 $\\text{dfn}$ 减 $\\text{lca}$ 就是减去虚树上的祖先，即树上差分。如果没学过，可以看看下面的分析。\n\n先考虑两个点的情况，容易发现它们重复的地方是 $\\text{lca}$ 到根的链。我原先想到的是按每个点在查询串中的顺序来减 $\\text{lca}$，但这个顺序在 $\\text{fail}$ 树上可能是在“乱跳”，手模多几遍就能知道这种做法是不正确的。举个例子，如下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/2wfb0hog.png)\n\n假设走的顺序是 $2\\rightarrow 3\\rightarrow 4$，若按原来的顺序减 $\\text{lca}$，即在 $\\text{lca}(2,3)=1$ 和 $\\text{lca}(3,4)=1$ 处分别减去一份贡献，可以发现边 $(1,2)$ 还是被覆盖了两次。注意到从 $4$ 往上爬，遇到的第一个查询过的点是 $2$，再继续往上就会出现重复（即边 $(1,2)$），实际上，正确的做法应该是少覆盖一次从第一个发生重复的点到根这条链。\n\n如何找第一个发生重复的点？由 $\\text{dfs}$ 的本质可知，一定是从上到下一直走到头才会回溯，由此想到第一个发生重复的点一定在其祖先集合中且离它最近——这不就是 $\\text{dfn}$ 了吗？相当于在一条链上进行操作，而每次走完这条链会转到另一条链上去，此时 $\\text{lca}$ 是两链的交点，同样满足我们的要求。即下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/m18bmlvy.png)\n\n按 $\\text{dfn}$ 来减 $\\text{lca}$，一种可能的顺序是 $2\\rightarrow 4\\rightarrow 3$，即在 $\\text{lca}(2,4)=2$ 和 $\\text{lca}(4,3)=1$ 处分别减去一份贡献，可以发现每条边正好被覆盖一次。\n\n最后，单点修改、链查询是不好 $O(n\\log n)$ 做的，正难则反，考虑转化成的子树修改、单点查询，而相邻 $\\text{dfn}$ 减 $\\text{lca}$ 这种做法同样适用（因为本质相同）。\n\n```cpp\ninline void solve() {\n\tfor (int i = 1; i <= N; ++i) {\n\t\tstatic int rec[Maxn]; int cnt = 0;\n\t\tint u = 0; for (auto c : s[i]) {\n\t\t\tu = ac.ch(u, c);\n\t\t\tbit.update(dfn[u], 1);\n\t\t\trec[++cnt] = u;\n\t\t}\n\t\tsort(rec + 1, rec + cnt + 1, [](int a, int b) {return dfn[a] < dfn[b];});\n\t\tfor (int j = 2; j <= cnt; ++j) \n          \tbit.update(dfn[__lca(rec[j - 1], rec[j])], -1);\n\t}\n\tfor (int i = 1; i <= Q; ++i) {\n\t\tint u = ndof[i];\n\t\tcout << bit.query(dfn[u] + siz[u] - 1) - bit.query(dfn[u] - 1) << '\\n';\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mgksux7j"
+  },
+  {
+   "lid": "odfwr5ej",
+   "title": "题解 SP8093 【JZPGYZ - Sevenk Love Oimaster】",
+   "category": 2,
+   "time": 1555420431,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 47140,
+    "name": "斯茂"
+   },
+   "content": "# 这里补充一下SA题解的代码\n\n### 1. 原理\n\n我们把全部m+n个串串起来建SA，注意插入无关字符\n\n构建height数组之后lcp等价于RMQ问题，使用ST表解决\n\n一个字符串s是另一个t的子串，当且仅当t中某一位开始的后缀与s的起始的后缀的lcp是s的长度\n\n反映到height上就是存在一位使得那一段的最小值>=s的长度\n\n对于每一位，成立的一定是一个区间，我们可以二分出来\n\n由于出现多次只统计一次，我们把n个原串染色，又等价于统计一段区间的颜色数\n\n这个是树状数组可以解决的，可以看一下 \n\nhttps://www.luogu.org/problemnew/show/P1972\n\n(莫队也行但此题时限161ms显然会超时)\n\n### 2. 实现\n\n(1) 相邻两串之间的无关字符也不能相同\n\n(2) 注意记录染色情况和每个询问串长度\n\n(3) 非询问串染的颜色为0，但数颜色会错误地统计，所以我们要特判一下数的区间里有没有0，题解中颜色从1号到n+1号\n\n(4) 二分时若全部不满足要特判，左端点要特殊处理，原因如下：\n\n设左端点是l，则height[l]满足条件，即第i名和第i-1名的lcp满足条件，因此左端点要左移一位\n\n(5) 此题数组500000是不够的，我开了800000\n\n(6)做题时一定要保持大脑清醒，不要像我一样树状数组写错调了1h，ST表写错又调了1h\n\n### 3. 代码\n\n我并没有写注释，但前面应该解释的比较清楚了\n```\nusing namespace std;\nint n, m, sa[800005], rk[800005], tp[800005], tax[800005], h[800005], H[800005];\nint c[800005], col[800005], bg[800005], lg[800005], len[800005], st[20][800005];\nint last[800005], ans[800005], val[800005], sum[800005];\nint s[800005];\nchar t[800005];\nstruct quest {int l, r, id; friend bool operator < (quest a, quest b) {return a.r < b.r;}}q[800005];\nvoid Sort()\n{\n\tint i;\n\tfor(i = 0; i <= m; i++) tax[i] = 0;\n\tfor(i = 1; i <= n; i++) tax[rk[i]]++;\n\tfor(i = 1; i <= m; i++) tax[i] += tax[i - 1];\n\tfor(i = n; i >= 1; i--) sa[tax[rk[tp[i]]]--] = tp[i];\n}\nvoid SA()\n{\n\tint i, j, p;\n\tm = 500000;\n\tfor(i = 1; i <= n; i++)\n\t\trk[i] = s[i] + 1, tp[i] = i;\n\tSort();\n\tfor(i = 1, p = 0; p < n; m = p, i <<= 1)\n\t{\n\t\tp = 0;\n\t\tfor(j = 1; j <= i; j++) tp[++p] = n - i + j;\n\t\tfor(j = 1; j <= n; j++)\n\t\t\tif(sa[j] > i)\n\t\t\t\ttp[++p] = sa[j] - i;\n\t\tSort();\n\t\tswap(tp, rk);\n\t\trk[sa[1]] = p = 1;\n\t\tfor(j = 2; j <= n; j++)\n\t\t\trk[sa[j]] = (tp[sa[j - 1]] == tp[sa[j]] && tp[sa[j - 1] + i] == tp[sa[j] + i]) ? p : ++p;\n\t}\n\tp = 0;\n\tfor(i = 1; i <= n; i++)\n\t{\n\t\tif(p) p--;\n\t\twhile(s[i + p] == s[sa[rk[i] - 1] + p]) p++;\n\t\th[rk[i]] = p;\n\t}\n}\nvoid init_st()\n{\n\tfor(int i = 1; i <= n; i++) st[0][i] = h[i];\n\tfor(int i = 1; i <= 19; i++)\n\t\tfor(int j = 1; j <= n; j++)\n\t\t\tst[i][j] = min(st[i - 1][j], st[i - 1][j + (1 << (i - 1))]);\n}\nint _min(int l, int r)\n{\n\treturn min(st[lg[r - l + 1]][l], st[lg[r - l + 1]][r - (1 << lg[r - l + 1]) + 1]);\n}\nint bound1(int l, int r, int x)\n{\n\tif(h[r] < x) return r + 1;\n\twhile(l < r)\n\t{\n\t\tint m = (l + r) / 2;\n\t\tif(_min(m, r) >= x) r = m;\n\t\telse l = m + 1;\n\t}\n\treturn l;\n}\nint bound2(int l, int r, int x)\n{\n\tif(h[l] < x) return l - 1;\n\twhile(l < r)\n\t{\n\t\tint m = (l + r + 1) / 2;\n\t\tif(_min(l, m) >= x) l = m;\n\t\telse r = m - 1;\n\t}\n\treturn l;\n}\nint iszero(int l, int r)\n{\n\tif(sum[r] - sum[l - 1] == 0) return 0;\n\treturn 1;\n}\nint lowbit(int x) {return x & (-x);}\nvoid add(int x, int v) {while(x <= n) val[x] += v, x += lowbit(x);}\nint query(int x) {int a = 0; while(x >= 1) a += val[x], x -= lowbit(x); return a;}\nint main()\n{\n\tint N, M, i, j, L, R;\n\tscanf(\"%d%d\", &N, &M);\n\tfor(i = 1; i <= 19; i++) for(j = (1 << i); j < (1 << (i + 1)) && j <= 800000; j++) lg[j] = i;\n\tfor(i = 1; i <= N; i++)\n\t{\n\t\tscanf(\"%s\", t);\n\t\tint _n = strlen(t);\n\t\tfor(j = n + 2; j <= n + _n + 1; j++) c[j] = i;\n\t\ts[++n] = 1000 + i;\n\t\tfor(j = 0; j < _n; j++) s[++n] = t[j];\n\t}\n\tfor(i = 1; i <= M; i++)\n\t{\n\t\tscanf(\"%s\", t);\n\t\tint _n = strlen(t);\n\t\tbg[i] = n + 2; len[i] = _n;\n\t\ts[++n] = 1000 + i + N;\n\t\tfor(j = 0; j < _n; j++) s[++n] = t[j];\n\t}\n\tSA();\n\tinit_st();\n\tfor(i = 1; i <= n; i++) col[rk[i]] = c[i] + 1;\n\tfor(i = 1; i <= n; i++) sum[i] = ((col[i] == 1) ? sum[i - 1] + 1: sum[i - 1]);\n\tfor(i = 1; i <= M; i++)\n\t{\n\t\tL = bound1(1, rk[bg[i]], len[i]) - 1; R = bound2(rk[bg[i]] + 1, n, len[i]);\n\t\tq[i].l = L, q[i].r = R; q[i].id = i;\n\t}\n\tsort(q + 1, q + 1 + M);\n\tj = 1;\n\tfor(i = 1; i <= n; i++)\n\t{\n\t\tif(last[col[i]]) add(last[col[i]], -1);\n\t\tadd(i, 1); last[col[i]] = i;\n\t\twhile(j <= M && q[j].r == i) ans[q[j].id] = query(q[j].r) - query(q[j].l - 1) - iszero(q[j].l, q[j].r), j++;\n\t}\n\tfor(i = 1; i <= M; i++) printf(\"%d\\n\", ans[i]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/odfwr5ej"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP8093",
+ "fetched_at": "2026-12-30T15:59:56+08:00",
+ "source": "luogu.com.cn"
+}

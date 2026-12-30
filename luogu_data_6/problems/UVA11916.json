@@ -1,0 +1,60 @@
+{
+ "pid": "UVA11916",
+ "type": "UVA",
+ "name": "Emoogle Grid",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 282,
+ "totalAccepted": 83,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4\n3 3 0 1728\n4 4 2 186624\n3 1\n3 3\n2 5 2 20\n1 2\n2 2\n2 3 0 989323",
+   "Case 1: 3\nCase 2: 3\nCase 3: 2\nCase 4: 20"
+  ]
+ ],
+ "content": {
+  "name": "Emoogle Grid",
+  "background": "",
+  "description": "给一个 $M$ 行 $N$ 列的网格涂上 $K$ 种颜色，其中有 $B$ 个格子不用涂色，其他每个格子涂一种颜色，同一列中的上下两个相邻格子不能涂相同颜色。\n\n给出涂色方案$\\mod 100000007$ 的结果$R,N,K,B$ 个格子的位置，求出最小的 $M$ 。\n\n$1\\le M,N\\le 10^8$\n\n$0\\le B\\le500$\n\n$2\\le K\\le10^8$",
+  "formatI": "输入第一行为数据组数 $T(T\\le150)$ 。每组数据第一行为 $4$ 个整数 $N,K,B,R(0\\le R\\le100000007)$ 。以下 $B$ 行每行为两个整数 $x$ 和 $y(1\\le x\\le M,1\\le y\\le N)$ ，即每个不需要涂色的格子的行列编号。这些格子的位置各不相同。",
+  "formatO": "对于每组数据，输出最小的 $M$ 。输入保证一定有解。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "njidp8kb",
+   "title": "UVA11916 Emoogle Grid",
+   "category": 2,
+   "time": 1620227465,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 117941,
+    "name": "_LPF_"
+   },
+   "content": "[Emoogle Grid](https://www.luogu.com.cn/problem/UVA11916)\n\n> 给一个 $M\\times N$ 的网格，要求涂上 $K$ 中颜色，其中有 $B$ 个不用涂色，其它的涂一种颜色。\n>\n> 同一列的相邻格子不能涂相同的颜色，令这样涂色的合法的方案数对 $10^8+7$ 取模为 $R$。\n>\n> 给定 $N,K,B,R$，求最小的 $M$，数据保证有解。\n\n首先假设得到了 $N,M,K,B$，怎么求得 $R$。\n\n很简单，预处理出这 $N\\times M$ 个格子中，上面的格子是有颜色的格子的数量记为 $num$。\n\n那么 $R=(K-1)^{num}\\times K^{N\\times M-num-B}$。\n\n但问题是 $M$ 是多少我们是不确定的，但是显然至少是 $B$ 个不能涂色格子中 $x$ 的最大值。\n\n令 $m=max\\{x\\}+1$，这 $m$ 行的格子的方案数可以利用上述方法求出，记为 $cnt$。\n\n那么显然之后每增加一行，方案数就变为 $cnt\\times K^N$。\n\n那么问题就变为求最小的 $x$ 满足 $cnt\\times (K^N)^x\\equiv R\\pmod {10^8+7}$。\n\n转化一下变为：$(K^N)^x\\equiv R\\times cnt^{-1}\\pmod {10^8+7}$\n\n直接用 BSGS 求解即可。\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<map>\n#include<set>\n#include<cmath>\nusing namespace std;\n\ntypedef long long LL;\nconst LL MOD = 1e8 + 7;\nconst int N = 510;\nint n, m, k, b, r, x[N], y[N];\nset<pair<int, int> > node;\n\nint read(){\n    int x = 0, f = 1; char c = getchar();\n    while(c < '0' || c > '9') f = (c == '-') ? -1 : 1, c = getchar();\n    while(c >= '0' && c <= '9') x = x * 10 + c - 48, c = getchar();\n    return x * f;\n}\n\nLL Pow(LL a, LL b){\n    LL sum = 1;\n    for(; b; b >>= 1){\n        if(b & 1) sum = sum * a % MOD;\n        a = a * a % MOD;\n    }\n    return sum;\n}\n\nLL get(){\n    LL num = 0;\n    for(int i = 1; i <= b; i ++)\n        if(x[i] != m && !node.count(make_pair(x[i] + 1, y[i]))) num ++;\n    num += n;\n    for(int i = 1; i <= b; i ++)\n        if(x[i] == 1) num --;\n    return Pow(k, num) * Pow(k - 1, 1LL * n * m - num - b) % MOD;\n}\n\nint Bsgs(LL a, LL b, LL p){\n    map<int, int> hash;\n    int t = (int)sqrt(p) + 1;\n    b %= p;\n    for(int i = 0; i < t; i ++){\n        int now = b * Pow(a, i) % p;\n        hash[now] = i;\n    }\n    a = Pow(a, t);\n    if(a == 0) return b == 0 ? 1 : -1;\n    for(int i = 0; i <= t; i ++){\n        int now = Pow(a, i) % p;\n        int j = hash.find(now) == hash.end() ? -1 : hash[now];\n        if(j >= 0 && i * t - j >= 0) return i * t - j;\n    }\n    return -1;\n}\n\nint work(){\n    LL cnt = get();\n    if(cnt == r) return m;\n    int num = 0;\n    for(int i = 1; i <= b; i ++) if(x[i] == m) num ++;\n    m ++;\n    cnt = cnt * Pow(k, num) % MOD * Pow(k - 1, n - num) % MOD;\n    if(cnt == r) return m;\n    return Bsgs(Pow(k - 1, n), r * Pow(cnt, MOD - 2) % MOD, MOD) + m;\n}\n\nint main(){\n    int T = read(), C = 0;\n    while(T --){\n        n = read(), k = read(), b = read(), r = read();\n        m = 1; node.clear();\n        for(int i = 1; i <= b; i ++){\n            x[i] = read(), y[i] = read();\n            m = max(m, x[i]);\n            node.insert(make_pair(x[i], y[i]));\n        }\n        printf(\"Case %d: %d\\n\", ++ C, work());\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/njidp8kb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11916",
+ "fetched_at": "2026-12-30T16:00:11+08:00",
+ "source": "luogu.com.cn"
+}

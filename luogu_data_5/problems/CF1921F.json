@@ -1,0 +1,368 @@
+{
+ "pid": "CF1921F",
+ "type": "CF",
+ "name": "Sum of Progression",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  371
+ ],
+ "tagNames": [
+  "根号分治"
+ ],
+ "totalSubmit": 772,
+ "totalAccepted": 229,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "5\n3 3\n1 1 2\n1 2 2\n2 2 1\n1 1 2\n3 1\n-100000000 -100000000 -100000000\n1 1 3\n5 3\n1 2 3 4 5\n1 2 3\n2 3 2\n1 1 5\n3 1\n100000000 100000000 100000000\n1 1 3\n7 7\n34 87 5 42 -44 66 -32\n2 2 2\n4 3 1\n1 3 2\n6 2 1\n5 2 2\n2 5 2\n6 1 2",
+   "5 1 3 \n-600000000 \n22 12 55 \n600000000 \n171 42 118 66 -108 23 2"
+  ]
+ ],
+ "content": {
+  "name": "Sum of Progression",
+  "background": null,
+  "description": "给定一个长度为 $n$ 的数组 $a$。还有 $q$ 个查询，每个查询的形式为 $s, d, k$。\n\n对于每个查询 $q$，请计算 $a_s + a_{s+d} \\cdot 2 + \\dots + a_{s + d \\cdot (k - 1)} \\cdot k$ 的和。换句话说，对于每个查询，需要找到从第 $s$ 个元素开始，每次步长为 $d$，共取 $k$ 个元素，并将第 $i$ 个取到的元素乘以 $i$，然后求和。",
+  "formatI": "每个测试点包含若干组测试数据。第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试数据组数。接下来的每组测试数据描述如下：\n\n每组测试数据的第一行包含两个整数 $n, q$（$1 \\le n \\le 10^5, 1 \\le q \\le 2 \\cdot 10^5$），分别表示数组 $a$ 的长度和查询的数量。\n\n第二行包含 $n$ 个整数 $a_1, \\ldots, a_n$（$-10^8 \\le a_1, \\ldots, a_n \\le 10^8$），表示数组 $a$ 的元素。\n\n接下来的 $q$ 行，每行包含三个整数 $s, d, k$（$1 \\le s, d, k \\le n$，且 $s + d \\cdot (k - 1) \\le n$）。\n\n保证所有测试数据中 $n$ 的总和不超过 $10^5$，$q$ 的总和不超过 $2 \\cdot 10^5$。",
+  "formatO": "对于每组测试数据，输出 $q$ 个数，表示每个查询的答案，数之间用空格隔开，每组测试数据输出一行。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 20,
+ "solutions_fetched": 20,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "r3bmjsty",
+   "title": "CF1921F题解",
+   "category": 2,
+   "time": 1705999020,
+   "upvote": 16,
+   "replyCount": 3,
+   "favorCount": 1,
+   "author": {
+    "uid": 408807,
+    "name": "hxzywzxz"
+   },
+   "content": "## 根号分治模板\n#### （1）朴素做法\n\n显然如果暴力枚举 $k$，则需要 $\\Theta  \\left ( t \\cdot q \\cdot k \\right ) $ 的时间复杂度，只能 A 前 $4$ 个测试点。\n\n代码如下：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint t,n,q,a[100010],s,d,k;\nsigned main(){\n\tcin>>t;\n\tfor(int l=1;l<=t;l++){\n\t\tcin>>n>>q;\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tfor(int j=1;j<=q;j++){\n\t\t\tcin>>s>>d>>k;\n\t\t\tint ans=0;\n\t\t\tfor(int i=1;i<=k;i++){\n\t\t\t\tans+=a[s+(i-1)*d]*i;\n\t\t\t}\n\t\t\tcout<<ans<<\" \";\n\t\t}\n\t\tcout<<endl;\n\t}\n\treturn 0;\n}\n```\n\n#### （2）正解\n\n对于 $\\displaystyle\\sum_{i=1}^ka_{s+(i-1)d}\\times i$ 这个式子，显然如果不想超时，需要提前预处理来进行时间复杂度的优化，可以看到间隔为 $d$ 且有乘 $k$ 的计算，可想到后缀和的方法。\n\n常规后缀和只能单独算间隔为 $d$ 的算式，因此在这里需要运用后缀和套后缀和的方式解决。\n\n我们使用样例中第三个数据进行示范：\n\n第一个后缀和数组：$d_{i,j}$ 表示从 $a_{n}$ 开始从后往前相加至 $a_{i}$ 并且间隔为 $j$ 的和。\n\n\n|  | $1$ | $2$ | $3$ | $4$ | $5$ |\n| :----------: | :----------: | :----------: | :----------: | :----------: | :----------: |\n| $j=1$ | $15$ | $14$ | $12$ | $9$ | $5$ |\n| $j=2$ | $9$ | $6$ | $8$ | $4$ | $5$ |\n\n第二个后缀和数组：$d2_{i,j}$ 使 $d2_{i,j} = d2_{i+j,j} + d_{i,j}$。\n\n\n|  | $1$ | $2$ | $3$ | $4$ | $5$ |\n| :----------: | :----------: | :----------: | :----------: | :----------: | :----------: |\n| $j=1$ | $55$ | $40$ | $26$ | $14$ | $5$ |\n| $j=2$ | $22$ | $10$ | $13$ | $4$ | $5$ |\n\n通过这两个后缀和数组，易得答案为：$d2_{s , d} - d2_{s + d \\times k , d} - k \\times d_{s + d \\times k , d}$。\n\n此时，时间复杂度为 $\\Theta \\left ( n \\cdot d \\right ) $，显然，当 $d$ 变大时，我们的复杂度会非常高，所以在 $d \\ge \\sqrt{n}$ 时我们可以直接暴力，否则则使用后缀和来解决。\n\nAC 代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long t,n,q,a[100010],d3[100010][320],d2[100010][320];\nsigned main(){\n\tcin>>t;\n\tfor(int l=1;l<=t;l++){\n\t\tcin>>n>>q;\n\t\tint sq=sqrt(n);\n\t\tfor(int i=1;i<=n+sq;i++) for(int j=1;j<=319;j++) d3[i][j]=0,d2[i][j]=0;\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tfor(int i=n;i>=1;i--) for(int j=1;j<=sq;j++) d3[i][j]=d3[i+j][j]+a[i];\n\t\tfor(int i=n;i>=1;i--) for(int j=1;j<=sq;j++) d2[i][j]=d2[i+j][j]+d3[i][j];\n\t\tfor(int j=1;j<=q;j++){\n\t\t\tint s,d,k;\n\t\t\tcin>>s>>d>>k;\n\t\t\tif(d>=sq){\n\t\t\t\tlong long ans=0;\n\t\t\t\tfor(int i=1;i<=k;i++) ans+=a[s+(i-1)*d]*i; \n\t\t\t\tcout<<ans<<\" \";\n\t\t\t}\n\t\t\telse cout<<d2[s][d]-d2[s+d*k][d]-k*d3[s+d*k][d]<<endl; \n\t\t}\n\t\tcout<<endl;\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r3bmjsty"
+  },
+  {
+   "lid": "7do1749d",
+   "title": "题解 CF1921F",
+   "category": 2,
+   "time": 1705577177,
+   "upvote": 16,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 534296,
+    "name": "aCssen"
+   },
+   "content": "#### Solution\n考虑根号分治。\n\n对于 $d \\ge \\sqrt n$ 的询问，最多有 $\\sqrt n$ 个数相加，暴力计算即可。\n\n对于 $d < \\sqrt n$ 的询问，可以预处理 $t_{i,j}$ 表示 $s=i,d=j$，一直加到序列末尾的**答案**，这类似于一个后缀和。\n\n注意到这个乘 $k$ 不好处理，所以再处理一个数组 $S_{i,j}$ 表示 $s=i,d=j$ 一直加到序列末尾的**和**。那么我们倒序枚举 $i$，令 $t_{i,j}=t_{i+j,j}+S_{i,j}$ 即可，这样就相当于原先乘 $k$ 的答案中的数又被加了一次，变为乘了 $(k+1)$。\n\n那么询问的时候答案为 $t_{s,d}-t_{s+d \\times k,d}-k \\times S_{s+d \\times k,d}$，减去的第一个数先把不需要统计的范围的系数消成相同的，然后再减去这个系数 $k$ 乘上不需要统计的数的和即可。\n#### Code\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cmath>\nusing namespace std;\ntypedef long long ll;\nbool Mbe;\nconst int maxn=1e5+555;\nconst int maxm=350;\nint a[maxn],n,q;\nll t[maxn][maxm],S[maxn][maxm];\nbool Med;\nvoid solve(){\n\tscanf(\"%d%d\",&n,&q);\n\tint B=max((int)sqrt(n),1);\n\tfor(int i=1;i<=n;i++)\n\t\tscanf(\"%d\",&a[i]);\n\tfor(int i=1;i<=n+B;i++)\n\t\tfor(int j=1;j<=B;j++)\n\t\t\tS[i][j]=t[i][j]=0;\n\tfor(int i=n;i>=1;i--){\n\t\tfor(int j=1;j<=B;j++){\n\t\t\tS[i][j]+=S[i+j][j];\n\t\t\tS[i][j]+=a[i];\n\t\t}\n\t}\n\tfor(int i=n;i>=1;i--){\n\t\tfor(int j=1;j<=B;j++){\n\t\t\tt[i][j]+=t[i+j][j];\n\t\t\tt[i][j]+=S[i][j];\n\t\t}\n\t}\n\twhile(q--){\n\t\tint s,d,k;\n\t\tscanf(\"%d%d%d\",&s,&d,&k);\n\t\tif(d>=B){\n\t\t\tll ans=0;\n\t\t\tint pos=s;\n\t\t\tfor(int i=1;i<=k;i++){\n\t\t\t\tans+=(1ll*a[pos]*i);\n\t\t\t\tpos+=d;\n\t\t\t}\n\t\t\tprintf(\"%lld \",ans);\n\t\t}\n\t\telse{\n\t\t\tprintf(\"%lld \",t[s][d]-t[s+d*k][d]-k*S[s+d*k][d]);\n\t\t}\n\t}\n\tprintf(\"\\n\");\n}\nint main(){\n\tint t;\n\tscanf(\"%d\",&t);\n\twhile(t--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7do1749d"
+  },
+  {
+   "lid": "qm5z8ys7",
+   "title": "CF1921F 题解",
+   "category": 2,
+   "time": 1705416131,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 610557,
+    "name": "shinzAnmono"
+   },
+   "content": "考虑根号分治，设阈值为 $B$，则任意 $p\\leq B$，预处理 $p$ 步的单次后缀和和两次后缀和。即 $s_{p,0,s}=\\sum_{i=s}^n a_i[i\\equiv s\\pmod d]$，$s_{p,1,s}=\\sum_{i=s}^n s_{p,0,i}[i\\equiv s\\pmod d]$。这样对于 $d\\leq B$ 的询问，可以直接 $O(1)$ 回答。答案为 $s_{p,1,s}-s_{p,1,s+d\\times k}-k\\times s_{p,0,s+d\\times k}$。对于 $d>B$ 的询问直接暴力求解即可。时间复杂度 $O(nB+\\frac{qn}{B})$，应取 $B=\\sqrt{q}$，但是由于空间复杂度为 $O(nB)$，故可以将 $B$ 缩小，以保证空间足够，此处 $B$ 取 $\\sqrt{n}$（其实区别不大）。时间复杂度 $O(n\\sqrt{n}+q\\sqrt{n})$，空间复杂度 $O(n\\sqrt{n})$，带有 $2$ 左右的常数。\r\n\r\n给出代码：\r\n```cpp\r\n#include<iostream>\r\n#include<algorithm>\r\nusing ll=long long;\r\nconst int sz=1e5+10;\r\nconst int sqsz=350;\r\nll sum[sqsz][2][sz+sqsz],a[sz];\r\nint main(){\r\n    std::ios::sync_with_stdio(false);\r\n    std::cin.tie(nullptr);\r\n    int t;\r\n    std::cin>>t;\r\n    while(t--){\r\n        int n,q;\r\n        std::cin>>n>>q;\r\n        int lim=__builtin_sqrt(n);\r\n        for(int i=1;i<=n;i++)std::cin>>a[i];\r\n        for(int p=1;p<=lim;p++){\r\n            std::fill(sum[p][0]+1,sum[p][0]+n+lim+1,0);\r\n            std::fill(sum[p][1]+1,sum[p][1]+n+lim+1,0);\r\n            for(int i=n;i>=1;i--){\r\n                sum[p][0][i]=sum[p][0][i+p]+a[i];\r\n                sum[p][1][i]=sum[p][1][i+p]+sum[p][0][i];\r\n            }\r\n        }\r\n        while(q--){\r\n            int s,d,k;\r\n            std::cin>>s>>d>>k;\r\n            if(d<=lim)std::cout<<sum[d][1][s]-sum[d][1][s+k*d]-k*sum[d][0][s+k*d]<<\" \";\r\n            else{\r\n                ll ans=0;\r\n                for(int i=0;i<k;i++)ans+=a[s+i*d]*(i+1);\r\n                std::cout<<ans<<\" \";\r\n            }\r\n        }\r\n        std::cout<<\"\\n\";\r\n    }\r\n    return 0;\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qm5z8ys7"
+  },
+  {
+   "lid": "g5xhg275",
+   "title": "Sol. of CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1761738885,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 890346,
+    "name": "Autumn_0930"
+   },
+   "content": "BG：各路巨佬还是太强了，什么\"一眼分治\"\"维护一下前缀\"就做完了。个人感觉作为一道根号分治，还是没有那么显然的，尤其是小步长情况下的维护，反正我一开始是没想明白。所以有了这篇解法上比较没有新意的题解，希望能为大家提供一些帮助。\n\n### Question 1：如何想到根号分治\n\n观察题目给出的式子，是一个下标呈等差数列的求和：\n\n当 $i = 1$ 时，$\\text{ans} \\gets \\text{ans} + a[s] \\times 1$；  \n当 $i = 2$ 时，$\\text{ans} \\gets \\text{ans} + a[s + d] \\times 2$；  \n当 $i = 3$ 时，$\\text{ans} \\gets \\text{ans} + a[s + 2d] \\times 3$；  \n$\\cdots$  \n当 $i = k$ 时，$\\text{ans} \\gets \\text{ans} + a[s + (k - 1)d] \\times k$。\n\n不难看出，当 $d$ 很大时，需要枚举的项数不多；当 $d$ 很小时，需要枚举的项数可能很大。\n\n引入根号分治的思想：\n\n- 当 $d \\geq \\sqrt{n}$ 时，采用第一类暴力（此题中约为 $d \\geq 317$）；\n- 否则，采用第二类暴力。\n\n### Question 2：小步长如何维护\n\n个人感觉这才是本题最大的难点。我们手玩一下：\n\n例：当输入 $s = 3$，$d = 1$，$k = 6$ 时。\n\n```\n原数组：3   7   2   1   4   6   8   5   3\n带系数的前缀和：3   17  23  27  47  83  139 179 206\n常规前缀和：3   10  12  13  17  23  31  36  39\n区间标记：     l                   r\n```\n\n容易发现，若直接对“带系数的前缀和”求和，区间从 $3$ 开始时，每个数都会多出两倍的自身。\n\n故记录一遍普通前缀和，有：$\\text{ans} = 179 - 17 - 2 \\times (36 - 10)$。\n\n好像有点明白了？再来一组：\n\n例：当输入 $s = 3$，$d = 2$，$k = 3$ 时。\n\n```\n原数组：3   7   2   1   4   6   8   5   3\n带系数的前缀和：3   7   7   9   19  27  51  47  66\n常规前缀和：3   10  12  13  17  23  31  36  39\n分组前缀和：3   7   5   16  9   22  17  27  20\n标记位置：      !       !       !\n```\n\n于是我们发现，这里除了多计算了一倍自身，在常规前缀和的基础上，我们似乎需要一个分组前缀和。接下来答案的计算方式就和上面一种情况差不多了，读者可自行尝试推导。\n\n正确的维护方式就出来了：\n\n- $presum[i] = presum[i-1] + a[i]$，其中 $presum$ 表示常规前缀和；\n- $grosum[i] = grosum[i-d] + a[i]$，其中 $grosum$ 表示分组前缀和；\n- $updsum[i] = updsum[i-d] + a[i] \\times k$，其中 $updsum$ 表示带系数前缀和，$k$ 为当前项数，满足 $k = \\lfloor \\frac{i-1}{d} \\rfloor + 1$。\n\n### Question 3：答案如何计算\n\n小数据范围下，根据刚才的推导，您可自行体会：\n$$\n\\text{ans} = updsum[s+(k-1) \\times c] - updsum[s-c] - \\left\\lfloor \\frac{s-1}{c} \\right\\rfloor \\times (grosum[s+(k-1) \\times c] - grosum[s-c])\n$$\n大数据范围下，可直接暴力，不再赘述。\n\n---\n\n实现起来还有预处理和特判的细节若干，不理解或有质疑可直接评论或私信。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define LL long long\nconst int N = 1e5 + 1;\nint n, q, s, c, k, base;\nLL a[N], f[320][N], g[320][N];  // f 维护带系数前缀和，g 维护分组前缀和，一维下标均为相应步长 \nvoid pre_deal() {\n    for(int d = 1; d <= base; d++) {\n        for(int i = 1; i <= n; i++) {\n            int j = (i-1) / d + 1;\n            f[d][i] = a[i] * j;\n            g[d][i] = a[i];\n            if(i - d > 0) {\n                f[d][i] += f[d][i-d];\n                g[d][i] += g[d][i-d];\n            }\n        }\n    }\n}\nvoid querymin() { // 小数据范围下的查询 \n    LL res = 0;\n    if(s - c > 0) res = f[c][s+(k-1)*c] - f[c][s-c] - (s-1) / c * (g[c][s+(k-1)*c] - g[c][s-c]);\n    else res = f[c][s+(k-1)*c];\n    printf(\"%lld\\n\", res);\n}\nvoid querymax() {  // 大数据范围下的查询 \n    LL res = 0;\n    for(int i = 1; i <= k; i++) res += a[s+(i-1)*c] * i;\n    printf(\"%lld\\n\", res);\n}\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while(t--) {\n        scanf(\"%d %d\", &n, &q);\n        base = sqrt(n);\n        for(int i = 1; i <= n; i++) scanf(\"%lld\", &a[i]);\n        pre_deal();\n        while(q--) {\n            scanf(\"%d %d %d\", &s, &c, &k);\n            if(c <= base) querymin();\n            else querymax();\n        }\n    }\n    return 0;\n}\n```\n\n写在最后：这道题是我暑假在 HL 夏令营的时候老师带写的，当时一知半解。CSP 考前复盘时再看当时的学习记录，收益颇丰，于是写了这篇题解。也算是为几天后 CSP 2025 积攒人品吧！\n\n> 尽吾志而不能至者，可以无悔矣！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g5xhg275"
+  },
+  {
+   "lid": "6uizsirx",
+   "title": "Sum of Progression",
+   "category": 2,
+   "time": 1705368511,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 546301,
+    "name": "Great_Neck_South"
+   },
+   "content": "第一次做出 div3 的 F 题。\n\n观察数据范围，发现 $d$ 和 $k$ 的数据范围相互影响，乘积小于某个数，所以可以考虑根号分治。\n\n由于 $d×k≤ n$，所以设 $m= \\sqrt n$。\n\n当 $d ≥ m,k ≤ m$ 时：可以发现最多不超过 $\\frac{n}{d}$ 个数参与运算，所以直接暴力即可，时间复杂度 $O(nk) ≤ O(n \\sqrt n)$。\n\n当 $d ≤ m,k ≥ m$ 时，我们预处理后缀和，按下面方式计算：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ruq3cw5n.png)\n\n所以：\n\n$sum_{i,j}=sum_{i+j,j}+a_i$。\n\n$ssum_{i,j}=ssum_{i+j,j}+sum_{i,j}$。\n\n根据 $ssum_{i,k}-k×sum_{i+d×k,k}-ssum_{i+d×k,k}$ 来计算答案。本部分预处理的复杂度为 $O(nd)≤ O(n \\sqrt n)$。\n\n综上，时间复杂度为 $O(n \\sqrt n)$。\n\n注意清空后缀和数组。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int maxn=1e5+10;\nint a[maxn];\nconst int P=400;\nint sum[maxn][P+2];\nint ssum[maxn][P+2];\n\nsigned main(){\n//\tfreopen(\"random.in\",\"r\",stdin);\n//\tfreopen(\"wrong.out\",\"w\",stdout);\n\tint T;\n\tscanf(\"%lld\",&T);\n\twhile (T--){\n\t\tint n,q;\n\t\tscanf(\"%lld%lld\",&n,&q);\n\t\tint m=(int)sqrt(n);\n\t\tfor (int i=1;i<=n;i++) scanf(\"%lld\",&a[i]);\n\t\t\n\t\tfor (int j=1;j<=m;j++){\n\t\t\tfor (int i=n;i>=1;i--) sum[i][j]=sum[i+j][j]+a[i];\n\t\t}\n\t\t\n\t\tfor (int j=1;j<=m;j++){\n\t\t\tfor (int i=n;i>=1;i--) ssum[i][j]=ssum[i+j][j]+sum[i][j];\n\t\t}\n\t\t\n\t\twhile (q--){\n\t\t\tint s,d,k;\n\t\t\tscanf(\"%lld%lld%lld\",&s,&d,&k);\n\t\t\tif (d>m||k<=m){\n\t\t\t\tint ans=0;\n\t\t\t\tfor (int i=0;i<=k-1;i++){\n\t\t\t\t\tans+=a[s+i*d]*(i+1);\n\t\t\t\t}\n\t\t\t\tprintf(\"%lld \",ans);\n\t\t\t}else{\n\t\t\t\tint ans=0;\n\t\t\t\tans+=ssum[s][d];\n\t\t\t\tans-=k*sum[s+k*d][d];\n\t\t\t\tans-=ssum[s+k*d][d];\n\t\t\t\tprintf(\"%lld \",ans);\n\t\t\t}\n\t\t}\n\t\tprintf(\"\\n\");\n\t\tfor (int i=1;i<=n;i++){\n\t\t\tfor (int j=1;j<=m;j++) ssum[i][j]=sum[i][j]=0;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6uizsirx"
+  },
+  {
+   "lid": "x35xc85t",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1754629797,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 461043,
+    "name": "zhangxiaoyu008"
+   },
+   "content": "首先我们考虑暴力。\n### 暴力 $1$\n***\n暴力枚举每个数将其乘以对应系数计入答案。\n\n单次最坏复杂度 $\\Omicron(n)$。\n\n所以总的最坏复杂度为 $\\Omicron(nq)$，过不了。\n\n### 暴力 $2$\n***\n令 $f_{i, j}$ 为 $a_{i} + a_{i + j} + a_{i + 2j} + \\cdots$，\n\n$g_{i, j}$ 为 $a_{i} + a_{i + j} \\cdot 2 + a_{i + 2j} \\cdot 3 + \\cdots$。\n\n那么每次询问的答案为 $g_{s, d} - (g_{s + dk, d} + k \\cdot f_{s + dk, d})$。\n\n这样虽然询问是 $\\Omicron(1)$ 的，但是预处理是 $O(n^2)$ 的，还是过不了。\n\n### 正解\n***\n接下来就是见证奇迹的时刻——暴力 $+$ 暴力 $=$ 正解❗\n\n首先假定一个阈值 $B$。\n\n1. 若 $d > B$，使用**暴力 1**。\n2. 若 $d \\le B$，使用**暴力 2**。\n\n这样复杂度最坏为 $\\displaystyle O(q \\cdot \\frac{n}{B} + nB)$。\n\n再用你 **小学二年级** 就学过的 **均值不等式**。\n\n再这里简单说明一下（如果你会，请跳过）：\n\n**均值不等式（不完整版）**：$a + b \\ge 2\\sqrt{ab}$，且当 $a = b$ 时取等。\n\n证明如下：$(\\sqrt{a} - \\sqrt{b})^2 \\ge 0$（当 $a = b$ 时取等）。\n\n拆括号得 $a + b - 2\\sqrt{ab} \\ge 0$（当 $a = b$ 时取等）。\n\n移项得 $a + b \\ge 2\\sqrt{ab}$（当 $a = b$ 时取等）。\n\n$\\mathbf{Q.E.D.}$\n\n所以 $\\displaystyle q \\cdot \\frac{n}{B} + nB \\ge 2n\\sqrt{q}$（当 $B = \\sqrt{q}$ 时取等）。\n\n于是，你就成功的学会了根号分治。\n\n:::info[$\\large{\\mathbf{Code}}$]{open}\n```cpp line-numbers\n#include <bits/stdc++.h>\nusing namespace std;‍‌\ntypedef long long LL;‍‌\nconst int N = 1e5 + 5, M = 450;‍‌\nint T, n, q, B, s, d, k, a[N];‍‌\nLL sum[M][N], sum2[M][N], res;‍‌\nint main()\n{‍‌\n    scanf(\"%d\", &T);‍‌\n    while(T --) {‍‌\n        scanf(\"%d%d\", &n, &q);‍‌\n        B = max(1, (int)sqrt(q));‍‌\n        for(int i = 1;‍‌ i <= n;‍‌ i ++) scanf(\"%d\", &a[i]);‍‌\n        for(int j = 1;‍‌ j <= B;‍‌ j ++)\n            for(int i = n;‍‌ i;‍‌ i --) {‍‌\n                sum[j][i] = a[i];‍‌\n                if(i + j <= n) sum[j][i] = sum[j][i + j] + a[i];‍‌\n            }‍‌\n        for(int j = 1;‍‌ j <= B;‍‌ j ++)\n            for(int i = n;‍‌ i;‍‌ i --) {‍‌\n                sum2[j][i] = a[i];‍‌\n                if(i + j <= n) sum2[j][i] += sum2[j][i + j] + sum[j][i + j];‍‌\n            }‍‌\n        while(q --) {‍‌\n            scanf(\"%d%d%d\", &s, &d, &k);‍‌\n            res = 0;‍‌\n            if(d <= B) {‍‌\n                res = sum2[d][s];‍‌\n                if(s + d * k <= n) res -= sum2[d][s + d * k] + k * sum[d][s + d * k];‍‌\n            }‍‌\n            else for(int i = 1, j = s;‍‌ i <= k;‍‌ i ++, j += d) res += (LL)i * a[j];‍‌\n            printf(\"%lld \", res);‍‌\n        }‍‌\n        puts(\"\");‍‌\n    }‍‌\n    return 0;‍‌\n}‍‌‌‌‍\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x35xc85t"
+  },
+  {
+   "lid": "h7y8ox8p",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1752408874,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1117080,
+    "name": "kevinZ99"
+   },
+   "content": "一眼题。\n\n考虑根号分治，对于这一种下标带系数的题目，可以按照系数分根号。\n\n考虑 $ d \\le \\sqrt{n} $ 的时候，由于小于了根号，所以只有非常少的几种，而又因为这个题目查询的是类似区间的所以直接预处理前缀和。我们考虑如何处理这个前缀和，考虑从后往前枚举，其实是式子自然出来了，就是一个后缀和套一个后缀和，二阶后缀和？\n\n考虑 $ d > \\sqrt{n} $ 暴力即可，由于系数大于根号，所以式子不会超过根号项。\n\n复杂度 $\\mathcal{O}( n \\sqrt{n} )$ 非常の优雅。\n\n挺好写的。\n\n**注意事项**\n\n1、不要将数组开太大。\n\n2、数组要开到 $ N + \\sqrt{N} $ 因为预处理会访问到。\n\n3、不要用 ```memeset``` 不然会超时。\n\n4、ten year OI one game empty , no open long long see ancestor.\n\n# code\n\n```cpp\n//Author:Kevin Z K Y\n#include <bits/stdc++.h>\n#define up(a,b,c) for(int (a)=(b);(a)<=(c);(a)++)\n#define dn(a,b,c) for(int (a)=(b);(a)>=(c);(a)--)\n#define fst first\n#define sed second\nusing namespace std;\nusing us = unsigned short ;using ldb = long double ;\nusing ull = unsigned long long ;using ui = unsigned int ;\nusing ll = long long ;using hint = __int128 ;\nusing pii = pair<int,int> ;using pll = pair<ll,ll> ;\nusing pil = pair<int,ll> ;using vpil = vector<pil> ;\nusing vi = vector<int> ;using vl = vector<ll> ;\nusing vpi = vector<pii> ;using vpl = vector<pll> ;\nusing db = double ;namespace mystl{\n\t#define gc() getchar()\n\t#define Max(x,y) (((x)>(y))?(x):(y))\n\t#define Min(x,y) (((x)<(y))?(x):(y))\n\t#define Abs(x) (((x)<0)?(-(x)):(x))\n\t#define putline() cout<<\"------------------------------\\n\"\n\tll qpow(ll a , ll b , ll p) { if (a==0ll) return 0ll; ll c=1ll;\n\t\twhile(b) { if(b & 1) c=a*c%p; a=a*a%p; b>>=1; } return c; }\n\tvoid exgcd(ll a,ll b,ll &cx,ll &cy){if(a % b ==0)cx = 0,cy = 1;\n\t\telse { exgcd( b , a % b , cy , cx) ; cy -= a / b * cx ; } }\n\tll lcm ( ll x , ll y ){return x / std :: __gcd( x , y ) * y ; }\n\ttemplate<typename T>void read(T&x) {x=0; bool f=false; char ch;\n\t\tch = gc(); while(ch<'0'||ch>'9') f |= ( ch=='-') , ch=gc();\n\t\twhile(ch>='0'&&ch<='9') x=x*10+ch-'0' , ch=gc(); x=f?-x:x;}\n\ttemplate<typename T>void write(T x){char s[40];short d=0;T y=x;\n\t\tif(x<0) putchar('-'),y=-y;if(x==0){ putchar('0'); return; }\n\t\twhile(y){s[++d]=y%10+'0';y/=10;}while(d>0)putchar(s[d--]);}\n\ttemplate<typename T>void wris(T x,char c){write(x);putchar(c);}\n}using namespace mystl;\nconst db eps=1e-6,PI=acos(-1);\nnamespace my{\n\tconst int N=(int)(350+1e5);\n\tint B;\n\tconst int inf=(int)(1e9);\n\tll a[N],g[330][N],f[330][N];\n\tint n,q;\n\tll s,d,k;\n\tvoid solve(){\n\t\tread(n);read(q);B=sqrt(n)+1;\n\t\tup(i,1,n)read(a[i]);\n\t\tup(i,1,B)\n\t\t\tdn(j,n,1)\n\t\t\t\tg[i][j]=g[i][j+i]+a[j],f[i][j]=f[i][j+i]+g[i][j];\n\t\twhile(q--){\n\t\t\tread(s);read(d);read(k);\n\t\t\tif(d>B){\n\t\t\t\tll ans=0;\n\t\t\t\tup(i,1,k)ans+=a[s+(i-1)*d]*i;\n\t\t\t\twris(ans,' ');\n\t\t\t}else \n\t\t\t\twris(f[d][s]-f[d][s+d*k]-k*g[d][s+d*k],' ');\n\t\t}putchar('\\n');\n\t\tup(i,1,B)up(j,1,n)f[i][j]=g[i][j]=0;\n\t}\n}\nint main(){\n//  freopen(\"\",\"r\",stdin);\n//  freopen(\"\",\"w\",stdout);\n\tint _=1;read(_);while(_--)my::solve();return 0;\n}\n/*\ns[i][j]=s[i][j+i]+a[j]\nf[i][j]=f[i][j+i]+s[i][j]\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h7y8ox8p"
+  },
+  {
+   "lid": "powlnb55",
+   "title": "题解 CF1921F 【Sum of Progression】",
+   "category": 2,
+   "time": 1705643016,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 14378,
+    "name": "doby"
+   },
+   "content": "不难发现对于 $d>\\sqrt{n}$ 可以直接暴力求解。  \n\n于是只需要处理 $d\\le\\sqrt{n}$ 的情况。  \n\n观察 $a_s+a_{s+d}\\times 2+\\cdots+a_{s+d\\times (k-1)}\\times k$，如果把间隔 $d$ 去掉，$a_s+a_{s+1}\\times 2+\\cdots+a_{s+(k-1)}\\times k$ 就类似于一个后缀和套后缀和。  \n\n于是对于每个 $a[i]$ 求从 $i$ 开始间隔为 $d$ 的后缀和即为 $b[i][d]$，再对 $b$ 求后缀和为 $c[i][d]$，就得到了和题目中式子相同的形式。  \n\n最后答案为 $c[s][d]-c[s+d\\times k][d]-k\\times b[s+d\\times k][d]$。  \n\n复杂度 $ O(n\\sqrt{n}) $。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint T,n,q,s,x,y,z,out,fh,a[100010];\nlong long ans,b[100010][320],c[100010][320];\nchar cc;\nint read()\n{\n\tout=0,fh=1,cc=getchar();\n\twhile(cc<48||cc>57){if(cc==45){fh=-1;}cc=getchar();}\n\twhile(cc>=48&&cc<=57){out=(out<<3)+(out<<1)+(cc&15),cc=getchar();}\n\treturn out*fh;\n}\nvoid Clear()\n{\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tfor(int j=1;j<=s;++j){b[i][j]=c[i][j]=0;}\n\t}\n}\nint main()\n{\n\tT=read();\n\twhile(T--)\n\t{\n\t\tn=read(),q=read(),s=0;\n\t\tfor(int i=1;i<=n;++i){a[i]=read();}\n\t\twhile(s*s<n){++s;}\n\t\tfor(int i=n;i;--i)\n\t\t{\n\t\t\tfor(int j=1;j<=s;++j)\n\t\t\t{\n\t\t\t\tb[i][j]+=a[i],c[i][j]+=b[i][j];\n\t\t\t\tif(i-j>0)\n\t\t\t\t{\n\t\t\t\t\tb[i-j][j]+=b[i][j],\n\t\t\t\t\tc[i-j][j]+=c[i][j];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile(q--)\n\t\t{\n\t\t\tx=read(),y=read(),z=read(),ans=0;\n\t\t\tif(y>s)\n\t\t\t{\n\t\t\t\tfor(int i=1,j=x;i<=z;++i,j+=y){ans+=(long long)a[j]*i;}\n\t\t\t\tprintf(\"%lld \",ans);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tans=c[x][y];\n\t\t\t\tif(x+y*z<=n)//注意判断s+d*k的大小\n\t\t\t\t{\n\t\t\t\t\tans-=c[x+y*z][y]+b[x+y*z][y]*z;\n\t\t\t\t}\n\t\t\t\tprintf(\"%lld \",ans);\n\t\t\t}\n\t\t}\n\t\tputs(\"\");\n\t\tClear();\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/powlnb55"
+  },
+  {
+   "lid": "9468d6b6",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1763722037,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 906856,
+    "name": "A2_Zenith"
+   },
+   "content": "首先这个题应该是一眼根号分治。\n\n设阈值 $B$，当 $d>B$ 时暴力。考虑 $d \\le B$ 的做法。\n\n这时，只有 $\\mathcal{O}(B)$ 种 $d$，考虑怎么样通过这个东西算答案。\n\n考虑预处理，我们发现，好像 $n$ 也是必须包含在预处理范围之内的，这个时候状态已经有 $\\mathcal{O}(nB)$ 种了。\n\n那我们不妨设 $S_{i,d}$ 表示 $\\sum\\limits_{i+(j-1)d \\le n}j \\cdot a_{i+(j-1)d}$。\n\n发现我们知道这个东西后还是不知道怎么算答案。\n\n画一个图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/y07hnxcz.png)\n\n我们发现：$S_{i,d}$ 表示的是 $S_1+S_2+S_3$，$S_{i+kd,d}$ 是 $S_3$，我们还需要差分掉 $S_2$。\n\n我们可以再记一个 $P_{i,d} = \\sum\\limits_{i+(j-1)d \\le n}a_{i+(j-1)d}$。不难推知 $S_2 = k \\cdot P_{i+kd,d}$。减掉就得到答案了。做完了。\n\n取 $B = \\sqrt n$，复杂度 $\\mathcal{O}((n+q) \\sqrt n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define doub long double\n#define PII pair<int,int>\n#define fir first\n#define sec second\nusing namespace std;\nconst int N=1e5+7;\nconst int B=337;\nbool ST;\nint n,q,a[N];\nint S0[B][N],S1[B][N];\nbool ED;\ninline void slv(){\n    cin>>n>>q;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    for(int d=1;d<B;d++)for(int i=n;i>=1;i--)S0[d][i]=S1[d][i]=0;\n    for(int d=1;d<B;d++)for(int i=n;i>=1;i--)S0[d][i]=a[i]+(i+d>n?0:S0[d][i+d]);\n    for(int d=1;d<B;d++)for(int i=n;i>=1;i--)S1[d][i]=S0[d][i]+(i+d>n?0:S1[d][i+d]);\n    while(q--){\n        int s,d,k;\n        cin>>s>>d>>k;\n        if(d>=B){\n            int S=0;\n            for(int i=0;i<k;i++)S+=(i+1)*a[s+i*d];\n            cout<<S<<\" \";\n            continue;\n        }\n        cout<<S1[d][s]-(s+k*d<=n?S1[d][s+k*d]+k*S0[d][s+k*d]:0)<<\" \";\n        continue;\n    }cout<<endl;\n}\nsigned main(){ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n    #ifndef ONLINE_JUDGE\n    freopen(\"1.in\",\"r\",stdin);\n    freopen(\"1.out\",\"w\",stdout);\n    #endif\n    int T;\n    cin>>T;\n    while(T--)slv();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9468d6b6"
+  },
+  {
+   "lid": "h9ia1kzo",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1753347914,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 548270,
+    "name": "chord45"
+   },
+   "content": "考虑根号分治。\n\n对于 $d>\\sqrt{n}$，由于至多跳 $\\frac{n}{d}\\le\\sqrt{n}$ 步，暴力统计即可。时间复杂度 $O(n\\sqrt{n})$。\n\n对于 $d\\le\\sqrt{n}$，考虑对每个 $d$ 及其每个 $s$ 维护后缀和。由于式子里有一个 $i$ 的系数，故需进行两次后缀和。查询时，前后二阶后缀和相减后会多出 $k$ 的系数，只需减去 $k$ 倍的一阶后缀和即可。时间复杂度 $O(n\\sqrt{n})$。\n\n故而总时间复杂度 $O(n\\sqrt{n})$，可以通过本题。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define gc getchar\n//char buf[1<<20],*p1,*p2;\n//#define gc() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<20,stdin),p1==p2)?EOF:*p1++)\n#define R read()\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;\n\tchar c=gc();\n\twhile(c>'9'||c<'0'){if(c=='-') f=-1;c=gc();}\n\twhile(c>='0'&&c<='9') x=(x<<1)+(x<<3)+c-48,c=gc();\n\treturn x*f;\n}\nvoid write(int x,char xx)\n{\n\tstatic int st[35],top=0;\n\tif(x<0){x=-x;putchar('-');}\n\tdo\n\t{\n\t\tst[top++]=x%10,x/=10;\n\t}while(x);\n\twhile(top) putchar(st[--top]+48);\n\tputchar(xx);\n}\n#define N 150010\n#define B 320\nint n,a[N],q,s,d,k,s1[B][N],s2[B][N],S,su;\nvoid solve()\n{\n\tn=R,q=R,S=sqrt(n);\n\tfor(int i=1;i<=n;i++) a[i]=R;\n\tfor(int i=1;i<=S;i++) \n\t{\n\t\tfor(int j=n+S;j>=0;j--) s1[i][j]=s2[i][j]=0;\n\t\tfor(int j=n;j>=0;j--) s1[i][j]=s1[i][j+i]+a[j],s2[i][j]=s2[i][j+i]+s1[i][j];\n\t}\n\twhile(q--)\n\t{\n\t\ts=R,d=R,k=R,su=0;\n\t\tif(d>S) for(int i=1;i<=k;i++) su+=a[s+(i-1)*d]*i;\n\t\telse su=s2[d][s]-s2[d][d*k+s]-k*s1[d][d*k+s];\n\t\twrite(su,' ');\n\t}\n\tputs(\"\");\n}\nint T;\nsigned main()\n{\n\tT=R;\n//\tT=1;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h9ia1kzo"
+  },
+  {
+   "lid": "034lxhhc",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1747989560,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1106298,
+    "name": "zhangli828"
+   },
+   "content": "## 题目大意\n给定你长为 $n$ 的数组 $a$，让你回答 $q$ 次问题，每次问题给你 $s,d,k$ 让你求 $Q(s,d,k)$ 其中 $Q(s,d,k)=a_s+a_{s+d}\\times 2+\\cdots+a_{s+d\\times(k-1)}\\times k$。\n## 题目思路\n我们发现如果在询问的时候处理复杂度为 $k$，但是预处理的话要 $O(nk)\\approx O(n^2)$。我们这是就可以想到预处理 $\\sqrt{n}$ 的数据，这样在询问时只用处理 $k\\ge\\sqrt{n}$ 的数据即可，所以按这种思路预处理 $O(n\\sqrt{n})$，询问 $O(q\\sqrt{n})$，一共也才 $O(n\\sqrt{n})$。\n## 题目解法\n我们可以用 $p_{0,i,j}=Q((i-1)\\bmod j+1,j,i),p_{1,i,j}=a_{(i-1)\\bmod j+1}+\\cdots+a_i$，这样在回答时只要求出 $p_{1,d,r}-\\frac{p_{1,d,l}-(l+d-1)}{d\\times(p_{0,d,r}-p_{0,d,l})}$ 即可，其中 $l=\\max(s-d,0),r=s+d\\times(k-1)$。\n## 题目代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n\nusing namespace std;\n\nconst int kMaxN = 1e5 + 10, kMaxM = 310;\n\nint a[kMaxN], p[2][kMaxM][kMaxN], t, n, q;\n\nsigned main() {\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  for (cin >> t; t--; cout << '\\n') {\n    cin >> n >> q;\n    for (int i = 1; i <= n; i++) {\n      cin >> a[i];\n      for (int j = 1; j < kMaxM; j++) {\n        p[0][j][i] = (i >= j ? p[0][j][i - j] : 0) + a[i], p[1][j][i] = (i >= j ? p[1][j][i - j] : 0) + (i + j - 1) / j * a[i];\n      }\n    }\n    for (int i = 1, s, d, k; i <= q; i++) {\n      cin >> s >> d >> k;\n      if (d < kMaxM) {\n        cout << p[1][d][s + d * (k - 1)] - p[1][d][max(s - d, 0ll)] - (max(s - d, 0ll) + d - 1) / d * (p[0][d][s + d * (k - 1)] - p[0][d][max(s - d, 0ll)]) << ' ';\n      } else {\n        int ans = 0;\n        for (int j = 0; j < k; j++) {\n          ans += a[s + j * d] * (j + 1);\n        }\n        cout << ans << ' ';\n      }\n    }\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/034lxhhc"
+  },
+  {
+   "lid": "wsh2ruze",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1733564864,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1053695,
+    "name": "lgx57"
+   },
+   "content": "根号分治模板题。\n\n对于这种题目，直接暴力显然是不行的。于是要用到根号分治。\n\n根号分治的基本思路就是设一个阈值 $B$，然后根据询问的大小分 $2$ 种情况讨论：\n\n1. $d \\ge B$\n\n这种情况下直接暴力。\n\n```cpp\nif (d>=B){\n    int ans=0;\n    for (int now=s,i=1;i<=k;now+=d,i++){\n        ans+=a[now]*i;\n    }\n    cout<<ans<<' ';\n}\n```\n\n2. $d < B$\n\n这种情况下需要预处理。我们设\n\n$$st_{i,j}=[(j-1) \\bmod i]+1$$\n\n（中括号不是艾弗森括号，只是普通的中括号）。\n\n然后：\n\n$$sum_{i,j}=a_{st_{i,j}}+2a_{st_{i,j}+i}+ \\cdots + \\lceil \\frac{j}{i} \\rceil a_{j}$$\n\n$$sum2_{i,j}=a_{st_{i,j}}+a_{st_{i,j}+i}+ \\cdots + a_{j}$$\n\n```cpp\nfor (int i=1;i<B;i++){\n    for (int j=1;j<=n;j++){\n        if (j<=i) sum[i][j]=a[j],sum2[i][j]=a[j];\n        else sum[i][j]=sum[i][j-i]+(j+i-1)/i*a[j],sum2[i][j]=sum2[i][j-i]+a[j];\n    }\n}\n```\n\n于是有：\n\n$$\\sum _{i=1}^{k} ia_{s+(i-1)d}=sum_{d,s+(k-1)d}-sum_{d,s-d}-\\lceil \\frac{s}{d} \\rceil (sum2_{d,s+(k-1)d}-sum2_{d,s-d})$$\n\n（式子稍微有点长，具体可以看代码）。\n\n```cpp\nelse{\n    int L=s,R=s+(k-1)*d;\n    int ans1=sum[d][R]-sum[d][L-d];\n    int cnt=(s+d-1)/d-1;\n    int ans2=cnt*(sum2[d][R]-sum2[d][L-d]);\n    cout<<ans1-ans2<<' ';\n}\n```\n\n那么时间复杂度为 $O(Bn+\\frac{qn}{B})$。这个式子在 $B= \\sqrt n$ 时取到最小值，所以这种技巧叫做根号分治。\n\n[完整代码](https://codeforces.com/problemset/submission/1921/295374998)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wsh2ruze"
+  },
+  {
+   "lid": "lvof5dik",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1730884186,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 811591,
+    "name": "iPhoneSX"
+   },
+   "content": "## 题解\n今天模拟赛出了[一道根号分治的题](https://www.luogu.com.cn/problem/P10761)，本蒟蒻场上没有做出来，所以来做这道题巩固一下。\n\n### 根号分治\n一种优化思想，将问题按照不同的数据规模划分，分别使用不同的算法进行解决，一般将规模按照**根号**进行分类。\n\n对于本道题目，要求从某点开始间隔为定值 $d$ 的元素之和。那么当 $d > \\sqrt{n}$ 时，往后不会遍历到超过 $\\sqrt{n}$ 个元素，故可以直接暴力累加。\n\n当 $d \\le \\sqrt{n}$ 时，如果暴力累加会超时，我们可以预处理后缀和，然后 $O(1)$ 输出答案。 \n\n### 处理后缀和\n本题还有一处要点是后缀和上有一个系数。我们先设一个后缀和数组 $sum_{i,j}$ 表示从元素 $i$ 开始，间隔为 $j$，一直到最后的和。$sum$ 数组预处理如下：\n```cpp\nfor(int i=n;i>=1;i--){\n  for(int j=1;j<=m;j++){\n    if(i+j>n){\n      sum[i][j]=a[i];\n      continue;\n    }\n    sum[i][j]=sum[i+j][j]+a[i];\n  }\n}\n``````\n再设一个数组 $ans_{i,j}$ 表示从元素 $i$ 开始，间隔为 $j$，一直到最后的和乘上每一项的系数。即 $ans_{i,j}=\\displaystyle\\sum a_{i+(k-1)d}\\times k$ 而这个 $ans$ 数组其实就是 $sum$ 的后缀和，用同样的方法处理即可。\n\n对于给定的 $s$，$n$，$k$，设 $e=s+d \\times k$ 即所求最后一个元素的下一个位置。而答案就是 $ans_{s,d}-ans_{e,d}-k \\times sum_{e,d}$，应该还挺好理解的。\n\n完整代码：\n```cpp\n#include<algorithm>\n#include<cmath>\n#include<cstdio>\n#include<cstring>\n#include<ctime>\n#include<iomanip>\n#include<iostream>\n#include<list>\n#include<map>\n#include<queue>\n#include<set>\n#include<stack>\n#include<string>\n#include<vector>\n#define ll long long\n#define int long long\n#define DBG(x) cout << #x << \"=\" << x << endl\n#define inf 0x3f3f3f3f\n#define mod 1000000007\n#define N 100005\n#define M 1000005\nusing namespace std;\ntemplate <typename T>\nvoid read(T& x) {\n    x = 0;\n    ll t = 1;\n    char ch;\n    ch = getchar();\n    while (ch < '0' || ch > '9') {\n        if (ch == '-') {\n            t = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9') {\n        x = x * 10 + (ch - '0');\n        ch = getchar();\n    }\n    x *= t;\n}\ntemplate <typename T, typename... Args>\nvoid read(T& first, Args&... args) {\n    read(first);\n    read(args...);\n}\ntemplate <typename T>\nvoid write(T y) {\n    T x = y;\n    if (x < 0) {\n        putchar('-');\n        x = -x;\n    }\n    if (x > 9) {\n        write(x / 10);\n    }\n    putchar(x % 10 + '0');\n}\ntemplate <typename T, typename... Ts>\nvoid write(T arg, Ts... args) {\n    write(arg);\n    if (sizeof...(args) != 0) {\n        putchar(' ');\n        write(args...);\n    }\n}\nint t,n,m,q,a[N],s,d,k;\nint sum[N][350],ans[N][350];\nsigned main(){\n   read(t);\n   while(t--){\n      read(n,q);\n      m=sqrt(n);\n      for(int i=1;i<=n;i++){\n         read(a[i]);\n      }\n      for(int i=n;i>=1;i--){\n         for(int j=1;j<=m;j++){\n            if(i+j>n){\n               sum[i][j]=a[i];\n               continue;\n            }\n            sum[i][j]=sum[i+j][j]+a[i];\n         }\n      }\n      for(int i=n;i>=1;i--){\n         for(int j=1;j<=m;j++){\n            if(i+j>n){\n               ans[i][j]=sum[i][j];\n               continue;\n            }\n            ans[i][j]=ans[i+j][j]+sum[i][j];\n         }\n      }\n      while(q--){\n         read(s,d,k);\n         if(d>m){\n            int cnt=0;\n            for(int i=s,j=1;i<=s+d*(k-1);i+=d,j++){\n               cnt=cnt+a[i]*j;\n            }\n            write(cnt);\n            putchar(' ');\n         }\n         else{\n            int e=s+d*k;\n            if(e>n){\n               write(ans[s][d]);\n               putchar(' ');\n            }\n            else{\n               write(ans[s][d]-ans[e][d]-k*sum[e][d]);\n               putchar(' ');\n            }\n         }\n      }\n      putchar('\\n');\n   }\n   return 0;\n}\n`````````",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lvof5dik"
+  },
+  {
+   "lid": "5ij7vrtt",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1727343944,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1032256,
+    "name": "ChenYanlin_20"
+   },
+   "content": "### 思路\n题意为从 $a$ 数组下标 $s$ 开始跨度为 $d$ 的所有变量和。不难发现，当 $d$ 足够大时，$k$ 一定小可以暴力解决，而当 $d$ 非常小时，空间足够，可以使用数组预处理。\n\n考虑根号分治：\n\n- 当 $d \\ge \\sqrt{n}$ 时，暴力枚举。\n- 当 $d < \\sqrt{n} $ 时，定义 $ f_{i,j}$ 表示答案，$ s_{i,j} $ 表示此刻下标为 $i$，跨度为 $j$ 一直加到右端点的和，我们在求 $ f $ 的时候每次加上一个相同 $i,j$ 的 $s$，答案就可以恰好对应 $a_s $ 到 $ a_{s+(k-1)\\times d}$ 分别乘上 $1$ 到 $k$ 的和。\n\n   由于答案不一定加到末尾，设最后下标 $top$ 为 $s+(k-1)\\times d$，需要减去在$top+d$往后的所有数，但是会发现 $f_{top+d,d}$ 中 $a_{top+d}$ 往后的乘数都是从 $1$ 开始的，而在 $f_{s,d}$ 中位于后方，乘数很大始为 $k+1$，所以将 $f_{s,d}-f_{top+d,d}$ 再减去一个 $k\\times s_{top+d,d}$，即 $k$ 倍后方的和，就是最终答案。\n\n\n\n\n\n\n\n\n\n\n\n### CODE\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+10;\nlong long t,n,q,a[N],s[N][320],f[N][320];\nsigned main(){\n\tcin>>t;\n\tfor(int l=1;l<=t;l++){\n\t\tcin>>n>>q;\n\t\tint sq=sqrt(n);\n\t\tfor(int i=1;i<=n+sq;i++) for(int j=1;j<=319;j++) s[i][j]=0,f[i][j]=0;\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tfor(int i=n;i>=1;i--) for(int j=1;j<=sq;j++) s[i][j]=s[i+j][j]+a[i];\n\t\tfor(int i=n;i>=1;i--) for(int j=1;j<=sq;j++) f[i][j]=f[i+j][j]+s[i][j];\n\t\tfor(int j=1;j<=q;j++){\n\t\t\tint s,d,k;\n\t\t\tcin>>s>>d>>k;\n\t\t\tif(d>=sq){\n\t\t\t\tlong long ans=0;\n\t\t\t\tfor(int i=1;i<=k;i++) ans+=a[s+(i-1)*d]*i; \n\t\t\t\tcout<<ans<<\" \";\n\t\t\t}\n\t\t\telse cout<<f[s][d]-f[s+d*k][d]-k*s[s+d*k][d]<<endl; \n\t\t}\n\t\tcout<<'\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5ij7vrtt"
+  },
+  {
+   "lid": "f762ytwi",
+   "title": "题解：CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1725172252,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 748687,
+    "name": "ZLCT"
+   },
+   "content": "# CF1921F Sum of Progression\n## 题目翻译\n给定一个长度为 $n$ 的序列 $a$，每次给出三个正整数 $s,d,k$，求 $\\sum_{i=1}^k{a_{s+(i-1)\\times d}\\times i}$。\n## 区间求和？\n这个题面本质上也可以看作是一种区间求和，只不过是带权的。\\\n而我们看到区间求和一般想到的就是前缀和或者线段树。\\\n先看一下线段树，由于线段树只能求连续区间和，所以我们肯定要进一步处理。\\\n我们思考每次计算，我们求和的元素都是隔一段定长，这启示我们每个节点可以对每个 $d$ 都记录一个 $val$，每次取题目给出的 $d$ 值对应的 $val$ 即可。\\\n但是问题又来了，如何处理带的权值 $i$ 呢？\\\n我们思考一下，假设我们只需要求第一个 $d$ 到某一个 $d$ 的权值该怎么办呢？当然就是在加点权的时候直接把当前是第几个 $d$ 乘到权值上即可。\\\n而通过这个方法我们继续推导起始点不是第一个 $d$ 的情况，那就相当于我们区间每个元素的权值都多加了前面不属于区间的 $d$ 的个数 $(设为w)$ 遍。（因为相当于 $i$ 从 $1$ 开始变成从 $w$ 开始）\\\n那我们也好办，因为每个元素都减去相同的遍数，所以我们只需要再维护区间不带权的元素和，并将原来的区间和减去 $w\\times$ 区间不带权和即可。\\\n这样显然是不行的，因为观察数据范围我们发现如果我们要对每一个 $d$ 都开一个变量，那么空间复杂度和时间复杂度都是 $O(n^2)$ 级别，甚至还有线段树的 $\\log$。\\\n那我们接下来考虑优化。\\\n对于这种每次都跳一段区间的题，我们通常可以考虑根号分治。\\\n因为在 $d>\\sqrt{n}$ 时，如果我们暴力跳，最多跳 $\\lfloor{\\frac{n}{d}}\\rfloor\\le\\sqrt{n}$ 次。\\\n而这样对于 $d\\le\\sqrt{n}$ 的情况，我们就可以利用线段树维护了。\\\n但是仔细观察你会发现虽然时间复杂度勉强可以，但是空间复杂度却因为线段树 $4$ 的常数会爆炸。\\\n还记得我们一开始的两种区间和方法吗？\\\n每错，既然我们不需要中途产生修改，那么我们完全可以利用前缀和进行代替，这样空间时间复杂度就比较宽松了。\n## code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e5+666;\nint n,q,a[N],sum[N][333],num[N][333],f[N][333];\nvoid init(){\n    for(int i=0;i<=n+5;++i){\n        for(int j=0;j<=300;++j){\n            sum[i][j]=0;\n            num[i][j]=0;\n            f[i][j]=0;\n        }\n    }\n    for(int i=1;i<=n;++i){\n        for(int j=1;j<=300;++j){\n            num[i][j]=num[max(i-j,0ll)][j]+1;\n            sum[i][j]=sum[max(i-j,0ll)][j]+a[i]*num[i][j];\n            f[i][j]=f[max(i-j,0ll)][j]+a[i];\n        }\n    }\n}\nvoid solve(){\n    cin>>n>>q;\n    for(int i=1;i<=n;++i){\n        cin>>a[i];\n    }\n    init();\n    while(q--){\n        int s,d,k;cin>>s>>d>>k;\n        if(d>300){\n            int res=0,cnt=0;\n            for(int i=s;i<=s+d*(k-1);i+=d){\n                res+=a[i]*(++cnt);\n            }\n            cout<<res<<' ';\n        }else{\n            int t=s+d*(k-1);\n            int ans=sum[t][d]-sum[max(0ll,s-d)][d];\n            if(num[s][d]>1)ans-=(num[s][d]-1)*(f[t][d]-f[max(0ll,s-d)][d]);\n            cout<<ans<<' ';\n        }\n    }\n    cout<<'\\n';\n}\nsigned main(){\n    int T;cin>>T;\n    while(T--)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f762ytwi"
+  },
+  {
+   "lid": "zeg56m5h",
+   "title": "CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1719647705,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544520,
+    "name": "Departure_"
+   },
+   "content": "[CF1921F Sum of Progression](https://www.luogu.com.cn/problem/CF1921F)\n\n根号分治——优雅的暴力。\n\n---\n\n给定 $\\{a_i\\}_{i=1}^{n}$ 和 $q$ 次询问，每次询问给定 $s,k,l$，求 $\\sum_{i=1}^{l} i\\cdot a_{s+(i-1)k}$。\n\n$\\forall s,k,l,s+(l-1)k\\le n\\le 10^5,|a_i|\\le 10^8,q\\le 2\\cdot 10^5$。\n\n---\n\n若忽略后面乘上的 $i$，问题就变成了[根号分治板子](https://www.luogu.com.cn/problem/CF1207F)。\n\n此题取 $B=\\sqrt{n}$ 即可，对于 $k>B$ 的情况，暴力计算。对于 $k\\le B$ 的情况，朴素地考虑维护 \n$$\nf(k,s,l)=\\sum_{i=s}^{s+(l-1)k} [i\\equiv s \\bmod k]\\cdot a_i\\cdot (i-s)/k\n$$\n空间复杂度 $O(n^2\\sqrt{n})$，显然会爆。考虑用类似字符串哈希的思想，只记录 \n$$\nf(k,s)=\\sum_{i=s}^{n} [i\\equiv s \\bmod k]\\cdot a_i\\cdot (i-s)/k\n$$\n查询时去除多余的部分即可。\n\n关键点在于如何去除多余的部分。下面以 $n=9,(s,k,l)=(1,2,2)$ 为例，有\n$$\nf(2,1)=a_1\\cdot 1+a_3\\cdot 2+\\red{a_5}\\cdot 3+\\red{a_7}\\cdot 4+\\red{a_9}\\cdot 5\n$$\n$$\nf(2,5)=\\red{a_5}\\cdot 1+\\red{a_7}\\cdot 2+\\red{a_9}\\cdot 3\n$$\n容易发现上下两式中红色的部分相差 \n$$\n2(a_5+a_7+a_9)\n$$\n于是考虑记录\n$$\ng(k,s)=\\sum_{i=s}^{n} [i\\equiv s \\bmod k]\\cdot a_i\n$$\n故有\n$$\nans=f(2,1)-f(2,5)-2\\cdot g(2,5)\n$$\n事实上，一般地，我们有\n$$\nans=f(k,s)-f(k,s+lk)-l\\cdot g(k,s+lk)\n$$\n时间复杂度 $O(q\\sqrt{n})$，空间复杂度 $O(n\\sqrt{n})$。\n```cpp\n#define i64 long long\nconst int Maxn = 100400 + 3; // 多开sqrt(n)，后面可以省去特判\nconst int Maxb = 400 + 3; // sqrt(n)\n\nint N, Q, B, a[Maxn];\ni64 g[Maxb][Maxn];\ni64 f[Maxb][Maxn];\n\nsigned main() {\n\tint Case; fr(Case); while (Case--) {\n\t\tfr(N), fr(Q); B = __builtin_sqrt(N);\n\t\tfor (int i = 1; i <= N; ++i) fr(a[i]);\n\t\tfor (int k = 1; k <= B; ++k)\n\t\t\tfill(g[k] + N + 1, g[k] + N + B + 1, 0),\n\t\t\tfill(f[k] + N + 1, f[k] + N + B + 1, 0); // 只有必要清空数组末的部分\n\t\tfor (int k = 1; k <= B; ++k) \n\t\t\tfor (int i = N; i >= 1; --i) \n\t\t\t\tg[k][i] = g[k][i + k] + a[i];\n\t\tfor (int k = 1; k <= B; ++k) \n\t\t\tfor (int i = N; i >= 1; --i)\n\t\t\t\tf[k][i] = f[k][i + k] + g[k][i + k] + a[i];\n\t\twhile (Q--) {\n\t\t\tint s, k, l; fr(s), fr(k), fr(l);\n\t\t\tif (k > B) {\n\t\t\t\ti64 res = 0;\n\t\t\t\tfor (int j = 1, i = s; j <= l; ++j, i += k) \n                  \tres += 1ll * a[i] * j;\n\t\t\t\tfw(res), putchar(32);\n\t\t\t}\n\t\t\telse \n              \tfw(f[k][s] - f[k][s + k * l] - l * g[k][s + k * l]), \n          \t\tputchar(32);\n\t\t}\n\t\tputchar(10);\n\t}\n\treturn flush(), 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zeg56m5h"
+  },
+  {
+   "lid": "0ha7njdy",
+   "title": "【后缀和套后缀和+根号分治】CF1921F",
+   "category": 2,
+   "time": 1708571684,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 177000,
+    "name": "moonky128"
+   },
+   "content": "感觉这题的后缀和套后缀和很妙啊。\n\n对做题数少到离谱的我来说很难想到这么构造呐。\n\n------------\n\n看题目式子，发现是根号分治题经典的隔段跳。\n\n于是这题的基本解决思路就确定了：\n\n- $d>\\sqrt{n}$：暴力跳算答案。此时每跳一步跨幅都很大，最终跳的步数不会超过 $\\sqrt{n}$。\n- $d\\leq\\sqrt{n}$：先进行根号分治经典的答案预处理，然后询问时直接 $O(1)$ 输出答案即可。\n\n思考如何预处理 $d\\leq\\sqrt{n}$ 时所有 $s,k$ 对应的答案。\n\n对于一次求和计算，我们发现 $a_s\\sim a_{s+(k-1)*d}$ 的被计算次数是从 $1\\sim k$ 严格单调递增的。\n\n这里我们可以先计算出对于 $a$ 数组的后缀和数组 $sum_{i,j}(sum_{i,j}=\\sum\\limits_{k=0}^{i+k\\cdot j\\leq n}a_{i+k\\cdot j}=sum_{i,j+i}+a_j)$，$i,j$ 分别表示每次向后跳跃的步幅、向后跳跃的起点。\n\n然后我们可以对 $sum_{i,j}$ 再求一次后缀和 $ssum_{i,j}(ssum_{i,j}=\\sum\\limits_{k=0}^{i+k\\cdot j\\leq n}sum_{i,i+k\\cdot j}=ssum_{i,j+i}+sum_{i,j})$。\n\n这里 $ssum_{i,j}$ 的意义即为，以 $j$ 为起点，每次向后跳跃 $i$，经过的所有位置 $j'$ 的后缀和 $sum_{i,j'}$ 的加和。\n\n我们发现这样构造出来的 $ssum_{i,j}$ 刚好使得 $a_{i}\\sim a_{i+k\\cdot j}(i+k\\cdot j\\leq n,i+(k+1)\\cdot j>n)$ 的被计算次数从 $1$ 到 $k+1$ 严格单调递增。\n\n最后我们手摸一下就能得到，最终的答案即为 $ssum_{d,s}-k\\cdot sum_{d,s+k\\cdot d}-ssum{d,s+k\\cdot d}$。\n\n---\n\n```cpp\n#include<bits/stdc++.h>\n#define N 100005\n#define S 320\n#define int long long\nusing namespace std;\nint n,q,t,s,d,k,sq,a[N+S],sum[S][N+S],ssum[S][N+S];\nsigned main(){\n    scanf(\"%lld\",&t);\n    while(t--){\n        scanf(\"%lld%lld\",&n,&q);\n        for(int i=1;i<=n;++i) scanf(\"%lld\",&a[i]);\n        sq=sqrt(n);\n        for(int i=1;i<=n+sq;++i) for(int j=1;j<=sq;++j) sum[j][i]=ssum[j][i]=0;\n        for(int i=1;i<=sq;++i) for(int j=n;j;--j) sum[i][j]=sum[i][j+i]+a[j];\n        for(int i=1;i<=sq;++i) for(int j=n;j;--j) ssum[i][j]=ssum[i][i+j]+sum[i][j];\n        while(q--){\n            scanf(\"%lld%lld%lld\",&s,&d,&k);\n            if(d>sq){\n                int ans=0;\n                for(int i=1;i<=k;++i) ans+=a[s+(i-1)*d]*i;\n                printf(\"%lld \",ans);\n                continue;\n            }\n            printf(\"%lld \",ssum[d][s]-k*sum[d][s+k*d]-ssum[d][s+k*d]);\n        }\n        putchar('\\n');\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ha7njdy"
+  },
+  {
+   "lid": "v5pf183q",
+   "title": "CF1921F Sum of Progression 题解",
+   "category": 2,
+   "time": 1706504088,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 366516,
+    "name": "xyyqwq"
+   },
+   "content": "### Solution\n发现下标不断加 $d$，考虑根号分治。\n\n设置一个阈值 $B$，当 $d \\ge B$ 时直接暴力，复杂度 $O(\\frac{n}{B})$。对于 $d \\lt B$，考虑预处理出 $g_{i,j,p}=\\sum \\limits _ {k \\bmod i=j,k \\le p} a_k$，$f_{i,j,p} = \\sum \\limits _ {k \\bmod i =j, k\\le p}w_k \\times S_{i,k}$。其中 $S_{i,k}$ 是第 $k$ 项在余数为 $k \\bmod i$ 序列中的位置，可以 $O(1)$ 算出。预处理这部分复杂度是 $O(nB)$ 的。\n\n对于询问，首先加上 $f$ 上的前缀和，发现会多加几次 $g$。对于多加部分，发现 $S_{s,k}$ 要变成 $1$，每个都要减去 $(S_{s,k}-1)\\times a_k$，可以用 $g$ 计算。\n\n令 $s$ 为首项，$e$ 为末项，则答案就为 $f_{d,s \\bmod d,e}-f_{d,s\\bmod d,s-d}-(S_{d,s}-1) \\times (g_{d,s \\bmod d,e}-g_{d,s \\bmod d,s-d})$。可以做到 $O(1)$ 询问。\n\n总复杂度为 $O(T(nB+q\\frac{n}{B}))$，根据均值不等式取 $B = \\sqrt n$，得最后复杂度为 $O(T(n+q)\\sqrt n)$，可以通过。实现时注意将 $f$ 和 $g$ 压成两维，不然用 vector 会被卡常。\n[Code](https://codeforces.com/contest/1921/submission/243715658)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v5pf183q"
+  },
+  {
+   "lid": "d6zc087q",
+   "title": "CF1921F 题解",
+   "category": 2,
+   "time": 1706364981,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 555381,
+    "name": "Robin_kool"
+   },
+   "content": "经典的根号分治题，就是狗狗错误很难看出来。\n\n考虑将每次询问给出的  $d$ 分成两部分，一部分大于 $\\sqrt n$，一部分小于等于 $\\sqrt n$。\n\n\n------------\n\n对于大于 $\\sqrt n$ 的部分直接暴力求和，不再叙述。\n\n```cpp\nans = 0;\nfor(int i = 1; i <= x; ++ i) ans += (a[s + (i - 1) * d] * i);\nwrite(ans), putchar(' ');\n```\n\n\n------------\n对于小于等于 $\\sqrt n$ 的部分，我们可以预处理出两个储存和的数组。为了方便计算，使用后缀和，即 $dp_{d,0,i}=dp_{d,0,d+i}+a_i$。其中 $d$ 为当前预处理的 $d$。然后再开一个 $dp_{d,1,i}=dp_{d,1,d+i}+dp_{d,0,d+i}$，为 $dp_{d,0,i}$ 的后缀和数组。\n\n$\\because ans=\\sum_{i=1}^k a_{s+(i-1)\\times d}\\times i$\n\n$\\therefore ans=dp_{d,1,s}-dp_{d,1,s+d\\times k}-k\\times dp_{d,0,s+d\\times k}$\n\n手推，能发现前两个相减很像前缀和取区间值的操作，但就是系数都比原来大 $k$ ，因此减去第三项即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d6zc087q"
+  },
+  {
+   "lid": "49rjxpmz",
+   "title": "CF1921F Sum of Progression",
+   "category": 2,
+   "time": 1718792956,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1012013,
+    "name": "tanshunyu0913"
+   },
+   "content": "### 思路\n先想暴力，核心代码如下：\n~~~cpp\nfor(int t=1;t<=q;t++){\n  int s,d,k,res=0;cin>>s>>d>>k;\n  for(int i=1;i<=k;i++)\n    res+=a[s+(i-1)*d]*i;\n  cout<<res<<' ';\n}\n~~~\n该算法需要 $O\\left(n\\cdot q\\right)$ 的复杂度，无法通过。\n\n我们考虑优化。该算法复杂度太大是因为 $d=1$ 时 $k$ 在最坏情况下与 $n$ 同级。如果全部预处理空间复杂度又会超。我们考虑一个折中的方案。\n\n若 $d\\ge \\sqrt n$ 则暴力，单次复杂度为 $O\\left( \\frac{n}{\\sqrt n}=\\sqrt n \\right)$ 。否则使用后缀和进行维护，预处理复杂度 $O\\left( n\\cdot\\sqrt n\\right)$，查询复杂度 $O\\left(1\\right)$。\n\n如何维护后缀和？设 $sum_{i,j}$ 表示 $a_i+a_{i+j}\\cdot2+a_{i+2j}\\cdot3\\dots+a_{i+ \\left(k-1 \\right)\\cdot d}\\cdot k$,其中 $a_{i+ \\left(k-1 \\right)\\cdot d}$ 项是序列末尾。$sum1_{i,j}$ 表示 $a_i+a_{i+j}+a_{i+2j}\\dots+a_{i+ \\left(k-1 \\right)\\cdot d}$。递推式见代码。\n### code\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e5+1e4,V=350; \nint n,q,a[N],v;\nint sum[N][V],sum1[N][V];\nsigned main(){\n  int T;cin>>T;\n  while(T--){\n    cin>>n>>q;v=sqrt(n);\n    for(int i=1;i<=n;i++)cin>>a[i];\n    for(int i=n;i>=1;i--)\n      for(int j=1;j<=v;j++){\n        sum1[i][j]=sum1[i+j][j]+a[i];\n        sum[i][j]=sum[i+j][j]+sum1[i][j];\n      }\n    for(int t=1;t<=q;t++){\n      int s,d,k,res=0;cin>>s>>d>>k;\n      if(d>=v)\n        for(int i=1;i<=k;i++)\n          res+=a[s+(i-1)*d]*i;\n      else \n        res=sum[s][d]-sum[s+k*d][d]-k*sum1[s+k*d][d];\n      cout<<res<<' ';\n    }\n    puts(\"\");\n  }\n  return 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/49rjxpmz"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1921F",
+ "fetched_at": "2026-12-30T15:32:18+08:00",
+ "source": "luogu.com.cn"
+}

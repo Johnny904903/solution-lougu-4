@@ -1,0 +1,220 @@
+{
+ "pid": "AT_abc315_g",
+ "type": "AT",
+ "name": "[ABC315G] Ai + Bj + Ck = X (1 <= i, j, k <= N)",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  111,
+  242,
+  388
+ ],
+ "tagNames": [
+  "枚举",
+  "扩展欧几里德算法",
+  "类欧几里得算法"
+ ],
+ "totalSubmit": 569,
+ "totalAccepted": 240,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5 3 1 5 15",
+   "3"
+  ],
+  [
+   "1 1 1 1 1",
+   "0"
+  ],
+  [
+   "100000 31415 92653 58979 1000000000",
+   "2896"
+  ]
+ ],
+ "content": {
+  "name": "[ABC315G] Ai + Bj + Ck = X (1 <= i, j, k <= N)",
+  "background": null,
+  "description": "给定整数 $N, A, B, C, X$，请你求满足以下所有条件的整数三元组 $(i, j, k)$ 的个数。\n\n- $1 \\leq i, j, k \\leq N$\n- $Ai + Bj + Ck = X$",
+  "formatI": "输入以以下格式从标准输入读入。\n\n> $N\\ A\\ B\\ C\\ X$",
+  "formatO": "请输出满足条件的三元组个数，结果为一个整数。",
+  "hint": "### 限制条件\n\n- 输入均为整数。\n- $1 \\leq N \\leq 10^6$\n- $1 \\leq A, B, C \\leq 10^9$\n- $1 \\leq X \\leq 3 \\times 10^{15}$\n\n### 样例解释 1\n\n满足条件的三元组有以下 $3$ 个：\n\n- $(1,2,2)$：$3 \\times 1 + 1 \\times 2 + 5 \\times 2 = 15$\n- $(2,4,1)$：$3 \\times 2 + 1 \\times 4 + 5 \\times 1 = 15$\n- $(3,1,1)$：$3 \\times 3 + 1 \\times 1 + 5 \\times 1 = 15$\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "op58adpt",
+   "title": "AT_abc315_g 题解",
+   "category": 2,
+   "time": 1692963639,
+   "upvote": 25,
+   "replyCount": 4,
+   "favorCount": 1,
+   "author": {
+    "uid": 207996,
+    "name": "aberter0x3f"
+   },
+   "content": "## 算法 1\n\n考虑枚举 $i$．问题转化为：给定 $x$，找到满足 $B j + C k = x$ 的整数对 $j,k$ 数量．这个问题可以使用 exgcd 算法来解决．但是该做法在处理 $1 \\le j,k \\le N$ 的限制上时需要经过一些分类讨论，较为复杂．\n\n## 算法 2\n\n观察到如果确定 $i,j$ 后，至多存在一个 $k$ 可以满足条件．考虑把 $A i + B j + C k = X$ 转化为 $A i + B j = X - C k$．考虑用数据结构维护 $A i + B j$ 的值：首先枚举 $i$，此时需要给 $A i + B, A i + 2B, \\dots, A i + N B$ 的地方全部加一，然后再枚举 $k$ 计算 $X - C k$ 位置的和．换句话说，本题需要的数据结构需要支持以下操作：\n\n- 将一个区间内下标 $\\bmod B$ 为给定值的位置加一．\n- 单点查询．\n\n考虑开 $B$ 棵动态开点线段树来维护它．注意到 $B$ 的数据范围非常大，而 $B$ 棵树中的大部分都是空树，我们直接再在外层用一个 map 动态维护树根编号即可．\n\n这个做法的时空复杂度均为 $O(N \\log X)$，由于本题的内存限制，无法开下如此多的线段树结点，我们需要优化空间．\n\n## 算法 3\n\n注意到本题中所有查询操作只会在修改操作之后出现，通常的做法是离线前缀和，但是本题中由于值域过大，需要进行离散化．比起离散化，本题还存在一个更为优雅的写法．注意到加法操作可差分，也就是转化为一个前缀加和一个前缀减．我们开两个 `std::vector` 记录加和减的下标并对其排序．查询的时候可以直接使用 `std::upper_bound` 查询下标小于等于它的有多少个，据此来得到答案．\n\n该做法的时间复杂度为 $O(N \\log N)$，空间复杂度为 $O(N)$，可以通过本题．\n\n## 代码参考\n\n最终，我们得到了一份极其简洁的代码：\n\n```cpp\nmap<int, vector<ll>[2]> mp;\nll n, a, b, c, m;\n\nsigned main() {\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  cin >> n >> a >> b >> c >> m;\n  re (i, n) {\n    mp[i * a % b][0].push_back(i * a + b);\n    mp[i * a % b][1].push_back(i * a + n * b + 1);\n  }\n  ll ans = 0;\n  re (i, n) {\n    if (m - i * c <= 0) break;\n    auto &v = mp[(m - i * c) % b];\n    ans += upper_bound(v[0].begin(), v[0].end(), m - i * c) - v[0].begin();\n    ans -= upper_bound(v[1].begin(), v[1].end(), m - i * c) - v[1].begin();\n  }\n  cout << ans << '\\n';\n  return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/op58adpt"
+  },
+  {
+   "lid": "jya869f0",
+   "title": "ABC315G 题解",
+   "category": 2,
+   "time": 1692459532,
+   "upvote": 11,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 923947,
+    "name": "_sunkuangzheng_"
+   },
+   "content": "纪念第一次赛时想到 G 正解。~~（虽然没调出来）~~\n\n**【题目大意】**\n\n给定 $n,a,b,c,k(n \\le 10^6,a,b,c \\le 10^9,k \\le 10^{15})$，求满足 $1 \\le x,y,z \\le n,ax + by + cz = k$ 的数对 $(x,y,z)$ 数量。\n\n**【题目分析】**\n\n裸的 exgcd。由于 $n$ 不大，可以直接枚举 $x$ 的值，再 exgcd 计算方程 $by+cz = k-ax$ 的解数，累加答案即可。时间复杂度 $\\mathcal O(n \\log n)$。\n\n下文默认你已经会了【模板】exgcd，并将使用类似的推导方法解方程 $ax+by = c$（$\\gcd(a,b) = 1$）。注意这里变量名与上面不同。\n\n设 exgcd 跑出来的解为 $x_1,y_1$，则通解可以表示为 $x = x_1 + kb,y = y_1 - ka$，其中 $k$ 为整数。\n\n解不等式组：\n\n$$\\begin{cases}1 \\le x_1 +kb \\le n\\\\1 \\le y_1 -kb \\le n\\end{cases}$$\n\n得\n\n$$\\begin{cases}\\lceil \\dfrac{-x_1+1}{b}\\rceil \\le k \\le \\lfloor \\dfrac{n-x_1}{b}\\rfloor\\\\\\lceil \\dfrac{y_1-n}{a}\\rceil \\le k \\le \\lfloor \\dfrac{y_1-1}{a}\\rfloor\\end{cases}$$\n\n**请注意下取整和上取整的区别。**\n\n那么将两个解集合并即可。\n\n**【代码】**\n\n代码实现上，要注意几个点：\n\n- 本题卡 long double，上下取整必须使用 __int128。一个常见的 trick 是 $\\lceil \\dfrac{a}{b}\\rceil = \\lfloor \\dfrac{a+b-1}{b}\\rfloor$。\n\n- 注意 C++ 中的除法运算符是**向零取整**，即 $-8 \\div 3$ 的值在 C++ 中计算结果为 $-2$。因此需要特判被除数为负数时的上下取整细节。\n\n- 记得全程开 __int128。推荐直接 define。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int __int128\nint n,a,b,c,ax,ans;\nlong long nn,aa,bb,cc,xx;\nvoid exgcd(int a,int b,int &x,int &y){\n    if(!b) return x = 1,y = 0,void();\n    exgcd(b,a % b,y,x);y = y - (a / b) * x;\n}\nint gcd(int a,int b){return (b ? gcd(b,a % b) : a);}\nint solve(int a,int b,int c){\n    int k = gcd(a,b), x,y;\n    if(c % k || c <= 0) return 0;\n    a /= k,b /= k,c /= k,exgcd(a,b,x,y),x *= c,y *= c;\n    int l1 = (-x+1+b-1) / b,l2 = (y - n + a - 1) / a;\n    if(-x + b < 0) l1 = (x - 1) / b * -1;\n    if(y - n + a - 1 < 0) l2 = (-y + n) / a * -1;\n    int r1 = (n - x) / b,r2 = (y - 1) / a;\n    if(n - x < 0) r1 = (x - n + b - 1) / b * -1;\n    if(y - 1 < 0) r2 = (1 - y + a - 1) / a * -1;\n    int l = max(l1,l2),r = min(r1,r2);\n    return max(r - l + 1,(int)0);\n}\nvoid write( int x ){\n\tif( x >= 10 ) write( x / 10 );\tputchar( x % 10 + 48 );\n}\nsigned main(){\n    cin >> nn >> aa >> bb >> cc >> xx;\n    n = nn,a = aa,b = bb,c = cc,ax = xx;\n    for(int i = 1;i <= n;i ++) ans += solve(b,c,ax - a * i);\n    write(ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jya869f0"
+  },
+  {
+   "lid": "3u5d67ef",
+   "title": "ABC315G Sol",
+   "category": 2,
+   "time": 1692859493,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 319803,
+    "name": "CarroT1212"
+   },
+   "content": "$N\\le 10^6$，考虑枚举 $i$，于是得到 $Bj+Ck=X-Ai$，相当于是求这个二元一次方程的合法解（$1 \\le j,k \\le N$）个数，直接 exgcd 即可。不会可以参考 P5656 的题解区，大概就是整出一组特解，然后算出 $k\\le n$ 时 $j$ 的最小正整数解和 $j\\le n$ 时 $k$ 的最小正整数解中间隔了多少个解，细节可以看代码。只是 $X\\le 3\\times 10^{15}$，写法不好的话 long long 会爆，开个 __int128 应该就能过了。\n\n记得多加几个 $1\\le j,k \\le N$ 的特判，不然会去世。赛时与 AC 只差一个求出 $1 \\le k \\le N$ 的特解后对 $j$ 的大小是否满足条件的特判，不然直接就上蓝了，大哭。\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define lll __int128\n#define ld long double\n#define pb push_back\n#define pii pair<int,int>\n#define pll pair<ll,ll>\n#define vo void()\nusing namespace std;\nll n,aa,bb,cc,xx,ans;\nvoid exgcd(lll a,lll b,lll &x,lll &y) {\n\tif (b) exgcd(b,a%b,y,x),y-=a/b*x;\n\telse x=1,y=0; \n}\nlll solve(ll yy) {\n\tif (yy<=0) return 0;\n\tlll a=bb,b=cc,c=yy,x,y,g,p,q,tmp; // 设 a=输入的 b，b=输入的 c，c=输入的 x - 输入的 a * 枚举的 i\n\texgcd(a,b,x,y),g=__gcd(a,b); // 求 ax+by=gcd(a,b) 的特解\n\tif (c%g!=0) return 0;\n\telse {\n\t\tx*=c/g,y*=c/g,p=b/g,q=a/g;\n\t\tif (x<0) tmp=(-x)/p+1,x+=p*tmp,y-=q*tmp;\n\t\telse if (x>=0) tmp=(x-1)/p,x-=p*tmp,y+=q*tmp; // 先把 x 弄成最小正整数解\n\t\tif (y>0) { // 如果这时 y 也有正整数解\n\t\t\tif (y>n) tmp=(y-n-1)/q+1,y-=q*tmp,x+=p*tmp; // 使 y<=n\n\t\t\tif (x<1||x>n||y<1||y>n) return 0; // 赛时没加这句（大哭\n\t\t\telse return min((y-1)/q+1,(n-x)/p+1); // 看两组极限解中间隔了多少个\n\t\t}\n\t}\n\treturn 0;\n}\nint main() {\n    scanf(\"%lld%lld%lld%lld%lld\",&n,&aa,&bb,&cc,&xx);\n    for (ll i=1;i<=n;i++) ans+=(ll)solve(xx-aa*i);\n    printf(\"%lld\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3u5d67ef"
+  },
+  {
+   "lid": "y8vnhyt1",
+   "title": "ABC 315G",
+   "category": 2,
+   "time": 1692607725,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 220088,
+    "name": "lzc0115"
+   },
+   "content": "## ABC315G\n### 题目大意\n**给定 $A$，$B$，$C$，$X$ 求有多少组 $(i, j, k)$ 满足下面两个条件。**\n- $1\\le i, j, k\\le N$。\n- $Ai+Bj+Ck=X$。\n\n---\n\n### 数据范围\n\n- $1\\le N \\le 10^6$。\n- $1\\le A, B, C \\le 10^9$。\n- $1\\le X \\le 3 \\times 10^{15}$。\n\n---\n### 前置知识 [扩展欧几里得](https://oi-wiki.org/math/number-theory/gcd/#%E6%89%A9%E5%B1%95%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%E7%AE%97%E6%B3%95)\n---\n### 分析\n考虑简化问题，如果没有 $Ck$ 这一项，即 $Ai + Bj = X$，这就是一道扩欧板子题。\n\n观察数据范围 $N\\le 10^6$，可以暴力枚举 $k$， 再统计有多少对 $(i, j)$ 满足 $Ai + Bj = X - Ck$ 即可。\n\n时间复杂度 $O(N)$。\n\n---\n\n### 注意事项及说明\n\n- 运算过程可能会爆 `long long`， 需要开 `__int128`，~~别问我怎么知道的~~。\n\n- 只需在枚举前进行一次扩欧，故时间复杂度不带 $\\log$。\n\n### 代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n\nusing namespace std;\ntypedef __int128 ll;\n\nll a, b, c, n, k, d, x, y, ans, x2, y2, mn, mx, ga, gb, z;\nlong long _n, _a, _b, _c, _k, _ans;\n\nvoid exgcd(ll a, ll b){\n  if(b == 0){\n    x = 1, y = 0;\n    d = a;\n    return;\n  } else exgcd(b, a % b);\n  ll t = x;\n  x = y;\n  y = t - (a / b) * y;\n}\n\nint main(){\n  cin >> _n >> _a >> _b >> _c >> _k;\n  n = _n, a = _a, b = _b, c = _c, k = _k, z = 0;\n  exgcd(a, b);\n  ga = b / d, gb = a / d;\n  for(long long i = 1; i <= n && k > c; i++){\n    k -= c; \\\\ 枚举c的系数\n    if(k % d) continue;\n    x2 = x * (k / d), y2 = y * (k / d);\n    x2 = (x2 % ga + ga - 1) % ga + 1; \\\\ x的最小解\n    if(y2 > n) y2 = y2 - ((y2 - n - 1) / gb + 1) * gb;\n    else y2 = n - (n - y2) % gb; \\\\ y的最大解\n    mn = max(x2, (k - y2 * b) / a); \\\\ 满足要求的最小的x\n    y2 = (y2 % gb + gb - 1) % gb + 1;\n    if(x2 > n) x2 = x2 - ((x2 - n - 1) / ga + 1) * ga;\n    else x2 = n - (n - x2) % ga;\n    mx = min(x2, (k - y2 * b) / a); \\\\ 满足要求的最大的x\n    if(mx >= mn) ans += max(z, (mx - mn) / ga + 1);\n  }\n  _ans = ans;\n  cout << _ans;\n  return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y8vnhyt1"
+  },
+  {
+   "lid": "5jobusg9",
+   "title": "ABC315G Ai + Bj + Ck = X (1 <= i, j, k <= N) 题解",
+   "category": 2,
+   "time": 1694751710,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 342567,
+    "name": "hsaht2426"
+   },
+   "content": "**前言**：\n\n标签：类欧几里得算法\n\n**正文**：\n\n注意到可以枚举 $i$，转化为扩展欧几里得问题。\n\n但是在计算中可能溢出，并且细节很多。\n\n我们不妨使用类欧，简单容斥即可。\n\n[赛时代码](https://atcoder.jp/contests/abc315/submissions/44760642)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5jobusg9"
+  },
+  {
+   "lid": "8y2p1vxx",
+   "title": "[ABC315G] Ai + Bj + Ck = X (1 <= i, j, k <= N) 题解",
+   "category": 2,
+   "time": 1694156105,
+   "upvote": 1,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 436107,
+    "name": "Creeper_l"
+   },
+   "content": "原题链接：[ABC315G](https://www.luogu.com.cn/problem/AT_abc315_g)\n\n前置知识：扩展欧几里得算法。如果还不会扩欧的话，建议先去做[这道题](https://www.luogu.com.cn/problem/P5656)。\n\n## 题意\n\n给定 $n,a,b,c,k$。求有多少个 $x,y,z(x,y,z \\le n)$ 满足 $ax+by+cz=k$。\n\n## 思路\n\n首先看到题目给出的方程式：$ax+by+cz=k$。我们会发现很像扩欧板子中的：$ax+by=k$。只不过又多了一个参数 $c$。所以我们可以转化一下式子，将原式写为：$ax+by=k-cz$。这样我们就可以用 $O(n)$ 的时间复杂度枚举 $z$ 的值，然后每一次计算有多少个合法的 $x,y$ 就行了。\n\n首先用扩欧求出 $ax+by=\\gcd(a,b)$ 这个方程的特解。然后将这个方程的特解乘上 $(k-cz)\\div \\gcd(a,b)$ 就是方程 $ax+by=k-cz$ 的特解了。然后我们通过加减增量的方式可以求出此时 $x$ 的最小合法解和最大合法解。最后就可以计算出答案了。总时间复杂度 $O(n)$。\n\n还有几个注意事项：\n\n- 这道题需要开 int128，不然计算过程中可能会炸。\n\n- 如果 $k-cz$ 不整除 $\\gcd(a,b)$，那么方程直接无解。\n\n- $x,y$ 的范围都是 $1 \\le x,y \\le n$，计算最大最小解的时候要注意。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int __int128\n#define ll long long\n#define inf 0x3f\n#define inf_db 127\n#define ls id << 1\n#define rs id << 1 | 1\n#define re register\n#define endl '\\n'\ntypedef pair <int,int> pii;\nint n,a,b,c,k,x,y,Ga,Gb,ans,nx,ny;\nll N,A,B,C,K,ANS;\ninline int Exgcd(int a,int b,int &x,int &y)\n{\n\tif(b == 0){x = 1,y = 0;return a;}\n\tint d = Exgcd(b,a % b,x,y);\n\tint z = x;x = y,y = z - (a / b) * y;\n\treturn d;\n}\nsigned main()\n{\n\tscanf(\"%lld%lld%lld%lld%lld\",&N,&A,&B,&C,&K);\n\tn = N,a = A,b = B,c = C,k = K;\n\tint d = Exgcd(a,b,x,y);\n\tGa = b / d,Gb = a / d;\n\tfor(re ll i = 1;i <= n && k > c;i++)\n\t{\n\t\tk -= c;\n\t\tif(k % d != 0) continue;\n\t\tint G = k / d,minx,maxx;\n\t\tnx = x * G,ny = y * G;\n\t\tnx = (nx % Ga + Ga - 1) % Ga + 1;\n\t\tif(ny <= n) ny = n - (n - ny) % Gb;\n\t\telse ny = ny - ((ny - n - 1) / Gb + 1) * Gb;\n\t\tminx = max(nx,(k - ny * b) / a);\n\t\tny = (ny % Gb + Gb - 1) % Gb + 1;\n\t\tif(nx <= n) nx = n - (n - nx) % Ga;\n\t\telse nx = nx - ((nx - n - 1) / Ga + 1) * Ga;\n\t\tmaxx = min(nx,(k - ny * b) / a);\n\t\tif(maxx >= minx) ans += (maxx - minx) / Ga + 1;\n\t}\n\tANS = ans;\n\tprintf(\"%lld\",ANS);\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8y2p1vxx"
+  },
+  {
+   "lid": "8dwgm45y",
+   "title": "[ABC315G] Ai + Bj + Ck = X (1 <= i, j, k <= N)",
+   "category": 2,
+   "time": 1692835903,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 664744,
+    "name": "_lqs_"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/Nwayy/p/17648989.html)\n\n题意：给定 $n,a,b,c,x$，求满足 $1 \\le i,j,k \\le n$ 且 $ai+bj+ck=x$ 的三元组 $(i,j,k)$ 的个数。$1 \\le n \\le 10^6$，$1 \\le a,b,c \\le 10^9$，$1 \\le x \\le 3 \\times 10^{15}$。\n\n考虑到 $n$ 只有 $10^6$ 级别，我们可以枚举 $i$ 来消掉 $ai$，这样就变成了求 $bj+ck=x-ai$ 的二元组 $(j,k)$ 的个数，这个是容易用扩欧求出的，求出来的 $j$ 和 $k$ 要调边界到 $[1,n]$ 内，比较麻烦，把 $j$ 调到区间的最小，把 $k$ 调到区间的最大，然后对各自的可变化量取个 $\\min$ 即可。\n\nps：由于可能会炸所以要开 `__int128`。\n\n\n感谢 [@YukinoYukinoshita](https://www.luogu.com.cn/user/316801 \"@YukinoYukinoshita\") 大佬帮调代码。\n\n复杂度一个 $\\log$。\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define N 1000005\n__int128 n,m,i,j,ans,a,b,c,x,l,r;\n__int128 gcd(__int128 a,__int128 b){\n    if(b==0) return a;\n    return gcd(b,a%b);\n}\nvoid exgcd(__int128 a,__int128 b,__int128 c){\n    if(b==0){\n        l=c/a,r=0;\n        return;\n    }\n    exgcd(b,a%b,c);\n    __int128 tmp=l;\n    l=r,r=tmp-a/b*r;\n}\ninline __int128 read(){\n    __int128 x=0,f=1;\n    char ch=getchar();\n    while(ch<'0' || ch>'9'){\n        if (ch=='-') f=-1;\n        ch=getchar();\n    }\n    while (ch>='0' && ch<='9') x=x*10+ch-'0',ch=getchar();\n    return x*f;\n}\ninline void write(__int128 x){\n    if (x<0) putchar('-'),x=-x;\n    if (x>9) write(x/10);\n    putchar(x%10+'0');\n}\nsigned main(){\n    n=read(),a=read(),b=read(),c=read(),x=read();\n    for(i=1;i<=n;i++){\n        __int128 k=x-a*i,d=gcd(b,c);\n        if(k%d!=0 || k<b+c) continue;\n        exgcd(b,c,k);\n        __int128 L=c/d,R=b/d;\n        if(l>0) {l%=L;if(l==0) l+=L;}\n        else {__int128 cnt=(-l)/L+1;l+=cnt*L;}\n\t\tif(l>n) continue;\n        r=(k-b*l)/c;\n        if(r<=0) continue;\n        if(r>n){\n            if((r-n)%R==0) r=n;\n            else r=r-((r-n)/R+1)*R;\n            l=(k-c*r)/b;\n            if(l>n || r<=0) continue;\n        }\n        __int128 p1=0,p2=0;\n        if(r%R==0) p1=r/R;\n        else p1=r/R+1;\n        p2=(n-l)/L+1;\n        ans+=min(p1,p2);\n    }\n    write(ans);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8dwgm45y"
+  },
+  {
+   "lid": "1ixwg5lt",
+   "title": "AT_abc315_g [ABC315G] Ai + Bj + Ck = X (1 <= i, j, k <= N) 题解",
+   "category": 2,
+   "time": 1700566591,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 724988,
+    "name": "hjqhs"
+   },
+   "content": "先枚举 $i$，然后方程就是 $Bj + Ck=X-Ai$，然后 exgcd 求出一组特解。尝试加特解约束到 $[1,N]$，如果可以则累加贡献。  \n细节是真的多。\n```cpp\n// Problem: G - Ai + Bj + Ck = X (1 <= i, j, k <= N)\n// Contest: AtCoder - KEYENCE Programming Contest 2023 Summer（AtCoder Beginner Contest 315）\n// URL: https://atcoder.jp/contests/abc315/tasks/abc315_g\n// Memory Limit: 1024 MB\n// Time Limit: 2000 ms\n// Created Time: 2023-11-19 17:04:08\n// Author: hjqhs\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#include <bits/stdc++.h>\n\n#define int __int128\n#define rep(i, a, b) for (int i = a; i <= b; ++ i)\n#define per(i, a, b) for (int i = a; i >= b; -- i)\n\nusing namespace std;\ntypedef long long ll;\n\nconst int N = 100005;\nconst int INF = 0x3f3f3f3f;\n\nll n, a, b, c, x;\nint ans;\t\n\nint exgcd (int a, int b,int& x,int& y) {\n\tint d = a;\n\t\n\tif (!b) {x = 1, y = 0;}\n\telse {\n\t\td = exgcd (b, a % b, y, x);\n\t\ty -= a / b * x;\n\t}\n\t\n\treturn d;\n}\n\nvoid write (int x) {\n\tif (x < 0) putchar ('-'), x = -x;\n\tif (x > 9) write(x / 10);\n\t// if (x == 0) return putchar('0'), void();\n\tputchar (x % 10 + '0');\n\treturn;\n}\n\nvoid solve () {\n\tcin >> n >> a >> b >> c >> x;\n\t\n\trep (i, 1, n) {\n\t\tif (i * a > x) break;\n\t\t\n\t\tint tx = x - i * a, ty = __gcd (b, c), tz;\n\t\tif (tx % ty) continue; \n\t\t\n\t\tint xx, yy;\n\t\texgcd (b, c, xx, yy);\n\t\txx *= tx / ty, yy *= tx / ty;\n\t\t\n\t\t// cout << \"debug\" << xx << ' ' << yy << ' ' << tx << ' ' << ty << '\\n';\n\t\t\n\t\tif (xx <= 0) tz = (-xx) / (c / ty) + 1, xx += c / ty * tz, yy -= b / ty * tz;\n\t\tif (yy <= 0) tz = (-yy) / (b / ty) + 1, xx -= c / ty * tz, yy += b / ty * tz;\n\t\tif (xx > n) tz = (xx - n) / (c / ty) + ( (xx - n) % (c / ty) != 0 ), xx -= c / ty * tz, yy += b / ty * tz;\n\t\tif (yy > n) tz = (yy - n) / (b / ty) + ( (yy - n) % (b / ty) != 0 ), xx += c / ty * tz, yy -= b / ty * tz;\n\t\t\n\t\t// cout << \"debug\" << tz << '\\n';\n\t\t\n\t\tif (xx >= 1 && xx <= n && yy >= 1 && yy <= n) {\n\t\t\tint ta = min ( (n - xx) / (c / ty), (yy - 1) / (b / ty) );\n\t\t\tint tb = min ( (n - yy) / (b / ty), (xx - 1) / (c / ty) );\n\t\t\t// cout << i << ':' << ta << ' ' << tb << '\\n';\n\t\t\tans += ta + tb + 1; \n\t\t}\n\t\t\n\t\t// write(ans);\n\t\t// cout << ans;\n\t\t\n\t}\n\t\n\twrite(ans);\n\t// cout << ans;\n\t\n\treturn;\n}\n\nsigned main () {\n\tios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\t\n\tsolve();\n\t\n\treturn 0;\n}\n``",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1ixwg5lt"
+  },
+  {
+   "lid": "mwpuirse",
+   "title": "AT_abc315_g 题解",
+   "category": 2,
+   "time": 1695128614,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 366171,
+    "name": "DerrickLo"
+   },
+   "content": "我们可以枚举 $i$，然后就原方程变成了 $bj+ck=x-ai$，使用 `exgcd` 即可，注意要把求出来的 $j$ 和 $k$ 处理一下，把 $j$ 和 $k$ 都尽量变成在 $[1,n]$ 之内的数，如果可以就将答案更新。\n\n```cpp\n#include<bits/stdc++.h>\n#define int __int128\nusing namespace std;\nlong long a,b,c,x,n;\nint ans;\nint exgcd(int a,int b,int &x,int &y){\n\tif(!b){\n\t\tx=1;\n\t\ty=0;\n\t\treturn a;\n\t}\n\tint d=exgcd(b,a%b,x,y);\n\tint t=x;x=y,y=t-(a/b)*y;\n\treturn d;\n}\nint read(){int x=0,f=1;char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}while(ch>='0' && ch<='9')x=x*10+ch-'0',ch=getchar();return x*f;}\nvoid write(int x){if(x<0)putchar('-'),x=-x;if(x>9)write(x/10);putchar(x%10+'0');return;}\nsigned main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tn=read(),a=read(),b=read(),c=read(),x=read();\n\tfor(int i=1;i<=n;i++){\n\t\tif(i*a>x)break;\n\t\tint xx,yy;\n\t\tint nw=x-i*a,lll=__gcd(b,c);\n\t\tif(nw%lll)continue;\n\t\texgcd(b,c,xx,yy);\n\t\txx*=nw/lll,yy*=nw/lll;\n\t\tif(xx<=0){\n\t\t\tint nww=(-xx)/(c/lll)+1;//变大于0\n\t\t\txx+=c/lll*nww;\n\t\t\tyy-=b/lll*nww;\n\t\t}\n\t\tif(yy<=0){\n\t\t\tint nww=(-yy)/(b/lll)+1;//变大于0\n\t\t\txx-=c/lll*nww;\n\t\t\tyy+=b/lll*nww; \n\t\t}\n\t\tif(xx>n){\n\t\t\tint nww=(xx-n)/(c/lll);//变小于等于n\n\t\t\tif((xx-n)%(c/lll)!=0)nww++;\n\t\t\txx-=c/lll*nww;\n\t\t\tyy+=b/lll*nww;\n\t\t}\n\t\tif(yy>n){\n\t\t\tint nww=(yy-n)/(b/lll);//变小于等于n\n\t\t\tif((yy-n)%(b/lll)!=0)nww++;\n\t\t\txx+=c/lll*nww;\n\t\t\tyy-=b/lll*nww;\n\t\t}\n\t\tif(xx<=n&&yy<=n&&yy>=1&&xx>=1){ \n\t\t\tint xxx=xx,yyy=yy;\n\t\t\tans++;\n\t\t\tint aa=min((n-xx)/(c/lll),(yy-1)/(b/lll));\n\t\t\tint bb=min((n-yy)/(b/lll),(xx-1)/(c/lll));\n\t\t\tans+=aa+bb;//求有多少种\n\t\t}\n\t}\n\twrite(ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mwpuirse"
+  },
+  {
+   "lid": "srlqktq9",
+   "title": "AT_abc315_g题解",
+   "category": 2,
+   "time": 1693132788,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 670775,
+    "name": "12345678hzx"
+   },
+   "content": "这个蒟蒻第一次在赛时想到 G 的正解，可惜没调出来。\n\n由于 $N \\le 10^6$，且让我们求出形如 $Ai+Bj+Ck=X$ 的解的个数，观察这个式子，容易发现它很像 exgcd 的形式，考虑将问题转化。\n\n注意到 $N$ 的范围很小，且一次 exgcd 的时间复杂度为 $\\log$ 级别的，所以显然可以想到去枚举 $k$，将原等式转化为 $Ai+Bj=X-Ck$ 去求解，注意到等式右边是一个常量，符合 exgcd $ax+by=c$ 的形式，所以直接用 exgcd 去求出合法解的数量即可，时间复杂度为 $O(N\\log N)$。\n\n但是题目有一个限制是 $i,j,k\\le N$，所以在用 exgcd 时要注意这个点。还有计算过程中可能会爆 `long long`，所以要开 `__int128`，且负数除法在 C++ 中是向 $0$ 取整，所以负数除法还要加一些特判，总之这题思路很好想，细节很恶心，这就是此题为什么能放在 G 题的原因。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/srlqktq9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc315_g",
+ "fetched_at": "2026-12-30T14:46:08+08:00",
+ "source": "luogu.com.cn"
+}

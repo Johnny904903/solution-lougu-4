@@ -1,0 +1,112 @@
+{
+ "pid": "CF1184C2",
+ "type": "CF",
+ "name": "Heidi and the Turing Test (Medium)",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 122,
+ "totalAccepted": 58,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 1\n1 1\n1 -1\n-1 1\n-1 -1\n2 0\n",
+   "3\n"
+  ],
+  [
+   "5 2\n1 1\n1 -1\n-1 1\n-1 -1\n2 0\n",
+   "5\n"
+  ]
+ ],
+ "content": {
+  "name": "Heidi and the Turing Test (Medium)",
+  "background": null,
+  "description": "【问题描述】\n\n定义一个二维球为，以一个点为球心，离球心的曼哈顿距离小于等于半径 $r$ 的所有点的集合。点 $(x_0,y_0)$ 与点 $(x_1,y_1)$ 曼哈顿距离为 $|x_0-x_1|+|y_0-y_1|$。给定 $n$ 个点，和 $r$ 输出二维球覆盖的最多点数。",
+  "formatI": "输入的第一行包含 $n,r$\n\n接下来 $n$ 行每行两个整数 $x,y$ 表示点的坐标",
+  "formatO": "输出的第一行包含一个数表示最多点数",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "p6umh9ly",
+   "title": "题解 CF1184C2 【Heidi and the Turing Test (Medium)】",
+   "category": 2,
+   "time": 1601615816,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 50925,
+    "name": "EternalEpic"
+   },
+   "content": "一次在校内模拟赛中做过加强版，于是乎来补题了。\n\n首先我们可以一眼看出题目是一个裸的斜45度正方形交集最大值，可是我们并不会维护，于是我考场上就挂那了。\n\n我们可以考虑将曼哈顿距离转换为切比雪夫距离，只要将 $p(x,y)$ 变为 $q(x - y,x + y)$ 就可以让那个斜的正方形变为正过来边长为 $2r$ 的正方形。\n\n这是为什么呢？我们知道 $|x_1 - x_2| + |y_1 - y_2|$ 是曼哈顿距离，而 $\\max(|x_1 - x_2|, |y_1 - y_2|)$ 是切比雪夫距离。我们可以用等腰直角三角形构造 $K$ 型全等配合切比雪夫距离，来解决旋转45度(设直角顶点坐标为 $(x, y)$ ，则上腰顶点坐标为 $(x - y, x + y)$ )。\n\n于是乎，这就是一个线段树扫描线板子了。\n\n```cpp\n// Program written by Liu Zhaozhou ~~~\n#include <bits/stdc++.h>\n#include <tr1/unordered_map>\n#define lowbit(x) (x & -x)\n\nusing namespace std;\n\ninline char gc(void) {\n\tstatic char buf[100000], *p1 = buf, *p2 = buf;\n\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 100000, stdin), p1 == p2) ? EOF : *p1++;\n}\n\n#define gc() getchar()\n\ntemplate <class T> inline void read(T &x) {\n\tT f = 1; x = 0; static char c = gc();\n\tfor (; !isdigit(c); c = gc()) if (c == '-') f = -f;\n\tfor (; isdigit(c); c = gc()) x = (x << 1) + (x << 3) + (c & 15);\n\tx *= f;\n}\n\ntemplate <class T> inline void write(T x) {\n\tif (x < 0) x = -x, putchar('-');\n\tif (x > 9) write(x / 10);\n\tputchar(x % 10 + 48);\n}\n\ntemplate <class T> inline void writeln(T x, char c = '\\n') { write(x); putchar(c); }\ntemplate <class T> inline void chkmax(T &x, const T y) { x > y ? x = x : x = y; }\ntemplate <class T> inline void chkmin(T &x, const T y) { x < y ? x = x : x = y; }\n\n#define Ms(arr, opt) memset(arr, opt, sizeof(arr))\n#define Mp(x, y) make_pair(x, y)\n\ntypedef long long ll;\ntypedef pair <int, int> pii;\n\nconst int Maxn = 3e5 + 5, Maxm = 3e6 + 5;\nint n, d, cnt = 0, ans = 0, b[Maxn]; pii p[Maxn];\nstruct SegmentTree {\n\tint tmx[Maxm << 3], tag[Maxm << 3];\n\tinline void pushup(int pos) { tmx[pos] = max(tmx[pos << 1], tmx[pos << 1 | 1]); }\n\tinline void addtag(int pos, int val) { tmx[pos] += val; tag[pos] += val; }\n\tinline void pushdown(int pos) {\n\t\tif (tag[pos]) {\n\t\t\taddtag(pos << 1, tag[pos]),\n\t\t\taddtag(pos << 1 | 1, tag[pos]);\n\t\t\ttag[pos] = 0;\n\t\t}\n\t}\n\t\n\tinline void modify(int pos, int l, int r, int L, int R, int val) {\n\t\tif (L <= l && R >= r) return addtag(pos, val);\n\t\tint mid = l + r >> 1; pushdown(pos);\n\t\tif (L <= mid) modify(pos << 1, l, mid, L, R, val);\n\t\tif (R > mid) modify(pos << 1 | 1, mid + 1, r, L, R, val);\n\t\tpushup(pos);\n\t}\n} T;\n\nsigned main(void) {\n\tread(n), read(d);\n\tfor (int i = 1, x, y; i <= n; i++) {\n\t\tread(x), read(y);\n\t\tp[i] = Mp(x - y, x + y);\n\t} sort(p + 1, p + n + 1);\n\t\n\tfor (int i = 1, j = 1; i <= n; i++) {\n\t\tT.modify(1, -3e6, 3e6, p[i].second - d, p[i].second + d, 1);\n\t\twhile (j <= n && p[i].first - p[j].first > 2 * d) T.modify(1, -3e6, 3e6, p[j].second - d, p[j].second + d, -1), ++j;\n\t\tchkmax(ans, T.tmx[1]);\n\t} writeln(ans);\n\treturn 0;\n}\n\n/**/\n\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p6umh9ly"
+  },
+  {
+   "lid": "8li7iprc",
+   "title": "题解 CF1184C2 【Heidi and the Turing Test (Medium)】",
+   "category": 2,
+   "time": 1601471041,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 48981,
+    "name": "LTb_"
+   },
+   "content": "一个半径为 $r$ 的圆中所有点都对这个圆心有 $1$ 的贡献；同样地，一个点对以这个点为圆心，半径为 $r$ 的圆中所有的圆心都有 $1$ 的贡献。\n\n考虑曼哈顿距离转切比雪夫距离，这样之后一个半径为 $r$ 的“圆”就变成了一个边长 $2r+1$ 的正方形。\n\n把点按横坐标升序排序，枚举圆心的横坐标，对纵坐标建线段树即可动态维护这时答案的最大值。\n\n```c++\n// 2020.09.29\n// Code by LTb\n// #pragma GCC optimize(2)\n#include <bits/stdc++.h>\nusing namespace std;\n// #define int long long\n#define fi first\n#define se second\ninline int read(){\n    int x=0,f=1;\n    char ch;\n    while(ch<'0'||ch>'9')  {if(ch=='-')f=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n    return f*x;\n}\n\nconst int MAXN=300005;\nconst int MAX=2e6+5000;\nint n,rad;\nint ans=1;\npair<int,int> a[MAXN];\n\nstruct Segment_Tree{\n\tconst int INF=0x3f3f3f3f;\n\tstruct node{\n\t\tint l,r;\n\t\tint add,mx;\n\t}st[MAX*8];\n\t\n\tvoid build(int p,int l,int r){\n\t\tst[p].l=l;st[p].r=r;\n\t\tif (l==r){\n\t\t\treturn;\n\t\t}\n\t\tint mid=l+r>>1;\n\t\tbuild(p<<1,l,mid);\n\t\tbuild(p<<1|1,mid+1,r);\n\t\tst[p].mx=max(st[p<<1].mx,st[p<<1|1].mx);\n\t}\n\n\tvoid spread(int p){\n\t\tst[p<<1].add+=st[p].add;\n\t\tst[p<<1|1].add+=st[p].add;\n\t\tst[p<<1].mx+=st[p].add;\n\t\tst[p<<1|1].mx+=st[p].add;\n\t\tst[p].add=0;\n\t}\n\n\tvoid change(int p,int l,int r,int c){\n\t\tif (l<=st[p].l&&st[p].r<=r){\n\t\t\tst[p].add+=c;\n\t\t\tst[p].mx+=c;\n\t\t\treturn;\n\t\t}\n\t\tspread(p);\n\t\tint mid=st[p].l+st[p].r>>1;\n\t\tif (l<=mid) change(p<<1,l,r,c);\n\t\tif (r>mid) change(p<<1|1,l,r,c);\n\t\tst[p].mx=max(st[p<<1].mx,st[p<<1|1].mx);\n\t}\n\n\tint query_max(int p,int l,int r){\n\t\tif (l<=st[p].l && st[p].r<=r)\n\t\t\treturn st[p].mx;\n\t\tspread(p);\n\t\tint mid=st[p].l+st[p].r>>1,ans=-INF;\n\t\tif (l<=mid) ans=query_max(p<<1,l,r);\n\t\tif (r>mid) ans=max(ans,query_max(p<<1|1,l,r));\n\t\treturn ans;\n\t}\n}seg;\n\nsigned main()\n\n{\n\tn=read();rad=read();\n\tint mx=0;\n\tfor (int i=1;i<=n;i++){\n\t\tint x=read(),y=read();\n\t\tint tmp=x;\n\t\ta[i].fi=x+y+MAX;\n\t\ta[i].se=x-y+MAX;\n\t\tmx=max(mx,a[i].fi);\n\t}\n\n\tsort(a+1,a+1+n);\n\n\tseg.build(1,1,MAX*2);\n\tint l=1,r=1;\n\n\tfor (int i=a[1].fi;i<=mx;i++){\n\t\twhile (r<=n && a[r].fi<=i+rad){\n\t\t\tseg.change(1,a[r].se-rad,a[r].se+rad,1);\n\t\t\tr++;\n\t\t}\n\t\twhile (l<=n && a[l].fi<i-rad){\n\t\t\tseg.change(1,a[l].se-rad,a[l].se+rad,-1);\n\t\t\tl++;\n\t\t}\n\n\t\tans=max(ans,seg.query_max(1,1,MAX*2));\n\t}\n\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```\n\n小声bb：值域开到 $10^9$ 的话其实也可做。\n\n考虑对于一个横坐标为 $x$ 的点，它对线段树做的修改只有可能在 $x-r,x+r+1$ 这两个地方发生。于是我们只需要枚举这些点，原方法中“枚举圆心横坐标”这一操作的复杂度降至 $2n$。线段树加上动态开点，总复杂度即可优化到 $\\mathcal{O(n \\log W)}$，其中 $\\mathcal{W}$ 为值域。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8li7iprc"
+  },
+  {
+   "lid": "44vqnmaw",
+   "title": "CF1184C2题解",
+   "category": 2,
+   "time": 1695259222,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 388415,
+    "name": "Sudohry"
+   },
+   "content": "前置知识：曼哈顿距离转切比雪夫距离[（不会做这个）](https://www.luogu.com.cn/problem/P3964)、[扫描线](https://www.luogu.com.cn/problem/P5490)。\n\n发现题目中所述的斜正方形不好维护，考虑做坐标变换转化为切比雪夫距离的正方形，即 $(x,y)\\rightarrow (x+y,x-y)$ 。\n\n然后转化为矩形覆盖问题，即求若干个矩形下权值最大的点。\n\n离线下来扫描横坐标，在线段树上对对应纵坐标区间操作即可。\n\n时间复杂度 $O(n\\log n)$ 。\n\n[Code](https://www.luogu.com.cn/paste/eddnxdl8)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/44vqnmaw"
+  },
+  {
+   "lid": "xtatt73a",
+   "title": "题解：CF1184C2 Heidi and the Turing Test (Medium)",
+   "category": 2,
+   "time": 1754552964,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672333,
+    "name": "VitrelosTia"
+   },
+   "content": "和第一篇题解一样校内模拟赛做过加强版，场上不会啊 quq。\n\n这个题目给人感觉就是扫描线状物，不然感觉也没有什么办法做了。但是这个曼哈顿距离跟扫描线实在搭不上边，于是经典 trick 就是考虑转成切比雪夫距离（我并不是很会证明/明白怎么想到的，可以自行搜索）。然后问题就比较显然地变成了“用边长为 $2r$ 的正方形覆盖尽可能多的点”。以下 $r \\gets 2r$。\n\n这个是经典问题吧，但为什么没有人告诉我怎么做？扫描线扫 $x$ 轴，然后线段树维护当前 $x$ 的所有 $y$ 的信息，具体地，叶子节点 $i$ 表示以 $(x,i)$ 为右下角的正方形能包含的点数。于是在扫描线加入一个点 $(x,y)$ 的时候，它会对当前扫描线上 $[y-r,y]$ 这一段产生贡献，在删除这个点的时候去除这个贡献即可。当前的答案就是线段树根节点记录的最大值。\n\n赛时代码有个离散化，~~应该不是很影响观感~~。\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int N = 6e5 + 5;\nint n, k; struct A { int x, y; } a[N];\nstruct DCT {\n    int a[N], tot;\n    void ins(int x) { a[++tot] = x; }\n    void init() { sort(a + 1, a + tot + 1); tot = unique(a + 1, a + tot + 1) - (a + 1); }\n    int o(int x) { return lower_bound(a + 1, a + tot + 1, x) - a; }\n} x, y;\nvector <int> add[N], del[N];\nnamespace SGT {\n    struct Seg { int l, r, v, a; } s[N << 2];\n    #define ls (pos << 1)\n    #define rs (pos << 1 | 1)\n    #define mid ((s[pos].l + s[pos].r) >> 1)\n    void pushup(int pos) { s[pos].v = max(s[ls].v, s[rs].v); }\n    void lazy(int pos, int k) { s[pos].a += k, s[pos].v += k; }\n    void pushdown(int pos) { if (s[pos].a) lazy(ls, s[pos].a), lazy(rs, s[pos].a), s[pos].a = 0; }\n    void build(int l, int r, int pos = 1) {\n        s[pos].l = l, s[pos].r = r; if (l == r) return;\n        build(l, mid, ls); build(mid + 1, r, rs);\n    }\n    void update(int l, int r, int k, int pos = 1) {\n        if (l <= s[pos].l && s[pos].r <= r) return lazy(pos, k); pushdown(pos);\n        if (l <= mid) update(l, r, k, ls); if (r > mid) update(l, r, k, rs); pushup(pos);\n    }\n} using namespace SGT;\n\nsigned main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    cin >> n >> k; k *= 2;\n    for (int i = 1, x, y; i <= n; i++) {\n        cin >> x >> y;\n        a[i] = {x + y, x - y};\n        ::x.ins(a[i].x), ::x.ins(a[i].x + k);\n        ::y.ins(a[i].y), ::y.ins(a[i].y - k);\n    } int ans = 0; x.init(); y.init(); build(1, y.tot);\n    for (int i = 1; i <= n; i++) add[x.o(a[i].x)].push_back(i), del[x.o(a[i].x + k)].push_back(i);\n    for (int i = 1; i <= x.tot; i++) {\n        for (int j : add[i]) update(y.o(a[j].y - k), y.o(a[j].y), 1);\n        ans = max(ans, s[1].v);\n        for (int j : del[i]) update(y.o(a[j].y - k), y.o(a[j].y), -1);\n    } cout << ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xtatt73a"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1184C2",
+ "fetched_at": "2026-12-30T15:25:33+08:00",
+ "source": "luogu.com.cn"
+}

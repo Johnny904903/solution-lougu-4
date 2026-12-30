@@ -1,0 +1,252 @@
+{
+ "pid": "CF1551F",
+ "type": "CF",
+ "name": "Equidistant Vertices",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 432,
+ "totalAccepted": 205,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n\n4 2\n1 2\n2 3\n2 4\n\n3 3\n1 2\n2 3\n\n5 3\n1 2\n2 3\n2 4\n4 5",
+   "6\n0\n1"
+  ]
+ ],
+ "content": {
+  "name": "Equidistant Vertices",
+  "background": null,
+  "description": "一棵树是一个无环的连通无向图。\n\n给定一棵有 $n$ 个顶点的树。请你计算在这棵树中，选择恰好 $k$ 个顶点（即 $k$ 元子集）的方案数，使得所选顶点之间任意两点的距离都相等（换句话说，存在一个整数 $c$，使得对于所有 $u, v$（$u \\ne v$，$u, v$ 都在所选顶点中），都有 $d_{u,v}=c$，其中 $d_{u,v}$ 表示 $u$ 到 $v$ 的距离）。\n\n由于答案可能很大，请输出答案对 $10^9 + 7$ 取模后的结果。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 10$），表示测试用例的数量。接下来是 $t$ 个测试用例。\n\n每个测试用例前有一个空行。\n\n每个测试用例包含若干行。第一行包含两个整数 $n$ 和 $k$（$2 \\le k \\le n \\le 100$），分别表示树的顶点数和要选择的顶点数。接下来的 $n-1$ 行，每行包含两个整数 $u$ 和 $v$（$1 \\le u, v \\le n$，$u \\neq v$），表示一对通过边相连的顶点。保证给定的图是一棵树，没有自环和重边。",
+  "formatO": "对于每个测试用例，输出一行一个整数，表示选择恰好 $k$ 个顶点且任意两点距离相等的方案数，对 $10^9 + 7$ 取模后的结果。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7vpmnuec",
+   "title": "题解 CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1627089317,
+   "upvote": 16,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 40318,
+    "name": "Acfboy"
+   },
+   "content": "本想着 Div.3 玩玩就好，所以直接开了最后一题，想着 $40$ 分钟内可以解决。然后就……悲剧了。\n\n> 给定一棵 $n$ 个节点的树，求选出 $k$ 个点，它们两两距离相同的方案数。\n\n首先容易发现一个性质，如果 $k > 2$，那么这些点一定有一个“中心点”本身不被选中但所有选中的点到它距离都一样。\n\n那么考虑枚举这一个中心点，以其为根把树变成有根树，考虑每一个距离求方案数。但这样还不行，因为如果有俩点的 LCA 不是根，那么它们之间的距离就和到其它点之间的距离不一样了。  \n所以还必须要 LCA 是根。那么就是要每个子树中最多只能选一个点。\n\n现在想想方案怎么计数。  \n一开始想的是可能存在神奇的组合数方法，但想了一会儿未果，而且数据范围那么小，似乎并不是想让我们去推式子组合数的。所以考虑 dp。  \n$f_{i, j}$ 表示根的前 $i$ 个子树中一共有 $j$ 个子树中取了点的方案数。那么转移就两种，当前子树取点或不取点，易得 $f_{i, j} = f_{i-1,j} + f_{i-1, j-1} \\times a_i$，其中 $a_i$ 是第 $i$ 棵子树的该层点数。\n\n那么做法就很清晰了。\n\n1. 枚举一个根。\n2. dfs 记录每个子树下面每一个深度的点数。\n3. 枚举每一个深度。\n4. 进行 dp。\n\n不要忘了**好好地**清空数组！我因为清空时写了：\n\n```cpp\nfor (int j = 1; j <= n; j++)\n                for (int l = 0; l <= n; l++) num[i][j] = 0;\n```\n\n调了一个小时 qwq。\n\n完整代码。\n\n```cpp\n#include <iostream>\n#include <vector>\n#define int long long\nconst int N = 205, P = 1000000007;\nint T, n, k, x, y, num[N][N], f[N][N];\nstd::vector<int> g[N];\nstd::vector<int> a;\nvoid dfs(int u, int fa) {\n    num[u][0] = 1;\n    for (int i = 0; i < (int)g[u].size(); i++) {\n        int v = g[u][i];\n        if (v == fa) continue;\n        dfs(v, u);\n        for (int j = 1; j <= n; j++)\n            num[u][j] += num[v][j-1];\n    }\n}\nsigned main() {\n    std::cin >> T;\n    while (T--) {\n        std::cin >> n >> k;\n        int ans = 0;\n        for (int i = 1; i < n; i++)\n            std::cin >> x >> y, g[x].push_back(y), g[y].push_back(x);\n        if (k == 2) {\n            std::cout << n * (n-1) / 2 << '\\n';\n            for (int i = 1; i <= n; i++) g[i].clear();\n            continue;\n        }\n        for (int i = 1; i <= n; i++) {\n            dfs(i, 0);\n            for (int j = 1; j <= n; j++) {\n                for (int l = 0; l < (int)g[i].size(); l++) \n                    a.push_back(num[g[i][l]][j-1]);\n                f[0][0] = 1;\n                for (int x = 1; x <= (int)a.size(); x++) {\n                    f[x][0] = 1;\n                    for (int y = 1; y <= x; y++)\n                        f[x][y] = (f[x-1][y] + f[x-1][y-1]*a[x-1]%P) % P;\n                }\n                ans = (ans + f[a.size()][k]) % P;\n                for (int x = 1; x <= (int)a.size(); x++)\n                    for (int y = 1; y <= x; y++) f[x][y] = 0;\n                a.clear();\n            }\n            for (int j = 1; j <= n; j++)\n                for (int l = 0; l <= n; l++) num[j][l] = 0;\n        }\n        std::cout << ans << '\\n';\n        for (int i = 1; i <= n; i++) g[i].clear();\n        for (int i = 1; i <= n; i++)\n            for (int j = 0; j <= n; j++) num[i][j] = 0;\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7vpmnuec"
+  },
+  {
+   "lid": "33se3ohx",
+   "title": "题解：CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1774851150,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1387277,
+    "name": "小屹0_0"
+   },
+   "content": "## 前言\n\n神秘的嘟嘟嘟题。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/8diy84t7.png)\n\n怎么样是不是很简单。\n\n## 思路\n\n先放个图。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/osdnkwf1.png)\n\n当 $k = 2$ 时，答案为 $\\frac{n(n-1)}{2}$，其他情况下，方案必须如上图（红点）。\n\n不难发现，所有红点到绿点的距离相同。不妨枚举绿点，然后做一次搜索。\n\n你发现设 $cnt_x$ 为该树中深度为 $x$ 的点的数量，答案好像就是 $\\sum\\limits_{t = 2}^{n} C_{cnt_t}^k$。\n\n于是你吃了一发罚时。\n\n然后你发现选择的点必须在不同的子树中。\n\n于是你开始考虑 `dp`。设 $dp_{i,j}$ 为在前 $i$ 颗子树中选择 $j$ 个子树有点的方案数。\n\n然后同时改变 $cnt$ 的定义，设 $cnt_{i,j}$ 表示在 $i$ 这个子树中深度为 $j$ 的点的数量。\n\n那么 $dp_{i, j} = dp_{i - 1, j} + cnt_{son_i} \\times dp{i - 1, j - 1}$。\n\n然后答案统计也很简单了。\n\n接下来我吃了两发手误导致的罚时。\n\n最后你发现你超时了。\n\n注意将一下代码：\n\n```cpp\nfor (int j = 1; j <= num; j ++ ){\n\tdp[j][0] = 1; for (int l = 1; l <= num; l ++ ){\n\t\tint pt = g[i][j - 1];\n\t\tdp[j][l] = (dp[j - 1][l] + 1ll * dp[j - 1][l - 1] * cnt[pt][c + 1] % mod) % mod;\n\t}\n}\n```\n\n改为\n\n```cpp\nfor (int j = 1; j <= num; j ++ ){\n\tdp[j][0] = 1; for (int l = 1; l <= j; l ++ ){ //\n\t\tint pt = g[i][j - 1];\n\t\tdp[j][l] = (dp[j - 1][l] + 1ll * dp[j - 1][l - 1] * cnt[pt][c + 1] % mod) % mod;\n\t}\n}\n```\n\n能优化一点常数。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 105, mod = 1e9 + 7;\nint n, k; vector <int> g[N];\nint dep[N], cnt[N][N], fac[N], inv[N];\n\nvoid dfs(int f, int u){\n\tdep[u] = dep[f] + 1, cnt[u][dep[u]] ++;\n\tfor (auto v : g[u]){\n\t\tif (v == f) continue;\n\t\tdfs(u, v); for (int i = 1; i <= n; i ++ ) cnt[u][i] += cnt[v][i];\n\t}\n}\n\nint qpow(int a, int b){\n\tint res = 1; while (b){\n\t\tif (b & 1) res = 1ll * res * a % mod;\n\t\ta = 1ll * a * a % mod, b >>= 1;\n\t} return res;\n}\nvoid init(){\n\tfac[0] = 1; for (int i = 1; i < N; i ++ ) fac[i] = 1ll * fac[i - 1] * i % mod;\n\tinv[N - 1] = qpow(fac[N - 1], mod - 2); for (int i = N - 2; i >= 0; i -- ) inv[i] = 1ll * inv[i + 1] * (i + 1) % mod;\n}\nint C(int n, int m){ return 1ll * fac[n] * inv[m] % mod * inv[n - m] % mod; }\n\nint main(){\n\tinit(); int T; cin >> T; while (T -- ){\n\t\tcin >> n >> k; for (int i = 1; i <= n; i ++ ) g[i].clear();\n\t\tfor (int i = 1; i < n; i ++ ){\n\t\t\tint u, v; cin >> u >> v;\n\t\t\tg[u].push_back(v), g[v].push_back(u);\n\t\t}\n\t\tif (k == 2){ cout << n * (n - 1) / 2 << \"\\n\"; continue; }\n\t\t\n\t\tint ans = 0; for (int i = 1; i <= n; i ++ ){\n\t\t\tmemset(cnt, 0, sizeof cnt); dfs(0, i);\n\t\t\tfor (int c = 1; c <= n; c ++ ){\n\t\t\t\tint num = g[i].size();\n\t\t\t\tif (num < k) continue;\n\t\t\t\tvector <vector <int>> dp(num + 1, vector <int> (num + 1, 0));\n\t\t\t\t\n\t\t\t\tdp[0][0] = 1;\n\t\t\t\tfor (int j = 1; j <= num; j ++ ){\n\t\t\t\t\tdp[j][0] = 1; for (int l = 1; l <= j; l ++ ){\n\t\t\t\t\t\tint pt = g[i][j - 1];\n\t\t\t\t\t\tdp[j][l] = (dp[j - 1][l] + 1ll * dp[j - 1][l - 1] * cnt[pt][c + 1] % mod) % mod;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t\n\t\t\t\tans = (ans + dp[num][k]) % mod;\n\t\t\t}\n\t\t} cout << ans << \"\\n\";\n\t}\n}\n```\n\n## 后记\n\n傻逼计数题毁我青春。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/33se3ohx"
+  },
+  {
+   "lid": "o8yh2i3d",
+   "title": "TJ",
+   "category": 2,
+   "time": 1664439691,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 295543,
+    "name": "beauty_son_whm"
+   },
+   "content": "$k$ 个点两两距离相等，只能有两种情况。\n\n$cas1: k=2$ 因为树是联通的，所以答案是 $\\frac{n\\cdot(n-1)}{2}$。\n\n$cas2:k>2$ 必然存在一个中心点是这 $k$ 个点的 $Lca$。\n 使得这个中心点到这些点的距离相等。\n \n那么我们考虑做树形 $dp$。\n\n$down_{x,j}$ 表示以 $x$ 为根，距离 $x$ 为 $j$ 的点有多少个。\n\n$down_{x,j}=\n\\begin{cases}\n\\sum_{y \\in son_{i}}down_{y,j-1},&j>=1\\\\\n1 ,&j=0\n\\end{cases}\n$\n\n$up_{x,j}$ 表示除了以 $i$ 为根的子树，距离 $x$ 为 $j$ 的点有多少个。\n\n$up_{x,j}=\n\\begin{cases}\nup_{fa,j-1}+down_{fa,j-1}-down_{x,j-2},&j>=1\\\\\n0 ,&j=0\n\\end{cases}\n$\n\n意思是要么就是走出父亲的子树，要么就是走到父亲的子树，然后减去自己的贡献。\n\n然后你做一个 $dp$ 计数，\n\n$dp_{x,j,k}$ 表示以 $x$ 为根，我当前从不同的子树里选出来了 $j$ 个距离 $x$ 为 $p$ 的点的方案数。\n\n\n$dp_{x,i,p}=dp_{x,j-1,p}\\cdot down_{son,p-1}$\n\n最后的答案就是：       $\\sum_{i=1}^n\\sum_{j=1}^n(dp_{i,k,j}+dp_{i,k-1,j}\\cdot up_{i,j})$。\n\n$code:$\n```cpp\n#include<bits/stdc++.h>\n//#define int long long\n#define ll long long\n#define pc putchar\nusing namespace std;\nconst int mod=1e9+7;\ninline int read(){\n\tint x=0,f=1;char ch=getchar();\n\twhile(!isdigit(ch)){if(ch=='-')f=-1;ch=getchar();}\n\twhile(isdigit(ch))x=(x<<1)+(x<<3)+(ch^48),ch=getchar();\n\treturn x*f;\n}\nvoid write(int x){\n\tif(x==0){pc('0');return ;}\n\tif(x<0) x=-x,pc('-');\n\tchar nnu[25];int top=0;\n\twhile(x){nnu[++top]=x%10+'0';x/=10;}\n\tfor(int i=top;i;i--) pc(nnu[i]);\n\treturn ;\n}\nbasic_string<int>e[105];\nint T,n,k;\nll down[105][105];\nll up[104][105];\nint dep[105];\nll tp[105][105];\nll ans=0;\nvoid dfs(int x,int fa){\n\tdown[x][0]=1;\n\tdep[x]=dep[fa]+1;\n\tfor(auto y:e[x]){\n\t\tif(y==fa) continue;\n\t\tdfs(y,x);\n\t\tfor(int i=0;i<=n;i++){\n\t\t\tdown[x][i+1]=(down[x][i+1]+down[y][i])%mod;\n\t\t}\n\t}\n\treturn ;\n} \nvoid dfs_(int x,int fa){\n    if(x!=1)\n    for(int i=1;i<=n;i++){\n        up[x][i]=(up[x][i]+up[fa][i-1])%mod;\n        if(i==1&&x!=1) up[x][i]=(up[x][i]+1)%mod;\n        if(i>=2){\n            up[x][i]=(down[fa][i-1]-down[x][i-2]+up[x][i]+mod)%mod;\n        }\n    }\n    memset(tp,0,sizeof(tp));\n\tfor(int i=0;i<=n;i++) tp[0][i]=1;\n\tfor(int j=1;j<=n;j++){\n\t\tfor(auto y:e[x]){\n     \t\tif(y==fa) continue;\n\t\t\tfor(int i=k;i>=1;i--){\n\t\t\t\ttp[i][j]=(tp[i][j]+tp[i-1][j]*down[y][j-1]%mod)%mod;\n\t\t\t}\n        }\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tans=(ans+tp[k][i])%mod;\n        ans=(ans+tp[k-1][i]*up[x][i]%mod)%mod;\n\t}\n    for(auto y:e[x]){\n        if(y==fa) continue;\n        dfs_(y,x);\n    }\n    return ;\n}\nsigned main(){\n\tT=read();\n\twhile(T--){\n\t\tn=read(),k=read();\n        for(int i=1;i<=n;i++) e[i].clear();\n\t\tfor(int i=1,u,v;i<n;i++){\n\t\t\tu=read(),v=read();\n\t\t\te[u]+=v;\n\t\t\te[v]+=u; \n\t\t}\n        if(k==2){\n            cout<<(n*(n-1ll)/2%mod)<<endl;\n            continue;\n        }\n\t\tans=0;\n\t\tmemset(down,0,sizeof(down));\n        memset(up,0,sizeof(up));\n\t\tdfs(1,1);\n        dfs_(1,0);\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o8yh2i3d"
+  },
+  {
+   "lid": "01lozet1",
+   "title": "luogu是全中国最好用的OJ",
+   "category": 2,
+   "time": 1630559467,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 174304,
+    "name": "jun头吉吉"
+   },
+   "content": "## 题意\n$n$ 个节点的树，选 $k$ 个点使得任意两个点距离相同的方案数。\n## 题解\n\n$k=2$ 时任意选两个点就符合条件，即 $\\binom n2$。\n\n否则必然有一个点为根使得：\n\n1. $k$ 个点在不同子树内\n2. $k$ 个点深度相同\n\n枚举深度 $d$，每一棵子树深度为 $d$ 的数量分别为 $a_1,a_2,\\dots$，那么方案数就是\n\n$$\n[x^k]\\prod_i 1+a_ix\n$$\n\n然后就做完了。\n\n\n看上去是个多项式算法就能过，就不分析复杂度了。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define pb push_back\n#define mp make_pair\n#define chkmx(a,b) ((a)=max((a),(b)))\n#define chkmn(a,b) ((a)=min((a),(b)))\nusing namespace std;\ntemplate<typename T>\ninline void read(T &x){x=0;char c=getchar();bool f=false;for(;!isdigit(c);c=getchar())f|=c=='-';for(;isdigit(c);c=getchar())x=x*10+c-'0';if(f)x=-x;}\ntemplate<typename T ,typename ...Arg>inline void read(T &x,Arg &...args){read(x);read(args...);}\ntemplate<typename T>inline void write(T x){if(x<0)putchar('-'),x=-x;if(x>=10)write(x/10);putchar(x%10+'0');}\n//#define int long long\ntypedef long long ll;\n#define fi first\n#define se second\n#define lc (x<<1)\n#define rc (x<<1|1)\n#define mid (l+r>>1)\ntemplate<const int mod>\nstruct modint{\n    int x;\n    modint<mod>(int o=0){x=o;}\n    modint<mod> &operator = (int o){return x=o,*this;}\n    modint<mod> &operator +=(modint<mod> o){return x=x+o.x>=mod?x+o.x-mod:x+o.x,*this;}\n    modint<mod> &operator -=(modint<mod> o){return x=x-o.x<0?x-o.x+mod:x-o.x,*this;}\n    modint<mod> &operator *=(modint<mod> o){return x=1ll*x*o.x%mod,*this;}\n    modint<mod> &operator ^=(int b){\n        modint<mod> a=*this,c=1;\n        for(;b;b>>=1,a*=a)if(b&1)c*=a;\n        return x=c.x,*this;\n    }\n    modint<mod> &operator /=(modint<mod> o){return *this *=o^=mod-2;}\n    modint<mod> &operator +=(int o){return x=x+o>=mod?x+o-mod:x+o,*this;}\n    modint<mod> &operator -=(int o){return x=x-o<0?x-o+mod:x-o,*this;}\n    modint<mod> &operator *=(int o){return x=1ll*x*o%mod,*this;}\n    modint<mod> &operator /=(int o){return *this *= ((modint<mod>(o))^=mod-2);}\n    template<class I>friend modint<mod> operator +(modint<mod> a,I b){return a+=b;}\n    template<class I>friend modint<mod> operator -(modint<mod> a,I b){return a-=b;}\n    template<class I>friend modint<mod> operator *(modint<mod> a,I b){return a*=b;}\n    template<class I>friend modint<mod> operator /(modint<mod> a,I b){return a/=b;}\n    friend modint<mod> operator ^(modint<mod> a,int b){return a^=b;}\n    friend bool operator ==(modint<mod> a,int b){return a.x==b;}\n    friend bool operator !=(modint<mod> a,int b){return a.x!=b;}\n    bool operator ! () {return !x;}\n    modint<mod> operator - () {return x?mod-x:0;}\n    modint<mod> &operator++(int){return *this+=1;}\n};\nusing mint=modint<1OOOOOOOO7>;\nconst int N=110;\nstruct poly{\n\tmint a[N];\n\tvoid init(){\n\t\tmemset(a,0,sizeof a);\n\t\ta[0]=1;\n\t}\n\tvoid mul(mint b){\n\t\t//mul 1+bx\n\t\tfor(int i=N-1;i;i--)\n\t\t\ta[i]+=a[i-1]*b;\n\t}\n}f[N];\nint t,n,k;vector<int>e[N];\nint cnt[N];\nvoid dfs(int u,int fa,int dep){\n\tcnt[dep]++;\n\tfor(auto v:e[u])if(v!=fa)\n\t\tdfs(v,u,dep+1);\n}\nsigned main(){\n\tread(t);while(t--){\n\t\tread(n,k);\n\t\tfor(int i=1;i<=n;i++)e[i].clear();\n\t\tfor(int i=1,u,v;i<n;i++)\n\t\t\tread(u,v),e[u].pb(v),e[v].pb(u);\n\t\tif(k==2){write(n*(n-1)/2),putchar('\\n');continue;}\n\t\tmint ans=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=n;j++)f[j].init();\n\t\t\tfor(auto v:e[i]){\n\t\t\t\tmemset(cnt,0,sizeof cnt);\n\t\t\t\tdfs(v,i,1);\n\t\t\t\tfor(int j=1;j<=n;j++)\n\t\t\t\t\tf[j].mul(cnt[j]);\n\t\t\t}\n\t\t\tfor(int j=1;j<=n;j++)\n\t\t\t\tans+=f[j].a[k];\n\t\t}\n\t\twrite(ans.x);putchar('\\n');\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/01lozet1"
+  },
+  {
+   "lid": "nk2ljync",
+   "title": "题解：CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1775142572,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 816987,
+    "name": "Hsl_Beat"
+   },
+   "content": "这是绿？？？\n\n首先不难发现，对于所有点集，我们都可以找到一个确定的点满足是这 $k$ 个点的 LCA，并且这 $k$ 个点满足在这个 LCA 的不同儿子的子树里，且深度相同。\n\n发现 $n$ 和 $k$ 小的可怜，于是我们考虑动态规划，每次确定 LCA 和一个深度，令 $dp_{i,j}$ 为前 $i$ 个子树中有 $j$ 个子树里放了点的答案，对于第 $i$ 个儿子的就是 $dp_{i,j} = dp_{i - 1,j}+dp_{i-1,j-1}\\times cnt_{i,d}$，这里 $cnt_{i,d}$ 意思就是以 $i$ 为根节点的时候深度为 $d$ 的点个数，这里需要预处理，$d$ 是我们前面确定的一个深度。\n\n然后做完了。\n\n小心常数太大会 TLE。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int mod = 1e9 + 7;\nvoid solve()\n{\n    int n, k;\n    cin >> n >> k;\n    vector<vector<int>> edges(n + 1);\n    for (int i = 0; i < n - 1; ++i) {\n        int u, v;\n        cin >> u >> v;\n        edges[u].push_back(v);\n        edges[v].push_back(u);\n    }\n    if (k == 2) {\n        cout << (n * (n - 1) / 2) % mod << '\\n';\n        return;\n    }\n    int ans = 0;\n    vector<vector<int>> cnt(n + 1, vector<int>(n + 1, 0));\n    vector<vector<int>> dp(n + 1, vector<int>(k + 1, 0));\n    for (int i = 1; i <= n; ++i) {\n        cnt.assign(n + 1, vector<int>(n + 1, 0));\n        function<void(int, int, int)> dfs = [&](int x, int fa, int dep) -> void {\n            cnt[x][dep] = 1;\n            for (auto nex : edges[x]) {\n                if (nex == fa) {\n                    continue;\n                }\n                dfs(nex, x, dep + 1);\n                for (int j = 1; j <= n; ++j) {\n                    cnt[x][j] += cnt[nex][j];\n                }\n            }\n        };\n        dfs(i, i, 1);\n        for (int j = 1; j <= n; ++j) {\n            dp.assign(n + 1, vector<int>(k + 1, 0));\n            dp[0][0] = 1;\n            for (int l = 1; l <= edges[i].size(); ++l) {\n                dp[l][0] = 1;\n                for (int m = 1; m <= k; ++m) {\n                    dp[l][m] = (dp[l - 1][m] + dp[l - 1][m - 1] * cnt[edges[i][l - 1]][j] % mod) % mod;\n                }\n            }\n            ans = (ans + dp[edges[i].size()][k]) % mod;\n        }\n    }\n    cout << ans << '\\n';\n}\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    int T;\n    cin >> T;\n    while (T--) {\n        solve();\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nk2ljync"
+  },
+  {
+   "lid": "ghmxwvc5",
+   "title": "CF1551F题解",
+   "category": 2,
+   "time": 1698319711,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 822239,
+    "name": "ncwzdlsd"
+   },
+   "content": "DP。\n\n首先特判 $n=2$ 的情况，输出 $C_n^2$。\n\n对于满足条件的 $k$ 个点，等价于存在一个中间点 $x$ 使得这 $k$ 个点中的每一个都满足 $d(a_i,x)=d(a_j,x)$。\n\n考虑如何统计方案数，由于 $n$ 的范围很小，我们直接让每一个点都成为根，计算其他点的深度求方案数。对于选择的点，需要让任意两个点的 LCA 均为根结点。想要满足这个限制，则每个同层数结点各自的子树内只能选一个点。\n\n$c_i$ 记录以当前点为根的子树中，深度为 $i$ 的点的个数，$f(i,j)$ 表示深度为 $i$ 的结点选了 $j$ 棵子树的方案数，显然，$f(i,j)=\\sum f(i,j-1)\\times c_{v_i,w}$。\n\n代码如下：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int mod=1e9+7;\nint head[105],f[105][105],c[105],dep[105],cnt;\nstruct edge{int to,nxt;}e[205];\n\nvoid add(int x,int y){e[++cnt]={y,head[x]},head[x]=cnt;}\n\nvoid dfs(int x,int fa)\n{\n    dep[x]=dep[fa]+1,c[dep[x]]++;\n    for(int i=head[x];i;i=e[i].nxt)\n    {\n        if(e[i].to==fa) continue;\n        dfs(e[i].to,x);\n    }\n}\n\nvoid solve()\n{\n    int n,k;cin>>n>>k;\n    cnt=0;\n    for(int i=1;i<=n;i++) head[i]=0,dep[i]=0;\n    for(int i=1;i<=n*2;i++) e[i]={0,0};\n    for(int i=1,u,v;i<n;i++) cin>>u>>v,add(u,v),add(v,u);\n    if(k==2) return cout<<n*(n-1)/2<<endl,void();\n    int ans=0;\n    for(int rt=1;rt<=n;rt++)\n    {\n        dep[rt]=0;\n        for(int i=0;i<=n;i++) for(int j=0;j<=n;j++) f[i][j]=0;\n        for(int i=0;i<=n;i++) f[i][0]=1;\n        for(int kk=head[rt];kk;kk=e[kk].nxt)\n        {\n            for(int i=0;i<=n;i++) c[i]=0;\n            dfs(e[kk].to,rt);\n            // for(int i=1;i<=n;i++) c[dep[i]]++;\n            for(int i=1;i<=n;i++)\n            {\n                if(!c[i]) break;\n                for(int j=k;j;j--) f[i][j]+=f[i][j-1]*c[i]%mod,f[i][j]%=mod;\n                // if(rt==2) for(int j=k;j;j--) cout<<f[i][j]<<endl;\n            }\n        }  \n        for(int i=1;i<=n;i++) ans+=f[i][k],ans%=mod;\n        // cout<<ans<<\"qwq\\n\";\n        // for(int i=1;i<=n;i++) cout<<c[2]<<endl;\n        // puts(\"\");\n    }\n    cout<<ans<<'\\n';\n}\n\nsigned main()\n{\n    int t;cin>>t;\n    while(t--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ghmxwvc5"
+  },
+  {
+   "lid": "c69vgalw",
+   "title": "CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1695374292,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "考虑 $k\\ge 3$，那么此时任意三个节点都不在一条链上，并且这几个点两两路径并应该会集中于一个中心点，每个点与中心点距离相等。\n\n于是我们枚举这个中心点，我们选中的点应该在这个中心点的不同子树内的同一深度。再枚举一个深度，预处理出的每个子树的各个深度的节点数，然后考虑 dp。\n\n设 $f_{i,j}$ 表示前 $i$ 棵子树内有 $j$ 个点的方案数，有\n\n$$f_{i,j}=f_{i-1,j}+cnt_{i,c}\\cdot f_{i-1,j-1}$$\n\n其中 $cnt_{i,c}$ 表示当前子树在当前深度下有多少个结点。\n\n然后注意到如果子树数量 $\\lt k$ 的结点显然都不会是中心点。那么子树数量，也就是度数 $\\ge k$ 的结点不超过 $\\Theta(\\dfrac nk)$ 个，这是因为所有结点的度数总和为 $2n-2$。然后枚举深度是 $\\Theta(n)$，dp 是 $\\Theta(nk)$，所以总复杂度为 $\\Theta(n^3)$。\n\n特判 $n=2$ 的情况。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n\nusing namespace std;\n\nconst int maxn = 2e2 + 10;\nconst int mod = 1e9 + 7;\n\nint T, n, k, ans;\nvector<int> g[maxn];\nint deg[maxn];\nint cnt[maxn][maxn];\nint f[maxn][maxn];\n\nvoid dfs(int u, int fa, int rt, int dep) {\n\t++cnt[rt][dep];\n\tfor (int v : g[u]) if (v != fa) dfs(v, u, rt, dep + 1);\n}\n\nsigned main() {\n\tcin >> T;\n\twhile (T--) {\n\t\tcin >> n >> k;\n\t\tfor (int i = 1, u, v; i < n; i++) {\n\t\t\tcin >> u >> v;\n\t\t\tg[u].push_back(v), g[v].push_back(u);\n\t\t\t++deg[u], ++deg[v];\n\t\t}\n\t\tif (k == 2) {\n\t\t\tcout << ((n - 1) * n / 2) % mod << endl;\n\t\t\tfor (int i = 1; i <= n; i++) g[i].clear(), deg[i] = 0;\n\t\t\tcontinue;\n\t\t}\n\t\tans = 0;\n\t\tfor (int u = 1; u <= n; u++) {\n\t\t\tif (deg[u] < k) continue;\n\t\t\tfor (int i = 1; i <= n; i++) for (int j = 1; j <= n; j++) cnt[i][j] = 0;\n\t\t\tfor (int i = 0; i < g[u].size(); i++) dfs(g[u][i], u, i + 1, 1);\n\t\t\tfor (int c = 1; c <= n; c++) {\n\t\t\t\tfor (int i = 0; i <= g[u].size(); i++) for (int j = 0; j <= k; j++) f[i][j] = 0;\n\t\t\t\tf[0][0] = 1;\n\t\t\t\tfor (int i = 1; i <= g[u].size(); i++) for (int j = 0; j <= k; j++) f[i][j] = (f[i - 1][j] + cnt[i][c] * f[i - 1][j - 1] % mod) % mod;\n\t\t\t\t(ans += f[g[u].size()][k]) %= mod;\n\t\t\t}\n\t\t}\n\t\tcout << ans << endl;\n\t\tfor (int i = 1; i <= n; i++) g[i].clear(), deg[i] = 0;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c69vgalw"
+  },
+  {
+   "lid": "4w5jz1nt",
+   "title": "cf1551f Equidistant Vertices",
+   "category": 2,
+   "time": 1633501192,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 143919,
+    "name": "little_sheep917"
+   },
+   "content": "> 给定一棵有 $n$ 个点的树，要求选出 $k$ 个点，使得这 $k$ 个点两两距离相同。答案模 $10^9+7$ 。\n>\n> $1\\leq t\\leq 10$\n>\n> $2\\leq k\\leq n\\leq 100$\n\n设选出的 $k$ 个点为黑点，其他的为白点 .\n\n考虑这 $k$ 个距离两两相同的点的排布，在树的一条链上，必定至多有两个点为黑点 .\n\n所以，枚举根节点 $r$  ，设剩下的 $k$ 个点到这个点距离相同 . 所有的情况都可以归结到这个样子 .\n\n观察可得，这 $k$ 个节点必定存在与不同的子树中 . 否则，在同一个子树的节点之间的距离会比到其他节点的距离要小 .\n\n接着枚举 $k$ 个点到 $r$ 的距离 $d$ ，通过 $dfs$ 求出每个子树距离 $r$ 距离为 $d$ 的节点个数 .\n\n因为每个节点最多选 $1$ 个，所以可以用一个背包求出 .\n\n用 $f(i,j)$ 表示到了第 $i$ 个子树，选了 $j$ 个黑点的方案数 .\n\n用 $cnt(i)$ 表示第 $i$ 个子树中距离 $r$ 距离为 $d$ 的节点个数 .\n\n$f(i,j)=f(i-1,j-1)\\times cnt(i)+f(i-1,j)$\n\n枚举根 $\\mathrm O(n)$，枚举距离 $\\mathrm O(n)$ ，$dfs$ $\\mathrm O(n)$ 之后背包 $\\mathrm O(n^2)$ .\n\n时间复杂度 : $\\mathrm O(n^4)$\n\n空间复杂度 : $\\mathrm O(n^2)$\n\n其实只跑了 31ms ，因为仔细想想，没有什么数据能使这个跑满，一般都远远跑不满 .\n\ncode\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\nconst int mod=1e9+7;\nint t;\nint n,k;\nvector<int>g[110]; \nint dep[110],dp[110][110];\ninline void upd(int &x,int y){\n\tx=(x+y)%mod;\n}\nvoid dfs(int x,int fa,int d,int &cnt){\n\tif(dep[x]==d)cnt++;\n\tfor(int i=0;i<(int)g[x].size();i++){\n\t\tint to=g[x][i];\n\t\tif(to==fa)continue;\n\t\tdep[to]=dep[x]+1;\n\t\tdfs(to,x,d,cnt);\n\t}\n}\nvoid solve(){\n\tcin>>n>>k;\n\tfor(int i=0;i<n;i++)g[i].clear();\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tu--;v--;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t}\n\tif(k==2){\n\t\tcout<<1ll*n*(n-1)/2%mod<<endl;\n\t\treturn;\n\t}\n\tint ans=0;\n\tfor(int r=0;r<n;r++)for(int d=1;d<=n;d++){\n\t\tif((int)g[r].size()<k)continue;\n\t\tdp[0][0]=1;\n\t\tfor(int i=0;i<(int)g[r].size();i++){\n\t\t\tint cnt=0;\n\t\t\tdep[g[r][i]]=1;\n\t\t\tdfs(g[r][i],r,d,cnt);\n\t\t\tfor(int j=0;j<=i+1;j++)dp[i+1][j]=0;\n\t\t\tfor(int j=0;j<=i;j++){\n\t\t\t\tif(cnt>0)upd(dp[i+1][j+1],1ll*dp[i][j]*cnt%mod);\n\t\t\t\tupd(dp[i+1][j],dp[i][j]);\n\t\t\t}\n\t\t}\n\t\tcout<<endl;\n\t\tupd(ans,dp[(int)g[r].size()][k]);\n\t}\n\tcout<<ans<<endl;\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>t;\n\twhile(t--){\n\t\tsolve();\n\t}\n\treturn 0;\n}\n/*inline? ll or int? size? min max?*/\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4w5jz1nt"
+  },
+  {
+   "lid": "gvxxt4nq",
+   "title": "题解：CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1797138336,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1280697,
+    "name": "zhunxin666"
+   },
+   "content": "注意到当 $k > 2$ 时，树的形态一定是星星状的，并且一定有中心点，所以考虑枚举中心点，答案就是和。\n\n接下来看如何计算答案，考虑枚举一个深度 $d$，发现一个子树内最多只有一个点能被选或者不选，因为两个点的最近公共祖先一定得是中心点，不然路径长度不一样。\n\n这样子就变成 01 背包问题了，每个子树内最多只有一个点会被选。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=110,mod=1e9+7;\nint T,n,k,u,v,d,dep[N],f[N],g[N],cnt[N];\nvector <int> ve[N];\nvoid dfs(int u,int fa,int root){\n\tdep[u]=dep[fa]+1;\n\tif(dep[u]==d) cnt[root]++;\n\tfor(int v:ve[u]){\n\t\tif(v==fa) continue;\n\t\tdfs(v,u,root);\n\t}\n\treturn;\n}\nvoid solve(){\n\tcin>>n>>k;\n\tfor(int i=1;i<=n;i++) ve[i].clear();\n\tfor(int i=1;i<n;i++){\n\t\tcin>>u>>v;\n\t\tve[u].push_back(v);\n\t\tve[v].push_back(u);\n\t}\n\tif(k==2){\n\t\tcout<<n*(n-1)/2<<\"\\n\";\n\t\treturn;\n\t}\n\tint ans=0;\t\n\tfor(int i=1;i<=n;i++){\n\t\tfor(d=1;d<=n;d++){\n\t\t\tdep[i]=1;\n\t\t\tfor(int v:ve[i]) dfs(v,i,v);\n\t\t\tg[0]=1;\n\t\t\tfor(int v:ve[i]){\t\n\t\t\t    for(int t=1;t<=k;t++) f[t]=(g[t]+g[t-1]*cnt[v]%mod)%mod;\n\t\t\t\tfor(int t=1;t<=k;t++) g[t]=f[t];\n\t\t\t}\n\t\t\tans=(ans+f[k])%mod;\n\t\t\tmemset(f,0,sizeof(f));\n\t\t\tmemset(g,0,sizeof(g));\n\t\t\tmemset(cnt,0,sizeof(cnt));\n\t\t}\n\t}\n\tcout<<ans<<\"\\n\";\n\treturn;\n}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>T;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gvxxt4nq"
+  },
+  {
+   "lid": "m4e5jnyf",
+   "title": "CF1551F Equidistant Vertices 题解",
+   "category": 2,
+   "time": 1702905159,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "题意：给 $n$ 个点的树和 $k$，边无权。问有多少种方案，选出 $k$ 个点且 $k$ 个点中两两距离相等。对 $10^9+7$ 取模。$2 \\leq k \\leq n \\leq 100$，多测。\n\n特判 $k=2$ 时，输出 $\\dbinom{n}{2}$。\n\n考虑 $k > 2$，容易发现对于每个选出的点集 $S$，一定存在且仅存在一个点 $u$，使得整棵树以 $u$ 为根时，点集中的点在 $u$ 的不同儿子的子树中，且深度都相同。换句话说就是这个点集有一个中点。\n\n考虑枚举这个点，这个的复杂度为 $O(n)$。然后处理出每个儿子的子树中每个深度的点数。枚举相同的深度 $d$。考虑 DP，设 $f_{i,j}$ 表示处理了前 $i$ 个儿子，选了 $j$ 个点的方案数。则 $f_{i,j} = f_{i-1,j} + f_{i-1,j-1} \\times cnt_{i,d}$，$cnt_{i,d}$ 表示以 $i$ 这个儿子为根的子树中深度为 $d$ 的点数。\n\n乍一看是 $O(n^4)$ 的，其实仔细分析是 $O(n^2k)$ 的，不过证明略过，因为这个 $O(n^4)$ 看起来就跑不满。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <cstring>\n#include <string>\n#include <vector>\n#include <map>\nusing namespace std;\n\nconst int N = 105;\nconstexpr long long MOD = static_cast<long long>(1e9 + 7);\n\nint t, n, k;\nvector<int> G[N];\nlong long dp[N][N];\nint cnt[N][N];\nint maxd = 0;\nint nowp = 0;\n\nvoid dfs(int u, int fa, int d)\n{\n\tmaxd = max(maxd, d);\n\tcnt[nowp][d]++;\n\tfor (auto& j : G[u])\n\t{\n\t\tif (j == fa) continue;\n\t\tdfs(j, u, d + 1);\n\t}\n}\n\nint idx, son[N];\n\nint main()\n{\n\tios::sync_with_stdio(0), cin.tie(0);\n\tcin >> t;\n\twhile (t--)\n\t{\n\t\tcin >> n >> k;\n\t\tfor (int i = 1; i <= n; i++) G[i].clear(), G[i].shrink_to_fit();\n\t\tfor (int i = 1; i < n; i++)\n\t\t{\n\t\t\tint u, v;\n\t\t\tcin >> u >> v;\n\t\t\tG[u].emplace_back(v);\n\t\t\tG[v].emplace_back(u);\n\t\t}\n\t\tif (k == 2)\n\t\t{\n\t\t\tcout << n * (n - 1) / 2 << \"\\n\";\n\t\t\tcontinue;\n\t\t}\n\t\tlong long ans = 0LL;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t{\n\t\t\tmaxd = 0;\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t{\n\t\t\t\tfor (int k = 1; k <= n; k++) cnt[j][k] = 0;\n\t\t\t}\n\t\t\tidx = 0;\n\t\t\tfor (auto& j : G[i])\n\t\t\t{\n\t\t\t\tnowp = j;\n\t\t\t\tdfs(j, i, 2);\n\t\t\t\tson[++idx] = j;\n\t\t\t}\n\t\t\tfor (int d = 2; d <= maxd; d++)\n\t\t\t{\n\t\t\t\tint lst = 0;\n\t\t\t\tfor (int j = 0; j <= idx; j++)\n\t\t\t\t{\n\t\t\t\t\tfor (int p = 0; p <= k; p++) dp[j][p] = 0;\n\t\t\t\t}\n\t\t\t\tdp[0][0] = 1;\n\t\t\t\tfor (int p = 1; p <= idx; p++)\n\t\t\t\t{\n\t\t\t\t\tif (!cnt[son[p]][d])\n\t\t\t\t\t{\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tfor (int c = 0; c <= k; c++)\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[p][c] = (dp[lst][c] + (!c ? 0LL : dp[lst][c - 1] * cnt[son[p]][d] % MOD)) % MOD;\n\t\t\t\t\t}\n\t\t\t\t\tlst = p;\n\t\t\t\t}\n\t\t\t\tans = (ans + dp[lst][k]) % MOD;\n\t\t\t}\n\t\t}\n\t\tcout << ans << \"\\n\";\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m4e5jnyf"
+  },
+  {
+   "lid": "0njv7kn0",
+   "title": "CF1551F题解",
+   "category": 2,
+   "time": 1658814614,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 528430,
+    "name": "F1raC0de"
+   },
+   "content": "### CF Round #734(Div.3) F,Equidistant Vertices\n#### 题意：\n[洛谷题目链接](https://www.luogu.com.cn/problem/CF1551F)\n\n[CF题目链接](https://codeforc.es/contest/1551/problem/F)\n\n给定一棵有 $n$ 个点的树，要求选出 $k$ 个点，使得这 $k$ 个点两两距离相同。\n\n输入数据有 $t$ 组（ $1 \\leq t \\leq 10$ ），每组数据第一行有两个数 $n$ 和 $k$ （ $2 \\leq k \\leq n \\leq 100$ ），意义如上，下面 n−1 n-1n−1 行每行有两个数 u,vu,vu,v 代表有一条边连接 u,vu,vu,v 两个点，对于每组数据，输出方案数，答案对 $10^9+7$ 取模。\n#### 题解思路：\n我们先特判一下，当 $k \\le 2$ 的时候，那么他们的距离是相同的。\n\n当 $k=3$ 时，只有他是有分叉的，才有可能使得这三个点两两距离相同。那么他们的距离就是他们分叉的距离两两相同。\n\n所以当 $k \\ge 3$ 时，他们的结果是一样的。\n\n还有一个隐含条件，就是这些点不在同一子树里。\n\n那么组合数就不可做了。\n\n而我们发现 $n$ 很小，所以我们可以枚举分叉点，我们就求他离分叉点有多远的点的个数。\n\n我们设距离为 $d$，那么我们就统计离分叉点距离为 $d$ 的点的个数。\n\n记为 $c_1,c_2,c_3,...,c_k$，其中 $k$ 是子树的个数。\n\n那么我们设 $dp_{i,j}$ 表示前 $i$ 个分支，并选了 $j$ 个点。\n\n那么状态转移方程为：\n$$dp_{i,j} = (dp_{i-1,j} + dp_{i-1,j-1} \\times c_i)$$\n那么时间复杂度为 $\\mathcal{O(n^2 k)}$。\n\n并且我们还可以把 $i$ 这一维给优化掉。\n\n因为这道题的范围很小，所以我们可以用floyd求最短路。\n### AC CODE：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod = 1000000007;\nconst int N = 110;\nint n, k, g[N][N];\nint cnt[N], dp[N];\nvoid solve() {\n\tscanf(\"%d%d\", &n, &k);\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= n; j++)\n\t\t\tg[i][j] = (i == j) ? 0 : mod;\n\tfor (int i = 1; i < n; i++) {\n\t\tint u, v;\n\t\tscanf(\"%d%d\", &u, &v);\n\t\tg[u][v] = g[v][u] = 1;\n\t}\n\tif (k == 2) {\n\t\tprintf(\"%d\\n\", n * (n - 1) / 2);\n\t\treturn;\n\t}\n\tfor (int k = 1; k <= n; k++)\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tg[i][j] = min(g[i][j], g[i][k] + g[k][j]);\n\tint ans = 0;\n\tfor (int i = 1; i <= n; i++) {\n\t\tfor (int d = 1; d <= n; d++) {\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tcnt[j] = 0;\n\t\t\tfor (int u = 1; u <= n; u++)\n\t\t\t\tif (g[i][u] == d) {\n\t\t\t\t\tfor (int v = 1; v <= n; v++)\n\t\t\t\t\t\tif (g[i][v] == 1 && g[i][u] == g[i][v] + g[v][u]) {\n\t\t\t\t\t\t\tcnt[v]++;\n\t\t\t\t\t\t}\n\t\t\t\t}\n\t\t\tfor (int j = 1; j <= k; j++)\n\t\t\t\tdp[j] = 0;\n\t\t\tdp[0] = 1;\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tif (cnt[j] > 0) {\n\t\t\t\t\tfor (int l = k; l >= 1; l--)\n\t\t\t\t\t\tdp[l] = (dp[l] + 1ll * dp[l - 1] * cnt[j]) % mod;\n\t\t\t\t}\n\t\t\tans = (ans + dp[k]) % mod;\n\t\t}\n\t}\n\tprintf(\"%d\\n\", ans);\n}\nint main()\n{\n\tint T;\n\tscanf(\"%d\", &T);\n\twhile (T--)\n\t{\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0njv7kn0"
+  },
+  {
+   "lid": "noo9xw2u",
+   "title": "CF1551F Equidistant Vertices 记录",
+   "category": 2,
+   "time": 1648621516,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 100325,
+    "name": "peterwuyihong"
+   },
+   "content": "green problem so hard！\n\n题意：给定一棵有 $n$ 个点的树，要求选出 $k$ 个点，使得这 $k$ 个点两两距离相同。答案对 $10^9+7$ 取模输出。\n\n显然可以直接讨论 $k>2$ 的情况，斯时，如果那 $k$ 个点两两距离相同，那么必然存在一个点，到 $k$ 个点的距离相同，称其为关键点，那么关键点和 $k$ 个点构成一株菊花，且 $k$ 个点在以关键点为根的不同子树中。\n\n那么就非常明了了啊！直接枚举关键点，作为根，然后再枚举深度，表示关键点到每个点的距离，然后你设每个子树里这个深度出现次数为 $a_i$，然后求 $[x^k]\\prod1+a_ix$ 即可。\n\n```cpp\npoly mtt(poly a,poly b){\n  poly ans(a.size()+b.size()-1);\n  rep(i,0,a.size()-1)rep(j,0,b.size()-1)\n  add(ans[i+j],Mul(a[i],b[j]));\n  return ans;\n}\nvoid solve(){\n  int n,k;\n  cin>>n>>k;\n  vector<vector<int> >g(n);\n  rep(i,0,n-2){\n    int x,y;\n    cin>>x>>y,x--,y--;\n    g[x].push_back(y);\n    g[y].push_back(x);\n  }\n  if(k==2)return cout<<n*(n-1)/2<<endl,void();\n  auto get=[&](int rt){\n    vector<int>a;\n    int app;\n    function<void(int,int,int,int)>dfs=[&](int x,int fa,int d,int dep){\n      if(dep==d)app++;\n      for(int y:g[x])if(y!=fa)\n        dfs(y,x,d,dep+1);\n    };\n    int ans=0;\n    rep(d,0,n-2){\n      a.clear();\n      for(int x:g[rt])\n        app=0,dfs(x,rt,d,0),a.push_back(app);\n      if(a.size()<k)return 0;\n      poly D={1};\n      for(int i:a)D=mtt(D,{1,i});\n      add(ans,D[k]);\n    }\n    return ans;\n  };\n  int ans=0;\n  rep(i,0,n-1)add(ans,get(i));\n  cout<<ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/noo9xw2u"
+  },
+  {
+   "lid": "kl45a47z",
+   "title": "CF1551F Equidistant Vertices",
+   "category": 2,
+   "time": 1693637067,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 526094,
+    "name": "Wf_yjqd"
+   },
+   "content": "考虑选中的点一定不存在三个在同一条链上。\n\n转化问题为找出子图为菊花图且叶子节点到根节点距离相同，其中叶子节点即为选中的点。\n\n枚举这个子图的根，显然可以树上 dp 求出深度相同的点的个数。\n\ndp 维护选取 $k$ 个分支的方案数，我还用滚动数组减了一维。\n\n求和即可，复杂度 $\\operatorname{O}(n^4)$。\n\n------------\n\n转移可以看代码。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll maxn=284,mod=1e9+7;\nnamespace Sherry_Graph{\n    struct Edge{\n        ll to,ne;\n    }e[maxn];\n    ll ecnt=1,head[maxn];\n    inline void add(ll u,ll v){\n        e[ecnt]={v,head[u]};\n        head[u]=ecnt++;\n        return ;\n    }\n}\nusing namespace Sherry_Graph;\nll T,n,k,x,y,ans,du[maxn],dep[maxn],cnt[maxn][maxn],f[maxn];//度，深度，以i为根的子树中深度为j的个数，选了i个的方案数\ninline void dfs(ll x,ll fa){\n    dep[x]=dep[fa]+1;\n    cnt[x][dep[x]]=1;\n    for(ll i=head[x];i;i=e[i].ne)\n        if(e[i].to!=fa){\n            dfs(e[i].to,x);\n            for(ll j=1;j<=n;j++)\n                cnt[x][j]+=cnt[e[i].to][j];\n        }\n    return ;\n}\nint main(){\n    scanf(\"%lld\",&T);\n    while(T--){\n        scanf(\"%lld%lld\",&n,&k);\n        for(ll i=0;i<=n+23;i++)\n            head[i]=du[i]=0;\n        ecnt=1;\n        ans=0;\n        for(ll i=1;i<n;i++){\n            scanf(\"%lld%lld\",&x,&y);\n            add(x,y);\n            add(y,x);\n            du[x]++;\n            du[y]++;\n        }\n        if(k==2){\n            printf(\"%lld\\n\",n*(n-1)/2);\n            continue;\n        }\n        for(ll i=1;i<=n;i++){\n            if(du[i]<k)\n                continue;\n            for(ll j=1;j<=n;j++)\n                for(ll l=1;l<=n;l++)\n                    cnt[j][l]=0;\n            dfs(i,0);\n            for(ll j=1;j<=n;j++){\n                if(cnt[i][j]<k)\n                    continue;\n                for(ll l=1;l<=k;l++)\n                    f[l]=0;\n                f[0]=1;\n                for(ll l=head[i];l;l=e[l].ne)\n                    for(ll m=k;m>=1;m--)//滚动数组\n                        f[m]=(f[m]+f[m-1]*cnt[e[l].to][j]%mod)%mod;\n                ans=(ans+f[k])%mod;\n            }\n        }\n        printf(\"%lld\\n\",ans);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kl45a47z"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1551F",
+ "fetched_at": "2026-12-30T15:28:44+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,6 +1,6 @@
 # AT_arc163_c [ARC163C] Harmonic Mean
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数学, 构造
 - 提供者：洛谷
 - 时间限制：2000 ms

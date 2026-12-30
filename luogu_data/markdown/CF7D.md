@@ -1,6 +1,6 @@
 # CF7D Palindrome Degree
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：字符串, 哈希 hashing, 构造
 - 提供者：洛谷
 - 时间限制：1000 ms

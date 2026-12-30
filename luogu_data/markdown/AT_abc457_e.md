@@ -1,6 +1,6 @@
 # AT_abc457_e [ABC457E] Crossing Table Cloth
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 线段树, 二分, 树状数组, ST 表, 扫描线, 离线处理, 哈希表
 - 提供者：洛谷
 - 时间限制：2500 ms

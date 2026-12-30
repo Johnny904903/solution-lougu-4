@@ -1,0 +1,55 @@
+{
+ "pid": "UVA1519",
+ "type": "UVA",
+ "name": "Dictionary Size",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 127,
+ "totalAccepted": 44,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Dictionary Size",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=448&page=show_problem&problem=4265\n\n[PDF](https://uva.onlinejudge.org/external/15/p1519.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4no2vazu",
+   "title": "[题解]UVA1519 Dictionary Size",
+   "category": 2,
+   "time": 1629614952,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 162191,
+    "name": "Dfkuaid"
+   },
+   "content": "## #0.0 大致题意\n\n给定 $n(n\\le 10^4)$ 个字符串，定义任意一个字符串 $s$ 为“好的”，当且仅当满足下列任意一个条件：\n\n1. $s$ 为这 $n$ 个字符串其中一个。\n2. $s$ 可以被划分为一个前缀和一个后缀，其中前缀为给定 $n$ 个字符串中的一个字符串的前缀，后缀为给定 $n$ 个字符串中的一个字符串的后缀。\n\n给定 $n$ 个串，求一共有多少个好的字符串 $s$ 。数据保证每个字符串长度 $len$ 有 $1\\le len \\le 40$。\n\n注意有多组数据。\n\n## #1.0 简单思路\n\n直接计算无重复的字符串有多少个是不好做的，我们来考虑进行容斥，先得到具有重复的字符串数量，再减去重复的贡献。\n\n首先将所有字符串正向插入第一棵 trie 中，那么此时这棵 trie 中的节点数量（不包含根节点）便是所有非空前缀的数量，非空后缀的数量大同小异，不过注意需要将字符串反转，这样从根节点向下到达任意一个节点所经过的路径才能组成一个原串中的后缀。\n\n前后缀数量相乘得到了我们的第一部分答案，但这个答案代表的可重集中是否包含了所有的“好的”字符串呢？并不是，注意到我们拼出来的串的长度 $\\geq2$，如果输入的字典中存在长度为 $1$ 的字符串，那么他显然是不被包含在其中的，所以我们需要特别记录，但是这样的字符串可以直接去重（每个字符最多单个出现 $1$ 次）。\n\n最后再来考虑如何去掉重复的贡献。考虑一个前缀为 $Ax$，一个后缀为 $xB$（$x$ 为任意单个字符，$A,B$ 为两个**非空**字符串），那么有这样一个结合为 $AxB$，会以下面两种方式计入当前答案：$Ax+B$ 和 $A+xB$，所以说一个形如 $AxB$ 的字符串便被计算了两遍。\n\n所以对于任何一个以 $x$ 为结尾的前缀 $Ax$ 和任何一个以 $x$ 为开头的后缀 $xB$，都会有这样的重复计算，所以我们可以统计以 $x$ 为结尾的长度大于 $1$ 的前缀数量，和以 $x$ 为开头的长度大于 $1$ 的后缀数量，两者相乘便是这个字符做出的重复贡献，应当被减去。\n\n这样的时间复杂度为 $O(|S|)$，瓶颈在于建立 trie.\n\n更多的细节请见下方代码。\n\n## #2.0 代码\n\n``` cpp\n#define mset(l, x) memset(l, x, sizeof(l))\n\nconst int N = 2000010;\nconst int INF = 0x3fffffff;\n\nstruct Trie {\n    int ch[N][30], rt; ll cnt, res[30];\n\n    inline void clear() {\n        cnt = rt = 0;\n        mset(ch, 0); mset(res, 0);\n    }\n\n    inline void insert(char *s) {\n        int p = rt, len = strlen(s);\n        for (int i = 0; i < len; ++ i) {\n            int k = s[i] - 'a';\n            if (!ch[p][k]) {\n                ch[p][k] = ++ cnt;\n                if (i > 0) ++ res[k];\n                /*注意统计的前、后缀长度要大于 1*/\n            }\n            p = ch[p][k];\n        }\n    }\n} t[2];\n\nint n, al[30]; ll ans;\n\ninline void reset() { //多组数据，需要清空\n    ans = 0; mset(al, 0);\n    t[0].clear(); t[1].clear();\n}\n\nint main() {\n    while (scanf(\"%d\", &n) != EOF) {\n        reset(); char s[N];\n        for (int i = 1; i <= n; ++ i) {\n            scanf(\"%s\", s);\n            /*分别将正反向加入两棵 trie*/\n            int len = strlen(s); t[0].insert(s);\n            reverse(s, s + len); t[1].insert(s);\n            if (len == 1) al[s[0] - 'a'] = 1;\n            /*对于单个字符的记录与去重*/\n        }\n        ans = t[0].cnt * t[1].cnt;\n        for (int i = 0; i < 26; ++ i) {\n            if (al[i]) ++ ans;\n            ans -= t[0].res[i] * t[1].res[i];\n        }\n        printf(\"%lld\\n\", ans);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4no2vazu"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1519",
+ "fetched_at": "2026-12-30T15:45:34+08:00",
+ "source": "luogu.com.cn"
+}

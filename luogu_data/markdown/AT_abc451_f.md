@@ -1,6 +1,6 @@
 # AT_abc451_f [ABC451F] Make Bipartite 3
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：并查集, 启发式合并
 - 提供者：洛谷
 - 时间限制：4000 ms

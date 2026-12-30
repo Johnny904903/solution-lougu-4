@@ -1,0 +1,254 @@
+{
+ "pid": "CF632F",
+ "type": "CF",
+ "name": "Magic Matrix",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  1,
+  6,
+  166,
+  465
+ ],
+ "tagNames": [
+  "模拟",
+  "图论",
+  "生成树",
+  "bitset"
+ ],
+ "totalSubmit": 1248,
+ "totalAccepted": 461,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3\n0 1 2\n1 0 2\n2 2 0\n",
+   "MAGIC\n"
+  ],
+  [
+   "2\n0 1\n2 3\n",
+   "NOT MAGIC\n"
+  ],
+  [
+   "4\n0 1 2 3\n1 0 3 4\n2 3 0 5\n3 4 5 0\n",
+   "NOT MAGIC\n"
+  ]
+ ],
+ "content": {
+  "name": "Magic Matrix",
+  "background": null,
+  "description": "给定一个 $n \\times n$ 的矩阵 $A$。\n\n如果一个元素非负的矩阵满足以下条件，我们称其为“magic”矩阵：\n\n- 矩阵是对称的（即 $a_{ij}=a_{ji}$）；\n- 对于所有 $i$，都有 $a_{ii}=0$；\n- 对于任意三元组 $i, j, k$（不要求互不相同），都有 $a_{ij} \\leq \\max(a_{ik}, a_{jk})$。\n\n请判断给定的矩阵 $A$ 是否为 magic 矩阵。\n\n由于输入输出数据量可能非常大，建议使用高效的输入输出方式，例如 C++ 中建议使用 scanf/printf 而非 cin/cout，Java 中建议使用 BufferedReader/PrintWriter 而非 Scanner/System.out。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\leq n \\leq 2500$），表示矩阵 $A$ 的大小。\n\n接下来的 $n$ 行，每行包含 $n$ 个整数 $a_{ij}$（$0 \\leq a_{ij} < 10^9$），表示矩阵 $A$ 的元素。\n\n注意，给定的矩阵不一定是对称的，可以是任意的。",
+  "formatO": "如果给定的矩阵 $A$ 是 magic 的，输出 \"MAGIC\"（不带引号），否则输出 \"NOT MAGIC\"（不带引号）。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "x9q5grq3",
+   "title": "CF632F Magic Matrix",
+   "category": 2,
+   "time": 1603715141,
+   "upvote": 16,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 272143,
+    "name": "是个汉子"
+   },
+   "content": "[洛谷传送门](https://www.luogu.com.cn/problem/CF632F)\t[CF传送门](http://codeforces.com/problemset/problem/632/F)\n\n### Solution\n\n前面两个 $O(n^2)$ 暴力大家都会，就不多说了。\n\n现在思考第三个条件怎么办？\n\n第三个条件是 $a_{i,j}\\leq \\max(a_{i,k},a_{j,k})$ ，进一步变形可得：\n$$\na_{i,j}\\leq \\max(a_{i,k},a_{k,j})\\leq\\max(a_{i,k},\\max(a_{k,l},a_{l,j}))=\\max\\{a_{i,k},a_{k,l},a_{l,j}\\}\n$$\n我们设此时已满足 $a_{i,j}=a_{j,i}$ ，那么我们将可以将魔法矩阵看作一个邻接矩阵，进而将这个矩阵看作一个无向图。\n\n如果从 $i$ 到 $j$ 存在一条路径，上面的每一条边都满足 $<a_{i,j}$ ，那这条路径的 $\\max<a_{i,j}$ ，就和上面变形之后的第三个条件冲突了。\n\n~~本人画图水平为 $0$ ，所以请大家自己在大脑画图(oﾟvﾟ)ノ~~\n\n那么我们就把判断第三个条件的方式转化为了判断路径。\n\n将判断条件再精简一些——**所有权值小于 $a_{i,j}$ 的边构成的图上 $i,j$ 不联通**\n\n不连通？权值？kruskal最小生成树？\n\n我们在进行这张无向图的最小生成树过程中，来判断条件即可。\n\n时间复杂度： $O(n^2\\log n^2)$ \n\n小细节：我在代码中，并没有进行 $a_{i,j}=a_{j,i}$ 的判断。请读者自行思考为什么，这里就不说了。\n\n### Code\n\n```c++\n#include<cmath>\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n\nusing namespace std;\nconst int N=2510;\nint n;\nstruct node{\n    int x,y,val;\n    bool operator < (const node &x) const {\n        return val<x.val;\n    }\n}a[N*N];\n\ninline int read(){\n    int x=0,f=1;\n    char ch=getchar();\n    while(!isdigit(ch)){if(ch=='-') f=-1;ch=getchar();}\n    while(isdigit(ch)){x=x*10+(ch^48);ch=getchar();}\n    return x*f;\n}\n\nint fa[N];\ninline int find(int x){\n    return fa[x]==x?x:fa[x]=find(fa[x]);\n}\n\ninline void kruskal(){\n    sort(a+1,a+n*n+1);\n    a[n*n+1].val=-1;\n    for(int i=1;i<=n;i++) fa[i]=i;\n    for(int l=1,r=0;l<=n*n;l=r+1){\n        while(a[r+1].val==a[l].val) ++r;\n        if(a[l].val!=0)\n            for(int i=l;i<=r;i++)\n                if(find(a[i].x)==find(a[i].y)){\n                    puts(\"NOT MAGIC\");\n                    return ;\n                }\n        for(int i=l;i<=r;i++)\n            fa[find(a[i].x)]=find(a[i].y);\n    }\n    puts(\"MAGIC\");\n}\n\ninline int idx(int x,int y){\n    return (x-1)*n+y;\n}\n\nint main(){\n    n=read();\n    for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++){\n            a[idx(i,j)].val=read();\n            a[idx(i,j)].x=i; a[idx(i,j)].y=j;\n            if(i==j&&a[idx(i,j)].val){\n                puts(\"NOT MAGIC\");\n                return 0;\n            }\n        }\n    kruskal();\n    return 0;\n}\n```\n\nHi~ o(*￣▽￣*)ブ\n\n上文给读者留下的问题还是说说的。\n\n现在回到那个问题：\n\n设此时不满足条件二的是 $a_{i,j}\\not =a_{j,i}$ 且 $a_{i,j}<a_{j,i}$ \n\n如果 $a_{i,j}$ 满足第三个条件，在判断完 $a_{i,j}$ 时， $i,j$ 就已经被连接了。当判断 $a_{j,i}$ 时， $a_{i,j}$ 必定小于 $a_{j,i}$ 。\n\n最后再讲一个有意思的小性质：\n\n因为 $a_{i,j},a_{i,k},a_{k,j}$ 构成一个三元环。设 $a_{i,j}$ 为这里面的最大值，那么可得 $a_{i,j}\\geq \\max(a_{i,k},a_{k,j})$ ，题目给了 $a_{i,j}\\leq \\max(a_{i,k},a_{k,j})$ ，所以 $a_{i,j}=\\max(a_{k,j},a_{i,k})$ 。\n\n也就是说每一个三元环中都会有两个相等的边，且这两个边不小于剩的那个边ヾ(^▽^*)))\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x9q5grq3"
+  },
+  {
+   "lid": "qytd1zsg",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1608991262,
+   "upvote": 10,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": "先讲一个暴力做法。\n\n前两个条件直接跑。最后一个条件，就是说在 $i,j$ 这两列中，画 $n$ 条水平线经过的两个位置，不能全部 $<a_{i,j}$。这个事情可以用 `bitset` 来优化。我们将 $a_{i,j}$ 从小到大排序，实时在 `bitset` 里更新 $<a_{i,j}$ 的，然后 `bitset` `&` 一下即可。\n\n复杂度三方除以 $w$。\n\n---\n\n然后是正解。\n\n注意到前两条限制满足了，这个矩阵可以看作一个邻接矩阵，值是边权。于是试图往图论去转化（一般转化到图论都是很需要思维的，例如某 flip）。\n\n我们将第三条稍微转化一下，将 $a_{j,k}\\leq\\max(a_{j,o},a_{k,o})$ 代入可得 $a_{i,j}\\leq\\max(a_{i,j},a_{j,o},a_{k,o})$。代入更多次可以得到一个等价条件：$a_{i,j}$ 不是任意一个包含 $(i,j)$ 的环上的严格最大值。\n\n这跟 MST 的某些性质很像：树边不是任意一个包含它自身的加上一条非树边形成的环上的严格最大值。于是我们考虑求出 MST，之后怎么做呢。那么显然树边都不需要被检查了，检查非树边的时候，直觉告诉我们应该检查以它为两端的树上路径的 $\\max$。这很好证明：必要性显然的吧；充分性呢，可以归纳证，$x\\to y$ 的路径中，一定是树上路径的边 $\\max$ 非严格最小。\n\n求最小生成树呢，有 $m=n^2$，那么 Kruskal 是 $\\mathrm O(m\\log m)$，Prim 是 $\\mathrm O\\!\\left(n^2\\right)$。可见在这个完全图中，反而是 Prim 更优了。\n\n~~（蒟蒻第一次写 Prim 呢，请多多指教）~~u1s1 Prim 还真是巨好写。\n\n**_code: _**[Kruskal](https://www.luogu.com.cn/paste/4zsmfwxh) [Prim](https://www.luogu.com.cn/paste/1zu5c1ve)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qytd1zsg"
+  },
+  {
+   "lid": "wkpod4sz",
+   "title": "CF632F",
+   "category": 2,
+   "time": 1643446616,
+   "upvote": 6,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 429147,
+    "name": "hxhhxh"
+   },
+   "content": "## 大意\n\n给你一个 $ n \\times n $ 的矩阵 $ A $ ，求它是否满足以下条件：\n\n+ 对于 $ 1 \\leq i \\leq n $ ， $ A_{i,i} = 0 $ ；\n+ 对于 $ 1 \\leq i,j \\leq n $ ， $ A_{i,j} = A_{j,i} $ ；\n+ 对于 $ 1 \\leq i,j,k \\leq n $ ， $ A_{i,j} \\leq \\max(A_{i,k},A_{j,k}) $ 。\n\n## 思路\n\n前两个条件，可以分别 $ O(n) $ 和 $ O(n^2) $ 判完。\n\n仔细看，会发现， $ A $ 可以代表一个完全图的邻接矩阵，第三个条件的验证就可以往这边想。\n\n将第三个条件变形，可以得到：\n\n$$ A_{i,j} \\leq \\max(A_{i,k},A_{k,j}) \\leq \\max(A_{i,k},\\max(A_{k,l},A_{l,j})) = \\max(A_{i,k},A_{k,l},A_{l,j}) $$\n\n以此类推，可以得到\n\n$$ A_{i,j} \\leq \\max(A_{i,t_1},A_{t_1,t_2},\\dots,A_{t_k,j}) $$\n\n即边 $ i,j $ 所在的每一个环除 $ A_{i,j} $ 之外的最大权值不小于 $ A_{i,j} $ 。\n\n可以从小到大依次加入所有的边并维护连通性（暂不考虑两边权值相同）。如果加入时这条边两端点已经联通，说明加上这条边后会形成一个环，并且这个环去掉该边后最大权值小于该边的权值，不符合条件。\n\n现在考虑多边权值相同的情况。每一条这样的边互不影响，所以可以先统一各自判联通性，然后再统一加入。\n\n如果一直加到最后一条边都没有不符合条件，那么它就是符合条件的。\n\n时间复杂度 $ O(n^2 \\log n^2) $ ，要带上并查集的常数。\n\n## 代码\n\n代码不长。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,a[2505][2505],f[2505],cnt;\nstruct edge{\n\tint u,v,w;\n}e[6250006];\nint find(int x){\n\treturn f[x]==x?x:f[x]=find(f[x]);\n}\nbool cmp(edge a,edge b){\n\treturn a.w<b.w;\n}\nint main(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++) scanf(\"%d\",&a[i][j]);\n\tfor(int i=1;i<=n;i++) if(a[i][i]!=0) goto NO;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<i;j++) if(a[i][j]!=a[j][i]) goto NO;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<i;j++) e[++cnt]=(edge){i,j,a[i][j]};\n\tsort(e+1,e+cnt+1,cmp);\n\tfor(int i=1;i<=n;i++) f[i]=i;\n\tfor(int i=1;i<=cnt;){\n\t\tint t=i;\n\t\twhile(e[i].w==e[t].w&&t<=cnt) t++;\n\t\tt--;\n\t\tfor(int j=i;j<=t;j++) if(find(e[j].u)==find(e[j].v)) goto NO;\n\t\tfor(int j=i;j<=t;j++) f[find(e[j].u)]=find(e[j].v);\n\t\ti=t+1;\n\t}\n\tprintf(\"MAGIC\");\n\treturn 0;\n\tNO:;\n\tprintf(\"NOT MAGIC\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wkpod4sz"
+  },
+  {
+   "lid": "k4rqpyfx",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1549078402,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 47111,
+    "name": "nekko"
+   },
+   "content": "考虑暴力模拟\n\n将权值从小到大排序，然后依次填入（填入表示 $1$，未填入表示 $0$）\n\n如果 $(i,j)$ 合法，当且仅当第 $i$ 行和第 $j$ 行对应位置都至少有一个 $0$ 才合法，判断完合法后就把所有相等权值插入即可\n\n时间复杂度 $O(\\frac{n^3}{w})$\n\n``` cpp\n#include \"bits/stdc++.h\"\nusing namespace std;\n\nconst int N = 2510;\n\nint n, a[N][N];\n\nvoid YES() {\n    puts(\"MAGIC\");\n    exit(0);\n}\n\nvoid NO() {\n    puts(\"NOT MAGIC\");\n    exit(0);\n}\n\n#define yes YES()\n#define no NO()\n\nbitset<N> f[N];\n\nstruct T { int x, y; } p[N * N];\n\nbool operator < (T i, T j) {\n    return a[i.x][i.y] < a[j.x][j.y];\n}\nint top;\n\nint main() {\n    scanf(\"%d\", &n);\n    for(int i = 1 ; i <= n ; ++ i) {\n        for(int j = 1 ; j <= n ; ++ j) {\n            scanf(\"%d\", &a[i][j]);\n            p[++ top] = (T) { i, j };\n        }\n    }\n    sort(p + 1, p + 1 + top);\n    // (1)\n    for(int i = 1 ; i <= n ; ++ i) {\n        for(int j = 1 ; j <= n ; ++ j) {\n            if(a[i][j] != a[j][i]) {\n                no;\n            }\n        }\n    }\n    // (2)\n    for(int i = 1 ; i <= n ; ++ i) {\n        if(a[i][i]) {\n            no;\n        }\n    }\n    // (3)\n    for(int i = 1 ; i <= top ; ) {\n        int j = i;\n        while(j + 1 <= top && a[p[j].x][p[j].y] == a[p[j + 1].x][p[j + 1].y]) ++ j;\n        for(int k = i ; k <= j ; ++ k) {\n            if((f[p[k].x] & f[p[k].y]).any()) {\n                no;\n            }\n        }\n        for(int k = i ; k <= j ; ++ k) {\n            f[p[k].x][p[k].y] = 1;\n        }\n        i = j + 1;\n    }\n\n    yes;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k4rqpyfx"
+  },
+  {
+   "lid": "r0zcvl8w",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1551682289,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 80299,
+    "name": "crpboy"
+   },
+   "content": "这里介绍一种$O(n^2)$做法，目前是最优解rk2\n\n对于给定的矩阵，首先跑一遍$O(n)$和$O(n^2)$暴力解决前两问，此时的矩阵满足了一个无自环的无向图。\n\n不难证明，在最小生成树上的点一定满足题目条件3给定的要求，即条件3与最小生成树有关。因此我们只需要记录每个点在最小生成树上的父亲，然后枚举任意两个点，将深度较大的点的父亲作为k，判断这种情况下的k是否合法就可以了。$O(n^2)$\n\n![qwq](https://cdn.luogu.com.cn/upload/pic/53179.png)\n\n自己感性理解一下啦~\n\n~~AC~~有毒の代码\n```cpp\n#include<bits/stdc++.h>\n#define re register\nusing namespace std;\n\n#define dd ch=getchar()\ninline int read()\n{\n\tint x=0;bool f=false;char dd;\n\twhile(!isdigit(ch)){f|=ch=='一';dd;}\n\twhile(isdigit(ch)){x=(x<<3)+(x<<1)+(ch^48);dd;}\n\treturn f?-x:x;\n}\n#undef dd\nvoid write(int x)\n{\n\tif(x<0)putchar('一'),x=-x;\n\tif(x>9)write(x/10);\n\tputchar(x%10+48);\n}\n\nconst int N=2505,INF=0x7fffffff;\nint n;\nint a[N][N];\n\nint fa[N],d[N];//fa[i]表示i节点在最小生成树上的父亲 \nbool vis[N];\ninline void prim()//稠密图用prim跑最小生成树 \n{\n\tfor(int i=2;i<=n;i++)fa[i]=1,d[i]=a[1][i];\n\tmemset(vis,false,sizeof(vis));vis[1]=true;\n\tint k,minn;\n\tfor(int tot=2;tot<=n;tot++)\n\t{\n\t\tminn=INF;\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tif(minn>d[i]&&!vis[i])\n\t\t\t\tminn=d[i],k=i;\n\t\tvis[k]=true;\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tif(a[k][i]<d[i]&&!vis[i])\n\t\t\t\td[i]=a[k][i],fa[i]=k;//更新d的同时记录父节点 \n\t}\n}\n\nint dep[N];\nvoid getdep(int x)\n{\n\tif(!dep[fa[x]])getdep(fa[x]);\n\tdep[x]=dep[fa[x]]+1;\n}\n\nint main()\n{\n\tn=read();\n\tfor(re int i=1;i<=n;i++)\n\t\tfor(re int j=1;j<=n;j++)\n\t\t\ta[i][j]=read();\n\tfor(re int i=1;i<=n;i++)\n\t\tif(a[i][i])\n\t\t\treturn puts(\"NOT MAGIC\"),0;\n\tfor(re int i=1;i<=n;i++)\n\t\tfor(re int j=i+1;j<=n;j++)\n\t\t\tif(a[i][j]!=a[j][i])\n\t\t\t\treturn puts(\"NOT MAGIC\"),0;\n\tprim();\n\tdep[1]=1; \n\tfor(re int i=2;i<=n;i++)\n\t\tif(!dep[i])\n\t\t\tgetdep(i);//求以1节点为根的最小生成树上的每个节点的深度 \n\tfor(re int i=1;i<=n;i++)\n\t\tfor(re int j=i+1;j<=n;j++)//枚举最小生成树上的两个点 \n\t\t{\n\t\t\tint x=i,y=j;\n\t\t\tif(dep[x]<dep[y])swap(x,y);//保证x的深度大于y\n\t\t\tif(a[x][y]>max(a[fa[x]][y],a[fa[x]][x]))//与最小生成树不符\n\t\t\t  \treturn puts(\"NOT MAGIC\"),0;\n\t\t}\n\treturn puts(\"MAGIC\"),0;\n}\n```\n---\n题外话：这道题是我们模拟赛的时候出的，不过削弱了数据导致$O(n^3)$可以水过去，结果全场$AC$。$2333$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r0zcvl8w"
+  },
+  {
+   "lid": "oayuv3ir",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1603796699,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 135631,
+    "name": "STDquantum"
+   },
+   "content": "链接：[CF632F Magic Matrix](https://www.luogu.com.cn/problem/CF632F)。\n\n本篇题解旨在总结一下现有题解做法，并讲解一些代码实现上的细节。\n\n题目中前两个条件可以暴力枚举判断，不说。\n\n第三个条件目前有两大种解法，其一是 bitset 优化暴力，另一个是两种最小生成树。\n\n---\n\n先来说朴素的暴力怎么做：发现 $a_{i,j}\\le\\max(a_{i,k},a_{k,j})$ 这个条件由于 $a_{i,j}=a_{j,i}$ 的存在等价于 $a_{i,j}\\le\\max(a_{i,k},a_{j,k})$，若将 $a_{i,j}$ 按权值排序后，则只需检查第 $i$ 与第 $j$ 行是否有同时小于 $a_{i,j}$ 的位置。这个过程是 $\\mathcal{O}(n^3)$ 的。\n\n发现只需验证其是否存在，可以用 bitset 加速比较，这样复杂度就除了一个 $w=64$ 或 $w=32$，最坏情况大约是 $5\\times 10^8$，但是常数不大，足以通过此题。\n\n---\n\n最小生成树是什么解法呢？\n\n首先若前两个题目条件满足，则给出的矩阵可以看做邻接矩阵，$a_{i,j}$ 代表 $i$ 到 $j$ 的边权，这个矩阵也就代表了一张完全图。\n\n可以发现 $a_{i,j}\\le\\max(a_{i,k},a_{k,j})\\le\\max(a_{i,k},\\max(a_{k,l},a_{l,j}))=\\max(a_{i,k},a_{k,l},a_{l,j})$，从这里类推，可以任意选择一个 $m$ 与 $k_1,k_2,k_3,\\dots,k_m$，都要满足 $a_{i,j}\\le\\max(a_{i,k_1},a_{k_1,k_2},\\dots,a_{k_m,j})$。\n\n不难发现这个式子的含义：$a_{i,j}$ 不大于 $i$ 到 $j$ 之间任意一条路径的最大边权。\n\n反向转化一下，若无法满足这个条件，说明 $i$ 到 $j$ 之间每条边的边权都小于 $a_{i,j}$。\n\n而我们不能让这个情况存在，因此权值小于 $a_{i,j}$ 的路径不能使 $i$ 和 $j$ 连通。\n\n也就是 $a_{i,j}$ 使得 $i,j$ 连通，$a_{i,j}$ 还是 $i$ 到 $j$ 上所有路径最大边权的最小边权，那 $a_{i,j}$ 就是最小生成树上的边。\n\n可能会有人质疑：若要满足每条边都是最小生成树上的边，那不就不是最小生成“树”了吗？\n\n事实上，如样例一的 $\\texttt{MAGIC}$ 矩阵，其等价完全图是这个样的：\n\n![](https://gitee.com/stdquantum/STDquantumImages/raw/master/images/202010271.png)\n\n其中 $\\{(1,3),(1,2)\\}$ 是最小生成树，$\\{(2,3),(1,2)\\}$ 也是最小生成树，这与每条边都在最小生成树上不冲突。\n\n但是由于我们可能需要建出不同最小生成树，因此不能不考虑相同权值之间的影响（Kruskal 需要考虑，Prim 这种就没必要了）。\n\n**Kruskal：**\n\n注意要同时处理相同权值的边（初始化边的时候不要加入自环）。\n\n维护两个位置 $l$ 和 $r$，表示相同权值的边编号的起点和终点。\n\n然后先判断每条边的两个端点是否连通，若已经连通了，就说明存在 $k$ 使得 $a_{x,y}\\gt \\max(a_{x,k},a_{k,y})$ ，是不满足条件的，可以直接退出了。\n\n若都满足，再将每条边两个端点所在的集合合并。\n\n理论复杂度 $\\mathcal{O}(n^2\\log n^2)$，完全图所以效率有点低。\n\n核心代码：\n\n```cpp\nstruct UF {\n    int fa[N];\n    UF() {\n        for (int i = 1; i < N; ++i) fa[i] = i;\n    }\n    int Find(int x) { return x == fa[x] ? x : fa[x] = Find(fa[x]); }\n    void Union(int x, int y) { fa[Find(x)] = Find(y); }\n} UF;\n\nstruct E {\n    int x, y, w;\n    E() {}\n    E(int X, int Y, int W) : x(X), y(Y), w(W) {}\n    bool operator<(const E &rhs) const { return w < rhs.w; }\n} e[N * N];\n\nbool check() {\n    int cnt = 0;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            if (i != j) e[++cnt] = E(i, j, a[i][j]);\n        }\n    }\n    sort(e + 1, e + cnt + 1);\n    for (int l = 1, r = 0; l <= cnt; l = r + 1) {\n        while (r < cnt && e[r + 1].w == e[l].w) ++r;\n        for (int i = l; i <= r; ++i) {\n            if (UF.Find(e[i].x) == UF.Find(e[i].y)) { return false; }\n        }\n        for (int i = l; i <= r; ++i) UF.Union(e[i].x, e[i].y);\n    }\n    return true;\n}\n```\n\n**Prim：**\n\n在 Prim 中，我们是一次扩展一个节点。\n\n令 $minE_x$ 表示 $x$ 到已经求出的最小生成树上节点距离的最小值，这是 Prim 的核心。\n\n令 $dis_{i,j}$ 表示 $i$ 到 $j$ 所有路径上最大权值的最小值，那么我们需要要求 $a_{i,j}\\le dis_{i,j}$。\n\n要求出 $dis_{i,j}$，还需要记录每个节点在最小生成树上的父亲 $fa_i$。\n\n在每次用新确定的节点更新其他节点的 $dis$ 与 $minE$ 时，需要做一下判断：\n\n- 如果节点 $y$ 还不在最小生成树里，新确定的节点 $x$ 还可以更新 $minE_y$，那么就令 $fa_y=x$。\n\n- 如果节点 $y$ 已经在最小生成树里，那么就可以判断 $a_{x,y}$ 是否合法了。\n\n  先来更新 $dis_{x,y}=dis_{y,x}=\\min(dis_{x,y},\\max(minE_x,dis_{y,fa_x}) )$。\n\n  因为 $y$ 和 $fa_x$ 都在最小生成树里，$dis_{y,fa_x}$ 已经被更新完了，所以刚好可以用 $dis_{y,fa_x}$ 来更新 $dis_{x,y}$。\n\n  $dis_{x,y}$ 更新完后，也不会再被更新，于是就可以用来检查答案是否合法。\n\n时间复杂度 $\\mathcal{O}(n^2)$。\n\n核心代码：\n\n```cpp\nint fa[N], minE[N], dis[N][N];\nbool vis[N];\nbool check() {\n    memset(dis, 0x3f, sizeof(dis));\n    vis[1] = true;\n    for (int i = 1; i <= n; ++i)\n        minE[i] = a[1][i], fa[i] = 1, dis[i][i] = 0;\n    for (int i = 1, x; i < n; ++i) {\n        x = 0;\n        for (int j = 1; j <= n; ++j) {\n            if (!vis[j] && (!x || minE[j] < minE[x])) x = j;\n        }\n        vis[x] = true;\n        for (int y = 1; y <= n; ++y) {\n            if (!vis[y]) {\n                if (minE[y] > a[x][y]) { minE[y] = a[x][y], fa[y] = x; }\n            } else {\n                dis[y][x] = dis[x][y] =\n                        min(dis[x][y], max(minE[x], dis[y][fa[x]]));\n                if (dis[x][y] < a[x][y]) { return false; }\n            }\n        }\n    }\n    return true;\n}\n```\n\n完整代码：[云剪贴板](https://www.luogu.com.cn/paste/8mezegr7)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oayuv3ir"
+  },
+  {
+   "lid": "fukzn4is",
+   "title": "Magic Matrix",
+   "category": 2,
+   "time": 1689574268,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "有趣的题。\n\n首先第一个和第二个条件可以暴力枚举，复杂度 $O(n^2)$。\n\n可以发现如果满足了第一个和第二个条件，这个矩阵其实就是一个无向完全图的邻接矩阵，$a_{i,j}$ 表示 $i \\leftrightarrow j$ 的边权。\n\n接着思考第三个。\n\n我们发现第三个限制相当于，对于任意 $i,j$，不存在一个点 $k$ 使得 $i \\rightarrow k \\rightarrow j$ 的路径的边权最大值小于 $a_{i,j}$。\n\n看着是一条长度为 $3$ 的路径，但是我们可以把 $k$ 带入 $j$ 中，变成长度为 $4$ 的路径。依次循环带入，就变成任意长的路径。\n\n所以我们要判断，对于所有 $i,j$，是否存在一条路径的边权最大值小于 $a_{i,j}$。换句话说，对于 $i,j$，我们要找到从 $i$ 到 $j$ 的一条边权最大值最小的路径。这是什么？经典的最小瓶颈路。\n\n于是求出最小生成树之后维护树上两点之间边权最大值即可。使用树剖加 ST 表可以做到 $O(n^2 \\log n)$。\n\n此外，建议加上快读。我不用快读用 `scanf` 一直 TLE。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <vector>\n#include <cmath>\n#include <cstring>\n#include <utility>\n#include <string>\nusing namespace std;\n\nconst int N = 6e6 + 5, M = 5e3 + 5;\n\nint n, a[M][M], m = 0, aa[M];\nvector<pair<int, int> > G[M];\nbool vs[N];\n\nstruct Edge\n{\n\tint u, v, w;\n\tbool operator<(const Edge& g) const\n\t{\n\t\treturn w < g.w;\n\t}\n}p[N];\n\nclass Union_Find\n{\npublic:\n\tint fa[M];\n\tvoid Init()\n\t{\n\t\tfor (int i = 0; i < M; i++) fa[i] = i;\n\t}\n\tint find(int u)\n\t{\n\t\treturn (fa[u] == u ? u : fa[u] = find(fa[u]));\n\t}\n\tvoid merge(int u, int v)\n\t{\n\t\tfa[find(u)] = find(v);\n\t}\n}s;\n\nvoid kruskal()\n{\n\ts.Init();\n\tsort(p + 1, p + m + 1);\n\tfor (int i = 1; i <= m; i++)\n\t{\n\t\tint u = p[i].u, v = p[i].v;\n\t\tif (s.find(u) == s.find(v))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tG[u].emplace_back(make_pair(v, p[i].w));\n\t\tG[v].emplace_back(make_pair(u, p[i].w));\n\t\ts.merge(u, v);\n\t\tvs[i] = 1;\n\t}\n}\n\nclass ST\n{\npublic:\n\tint f[M][30], LG2[M];\n\tvoid Init(int* a)\n\t{\n\t\tfor (int i = 1; i <= n; i++)\n\t\t{\n\t\t\tf[i][0] = a[i];\n\t\t}\n\t\tfor (int i = 2; i < M; i++)\n\t\t{\n\t\t\tLG2[i] = LG2[i / 2] + 1;\n\t\t}\n\t\tfor (int i = 1; i <= LG2[n]; i++)\n\t\t{\n\t\t\tfor (int j = 1; j + (1 << i) - 1 <= n; j++)\n\t\t\t{\n\t\t\t\tf[j][i] = max(f[j][i - 1], f[j + (1 << (i - 1))][i - 1]);\n\t\t\t}\n\t\t}\n\t}\n\tint query(int l, int r)\n\t{\n\t\tif (l > r) return 0;\n\t\tint p = LG2[r - l + 1];\n\t\treturn max(f[l][p], f[r - (1 << p) + 1][p]);\n\t}\n};\n\nclass TreeCut\n{\npublic:\n\tST st;\n\tint id[M], top[M], sz[M], fa[M], dep[M], son[M], na[M], idx;\n\tvoid dfs1(int u, int f)\n\t{\n\t\tsz[u] = 1;\n\t\tdep[u] = dep[f] + 1;\n\t\tfa[u] = f;\n\t\tfor (auto& j : G[u])\n\t\t{\n\t\t\tif (j.first == f) continue;\n\t\t\tdfs1(j.first, u);\n\t\t\tsz[u] += sz[j.first];\n\t\t\tif (sz[son[u]] < sz[j.first]) son[u] = j.first;\n\t\t}\n\t}\n\tvoid dfs2(int u, int f)\n\t{\n\t\ttop[u] = f;\n\t\tid[u] = ++idx;\n\t\tna[idx] = aa[u];\n\t\tif (!son[u]) return;\n\t\tdfs2(son[u], f);\n\t\tfor (auto& j : G[u])\n\t\t{\n\t\t\tif (j.first != son[u] && j.first != fa[u])\n\t\t\t{\n\t\t\t\tdfs2(j.first, j.first);\n\t\t\t}\n\t\t}\n\t}\n\tvoid build()\n\t{\n\t\tdfs1(1, 1);\n\t\tfor (int i = 1; i <= m; i++)\n\t\t{\n\t\t\tif (!vs[i]) continue;\n\t\t\tif (dep[p[i].u] > dep[p[i].v]) swap(p[i].u, p[i].v);\n\t\t\taa[p[i].v] = p[i].w;\n\t\t}\n\t\tdfs2(1, 1);\n\t\tst.Init(na);\n\t}\n\tint query(int u, int v)\n\t{\n\t\tint res = 0;\n\t\twhile (top[u] ^ top[v])\n\t\t{\n\t\t\tif (dep[top[u]] < dep[top[v]]) swap(u, v);\n\t\t\tres = max(res, st.query(id[top[u]], id[u]));\n\t\t\tu = fa[top[u]];\n\t\t}\n\t\tif (dep[u] > dep[v]) swap(u, v);\n\t\tres = max(res, st.query(id[u] + 1, id[v]));\n\t\treturn res;\n\t}\n}tc;\n\nstruct FastIO {\n\tstatic const int S = 1e7;\n\tint wpos;\n\tchar wbuf[S];\n\tFastIO() : wpos(0) {}\n\tinline int xchar() {\n\t\tstatic char buf[S];\n\t\tstatic int len = 0, pos = 0;\n\t\tif (pos == len)\n\t\t\tpos = 0, len = fread(buf, 1, S, stdin);\n\t\tif (pos == len) exit(0);\n\t\treturn buf[pos++];\n\t}\n\tinline int xuint() {\n\t\tint c = xchar(), x = 0;\n\t\twhile (c <= 32) c = xchar();\n\t\tfor (; '0' <= c && c <= '9'; c = xchar()) x = x * 10 + c - '0';\n\t\treturn x;\n\t}\n\tinline int xint()\n\t{\n\t\tint s = 1, c = xchar(), x = 0;\n\t\twhile (c <= 32) c = xchar();\n\t\tif (c == '-') s = -1, c = xchar();\n\t\tfor (; '0' <= c && c <= '9'; c = xchar()) x = x * 10 + c - '0';\n\t\treturn x * s;\n\t}\n\tinline void xstring(char* s)\n\t{\n\t\tint c = xchar();\n\t\twhile (c <= 32) c = xchar();\n\t\tfor (; c > 32; c = xchar()) *s++ = c;\n\t\t*s = 0;\n\t}\n\tinline void wchar(int x)\n\t{\n\t\tif (wpos == S) fwrite(wbuf, 1, S, stdout), wpos = 0;\n\t\twbuf[wpos++] = x;\n\t}\n\tinline void wstring(const char* s)\n\t{\n\t\twhile (*s) wchar(*s++);\n\t}\n\t~FastIO()\n\t{\n\t\tif (wpos) fwrite(wbuf, 1, wpos, stdout), wpos = 0;\n\t}\n} io;\n\nint main()\n{\n\tn = io.xint();\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = 1; j <= n; j++)\n\t\t{\n\t\t\ta[i][j] = io.xint();\n\t\t}\n\t\tif (a[i][i] != 0)\n\t\t{\n\t\t\tprintf(\"NOT MAGIC\\n\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = 1; j <= n; j++)\n\t\t{\n\t\t\tif (a[i][j] != a[j][i])\n\t\t\t{\n\t\t\t\tprintf(\"NOT MAGIC\\n\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = i + 1; j <= n; j++)\n\t\t{\n\t\t\tp[++m] = { i, j, a[i][j] };\n\t\t}\n\t}\n\tkruskal();\n\ttc.build();\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = i + 1; j <= n; j++)\n\t\t{\n\t\t\tint p = tc.query(i, j);\n\t\t\tif (p < a[i][j])\n\t\t\t{\n\t\t\t\tprintf(\"NOT MAGIC\\n\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"MAGIC\\n\");\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fukzn4is"
+  },
+  {
+   "lid": "98ebfn6v",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1613273648,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115194,
+    "name": "tzc_wk"
+   },
+   "content": "安利个人 blog：https://www.cnblogs.com/ET2006/\n\n[题面传送门](https://codeforces.ml/contest/632/problem/F)\n\n开始挖老祖宗（ycx）留下来的东西.jpg\n\n本来想水一道紫题作为 AC 的第 500 道紫题的，结果发现点开了道神题。\n\n首先先讲一个我想出来的暴力做法。条件一和条件二直接扫一遍判断掉。先将所有点按照 $a_{i,j}$ 按权值大小从小到大排序并依次插入这些点，我们实时维护一个 $n\\times n$ 的 bool 数组 $vis$，$vis_{i,j}$ 表示第 $i$ 行第 $j$ 列的数是否被访问了。当我们插入某个 $a_{i,j}$ 时，如果 $\\exist k\\in[1,n]$ 使得 $vis_{i,k}=vis_{j,k}=1$，那么意味着 $a_{i,k},a_{j,k}$ 均小于 $a_{i,j}$，也就不符合条件三了。这个将 bool 数组换成 ```bitset``` 可以实现 $\\mathcal O(\\dfrac{n}{\\omega})$ 判断。还有一个小问题，那就是如果有权值重复的，比如说 $a_{i,j}=a_{i',j'}$，假设 $a_{i',j'}$ 比 $a_{i,j}$ 后访问，那么在访问 $a_{i',j'}$ 的时候 $vis_{i,j}$ 已经等于 $1$ 了。如果在这种情况下 $i'=i$，并且 $vis_{j',j}$ 刚好等于 $1$，那么程序就会认为这种情况不满足条件三，而实际上 $\\max(a_{i,j},a_{j',j})=a_{i',j'}$。这个问题也异常容易解决，直接 two pointers 扫描一遍权值相同的数，对于这些数，先一起判断掉再一起插入就行了。\n\n时间复杂度 $\\dfrac{n^3}{\\omega}$，~~荣膺最劣解~~。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define fi first\n#define se second\n#define fz(i,a,b) for(int i=a;i<=b;i++)\n#define fd(i,a,b) for(int i=a;i>=b;i--)\n#define ffe(it,v) for(__typeof(v.begin()) it=v.begin();it!=v.end();it++)\n#define fill0(a) memset(a,0,sizeof(a))\n#define fill1(a) memset(a,-1,sizeof(a))\n#define fillbig(a) memset(a,63,sizeof(a))\n#define pb push_back\n#define ppb pop_back\n#define mp make_pair\ntemplate<typename T1,typename T2> void chkmin(T1 &x,T2 y){if(x>y) x=y;}\ntemplate<typename T1,typename T2> void chkmax(T1 &x,T2 y){if(x<y) x=y;}\ntypedef pair<int,int> pii;\ntypedef long long ll;\ntemplate<typename T> void read(T &x){\n\tx=0;char c=getchar();T neg=1;\n\twhile(!isdigit(c)){if(c=='-') neg=-1;c=getchar();}\n\twhile(isdigit(c)) x=x*10+c-'0',c=getchar();\n\tx*=neg;\n}\nconst int MAXN=2500;\nint n,a[MAXN+5][MAXN+5];pair<int,pii> p[MAXN*MAXN+5];\nbitset<MAXN+5> bt[MAXN+5];\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++){\n\t\tscanf(\"%d\",&a[i][j]);p[(i-1)*n+j]=mp(a[i][j],mp(i,j));\n\t} sort(p+1,p+n*n+1);\n\tfor(int i=1;i<=n;i++) if(a[i][i]) return printf(\"NOT MAGIC\\n\"),0;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++) if(a[i][j]!=a[j][i])\n\t\treturn printf(\"NOT MAGIC\\n\"),0;\n\tfor(int l=1,r=1;l<=n*n;l=r){\n\t\twhile(p[r].fi==p[l].fi&&r<=n*n){\n\t\t\tint x=p[r].se.fi,y=p[r].se.se;\n\t\t\tif((bt[x]&bt[y]).count()) return printf(\"NOT MAGIC\\n\"),0;\n\t\t\tr++;\n\t\t} for(int i=l;i<r;i++){int x=p[i].se.fi,y=p[i].se.se;bt[x][y]=1;}\n\t} printf(\"MAGIC\\n\");\n\treturn 0;\n}\n```\n\n事实上我们发现这个东西和图论关系非常密切。如果我们把这个矩阵看作邻接矩阵，那么条件一意味着图中不存在自环，条件二意味着 $w_{u,v}=w_{v,u}$，也就是说满足条件一和条件二的矩阵是一张无向带权完全图的邻接矩阵。我们再来分析条件三。比方说有四个点 $i,j,k,l$，根据条件三 $w_{i,k}\\leq\\max(w_{i,j},w_{j,k}),w_{i,l}\\leq\\max(w_{i,k},w_{k,l})\\leq\\max\\{w_{i,j},w_{j,k},w_{k,l}\\}$，这意味着 $\\forall i,j\\in[1,n]$，任意一条 $i,j$ 路径上的边权的最大值 $\\geq w_{i,j}$。故 $\\forall i,j\\in[1,n]$，$i,j$ 之间路径上最大权值的最小值 $\\geq w_{i,j}$。看到这个条件很容易想到最小瓶颈路——构建出最小生成树，那么 $i,j$ 之间路径上最大权值的最小值就是最小生成树上 $i,j$ 路径上权值的最大值。于是求一遍最小生成树，然后对于每个点进行一遍 DFS 求出它到每个点的路径上权值的最大值就行了。注意到这张图是一张稠密图，$m=n^2$，故 Kruskal、加堆优化的 Prim 都是 $m\\log n=n^2\\log n$ 的，而不加堆优化的 Prim 反而是 $n^2$ 的，故此题用 Prim 效率反而更高。\n\n然而这才是我第二次写 Prim（第一次是两年以前） 啊……习惯了 Kruskal 的我都忘了 Prim 咋写了……\n\ncode（Kruskal）：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define fi first\n#define se second\n#define fz(i,a,b) for(int i=a;i<=b;i++)\n#define fd(i,a,b) for(int i=a;i>=b;i--)\n#define ffe(it,v) for(__typeof(v.begin()) it=v.begin();it!=v.end();it++)\n#define fill0(a) memset(a,0,sizeof(a))\n#define fill1(a) memset(a,-1,sizeof(a))\n#define fillbig(a) memset(a,63,sizeof(a))\n#define pb push_back\n#define ppb pop_back\n#define mp make_pair\ntemplate<typename T1,typename T2> void chkmin(T1 &x,T2 y){if(x>y) x=y;}\ntemplate<typename T1,typename T2> void chkmax(T1 &x,T2 y){if(x<y) x=y;}\ntypedef pair<int,int> pii;\ntypedef long long ll;\ntemplate<typename T> void read(T &x){\n\tx=0;char c=getchar();T neg=1;\n\twhile(!isdigit(c)){if(c=='-') neg=-1;c=getchar();}\n\twhile(isdigit(c)) x=x*10+c-'0',c=getchar();\n\tx*=neg;\n}\nconst int MAXN=2500;\nint n,a[MAXN+5][MAXN+5],f[MAXN+5];\npair<int,pii> p[MAXN*MAXN+5];\nint find(int x){return (!f[x])?x:f[x]=find(f[x]);}\nbool merge(int x,int y){\n\tx=find(x);y=find(y);\n\tif(x!=y) return f[x]=y,1;\n\treturn 0;\n}\nint hd[MAXN+5],to[MAXN*2+5],nxt[MAXN*2+5],ec=0;\nvoid adde(int u,int v){to[++ec]=v;nxt[ec]=hd[u];hd[u]=ec;}\nvoid dfs(int x,int rt,int f,int mx){\n\tif(f&&a[x][rt]>mx){printf(\"NOT MAGIC\\n\");exit(0);}\n\tfor(int e=hd[x];e;e=nxt[e]){\n\t\tint y=to[e];if(y==f) continue;\n\t\tdfs(y,rt,x,max(mx,a[x][y]));\n\t}\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++){\n\t\tscanf(\"%d\",&a[i][j]);p[(i-1)*n+j]=mp(a[i][j],mp(i,j));\n\t}\n\tfor(int i=1;i<=n;i++) if(a[i][i]) return printf(\"NOT MAGIC\\n\"),0;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++) if(a[i][j]!=a[j][i])\n\t\treturn printf(\"NOT MAGIC\\n\"),0;\n\tsort(p+1,p+n*n+1);\n\tfor(int i=1;i<=n*n;i++) if(merge(p[i].se.fi,p[i].se.se))\n\t\tadde(p[i].se.fi,p[i].se.se),adde(p[i].se.se,p[i].se.fi);\n\tfor(int i=1;i<=n;i++) dfs(i,i,0,-1);\n\tprintf(\"MAGIC\\n\");\n\treturn 0;\n}\n```\n\ncode（Prim）：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define fi first\n#define se second\n#define fz(i,a,b) for(int i=a;i<=b;i++)\n#define fd(i,a,b) for(int i=a;i>=b;i--)\n#define ffe(it,v) for(__typeof(v.begin()) it=v.begin();it!=v.end();it++)\n#define fill0(a) memset(a,0,sizeof(a))\n#define fill1(a) memset(a,-1,sizeof(a))\n#define fillbig(a) memset(a,63,sizeof(a))\n#define pb push_back\n#define ppb pop_back\n#define mp make_pair\ntemplate<typename T1,typename T2> void chkmin(T1 &x,T2 y){if(x>y) x=y;}\ntemplate<typename T1,typename T2> void chkmax(T1 &x,T2 y){if(x<y) x=y;}\ntypedef pair<int,int> pii;\ntypedef long long ll;\ntemplate<typename T> void read(T &x){\n\tx=0;char c=getchar();T neg=1;\n\twhile(!isdigit(c)){if(c=='-') neg=-1;c=getchar();}\n\twhile(isdigit(c)) x=x*10+c-'0',c=getchar();\n\tx*=neg;\n}\nconst int MAXN=2500;\nconst int INF=0x3f3f3f3f;\nint n,a[MAXN+5][MAXN+5],hd[MAXN+5],to[MAXN*2+5],nxt[MAXN*2+5],ec=0;\nvoid adde(int u,int v){to[++ec]=v;nxt[ec]=hd[u];hd[u]=ec;}\nint mn[MAXN+5],fa[MAXN+5];bool vis[MAXN+5];\nvoid prim(){\n\tvis[1]=1;for(int i=2;i<=n;i++) mn[i]=a[1][i],fa[i]=1;\n\tfor(int i=1;i<=n-1;i++){\n\t\tint mnv=INF,k=0;\n\t\tfor(int j=1;j<=n;j++) if(!vis[j]&&mn[j]<mnv) mnv=mn[j],k=j;\n\t\tvis[k]=1;\n\t\tfor(int j=1;j<=n;j++) if(!vis[j]&&mn[j]>a[k][j]) mn[j]=a[k][j],fa[j]=k;\n\t}\n}\nvoid dfs(int x,int rt,int f,int mx){\n\tif(f&&a[x][rt]>mx){printf(\"NOT MAGIC\\n\");exit(0);}\n\tfor(int e=hd[x];e;e=nxt[e]){\n\t\tint y=to[e];if(y==f) continue;\n\t\tdfs(y,rt,x,max(mx,a[x][y]));\n\t}\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++) scanf(\"%d\",&a[i][j]);\n\tfor(int i=1;i<=n;i++) if(a[i][i]) return printf(\"NOT MAGIC\\n\"),0;\n\tfor(int i=1;i<=n;i++) for(int j=1;j<=n;j++) if(a[i][j]!=a[j][i])\n\t\treturn printf(\"NOT MAGIC\\n\"),0;\n\tprim();for(int i=2;i<=n;i++) adde(i,fa[i]),adde(fa[i],i);\n\tfor(int i=1;i<=n;i++) dfs(i,i,0,-1);printf(\"MAGIC\\n\");\n\treturn 0;\n}\n```\n\n~~（午安，Kruskal 人）~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/98ebfn6v"
+  },
+  {
+   "lid": "iuvgnff1",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1599571790,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 227824,
+    "name": "JK_LOVER"
+   },
+   "content": "## 题意\n判断一个矩阵是否满足下面的三个条件。（题面翻译错误，见讨论）[$QAQ$](https://www.luogu.com.cn/blog/xzc/solution-cf632f)\n\n- $a_{i,j} =a_{j,i}$\n\n- $a_{i,i} = 0$\n\n- $a_{i,j} \\le \\max(a_{i,k},a_{k,j})$\n## 分析\n对于第一和第二个条件，我们可以直接判断，时间复杂度分别为 $O(n),O(n^2)$ 。算法的瓶颈出现在对于第三个的判断。我们只需要知道 $a_{i,j}$ 和 $a_{i,k},a_{k,j}$ 的大小关系，这个就不需要对每一个元素储存大小了。再根据第一条 $a_{i,j} = a_{j,i}$ ，那么第三个条件就变为 $a_{i,j} \\le \\max(a_{i,k},a_{j,k})$ 。考虑把 $a_{i,j}$ 由小到大排序。那么我们的问题就转化为检查是否第 $i$ 列和第 $j$ 列有同时小于 $a_{i,j}$ 的元素了。这个可以 $\\text{bitset}$ 优化。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint read() {\n\tint x = 0,f = 0;char ch = getchar();\n\twhile(!isdigit(ch)) {if(ch == '-') f = 1;ch = getchar();}\n\twhile(isdigit(ch)) {x = x * 10 + ch - '0';ch = getchar();}\n\treturn f ? -x : x;\n}\nconst int N = 2510;\nstruct Node{int x,y,val;}s[N*N];\nbitset<N> f[N];\nbool cmp(Node a,Node b) {return a.val < b.val;}\nint n,id = 0,val[N][N];\nint main() {\n\tn = read();\n\tfor(int i = 1;i <= n;i++) {\n\t\tfor(int j = 1;j <= n;j++) val[i][j] = read();\n\t\tif(val[i][i]) {printf(\"NOT MAGIC\\n\");return 0;}\n\t}\n\tfor(int i = 1;i <= n;i++) {\n\t\tfor(int j = 1;j <= n;j++) {\n\t\t\ts[++id].x = i;s[id].y = j;s[id].val = val[i][j];\n\t\t\tif(val[i][j] != val[j][i]) {printf(\"NOT MAGIC\\n\");return 0;}\n\t\t}\t\t\n\t}\n\tsort(s+1,s+1+id,cmp);\n\tfor(int l = 1,r = 0;l <= id;) {\n\t\tr = l;\n\t\twhile(r < id && s[r].val == s[r+1].val) r++;\n\t\tfor(int j = l;j <= r;j++) {\n\t\t\tif((f[s[j].x] & f[s[j].y]).any()) {printf(\"NOT MAGIC\\n\");return 0;}\n\t\t}\n\t\tfor(int j = l;j <= r;j++) f[s[j].x][s[j].y] = 1;\n\t\tl = r + 1;\n\t}\n\tprintf(\"MAGIC\\n\");\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iuvgnff1"
+  },
+  {
+   "lid": "y8ikuckg",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1595206173,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 125355,
+    "name": "Mihari"
+   },
+   "content": "# 题目\n\n[传送门](https://www.luogu.com.cn/problem/CF632F)\n\n# 题解\n\n首先，这道题的洛谷题目翻译有点问题，题目意思是这样的：\n\n>满足下列条件的矩阵称为魔法矩阵：\n>\n>1. $a[i][j]=a[j][i]$；\n>2. $a[i][i]=0$；\n>3. $a[i][j]\\le \\min\\{\\max(a[i][k],a[k][j])\\}$\n>\n>现给你一个 $n\\times n$ 的矩阵，试判断它是不是魔法矩阵，若是，输出 `MAGIC`，否则输出 `NOT MAGIC`\n\n对于要求 $1,2$，我们可以先用 $n^2$ 直接判断，唯一的难点在于条件三的判断，如果直接做，我们需要 $\\mathcal O(n^3)$ 的复杂度，但是只比时限超了一点点，我们能否考虑用一些卡常技巧卡过去？\n\n考虑将一个值 $k$ 作为分界点，小于其的看做 $1$，大于的看做 $0$，对于某一个 $(x,y)$ 如果其位置上的值为 $k$，那么，将其所在排、列的二进制串并起来，如果最后得到 $0$，那么合法，否则不合法\n\n为什么这样做是合法的？首先，条件三最里面的 $\\max(a[i][k],a[k][j])$ 是一对一对来的，而按位并也是按位来的，而如果这一位为 $0$ 则说明对应的俩数中大的一个比 $k$ 大，而我们要求所有位置中都要比 $k$ 大，所以最后的结果也必须为 $0$\n\n二进制则可以使用 `bitset` 进行优化，加一个 $\\frac{1}{32}$ 的常数，然后就可以水过去了\n\n# 代码\n\n```cpp\nhttps://www.cnblogs.com/Arextre/p/13343215.html\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y8ikuckg"
+  },
+  {
+   "lid": "2pop9g7s",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1603760653,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 230202,
+    "name": "yellow_bored"
+   },
+   "content": "# [MAGIC](https://www.luogu.com.cn/problem/CF632F)\n## 图论，最小生成树\n### 前言\n我太菜了，这题卡了我好久好久，主要是不知道最小生成树从何而来，有什么用（实际上不会最小生成树也是可以做的）。\n### 读题\n这题的题面比较简单，但仔细思考，题面中蕴含了许多有用的信息。  \n不要看到矩阵就想到线性代数，不要忘了还有邻接矩阵存图这种东西。请我们将这个矩阵当作一个图。  \n一个$MAGIC$矩阵满足一下条件：  \n#### $1.$\n$\\forall i \\in[1,n],a_i,_i=0$  \n说明这个图是无自环的。\n#### $2.$\n$\\forall i,j \\in[1,n],a_i,_j=a_j,_i$  \n说明这个图是无向图（$i$->$j$与$j$->$i$边权是相同的）。  \n所以推式子时，无论如何交换$a$的下标都是无影响的。  \n由$1,2$可知，此矩阵实际上是一张无自环的无向图，于是我们就把它转化为了更形象的图论。\n#### $3.$ \n$\\forall i,j,k \\in [1,n], a_i,_j \\leq max(a_i,_k,a_k,_j)$    \n这是最重要的一个条件，我们拿出来单独分析。\n### 条件$3$\n#### 首先  \n根据条件$3$：   \n$a_i,_j\\leq max(a_i,_k,a_k,_j)$.  \n$a_i,_k\\leq max(a_i,_l,a_l,_k)$.   \n于是$a_i,_j\\leq max(max(a_i,_l,a_l,_k),a_k,_j)$.  \n就是$a_i,_j\\leq max(a_i,_l,a_l,_k,a_k,_j)$.  \n这个式子在图上是什么意思呢   \n![](https://cdn.luogu.com.cn/upload/image_hosting/0n442crh.png)\n就是说$g,h,m$三条边中，至少存在一条边大于$f$。  \n换句话说，就是如果$g,h,m$三条边都比$f$边要小，那么它就是不合法的。\n#### 如何判断\n排序就好了，先加入小的边。当要加入$f$边时如果发现$i,j$已经相连，那么显然$i,j$是被小于$f$的边连起来的，于是就是不合法的。可以发现这一过程与最小生成树十分相似，但实际上就算不会，也是可以做这题的，并查集直接维护两点间联通关系就好。\n### 最后\n此题最重要的是对于题中条件的充分利用，不要看到最小生成树就往算法上死想。此题并不用直接运用最小生成树，更多的是它的思想（排序加边）。此题其实还有很多美妙的解法，~~但是我不会QAQ~~。\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2pop9g7s"
+  },
+  {
+   "lid": "2y865l1q",
+   "title": "题解 CF632F 【Magic Matrix】",
+   "category": 2,
+   "time": 1551679735,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 172719,
+    "name": "应吟吟"
+   },
+   "content": "# 暴力\n\n当看到$n≤2500$和5000ms/512MB的时空限制时，\n\n我就想到 ~~开花~~ 暴力(看到iki9奆佬的暴力之后，我深深地感受到了我是多么地菜)\n\n这道题的暴力其实比较好打，按着题意打就可以了，\n\n我的是 $ O(n^3) $ 暴力，所以我的暴力这道题并过不去~~,那我打出来干什么呢？~~仅供欣赏，不做讲解(同样打 $ O(n^3) $ 暴力的同学可以去[这里](https://www.luogu.org/problemnew/show/U64332)交一下，题目有一点小魔改，需要改一下程序的)\n\n```cpp\n#pragma GCC optimize(3)\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int FFF=2500+5;\n\nint n;\nint a[FFF][FFF];\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    scanf(\"%d\",&n);\n    for(int i=0;i<n;++i)\n    {\n        for(int j=0;j<n;++j)\n        {\n            scanf(\"%d\",&a[i][j]);\n        }\n    }\n    for(int i=0;i<n;++i)\n    {\n        if(a[i][i]!=0)\n        {\n            puts(\"NOT MAGIC\");\n            return 0;\n        }\n    }\n    for(int i=0;i<n;++i)\n    {\n        for(int j=0;j<i+1;++j)\n        {\n            if(i!=j)\n            {\n                if(a[i][j]!=a[j][i])\n                {\n                    puts(\"NOT MAGIC\");\n                    return 0;\n                }\n            }\n        }\n    }\n    for(int i=0;i<n;++i)\n    {\n        for(int j=0;j<n;++j)\n        {\n            if(i!=j)\n            {\n                for(int k=0;k<n;++k)\n                {\n                    if(a[i][j]>max(a[i][k],a[k][j]))\n                    {\n                        puts(\"NOT MAGIC\");\n                        return 0;\n                    }\n                }\n            }\n        }\n    }\n    puts(\"MAGIC\");\n    return 0;\n}\n\n```\n\n***\n\n# ~~应该是~~正解~~吧~~\n\n我们看一下本题的三个条件\n\n1. 对于每一个$i,j,a_{i,j}=a_{j,i}$(在矩阵中就是左下角的数和右上角的数对称相等)\n2. 对于每一个$i,a_{i,i}=0$(在矩阵中就是对角线都为 0)\n3. 对于每一个$i,j,k,a_{i,j}≥max(a_{i,k},a_{k,j})$(在矩阵中就是对于任意一个格子$(i,j)$要满足对于任意的 $k$,$a_{i,j}≥max(a_{i,k},a_{k,j})$,k 为$1$~$n$中的任意数，可以与$i,j$相等)\n\n是不是看起来有一点眼熟？\n\n1. $a_{i,j}=a_{j,i}$,表示无向图\n2. $a_{i,i}=0$,表示无自环\n3. $a_{i,j}≥max(a_{i,k},a_{k,j})$,表示最小生成树\n\n所以，这道题可以用最小生成树去写。\n\n复杂度$O(n^2)$,可以$*$过此题\n\n***\n\n## 具体写法\n\n第一个和第二个条件直接$O(n^2)$判断过去就好了，不表\n\n我们重点讲然如何判断第三个条件(敲黑板)\n\n怎么判断这个矩阵是不是最小生成树呢？\n\n我们先把它看做一个邻接矩阵，\n\n建立一个完全图，\n\n如果这个图是的任一个生成树都是最小生成树的话，\n\n则满足题意，输出“MAGIC”。\n\n那么重点在于如何去证明这个完全图的任一个生成树都是最小生成树。\n\n我们可以看一下下面的图\n\n![](https://i.loli.net/2019/03/04/5c7cbdb58955f.png)\n\n如果$max(a,b)≤c$,那么如果按照最小生成树的方法，应该选择连接$B-A-C$才是正确的连法，\n\n否则这个完全图就不满足题意了。\n\n下面是判断第三个条件的代码\n\n```cpp\nfor(int i=0;i<n;++i)\n{\n    fa[i]=1;\n    dis[i]=a[1][i];\n}\nus[1]=1;\nwhile(true)\n{\n    j=-1;\n    for(int i=0;i<n;++i)\n    {\n        if(!us[i]&&(j==-1||dis[i]<dis[j]))\n        {\n            j=i;\n        }\n    }\n    if(j==-1)\n    {\n        break;\n    }\n    us[j]=1;\n    for(int i=0;i<n;++i)\n    {\n        if(!us[i]&&a[j][i]<dis[i])\n        {\n            dis[i]=a[j][i];\n            fa[i]=j;\n        }\n    }\n}\nd[1]=1;\nfor(int i=0;i<n;++i)\n{\n    if(!d[i])\n    {\n        getf(i);\n    }    \n}\nfor(int i=0;i<n;++i)\n{\n    for(int j=i+1; j<=n; j++)\n    {\n        x=i;\n        y=j;\n        if(d[y]>d[x])\n        {\n            swap(x,y);\n        }\n        if(a[x][y]>a[fa[x]][x]&&a[x][y]>a[fa[x]][y])\n        {\n            printf(\"NOT MAGIC\");\n            return 0;\n        }\n    }\n}\n```\n\n***\n\n## ~~献上我丑陋的AC~~代码\n\n```cpp\n#pragma GCC optimize(3)\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int L=1000000;\nchar LZH[L];\nchar *SSS,*TTT;\ninline char gc()\n{\n    if (SSS==TTT) TTT=(SSS=LZH)+fread(LZH,1,L,stdin);\n    return *SSS++;\n}\ninline int read()\n{\n    int x=0;\n    char c=gc();\n    for (;c<'0'||c>'9';c=gc());\n    for (;c>='0'&&c<='9';c=gc())\n        x=(x<<1)+(x<<3)+c-48;\n    return x;\n}\n\ntemplate < class T > inline void write(T x)\n{\n    if (x < 0) putchar('-'), x = -x;\n    if (x > 9) write(x / 10);\n    putchar(x % 10 + 48);\n}\n\nconst int FFF=2500+5;\n\nint n,j,x,y,a[FFF][FFF],fa[FFF],us[FFF],dis[FFF],d[FFF];\n\nvoid getf(int x)\n{\n    if(!d[fa[x]])getf(fa[x]);\n    d[x]=d[fa[x]]+1;\n}\n\nint main()\n{\n    n=read();\n    for(int i=0;i<n;++i)\n    {\n        for(int j=0;j<n;++j)\n        {\n            a[i][j]=read();\n            if(i==j&&a[i][j]！=0)\n            {\n                puts(\"NOT MAGIC\");\n                return 0;\n            }//判断第一个条件\n            if(i>j&&a[i][j]！=a[j][i])\n            {\n                puts(\"NOT MAGIC\");\n                return 0;\n            }//判断第二个条件\n        }\n    }\n    for(int i=0;i<n;++i)\n    {\n        fa[i]=1;\n        dis[i]=a[1][i];\n    }\n    us[1]=1;\n    while(true)\n    {\n        j=-1;\n        for(int i=0;i<n;++i)\n        {\n            if(!us[i]&&(j==-1||dis[i]<dis[j]))\n            {\n                j=i;\n            }\n        }\n        if(j==-1)\n        {\n            break;\n        }\n        us[j]=1;\n        for(int i=0;i<n;++i)\n        {\n            if(!us[i]&&a[j][i]<dis[i])\n            {\n                dis[i]=a[j][i];\n                fa[i]=j;\n            }\n        }\n    }\n    d[1]=1;\n    for(int i=0;i<n;++i)\n    {\n        if(!d[i])\n        {\n            getf(i);\n        }\n    }\n    for(int i=0;i<n;++i)\n    {\n        for(int j=i+1; j<=n; j++)\n        {\n            x=i;\n            y=j;\n            if(d[y]>d[x])\n            {\n                swap(x,y);\n            }\n            if(a[x][y]>a[fa[x]][x]&&a[x][y]>a[fa[x]][y])\n            {\n                printf(\"NOT MAGIC\");\n                return 0;\n            }\n        }\n    }\n    puts(\"MAGIC\");\n    return 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2y865l1q"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF632F",
+ "fetched_at": "2026-12-30T15:39:06+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,194 @@
+{
+ "pid": "SP688",
+ "type": "SP",
+ "name": "SAM - Toy Cars",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  111
+ ],
+ "tagNames": [
+  "贪心",
+  "枚举"
+ ],
+ "totalSubmit": 2427,
+ "totalAccepted": 487,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1075
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "1\n3 2 7\n1\n2\n3\n1\n3\n1\n2",
+   "4"
+  ]
+ ],
+ "content": {
+  "name": "SAM - Toy Cars",
+  "background": "",
+  "description": "Jasio 是一个只有三岁的小男孩，他喜欢玩玩具车。他有 $n$ 辆玩具车被保存在书架上。\n\n架子上的玩具车 Jasio 拿不到，但地板上的他可以拿到。Jasio 的母亲会帮 Jasio 拿架子上的玩具车到地板上。\n\n地板最多只能放 $k$ 辆玩具车。\n\n当地板已经放了 $k$ 辆玩具车时，Jasio 的母亲都会从地板上先拿走一个玩具车放回书架，再拿来 Jasio 想要的玩具车。\n\n现在 Jasio 一共想依次玩 $p$ 个玩具车，问 Jasio 的母亲最少需要拿几次玩具车。（只算拿下来的，不算拿上去的）",
+  "formatI": "第一行一个整数 $t$，表示有 $t$ 组数据。\n\n接下来一行有三个整数 $n,k$ 和 $p$。\n\n接下来 $p$ 行，每一行有且仅有一个整数 $a_i$，表示 Jasio 想玩的玩具玩家车编号。",
+  "formatO": "输出一行一个整数，表示最少 Jasio 的母亲最少需要拿玩家车的次数。",
+  "hint": "对于 $100\\%$ 的数据：$1\\le t\\le 16$，$1\\le k\\le n\\le 10^5$，$1\\le p\\le 5\\times 10^5$，$1\\le a_i\\le n$。\n\n感谢 @Utilokasteinn 提供的翻译。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "lpcjfvbr",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1535138045,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 17765,
+    "name": "trickedout"
+   },
+   "content": "### 实际上是一道贪心题：\n\t以样例为例：\n    3 2 7\n    1 2 3 1 3 1 2\n    在地面上玩具超过k时，拿下一件玩具的同时需要放回一件玩具才能满足要求\n    在样例中，在地面上放置1，2玩具后，现在玩具数量达到饱和，而下一步需要将3号玩具放在地上，则需要从1、2中拿回一件玩具\n    那么为了尽量少拿，以后还要用的玩具最好不要放回。则最优情况应为放回从现在起“最不急需”的玩具（即从现在起最后使用的玩具）\n    由此看来可以用贪心的思想。\n### 怎样考虑放置情况\n    考虑放置的最终目的是为了得到玩具使用的“急需度”（先后顺序），容易想到使用一个数组将玩具的先后顺序存储下来。\n    这里可以使用一个nxt数组，nxt[i]用来表示第i个需要使用的玩具下一次出现的位置。\n    那么怎么处理呢？\n```cpp\n\tfor(int i = 1; i <= p; ++i)\t\n\t{\n\t\tin(a[i]);\n\t\tif(head[a[i]]) nxt[head[a[i]]] = i;\n\t\thead[a[i]] = i;\n\t}\n```\n\n\t这里我用到了类似前向星的形式,head[i]表示第i个玩具的上一个，那么自然nxt[head[a[i]] = i即当前玩具为上一个的下一次出现位置。\n    同时还有一种情况：即当前玩具使用后就不再使用了。\n```cpp\n\tfor(int i = 1; i <= p; ++i)\n\t\tif(!nxt[i]) nxt[i] = p + 1;\n```\n\t于是再进行这样一步操作，没有处理到的玩具不会再被使用，将它的下一次出现位置定位到边界。\n    这样我们就将玩具使用的先后顺序存储下来了，再之后的贪心过程中进行最优选择。\n### 贪心过程中玩具先后顺序的维护\n\t在处理过程中需要维护一个nxt的大根堆。\n    定义一个结构体存储玩具的编号和nxt。\n```cpp\n\tstruct Toy\n\t{\n\t\tint num, nxt;\n\t\tbool operator < (const Toy &toy) const\n\t\t{\n\t\t\treturn nxt < toy.nxt;\n\t\t}\n\t};\n    priority_queue <Toy> q;\n```\n\t大根堆的维护就可以利用重载运算符 + STL priority_queue 实现 \n### 怎样考虑放置 k个玩具达到“饱和” 的情况\n\t在未放置满k个的状态下，遇到未被放置的编号的玩具可以直接放置（入队）。\n    这里需要用到一个chosen数组，表示玩具是否被选择放在地上,同时定义一个ans表示操作次数。\n```cpp\n\tbool chosen[1000010];\n    int ans = 0;\n```\n在枚举过程中如果未达饱和，操作如下：\n```cpp\n\t\tif(chosen[a[i]])//玩具已被放置地上\n\t\t{\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});\n\t\t\tcontinue;//玩具入队\n\t\t}\n\t\tif(k)\n\t\t{\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});//将当前玩具入队（找到了新玩具并未饱和）\n\t\t\tchosen[a[i]] = 1;//标记已放地上\n\t\t\tk--, ans++;//增加操作次数，减小“饱和度” k\n\t\t}\n```\n在达到饱和状态后（地上玩具达到k时）：\n```cpp\n\t\telse\n\t\t{\n\t\t\twhile(!chosen[q.top().num]) q.pop();//寻找到被放置地上的玩具\n\t\t\tchosen[q.top().num] = 0;\n\t\t\tq.pop();//将玩具放回，取消标记\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});\n\t\t\tchosen[a[i]] = 1;//放置新玩具并标记\n\t\t\tans++;//增加操作次数\n\t\t}\n```\n在两种情况的操作结束后，ans即为最后的答案（最少操作次数）。\n### 最后贴上完整代码供参考\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <queue>\n#define open(s) freopen(s\".in\", \"r\", stdin), freopen(s\".out\", \"w\", stdout)\n#define close fclose(stdin), fclose(stdout)\nusing namespace std;\ntemplate <typename T> void in(T &a)\n{\n\tT num = 0, f = 1;\n\tchar ch = getchar();\n\twhile(!isdigit(ch))\n\t{\n\t\tif(ch == '-') f = -1;\n\t\tch = getchar();\n\t}\n\twhile(isdigit(ch)) num = (num << 3) + (num << 1) + ch - '0', ch = getchar();\n\ta = num * f;\n}\nvoid print(int x)\n{\n\tif(x < 0) putchar('-'), x = -x;\n\tif(x > 9) print(x / 10);\n\tputchar(x % 10 + '0');\n}\nstruct Toy\n{\n\tint num, nxt;\n\tbool operator < (const Toy &toy) const\n\t{\n\t\treturn nxt < toy.nxt;\n\t}\n};\npriority_queue <Toy> q;\nint n, k, p, a[5000050], nxt[1000010], head[1000010];\nbool chosen[1000010];\nint main()\n{\n\topen(\"sam\");\n\tin(n), in(k), in(p);\n\tfor(int i = 1; i <= p; ++i)\n\t{\n\t\tin(a[i]);\n\t\tif(head[a[i]]) nxt[head[a[i]]] = i;\n\t\thead[a[i]] = i;\n\t}\n\tfor(int i = 1; i <= p; ++i)\n\t\tif(!nxt[i]) nxt[i] = p + 1;\n\tint ans = 0;\n\tfor(int i = 1; i <= p; ++i)\n\t{\n\t\tif(chosen[a[i]])\n\t\t{\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});\n\t\t\tcontinue;\n\t\t}\n\t\tif(k)\n\t\t{\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});\n\t\t\tchosen[a[i]] = 1;\n\t\t\tk--, ans++;\n\t\t}\n\t\telse\n\t\t{\n\t\t\twhile(!chosen[q.top().num]) q.pop();\n\t\t\tchosen[q.top().num] = 0;\n\t\t\tq.pop();\n\t\t\tq.push((Toy)\n\t\t\t{\n\t\t\t\ta[i], nxt[i]\n\t\t\t});\n\t\t\tchosen[a[i]] = 1;\n\t\t\tans++;\n\t\t}\n\t}\n\tprint(ans);\n\tputs(\"\");\n\tclose;\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lpcjfvbr"
+  },
+  {
+   "lid": "douf2aat",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1597840564,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 248896,
+    "name": "genshy"
+   },
+   "content": "# 一道很妙的贪心题\n\n我们考虑当我们插入时会面临的两种情况\n\n1. 当地上的玩具，不满 $k$ 个时，那我们直接放就可以了。\n\n1. 当满了 $k$ 个的时候，我们就要从地上拿出一个来给当前的腾位置。\n\n   这就需要我们替换一个，根据我们贪心的思想，当一种玩具出现的比较晚\n    \n   的时候，那么我们就可以把它拿走，因为他后面用的次数比较少，这样妈妈\n   \n   的移动次数就会少很多 。\n   \n那么，我们就有了处理这道题的思路，先求出每个点，他下一次要玩的时间\n\n为 $net_i$ 用堆来维护地板上玩具 $net_i$ 的最大值，来维护上述过程。\n\n### 坑点\n\n1. 多测数据一定要清空，最后不要忘记把堆清空\n\n1. 如果当前这个玩具后面都不会在玩它，我们应该把他的 $net_i$ \n   数组设为一个极大值，而不是0\n   \n1. 如果当前这个点已经在地板上，我们依旧要把它入队，来代替之前的那个玩具。（我在这里卡了好长时间）\n\n### Code\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<queue>\n#include<cstring>\nusing namespace std;\nint t,n,k,p,ans,a[500010],last[500010],net[500010];\nbool used[100010];\ninline int read()\n{\n\tint s = 0,w = 1; char ch = getchar();\n\twhile(ch < '0' || ch > '9'){if(ch == '-') w = -1; ch = getchar();}\n\twhile(ch >= '0' && ch <= '9'){s =s * 10+ch - '0'; ch = getchar();}\n\treturn s * w;\n}\npriority_queue<pair<int,int> >q;\nint main()\n{\n\tt = read();\n\twhile(t--)\n\t{\n\t\tmemset(last,0,sizeof(last)); memset(used,0,sizeof(used)); //多组数据一定要清空\n\t\tn = read(); k = read(); p = read(); ans = 0;\n\t\tfor(int i = 1; i <= p; i++) a[i] = read();\n\t\tfor(int i = p; i >= 1; i--)\n\t\t{\n\t\t\tif(last[a[i]] == 0) net[i] = 2333333;//如果后面不会在玩这个玩具，我们要把他的 net[i] 数组设为极大值\n\t\t\telse net[i] = last[a[i]];\n\t\t\tlast[a[i]] = i;\n\t\t}\n\t\tfor(int i = 1; i <= p; i++)\n\t\t{\n\t\t\tif(used[a[i]])\n\t\t\t{\n\t\t\t\tk++;//如果这种玩具已经在地板上，我们要把他入队来替代之前不优的\n\t\t\t\tq.push(make_pair(net[i],i));\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tif(q.size() < k)//Case1\n\t\t\t\t{\n\t\t\t\t\tq.push(make_pair(net[i],i));\n\t\t\t\t\tused[a[i]] = 1; ans++;\n\t\t\t\t}\n\t\t\t\telse//Case2\n\t\t\t\t{\n\t\t\t\t\tint t = q.top().second; q.pop();\n\t\t\t\t\tused[a[t]] = 0; used[a[i]] = 1; ans++;\n\t\t\t\t\tq.push(make_pair(net[i],i));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t\twhile(!q.empty()) q.pop();//最后记得把堆清空\n\t}\n\treturn 0;\n}\n```\n\n另外，此题还有[双倍经验](https://www.luogu.com.cn/problem/P3419) QAQ。\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/douf2aat"
+  },
+  {
+   "lid": "d97a3eqv",
+   "title": "SP688 SAM - Toy Cars || 双倍经验 P3419 || 简单贪心，没有蓝 || 题解写多了/kk",
+   "category": 2,
+   "time": 1693910688,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1013955,
+    "name": "LastDate"
+   },
+   "content": "这个题还是比较简单的贪心。\n\n对于每一辆玩具车：\n\n+ 如果这辆玩具车已经被拿下来了，那么肯定直接用。\n+ 如果这辆玩具车没有被拿下来，则分类讨论：\n  + 如果当前地板上放的玩具车不超过 $k$ 辆（还能接着放），那么直接放。\n  + 否则，贪心的选取地板上的玩具车中下一次使用时间最晚的那一辆，把她拿上去，换下来这辆玩具车即可。\n\n为了快速的实现上面的第三个操作，用一个堆来维护当前地板上的玩具车的信息，每一次选择堆头元素即可。\n\n对于单组数据，时间复杂度 $O(n\\log n)$。\n\n不知道算不算反悔贪心。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d97a3eqv"
+  },
+  {
+   "lid": "lm7wj984",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1596096513,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 316322,
+    "name": "hzoi_liuchang"
+   },
+   "content": "## 分析\n这是一道比较经典的贪心题目\n\n我们要使取玩具的次数尽可能少，那么当地面上的空间足够大的时候，我们就直接把玩具放在地板上\n\n如果地面上的空间不够，我们就将地面上的玩具里下一次最晚出现的放到架子上\n\n因此，我们要维护一个优先队列，存储所有在地板上的玩具，按照出现顺序从晚到早排序\n\n``` cpp\nstruct asd{\n    int num,tim;\n    asd(){}\n    asd(int aa,int bb){\n        num=aa,tim=bb;\n    }\n    bool operator < (const asd& A)const{\n        return tim<A.tim;\n    }\n};\npriority_queue<asd> q;\n```\n同时，我们还要用一个数组$nex$记录当前元素上一次出现的位置\n这个东西我们倒序枚举处理就可以\n\n要注意的是，因为优先队列的删除操作不好处理，所以我们想要从地板上拿出一个玩具，只需要把地板能容纳的玩具数加一就可以\n\n因为要拿出玩具的最晚出现时间一定要早，不会对后面的产生影响\n## 代码\n``` cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=1e6+5;\nint lat[maxn],nex[maxn],a[maxn];\nbool vis[maxn];\nstruct asd{\n    int num,tim;\n    asd(){}\n    asd(int aa,int bb){\n        num=aa,tim=bb;\n    }\n    bool operator < (const asd& A)const{\n        return tim<A.tim;\n    }\n};\npriority_queue<asd> q;\nint main(){\n    int n,k,nn;\n    scanf(\"%d%d%d\",&n,&k,&nn);\n    for(int i=1;i<=nn;i++){  \n        scanf(\"%d\",&a[i]);\n    }\n    for(int i=nn;i>=1;i--){\n        if(lat[a[i]]==0) nex[i]=0x3f3f3f3f;\n        else nex[i]=lat[a[i]];\n        lat[a[i]]=i;\n    }\n    int ans=0;\n    for(int i=1;i<=nn;i++){\n        if(vis[a[i]]==1){\n            k++;\n            q.push(asd(a[i],nex[i]));\n        } else if(q.size()<k){\n            vis[a[i]]=1;\n            q.push(asd(a[i],nex[i]));\n            ans++;\n        } else {\n            int now=q.top().num;\n            vis[now]=0;\n            q.pop();\n            vis[a[i]]=1;\n            q.push(asd(a[i],nex[i]));\n            ans++;\n        }\n    }\n    printf(\"%d\\n\",ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lm7wj984"
+  },
+  {
+   "lid": "d3lglgcb",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1570504260,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 111961,
+    "name": "D_14134"
+   },
+   "content": "题意：有n件玩具p次操作，每次将pi加入大小为k的集合中，若以存在则无视，大小超过k就需要弹出，问最少加入几次。\n\n可以先感性理解到这是贪心，那么如何证明呢?\n\n我们假设现在有一个大小为5的集合，已经装满了玩具\n并知道他们下一次出现的时间\n```\n编号\t       1,2,3,4,5\n下一次出现时间  7,6,8,9,11\n\n```\n现在在第5个时间节点加入玩具6，于是我们需要弹出集合k中的一个元素。\n\n假如剔除1号，我们将需要在第6个时间节点中在假如1号。即剔除1号能带来的空当时间为5-7；而假如剔除5号，空当时间为5-11。\n\n显然空当时间越长我们的操作次数接越小；证明：假如剔除元素i那么我们在next[i]再加入后有可能在next[i]+1的时候再将它剔除，所以nxt[i]越靠后可能的操作次数一定越少。\n\n于是我们先处理处对于每一位每一个元素的下一次出现时间，每一次在集合k中剔除下一次出现时间最完的元素就好了。\n\n先用队列维护出每一位的next，再用优先队列贪心。\n\n特别的，如果该元素是最后一次出现，那么他的next应该直接赋为inf。\n\n### code\n```cpp\n#include<queue> \n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#define maxn 100010\nusing namespace std;\n\nstruct no{\n\tint id,nx;\n\tbool operator <(const no &x) const{\n\t\treturn nx<x.nx;\n\t}\n};\n\nint n,k,p,ans,a[maxn*5],nxt[maxn*5],ins[maxn];\nqueue<int> s[maxn];\npriority_queue<no> q;\n\nint main(){\n\tint T;scanf(\"%d\",&T);\n\twhile(T--){\n\t\tans=0;\n\t\twhile(!q.empty()) q.pop();\n\t\tmemset(ins,0,sizeof(ins));\n\t\tmemset(nxt,0,sizeof(nxt));\n\t\tscanf(\"%d%d%d\",&n,&k,&p);\n\t\tfor(int i=1;i<=p;i++){\n\t\t\tscanf(\"%d\",&a[i]);\n\t\t\ts[a[i]].push(i);\n\t\t}\n\t\tfor(int i=1;i<=p;i++){\n\t\t\ts[a[i]].pop();\n\t\t\tif(s[a[i]].empty()) nxt[i]=p+1;\n\t\t\telse nxt[i]=s[a[i]].front();\n\t\t}\n\t\tfor(int i=1;i<=p;i++){\n\t\t\tif(ins[a[i]]) q.push((no){i,nxt[i]}),k++;\n\t\t\telse{\n\t\t\t\tif(q.size()==k){\n\t\t\t\t\tins[a[q.top().id]]=0;\n\t\t\t\t\tq.pop();\n\t\t\t\t}\n\t\t\t\tq.push((no){i,nxt[i]});\n\t\t\t\tins[a[i]]=1;\n\t\t\t\tans++;\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d3lglgcb"
+  },
+  {
+   "lid": "y1ih1z3m",
+   "title": "SP688 SAM - Toy Cars题解",
+   "category": 2,
+   "time": 1686550215,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 816281,
+    "name": "rechenz"
+   },
+   "content": "#### 双倍经验[P3419](https://www.luogu.com.cn/problem/P3419)\n\n其实我第一眼看到这道题的时候以为是一道 $\\texttt {DP}$，但是想了想就发现要记录的状态实在太多，于是就去想贪心。\n\n考虑每次拿玩具对总体的贡献，因为能同时放在地上的玩具个数有限，而我们又只计算拿玩具下来的次数，于是便可得出一个贪心结论，那便是对于把玩具放回去这个行为，下一次玩这个玩具的时间距离现在越远一定越优，因为我们不能不玩任何一个玩具。\n\n所以我们在把玩的顺序读入后，倒序枚举预处理出这个玩具下一次玩的时间，那么至于如何选择，只需要用一个优先队列维护即可，因为要存两维，一个是用来排序的 $\\texttt {next}$ 数组，一个是这个玩具的 $\\texttt{id}$，所以我们用优先队列存一个 $\\texttt{pair}$ 类即可。\n\n复杂度为跑不满的 $\\rm O(nlogn)$。\n\n另外温馨提示，多测不清空，爆零两行泪。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=500005;\nint n,k,p,a[N],nex[N],temp[N],ans,vis[N],tot;\n\npriority_queue<int,vector<pair<int,int>>>q;\n//也可以这样写\n// priority_queue<pair<int,int>>q;\nvoid init(){//预处理函数\n    while(!q.empty()){\n        q.pop();\n    }\n    memset(temp,0,sizeof temp);\n    memset(nex,0,sizeof nex);\n    memset(vis,0,sizeof vis);\n    ans=0;\n}\n\nint main(){\n    int T;\n    scanf(\"%d\",&T);\n    for(int l=1;l<=T;l++){\n        scanf(\"%d%d%d\",&n,&k,&p);\n        for(int i=1;i<=p;i++){\n            scanf(\"%d\",&a[i]);\n        }\n        for(int i=p;i>=1;i--){//预处理出nex数组\n            if(temp[a[i]]==0) nex[i]=1e6;\n            else nex[i]=temp[a[i]];\n            temp[a[i]]=i;\n        }\n        for(int i=1;i<=p;i++){\n            if(!vis[a[i]]){\n                if(q.size()==k){\n                    vis[q.top().second]=0;\n                    q.pop();\n                }\n                q.push(make_pair(nex[i],a[i]));\n                ans++;\n                vis[a[i]]=1;\n            }else{//因为有新的进入队列更新，而优先队列不好维护弹出，所以把范围开大一个，防止错误弹出\n                k++;\n                q.push(make_pair(nex[i],a[i]));\n            }\n        }\n        printf(\"%d\\n\",ans);\n        init();\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y1ih1z3m"
+  },
+  {
+   "lid": "dpx55cfy",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1596096957,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 340084,
+    "name": "Vocanda"
+   },
+   "content": "# 题目\n[题目链接](https://www.luogu.com.cn/problem/SP688)\n\n# 分析\n这个题的主要思路就是贪心，具体思路楼下说的应该挺清楚了，这里再进行一番具体的分析（~~魔改~~）\n\n### 思路\n题意是我们要求出来最小的步数能让$Jasio$把所有想玩的玩完。那么我们就可以跟~~饿狼~~一样贪了。\n\n考虑一下，假如说地上不足$k$个物品并且当前地上没有$Jasio$想要玩的玩具，那么肯定就直接取下来就行。\n\n假如地上已经满足了$k$个东西了，那么这时候是需要放回一个物品，所以放回哪个物品就是这个题的关键。\n\n因为地上的东西已经有$k$个了，而从当前向后可能还会有要玩某个玩具的需求，那么我们就可以找出当前地上所有东西之中，下一次玩最靠后的那个玩具拿走就行，而这个下一次玩最靠后的玩具可以用大根堆来进行维护，在前边反着枚举预处理。\n\n因为大根堆（优先队列）无法进行单独的删除操作，每次只能把堆顶取出，但是如果之前入过队的，但是和当前需要入队的玩具是同种，那么直接取出是不行的，但是当前这个玩具的下一次玩肯定是比上一个要靠后，那么我们就可以把$k++$，让上一个这种玩具永远保留在里边，为了记录这个玩具出队，我们可以使用一个$vis$数组，每次堆中元素个数等于$k$了，就让堆顶元素的$vis$清空，然后弹出堆顶，然后统计答案并将当前要玩的东西加入队列即可。\n\n# 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn = 1e5+10;\nconst int maxm = 5e5+10;\nint jl[maxm],a[maxm];\nint vis[maxn],pos[maxn];\npriority_queue<pair<int,int> >q;//按pair第一个元素大根堆排序\nint main(){\n\tint T;\n\tcin>>T;\n\twhile(T--){\n\t\tmemset(jl,0,sizeof(jl));\n\t\tmemset(a,0,sizeof(a));\n\t\tmemset(vis,0,sizeof(vis));\n\t\tmemset(pos,0,sizeof(pos));\n\t\twhile(!q.empty()){\n\t\t\tq.pop();\n\t\t}\n\t\tint n,k,p;\n\t\tscanf(\"%d%d%d\",&n,&k,&p);\n\t\tfor(int i=1;i<=p;++i){\n\t\t\tscanf(\"%d\",&a[i]);\n\t\t}\n\t\tfor(int i=p;i>=1;--i){//反着枚举\n\t\t\tif(!pos[a[i]])jl[i] = 0x3f3f3f3f;//后边不出现了就极大值，不影响\n\t\t\telse jl[i] = pos[a[i]];//记录下一次当前玩具出现的时候\n\t\t\tpos[a[i]] = i;//记录出现位置\n\t\t}\n\t\tint ans = 0;\n\t\tfor(int i=1;i<=p;++i){\n\t\t\tif(vis[a[i]]){//如果之前取过但是没出队，就保留着\n\t\t\t\tk++;//保留了一个就让限制++\n\t\t\t\tq.push(make_pair(jl[i],a[i]));//入队\n\t\t\t}\n\t\t\telse{\n\t\t\t\tif(q.size() == k){//地上放不下了，就出队\n\t\t\t\t\tvis[q.top().second] = 0;//出队了说明没取，vis数组清除\n\t\t\t\t\tq.pop();\n\t\t\t\t}\n\t\t\t\tans++;//答案++\n\t\t\t\tq.push(make_pair(jl[i],a[i]));//入队\n\t\t\t\tvis[a[i]] = 1;//记录当前玩具入队了\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t}\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dpx55cfy"
+  },
+  {
+   "lid": "jchjgfa8",
+   "title": "SP688 SAM - Toy Cars 题解",
+   "category": 2,
+   "time": 1573435560,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 115480,
+    "name": "like1"
+   },
+   "content": "这题其实和P3419是一模一样的题，为什么P3419是蓝题，而此题是紫题？难道是因为题库不同？（雾）\n\n好了，言归正传；\n\n这题其实就是一道贪心的题目；我们看完问题可以发现，题目要我们求拿玩具的次数尽量的少,应该怎么安排放玩具的顺序；像这样求...最小（少）或是求...最大（多），这类问题大多数可以采用贪心；\n\n那么我们该怎么贪呢？\n\n很明显我们把当前放在地上但下次需要的时间最晚的放回柜子里是最优的，于是我们可以先处理出每个玩具下一次需要它是什么时候\n\n```\n for(int i=m;i>=1;i--)\n{//倒序枚举m个玩具，P记录该玩具上次出现的位置，再次出现时赋给S \n    if(p[a[i]]==0) s[i]=1e6;\n    else s[i]=p[a[i]];\n    p[a[i]]=i;\n    //cout<<i<<\":\"<<\" \"<<s[i]<<\" \"<<p[a[i]]<<endl;\n}\n```\n\n对于如何维护最大值，我们可以想到用优先队列，\npriority_queue<pair<int,int> > q; pair的前一个储存节点的下一次出现位置，第二个储存该节点的值。\n```\n for(int i=1;i<=m;++i)\n\t{\n    \tif(v[a[i]]) \n\t\t{\n\t\t\tk++;\t\t\t\t\t//已经在队列中,直接加入即可，因为加入了两个一样的，所以等价于k+1 \n\t\t\tq.push(make_pair(s[i],a[i]));    //pair的前一个储存节点的下一次出现位置，第二个储存该节点的值。\n        } \n\t\telse                                         \n\t\t{\n            if(q.size( )==k) \n\t\t\t{\n\t\t\t\tv[q.top( ).second]=0;\n\t\t\t\tq.pop( );          //若队列已满，取出下次出现最晚的，即队头 \n\t\t\t}\n            q.push(make_pair(s[i],a[i])),v[a[i]]=1;\n            ans++;\n        }\n    }\n```\n\n再放上完整的代码\n```\n#include<cstdio>\n#include<iostream>\n#include<cstring>\n#include<queue>\nusing namespace std;\n\nconst int N=5e5+5,M=1e5+5;\nint n,k,m,ans;\nint a[N],s[N];\nint v[M],p[M];\npriority_queue<pair<int,int> > q;\n\nint main( )\n{\n\t//freopen(\"toy.in\",\"r\",stdin);\n\t//freopen(\"toy.out\",\"w\",stdout);\n    scanf(\"%d%d%d\",&n,&k,&m);\n    for(int i=1;i<=m;i++) scanf(\"%d\",&a[i]);\n    //倒序枚举m个玩具，P记录该玩具上次出现的位置，再次出现时赋给S \n    for(int i=m;i>=1;i--)\n\t{\n        if(p[a[i]]==0) s[i]=1e6;\n        else s[i]=p[a[i]];\n        p[a[i]]=i;\n        //cout<<i<<\":\"<<\" \"<<s[i]<<\" \"<<p[a[i]]<<endl;\n    }\n    for(int i=1;i<=m;++i)\n\t{\n    \tif(v[a[i]]) \n\t\t{\n\t\t\tk++;\t\t\t\t\t//已经在队列中,直接加入即可，因为加入了两个一样的，所以等价于k+1 \n\t\t\tq.push(make_pair(s[i],a[i]));    //pair的前一个储存节点的下一次出现位置，第二个储存该节点的值。\n        } \n\t\telse                                         \n\t\t{\n            if(q.size( )==k) \n\t\t\t{\n\t\t\t\tv[q.top( ).second]=0;\n\t\t\t\tq.pop( );          //若队列已满，取出下次出现最晚的，即队头 \n\t\t\t}\n            q.push(make_pair(s[i],a[i])),v[a[i]]=1;\n            ans++;\n        }\n    }\n    printf(\"%d\\n\",ans);\n}\n\n```\n最后祝大家CSP2019rp++,score++;",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jchjgfa8"
+  },
+  {
+   "lid": "8rzgrwfn",
+   "title": "题解 SP688 【SAM - Toy Cars】",
+   "category": 2,
+   "time": 1573300503,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116251,
+    "name": "破忆"
+   },
+   "content": "### 【题目大意】\n\n有n种玩具，地上每次最多摆k个\n\n如果地上没有就要拿\n\n给定需要的玩具序列，求最下拿取次数\n### 【分析】\n\n如果地上不足k个玩具\n\n直接拿即可\n\n否则，每次拿玩具都要选择一个地上的玩具替换\n\n假设将要替换地上的玩具i或玩具j\n\n玩具i与玩具j可能在之后还需要再次拿下\n\n如果玩具i下一次离得很近，而玩具j离得很远\n\n选择替换玩具j就可以尽量避免再次拿取玩具i\n\n从而使答案减小\n\n所以，每次选择下一次出现最靠后的玩具\n\n最终答案最优\n\n### 【具体实现】\n\n求每个玩具下一次出现的位置\n\n可以从后往前记录每种玩具上一次出现的位置\n\n从地上挑下一次出现的位置最靠后的玩具\n\n可以用单调序列/堆/集合\n\n### 【代码】\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=1e5+5,maxm=5e5+5;\nint n,m,k,cnt,len,ans;\nint a[maxm],nxt[maxm],id[maxn];\nbool vis[maxn];\nstruct why{\n\tint x,nxt;\n\tbool operator <(why b)const{return nxt>b.nxt;}\n}hep[maxm];\nint read(){\n\tint ret=0,f=1;char ch=getchar();\n\twhile(ch>'9'||ch<'0'){if(ch=='-')f=-f;ch=getchar();}\n\twhile(ch>='0'&&ch<='9') ret=ret*10+ch-'0',ch=getchar();\n\treturn ret*f;\n}\nvoid put(int x,int y){\n\thep[++len]=(why){x,y};\n\tint son=len;\n\twhile(son>1&&hep[son]<hep[son>>1]){\n\t\tswap(hep[son],hep[son>>1]);\n\t\tson>>=1;\n\t}\n}\nint get(){\n\tint ret=hep[1].x;\n\thep[1]=hep[len--];\n\tint fa=1,son;\n\twhile((fa<<1)<=len){\n\t\tif((fa<<1|1)>len||hep[fa<<1]<hep[fa<<1|1]) son=fa<<1;else son=fa<<1|1;\n\t\tif(hep[son]<hep[fa]) swap(hep[fa],hep[son]),fa=son;else break;\n\t}\n\treturn ret;\n}\nint main(){\n// \tfreopen(\"sam.in\",\"r\",stdin);\n// \tfreopen(\"sam.out\",\"w\",stdout);\n    int t=read();\n    while(t--){\n    \tmemset(id,0,sizeof id);\n    \tmemset(vis,0,sizeof vis);\n    \tlen=ans=cnt=0; //变量记得清空\n        n=read(),k=read(),m=read();\n    \tfor(int i=1;i<=m;i++) a[i]=read();\n    \tfor(int i=m;i;i--){\n\t    \tif(!id[a[i]]) nxt[i]=m+1,id[a[i]]=i; // 坑点：不要把m写成n\n    \t\telse nxt[i]=id[a[i]],id[a[i]]=i;\n    \t}\n    \tfor(int i=1;i<=m;i++){\n\t    \tif(vis[a[i]]){put(a[i],nxt[i]); continue;}//地上有，不用管\n\t    \tif(cnt<k){//地上空，直接拿\n\t    \t\tput(a[i],nxt[i]);\n\t    \t\tvis[a[i]]=1;\n\t    \t\tans++;\n\t    \t\tcnt++;\n\t    \t\tcontinue;\n\t    \t}\n\t    \tint x=get();//地上满了，找一个换\n\t    \tvis[a[i]]=1;\n\t    \tvis[x]=0;\n\t    \tput(a[i],nxt[i]);\n\t    \tans++;\n\t    }\n    \tprintf(\"%d\\n\",ans);\n    }\n\t\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8rzgrwfn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP688",
+ "fetched_at": "2026-12-30T15:43:18+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,66 @@
+{
+ "pid": "UVA1229",
+ "type": "UVA",
+ "name": "Sub-dictionary",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  179,
+  180
+ ],
+ "tagNames": [
+  "强连通分量",
+  "Tarjan"
+ ],
+ "totalSubmit": 4,
+ "totalAccepted": 1,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "5\naue oizer piqoi oizer\ndoy oizer hweqlo hweqlo\nhweqlo piqoi aue\noizer piqoi\npiqoi aue aue\n0\n\n",
+   "3 \naue oizer piqoi"
+  ]
+ ],
+ "content": {
+  "name": "Sub-dictionary",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=247&page=show_problem&problem=3670\n\n[PDF](https://uva.onlinejudge.org/external/12/p1229.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8pkwu6f1",
+   "title": "题解：UVA1229 Sub-dictionary",
+   "category": 2,
+   "time": 1786619194,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 978088,
+    "name": "Emily_sjq"
+   },
+   "content": "::::info[题目大意]\n\n**词典**：一个单词的集合，其中每个单词都由另一些单词定义，且出现在定义中的单词一定出现在词典中。一个单词不会出现在它自己的定义里。\n\n**子词典**：词典的子集，满足词典的一切性质。\n\n现在有一台计算机要学习这本词典，可以选择一个子词典作为**知识基础**（一开始就会的），当一个单词的全部定义都被学会时，这个单词也可以被学会。\n\n求一个单词数最小的子词典，使得以它作为知识基础，计算机可以学会原词典中的全部单词。\n\n::::\n\n---\n我们可以把单词向它的定义连边，形成一张图。因为每个点都有一些定义，也就是出边，所以不难发现每个点最终都会走进一个环里。\n\n显然一个环要么全部进入知识基础，要么全部不进入（不然进入的点的定义就不会全部出现在子词典中，就不合法了）；再仔细想想就会发现，一个环**必须**全部进入知识基础，因为环上的点有依赖关系，所以当它不在知识基础里时，这个环无论如何都不会被学习到。\n\n所以，可以先把所有环放到子词典里。环上可能还有向外的出边，而这些边作为定义也是要放到子词典里的（不然环上的一些节点的定义就没有全部出现了）。\n\n接下来的思路就很好想了，先强联通缩点，把环上的点丢到队列里，然后向外拓展，类似拓扑排序。\n\n::::success[代码]\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=5003;\nint n,m,dfn[N],low[N],st[N],stk[N],bl[N],tp,tot,cc;\nstruct node{ int x,y; }e[N];\nint sz[N],ms[N];\nstring to[N];\nmap<string,int>mp;\nset<string>ans;\nvector<int>v[N],g[N];\nvoid dfs(int x){ //强联通缩点\n\tdfn[x]=low[x]=++tot;\n\tst[++tp]=x,stk[x]=1;\n\tfor(auto y:v[x]){\n\t\tif(!dfn[y]) dfs(y),low[x]=min(low[x],low[y]);\n\t\telse if(stk[y]) low[x]=min(low[x],dfn[y]);\n\t}\n\tif(low[x]<dfn[x]) return;\n\tcc++;int t;\n\tdo{\n\t\tt=st[tp],tp--,stk[t]=0,bl[t]=cc,sz[cc]++;\n\t}while(t!=x);\n}\nint add(string s){ //将字符串与点对应\n\tif(mp.find(s)==mp.end()){\n\t\tmp[s]=++tot;\n\t\tto[tot]=s;\n\t\treturn tot;\n\t}\n\treturn mp[s];\n}\nvoid mainb(){\n\tfor(int i=1;i<N;i++) dfn[i]=low[i]=sz[i]=ms[i]=0,v[i].clear(),g[i].clear();\n\tmp.clear();ans.clear(); \n\ttot=cc=0;\n\tcin.ignore(); //忽略回车\n\tfor(int i=1;i<=n;i++){\n\t\tstring s,w;int x;\n\t\tgetline(cin,s);\n\t\tstringstream ss(s);\n\t\tss>>w;x=add(w); //读取单词\n\t\twhile(ss>>w){\n\t\t\tint y=add(w); //读取定义\n\t\t\tv[x].push_back(y),e[++cc]={x,y}; //建边\n\t\t}\n\t}n=tot;m=cc;tot=cc=0;\n\tfor(int i=1;i<=n;i++) if(!dfn[i]) dfs(i);\n\tfor(int i=1;i<=m;i++) if(bl[e[i].x]^bl[e[i].y]) g[bl[e[i].x]].push_back(bl[e[i].y]);\n\tqueue<int>q;\n\tfor(int i=1;i<=cc;i++) if(sz[i]>1) q.push(i),ms[i]=1;\n\twhile(!q.empty()){ //从环上向外走出边\n\t\tauto t=q.front();q.pop();\n\t\tfor(auto tt:g[t]) if(!ms[tt]) ms[tt]=1,q.push(tt);\n\t}\n\tfor(int i=1;i<=n;i++) if(ms[bl[i]]) ans.insert(to[i]);\n\tcout<<ans.size()<<\"\\n\";\n\tfor(auto s:ans) cout<<s<<\" \";\n\tcout<<\"\\n\";\n}\nint main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\twhile(cin>>n&&n) mainb();\n} \n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8pkwu6f1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1229",
+ "fetched_at": "2026-12-30T15:44:53+08:00",
+ "source": "luogu.com.cn"
+}

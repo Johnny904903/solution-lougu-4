@@ -1,0 +1,190 @@
+{
+ "pid": "CF455B",
+ "type": "CF",
+ "name": "A Lot of Games",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  13,
+  54,
+  152,
+  300
+ ],
+ "tagNames": [
+  "博弈论",
+  "递归",
+  "树形 DP",
+  "字典树 Trie"
+ ],
+ "totalSubmit": 972,
+ "totalAccepted": 405,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2 3\na\nb\n",
+   "First\n"
+  ],
+  [
+   "3 1\na\nb\nc\n",
+   "First\n"
+  ],
+  [
+   "1 2\nab\n",
+   "Second\n"
+  ]
+ ],
+ "content": {
+  "name": "A Lot of Games",
+  "background": null,
+  "description": "Andrew、Fedor 和 Alex 是三个爱动脑筋的家伙。现在他们为两名玩家发明了一种字符串游戏。\n\n给定 $n$ 个非空字符串。在游戏过程中，两名玩家轮流操作，一开始字符串为空。每位玩家的回合必须在字符串末尾添加一个字母，且添加后形成的新字符串必须是至少一个已给字符串的前缀。如果有玩家无法继续操作，则判负。\n\nAndrew 和 Alex 决定玩 $k$ 局这个游戏。第 $i$ 局中失败的玩家将在第 $(i+1)$ 局先手。所有局中最后（即第 $k$ 局）获胜的玩家，将被认为是整个游戏的胜者。Andrew 和 Alex 已经开始了游戏。Fedor 想知道，如果双方都采用最优策略，最终会是谁获胜。请你帮他计算。",
+  "formatI": "第一行包含两个整数 $n$ 和 $k$（$1 \\leq n \\leq 10^5$；$1 \\leq k \\leq 10^9$）。\n\n接下来的 $n$ 行，每行包含一个非空字符串。所有字符串长度总和不超过 $10^5$。每个字符串都只包含小写英文字母。",
+  "formatO": "如果先手玩家会获胜，输出 “First”；否则输出 “Second”。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "0o7r7ftp",
+   "title": "题解 CF455B 【A Lot of Games】",
+   "category": 2,
+   "time": 1519438093,
+   "upvote": 27,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 53374,
+    "name": "SuperJvRuo"
+   },
+   "content": "### 好心机的一道题啊！\n\nWA了两遍之后才突然明白：这两个人是可以故意输的！\n\n如果这棵Trie树的根节点有必胜策略，那么为了让自己获得最后一局的胜利，我们就要在倒数第二局中故意输。\n\n如果**根节点在有必胜策略的同时还有必败策略**，那么我们只要获得倒数第二局的先手，就可以让自己获得最后一局的先手。以此类推，**第一局的先手可以获得最后一局的胜利**，其必胜策略为：一直使用必败策略，直到最后一局时采取必胜策略。\n\n而**如果根节点只有必胜策略，没有必败策略**，那么先手就会在两个人之中交换。因此，**如果总局数k为奇数，先手胜利，否则后手胜利**，必胜策略为：使用必胜策略。\n\n如果**根节点只有必败策略，那么一定是后手胜利**，因为后手在每一局中都是胜者。\n\n因此我们不仅要像一般的DAG上的博弈论一样，求出每个点是否有必胜策略，还要求出是否有必败策略，最后依据根节点是否有必胜策略、必败策略，以及局数的奇偶来判断胜负。\n\n```\n#include<cstdio>\n#include<iostream>\n\nusing namespace std;\n\n//trie树\nstruct Node\n{\n\tint ch[26];\n\tint isStr;\n\tbool haveSon;\n}trie[100005];\nint size;\n\nstring str;\n\nvoid insert()\n{\n\tcin>>str;\n\tint len=str.length();\n\tint now=0;\n\tfor(int i=0;i<len;++i)\n\t{\n\t\ttrie[now].haveSon=1;\n\t\tif(!trie[now].ch[str[i]-'a'])\n\t\t{\n\t\t\ttrie[now].ch[str[i]-'a']=++size;\n\t\t\tnow=size;\n\t\t}\n\t\telse\n\t\t\tnow=trie[now].ch[str[i]-'a'];\n\t}\n\t++trie[now].isStr;\n}\n\nbool win[100005];\nbool lose[100005];\n\n//求出各节点是否有必胜策略\nint dfs1(int root)\n{\n\t//叶子节点必败，递归终止\n\tif(!trie[root].haveSon)\n\t\treturn win[root]=0;\n\telse for(int i=0;i<26;++i)\n\t{\n\t\t//有一个后继节点是必败的，那么这个节点就是必胜的\n        if(trie[root].ch[i]&&!dfs1(trie[root].ch[i]))\n\t\t\treturn win[root]=1;\n\t}\n\treturn win[root]=0;\n}\n\n//求出各节点是否有必败策略\nint dfs2(int root)\n{\n\t//叶子节点仅有必败策略，递归终止\n\tif(!trie[root].haveSon)\n\t\treturn lose[root]=1;\n\telse for(int i=0;i<26;++i)\n\t{\n\t\t//有一个后继节点没有必败策略，那么当前节点就是必败的\n        if(trie[root].ch[i]&&!dfs2(trie[root].ch[i]))\n\t\t\treturn lose[root]=1;\n\t}\n\treturn lose[root]=0;\n}\n\nint main()\n{\n\tint n,k;\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=0;i<n;++i)\n\t\tinsert();\n\tdfs1(0);\n\tdfs2(0);\n\tif(win[0]) \n\t{\n\t\tif(lose[0])\n\t\t{\n\t\t\t\tprintf(\"First\"); \n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(k&1)\n\t\t\tprintf(\"First\");\n\t\t\telse\n\t\t\tprintf(\"Second\");\n\t\t}\n\t}\n\telse\n\t{\n\t\tprintf(\"Second\");\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0o7r7ftp"
+  },
+  {
+   "lid": "3das8sdy",
+   "title": "题解 CF455B 【A Lot of Games】",
+   "category": 2,
+   "time": 1534957392,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 31321,
+    "name": "ironmt"
+   },
+   "content": "这是一个trie上的博弈论  \n用4个二进制数来表示当前节点先手的情况  \n00表示无法决定胜负  \n01表示必胜  \n10表示必败  \n11表示可以决定胜负  \n转移时先将节点或所有子节点再异或3就可以了  \n因为最后多异或了一次所以最后根节点为1的异或同时k为奇数就先手能赢，根节点为3的异或时先手必胜\n\n```cpp\n#include <cstdio>\n#include <cstring>\n\nconst int maxi = 1e5 + 7;\n\nint sz;\nint t[maxi][26];\nint n, k;\nchar str[maxi];\n\nint dfs(int tmp)\n{\n    int ans = 0;\n    int leaf = true; //判断当前节点是不是单词结尾，是的话必胜\n    for (int i = 0; i < 26; ++i)\n        if (t[tmp][i])\n        {\n            leaf = false;\n            ans |= dfs(t[tmp][i]);\n        }\n    ans ^= 3;\n    if (leaf)\n        ans = 1;\n    return ans;\n}\n\nint main()\n{\n    scanf(\"%d %d\", &n, &k);\n    int now;\n    for (int i = 0; i < n; ++i)\n    {\n        scanf(\"%s\", str);\n        now = 0;\n        for (int j = 0; j < strlen(str); ++j)\n        {\n            if (! t[now][str[j] - 'a'])\n                t[now][str[j] - 'a'] = ++sz;\n            now = t[now][str[j] - 'a'];\n        }\n    }\n    int ans = dfs(0);\n    if ((! ans) || ((k & 1) && (ans == 2))) //因为最后转移到根节点时多取了一次异或所以也要用3或者1的异或值来判断\n        printf(\"First\\n\");\n    else\n        printf(\"Second\\n\");\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3das8sdy"
+  },
+  {
+   "lid": "jlp6xztj",
+   "title": "CF455B A Lot of Games",
+   "category": 2,
+   "time": 1668772417,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 300710,
+    "name": "xuyuansu"
+   },
+   "content": "## 题解\n首先可以发现题目就是在trie树上博弈，先把trie树建出来，我们就可以根据它来判断先手必胜还是必败：只要这个节点的儿子全都是先手必败，这个节点就是先手必胜，叶子节点为先手必败。\n\n但是我们很快就会发现这样还是有问题，因为它是有多轮的，现在输了不代表最终会输，可能还有要让自己故意失败来掌控主动权的情况，所以我们还要求出先手能不能让自己故意失败（在后手干扰下），和求必胜差不多，叶子节点设为可以故意失败。\n\n最后考虑先手在什么条件下可以保证最后胜利。由于每一局的初始条件只有先后手不同，所以我们考虑最后一局最开始的先手怎样保证胜利。\n\n首先如果每局可以先手必胜，那么后手肯定会干扰先手获得最后一局的先手，那么此时后手会在第二局开始尝试故意失败保持主动权，最后获得先机，但是先手如果想占据先机也需要这样，所以第一种情况：如果一局先手可以决定自己的胜败，那么最后先手胜利。\n\n如果先手只能保证自己胜利，那么如果局数为奇数先手胜利，否则后手胜利。因为彼此作为后手是都可以决定是否获得下一局主动权，所以由局数决定。\n\n如果先手只能决定失败，后手胜利。因为后手可以让它一直失败，直到结束。\n\n如果先手无法保证自己胜利还是失败，那么后手一定胜利。因为它完全掌握生杀大权，一直保持主动。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+5;\nint n,k,cnt,son[N][26];\nbool f[N][2];\nvoid add(string s)\n{\n\tint now=0;\n\tfor(int i=0;i<(int)s.size();i++)\n\t{\n\t\tint x=s[i]-'a';\n\t\tif(!son[now][x]) son[now][x]=++cnt;\n\t\tnow=son[now][x];\n\t}\n}\nvoid dfs(int x)\n{\n\tf[x][0]=0;f[x][1]=0;\n\tint s=0;\n\tfor(int i=0;i<26;i++)\n\t{\n\t\tif(!son[x][i]) continue;\n\t\tdfs(son[x][i]);s++;\n\t\tif(f[son[x][i]][1]==0) f[x][1]=1;\n\t\tif(f[son[x][i]][0]==0) f[x][0]=1;\n\t}\n\tif(!s) f[x][0]=1;\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tstring s;cin>>s;\n\t\tadd(s);\n\t}\n\tdfs(0);\n\tif(f[0][1] && (f[0][0] || k&1)) cout<<\"First\"<<endl;\n\telse cout<<\"Second\"<<endl;\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jlp6xztj"
+  },
+  {
+   "lid": "mdx4pesw",
+   "title": "CF455B A Lot of Games 的另一种做法",
+   "category": 2,
+   "time": 1791619934,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1415227,
+    "name": "Wxb2010"
+   },
+   "content": "# 前言\n\n其它题解都用了四个状态的分讨，感觉比较麻烦。提供另外一种做法。\n\n# 分析\n\n建出 Trie 树是直观的。\n\n$k=1$ 时做法是容易的，暴力算 SG 函数即可，考虑 $k=2$ 时如何简单刻画。\n\n记原 Trie 树为 $T_1$，根为 $x$；将此树复制一遍记作 $T_2$，根为 $y$。\n\n在 $y$ 上方放一个点 $z$，连一条 $z\\to y$ 的边，再将 $T_1$ 的全部叶子增加后继 $z$，恰好模拟了失败者先手的过程，在这个新图上跑 SG 即可。\n\n对于 $K$ 更大的情况，进行一些分讨。\n\n如果 $\\operatorname{SG}(y)=0$，那么 $\\operatorname{SG}(z)=1$，叶子的 $\\operatorname{SG}$ 值仍为 $0$，那么根的 $\\operatorname{SG}$ 恒为 $0$。\n\n如果 $\\operatorname{SG}(y)>0$，且 $\\operatorname{SG}(x)>0$，那么根的 $\\operatorname{SG}$ 值恒为 $\\operatorname{SG}(x)$，因为未来的叶子的 $\\operatorname{SG}$ 都会是 $1$，和 $T_1$ 相同。\n\n如果 $\\operatorname{SG}(y)>0,\\operatorname{SG}(x)=0$，根的 $\\operatorname{SG}$ 值将有周期 $2$，判 $K$ 的奇偶性即可。\n\n# 实现\n\nSG 函数求解时，使用 `__builtin_ctz` 会更快。记总长为 $m$，时间复杂度 $O(m)$，空间复杂度 $O(m|\\Sigma|)$。\n\n:::info[code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N=200005;\nint n,K,tot,ch[N][26],fa[N],deg[N],sg[N];\nvector<int>lef;\nqueue<int>qp;\nstring s;\n\ninline void insert(){\n    int p=1,sz=s.size();\n    for(int i=0;i<sz;i++){\n        int v=s[i]-'a';\n        if(!ch[p][v]) ch[p][v]=++tot,fa[tot]=p,deg[p]++;\n        p=ch[p][v];\n    }\n}\n\nint main(){\n    ios::sync_with_stdio(0),cin.tie(0);\n    cout.tie(0),cin>>n>>K,tot=1;\n    for(int i=1;i<=n;i++) cin>>s,insert();\n    for(int i=1;i<=tot;i++) fa[i+tot]=fa[i]+tot;\n    for(int i=1;i<=tot;i++) deg[i+tot]=deg[i];\n    fa[1+tot]=tot+tot+1,fa[tot+tot+1]=-1;\n    deg[tot+tot+1]=1,lef.reserve(tot);\n    for(int i=1;i<=tot;i++){\n        if(deg[i]==0) lef.emplace_back(i);\n    }\n    for(auto &v:lef) qp.push(v+tot);\n    for(int u,v;!qp.empty();){\n        u=qp.front(),qp.pop(),v=fa[u];\n        sg[u]=1<<__builtin_ctz(~sg[u]);\n        if(v==-1){\n            for(auto &z:lef) sg[z]|=sg[u];\n            for(auto &z:lef) qp.push(z);\n        }\n        else if(v){\n            --deg[v],sg[v]|=sg[u];\n            if(deg[v]==0) qp.push(v);\n        }\n    }\n    int a=__lg(sg[1]),b=__lg(sg[1+tot]);\n    // cerr<<a<<' '<<b<<' '<<tot<<'\\n';\n    if(b==0) puts(\"Second\");\n    else if(K==1) puts(\"First\");\n    else if(a==0) puts((K&1)==0?\"Second\":\"First\");\n    else puts(\"First\");\n    return 0;\n}\n/*\n复制一棵 trie，根上方再建一个点\n原始 trie 的叶子就指向这个点\n如果 SG(rt2)=0，那么周期为 1\n如果 SG(rt2)>0，SG(rt)=0，那么周期为 2\n如果 SG(rt2)>0，SG(rt)=SG(rt2)，那么周期为 1\n如果 SG(rt2)>0，SG(rt)!=SG(rt2)，那么周期为 1\n*/\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mdx4pesw"
+  },
+  {
+   "lid": "onkpx6xs",
+   "title": "CF455B Trie+博弈论",
+   "category": 2,
+   "time": 1662122586,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 368107,
+    "name": "xfrvq"
+   },
+   "content": "## CF455B\n\n[$\\tt Link$](/problem/CF455B)\n\n$\\tt^\\ast1900$？\n\n---\n\n我们考虑建立 $n$ 个字符串的 $\\tt Trie$ 树。  \n然后把 $\\tt Trie$ 树的每个节点视为博弈时的一个状态。  \n考虑使用递推计算一个状态的先手有没有必胜策略。  \n但是这样并不够。  \n因为如果局数 $\\ge2$ 并且先手必胜，  \n这时倒数第二局的先手可以选择把胜利让给对手。  \n然后下一局自己开局，取得胜利。  \n所以还要递推计算一个状态的先手有没有必败策略。\n\n---\n\n然后讨论必胜/必败的递推计算。  \n这里默认一个 $\\tt Trie$ 节点指 **这个节点对应的字符串前缀已经被放完了，现在的先手需要开始放下一个字符**。  \n必胜策略就是：叶子节点无，其余节点如果有儿子不存在先手必胜，那么这个节点必胜。  \n必败策略就是：叶子节点有，其余节点如果有儿子不存在先手必败，那么这个节点必败。\n\n---\n\n```cpp\n#include<iostream>\nusing namespace std;\n\nconst int N = 1e5 + 5;\n\nint c[N][26],tot = 0,n,k,p[N];\nstring s;\n\nbool dfs1(int u){\n\tbool sta = false,son = false;\n\tfor(int i = 0;i < 26;++i) if(c[u][i])\n\t\tson = true,sta |= !dfs1(c[u][i]);\n\treturn son ? sta : false;\n}\n\nbool dfs2(int u){\n\tbool sta = false,son = false;\n\tfor(int i = 0;i < 26;++i) if(c[u][i])\n\t\tson = true,sta |= !dfs2(c[u][i]);\n\treturn son ? sta : true;\n}\n\nint main(){\n\tcin >> n >> k;\n\tfor(int i = 1;i <= n;++i){\n\t\tcin >> s;\n\t\tint p = 0;\n\t\tfor(char d : s){\n\t\t\tint &x = c[p][d - 'a'];\n\t\t\tp = x ? x : (x = ++tot);\n\t\t}\n\t}\n\tbool f = dfs1(0),g = dfs2(0);\n\tstring s[2] = {\"First\",\"Second\"};\n\tcout << s[f ? g ? 0 : !(k & 1) : 1] << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/onkpx6xs"
+  },
+  {
+   "lid": "oqc4f3re",
+   "title": "A Lot of Games",
+   "category": 2,
+   "time": 1642230324,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 160701,
+    "name": "Azazеl"
+   },
+   "content": "$~~~~$ ~~我好不容易会判一次先手必胜，你却让我输得那么彻底，焯~~\n\n#### 题意\n\n> $~~~~$ 给出一颗$n$ 个结点的 Trie 树，每轮游戏两名玩家轮流移动当前结点到其某个子结点，不能移动者输。现进行 $k$ 轮游戏，从第二轮游戏及以后都由上轮游戏败者先手，以最后一轮游戏的结果作为最终结果，求第一轮的先手是否必胜。\n>\n> $~~~~$ $1\\leq n\\leq 10^5,1\\leq k\\leq 10^9$ 。\n\n#### 题解\n\n$~~~~$ 以下的先手和后手既可能指**该轮游戏**的先后手，也有可能指**整个游戏**的先后手，请根据语境区分。\n\n$~~~~$ 先考虑 $k=1$ 的时候能不能判，那么由博弈基本常识：**能一步移动到必败态为必胜态，只能一步移动到必胜态为必败态** ，将所有叶子结点置为必败，然后往上推就可以确定某轮游戏先手是否必胜。\n\n$~~~~$ 然而当 $k>1$ 时事情似乎不妙，比如 $k=2$ 且先手是有必胜策略的，即使如此第一轮的先手也一定不想在第一轮赢，否则第二轮的先手就是对方，然而对方此时有必胜策略，从而他输掉了整个游戏。\n\n$~~~~$ 这就启示我们除了判断是否有必胜策略外还应判断有无**必败策略**，具体的判法只要把“失败”看作胜利，也即把叶子结点置为必胜态后往上推。\n\n$~~~~$ 那么最后整棵树其实就只会有以下几种情况：\n\n- 先手**有**必胜策略 **有**必败策略：那么先手只需要在前 $k-1$ 回故意输掉，最后一回合赢即可获胜。\n- 先手**有**必胜策略 **无**必败策略：那每回合的先手只能赢，因此回合的先后手就会在两人中间轮流交换，那么当 $k$ 为奇数时全局先手必胜，否则全局先手必败。\n- 先手**无**必胜策略，**有**必败策略：那每回合的先手只能输，然后下回合的先手依然是他，所以先手就~~输麻了~~从头到尾都在输，也就自然全局必败。\n- 先手**无**必胜策略，**无**必败策略：那往下推一层，后手有必胜策略也有必败策略，那这不就相当于是后手得到了第一种情况吗？所以这个时候先手依然必败。\n\n$~~~~$ 综上，只需要判断一下整棵树的情况，然后再分讨一下就可以得到整个问题的答案了。\n\n#### 代码\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\nusing namespace std;\nint CanWin,CanLose;\nstruct Trie{\n\tint tot,ch[500005][26],f[500005],Child[500005];\n\tvoid Insert(char S[])\n\t{\n\t\tint len=strlen(S+1),now=1;\n\t\tfor(int i=1;i<=len;i++)\n\t\t{\n\t\t\tif(!ch[now][S[i]-'a']) ch[now][S[i]-'a']=++tot,Child[now]++;\n\t\t\tnow=ch[now][S[i]-'a'];\n\t\t}\n\t}\n\tvoid Dfs1(int u)\n\t{\n\t\tf[u]=-1; \n\t\tfor(int i=0;i<26;i++)\n\t\t{\n\t\t\tif(!ch[u][i]) continue;\n\t\t\tif(ch[u][i]) Dfs1(ch[u][i]);\n\t\t\tif(f[ch[u][i]]==-1) f[u]=1;\n\t\t}\n\t\tif(u==1&&f[u]==1) CanWin=true;\n\t}\n\tvoid Dfs2(int u)\n\t{\n\t\tf[u]=-1;\n\t\tif(!Child[u]) f[u]=1;\n\t\tfor(int i=0;i<26;i++)\n\t\t{\n\t\t\tif(!ch[u][i]) continue;\n\t\t\tif(ch[u][i]) Dfs2(ch[u][i]);\n\t\t\tif(f[ch[u][i]]==-1) f[u]=1;\n\t\t}\n\t\tif(u==1&&f[u]==1) CanLose=true;\n\t}\n}Trie;\nchar S[100005];\nint main() {\n\tint n,k;\n\tscanf(\"%d %d\",&n,&k);\n\tTrie.tot=1;\n\tfor(int i=1;i<=n;i++) scanf(\"%s\",S+1),Trie.Insert(S);\n\tTrie.Dfs1(1); Trie.Dfs2(1);\n\tif(CanWin&&CanLose) puts(\"First\");\n\tif(CanWin&&!CanLose)\n\t{\n\t\tif(k&1) puts(\"First\");\n\t\telse puts(\"Second\");\n\t}\n\tif(!CanWin&&CanLose) puts(\"Second\");\n\tif(!CanWin&&!CanLose) puts(\"Second\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oqc4f3re"
+  },
+  {
+   "lid": "1s7k2g9u",
+   "title": "CF455B 题解",
+   "category": 2,
+   "time": 1637148383,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342891,
+    "name": "mydcwfy"
+   },
+   "content": "## 1. 题意\n\n两人交替在开始为空字符串的后面加入字符，要求必须随时为给定的字符串集的某一个串的前缀。将会进行 $k$ 次游戏，上一局输的人作为下一局的先手，最后一局胜利的人获得最终的胜利。在足够聪明的情况下，问第一局的先手是否会赢。\n\n字符串的总个数 $\\leq10^5$，字符串的总字符数 $\\leq10^5$，$k\\leq10^9$。\n\n## 2. 思路\n\n首先，我们可以转化为一个在 Trie 上走，不能走者输的情况。\n\n考虑 $k=1$ 的情况：这不就是一个 SG 函数的应用吗？\n\n遍历一遍 Trie，叶节点为先手必败，如果一个节点的某个儿子是先手必败，那么该节点先手必胜，否则先手必败。\n\n那么，我们可以简单的写出代码：\n\n```cpp\nvoid get_trie(int u)\n{\n\tbool has_son = 0;\n\tfor (int i = 0; i < 26; ++ i)\n\t\tif (son[u][i]) has_son = 1, get_trie(son[u][i]);\n\tif (!has_son){\n\t\tsg[u] = 0;\n\t\treturn;\n\t}\n\tfor (int i = 0; i < 26; ++ i)\n\t\tif (son[u][i] && !sg[son[u][i]])\n\t\t{\n\t\t\tsg[u] = true;\n\t\t\treturn;\n\t\t}\n\tsg[u] = false;\n\treturn;\n}\n```\n\n接着，我们考虑 $k=2$ 的情况。\n\n如果先手 $k=1$ 是一定会胜而不可能输的（注意，这里指即使先手想输也不可能），那么，先手一定会在前一局的时候尽一切可能去输（感觉有点不合常理），这样他就会获得下一局的先手，而获得最后的胜利。\n\n所以，我们在 $k>1$ 的时候，不仅要考虑先手能否可以胜利，还要考虑先手能否失败。\n\n怎样计算先手能否失败呢？我们将前面叶节点的时候设为必胜（是指一定可以输掉游戏，不是原来的游戏的必胜），那么如果最后根节点是必胜的话，那么他一定可以在走到叶节点为必胜状态，也就是可以输掉。\n\n接着，我们发现先手有四种情况了：可胜可败，只能胜，只能败，不能胜也不能败（由后手控制力）。\n\n1. 可胜可败：发现先手可以操控答案的走向，一定是可以赢的。\n\n2. 只能胜：最开始的先手和后手会交替先走，所以现在要看 $k$ 的奇偶，奇就是先手胜，偶就是后者胜。\n3. 只能败：先手每次都会败，也因为每次都败，每次都是先手，所以最后先手败。\n4. 不能胜也不能败：后手操控答案的走向，所以一定是输的。\n\n那么，我们就可以写出了最后的判断代码：\n\n```cpp\nif ((able_win && able_lose)) puts(\"First\");\nelse if (able_win) puts(k & 1 ? \"First\" : \"Second\");\nelse if (able_lose) puts(\"Second\");\nelse puts(\"Second\");\n```\n\n## 3. Code\n\n前面基本已经展示了，这里给一个完整代码。\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nconst int N = 1e5 + 10;\nint son[N][26], rt = 1, tot = 1;\nint id[N], n, k, flag, sg[N], able_lose, able_win;\nchar str[N];\n\nvoid insert(int i, char *s)\n{\n\tint u = rt;\n\tfor (int i = 1; s[i]; ++ i)\n\t{\n\t\tif (!son[u][s[i] - 'a']) son[u][s[i] - 'a'] = ++ tot;\n\t\tu = son[u][s[i] - 'a'];\n\t}\n\tid[i] = u;\n}\n\nvoid get_trie(int u)\n{\n\tbool has_son = 0;\n\tfor (int i = 0; i < 26; ++ i)\n\t\tif (son[u][i]) has_son = 1, get_trie(son[u][i]);\n\tif (!has_son){\n\t\tsg[u] = flag;\n\t\treturn;\n\t}\n\tfor (int i = 0; i < 26; ++ i)\n\t\tif (son[u][i] && !sg[son[u][i]])\n\t\t{\n\t\t\tsg[u] = true;\n\t\t\treturn;\n\t\t}\n\tsg[u] = false;\n\treturn;\n}\n\nint main()\n{\n\tcin >> n >> k;\n\tfor (int i = 1; i <= n; ++ i)\n\t{\n\t\tscanf(\"%s\", str + 1);\n\t\tinsert(i, str);\n\t}\n\tflag = 1, get_trie(1);//flag 是指叶节点是胜还是败\n\table_lose = sg[1];\n\tflag = 0, get_trie(1);\n\table_win = sg[1];\n\tif ((able_win && able_lose)) puts(\"First\");\n\telse if (able_win) puts(k & 1 ? \"First\" : \"Second\");\n\telse if (able_lose) puts(\"Second\");\n\telse puts(\"Second\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1s7k2g9u"
+  },
+  {
+   "lid": "77cl7p05",
+   "title": "题解 CF455B 【A Lot of Games】",
+   "category": 2,
+   "time": 1602217891,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115779,
+    "name": "极寒神冰"
+   },
+   "content": "先建立字典树\n\n然后考虑三种情况：\n\n$1.$后手能必胜，那么后手如果一直赢就赢了。\n\n$2.$先手能必胜，且可以必输，那么先手如果一直输到最后一次赢就可以了。\n\n$3.$先手必胜但不能保证必输，那么每次都赢然后交换位置。$k$为奇数时先手赢，反之后手赢。\n\n\n\n```\n//#pragma GCC optimize(2)\n//#pragma GCC optimize(\"Ofast\",\"-funroll-loops\",\"-fdelete-null-pointer-checks\")\n//#pragma GCC target(\"ssse3\",\"sse3\",\"sse2\",\"sse\",\"avx2\",\"avx\")\n#include<bits/stdc++.h>\n#define int long long\n#define pb push_back\n#define Max(a,b) (a>b)? a : b\nusing namespace std;\n\ninline char gc(){\n    static char In[MAXN],*at=In,*en=In;\n    return at==en&&(en=(at=In)+fread(In,1,MAXN,stdin)),at==en?EOF:*at++;\n}\ntemplate<class tp>\nvoid read(tp &x){\n    x=0;\n    char c=gc();\n    bool sgn=0;\n    while((c<'0'||c>'9')&&c!='-')c=gc();\n    if(c=='-')sgn=1,c=gc();\n    while(c>='0'&&c<='9')x=(x<<3)+(x<<1)+(c^'0'),c=gc();\n    if(sgn)x=-x;\n}\nchar _In[MAXN],*_at=_In;\ninline void flush(){fwrite(_In,1,_at-_In,stdout),_at=_In;}\nstruct _init{~_init(){flush();}}__init;\ninline void pc(char c){if(_at==_In+MAXN)flush();*_at++=c;}\ntemplate<class tp>\nvoid write(tp x){\n    if(!x){pc('0');return;}\n    static char buf[43],*at;\n    at=buf;\n    if(x<0)pc('-'),x=-x;\n    while(x)*at++=x%10+'0',x/=10;\n    do pc(*--at); while(at!=buf);\n}\n/*\nint read()\n{\n\tint x=0,f=1;\n\tchar c=getchar();\n\twhile(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n\twhile(isdigit(c)){x=(x<<3)+(x<<1)+(c^48);c=getchar();}\n\treturn x*f;\n}\n*/\nconst int N=2e5+10;\nint ch[N][26];\nint sz;\nint n,k;\nvoid insert(char *s)//建立字典树\n{\n    int p=0;\n    for(;*s;s++)\n    {\n        int id=*s-'a';\n        if(!ch[p][id])\n        {\n            ch[p][id]=++sz;\n        }\n        p=ch[p][id];\n    }\n}\nint dfs1(int u)//求到叶子节点是否能保证后手必胜\n{\n    for(int i=0;i<26;i++)\n    {\n        if(ch[u][i]&&dfs1(ch[u][i])==0)\n        {\n            return 1;\n        }\n    }\n    return 0;\n}\nint dfs2(int u)//求先手是否能必输\n{\n    int have_son=0;\n    for(int i=0;i<26;i++)\n    {\n        if(ch[u][i])\n        {\n            have_son=1;\n            if(dfs2(ch[u][i])==0)  return 1;\n        }\n    }\n    if(have_son==0) return 1;\n    return 0;\n}\nsigned main()\n{\n    read(n),read(k);\n    for(int i=1;i<=n;i++)\n    {\n        char s[N];\n        scanf(\"%s\",s);\n        insert(s);\n    }\n    int ok1=dfs1(0),ok2=dfs2(0);\n    if(!ok1)\n    {\n        puts(\"Second\");\n    }\n    else if(ok1+ok2==2)\n    {\n        puts(\"First\");\n    }\n    else\n    {\n        if(k&1) puts(\"First\");\n        else puts(\"Second\");\n    }\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/77cl7p05"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF455B",
+ "fetched_at": "2026-12-30T15:37:31+08:00",
+ "source": "luogu.com.cn"
+}

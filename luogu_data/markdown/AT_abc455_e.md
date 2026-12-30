@@ -1,6 +1,6 @@
 # AT_abc455_e [ABC455E] Unbalanced ABC Substrings
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：前缀和, 容斥原理, 哈希表
 - 提供者：洛谷
 - 时间限制：2000 ms

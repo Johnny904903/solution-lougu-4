@@ -1,6 +1,6 @@
 # AT_abc410_f [ABC410F] Balanced Rectangles
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：枚举, 前缀和, 根号分治
 - 提供者：洛谷
 - 时间限制：3000 ms

@@ -1,0 +1,204 @@
+{
+ "pid": "CF2161D",
+ "type": "CF",
+ "name": "Locked Out",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "6\n1\n1\n5\n1 2 3 4 5\n5\n5 4 3 2 1\n5\n5 5 5 4 4\n7\n1 7 1 2 5 7 1\n6\n1 2 5 6 5 5",
+   "0\n2\n0\n0\n1\n2"
+  ]
+ ],
+ "content": {
+  "name": "Locked Out",
+  "background": null,
+  "description": "什么样的数组才是好数组？你就是好数组！（c）\n\n如果对于数组 $b$，不存在 $1 \\leq i < j \\leq |b|$ 满足 $b_j - b_i = 1$，那么这个数组被称为好数组。\n\n现在给定一个整数数组 $a_1, a_2, \\ldots, a_n$。你的任务是确定，最少需要删除多少个元素，使得该数组变成好数组。",
+  "formatI": "每个测试包含若干组数据。第一行包含测试组数 $t$（$1 \\le t \\le 6 \\cdot 10^4$）。接下来的每组数据描述如下。\n\n每组数据的第一行包含一个整数 $n$（$1 \\leq n \\leq 3 \\cdot 10^5$），表示数组中元素的个数。\n\n每组数据的第二行包含 $n$ 个整数 $a_1$、$a_2$、$\\ldots$、$a_n$（$1 \\leq a_i \\leq n$），表示数组的元素。\n\n保证所有测试数据中 $n$ 的总和不超过 $3 \\cdot 10^5$。",
+  "formatO": "对于每组测试数据，输出一个整数，即使数组成为好数组所需删除的最少元素数目。",
+  "hint": "在第一个测试用例中，数组本身就是好数组，所以不需要删除任何元素。\n\n在第二个测试用例中，最优方案是删除数组中的第 2 个和第 4 个元素，这样得到数组 $1, 3, 5$。\n\n在第三个测试用例中，数组本身就是好数组。\n\n在第四个测试用例中，数组本身就是好数组。\n\n在第五个测试用例中，最优方案是删除第 4 个元素，这样得到数组 $1, 7, 1, 5, 7, 1$。\n\n在第六个测试用例中，一种最优方案是删除第 1 个和第 4 个元素，这样得到数组 $2, 5, 5, 5$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jnwgjdtu",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1784623476,
+   "upvote": 21,
+   "replyCount": 8,
+   "favorCount": 2,
+   "author": {
+    "uid": 1805685,
+    "name": "Double_Air"
+   },
+   "content": "# 题解：CF2161D Locked Out\n> 题目简述：一个好数组，其中的值相差为 $1$ 的元素不能同时存在。再让你删除几个数，使得这个数组成为一个好数组。\n\n思路还是比较好想的，把数组中的每个数都看成一个点，如果某两个位置上的数相差为 $1$，就在它们之间连一条边。\n\n那么题目就变成：选最少的点（也就是删除最少的数），让所有的边都消失。\n\n看到这，题目就成了一个最小点覆盖问题。\n\n**由于一条边永远连接的是一个奇数和一个偶数**。它绝对不会连接两个奇数，也不会连接两个偶数。\n\n因此满足二分图的定义。从而根据柯尼希定理，二分图的最小点覆盖大小等于最大匹配大小。所以，我们只要算出这个图的最大匹配数，就是答案了。\n\n把问题转化为求最大匹配后，一般的做法是用**匈牙利算法**，但会超时。这道题的图有特殊的“分层”结构，使得我们可以用贪心来求最大匹配：\n\n- 所有值为 $1$ 的点都在第 $1$ 层，值为 $2$ 的点都在第 $2$ 层，依此类推。并且，第 $i$ 层的点只会向第 $i+1$ 层中，位置更大的点连边。\n- 所以，我们可以从第 $i$ 层开始，从大到小（也就是从后往前）尝试将每个点与下一层中位置最大的那个点进行匹配。这样贪心能保证匹配数最大。\n\n代码如下（时间复杂度 $O(n)$）：\n```cpp\n#include<bits/stdc++.h>\n#define rep(z,x,y) for(int z=x;z<=y;z++)\n#define drep(z,x,y) for(int z=x;z>=y;z--)\n#define endl '\\n'\nusing namespace std;\nconst int MAXN=3e5+5;\nint n,a[MAXN];\nvector<int> ed[MAXN];\nvoid solve(){\n\tcin>>n;\n\trep(i,1,n){\n\t\tcin>>a[i];\n\t\ted[i].clear();\n\t}\n\trep(i,1,n) ed[a[i]].push_back(i);\n\tint ans=0;\n\trep(i,1,n-1){\n\t\tint j=(int)ed[i].size()-1;\n\t\twhile(j>=0&&!ed[i+1].empty()){\n\t\t\tif(ed[i][j]<ed[i+1].back()){\n\t\t\t\ted[i+1].pop_back();\n\t\t\t\tans++;\n\t\t\t}\n\t\t\tj--;\n\t\t}\n\t}\n\tcout<<ans<<'\\n';\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tint T;\n\tcin>>T;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jnwgjdtu"
+  },
+  {
+   "lid": "dvt8t11y",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1763187831,
+   "upvote": 20,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 266651,
+    "name": "灵茶山艾府"
+   },
+   "content": "$\\mathcal{O}(n)$ 做法。\n\n### 从特殊到一般\n\n考虑下面两个弱化版的问题。\n\n**问题一**：去掉 $i<j$ 的限制，怎么做？\n\n这题是 [LC740. 删除并获得点数](https://leetcode.cn/problems/delete-and-earn/)，[我的题解](https://leetcode.cn/problems/delete-and-earn/solutions/3061028/zhi-yu-da-jia-jie-she-pythonjavaccgojsru-e5gg/)。\n\n**问题二**：有 $i<j$ 的限制，但 $a$ 中只有 $1$ 和 $2$，怎么做？\n\n这种情况下，保留的数（子序列）中的 $2$ 必须在 $1$ 的左边。\n\n倒着遍历 $a$，考虑以 $a_i$ 开头的子序列，定义 $f_i$ 表示以 $a_i$ 开头的子序列的最长长度。\n\n- 如果 $a_i = 1$，那么子序列只能全为 $1$，$f_i = f_j + 1$，其中 $j$ 是上一个 $1$ 的下标。\n- 如果 $a_i = 2$，那么把 $2$ 拼在以 $a_{i+1}$ 开头的子序列的前面，所以 $f_i = f_{i+1}+1$。\n\n### 回到原题\n\n总体上是个值域打家劫舍问题，按照值域从小到大计算。\n\n定义 $f_i$ 表示由 $\\le a_i$ 的元素组成的子序列的最长长度，其中 $a_i$ 必选，且等于 $a_i$ 的其余元素都在 $a_i$ 的右边。\n\n如果 $a$ 中有 $1,2,3$，那么当我们计算 $a_i=3$ 的 $f_i$ 时，用「选或不选」思考，有两种决策：\n\n- 子序列包含 $2$，那么需要知道满足 $j > i$ 且 $2\\le a_j\\le 3$ 的最大 $f_j$，把 $3$ 添加在 $f_j$ 对应子序列的前面，得到 $f_i = f_j + 1$。\n- 子序列不包含 $2$，那么需要知道满足 $a_j < 2$ 的最大 $f_j$，且下标 $\\ge i$ 的 $3$ 都可以选，得到 $f_i = f_j + c$，其中 $c$ 是下标 $\\ge i$ 的 $3$ 的个数。\n- 两种情况取最大值。\n\n一般地，枚举 $x=1,2,\\ldots,n$，设当前在计算 $a_i = x$ 的 $f_i$，我们需要维护：\n\n- 满足 $j > i$ 且 $x-1\\le a_j\\le x$ 的最大 $f_j$，记作 $\\textit{sufMax}$。可以用双指针倒着遍历等于 $x$ 的下标列表，以及等于 $x-1$ 的下标列表。\n- 满足 $a_j \\le x-2$ 的最大 $f_j$，记作 $\\textit{mx}$。\n\n转移方程为\n\n$$\nf_i = \\max(\\textit{sufMax}+1, \\textit{mx} + c)\n$$\n\n其中 $c$ 是下标 $\\ge i$ 的 $x$ 的个数。\n\n答案为 $n-\\max(f)$。\n\nAC 代码（Golang）：\n\n```go\npackage main\nimport(\"bufio\";.\"fmt\";\"os\";\"slices\")\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\tout := bufio.NewWriter(os.Stdout)\n\tdefer out.Flush()\n\tvar T, n, v int\n\tfor Fscan(in, &T); T > 0; T-- {\n\t\tFscan(in, &n)\n\t\tpos := make([][]int, n+1)\n\t\tfor i := range n {\n\t\t\tFscan(in, &v)\n\t\t\tpos[v] = append(pos[v], i)\n\t\t}\n\n\t\tf := make([]int, n+1)\n\t\tmx := 0 // a[i] <= x-2 的最大 f[i]\n\t\tfor x := 1; x <= n; x++ {\n\t\t\tp := pos[x-1] // 下标列表\n\t\t\tq := pos[x]\n\t\t\tsufMax := 0\n\t\t\tj := len(p) - 1 // 双指针倒着遍历下标列表 p 和 q\n\t\t\tfor i := len(q) - 1; i >= 0; i-- {\n\t\t\t\tfor j >= 0 && p[j] > q[i] {\n\t\t\t\t\tsufMax = max(sufMax, f[p[j]])\n\t\t\t\t\tj--\n\t\t\t\t}\n\t\t\t\tsufMax++\n\t\t\t\t// max(选 x-1, 不选 x-1)\n\t\t\t\tf[q[i]] = max(sufMax, mx+len(q)-i)\n\t\t\t}\n\t\t\tfor _, i := range p {\n\t\t\t\tmx = max(mx, f[i])\n\t\t\t}\n\t\t}\n\t\tFprintln(out, n-slices.Max(f))\n\t}\n}\n```\n\n**时间复杂度**：$\\mathcal{O}(n)$。\n\n欢迎关注 [B站@灵茶山艾府](https://space.bilibili.com/206214)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dvt8t11y"
+  },
+  {
+   "lid": "qvt3rlb7",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1762921048,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511639,
+    "name": "ケロシ"
+   },
+   "content": "简单（迫真）做法\n\n把不符合要求的两个位置连一条边，原题变为最小点覆盖。\n\n发现图是二分图，转最大匹配（[资料](https://oi-wiki.org/graph/graph-matching/bigraph-match/#%E4%BA%8C%E5%88%86%E5%9B%BE%E6%9C%80%E5%B0%8F%E7%82%B9%E8%A6%86%E7%9B%96)）。\n\n接下来观察图的形态，把值相同的分一层，第 $i$ 层里的点都有 $a_u=i$。\n\n第 $i$ 层的点 $u$ 会向 $i+1$ 层里所有 $v>u$ 的点 $v$ 连边。\n\n这启发我们贪心，层数从小到大，每层从大到小，贪心匹配下一层最大的。\n\n时间复杂度 $O(n)$。\n\n```cpp\nconst int N = 3e5 + 5;\nint n, a[N];\nvector<int> e[N];\nvoid solve() {\n\tread(n);\n\tFOR(i, 1, n) read(a[i]);\n\tFOR(i, 1, n) e[i].clear();\n\tFOR(i, 1, n) e[a[i]].pb(i);\n\tint ans = 0;\n\tFOR(i, 1, n - 1) {\n\t\tROF(j, SZ(e[i]) - 1, 0) {\n\t\t\tif(e[i + 1].empty()) break;\n\t\t\tif(e[i][j] < e[i + 1].back()) {\n\t\t\t\te[i + 1].pop_back();\n\t\t\t\tans ++;\n\t\t\t}\n\t\t}\n\t}\n\tprint(ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qvt3rlb7"
+  },
+  {
+   "lid": "1vbvxnpk",
+   "title": "CF2161D || Locked Out",
+   "category": 2,
+   "time": 1762173790,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 556545,
+    "name": "AnllAn"
+   },
+   "content": "神题。\n## 思路\n感觉没有任何好的性质，那就先暴力看看实力。令 $dp_i$ 表示维护 $1\\sim i$ 的数组，最多剩几个。一个很不对的想法是从 $\\max\\limits_{j<i,A_j\\neq A_i} dp_j+1$，但如果遇到 $3,5,4$ 这种数据就炸肛了。\n\n那是不是可以想一种办法让潜藏的 $3$ 无处遁形？如果我们把这种 $3$ 凑到一起是不是就不会被阴了，感觉很对。所以根据 $A_i$ 进行升序排序。于是变成 $dp_{i}=\\max\\limits_{j<i,A_j\\neq A_i-1 \\vee id_j>id_i} dp_j+1$。你当然可以拿数据结构维护，但如果我们将 $id$ 作为第二维降序排序好像更好写。\n\n但我被这个题卡了一个下午加一个晚上，我也不知道为什么。气得我换了种题解描写方式。\n\n## 代码\n```cpp\n#include<iostream>\n#include<algorithm>\n#define int long long\nusing namespace std;\nconst int N=3e5+5,inf=1e17;\nstruct P{int x,id;}p[N];\nint t,n,A[N],dp[N];\nbool cmp(P a,P b){\n\tif(a.x==b.x) return a.id>b.id;\n\treturn a.x<b.x;\n}\nvoid solve(){\n\tcin>>n;int an=0;\n\tfor(int i=1;i<=n;i++) cin>>A[i],p[i]={A[i],i};\n\tsort(p+1,p+1+n,cmp);\n\tint maxn=0,qwq=0,pos=0;\n\tfor(int i=1;i<=n;i++){\n\t\twhile(pos<i&&(p[pos].x<p[i].x-1||(p[pos].x==p[i].x-1&&p[pos].id>p[i].id)))\n\t\t\tmaxn=max(maxn,dp[pos++]);\n\t\tif(p[i].x!=p[i-1].x) qwq=0;\n\t\tdp[i]=max(maxn,qwq)+1;an=max(an,dp[i]);\n\t\tqwq=max(qwq,dp[i]);\n\t}\n\tcout<<n-an<<endl;\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>t;while(t--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1vbvxnpk"
+  },
+  {
+   "lid": "57srdgv8",
+   "title": "Solution「『CF2161D Locked Out』题解」",
+   "category": 2,
+   "time": 1763945812,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 174009,
+    "name": "denominator"
+   },
+   "content": "退役之前整理自己的遗物，把最后一篇想写的 tj 写完。\n\n其实也是第一次写 hint 驱动式的 tj。\n\n:::info[题意]{open}\n[原题](https://www.luogu.com.cn/problem/CF2161D)\n\n- 一个序列 $b$ 是好的，当且仅当不存在 $1\\leq i<j\\leq n$，使 $b_j-b_i=1$。\n- 给定一个序列 $a$，求需要删除多少个数才能使得它变成好的。\n- 多组数据，$1\\leq n\\leq3\\times10^5$，$1\\leq a_i\\leq n$。\n:::\n\n::::info[提示 1]\n考虑如何刻画「好的」序列。\n\n:::info[提示 1.1]\n如果 $l\\sim r$ 的每一个数都存在于序列 $b$ 中，那它们应该排列成什么形状？\n:::\n\n:::info[提示 1.2]\n如果 $x$ 不存在于序列 $b$ 中，那小于 $x$ 的数和大于 $x$ 的数之间有影响吗？\n:::\n\n:::success[答案]\n如果 $l\\sim r$ 的每一个数都存在于序列 $b$ 中，那它们必须排成 $r,r,\\cdots,r,r-1,r-1,\\cdots,r-1,\\cdots,l,l,\\cdots,l$ 的形状，即单调不增。\n\n这样子可以形成多个在值域上连续的段。「好的」序列即将这些段之间交错拼接。\n:::\n::::\n\n::::info[提示 2]\n考虑如何贪心地维护这样的序列。\n\n:::info[提示 2.1]\n考虑从小到大枚举序列里的一个数值 $x$，讨论它要加进已经是「好的」且值均 $<x$ 的子序列中的情形。\n:::\n\n:::info[提示 2.2]\n添加方案只有以下两种：\n\n- 将 $x$ 添加到 $x-1$ 的头部（不添加 $x$ 也属于这一种情形）；\n- 撤回添加 $x-1$ 的操作，以保证 $x$ 完全添加到序列中。\n:::\n::::\n\n:::success[题解]\n阅读提示。\n\n枚举序列 $a$，把每个数的出现位置罗列出来。\n\n在提示 2.1 的情形下，考虑提示 2.2 的两种情况。\n\n- 第一种情况：考虑类似归并排序地合并值为 $x$ 的子序列与已经加入的、值为 $x-1$ 的子序列，并且在合并的过程中计算答案。\n- 第二种情况：直接继承 $x-2$ 时计算的答案。\n\n从中选择更优的即可。\n\n我们讨论了两种情况，却说明从中选出更优的。但是，如果两个方案同样优秀怎么办？\n\n这个和一般的 dp 不一样：这一步的选择直接影响到了加入的值为 $x$ 的元素，进而影响 $x+1$ 时答案的计算。\n\n这时我的选择是：应当选用第二种情况。原因很简单：若对于 $x+1$，第一种情况的答案为 $t$，那么对于第二种情况，删除值为 $x$ 的元素时可以选择与第一种情况时删的一样，这样答案也可以到达 $t$。\n\n不过实测结果是，选用第一种情况也可以。不知道为什么。\n:::\n\n:::success[代码]\n```cpp line-numbers\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 300010;\nint T, n, a[N], dp[N], rt[N];\nvector <int> pos[N];\nint main () {\n\tscanf (\"%d\", &T);\n\twhile (T --> 0) {\n\t\tscanf (\"%d\", &n);\n\t\tfill (pos + 1, pos + n + 1, vector <int> ());\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tscanf (\"%d\", &a[i]);\n\t\t\tpos[a[i]].push_back (i);\n\t\t}\n\t\trt[1] = pos[1].size () - 1;\n\t\tfor (int i = 2; i <= n; i++) {\n\t\t\tint t = -1, s = pos[i].size ();\n\t\t\tfor (int j = 0, k = 0; j <= rt[i - 1] || k < (int) pos[i].size (); ) {\n\t\t\t\tif (k == (int) pos[i].size () || (j <= rt[i - 1] && pos[i - 1][j] < pos[i][k])) {\n\t\t\t\t\tj++;\n\t\t\t\t} else {\n\t\t\t\t\tint u = j + pos[i].size () - k - 1;\n\t\t\t\t\tif (u < s) {\n\t\t\t\t\t\tt = k;\n\t\t\t\t\t\ts = u;\n\t\t\t\t\t}\n\t\t\t\t\tk++;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (dp[i - 2] + (int) pos[i - 1].size () >= dp[i - 1] + s) {\n\t\t\t\tdp[i] = dp[i - 1] + s;\n\t\t\t\trt[i] = t;\n\t\t\t} else {\n\t\t\t\tdp[i] = dp[i - 2] + pos[i - 1].size ();\n\t\t\t\trt[i] = pos[i].size () - 1;\n\t\t\t}\n\t\t}\n\t\tprintf (\"%d\\n\", dp[n]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/57srdgv8"
+  },
+  {
+   "lid": "skspxgee",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1774438018,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 932104,
+    "name": "ChenZaiZe001"
+   },
+   "content": "## 题意描述\n定义 $b$ 是好数组，当且仅当：不存在 $1 \\leq i < j \\leq |b|$ 满足 $b_j - b_i = 1$。\n\n给定一个整数数组 $a$。求最少删除多少元素，使该数组变成好数组。\n\n$1\\le n\\le3\\times10^5,1\\le a_i\\le n$。\n\n## 题解\n问题转换为，最多选多少元素，使得该数组变成好数组。\n按照常规的思路，我们考虑按下标从小到大进行 DP。但发现有“差不能为 $1$”这一条件后这种 DP 后效性很强，不可做。\n\n转换思路，考虑按值从小到大进行 DP。我们发现，如果 $a_i$ 被选了，那么所有 $a_j=a_i-1$ 且 $j<i$ 的数都不能选。以最后一个小样例 $[1,2,5,6,5,5]$ 为例，把这些数按 $($下标$,$ 值$)$ 绘制在平面直角坐标系中。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/tj45o54x.png)\n\n假如当前要把绿色的 $6$ 加入序列中，那么序列中不得有红框中的 $5$ 共存。所以可以转移到 $a_i$ 的情况要么是 $a_j\\le a_i-2$，要么是 $j\\ge i+1$，分别是蓝色和紫色的矩形区域。蓝色是单点修改、区间最大值问题，可以用树状数组维护。紫色直接用递推数组维护即可。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ydr5asyt.png)\n\n最后，我们来考虑枚举顺序，来让 DP 无后效性。显然，应当把值从小到大排序，值相同时按下标从大到小排序。\n\n注意边界条件，防止越界。\n\n时间复杂度 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint t,n,c[300010],f[300010],l;\nstruct node{\n\tint val,pos;\n\tbool operator<(const node &b)const{\n\t\tif(val==b.val) return pos>b.pos;\n\t\treturn val<b.val;\n\t}\n}a[300010];\nvoid upd(int x,int val){\n\tx=n+1-x;\n\tfor(;x<=n;x+=x&-x) c[x]=max(c[x],val);\n}\nint query(int x){\n\tx=n+1-x;\n\tint res=0;\n\tfor(;x;x-=x&-x) res=max(res,c[x]);\n\treturn res;\n}\nint main(){\n\tscanf(\"%d\",&t);\n\twhile(t--){\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tscanf(\"%d\",&a[i].val);\n\t\t\ta[i].pos=i;\n\t\t\tc[i]=f[i]=0;\n\t\t}\n\t\tsort(a+1,a+1+n);\n\t\tl=2;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\twhile(l<a[i].val) f[l]=max(f[l],f[l-1]),l++;\n\t\t\tint res=max(a[i].pos<n?query(a[i].pos+1):0,a[i].val>2?f[a[i].val-2]:0)+1;\n\t\t\tupd(a[i].pos,res);\n\t\t\tf[a[i].val]=max(f[a[i].val],res);\n\t\t}\n\t\tprintf(\"%d\\n\",n-query(1));\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/skspxgee"
+  },
+  {
+   "lid": "a2tzbzxq",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1766660645,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1597658,
+    "name": "cbcyh"
+   },
+   "content": "先将 $a$ 数组按 $a_i$ 从小到大排序，$a_i$ 相同的按下标从大到小的顺序放，且令 $b_i$ 为排好序后第 $i$ 项的值，$c_i$ 为排好序后第 $i$ 项在原数组中的下标。  \n考虑动态规划，令 $f_i$ 为考虑了排好序后前 $i$ 项，能保留的最多数目。  \n转移如下：  \n$f_i \\leftarrow \\max\\left(1, \\max_{\\substack{1 \\le j < i \\\\ (b_j \\neq b_i - 1 \\lor c_i < c_j)}} (dp_j + 1)\\right)$  \n直接做时间复杂度是 $\\mathcal{O(n^2)}$ 的。我们来优化这个转移。  \n这个转移可以分为 $2$ 部分来优化：  \n\n- $b_j<b_i-1$ 的 $f_j$ 最大值。这一部分可以直接动态的用一个变量来维护。也可以像我代码中写的一样用一个指针来扫，在扫的过程中动态维护。\n- $c_i<c_j$ 的最大值。这一部分可以统一把下标转化为 $n+1-i$，转化后就可以用树状数组维护前缀最大值，来代替原问题的后缀最大值。~说实话我还是第一次见树状数组维护最大值的~\n\n这样，我们就解决了此问题。下面是代码。\n[AC link](https://codeforces.com/contest/2161/submission/355047822)\n```\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define unll unsigned long long\n#define bint __int128\n#define set_q priority_queue\n#define unmp unordered_map\n#define ldouble long double\nmt19937_64 mrand((unll) std::chrono::steady_clock::now().time_since_epoch().count());\n\ninline int in() {\n\tunsigned int x = 0ll; bool f = false; char ch = getchar();\n\twhile (ch < '0' || ch > '9') {f |= ch == '-'; ch = getchar();}\n\twhile (ch >= '0' && ch <= '9') {x = x * 10 + ch - '0'; ch = getchar();}\n\treturn f ? -(int)x : x;\n}\n\ninline ll inll() {\n\tunll x = 0ll; bool f = false; char ch = getchar();\n\twhile (ch < '0' || ch > '9') {f |= ch == '-'; ch = getchar();}\n\twhile (ch >= '0' && ch <= '9') {x = x * 10 + ch - '0'; ch = getchar();}\n\treturn f ? -(ll)x : x;\n}\n\nconst ll inf = 1ll << 59ll;\nconst ll infless = -inf;\n\nconst int N = 300100;\n\nint test, n, s[N], f[N];\narray<int, 2> a[N];\nll ans = 0ll, res = 0ll;\n\ninline int lowbit (const int &x) {\n\treturn x & (-x);\n}\n\ninline int query (const int &x) {\n\tint sum = 0;\n\tfor (int y = x; y; y -= lowbit(y)) {\n\t\tsum = max(sum, s[y]);\n\t}\n\treturn sum;\n}\n\ninline void modify (const int &x, const int &d) {\n\tfor (int y = x; y <= n; y += lowbit(y)) {\n\t\ts[y] = max(s[y], d);\n\t}\n}\n\ninline void solve () {\n\tans = 0ll;\n\tn = in();\n\tfor (int i = 1; i <= n; i++) {\n\t\ta[i] = {in(), n + 1 - i};\n\t\tf[i] = s[i] = 0;\n\t}\n\tsort(a + 1, a + n + 1);\n\tint j = 0;\n\tres = 0ll;\n\tfor (int i = 1; i <= n; i++) {\n\t\twhile (j + 1 < i && a[j + 1][0] + 1 < a[i][0]) {\n\t\t\tj++;\n\t\t\tres = max(res, 1ll * f[j]);\n\t\t}\n\t\tf[i] = 1 + max((int)res, query(a[i][1]));\n\t\tmodify(a[i][1], f[i]);\n\t\tans = max(ans, 1ll * f[i]);\n\t\t//printf(\"x%d %d %d\\n\", i, j, f[i]);\n\t}\n\tprintf(\"%lld\\n\", n - ans);\n\treturn;\n}\n\nint main() {\n\tfor (test = in(); test--; solve());\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a2tzbzxq"
+  },
+  {
+   "lid": "jw47e0we",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1786875296,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 809979,
+    "name": "ljk8886"
+   },
+   "content": "考虑如何转化两个数相差 $1$ 这个条件。\n\n我们把相差 $1$ 这个条件，看成连一条边，那我们的任务就转变成删掉一些点，使得不存在任何一条边，即求最小点覆盖。\n\n看到最小点覆盖，联想到最大匹配。由于相差 $1$ 这个条件，将整张图分成奇数和偶数两个点集，也就是说，这张图是一张二分图。那么由 König 定理，即求最大匹配数。\n\n考虑怎么快速地求出最大匹配。对于一个数 $i$，考虑它和 $i + 1$ 进行匹配，我们可以贪心地将最右边的位置进行匹配，这样就肯定是匹配最多的。\n\n时间复杂度 $\\mathcal{O}(n)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define ft first\n#define sd second\n#define endl '\\n'\n#define pb push_back\n#define md make_pair\n#define gc() getchar()\n#define pc(ch) putchar(ch)\n#define umap unordered_map\n#define pque priority_queue\nusing namespace std;\ntypedef double db;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef __int128 bint;\ntypedef pair<int, int> pii;\ntypedef pair<pii, int> pi1;\ntypedef pair<pii, pii> pi2;\nconst ll INF = 0x3f3f3f3f;\nconst db Pi = acos(-1.0);\ninline ll read()\n{\n\tll res = 0, f = 1; char ch = gc();\n\twhile (ch < '0' || ch > '9') f = (ch == '-' ? -1 : f), ch = gc();\n\twhile (ch >= '0' && ch <= '9') res = (res << 1) + (res << 3) + (ch ^ 48), ch = gc();\n\treturn res * f;\n}\ninline void write(ll x)\n{\n\tif (x < 0) x = -x, pc('-');\n\tif (x > 9) write(x / 10);\n\tpc(x % 10 + '0');\n}\ninline void writech(ll x, char ch) { write(x), pc(ch); }\nconst int N = 3e5 + 5;\nint a[N];\nvector<int> pos[N]; \nvoid solve()\n{\n\tint n = read();\n\tfor (int i = 1; i <= n; i++) a[i] = read(), pos[i].clear();\n\tfor (int i = 1; i <= n; i++) pos[a[i]].pb(i);\n\tint ans = 0; \n\tfor (int i = 1; i < n; i++) \n\t{\n\t\twhile (!pos[i].empty() && !pos[i + 1].empty()) \n\t\t{\n\t\t\tif (pos[i].back() < pos[i + 1].back())\n\t\t\t{\n\t\t\t\tpos[i + 1].pop_back();\n\t\t\t\tans++; \n\t\t\t}\n\t\t\tpos[i].pop_back(); \n\t\t}\n\t}\n\twritech(ans, '\\n'); \n}\nint main()\n{\n\tint T = read();\n\twhile (T--) solve(); \n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jw47e0we"
+  },
+  {
+   "lid": "ogs372pd",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1763551002,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1305692,
+    "name": "xiangixuan"
+   },
+   "content": "### 思路\n\n不难发现，正常枚举下标根本没法设计 dp 状态。\n\n于是我们套路地将 $a$ 排序，升序枚举数值。\n\n$b$ 表示排序后的 $a$，$p_i$ 表示 $b_i$ 在 $a$ 中的下标，设计状态 $f_i$ 表示前 $i$ 个数的最大保留长度，转移方程为：\n\n$$\nf_i=\\max\\limits_j^{b_j\\lt b_i-1 \\vee p_j\\gt p_i}\\{f_j+1\\}\n$$\n\n人话：要么 $j \\gt i$，要么 $a_j \\lt a_i-1$，$j$ 能向 $i$ 转移。\n\n我们开一个变量维护前半部分（$b_j\\lt b_i-1$），再开个树状树组维护后半部分（$p_j\\gt p_i$），就做完了。\n\n注意要按值升序，下标降序双关键字排序。\n\n### 实现\n\n```cpp\n#include <bits/stdc++.h>\n#define N 300005\nusing namespace std;\n\nstruct BitIndexTree\n{\n    vector<int> tr;\n    BitIndexTree(int n) { tr.resize(n); }\n    void modify(int x, int d)\n    {\n        for (; x; x -= x & -x)\n            tr[x] = max(tr[x], d);\n    }\n    int query(int x)\n    {\n        int rsl = 0;\n        for (; x < tr.size(); x += x & -x)\n            rsl = max(rsl, tr[x]);\n        return rsl;\n    }\n};\n\nsigned main()\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    int t;\n    cin >> t;\n    while (t--)\n    {\n        int n;\n        cin >> n;\n        vector<pair<int, int>> a(n + 5);\n        for (int i = 1; i <= n; ++i)\n            cin >> a[i].first, a[i].second = i;\n        sort(a.begin() + 1, a.begin() + n + 1,\n             [](pair<int, int> &x, pair<int, int> &y)\n             { return x.first != y.first ? x.first < y.first : x.second > y.second; });\n\n        vector<int> f(n + 5);\n        BitIndexTree bit(n + 5);\n        for (int i = 1, j = 0, v = 0; i <= n; ++i)\n        {\n            while (j < n && a[j + 1].first < a[i].first - 1)\n                v = max(v, f[++j]);\n            f[i] = max(v, bit.query(a[i].second + 1)) + 1;\n            bit.modify(a[i].second, f[i]);\n        }\n        int rsl = 0;\n        for (int i = 1; i <= n; ++i)\n            rsl = max(rsl, f[i]);\n        cout << n - rsl << '\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ogs372pd"
+  },
+  {
+   "lid": "d3aub1v0",
+   "title": "题解：CF2161D Locked Out",
+   "category": 2,
+   "time": 1774061555,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 784829,
+    "name": "IntoTheDusk"
+   },
+   "content": "来一种搞笑做法。\n\n如果我们选了 $a_i$，这意味着 $a_{i+1 \\dots n}$ 中不能出现 $a_i+1$。换句话说，如果我们要让序列中同时出现 $x$ 与 $x+1$，那么所有 $x+1$ 必须在 $x$ 之前。\n\n令集合 $S_{x} = \\{i \\mid a_i=x\\}$，那么实际上我们实际上是需要对 $S$ 中的元素进行一些删减，使得：\n\n- 若 $|S_x|,|S_{x+1}| \\ne 0$，则 $\\min(S_{x+1}) > \\max(S_x)$。\n\n那么，如果我们选中了 $S_x$ 中的某一个 $y$，下一步我们要么从 $S_x$ 中大于 $y$ 的元素开始选，要么从 $S_{x-1}$ 中大于 $y$ 的元素开始选，要么跳过 $S_{x-1}$ 而直接从 $S_{x-2}$ 开始从头选。\n\n有了上面的结论，我们直接考虑 DP。设 $f_{i,j}$ 表示现在考虑到 $S_i$，最后一个选的元素是 $j$ 时的答案。我们有转移\n\n$$\nf_{i,j} \\leftarrow \\max(f_{i,1 \\dots j-1})+1\\\\\nf_{i,j} \\leftarrow \\max(f_{i-1,1 \\dots j-1})+1\\\\\nf_{i,j} \\leftarrow \\max(f_{i-2,1 \\dots n})+1\n$$\n\n这显然可以线段树优化。时间复杂度 $\\mathcal{O}\\left(n \\log n\\right)$。\n\n[评测记录](https://codeforces.com/contest/2161/submission/367482389)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d3aub1v0"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2161D",
+ "fetched_at": "2026-12-30T15:34:24+08:00",
+ "source": "luogu.com.cn"
+}

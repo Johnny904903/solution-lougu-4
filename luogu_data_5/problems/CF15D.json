@@ -1,0 +1,272 @@
+{
+ "pid": "CF15D",
+ "type": "CF",
+ "name": "Map",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 689,
+ "totalAccepted": 167,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   128000
+  ]
+ },
+ "samples": [
+  [
+   "2 2 1 2\n1 2\n3 5\n",
+   "2\n1 1 1\n2 1 2\n"
+  ],
+  [
+   "4 4 2 2\n1 5 3 4\n2 7 6 1\n1 1 2 2\n2 2 1 2\n",
+   "3\n3 1 2\n3 3 3\n1 2 9\n"
+  ]
+ ],
+ "content": {
+  "name": "Map",
+  "background": "",
+  "description": "给你一个 $n\\times m$ 的矩形，你需要从中依次选出若干个 $a\\times b$ 矩形直至无法再选择，依次选择的矩形满足以下条件：\n\n1. 此矩形不能和之前的矩形重叠。\n1. 这个矩形在所有可选矩形中的花费最小。一个矩形的花费为：此矩形的权值和 $-$ 此矩形最小权值 $\\times $ 矩形大小。\n1. 如果有多个花费最小的矩形，则优先选行坐标最小的，其次选列坐标最小的。",
+  "formatI": "第一行四个正整数 $n,m,a,b$。\n\n接下来 $n$ 行，每行 $m$ 个正整数。",
+  "formatO": "第一行一个整数 $q$ 表示一共有 $q$ 个矩形依次被选择。\n\n接下来 $q$ 行，每行三个整数 $x_i,y_i,w_i$ 。表示选择的第 $i$ 个矩形左上角的行列坐标，以及该矩形的花费。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 14,
+ "solutions_fetched": 14,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kyeh2oip",
+   "title": "CF15D Map 题解",
+   "category": 2,
+   "time": 1783755901,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 953181,
+    "name": "_qzc"
+   },
+   "content": "这是一道 *2500。\n\n如果已经计算出了每个矩形的价值，那么按照题意排序，依次看过来，如果可以选就选，并把不可选的标记了，具体的，如果选择了左上角为 $(x, y)$ 的矩形，那么左上角在 $(x-a+1,y-b+1)\\sim (x + a - 1, y + b - 1)$ 的点都是不满足的。标记依次的复杂度为 $O(ab)$，但最多只会选出 $O(\\dfrac{nm}{ab})$ 个矩形，因此总复杂度为 $O(nm)$。\n\n现在只需要计算出每一个矩形的价值，矩形的和只需要二维前缀和即可解决。要求最小值的话可以考虑单调队列，先对每一行做一次滑动窗口，算出 $rmin_{i,j}$ 表示 $(i,j)\\sim (i,j+a-1)$ 的最小值，再对 $rmin$ 的每一列做一次滑动窗口即可，复杂度为 $O(nm)$。\n\n算上排序，总时间复杂度为 $O(nm\\log(nm))$。\n\n::::success[代码]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 1000 + 10;\nint n, m, nn, mm, a[N][N], rmin[N][N], vmin[N][N], vis[N][N];\nlong long s[N][N];\nint head, tail, q[N];\nstruct node { int x, y; long long val; };\nvector<node> v, ans;\nbool cmp(node a, node b) {\n    if (a.val != b.val) return a.val < b.val;\n    if (a.x != b.x) return a.x < b.x;\n    return a.y < b.y;\n}\nvoid del(int x, int y) {\n    for (int i = max(0, x - nn + 1);i <= x + nn - 1;i++)\n        for (int j = max(0, y - mm + 1);j <= y + mm - 1;j++)\n            vis[i][j] = 1;\n}\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr); cout.tie(nullptr);\n\n    memset(rmin, 0x3f, sizeof(rmin)), memset(a, 0x3f, sizeof(a));\n    cin >> n >> m >> nn >> mm;\n    for (int i = 1;i <= n;i++)\n        for (int j = 1;j <= m;j++)\n            cin >> a[i][j];\n    for (int i = 1;i <= n;i++)\n        for (int j = 1;j <= m;j++)\n            s[i][j] = s[i-1][j] + s[i][j-1] + a[i][j] - s[i-1][j-1];\n    for (int i = 1;i <= n;i++) {\n        q[head = tail = 1] = 0;\n        for (int j = 1;j < mm;j++) {\n            while (head <= tail && a[i][q[tail]] >= a[i][j]) tail--;\n            q[++tail] = j;\n        }\n        for (int j = 1;j + mm - 1 <= m;j++) {\n            while (head <= tail && q[head] < j) head++;\n            while (head <= tail && a[i][q[tail]] >= a[i][j+mm-1]) tail--;\n            q[++tail] = j + mm - 1;\n            rmin[i][j] = a[i][q[head]];\n        }\n    }\n    for (int i = 1;i + mm - 1 <= m;i++) {\n        q[head = tail = 1] = 0;\n        for (int j = 1;j < nn;j++) {\n            while (head <= tail && rmin[q[tail]][i] >= rmin[j][i]) tail--;\n            q[++tail] = j;\n        }\n        for (int j = 1;j + nn - 1 <= n;j++) {\n            while (head <= tail && q[head] < j) head++;\n            while (head <= tail && rmin[q[tail]][i] >= rmin[j+nn-1][i]) tail--;\n            q[++tail] = j + nn - 1;\n            vmin[j][i] = rmin[q[head]][i];\n        }\n    }\n    /*\n    for (int i = 1;i + nn - 1 <= n;i++)\n        for (int j = 1;j + mm - 1 <= m;j++)\n            cout << vmin[i][j] << \" \\n\"[j + mm - 1 == m];\n    */\n    for (int i = 1;i + nn - 1 <= n;i++)\n        for (int j = 1;j + mm - 1 <= m;j++)\n            v.push_back({i, j, (s[i+nn-1][j+mm-1] - s[i-1][j+mm-1] - s[i+nn-1][j-1] + s[i-1][j-1]) - 1ll * nn * mm * vmin[i][j]});\n    sort(v.begin(), v.end(), cmp);\n    for (auto i : v) if (!vis[i.x][i.y])\n        del(i.x, i.y), ans.push_back(i);\n    cout << ans.size() << \"\\n\";\n    for (auto i : ans)\n        cout << i.x << \" \" << i.y << \" \" << i.val << \"\\n\";\n    return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kyeh2oip"
+  },
+  {
+   "lid": "gxx1t6fi",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1783491309,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1013950,
+    "name": "__youzimo2014__"
+   },
+   "content": "# 题意简述\n\n给一个 $n \\times m$ 矩形，选出若干个 $a \\times b$ 矩阵，每次选择的矩形不能和以前的有交集，剩下的代价最小中 $x$ 最小中 $y$ 最小的，求选出的所有矩形，需要注意的是，每次选择局部最优，全局上的最多。\n\n代价定义为矩阵和减矩阵最小值乘矩阵大小（其实就是 $a \\times b$）。\n\n# 思路\n\n## 求子矩阵代价\n\n首先想一下怎么求所有子矩阵的代价，矩阵和直接二维前缀和就搞定了。\n\n矩阵最小值怎么求？我们参考一下[这道题](https://www.luogu.com.cn/problem/P2216)的做法，把原矩阵每一行长度为 $b$ 的滑动窗口做一下单调队列，放进一个新的矩阵里，每一行的每个数表示原矩阵中这个数和它后面 $b$ 个（包括本身）的最小值。\n\n然后我们再对这个矩阵每一列长度为 $a$ 的滑动窗口做一下单调队列，再放到新的矩阵里，稍加脑补就可以发现就是以这个点为左上角的一个子矩阵的最小值。\n\n这样我们就可以得到每个子矩阵的代价了。\n\n## 求答案\n\n我们把所有矩阵的代价和位置全丢一起排个序，按顺序加进去。\n\n如何判断是否和前面的重叠呢？我们注意到确定不和之前的重叠后，暴力标记就行，因为均摊下来就是 $O(n \\times m)$。\n\n如何快速判断是否重叠？注意到只需要判断四个角是否被覆盖就行，因为每个矩阵尺寸相同，非常直观。\n\n# 代码\n\n疑似我们的最优解？\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#ifdef __unix__\n#define getchar getchar_unlocked\n#define putchar putchar_unlocked\n#endif\n\nusing ll = long long;\n\ntemplate<typename T>\nvoid read(T &x) {\n    x = 0;\n    char ch = getchar();\n    while (!isdigit(ch)) ch = getchar();\n    while (isdigit(ch)) {\n        x *= 10;\n        x += ch - '0';\n        ch = getchar();\n    }\n}\ntemplate<typename T>\nvoid write(T x) {\n    if (x <= 9) {\n        putchar(x + '0');\n    } else {\n        write(x / 10);\n        putchar(x % 10 + '0');\n    }\n}\n\nconst int N = 1005, LG = 35;\nint n, m, h, w;\n\nll a[N][N], sum[N][N];\nll b[N][N], c[N][N];\nint q[N], head, tail;\nstruct Nod {\n    int x, y;\n    ll w;\n    Nod(int x_ = 0, int y_ = 0, ll w_ = 0) : x(x_), y(y_), w(w_) {}\n} nd[N * N];\nbool ans[N * N];\nint top;\nbool operator<(Nod a, Nod b) {\n    if (a.w != b.w) return a.w < b.w;\n    if (a.x != b.x) return a.x < b.x;\n    return a.y < b.y;\n}\nbool vis[N][N];\n\nint main() {\n    freopen(\"map.in\", \"r\", stdin);\n    freopen(\"map.out\", \"w\", stdout);\n    read(n); read(m); read(h); read(w);\n    for (int i = 1; i <= n; i++) {\n        for (int j = 1; j <= m; j++) {\n            read(a[i][j]);\n        }\n    }\n    for (int i = 1; i <= n; i++) {\n        for (int j = 1; j <= m; j++) {\n            sum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + a[i][j];\n        }\n    }\n    for (int i = 1; i <= n; i++) {\n        head = 1; tail = 0; \n        for (int j = 1; j <= m; j++) {\n            while (head <= tail && a[i][q[tail]] > a[i][j]) tail--;\n            q[++tail] = j;\n            while (head <= tail && q[head] < j - w + 1) head++;\n            if (j >= w) {\n                b[i][j - w + 1] = a[i][q[head]];\n            }\n        }\n    }\n    for (int j = 1; j <= m - w + 1; j++) {\n        head = 1; tail = 0;\n        for (int i = 1; i <= n; i++) {\n            while (head <= tail && b[q[tail]][j] > b[i][j]) tail--;\n            q[++tail] = i;\n            while (head <= tail && q[head] < i - h + 1) head++;\n            if (i >= h) {\n                c[i - h + 1][j] = b[q[head]][j];\n            }\n        }\n    }\n    for (int i = 1; i <= n - h + 1; i++) {\n        for (int j = 1; j <= m - w + 1; j++) {\n            ll s = sum[i + h - 1][j + w - 1] - sum[i - 1][j + w - 1] - sum[i + h - 1][j - 1] + sum[i - 1][j - 1];\n            nd[++top] = {i, j, s - h * w * c[i][j]};\n        }\n    }\n    int res = 0;\n    sort(nd + 1, nd + top + 1);\n    for (int k = 1; k <= top; k++) {\n        int x = nd[k].x, y = nd[k].y;\n        ll val = nd[k].w;\n        bool flag = true;\n        if (vis[x][y] || vis[x + h - 1][y] || vis[x][y + w - 1] || vis[x + h - 1][y + w - 1]) continue;\n        for (int i = x; i <= x + h - 1; i++) {\n            for (int j = y; j <= y + w - 1; j++) {\n                vis[i][j] = true;\n            }\n        }\n        ans[k] = true;\n        res++;\n    }\n    write(res);\n    putchar('\\n');\n    for (int i = 1; i <= top; i++) {\n        if (!ans[i]) continue;\n        write(nd[i].x); putchar(' ');\n        write(nd[i].y); putchar(' ');\n        write(nd[i].w); putchar('\\n'); \n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gxx1t6fi"
+  },
+  {
+   "lid": "1k66nr06",
+   "title": "题解 CF15D 【Map】",
+   "category": 2,
+   "time": 1557310166,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 20309,
+    "name": "Fading"
+   },
+   "content": "很奇怪的一道题！\n\n看了英文题面然后做错了。。。\n\n英文题面说\n$\\text{If this position is not unique, he chooses the leftmost one.}$\n\n选择横坐标最小的点。\n\n但是应该优先选纵坐标最小，如果纵坐标相同再选横坐标最小的点。。。\n\n这是为什么呢？？？？？？\n\n好吧正确思路应该比较好想：\n\n先求出以每一个位置为左上角的矩阵的花费，然后使用优先队列或堆，每一次取出花费最小的点就好了。\n\n但是建筑物不可以建在建筑物上（废话！）\n\n所以我们每一次取出点$(pos_x,pos_y),$就给以\n\n$$(max(1,pos_x-a+1),max(1,pos_y-b+1))$$\n\n为左上角的和以\n\n$$(pos_x+a-1,pos_y+b-1)$$\n\n为右下角的矩阵中每一个点都打上一个标记。如果以后从堆中取出的点被打上了标记，就不可以建造了（否则会重叠），直接弹出。（可以画画图想想为什么）\n\n关于打标记，我一开始想的是二维树状数组，但是后来发现每一个点如果按照上述方式操作，最多只会被打上两次标记，所以暴力赋值就可以了。\n\n$AC$后发现不需要用堆，直接排个序就可以了。。。不过仿佛堆还好写一点？？？\n\n你问如何求出每一个子矩阵的花费？\n\n设$M$为矩阵中最小的数，$S$为矩阵中所有数的和，可以发现花费就等于\n\n$$S-(M\\times a\\times b)$$\n\n$S$可以用二维前缀和求出，$M$用单调队列[就可以预处理出来](https://www.luogu.org/problemnew/show/P2216)。\n\n这样就可以$AC$了\n\n我的实现非常奇怪，代码如下：\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define ffd(x) memset(x,0,sizeof(x))\nusing namespace std;\nint a,b,n,m,xmin[1004][1004],cnt,ymin[1004][1004],hmin,tmin,dlmin[1004];\nll ans[1000003][3],aa[1004][1004];\nstruct sum{\n\tll sum[1222][1222];\n\tvoid init(int n,int m){\n\t\tfor (int i=1;i<=n;i++){\n\t\t\tfor (int j=1;j<=m;j++){\n\t\t\t\tsum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+aa[i][j];\n\t\t\t}\n\t\t}\n\t}\n\tinline ll query(int nn,int mm,int n,int m){\n\t\treturn sum[n][m]-sum[nn-1][m]-sum[n][mm-1]+sum[nn-1][mm-1];\n\t}\n}S;\ninline void check(int pos){\n    while (hmin<=tmin&&dlmin[hmin]<=pos) hmin++;\n}\ninline void addmin(int z,int xx){\n    while (hmin<=tmin&&aa[z][dlmin[tmin]]>aa[z][xx]) tmin--;\n    dlmin[++tmin]=xx;\n}\ninline ll read(){\n    ll x=0;char ch=getchar();ll f=1;\n    while (!isdigit(ch)){if (ch=='-') f=-1;ch=getchar();}\n    while (isdigit(ch)){x=(x<<1)+(x<<3)+ch-'0';ch=getchar();}\n    return x*f;\n}\npriority_queue<pair<ll,pair<ll,ll> > > dl;\n//实现采用优先队列+pair，主要是因为比较懒\n//我们要小根堆，所以我把里面所有的数都存了负值\nbool vis[1201][1201];\nint main(){\n    scanf(\"%d%d%d%d\",&n,&m,&a,&b);\n    for (int i=1;i<=n;i++){\n        for (int j=1;j<=m;j++){\n            aa[i][j]=read();\n        }\n    }\n    for (int i=1;i<=n\n    ;i++){\n        hmin=1;tmin=0;ffd(dlmin);\n        for (int j=1;j<=m;j++){\n            addmin(i,j);\n            if (j>=b){\n                check(j-b);\n                xmin[i][j-b+1]=aa[i][dlmin[hmin]];\n            }\n        }\n    }\n    for (int j=1;j<=m-b+1;j++){\n        hmin=1;tmin=0;ffd(dlmin);\n        for (int i=1;i<=n;i++){\n            while (hmin<=tmin&&xmin[dlmin[tmin]][j]>xmin[i][j]) tmin--;\n            dlmin[++tmin]=i;\n            if (i>=a){\n                while (hmin<=tmin&&dlmin[hmin]<=i-a) hmin++;\n                ymin[i-a+1][j]=xmin[dlmin[hmin]][j];\n            }\n        }\n    }//前面全都是单调队列求最小值，不会的可以点上个链接\n    S.init(n,m);\n    for (int i=1;i<=n-a+1;i++){\n    \tfor (int j=1;j<=m-b+1;j++){\n    \t\t//cout<<(S.query(i,j,i+a-1,j+b-1)-1LL*a*b*ymin[i][j])<<\" \"<<i<<\" \"<<j<<endl;\n    \t\tdl.push(make_pair(-(S.query(i,j,i+a-1,j+b-1)-1LL*a*b*ymin[i][j]),make_pair(-i,-j)));\n//我们要小根堆，所以我把里面所有的数都存了负值\n\t\t}\n\t}\n\twhile (!dl.empty()){\n\t\tll ANS=-dl.top().first,posx=-dl.top().second.first,posy=-dl.top().second.second;\n\t\tdl.pop();\n\t\tif (vis[posx][posy]) continue;\n\t\tans[++cnt][0]=ANS,ans[cnt][1]=posx,ans[cnt][2]=posy;\n\t\tfor (int i=max(1LL,posx-a+1);i<=posx+a-1;i++){\n\t\t\tfor (int j=max(1LL,posy-b+1);j<=posy+b-1;j++){\n\t\t\t\tvis[i][j]=1;//打标记\n\t\t\t}\t\n\t\t}\n\t}\n\tprintf(\"%d\\n\",cnt);\n\tfor (int i=1;i<=cnt;i++){\n\t\tprintf(\"%lld %lld %lld\\n\",ans[i][1],ans[i][2],ans[i][0]);\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1k66nr06"
+  },
+  {
+   "lid": "fo39ec1i",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1743781642,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 939431,
+    "name": "szh_AK_all"
+   },
+   "content": "在 duel 中通过了此题。\n\n注意到 $n,m$ 的范围仅为 $1000$，那么我们可以将所有 $a\\times b$ 的矩形都找出来并求其权值，然后按照题意贪心的选矩形即可。\n\n下面令 $c_{i,j}$ 表示第 $i$ 行第 $j$ 列的权值。\n\n每个矩形的权值分为**此矩形的权值和**、**此矩形最小权值**与**此矩形的大小**三部分，而矩形的权值和可以用二维前缀和来做，矩形的大小即为 $a\\times b$，而对于计算矩形的最小权值不难想到用单调队列来做。\n\n具体的，我们可以先对于每对 $i,j$，求出 $p1_{i,j}=\\min_{l=j}^{j+b-1} c_{i,l}$，再对于每对 $i,j$，求出 $p2_{i,j}=\\min_{l=i}^{i+a-1} p1_{l,j}$，则 $p2_{i,j}$ 即为 $\\min_{l=i}^{i+a-1}\\min_{r=j}^{j+b-1}c_{l,r}$，也就是以 $(i,j)$ 为左上角的矩阵的最小权值。\n\n在贪心选取矩阵时，我们还得注意当前矩阵是否与之前选取的矩阵重叠，一个直观的想法是每选取一个矩阵就标记其包含的所有点，而判断一个矩阵是否与之前选取的矩阵重叠时，可以看该矩阵包含的所有点中是否有被标记过的，写法如下：\n\n```cpp\nfor (int i = 1; i <= cnt; i++) {\n\t\tint x = s[i].x, y = s[i].y, sum = s[i].sum;\n\t\tint f = 0;\n\t\tfor (int nx = x; nx <= x + a - 1; nx++)\n\t\t\tfor (int ny = y; ny <= y + b - 1; ny++)\n\t\t\t\tif (vis[nx][ny]) {\n\t\t\t\t\tf = 1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\tif (f)\n\t\t\tcontinue;\n\t\tan[++da] = nod(x, y, sum);\n\t\tfor (int nx = x; nx <= x + a - 1; nx++)\n\t\t\tfor (int ny = y; ny <= y + b - 1; ny++)\n\t\t\t\tvis[nx][ny] = 1;\n}\n```\n\n然而这样会超时，因为其复杂度无法得到保证，此时，可以考虑使用树状数组来优化标记、查询操作，当然也有一种更好的写法，也就是在标记时不是将当前矩阵内的点进行标记，而是将所有可能与这个矩阵重叠的矩阵的左上角的点进行标记，这样在判断一个矩阵是否与之前选取的矩阵重叠时只需要判断这个矩阵的左上角是否被标记过；而在标记操作的复杂度显然不超过 $O(nm)$，因为每个点至多被标记一次。\n\n### Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint cnt, da, c[1005][1005], q[1005][1005], p1[1005][1005], p2[1005][1005], st[1005], vis[1005][1005];\n\nstruct node {\n\tint x, y, sum;\n\tnode(int aa = 0, int bb = 0, int cc = 0) {\n\t\tx = aa;\n\t\ty = bb;\n\t\tsum = cc;\n\t}\n\tfriend bool operator<(node l, node r) {\n\t\tif (l.sum != r.sum)\n\t\t\treturn l.sum < r.sum;\n\t\tif (l.x != r.x)\n\t\t\treturn l.x < r.x;\n\t\treturn l.y < r.y;\n\t}\n} s[1000005];\n\nstruct nod {\n\tint x, y, ans;\n\tnod(int aa = 0, int bb = 0, int cc = 0) {\n\t\tx = aa;\n\t\ty = bb;\n\t\tans = cc;\n\t}\n} an[1000005];\n\nsigned main() {\n\tint n, m, a, b;\n\tcin >> n >> m >> a >> b;\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= m; j++)\n\t\t\tcin >> c[i][j];\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= m; j++)\n\t\t\tq[i][j] = q[i - 1][j] + q[i][j - 1] - q[i - 1][j - 1] + c[i][j];\n\tfor (int i = 1; i <= n; i++) {\n\t\tint h = 1, t = 0;\n\t\tfor (int j = 1; j <= m; j++) {\n\t\t\twhile (h <= t && c[i][st[t]] > c[i][j])\n\t\t\t\tt--;\n\t\t\tst[++t] = j;\n\t\t\twhile (j - st[h] >= b)\n\t\t\t\th++;\n\t\t\tif (j - b + 1 > 0)\n\t\t\t\tp1[i][j - b + 1] = c[i][st[h]];\n\t\t}\n\t}\n\tfor (int i = 1; i <= m; i++) {\n\t\tint h = 1, t = 0;\n\t\tfor (int j = 1; j <= n; j++) {\n\t\t\twhile (h <= t && p1[st[t]][i] > p1[j][i])\n\t\t\t\tt--;\n\t\t\tst[++t] = j;\n\t\t\twhile (j - st[h] >= a)\n\t\t\t\th++;\n\t\t\tif (j - a + 1 > 0)\n\t\t\t\tp2[j - a + 1][i] = p1[st[h]][i];\n\t\t}\n\t}\n\tfor (int i = 1; i + a - 1 <= n; i++)\n\t\tfor (int j = 1; j + b - 1 <= m; j++) {\n\t\t\tint x = i + a - 1, y = j + b - 1;\n\t\t\ts[++cnt] = node(i, j, q[x][y] - q[i - 1][y] - q[x][j - 1] + q[i - 1][j - 1] - a * b * p2[i][j]);\n\t\t}\n\tsort(s + 1, s + cnt + 1);\n\tfor (int i = 1; i <= cnt; i++) {\n\t\tint x = s[i].x, y = s[i].y, sum = s[i].sum;\n\t\tint f = 0;\n\t\tfor (int nx = x; nx <= x; nx++)\n\t\t\tfor (int ny = y; ny <= y; ny++)\n\t\t\t\tif (vis[nx][ny]) {\n\t\t\t\t\tf = 1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\tif (f)\n\t\t\tcontinue;\n\t\tan[++da] = nod(x, y, sum);\n\t\tfor (int nx = max(x - a + 1, 1LL); nx <= x + a - 1; nx++)\n\t\t\tfor (int ny = max(y - b + 1, 1LL); ny <= y + b - 1; ny++)\n\t\t\t\tvis[nx][ny] = 1;\n\t}\n\tcout << da << \"\\n\";\n\tfor (int i = 1; i <= da; i++)\n\t\tcout << an[i].x << \" \" << an[i].y << \" \" << an[i].ans << \"\\n\";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fo39ec1i"
+  },
+  {
+   "lid": "efjmqsq9",
+   "title": "【卡常】CF15D Map",
+   "category": 2,
+   "time": 1651239835,
+   "upvote": 1,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 407564,
+    "name": "Rushroom"
+   },
+   "content": "卡常垃圾题。\n\n### 做法\n\n简单。\n\n先对于每个 $(i,j)$，处理出 $(i,j),(i,j+1)\\dots (i,j+b-1)$ 的 $\\min$ 和 $\\operatorname{sum}$。这个可以用单调队列，也可以像我一样用 `std::set` 带一个 $\\log$ 解决。\n\n然后对于每个 $(i,j)$，处理出以它为左上角的 $a\\cdot b$ 的矩形的 $\\min$ 和 $\\operatorname{sum}$。处理方式同上。\n\n对于所有矩形排序，注意权值相等时，还要比较坐标。然后按照从小到大顺序考虑是否能选。假设我们现在选了以 $(i,j)$ 为左上角的矩形，那么如果一个矩形的左上角 $(i_0,j_0)$ 满足 $i-a+1\\le i_0 \\le i+a-1$ 且 $j-b+1 \\le j_0 \\le j+b-1$，那么这个矩阵就被排除掉了。\n\n这样做复杂度是不会超的，因为最多只能选 $\\frac{nm}{ab}$ 个矩形，每个用 $O(ab)$ 的时间判断，所以总的复杂度是 $O(nm)$ 的。\n\n### 卡常\n\n本人认为这题 2500 主要在于卡常。\n\n$nm$ 只有 $10^6$，但是还是会被卡。\n\n实在没办法可以试试把 `endl` 改成 `'\\n'`。\n\n如果你只 TLE#38，可以对于 $a=b=1$ 的情况特判：直接按照 $(i,j)$ 的升序输出，每个代价都是 $0$（因为只有一格）。\n\n为啥 `scanf/printf` 过不了啊（挠头\n\n###Code\n\n```cpp\n/* Code by FGgirl */\n/* ♥ FGgirl loves Frank ♥ */\n#pragma GCC optimize(3)\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define forr(i,a,n) for(int i=a;i<=n;++i)\n#define rep(i,n) forr(i,0,n-1)\n#define repp(i,n) forr(i,1,n)\n#define pb push_back\n#define mp make_pair\n#define init(a,i) memset(a,i,sizeof(a))\n#define fi first\n#define se second\n#define mod 1000000007\n#define MOD 998244353\n#define MAXN 0x3f3f3f3f\nint T_, case_;\nint n, m, a, b;\nll h[1010][1010];\nll mn0[1010][1010], mn[1010][1010], sum0[1010][1010], sum[1010][1010];\nvector<pair<int, int>>v, ans;\nbool cmp(pair<int, int>x, pair<int, int>y) {\n    ll c1 = sum[x.fi][x.se] - mn[x.fi][x.se] * a * b, c2 = sum[y.fi][y.se] - mn[y.fi][y.se] * a * b;\n    if (c1 != c2)return c1 < c2;\n    if (x.fi != y.fi)return x.fi < y.fi;\n    return x.se < y.se;\n}\nbool f[1010][1010];\nint x, y;\nmultiset<ll>s;\nvoid solve() {\n    cin >> n >> m >> a >> b;\n    rep(i, n)rep(j, m)cin >> h[i][j];\n    // if (a == 1 && b == 1) {\n        // cout << n * m << '\\n';\n        // rep(i, n)rep(j, m)cout << i + 1 << ' ' << j + 1 << ' ' << 0 << '\\n';\n        // return;\n    // }\n    rep(i, n) {\n        rep(j, b)sum0[i][0] += h[i][j];\n        forr(j, 1, m - b) sum0[i][j] = sum0[i][j - 1] - h[i][j - 1] + h[i][j + b - 1];\n        s.clear();\n        rep(j, b)s.insert(h[i][j]);\n        mn0[i][0] = *s.begin();\n        forr(j, 1, m - b) {\n            s.erase(s.find(h[i][j - 1]));\n            s.insert(h[i][j + b - 1]);\n            mn0[i][j] = *s.begin();\n        }\n    }\n    rep(j, m - b + 1) {\n        rep(i, a)sum[0][j] += sum0[i][j];\n        forr(i, 1, n - a) sum[i][j] = sum[i - 1][j] - sum0[i - 1][j] + sum0[i + a - 1][j];\n        s.clear();\n        rep(i, a)s.insert(mn0[i][j]);\n        mn[0][j] = *s.begin();\n        forr(i, 1, n - a) {\n            s.erase(s.find(mn0[i - 1][j]));\n            s.insert(mn0[i + a - 1][j]);\n            mn[i][j] = *s.begin();\n        }\n    }\n    rep(i, n - a + 1)rep(j, m - b + 1)v.pb(mp(i, j));\n    sort(v.begin(), v.end(), cmp);\n    rep(i, v.size()) {\n        x = v[i].fi, y = v[i].se;\n        if (f[x][y])continue;\n        ans.pb(mp(x, y));\n        forr(xx, x - a + 1, x + a - 1)forr(yy, y - b + 1, y + b - 1) {\n            if (xx >= 0 && xx < n && yy >= 0 && yy < m) {\n                f[xx][yy] = 1;\n            }\n        }\n    }\n    cout << ans.size() << '\\n';\n    rep(i, ans.size()) {\n        x = ans[i].fi, y = ans[i].se;\n        cout << x + 1 << ' ' << y + 1 << ' ' << sum[x][y] - mn[x][y] * a * b << '\\n';\n    }\n}\nint main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    T_ = 1;\n\n    for (case_ = 1;case_ <= T_;case_++)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/efjmqsq9"
+  },
+  {
+   "lid": "8qyihxjl",
+   "title": "CF15D Map 题解",
+   "category": 2,
+   "time": 1648084149,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 223559,
+    "name": "XL4453"
+   },
+   "content": "### $\\text{Difficulty : 2500}$\n---\n取格子的顺序应该是从上往下，从左往右。\n\n---\n### 解题思路：\n\n造房子的格子是固定的，所以直接预处理出以每一个位置为左上角的代价，排序并按照顺序往下取就行了，注意在取完进行覆盖，不要重复取到同一个位置。\n\n对于代价的计算分为两个部分，总和和最小值。总和直接用二维前缀和就能做出来了，最小值则相对复杂一点。\n\n考虑先对每一个位置用单调栈处理出当前位置到这个位置右边 $b$ 个位置上的最小值，然后在对处理之后的数组再进行类似的操作，也就是用单调栈处理出这个位置在第一次处理过的数组下的下面的 $a$ 个位置的的最小值，这样也就处理出了右下 $a\\times b$ 范围之内的最小值。\n\n排序的复杂度是 $O(nm\\log(nm))$ 的。\n\n最后是覆盖的问题，如果直接覆盖和查询复杂度爆炸，然后可以用数据结构优化一下（线段树或者树状数组应该都可以），但是很麻烦。考虑再次利用矩阵固定的性质，直接将所有的不能再次作为左上角的点全都覆盖为 $1$，更具体地，位置是 $([x-a+1,x+a-1],[y-a+1,y+a-1])$，这样只要取到能直接判断，而且每一个点最多被覆盖和查询各一次，这一步的复杂度是 $O(nm)$ 的。\n\n---\n### 代码：\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\n#define int long long\nstruct str{\n\tint x,y,sum;\n\tbool operator <(str a){\n\t\tif(sum==a.sum){\n\t\t\tif(x==a.x)return y<a.y;\n\t\t\treturn x<a.x;\n\t\t}\n\t\treturn sum<a.sum;\n\t}\n}p[1005*1005],ans[1005*1005];\nint n,m,a,b,h[1005][1005],l,r,q[1005],x[1005][1005],y[1005][1005],sum[1005][1005],cnt,book[1005][1005],tot;\nsigned main(){\n\tscanf(\"%I64d%I64d%I64d%I64d\",&n,&m,&a,&b);\n\tfor(int i=1;i<=n;i++)\n\tfor(int j=1;j<=m;j++)\n\tscanf(\"%I64d\",&h[i][j]);\n\tfor(int i=1;i<=n;i++){\n\t\tl=1;r=0;\n\t\tfor(int j=1;j<=m;j++){\n\t\t\twhile(h[i][q[r]]>h[i][j]&&r>=l)r--;\n\t\t\tq[++r]=j;if(j-q[l]>=b)l++;\n\t\t\tif(j>=b)x[i][j-b+1]=h[i][q[l]];\n\t\t}\n\t}\n\tfor(int j=1;j<=m;j++){\n\t\tl=1;r=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\twhile(x[q[r]][j]>x[i][j]&&r>=l)r--;\n\t\t\tq[++r]=i;if(i-q[l]>=a)l++;\n\t\t\tif(i>=a)y[i-a+1][j]=x[q[l]][j];\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)\n\tfor(int j=1;j<=m;j++)\n\tsum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+h[i][j];\n\t\n\tfor(int i=1;i<=n-a+1;i++)\n\tfor(int j=1;j<=m-b+1;j++){\n\t\tp[++cnt].x=i;p[cnt].y=j;\n\t\tp[cnt].sum=sum[i+a-1][j+b-1]-sum[i-1][j+b-1]-sum[i+a-1][j-1]+sum[i-1][j-1]-(a*b)*y[i][j];\n\t}\n\tsort(p+1,p+cnt+1);\n\tfor(int I=1;I<=cnt;I++){\n\t\tif(book[p[I].x][p[I].y]==1)continue;\n\t\tans[++tot]=p[I];\n\t\tfor(int i=max(1ll,p[I].x-a+1);i<=min(n,p[I].x+a-1);i++)\n\t\tfor(int j=max(1ll,p[I].y-b+1);j<=min(m,p[I].y+b-1);j++)\n\t\tbook[i][j]=1;\n\t}\n\tprintf(\"%I64d\\n\",tot);\n\tfor(int i=1;i<=tot;i++){\t\t\n\t\tprintf(\"%I64d %I64d %I64d\\n\",ans[i].x,ans[i].y,ans[i].sum);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8qyihxjl"
+  },
+  {
+   "lid": "xy71e435",
+   "title": "CodeForces 15D - Map",
+   "category": 2,
+   "time": 1565664881,
+   "upvote": 1,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": ">### [洛谷题目页面传送门](https://www.luogu.org/problem/CF15D) & [CodeForces题目页面传送门](https://codeforces.com/contest/15/problem/D)\n\n>题意见洛谷里的翻译。（注意翻译里有错误，应该是优先选上面的矩阵，在同一行的优先选左边的矩阵）\n\n~~这题一看就会做啊~~\n\n（以下设大矩阵是$n\\times m$，小矩阵是$n0\\times m0$，第$i$行第$j$列高度为$a_{i,j}$）\n\n不难想到可以预处理出二维前缀和数组$Sum$，后面就可以$\\mathrm{O}(1)$求出一个小矩阵的和；然后跑$2$遍单调队列，第$1$次求出$\\forall i\\in[1,n],\\forall j\\in[1,m-m0+1],mn1_{i,j}=\\min\\limits_{k=j}^{j+m0-1}\\{a_{i,k}\\}$，第二次求出$\\forall i\\in[1,n-n0+1],\\forall j\\in[1,m-m0+1],mn2_{i,j}=\\min\\limits_{k=i}^{k+n0-1}\\left\\{\\min\\limits_{o=j}^{j+m0-1}\\{a_{k,o}\\}\\right\\}=\\min\\limits_{k=i}^{k+n0-1}\\{mn1_{k,j}\\}$。那么一个左上角在$(i,j)$的小矩阵的花费~~显然~~是$Sum_{i+n0-1,j+m0-1}-Sum_{i-1,j+m0-1}-Sum_{i+n0-1,j-1}+Sum_{i-1,j-1}-n0\\times m0\\times mn2_{i,j}$了。然后把所有小矩阵排个序，从头到尾扫一遍，如果一个小矩阵中有已经被标记的格子了，就不选；否则就选，并且把它所覆盖的格子都标记一下。但这样会TLE。~~不难想到，~~判一个小矩阵有没有被标记过的格子，只需要判四个角就可以了，这样判的时间总共就是$\\mathrm{O}(nm)$了；而每个格子最多会被标记一次，所以标记总共也是$\\mathrm{O}(nm)$，这样就不会TLE了。~~（或者你用树状数组、线段树或其他一些更高级的数据结构我也不拦你）~~\n\n对了，这题非常的卡常。我第一次交，T了。然后加了个快读，还是T了。然后把所有`int`改成`register int`，还是T了。最后我发现，原来计算一个小矩阵的花费虽然$\\mathrm{O}(1)$，但是常数略大，而我却把它放在`sort`的`cmp`里计算，等于在扩大计算花费的常数~~（众所周知，快排里一个元素可能和多个元素比较）~~。于是我事先计算所有小矩阵的花费，然后存下来，`cmp`的时候直接调用，然后就AC了。\n\n下面贴上蒟蒻~~又长又丑的~~代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define pb push_back\n#define mp make_pair\n#define X first\n#define Y second\n#define ri register int//呵呵 \nvoid read(int &x){//快读 \n\tx=0;char c=getchar();\n\twhile(!isdigit(c))c=getchar();\n\twhile(isdigit(c))x=(x<<3)+(x<<1)+(c^48),c=getchar();\n}\nconst int N=1000,M=1000;\nint n,m/*大矩阵的尺寸*/,n0,m0/*小矩阵的尺寸*/;\nint a[N+1][M+1];//高度 \nint Sum[N+1][M+1];//二维前缀和 \nint q[N],head,tail;//单调队列 \nint mn1[N+1][M+1]/*一维最小值*/,mn2[N+1][M+1]/*二维最小值*/;\nvector<pair<int,int> > ord;//小矩阵访问顺序 \nint cst[N+1][M+1];//小矩阵的花费 \nint calc_cst(int x,int y){//计算左上角在(x,y)的小矩阵的花费 \n\treturn Sum[x+n0-1][y+m0-1]-Sum[x-1][y+m0-1]-Sum[x+n0-1][y-1]+Sum[x-1][y-1]-n0*m0*mn2[x][y];\n}\nbool cmp(pair<int,int> x,pair<int,int> y){//排序方式，以花费为第一关键字从小到大、行数为第二关键字从小到大、列数为第三关键字从小到大排序 \n\treturn cst[x.X][x.Y]!=cst[y.X][y.Y]?cst[x.X][x.Y]<cst[y.X][y.Y]:x.X!=y.X?x.X<y.X:x.Y<y.Y;\n}\nbool vis[N+1][M+1];//标记 \nsigned main(){\n//\tfreopen(\"C:\\\\Users\\\\chenx\\\\OneDrive\\\\桌面\\\\data.in\",\"r\",stdin);\n\tread(n);read(m);read(n0);read(m0);\n\tfor(ri i=1;i<=n;i++)for(ri j=1;j<=m;j++){\n\t\tread(a[i][j]);\n\t\tSum[i][j]=Sum[i-1][j]+Sum[i][j-1]-Sum[i-1][j-1]+a[i][j];//预处理二维前缀和 \n\t}\n\tfor(ri i=1;i<=n;i++){//第一次单调队列，算mn1 \n\t\thead=tail=0;\n\t\tfor(ri j=1;j<m0;j++){\n\t\t\twhile(head<tail&&a[i][q[tail-1]]>=a[i][j])tail--;\n\t\t\tq[tail++]=j;\n\t\t}\n\t\tfor(ri j=1;j+m0-1<=m;j++){\n\t\t\twhile(head<tail&&q[head]<j)head++;\n\t\t\twhile(head<tail&&a[i][q[tail-1]]>=a[i][j+m0-1])tail--;\n\t\t\tq[tail++]=j+m0-1;\n\t\t\tmn1[i][j]=a[i][q[head]];\n\t\t}\n\t}\n//\tfor(ri i=1;i<=n;i++){for(ri j=1;j+m0-1<=m;j++)cout<<mn1[i][j]<<\" \";puts(\"\");}puts(\"\");\n\tfor(ri j=1;j+m0-1<=m;j++){//第二次单调队列，算mn2 \n\t\thead=tail=0;\n\t\tfor(ri i=1;i<n0;i++){\n\t\t\twhile(head<tail&&mn1[q[tail-1]][j]>=mn1[i][j])tail--;\n\t\t\tq[tail++]=i;\n\t\t}\n\t\tfor(ri i=1;i+n0-1<=n;i++){\n\t\t\twhile(head<tail&&q[head]<i)head++;\n\t\t\twhile(head<tail&&mn1[q[tail-1]][j]>=mn1[i+n0-1][j])tail--;\n\t\t\tq[tail++]=i+n0-1;\n\t\t\tmn2[i][j]=mn1[q[head]][j];\n\t\t}\n\t}\n//\tfor(ri i=1;i+n0-1<=n;i++){for(ri j=1;j+m0-1<=m;j++)cout<<mn2[i][j]<<\" \";puts(\"\");} \n\tfor(ri i=1;i+n0-1<=n;i++)for(ri j=1;j+m0-1<=m;j++)cst[i][j]=calc_cst(i,j)/*存花费*/,ord.pb(mp(i,j));\n\tsort(ord.begin(),ord.end(),cmp);//排序 \n\tvector<pair<int,int> > ans;//答案序列 \n\tfor(ri i=0;i<ord.size();i++){\n\t\tint x=ord[i].X,y=ord[i].Y;\n\t\tif(vis[x][y]||vis[x][y+m0-1]||vis[x+n0-1][y]||vis[x+n0-1][y+m0-1])continue;//判四个角 \n\t\tans.pb(ord[i]);//放到答案序列里 \n\t\tfor(ri j=x;j<=x+n0-1;j++)for(ri k=y;k<=y+m0-1;k++)vis[j][k]=true;//标记 \n\t}\n\tcout<<ans.size()<<\"\\n\";//输出选的小矩阵的个数 \n\tfor(ri i=0;i<ans.size();i++)printf(\"%lld %lld %lld\\n\",ans[i].X,ans[i].Y,cst[ans[i].X][ans[i].Y]);//输出选的小矩阵 \n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xy71e435"
+  },
+  {
+   "lid": "y7cmw0n5",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1783507939,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1041965,
+    "name": "goIdie"
+   },
+   "content": "## 思路\n\n本题难点在于求最小值，矩阵和可以用二位前缀和轻松解决。\n\n做两遍滑动窗口，第一次对每一列做长度为 $a$ 的滑动窗口。\n\n$mn_{i,j}$ 表示第 $j$ 列从 $i$ 开始长度为 $a$ 的最小值\n\n第二次同理，对每一行做长度为 $b$ 的滑动窗口。\n\n处理出所有矩形的代价，并将所有矩形排序。\n\n每个矩阵用完后为防止重叠，需标记当前矩形覆盖的所有格子。\n\n具体见代码。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ndeque<int> q;\npair<int,pair<int,int> >r[1000001],ans[1000001];\nint n,m,a,b,k,Q,g[1001][1001],s[1001][1001],mn[1001][1001],vis[1001][1001];\nsigned main(){\n\tcin>>n>>m>>a>>b;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tcin>>g[i][j];\n\t\t\ts[i][j]=g[i][j]+s[i-1][j]+s[i][j-1]-s[i-1][j-1];\n\t\t}\n\t}\n\tfor(int j=1;j<=m;j++){\n\t\tq=deque<int>();\n\t\tfor(int i=1;i<=n;i++){\n\t\t\twhile(!q.empty()&&q.front()<=i-a){\n\t\t\t\tq.pop_front();\n\t\t\t}\n\t\t\twhile(!q.empty()&&g[q.back()][j]>g[i][j]){\n\t\t\t\tq.pop_back();\n\t\t\t}\n\t\t\tq.push_back(i);\n\t\t\tif(i>=a){\n\t\t\t\tmn[i-a+1][j]=g[q.front()][j];\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i+a-1<=n;i++){\n\t\tq=deque<int>();\n\t\tfor(int j=1;j<=m;j++){\n\t\t\twhile(!q.empty()&&q.front()<=j-b){\n\t\t\t\tq.pop_front();\n\t\t\t}\n\t\t\twhile(!q.empty()&&mn[i][q.back()]>mn[i][j]){\n\t\t\t\tq.pop_back();\n\t\t\t}\n\t\t\tq.push_back(j);\n\t\t\tif(j>=b){\n\t\t\t\tr[++k]={s[i+a-1][j]-s[i-1][j]-s[i+a-1][j-b]+s[i-1][j-b]-mn[i][q.front()]*a*b,{i,j-b+1}};\n\t\t\t}\n\t\t}\n\t}\n\tsort(r+1,r+k+1);\n\tfor(int i=1;i<=k;i++){\n\t\tint cst=r[i].first,X=r[i].second.first,Y=r[i].second.second;\n\t\tif(!vis[X][Y]){\n\t\t\tans[++Q]={X,{Y,cst}};\n\t\t\tfor(int x=max(1LL,X-a+1);x<=X+a-1;x++){\n\t\t\t\tfor(int y=max(1LL,Y-b+1);y<=Y+b-1;y++){\n\t\t\t\t\tvis[x][y]=1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t\n\t}\n\tcout<<Q<<\"\\n\";\n\tfor(int i=1;i<=Q;i++){\n\t\tcout<<ans[i].first<<\" \"<<ans[i].second.first<<\" \"<<ans[i].second.second<<\"\\n\";\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y7cmw0n5"
+  },
+  {
+   "lid": "wqs14clu",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1783498023,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1260931,
+    "name": "CMWabc123"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF15D)\n\n考虑如何维护花费。权值和可以二维前缀和维护，矩阵大小是固定的，为 $a\\times b$，那么问题就是如何维护矩阵的最小值。\n\n长度为 $k$ 的区间最小值，容易想到用单调队列维护。矩阵同理，用两个单调队列，先对行维护，再对列维护。\n\n然后判重叠，我们考虑如果选中左上角 $(x,y)$ 的矩阵，那么最坏情况下，左上角为 $(x,y)$，右上角为 $(x,y)$，左下角为 $(x,y)$，右下角为 $(x,y)$ 的矩阵都不能选了。全部标记即可。\n\n:::info[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=1e3+10;\nconst int M=1e6+10;\ntypedef long long ll;\nstruct node {\n\tint x,y;\n\tll val;\n} d[M],ans[M];\nint n,m,a,b,c[N][N];\nint rmin[N][N],minn[N][N];\nll sum[N][N];\nbool vis[N][N];\nint tot,cnt;\ndeque<int>q;\nbool cmp(const node &x,const node &y) {\n\treturn x.val==y.val?(x.x==y.x?x.y<y.y:x.x<y.x):x.val<y.val;\n}\nint main() {\n\tcin>>n>>m>>a>>b;\n\tfor(int i=1; i<=n; i++) {\n\t\tfor(int j=1; j<=m; j++) {\n\t\t\tcin>>c[i][j];\n\t\t\tsum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+c[i][j];\n\t\t}\n\t}\n\tfor(int i=1; i<=n; i++) {\n\t\tq.clear();\n\t\tfor(int j=1; j<=m; j++) {\n\t\t\twhile(!q.empty()&&c[i][q.back()]>c[i][j])q.pop_back();\n\t\t\tq.push_back(j);\n\t\t\tif(q.front()<=j-b)q.pop_front();\n\t\t\tif(j>=b)rmin[i][j-b+1]=c[i][q.front()];\n\t\t}\n\t}\n\tfor(int i=1; i<=m-b+1; i++) {\n\t\tq.clear();\n\t\tfor(int j=1; j<=n; j++) {\n\t\t\twhile(!q.empty()&&rmin[q.back()][i]>rmin[j][i])q.pop_back();\n\t\t\tq.push_back(j);\n\t\t\tif(q.front()<=j-a)q.pop_front();\n\t\t\tif(j>=a)minn[j-a+1][i]=rmin[q.front()][i];\n\t\t}\n\t}\n\tfor(int i=1; i<=n-a+1; i++) {\n\t\tfor(int j=1; j<=m-b+1; j++) {\n\t\t\td[++tot]= {i,j,sum[i+a-1][j+b-1]-sum[i-1][j+b-1]-sum[i+a-1][j-1]+sum[i-1][j-1]-1ll*minn[i][j]*a*b};\n\t\t}\n\t}\n\tsort(d+1,d+1+tot,cmp);\n\tfor(int i=1; i<=tot; i++) {\n\t\tif(vis[d[i].x][d[i].y])continue;\n\t\tans[++cnt]=d[i];\n\t\tfor(int x=max(1,d[i].x-a+1); x<=min(n,d[i].x+a-1); x++) {\n\t\t\tfor(int y=max(1,d[i].y-b+1); y<=min(m,d[i].y+b-1); y++) {\n\t\t\t\tvis[x][y]=1;\n\t\t\t}\n\t\t}\n\t}\n\tcout<<cnt<<\"\\n\";\n\tfor(int i=1; i<=cnt; i++) {\n\t\tcout<<ans[i].x<<\" \"<<ans[i].y<<\" \"<<ans[i].val<<\"\\n\";\n\t}\n\treturn 0;\n}\n\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wqs14clu"
+  },
+  {
+   "lid": "js7fb4kl",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1783490774,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1077293,
+    "name": "pengchengen"
+   },
+   "content": "# 题目大意\n给定一个 $n \\times m$ 的矩形，对于其中 $a \\times b$ 的矩阵，按顺序输出满足题目要求的，但矩阵之间不能重叠。\n\n# 思路解析\n我们思考可以发现，若我们能计算出矩阵的花费，那么直接将所有 $a \\times b$ 的矩形排序即可，所以先考虑如何计算花费。\n\n我们考虑直接计算矩阵的花费，矩阵的权值和显然是可以直接二维前缀和求出的，所以难点在于如何求出矩阵内的最小值，所以直接单调队列维护即可。\n\n但我们发现矩阵是否被覆盖比较难判断。其实，我们可以发现，我们其实只需要检查矩阵的四个角是否被覆盖即可，因为矩阵的大小都相等，但是我们发现直接暴力标记矩阵看上去像是把时间复杂度退化成了 $O(n^2 m^2)$，但其实想想可以知道，因为**总覆盖面积不会超过 $n \\times m$**，所以暴力标记的 $O(nm)$ 是均摊的。\n\n所以就做完了。时间复杂度 $O(nm \\log (nm))$。\n\n# Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nusing ll=long long;\nconst int N=1010,M=1010;\nint n,m,a,b;\nint maps[N][M];\nll sum[N][M];\nint mn1[N][M],mn2[N][M];\n\nbool vis[N][M];\nstruct Node{\n  int i,j;\n  ll hf;\n  bool operator <(const Node& other) const{\n    if(hf==other.hf){\n      if(i==other.i) return j>other.j;\n      return i>other.i;\n    }\n    return hf>other.hf;\n  }\n};\npriority_queue<Node> pq;\nint main(){\n  ios::sync_with_stdio(false);\n  cin.tie(0);\n  cout.tie(0);\n  cin>>n>>m>>a>>b;\n  for(int i=1;i<=n;i++) for(int j=1;j<=m;j++) cin>>maps[i][j];\n\n  for(int i=1;i<=n;i++) for(int j=1;j<=m;j++) sum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+maps[i][j];\n\n  deque<int> q;\n  for(int i=1;i<=n;i++){\n    while(q.size()) q.pop_front();\n    for(int j=1;j<=m;j++){\n      while(q.size()&&j-q.front()>=b) q.pop_front();\n      while(q.size()&&maps[i][q.back()]>maps[i][j]) q.pop_back();\n      q.push_back(j);\n      if(j>=b) mn1[i][j-b+1]=maps[i][q.front()];\n    }\n  }\n\n  for(int j=1;j<=m-b+1;j++){\n    while(q.size()) q.pop_front();\n    for(int i=1;i<=n;i++){\n      while(q.size()&&i-q.front()>=a) q.pop_front();\n      while(q.size()&&mn1[q.back()][j]>mn1[i][j]) q.pop_back();\n      q.push_back(i);\n      if(i>=a) mn2[i-a+1][j]=mn1[q.front()][j];\n    }\n  }\n\n  for(int i=1;i<=n-a+1;i++)\n    for(int j=1;j<=m-b+1;j++)\n      pq.push({i,j,sum[i+a-1][j+b-1]-sum[i-1][j+b-1]-sum[i+a-1][j-1]+sum[i-1][j-1]-1ll*a*b*mn2[i][j]});\n\n  vector<Node> v;\n  while(pq.size()){\n    auto [i,j,hf]=pq.top();pq.pop();\n\n    if(vis[i][j]||vis[i+a-1][j]||vis[i][j+b-1]||vis[i+a-1][j+b-1]) continue;\n    else{\n      for(int o=i;o<=i+a-1;o++) for(int u=j;u<=j+b-1;u++) vis[o][u]=true;\n      v.push_back({i,j,hf});\n    }\n  }\n\n  cout<<v.size()<<'\\n';\n  for(auto [i,j,hf]:v) cout<<i<<' '<<j<<' '<<hf<<'\\n';\n  return 0;\n}\n```\n\n# 注意事项\n- 二维前缀和数组要开 long long。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/js7fb4kl"
+  },
+  {
+   "lid": "fgqnf8rh",
+   "title": "题解：CF15D Map",
+   "category": 2,
+   "time": 1743499560,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 338147,
+    "name": "_OnikataKayoko_"
+   },
+   "content": "神金卡常题。\n\n子矩阵的和可以用预处理 $O(mn)$ 的二维前缀和解决。\n\n子矩阵的最小值可以通过单调队列解决：\n\n1. 预处理出一个点和在同一行的后面 $b-1$ 个点的最小值，时间 $O(mn)$。\n2. 再通过前者预处理出每个子矩阵的最小值，时间 $O(mn)$。\n\n再将所有子矩阵扔进序列里排序，然后逐一判断并选择，时间 $O(mn\\log(mn))$。\n\n选中一个子矩阵时暴力将覆盖的点标记即可，时间 $O(mn)$。（因为选中的子矩阵不会互相覆盖）\n\n注意要卡卡常，比如将 `endl` 换为 `\"\\n\"`。\n\n\n```cpp\n#include <algorithm>\n#include <iostream>\nusing namespace std;\nusing ll = long long;\nconst ll N = 1000 + 5;\nll n, m, a, b, la = 0, lb = 0;\nll mat[N][N], sum[N][N], mn1[N][N], mn2[N][N];\nstruct Node {\n    ll x, y, val;\n};\nNode sub[N * N];\nll id[N * N], tp = 0, ans[N * N], cnt = 0;\nbool cmp(int x, int y) {\n    if (sub[x].val == sub[y].val)\n        return sub[x].x == sub[y].x ? sub[x].y < sub[y].y : sub[x].x < sub[y].x;\n    return sub[x].val < sub[y].val;\n}\nbool ok[N][N];\nvoid init0() {\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    cin >> n >> m >> a >> b;\n    for (ll i = 1; i <= n; i++)\n        for (ll j = 1; j <= m; j++)\n            cin >> mat[i][j];\n    for (ll i = n; i >= 1; i--)\n        for (ll j = m; j >= 1; j--)\n            sum[i][j] =\n                mat[i][j] + sum[i + 1][j] + sum[i][j + 1] - sum[i + 1][j + 1];\n}\nvoid init1() {\n    ll q[N], hd = 0, tl = -1;\n    for (ll i = 1; i <= n; i++) {\n        hd = 0, tl = -1;\n        for (ll j = 1; j <= b; j++) {\n            while (hd <= tl && mat[i][q[tl]] >= mat[i][j])\n                tl--;\n            q[++tl] = j;\n        }\n        mn1[i][1] = mat[i][q[hd]];\n        for (ll j = 2; j + b - 1 <= m; j++) {\n            while (hd <= tl && q[hd] < j)\n                hd++;\n            while (hd <= tl && mat[i][q[tl]] >= mat[i][j + b - 1])\n                tl--;\n            q[++tl] = j + b - 1;\n            mn1[i][j] = mat[i][q[hd]];\n        }\n    }\n}\nvoid init2() {\n    ll q[N], hd = 0, tl = -1;\n    for (ll j = 1; j + b - 1 <= m; j++) {\n        hd = 0, tl = -1;\n        for (ll i = 1; i <= a; i++) {\n            while (hd <= tl && mn1[q[tl]][j] >= mn1[i][j])\n                tl--;\n            q[++tl] = i;\n        }\n        mn2[1][j] = mn1[q[hd]][j];\n        for (ll i = 2; i + a - 1 <= n; i++) {\n            while (hd <= tl && q[hd] < i)\n                hd++;\n            while (hd <= tl && mn1[q[tl]][j] >= mn1[i + a - 1][j])\n                tl--;\n            q[++tl] = i + a - 1;\n            mn2[i][j] = mn1[q[hd]][j];\n        }\n    }\n}\nint main() {\n    init0();\n    init1();\n    init2();\n    for (ll x = 1; x + a - 1 <= n; x++)\n        for (ll y = 1; y + b - 1 <= m; y++) {\n            ll s =\n                sum[x][y] - sum[x + a][y] - sum[x][y + b] + sum[x + a][y + b];\n            ll mn = mn2[x][y];\n            id[tp] = tp;\n            sub[tp].x = x;\n            sub[tp].y = y;\n            sub[tp++].val = s - mn * a * b;\n        }\n    sort(id, id + tp, cmp);\n    for (ll i = 0; i < tp; i++) {\n        if (!ok[sub[id[i]].x][sub[id[i]].y]) {\n            ans[cnt++] = id[i];\n            for (ll x = max(1LL, sub[id[i]].x - a + 1);\n                 x <= n && x < sub[id[i]].x + a; x++)\n                for (ll y = max(1LL, sub[id[i]].y - b + 1);\n                     y <= m && y < sub[id[i]].y + b; y++)\n                    ok[x][y] = true;\n        }\n    }\n    cout << cnt << \"\\n\";\n    for (ll i = 0; i < cnt; i++)\n        cout << sub[ans[i]].x << \" \" << sub[ans[i]].y << \" \" << sub[ans[i]].val\n             << \"\\n\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fgqnf8rh"
+  },
+  {
+   "lid": "8mkxy93v",
+   "title": "CF15D Map 题解",
+   "category": 2,
+   "time": 1697691269,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "考虑到 $n, m \\leq 1000$，所以直接模拟是可行的。\n\n一开始，预处理出以每个点为左上角的 $a \\times b$ 的矩形的答案。矩形和显然可以二维前缀和，最小值可以 ST 表配合 `multiset` 做到一只 $\\log$，也可以单调队列把 $\\log$ 优化掉。\n\n每次选择最小的答案，把这个矩阵能影响的点删掉，循环做即可。\n\n比较卡常，建议使用手写懒惰删除堆代替 `multiset`。\n\n```cpp\n#pragma comment(linker, \"/stack:200000000\")\n#pragma GCC optimize(\"Ofast\")\n#pragma GCC target(\"sse,sse2,sse3,sse4,popcnt,abm,mmx,avx,tune=native\")\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 1005;\n\nint n, m, a, b;\n\nint c[N][N];\nlong long sum[N][N];\n\nstruct Node\n{\n\tint x, y;\n\tlong long w;\n\tNode(int _x, int _y, long long _w): x(_x), y(_y), w(_w){}\n\tNode() = default;\n\tbool operator<(const Node& xx) const\n\t{\n\t\tif (w != xx.w) return w > xx.w;\n\t\tif (x != xx.x) return x > xx.x;\n\t\treturn y > xx.y;\n\t}\n\tbool operator==(const Node& g) const\n\t{\n\t\treturn x == g.w && y == g.y && w == g.w;\n\t}\n};\n\nclass Mymultiset\n{\npublic:\n\tpriority_queue<Node> q1, q2;\n\tvoid ins(Node x)\n\t{\n\t\tq1.push(x);\n\t}\n\tvoid del(Node x)\n\t{\n\t\tq2.push(x);\n\t}\n\tint sz()\n\t{\n\t\treturn q1.size() - q2.size();\n\t}\n\tNode Top()\n\t{\n\t\twhile (q2.size() && q1.top() == q2.top()) q1.pop(), q2.pop();\n\t\treturn q1.top();\n\t}\n\tvoid Pop()\n\t{\n\t\twhile (q2.size() && q1.top() == q2.top()) q1.pop(), q2.pop();\n\t\tq1.pop();\n\t}\n};\n\nMymultiset mt;\n\nint LG2[N];\n\nclass ST\n{\npublic:\n\tint f[11][N];\n\tvoid Init(int *c)\n\t{\n\t\tmemset(f, 0x3f, sizeof f);\n\t\tfor (int i = 1; i <= m; i++) f[0][i] = c[i];\n\t\tfor (int j = 1; j <= LG2[m]; j++)\n\t\t{\n\t\t\tfor (int i = 1; i + (1 << j) - 1 <= m; i++)\n\t\t\t{\n\t\t\t\tf[j][i] = min(f[j - 1][i], f[j - 1][i + (1 << (j - 1))]);\n\t\t\t}\n\t\t}\n\t}\n\tint query(int l, int r)\n\t{\n\t\tint p = LG2[r - l + 1];\n\t\treturn min(f[p][l], f[p][r - (1 << p) + 1]);\n\t}\n}s[N];\n\nbool vis[N][N];\n\nsigned main()\n{\n\tios::sync_with_stdio(0), cin.tie(0);\n\tfor (int i = 2; i < N; i++) LG2[i] = LG2[i / 2] + 1;\n\tcin >> n >> m >> a >> b;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = 1; j <= m; j++) \n\t\t{\n\t\t\tcin >> c[i][j];\n\t\t\tsum[i][j] = sum[i][j - 1] + sum[i - 1][j] - sum[i - 1][j - 1] + c[i][j];\n\t\t}\n\t\ts[i].Init(c[i]);\n\t}\n\tvector<Node> res;\n\tfor (int j = 1; j <= m - b + 1; j++)\n\t{\n\t\tmultiset<int> sts;\n\t\tfor (int i = 1; i <= a; i++) sts.insert(s[i].query(j, j + b - 1));\n\t\tfor (int i = 1; i <= n - a + 1; i++)\n\t\t{\n\t\t\tlong long su = sum[i + a - 1][j + b - 1] - sum[i + a - 1][j - 1] - sum[i - 1][j + b - 1] + sum[i - 1][j - 1];\n\t\t\tmt.ins(Node(i, j, su - 1LL * (*sts.begin()) * a * b));\n\t\t\tsts.erase(sts.find(s[i].query(j, j + b - 1)));\n\t\t\tif (i + a <= n) sts.insert(s[i + a].query(j, j + b - 1));\n\t\t}\n\t}\n\twhile (mt.sz())\n\t{\n\t\tauto u = mt.Top();\n\t\tmt.Pop();\n\t\tif (vis[u.x][u.y]) continue;\n\t\tvis[u.x][u.y] = 1;\n\t\tres.emplace_back(u);\n\t\tfor (int i = max(1, u.x - a + 1); i <= u.x + a - 1; i++)\n\t\t{\n\t\t\tfor (int j = max(1, u.y - b + 1); j <= u.y + b - 1; j++) vis[i][j] = 1;\n\t\t}\n\t}\n\tcout << res.size() << \"\\n\";\n\tfor (auto &[x, y, z] : res)\n\t{\n\t\tcout << x << \" \" << y << \" \" << z << \"\\n\";\n\t}\n\treturn 0; \n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8mkxy93v"
+  },
+  {
+   "lid": "0hvmw3dd",
+   "title": "CF15D Map 题解",
+   "category": 2,
+   "time": 1695187188,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 331947,
+    "name": "hegm"
+   },
+   "content": "一道简单题。\n\n考虑维护出每个 $a\\times b$ 大小的矩阵的权值和以及最小权值。\n\n前者比较简单，直接二维前缀和即可，后者可以使用单调队列一维一维的做。\n\n那么现在每一个矩阵的花费我们都知晓了，如何处理不重叠的情况哪？\n\n有一个非常简单的方法，对于一个矩形，考虑他的四个角是否被覆盖过即可，因为所有的矩阵大小都一样，因此重叠的矩阵一定会至少经过四个角中的一个。\n\n因此对于矩阵的左上角为 $(x,y)$ 只需要考虑 $(x,y)(x+a-1,y)(x,y+b-1)(x+a-1,y+b-1)$ 这四个点就好。\n\n所以直接对所有矩阵排序，然后一个个检查，如果合法，那么加入答案中，然后把它的所有节点打上覆盖标记即可。\n\n复杂度 $O(nm)$。\n\n### CODE\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define N 1005\nusing namespace std;\nint read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n\treturn x*f;\n}\nint a,b,m,n,mp[N][N],sum[N][N],mn[N][N],sp[N][N],cnt,num,id[N*N];\nbool vis[N][N];\ndeque<int> q;\nstruct mat\n{\n\tint x,y,w;\n\tbool operator < (mat b)\n\t{\n\t\tif(w==b.w&&x==b.x)return y<b.y;\n\t\tif(w==b.w)return x<b.x;\n\t\treturn w<b.w;\n\t}\n}s[N*N];\nsigned main()\n{\n\tn=read();m=read();a=read();b=read();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=m;j++)\n\t\tmp[i][j]=read();\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=m;j++)\n\t\tsum[i][j]=sum[i-1][j]+sum[i][j-1]+mp[i][j]-sum[i-1][j-1];\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\twhile(q.size())q.pop_back();q.push_back(1);mn[i][1]=mp[i][1];\n\t\tfor(int j=2;j<=m;j++)\n\t\t{\n\t\t\twhile(q.size()&&j-q.front()>=b)q.pop_front();\n\t\t\twhile(q.size()&&mp[i][q.back()]>=mp[i][j])q.pop_back();\n\t\t\tq.push_back(j);mn[i][j]=mp[i][q.front()];\n\t\t}\n\t}\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\twhile(q.size())q.pop_back();q.push_back(1);sp[1][i]=mn[1][i];\n\t\tfor(int j=2;j<=n;j++)\n\t\t{\n\t\t\twhile(q.size()&&j-q.front()>=a)q.pop_front();\n\t\t\twhile(q.size()&&mn[q.back()][i]>=mn[j][i])q.pop_back();\n\t\t\tq.push_back(j);sp[j][i]=mn[q.front()][i];\n\t\t}\n\t}\n\tfor(int i=a;i<=n;i++)\n\t{\n\t\tfor(int j=b;j<=m;j++)\n\t\ts[++cnt]={i,j,sum[i][j]-sum[i-a][j]-sum[i][j-b]+sum[i-a][j-b]-a*b*sp[i][j]};\n\t}\n\tsort(s+1,s+1+cnt);\n\tfor(int i=1,x,y;i<=cnt;i++)\n\t{\n\t\tx=s[i].x;y=s[i].y;\n\t\tif(vis[x][y]||vis[x-a+1][y]||vis[x][y-b+1]||vis[x-a+1][y-b+1])continue;\n\t\tnum++;id[num]=i;\n\t\tfor(int k1=0;k1<a;k1++)\n\t\t{\n\t\t\tfor(int k2=0;k2<b;k2++)\n\t\t\tvis[x-k1][y-k2]=1;\n\t\t}\n\t}\n\tcout<<num<<\"\\n\";\n\tfor(int i=1;i<=num;i++)cout<<s[id[i]].x-a+1<<\" \"<<s[id[i]].y-b+1<<\" \"<<s[id[i]].w<<\"\\n\";\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0hvmw3dd"
+  },
+  {
+   "lid": "9wlwn4ag",
+   "title": "题解 CF15D 【Map】",
+   "category": 2,
+   "time": 1557286219,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 36362,
+    "name": "Dilute"
+   },
+   "content": "[$$\\huge\\texttt{在本人blog食用更佳}$$](https://dilute.xyz/2019/05/08/Solutions/Solution-CF15D/)\n\n\n## $set$瞎搞\n\n首先非常显然，一个矩形$(x1, y1, x2, y2)$的代价就是$\\displaystyle\\sum_{i = x1}^{x2}\\sum_{j = y1}^{y2} h[i][j] - \\min_{x1 \\le i \\le x2, y1 \\le j \\le y2} h[i][j]$，我们用$f[i][j]$表示以$(i, j)$为左上角的矩形的代价。即矩形$(i, j, i + a - 1, j + b - 1)$的代价。\n\n我们首先考虑如何求出$f[i][j]$。\n\n前面的求和可以一个二维前缀和简单解决，关键在于后面的$\\min$。\n\n我们对每行都建一个$st$表，考虑我们把当前我们要求的区间里的$h[i][j]$都丢进一个$set$中。\n\n我们考虑每次把矩形往下移动。\n\n发现其实对于每一行，只有它的在范围内的最小值才有贡献，所$set$中只需要放每行的最小值（可以用$st$表快速查询）。\n\n我们再考虑如下图所示。\n\n![](https://dilute.xyz/images/3.png)\n\n然后如果我们要从蓝色矩形移动到黑色矩形，那么我们只需要在$set$中删去灰色部分的最小值，再加入浅蓝色部分的最小值即可。\n\n求出了$f[i][j]$之后就可以按题意模拟了w\n\n每次我们可以找出$f[i][j]$的最小值，这个排遍序轻松解决（~~我之前作死用set被卡常了~~）然后给所有因为这个矩形被取到了导致不能取的打上标记，这样子时间复杂度是正确的，最多只会被取到$\\frac{n m}{ab}$个矩形，然后每次打标记是$O(a * b)$的，最后复杂度就是$O(\\frac{n m}{a b} a b) = O(n m)$的。\n\n复杂度$O(n m \\log n)$，轻微卡常w\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n\n#define ll long long\n#define INF 2147483647\n\nint inp(){\n    char c = getchar();\n    while(c < '0' || c > '9')\n        c = getchar();\n    int sum = 0;\n    while(c >= '0' && c <= '9'){\n        sum = sum * 10 + c - '0';\n        c = getchar();\n    }\n    return sum;\n}\n\nint f[1010][1010][12];\nstd::multiset<ll> s2;\nint ans1[1000010], ans2[1000010], h[1010][1010];\nll ans3[1000010], sum[1010][1010], val[1010][1010];\nbool used[1010][1010];\nstd::pair<int, int> s[1000010];\n\nll query(int x, int l, int r){\n    int lg = log2(r - l + 1);\n    return std::min(f[x][l][lg], f[x][r - (1 << lg) + 1][lg]);\n}\n\nbool cmp(std::pair<int, int> a, std::pair<int, int> b){\n    if(val[a.first][a.second] == val[b.first][b.second])\n        return a < b;\n    return val[a.first][a.second] < val[b.first][b.second];\n}\n\nint main(){\n    int n = inp();\n    int m = inp();\n    int a = inp();\n    int b = inp();\n    for(int i = 1; i <= n; i++)\n        for(int j = 1; j <= m; j++)\n            f[i][j][0] = h[i][j] = inp();\n    for(int i = 1; i <= n; i++)\n        for(int u = 1; u <= 10; u++)\n            for(int j = 1; j <= m; j++)\n                if(j + (1 << u) - 1 <= m)\n                    f[i][j][u] = std::min(f[i][j][u - 1], f[i][j + (1 << (u - 1))][u - 1]);\n    for(int i = 1; i <= n; i++)\n        for(int j = 1; j <= m; j++)\n            sum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + h[i][j];\n    for(int j = 1; j <= m - b + 1; j++){\n        s2.clear();\n        for(int i = 1; i <= a; i++)\n            s2.insert(query(i, j, j + b - 1));\n        for(int i = 1; i <= n - a + 1; i++){\n            val[i][j] = sum[i + a - 1][j + b - 1] + sum[i - 1][j - 1] - sum[i + a - 1][j - 1] - sum[i - 1][j + b - 1] - (*(s2.begin())) * (a * b);\n            s2.erase(s2.find(query(i, j, j + b - 1)));\n            if(i + a <= n)\n                s2.insert(query(i + a, j, j + b - 1));\n        }\n    }\n    int cc = 0;\n    for(int i = 1; i <= n - a + 1; i++)\n        for(int j = 1; j <= m - b + 1; j++)\n            s[++cc] = std::make_pair(i, j);\n    std::sort(s + 1, s + cc + 1, cmp);\n    int cnt = 0;\n    for(int u = 1; u <= cc; u++){\n        if(used[s[u].first][s[u].second])\n            continue;\n        cnt++;\n        ans1[cnt] = s[u].first;\n        ans2[cnt] = s[u].second;\n        ans3[cnt] = val[s[u].first][s[u].second];\n        for(int i = ans1[cnt] - a + 1; i <= ans1[cnt] + a - 1; i++)\n            for(int j = ans2[cnt] - b + 1; j <= ans2[cnt] + b - 1; j++)\n                if(i > 0 && j > 0 && !used[i][j] && i <= n - a + 1 && j <= m - b + 1)\n                    used[i][j] = true;\n    }\n    printf(\"%d\\n\", cnt);\n    for(int i = 1; i <= cnt; i++)\n        printf(\"%d %d %I64d\\n\", ans1[i], ans2[i], ans3[i]);\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9wlwn4ag"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF15D",
+ "fetched_at": "2026-12-30T15:29:11+08:00",
+ "source": "luogu.com.cn"
+}

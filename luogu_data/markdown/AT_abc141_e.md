@@ -1,6 +1,6 @@
 # AT_abc141_e [ABC141E] Who Says a Pun?
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 二分, 枚举, 哈希 hashing
 - 提供者：洛谷
 - 时间限制：2000 ms

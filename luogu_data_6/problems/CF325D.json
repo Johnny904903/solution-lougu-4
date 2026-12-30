@@ -1,0 +1,144 @@
+{
+ "pid": "CF325D",
+ "type": "CF",
+ "name": "Reclamation",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  47
+ ],
+ "tagNames": [
+  "并查集"
+ ],
+ "totalSubmit": 699,
+ "totalAccepted": 185,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3 4 9\n2 2\n3 2\n2 3\n3 4\n3 1\n1 3\n2 1\n1 1\n1 4\n",
+   "6\n"
+  ]
+ ],
+ "content": {
+  "name": "Reclamation",
+  "background": "",
+  "description": "### 题意简述\n\n给定一个大小为 $r \\times c$ 的二维环形网格图，每一行的第 $1$ 格和第 $c$ 格同样相邻。  \n现在按照给定的顺序将 $n$ 个格子变成障碍物。一个格子可以变成障碍的条件为该格子变成障碍后仍然存在一条从第 $1$ 行到第 $r$ 行的路径。如果一个格子不可以变成障碍，就跳过该操作并且继续处理接下来的格子。路径为四相邻规则。\n您需要求出最多可以有多少个格子变成障碍物。",
+  "formatI": "第一行有三个整数 $r,c,n(1 \\le r,c \\le 3000, 1 \\le n \\le 3 \\cdot 10^5)$。  \n接下来 $n$ 行，每行两个正整数 $r_i , c_i$，表示将位于 $r_i $ 行，$c_i$ 列的格子变成障碍物。",
+  "formatO": "输出一个整数表示答案。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "x5f021oh",
+   "title": "CF325D Reclamation的题解",
+   "category": 2,
+   "time": 1657669671,
+   "upvote": 7,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 329698,
+    "name": "youdu666"
+   },
+   "content": "# CF325D Reclamation题解\n## 1、题意简化\n给你一张四相邻网格图，左右边界互通。给你 $n$ 个障碍物，每次按顺序添加一个，如果该障碍物加入后，上下边界不再连通，则不加入该障碍物，问最后一共加入了多少障碍物。\n## 2、基本思路\n#### 2.1、破环成链\n由于是左右连通的，我们可以把每一行看成一个环，也就可以想到要破环成链，复制一遍原图。注意增加障碍物时要左右同时添加。\n#### 2.2、判断上下边界是否连通\n简单的情况随便搞搞就能过，所以这边我们选用一种相对复杂的不连通情况：\n\n![Reclamation1.png](https://cdn.luogu.com.cn/upload/image_hosting/agm9pxxj.png)\n\n由于 $n$ 的范围有 $3\\times10^5$，所以对于每一个障碍物是否能加入，最多只能是一个根号的判断时间，因为每一次只会添加一个障碍物，所以我们考虑以障碍物来判断是否连通。\n\n观察上图我们可以发现，这个不合法的网格图中有一些障碍物八相邻连通围了整个圆柱一圈，所有的不合法方案都有这个特性，因为只要一圈就可以将圆柱“截断”，使得上下边界不连通。\n\n判断是否能使上下边界连通时，由于左右图中的障碍物是相同的，则可以通过判断左右图中添加的新障碍物是否连通来判断新障碍物加入后网格图上下边界是否连通，以此判断是否要加入该障碍物。\n#### 2.3、并查集判障碍物连通性\n并查集可以快速查询两个点是否连通，所以本问题可以使用并查集来解决。在具体实现方面，可以让两个障碍物周围的八个网格进行配对，并将其合并至同一个并查集内。\n\n对于并查集中集合或祖先的名字，可以想到给每个网格一个不重复的数值，来在并查集中代表这个网格。假设有一个点 $(x,y)$ 我们可以用 $(x-1)\\times m+y$ 来表示一个网格的数值。\n## 3、代码\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#include<cmath>\nusing namespace std;\nconst int N=3005;\ninline int read()\n{\n    int x=0,y=1;\n    char c=getchar();\n    while(c>'9'||c<'0')\n    {\n        if(c=='-')\n            y=-1;\n        c=getchar();\n    }\n    while(c<='9'&&c>='0')\n    {\n        x=x*10+c-'0';\n        c=getchar();\n    }\n    return x*y;\n}\nbool a[N][N<<1];\nint n,m,k;\nint f[N*(N<<1)];\nint dx[8]={-1,0,1,1,1,0,-1,-1};\nint dy[8]={1,1,1,0,-1,-1,-1,0};\nint fd(int x)\n{\n    return f[x]==x?x:f[x]=fd(f[x]);\n}\nint dot(int x,int y)//计算点对所代表的数值，由1~n*(m<<1)组成，恰好不重复布满整张图\n{\n    return (x-1)*(m<<1)+y;\n}\nbool dd(int xx,int yy)\n{\n    for(int i=0;i<=7;i++)//双重七方向，类似于搜索，寻找恰好配对组\n    for(int j=0;j<=7;j++)\n    {\n        int xa=xx+dx[i],ya=yy+dy[i];\n        int xb=xx+dx[j],yb=yy+dy[j]+m;\n        if(ya>m<<1)//因为左右打通，所以当越界时直接跳到一边，下同\n        \tya=1;\n        if(ya<1)\n        \tya=m<<1;\n        if(yb>m<<1)\n        \tyb=1;\n        if(yb<1)\n        \tyb=m<<1;\n        if(xa<=0||xa>n||ya<=0||ya>(m<<1)) continue;//超空间（要先判断）\n        if(xb<=0||xb>n||yb<=0||yb>(m<<1)) continue;\n        if(!a[xa][ya]||!a[xb][yb]) continue;//目标处没有点，搜个der\n        int x=fd(dot(xa,ya)),y=fd(dot(xb,yb));//找两个目标点的最早祖先以判断是否连通\n        if(x==y)//恰好配对，直接返回发现连通\n        return false;\n    }\n    return true;\n}\nint ans;\nint main()\n{\n    //freopen(\"Reclamation.in\",\"r\",stdin);\n    n=read(),m=read(),k=read();\n    if(m==1||k==0)\n    {\n    \tprintf(\"0\\n\");\n    \treturn 0;\n\t}\n    for(int u=1;u<=n;u++)\n        for(int j=1;j<=m<<1;j++)\n            f[dot(u,j)]=dot(u,j);//预处理father，为并查集做准备\n    for(int i=1;i<=k;i++)\n    {\n        int xx=read(),yy=read();\n        if(!dd(xx,yy)) continue;//判断该点左区间部分和右区间部分周围（八点）是否有连通\n        /*\n        证明：当周围八点有联通时无法放入该点\n            周围八点有连通时，因为输入的目标点左区间部分和右区\n            间部分之间相隔长度为m，则根据左右的扩展，在该点加\n            入后会导致全图上下部分被分割，不合题意。\n        */\n        a[xx][yy]=a[xx][yy+m]=true;//根据题目要求，能放就放\n        int da=dot(xx,yy),db=dot(xx,yy+m);//提前算好要更新点的坐标所代表的数值\n        for(int i=0;i<=7;i++)//8个方向搜索\n        {\n            int xa=xx+dx[i],ya=yy+dy[i];\n            int xb=xx+dx[i],yb=yy+dy[i]+m;\n\t        if(ya>m<<1)\n\t        \tya=1;\n\t        if(ya<1)\n\t        \tya=m<<1;\n\t        if(yb>m<<1)\n\t        \tyb=1;\n\t        if(yb<1)\n\t        \tyb=m<<1;\n            if(xa>0&&ya>0&&ya<=(m<<1)&&xa<=n)//超范围\n            if(a[xa][ya])//目标处有点对\n            {\n                int dc=dot(xa,ya);\n                f[fd(dc)]=fd(da);//并查集，将目标点对的最早祖先改为更新点的最早祖先\n                /*\n                证明：反过来放父亲不行\n                    反过来放父亲会导致更新点的父亲被重复更改，覆盖先前同样由目标点更新出来的父亲\n                */\n            }\n            if(xb>0&&yb>0&&xb<=n&&yb<=(m<<1))\n            if(a[xb][yb])\n            {\n                int dd=dot(xb,yb);\n                f[fd(dd)]=fd(db);\n            }\n        }\n        ans++;\n    }\n    printf(\"%d\\n\",ans);\n}\n```\n## 4、hack数据\n这里提供一组```hack```数据：[hack数据](https://www.luogu.com.cn/paste/c9dvepue)\n\n这个数据```hack```掉了我曾经的代码，如果你的代码也被```hack```掉了，那么你的代码没有考虑多次穿过同一条边界再穿回来连通的数据。\n\n## 5、闲话\n讲真的这道题有点水，不像黑题，~~不然我也不会做~~。\n\n另外，如果题解有什么缺陷可以评论提出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x5f021oh"
+  },
+  {
+   "lid": "8n2v47is",
+   "title": "题解 CF325D 【Reclamation】",
+   "category": 2,
+   "time": 1579322788,
+   "upvote": 7,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 92254,
+    "name": "Social_Zhao"
+   },
+   "content": "## 题意\n\n就是说，给了一个空心的圆柱，把上面的方格往下抠。但是不能把圆柱抠断了，求能够成功抠掉的方格数。\n\n## 做法\n\n由于这里是个圆柱，首尾相接的，所以我们需要断环为链（复制一份）\n\n其次，可以发现，如果出现了“抠断”的情况，说明出现了一个环，也就是说从$(i,j)$这个点和$(i,j + c)$这个点之间打通了。\n\n要维护这样的连通性，我们可以用并查集。\n\n详细过程\n\n### 1 判断一个点可不可以删除\n\n我们现在知道要判断的目标点$(x,y)$和断环为链后的对应点$(x,y+c)$。\n\n现在我们需要检查这两个点**八连通且已删除**的相邻点中有没有在同一集合中的。如果存在，那么说明如果抠掉这个点，圆柱就断了。\n\n### 2 删除一个点\n\n同样，我们只需要将$(x,y)$、$(x,y+c)$与他们**八连通且已删除**的相连点合并到同一集合即可。\n\n### 3 注意的细节\n\n- 如果$x$越界了，则``continue``，但如果$y$越界了，就将$y$“传送”到另一边（因为圆柱上下不相连而左右相连）\n- 这种方法有一个漏洞，就是当$c=1$时，我们的程序总是会判断可以删除（但实际上时不可以的），所以要再加一个特判。\n\n这样就可以过了\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\ninline int get() {\n\tint x = 0, f = 1; char c = getchar();\n\twhile(!isdigit(c)) { if(c == '-') f = -1; c = getchar(); }\n\twhile(isdigit(c)) { x = x * 10 + c - '0'; c = getchar(); }\n\treturn x * f;\n}\n\nconst int N = 2e7 + 5;\nint r, c, n, f[N], ans = 0;\nconst int dx[] = {1, 0, -1, 0, 1, 1, -1, -1};\nconst int dy[] = {0, 1, 0, -1, 1, -1, 1, -1}; //八个方向\nbool delt[3005][6005];\n\ninline int id(int x, int y) { //降维打击\n\treturn (x - 1) * c * 2 + y;\n}\n\ninline bool ok(int &x, int &y) { //判断越界和已删除\n\tif(y == 0) y = c * 2;\n\telse if(y == c * 2 + 1) y = 1;\n\treturn (x > 0 && x <= r && delt[x][y]);\n}\n\ninline int find(int x) { //并查集路劲压缩\n\treturn x == f[x]? x : f[x] = find(f[x]);\n}\n\ninline bool chk(int x, int y) { //检查能否删除这个点\n\tint x1 = x, y1 = y + c;\n\tfor(register int i = 0; i < 8; i++) {\n\t\tint nx = x + dx[i], ny = y + dy[i];\n\t\tif(!ok(nx, ny)) continue;\n\t\tfor(register int j = 0; j < 8; j++) {\n\t\t\tint nx1 = x1 + dx[j], ny1 = y1 + dy[j];\n\t\t\tif(!ok(nx1, ny1)) continue;\n\t\t\tif(find(id(nx, ny)) == find(id(nx1, ny1))) { return 0; }\n\t\t}\n\t}\n\treturn 1;\n}\n\ninline void merge(int a, int b) { //并查集的合并操作\n\tint x = find(a), y = find(b);\n\tf[x] = y;\n}\n\ninline void del(int x, int y) { //删除某个点\n\tint x1 = x, y1 = y + c;\n\tfor(register int i = 0; i < 8; i++) {\n\t\tint nx = x + dx[i], ny = y + dy[i];\n\t\tif(ok(nx, ny)) merge(id(x, y), id(nx, ny));\n\t\tint nx1 = x1 + dx[i], ny1 = y1 + dy[i];\n\t\tif(ok(nx1, ny1)) merge(id(x1, y1), id(nx1, ny1));\n\t}\n\tdelt[x][y] = 1;\n\tdelt[x1][y1] = 1;\n}\n\nint main() {\n\tr = get(), c = get(), n = get();\n\tif(c == 1) { // 特判\n\t\tprintf(\"0\");\n\t\treturn 0;\n\t}\n\tfor(register int i = 1; i <= r; i++)\n\t\tfor(register int j = 1; j <= c * 2; j++)\n\t\t\tf[id(i, j)] = id(i, j);\n\twhile(n--) {\n\t\tint x = get(), y = get();\n\t\tif(chk(x, y)) del(x, y), ans++;\n\t}\n\tprintf(\"%d\\n\", ans);\n\treturn 0;\n}\n```\n\n如有问题 & Bug，欢迎在评论区反馈",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8n2v47is"
+  },
+  {
+   "lid": "kc4qc2zh",
+   "title": "题解：CF325D Reclamation",
+   "category": 2,
+   "time": 1783998607,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 916028,
+    "name": "Super26Th_"
+   },
+   "content": "题目传送门：[洛谷](https://www.luogu.com.cn/problem/CF325D) / [CF](https://codeforces.com/problemset/problem/325/D)\n## 题意\n给一个四联通的 $n\\times m$ 网格，左右边界互通，添加一些障碍，如果会使得第 $1$ 行和第 $n$ 行不连通则不添加这个障碍，问最后成功添加了多少个障碍。\n## 思路\n看到左右联通这种环形的东西，首先想到断环为链，把网格复制一份拼在右边。\n\n障碍的数量比格子少，考虑维护障碍来判断连通性。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/3oxvg509.png)\n\n观察上面这个图片，我们可以发现：如果在八连通的情况下，$\\left(x,y\\right)$ 和 $\\left(x,y+m\\right)$ 在同一个连通块内，第 $1$ 行和第 $n$ 行就不联通。\n\n想象一个圆柱，从一个点出发绕了一圈又回到了这个点，说明形成了一个“障碍带”，那么肯定没法上下穿过这个“障碍带”，所以就不合法。\n\n于是，我们就可以用并查集来维护障碍的连通块，判断新加的点是否能通过八连通走到这个点的复制点即可。\n## 代码\n这题还有挺多细节要考虑的，代码应该比较清晰，就不放在这里讲了。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define For(i,t,n) for(int i=t;i<=n;++i)\n#define foR(i,t,n) for(int i=t;i>=n;--i)\nconst int MAXN=3e3+5;\n\nint n,m,q,ans;\nint dx[8]={-1,-1,-1,0,0,1,1,1};\nint dy[8]={-1,0,1,-1,1,-1,0,1};\nint id(int x,int y){\n\treturn y+m*2*(x-1);\n}\nbitset<MAXN*2> vis[MAXN];\nbool in(int x,int y){\n\treturn x>=1&&x<=n&&y>=1&&y<=m*2;\n}\nint fa[MAXN*MAXN*2];\nint get(int x){\n\tif(fa[x]==x) return x;\n\treturn (fa[x]=get(fa[x]));\n}\nvoid merge(int x,int y){\n\tint u=get(x),v=get(y);\n\tif(u==v) return;\n\tfa[v]=u;\n}\n\nvoid solve(){\n\tcin>>n>>m>>q;\n\tif(m==1){\n\t\tcout<<0<<'\\n';\n\t\treturn;\n\t}\n//\tm*=2;\n\tFor(i,1,n*m*2) fa[i]=i;\n\twhile(q--){\n\t\tint x,y;cin>>x>>y;\n\t\tset<int> s; bool f=0;\n\t\tFor(i,0,7){\n\t\t\tint tx=x+dx[i],ty=y+dy[i];\n\t\t\tif(ty==0) ty=m*2;\n\t\t\tif(ty==m*2+1) ty=1;\n\t\t\tif(!in(tx,ty)||!vis[tx][ty]) continue;\n\t\t\tint d=get(id(tx,ty));\n\t\t\ts.insert(d);\n\t\t}\n\t\tFor(i,0,7){\n\t\t\tint tx=x+dx[i],ty=y+m+dy[i];\n\t\t\tif(ty==0) ty=m*2;\n\t\t\tif(ty==m*2+1) ty=1;\n\t\t\tif(!in(tx,ty)||!vis[tx][ty]) continue;\n\t\t\tint d=get(id(tx,ty));\n\t\t\tif(s.find(d)!=s.end()){\n\t\t\t\tf=1; break;\n\t\t\t}\n\t\t}\n\t\tif(f) continue;\n\t\t++ans; vis[x][y]=1; vis[x][y+m]=1;\n\t\tint t1=id(x,y),t2=id(x,y+m);\n\t\tFor(i,0,7){\n\t\t\tint tx=x+dx[i],ty=y+dy[i];\n\t\t\tif(ty==0) ty=m*2;\n\t\t\tif(ty==m*2+1) ty=1;\n\t\t\tif(!in(tx,ty)||!vis[tx][ty]) continue;\n\t\t\tmerge(id(tx,ty),t1);\n\t\t}\n\t\tFor(i,0,7){\n\t\t\tint tx=x+dx[i],ty=y+m+dy[i];\n\t\t\tif(ty==0) ty=m*2;\n\t\t\tif(ty==m*2+1) ty=1;\n\t\t\tif(!in(tx,ty)||!vis[tx][ty]) continue;\n\t\t\tmerge(id(tx,ty),t2);\n\t\t}\t\t\n\t}\n\tcout<<ans<<'\\n';\n}\n\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n\tsolve();\n\treturn 0;\n}\n```\n[AC Submission](https://codeforces.com/problemset/submission/325/382188221)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kc4qc2zh"
+  },
+  {
+   "lid": "mxcs8p19",
+   "title": "题解：CF325D Reclamation",
+   "category": 2,
+   "time": 1783827467,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 918478,
+    "name": "_Fireflies_"
+   },
+   "content": "[洛谷题目传送门](https://www.luogu.com.cn/problem/CF325D)\n\n[CF 题目传送门](https://codeforces.com/problemset/problem/325/D)\n\n学校给的练习，发现是比较 Trick 的题啊，遂记录。\n\n首先断环为链。\n\n::::info[Trick]\n上下四联通等价于没有左右八连通的障碍路径。\n::::\n\n于是就拿并查集维护，判断是否能删除就是这个点和环中对应点的**八连通中不能有同一集合的已删除点。**\n\n删点就是把这个点和八连通的已删除点并到一个集合里。\n\nconner case 有一堆，注意特判掉 $c=1$，以及注意处理一下纵坐标在环上的变化。\n\n::::success[代码]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n//#define int ll\n//#define ll long long\n#define pb emplace_back\n#define pr pair<int,int>\n#define mp make_pair\n#define endl \"\\n\"\ninline int read() {\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile (ch<'0'||ch>'9') {\n\t\tif (ch=='-') f=-1;\n\t\tch=getchar();\n\t}\n\twhile (ch>='0'&&ch<='9') {\n\t\tx=x*10+ch-48;\n\t\tch=getchar();\n\t}\n\treturn x*f;\n}\nvoid write(int x) {\n\tif(x<0)putchar('-'),x=-x;\n\tif(x<10)putchar(x+'0');\n\telse write(x/10),putchar(x%10+'0');\n}\nint fa[20000005];\nint find(int q) {\n\tint n=q;\n\twhile(n!=fa[n]) n=fa[n]=fa[fa[n]];\n\treturn n;\n}\nint r,c,n,s=0;\nint g[9][2]= {{0,0},{0,1},{0,-1},{1,0},{-1,0},{-1,1},{-1,-1},{1,-1},{1,1}};\nbool vis[3005][6005];\nsigned main() {\n\tr=read();\n\tc=read();\n\tn=read();\n\tif(c==1) {\n\t\tcout<<0;\n\t\treturn 0;\n\t}\n\tfor(int i=1; i<=r; i++) {\n\t\tfor(int j=1; j<=c+c; j++) fa[i*6000+j]=i*6000+j;\n\t}\n\tint ts=n;\n\twhile(n--) {\n\t\tint x=read(),y=read();\n\t\tint a=x,b=y+c,flag=0;\n\t\tmap<int,bool>q;\n\t\tfor(int i=1; i<=8; i++) {\n\t\t\tint ux=x+g[i][0],uy=y+g[i][1];\n\t\t\tif(uy==0) uy=c+c;\n\t\t\tif(uy==c+c+1) uy=1;\n\t\t\tif(ux<=0||ux>r) {\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(vis[ux][uy]==false) {\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tq[find(ux*6000+uy)]=true;\n\t\t}\n\t\tfor(int i=1; i<=8; i++) {\n\t\t\tint ux=a+g[i][0],uy=b+g[i][1];\n\t\t\tif(uy==0) uy=c+c;\n\t\t\tif(uy==c+c+1) uy=1;\n\t\t\tif(ux<=0||ux>r) {\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(vis[ux][uy]==false) {\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(q[find(ux*6000+uy)]==true) flag=1;\n\t\t}\n\t\tif(flag==0) {\n\t\t\t//cout<<\"    \"<<ts-n<<endl;\n\t\t\tvis[x][y]=vis[x][y+c]=true;\n\t\t\ts++;\n\t\t\tfor(int i=1; i<=8; i++) {\n\t\t\t\tint ux=x+g[i][0],uy=y+g[i][1];\n\t\t\t\tif(uy==0) uy=c+c;\n\t\t\t\tif(uy==c+c+1) uy=1;\n\t\t\t\tif(ux<=0||ux>r) {\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tif(vis[ux][uy]==false) {\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tfa[find(ux*6000+uy)]=find(fa[x*6000+y]);\n\t\t\t}\n\t\t\tfor(int i=1; i<=8; i++) {\n\t\t\t\tint ux=a+g[i][0],uy=b+g[i][1];\n\t\t\t\tif(uy==0) uy=c+c;\n\t\t\t\tif(uy==c+c+1) uy=1;\n\t\t\t\tif(ux<=0||ux>r) {\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tif(vis[ux][uy]==false) {\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tfa[find(ux*6000+uy)]=find(fa[a*6000+b]);\n\t\t\t}\n\t\t}\n\t}\n\tcout<<s<<endl;\n\treturn 0;\n}\n```\n\n::::\n\n[通过记录](https://codeforces.com/contest/325/submission/382169526)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mxcs8p19"
+  },
+  {
+   "lid": "sdwf7dgc",
+   "title": "题解：CF325D Reclamation",
+   "category": 2,
+   "time": 1783828420,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 934048,
+    "name": "ni_ju_ge"
+   },
+   "content": "## 思路\n结论：对于网格图，左右障碍可以八联通是上下不能四联通的充要条件。证明考虑不能联通的一边的连通块边界恰好是另一边的合法路径即可。\n\n所以对于本题，断环为链后，使用并查集维护联通块。对于点 $(x,y)$，若加入它会使得它和 $(x,c+y)$ 存在联通障碍路径，则不能加入。这也就是说，与 $(x,y)$ 联通的障碍点和与 $(x,c+y)$ 联通的障碍点不在同一连通块内。于是直接判就好。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define ull unsigned long long\n#define ri register int\n#define ld long double\n#define stg string\n#define Cn const\nusing namespace std;\nint read() {\n    int r=0,flag=1;char c = getchar();\n    while(c<'0'||c>'9') {if(c=='-') flag=-1;c=getchar();}\n    while(c<='9'&&c>='0') {r=(r<<1)+(r<<3)+(c-'0');c=getchar();}\n    return r*flag;\n}\nconst int N=3e3+5,M=3e5+5;\nint f[2*N*N],n,rr,c,x,y,cnt;\nint a[N][N*2];\nint to[8][2]={{0,1},{1,1},{0,-1},{-1,-1},{-1,1},{1,-1},{1,0},{-1,0}};\nint tag(int x,int y) {\n\treturn 2*(x-1)*c+y;\n}\nint find(int x) {\n\tif(f[x]==x) return x;\n\telse return f[x]=find(f[x]);\n}\nvoid merge(int x,int y) {\n\tint fx=find(x),fy=find(y);\n\tf[fx]=fy;\n}\nbool chk(int &x,int &y) {\n\tif(y==0) y=c*2;\n\tif(y==c*2+1) y=1;\n\treturn x>0&&x<=rr&&y>0&&y<=2*c&&a[x][y];\n}\nvoid ins(int x,int y,int id) {\n\tbool fl=0;\n\tfor(int i=0;i<8;i++) {\n\t\tint px=x+to[i][0],py=y+to[i][1];\n\t\tif(!chk(px,py)) continue;\n\t\tfor(int j=0;j<8;j++) {\n\t\t\tint qx=x+to[j][0],qy=c+y+to[j][1];\n\t\t\tif(!chk(qx,qy)) continue;\n\t\t\tif(find(tag(px,py))==find(tag(qx,qy))) return;\n\t\t}\n\t}\n\tfor(int i=0;i<8;i++) {\n\t\tint px=x+to[i][0],py=y+to[i][1];\n\t\tif(chk(px,py)) merge(tag(px,py),tag(x,y));\n\t}\n\tfor(int i=0;i<8;i++) {\n\t\tint px=x+to[i][0],py=c+y+to[i][1];\n\t\tif(chk(px,py)) merge(tag(px,py),tag(x,c+y));\n\t}\n\ta[x][y]=1;a[x][c+y]=1;\n\tcnt++;\n}\nint main() {\n\trr=read();c=read();n=read();\n\tif(c==1) {\n\t\tcout<<0;\n\t\treturn 0;\n\t}\n\tfor(int i=1;i<=rr;i++) {\n\t\tfor(int j=1;j<=2*c;j++) f[tag(i,j)]=tag(i,j);\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tx=read();y=read();\n\t\tins(x,y,i);\n\t}\n\tcout<<cnt;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sdwf7dgc"
+  },
+  {
+   "lid": "0wqcm3x3",
+   "title": "CF325D题解",
+   "category": 2,
+   "time": 1683729119,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 310581,
+    "name": "ethan0328"
+   },
+   "content": "## 思路\n\n首先，因为是圆柱，所以要破环成链，即将其复制一遍。\n\n然后，考虑如果没有从 $1$ 到 $r$ 的路径，就相当于有一条八连通的由已删除节点构成的路径连接 $1$ 和 $c$ 的路径。\n\n所以每加入一个要删除的点，枚举两个与它八连通的点 $(x1,y1)$ 和 $(x2,y2)$，若 $(x1,y1)$ 与 $(x2,y2+c)$ 连通，则说明加入新结点后连接 $1$ 到 $c$，所以新节点不合法。\n\n最后，考虑用并查集判结点是否连通。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e3+10;\nint n,m,k,ans,fa[N*N*2];\nbool b[N][N*2];\nint walk[8][2]={{1,0},{0,1},{-1,0},{0,-1},{1,1},{-1,1},{1,-1},{-1,-1}};\nint num(int x,int y)\n{\n\treturn (x-1)*m*2+y;\n}\nbool ok(int x,int y)\n{\n\tif(y==m*2+1)\n\t{\n\t\ty=1;\n\t}\n\tif(y==0)\n\t{\n\t\ty=m*2;\n\t}\n\tif(x<=0||x>n)\n\t{\n\t\treturn 0;\n\t}\n\tif(!b[x][y])\n\t{\n\t\treturn 0;;\n\t}\n\treturn 1;\n}\nint find(int x)\n{\n\tif(fa[x]==x)\n\t{\n\t\treturn x;\n\t}\n\tfa[x]=find(fa[x]);\n\treturn fa[x];\n}\nbool check(int x,int y)\n{\n\tint x1,y1,x2,y2;\n\tfor(int i=0;i<8;i++)\n\t{\n\t\tfor(int j=0;j<8;j++)\n\t\t{\n\t\t\tx1=x+walk[i][0];\n\t\t\ty1=y+walk[i][1];\n\t\t\tx2=x+walk[j][0];\n\t\t\ty2=y+walk[j][1]+m;\n\t\t\tif(!ok(x1,y1)||!ok(x2,y2))\n\t\t\t{\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(find(num(x1,y1))==find(num(x2,y2)))\n\t\t\t{\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\treturn 1;\n}\nvoid del(int x,int y)\n{\n\tint x1,y1;\n\tfor(int i=0;i<8;i++)\n\t{\n\t\tx1=x+walk[i][0];\n\t\ty1=y+walk[i][1];\n\t\tif(!ok(x1,y1))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tint s1=find(num(x,y)),s2=find(num(x1,y1));\n\t\tfa[s1]=s2;\n\t\ty1=y1+m;\n\t\tif(!ok(x1,y1))\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\ts1=find(num(x,y+m));\n\t\ts2=find(num(x1,y1));\n\t\tfa[s1]=s2;\n\t}\n\tb[x][y]=1;\n\tb[x][y+m]=1;\n}\nint main()\n{\n\tint x,y;\n\tcin>>n>>m>>k;\n\tfor(int i=1;i<=n*m*2;i++)\n\t{\n\t\tfa[i]=i;\n\t}\n\tfor(int i=1;i<=k;i++)\n\t{\n\t\tcin>>x>>y;\n\t\tif(check(x,y))\n\t\t{\n\t\t\tans++;\n\t\t\tdel(x,y);\n\t\t}\n\t}\n\tcout<<ans;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0wqcm3x3"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF325D",
+ "fetched_at": "2026-12-30T15:58:12+08:00",
+ "source": "luogu.com.cn"
+}

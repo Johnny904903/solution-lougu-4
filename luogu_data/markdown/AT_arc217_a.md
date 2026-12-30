@@ -1,6 +1,6 @@
 # AT_arc217_a [ARC217A] Min of Sum of XOR
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：字典树 Trie, 构造, Ad-hoc
 - 提供者：洛谷
 - 时间限制：2000 ms

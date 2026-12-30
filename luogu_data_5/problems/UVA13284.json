@@ -1,0 +1,64 @@
+{
+ "pid": "UVA13284",
+ "type": "UVA",
+ "name": "Macarons",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  464
+ ],
+ "tagNames": [
+  "状压 DP"
+ ],
+ "totalSubmit": 29,
+ "totalAccepted": 8,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2\n2\n2\n4",
+   "7\n71"
+  ]
+ ],
+ "content": {
+  "name": "Macarons",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=878&page=show_problem&problem=5208\n\n[PDF](https://uva.onlinejudge.org/external/132/p13284.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA13284/257bc3f55fb5485142b6468a7e54ffe6077eb52a.png)\n",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA13284/f994cb5ace1d1fe31afbace4ebd6a66ec449b97f.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA13284/fe9f91d92950d7ae818e4535c70bcfaeb65571e6.png)",
+  "hint": "## 翻译\n**题目描述**\n\n用 $1 \\times 1$ 或 $1 \\times 2$ 的矩形铺满长为 $N$ ，宽为 $M$ 的桌子，满足 $N < M$ ，并求出有多少种铺满的方案。\n\n**输入格式**\n\n输入 $N (1 \\leq N \\leq 8)$，$M (1 \\leq M \\leq 10^{18})$ 。\n\n注意有多组数据！\n\n**输出格式**\n\n对于每组数据，输出方案数模 $10^9$ 后的值。",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "n86trrwf",
+   "title": "Macarons",
+   "category": 2,
+   "time": 1687324783,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 896463,
+    "name": "lihefan"
+   },
+   "content": "这是一道 DP 题目，需要用到状压 DP 和矩阵快速幂的知识。\n\n首先注意到 $N$ 的值非常小，考虑状压 DP。\n我们用一个二进制数表示当前状态，第 $i$ 位为 $0/1$ 表示 $(i,i+1)$ 这两个格子是否已经被覆盖，转移时可以枚举当前位置应该填哪种大小的方块，然后根据各种情况计算出新的状态即可。\n\n但是 $M$ 的值非常大，直接用 DP 显然时间复杂度过高。\n注意到每个状态都和它上一项的状态有关，因此可以使用矩阵快速幂对状态进行转移。\n设 $f_i$ 为长度为 $n$ 的状态为 $i$ 时的铺法数目，$g_{i,j}$ 表示从状态 $i$ 转移到状态 $j$ 需要乘以的系数，显然有以下转移：\n\n$$\nf_j = \\sum\\limits_{i=0}^{2^n-1} f_i g_{i,j}\n$$\n\n其中 $n$ 是 $N$ 的值，$i,j$ 都是 $n$ 位的二进制数，$g_{i,j}$ 可以按照上面所述的方法确定。\n\n时间复杂度为 $O(n^3\\log M)$。\n\n下面是参考代码：\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <cstring>\n#include <vector>\n\nusing namespace std;\n\nconst int MOD = 1e9;\nconst int MAXN = 10;\nconst int MAXS = 1 << MAXN;\n\nint n;\nlong long m;\n\nstruct Matrix {\n    vector<vector<int>> a;\n\n    Matrix(int n, int m) {\n        a.resize(n, vector<int>(m, 0));\n    }\n\n    Matrix operator*(const Matrix& that) const {\n        Matrix res(a.size(), that.a[0].size());\n        for (int i = 0; i < a.size(); ++i) {\n            for (int j = 0; j < that.a[0].size(); ++j) {\n                for (int k = 0; k < that.a.size(); ++k) {\n                    res.a[i][j] = (res.a[i][j] + 1LL * a[i][k] * that.a[k][j]) % MOD;\n                }\n            }\n        }\n        return res;\n    }\n};\n\nMatrix qpow(Matrix a, long long b) {\n    Matrix res(a.a.size(), a.a.size());\n    for (int i = 0; i < a.a.size(); ++i) res.a[i][i] = 1;\n    while (b) {\n        if (b & 1) res = res * a;\n        a = a * a;\n        b >>= 1;\n    }\n    return res;\n}\n\nint get(int S, int i) {\n    return (S >> i) & 1;\n}\n\nint main() {\n    while (cin >> n >> m) {\n        if (n > m) swap(n, m);\n        int s = 1 << n;\n        Matrix G(s, s);\n        for (int i = 0; i < s; ++i) {\n            for (int j = 0; j < s; ++j) {\n                int cnt = 0, flag = true;\n                for (int k = 0; k < n; ++k) {\n                    if (get(i, k) == get(j, k)) {\n                        flag = false;\n                        break;\n                    }\n                    if (get(j, k) == 1) {\n                        ++cnt;\n                        if (k + 1 < n && get(j, k + 1) == 1) ++cnt;\n                    }\n                }\n                if (flag) G.a[i][j] = cnt;\n            }\n        }\n        Matrix F(1, s);\n        F.a[0][0] = 1;\n        F = F * qpow(G, m - n);\n        int ans = 0;\n        for (int i = 0; i < s; ++i) {\n            ans = (ans + F.a[0][i]) % MOD;\n        }\n        cout << ans << endl;\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n86trrwf"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA13284",
+ "fetched_at": "2026-12-30T15:45:14+08:00",
+ "source": "luogu.com.cn"
+}

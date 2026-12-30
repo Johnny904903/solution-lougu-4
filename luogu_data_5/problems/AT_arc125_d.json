@@ -1,0 +1,260 @@
+{
+ "pid": "AT_arc125_d",
+ "type": "AT",
+ "name": "[ARC125D] Unique Subsequence",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 379,
+ "totalAccepted": 232,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n1 2 1",
+   "5"
+  ],
+  [
+   "4\r\n4 2 1 3",
+   "15"
+  ],
+  [
+   "12\r\n1 2 3 6 9 2 3 3 9 6 1 6",
+   "1178"
+  ]
+ ],
+ "content": {
+  "name": "[ARC125D] Unique Subsequence",
+  "background": null,
+  "description": "给定一个长度为 $N$ 的整数序列 $A_1,A_2,\\cdots,A_N$。\n\n请你求出 $A$ 的所有满足下述条件的非空子序列 $s$ 的个数，并对 $998244353$ 取模：\n\n- 从 $A$ 中取出 $s$ 的方法是唯一的。也就是说，设 $s=(s_1,s_2,\\cdots,s_k)$，存在且仅存在一组下标序列 $1 \\leq idx(1) < idx(2) < \\cdots < idx(k) \\leq N$，使得 $A_{idx(i)}=s_i$ 对于 $1 \\leq i \\leq k$ 都成立。",
+  "formatI": "输入以如下格式从标准输入读入：\n\n> $N$\n>\n> $A_1$ $A_2$ $\\cdots$ $A_N$",
+  "formatO": "请输出答案。",
+  "hint": "### 限制条件\n\n- $1 \\leq N \\leq 2 \\times 10^5$\n- $1 \\leq A_i \\leq N$\n- 输入的所有值均为整数。\n\n### 样例解释 1\n\n以下 $5$ 个子序列满足条件：\n- $(1,1)$\n- $(1,2)$\n- $(1,2,1)$\n- $(2)$\n- $(2,1)$\n\n子序列 $(1)$ 有 $2$ 种取法，因此不满足条件。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "9b41v20m",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1740140272,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 565040,
+    "name": "Conan15"
+   },
+   "content": "这题看上去很 DP，但是“**仅出现一次的子序列**”这个东西并不好刻画，我们考虑把它**转化**成另一种表现形式。\\\n反过来想：什么时候会出现**重复**的子序列呢？当前在 $i$ 这个位置，如果在后面有 $j \\lt k$，并且 $a_j = a_k$，那么 $[1,i]$ 的子序列就可以和 $j,k$ 分别拼接得到重复的子序列。\\\n观察到 $a_j = a_k$，所以我们记 $lst_i$ 表示 $a_i$ 上一次出现的下标。\n\n设 $dp_i$ 表示强制选择 $i$，以 $i$ 结尾的合法子序列数量。\\\n根据上述推理，$\\forall j \\in [1,lst_i)$ 对 $dp_i$ 是**没有贡献**的，因为这会导致出现重复子序列。\\\n而 $\\forall j \\in (lst_i,i)$ 对 $dp_i$ 是**有贡献**的，不会重复，直接加上即可。\\\n那 $dp_{lst_i}$ 呢？设 $i$ 这个位置是第 $c$ 次出现 $a_i$，则 $lst_i$ 位置是第 $c-1$ 次出现，即会拼接出一个长度为 $c-1$，全都是 $a_i$ 的子序列。\\\n然而 $a_i$ 的出现会导致长度为 $c-1$ 的子序列再出现一次，长度为 $c$ 的子序列出现第一次，**加减一就抵消了**。\\\n同理，以 $lst_i$ 结尾的所有合法子序列，由于 $a_i$ 的出现都会**被重复计数**，但是如果在 $lst_i$ 后面直接加上 $a_i$ 就会产生新的子序列。\\\n所以我们令 $dp_{lst_i} \\to dp_i, dp_{lst_i} = 0$。\n\n容易写出 $O(n^2)$ 的转移代码，但是 $n \\leq 2 \\times 10^5$。\\\n考虑优化，发现上述转移方程是**区间和，单点改**的形式，显然可以用**树状数组**优化。\n\n代码中保留 $O(n^2)$ 部分转移，省略 Modint 定义部分。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 2e5 + 15, mod = 998244353;\n\ntemplate <class type,const type mod> struct Modint{ Conan15 qwq? };\ntypedef Modint<long long, mod> Mint;    //记得自定义 mod\n\nint n, a[N];\nint id[N], lst[N];\nMint dp[N], ans;\n\nMint tr[N];\nvoid add(int x, Mint d) {\n    for ( ; x < N; x += x & -x) tr[x] += d;\n}\nMint query(int x) {\n    if (x == -1) return 0;\n    Mint res = 0;\n    for ( ; x ; x -= x & -x) res += tr[x];\n    return res;\n}\n\nint main() {\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) {\n        scanf(\"%d\", &a[i]);\n        lst[i] = id[a[i]], id[a[i]] = i;\n    }\n    \n    // for (int i = 1; i <= n; i++) {\n    //     int pos = lst[i];\n    //     for (int j = pos; j < i; j++) dp[i] += dp[j];\n    //     if (!pos) dp[i]++;\n    //     dp[pos] = 0;\n    // }\n    \n    for (int i = 1; i <= n; i++) {\n        int pos = lst[i];\n        dp[i] = query(i - 1) - query(pos - 1);\n        if (!pos) dp[i]++;\n        else add(pos, -dp[pos]), dp[pos] = 0;\n        add(i, dp[i]);\n    }\n    \n    for (int i = 1; i <= n; i++) ans += dp[i];\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9b41v20m"
+  },
+  {
+   "lid": "i4qaqvr4",
+   "title": "[ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1690190134,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 767630,
+    "name": "Flandres"
+   },
+   "content": "## Description\n\n求一个序列中**只出现过一次**的非空子序列的数量。\n\n----------------------------------------\n\n## Solution\n\n一眼 dp。\n\n考场上 dp 状态设计的不好，白费劲推了半天 sad。\n\n我们令 $f_{i}$ 表示**以i结尾的合法子序列数量**。同时对于每一个数值 $a_{i}$，记录其上一次出现的位置 $lst_{a_{i}}$。\n\n不难发现，在 $lst_{a_{i}}$ 之前的答案对当前的答案是没有贡献的。（因为在 $lst_{a_{i}}$ 之前的答案加上 $lst_{a_{i}}$ 和加上 $i$ 是两个相同的子序列，不满足题意。）\n\n所以我们容易得到转移方程：\n\n$$f_{i}=\\sum_{j=lst_{a_{i}}}^{i-1}f_{j}$$\n\n然后在转移结束后把 $f_{lst_{a_{i}}}$ 的贡献清零，因为已经不可能再有以 $lst_{a_{i}}$ 结尾的合法序列了。\n\n对于每一个**新出现的数值** $a_{i}$ 其初始状态为 $1$，即选择它本身\n\n暴力转移会 TLE，可以使用树状数组优化，单点修改并且维护区间和。\n\n\n```cpp\n\tn=read();\n\tfor(rg u32 i=1;i<=n;++i)a[i]=read();\n  \tfor(rg u32 i=1;i<=n;++i){\n\t\tif(!lst[a[i]]){dp[i]=1;}\n\t\tdp[i]=(dp[i]+BIT::query(i-1)-BIT::query(lst[a[i]]?lst[a[i]]-1:0))%mod;\n\t\tBIT::modify(i,dp[i]);\n\t\tBIT::modify(lst[a[i]],-dp[lst[a[i]]]);\n\t\tdp[lst[a[i]]]=0;\n\t\tlst[a[i]]=i;\n\t}\n\tstd::cout<<(BIT::query(n)+mod)%mod;\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i4qaqvr4"
+  },
+  {
+   "lid": "gfm4y7w0",
+   "title": "ARC125D",
+   "category": 2,
+   "time": 1786782987,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 701460,
+    "name": "Magus"
+   },
+   "content": "## 前言\n\n垃圾题。\n\n## 题解\n\n::::info[题目限制]\n\n尝试把“唯一的”这个很何意味的东西转化一下。举个例子，$A$ 为：\n\n$$\\texttt{1 2 3 2 4}$$\n\n我们发现 $\\texttt{(1,2)}$ 这个子序列可以通过选 $A_1,A_2$ 或 $A_1,A_4$ 取得，所以它就不是唯一的。\n\n::::\n\n::::success[转化]\n\n在上面的例子中，我们发现，当一个**唯一的**子序列 $S$ 中的某一对相邻元素 $S_x,S_{x+1}$，设 $S_x$ 的位置为 $l$，$S_{x+1}$ 的位置为 $r$，必须保证 $[l,r]$ 之间没有与 $S_x,S_{x+1}$ 的值相同的元素，否则就可以选另一个而不唯一了。\n\n那么我们设上一个与 $A_i$ 相同的元素的位置为 $lst_i$，如果要想使 $A_i$ 接到当前前缀已经处理完的子序列的末尾，那么这些子序列的末尾位置必须在 $[lst_i+1,i-1]$ 内。\n\n::::\n\n::::success[解法]\n\n有了以上性质，我们可以轻松列出一个状态 $dp_{i,j}$ 表示以位置 $i$ 为结尾长为 $j$ 的子序列方案有多少种。\n\n然后我们发现第二维并没有啥用处，增加了非必要的枚举，再根据这个 $n \\leq 2 \\times 10^5$ 的数据范围，返璞归真，设 $dp_i$ 表示前缀 $1-i$ 中以位置 $i$ 为结尾的子序列方案有多少种，当 $A_i$ 为 $A$ 中第一个 $A_i$ 的值时，也就是 $lst_i=0$ 时，答案为 $1$，因为当前前缀的它是唯一的。\n\n可以轻松列出转移方程：\n\n$${dp_i=\\begin{cases}\\sum\\limits_{j=lst_i+1}^{i-1} dp_j&\\text{if }lst_i \\neq 0 \\\\\n\n1&\\text{if }lst_i=0\n\\end{cases}}$$\n\n但是暴力转移 $\\mathcal{O}(n^2)$ 的复杂度是无法接受的，我们发现第一个式子为一个区间和的形式，那么我们可以使用一个树状数组或者线段树来做到 $\\mathcal{O}(n \\log n)$。\n\n但是你会发现这样算会算重复，为什么呢？原因在于它每出现一个重复的 $A_i$ 值时，就不能以原来的 $lst$ 的位置作为末尾了，这是显然的，因为如果以原 $lst$ 的位置作为末尾的话，那么在之后的转移中， $[lst+1,i-1]$ 这个区间会出现另外一个 $A_i$ 值，可能不是非常好理解，还是以原来的例子：\n\n$$\\texttt{1 2 3 2 4}$$\n\n在运行到 $i=5$ 时，转移的区间将会是 $[1,4]$，这个时候我们发现 $dp_2$ 与 $dp_4$ 的值都被算上了，而 $A_2$ 与 $A_4$ 的值是相同的，所以，我们在发现一个新的 $A_i$ 时，需要将 $dp_{lst_i}$ 赋值为 $0$，综上这道题就做完了。\n\n时间复杂度 $\\mathcal{O}(n \\log n)$。\n\n::::\n\n::::success[Code]\n\n```cpp\n/*\nCoder:Magus \n-static -std=c++14 -O2 -Wall -Wl,--stack=2147483647 -Wshadow\n多测要清空！清空！清空！ \n风が私を呼んでいる\n*/\n#include<bits/stdc++.h>\n#define FastIO ios::sync_with_stdio(0);cin.tie(0);cout.tie(0)\n#define int long long\n#define I using\n#define AK namespace\n#define CSPS2026 std\nI AK CSPS2026;\nconst int maxn=1e6+10,maxm=1e3+10,mod=998244353;\nint t,n,m,x,y,z,u,v,w,ans,arr[maxn],c[maxn],dp[maxn],mp[maxn],lst[maxn];\nint lowbit(int x)\n{\n\treturn x&-x;\n}\nvoid update(int u,int x)\n{\n\tif(!u)return;\n\twhile(u<=n)\n\t{\n\t\tc[u]+=x;\n\t\tu+=lowbit(u);\n\t}\n\treturn;\n}\nint query(int x)\n{\n\tif(!x)return 0;\n\tint res=0;\n\twhile(x)\n\t{\n\t\tres+=c[x];\n\t\tx-=lowbit(x);\n\t}\n\treturn res;\n}\nsigned main()\n{\n//\tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>arr[i];\n\t\tlst[i]=mp[arr[i]];\n\t\tmp[arr[i]]=i;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tdp[i]=dp[lst[i]];\n\t\tif(!lst[i])dp[i]++;\n\t\tdp[i]+=query(i-1)-query(lst[i]);\n\t\tdp[i]%=mod;\n\t\tupdate(i,dp[i]);\n\t\tupdate(lst[i],-dp[lst[i]]);\n\t\tdp[lst[i]]=0;\n\t}\n\tans=(query(n)+mod)%mod;\n\tcout<<ans%mod;\n\treturn 0;\n}\n/*\n出好的题！\n覆知盖点广识，题着切有目实合的际景背，解较比然自法。\n出给题赞点人！\n更的要据重是数正本基确，符一合好道的本题标准基！\n*/\n```\n\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gfm4y7w0"
+  },
+  {
+   "lid": "xnswsnu7",
+   "title": "[ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1690202050,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 453406,
+    "name": "白简"
+   },
+   "content": "设 $pre_i$ 表示在 $i$ 之前最后一个和 $i$ 相同的数的位置，$dp_i$ 表示第 $i$ 个数为结尾的序列的合法方案数。\n\n对于 $pre_i = 0$，即在 $i$ 之前不存在与 $i$ 相同的数，$dp_i$ 由 $\\left[ 1,i - 1 \\right]$ 转移过来。由于这个数还没有在之前出现过，它本身也是一个合法序列，所以要加 $1$。\n\n$$dp_i= \\sum_{j=1}^{i-1}dp_j + 1$$\n\n对于 $pre_i \\neq 0$，即在 $i$ 之前存在与 $i$ 相同的数，那么我们考虑 $\\left[ 1,pre_i - 1 \\right]$ 这部分，由于 $i$ 已经在之前出现过了，这部分序列加上 $i$ 的部分在 $pre_i$ 已经处理过了，再加的话会导致重复。\n\n考虑 $\\left[ pre_i,i - 1 \\right]$ 这部分，对于之前加过的单独的 $i$，这时候要 $-1$，但是又因为产生了新序列 $\\left\\{ pre_i,i \\right\\}$，这里要 $+1$，所以最终不加不减。\n\n$$dp_i=\\sum^{i-1}_{j=pre_i}dp_j$$\n\n最后我们用树状数组对区间求和进行优化。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xnswsnu7"
+  },
+  {
+   "lid": "7xj1tf7a",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1776781534,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 729895,
+    "name": "Meickol"
+   },
+   "content": "树状数组优化 DP。\n\n假设当前处理到了第 $i$ 个位置，记上一次出现 $a_i$ 的位置是 $lst_{a_i}$，那么我们显然对于 $f_i$ 可以从 $[lst_{a_i},i−1]$ 这些位置转移过来，也就是在这些状态的子序列末尾加上 $a_i$，这样是合法的。而对于 $[1,lst_{a_i}−1]$ 这些位置的状态显然是不能转移过来的，因为 $f_{lst_{a_i}}$ 这个位置已经包含了 $[1,lst_{a_i}−1]$ 这些位置后面加 $a_i$ 的方案数了。\n\n因此转移方程有：\n$$\n\\large f_i = \\sum_{j=lst_{a_i}}^{i-1} f_{j}\n$$\n::::info[DP 转移实现细节]\n\n- 若不存在 $j \\lt i$ 使得 $a_j=a_i$，即 $lst_{a_i} =0$，显然 $f_i$ 可以除了从 $[1,i-1]$ 这些位置转移而来之外，$a_i$ 本身还可以作为开头，即 $\\displaystyle f_i \\gets 1+ \\sum_{j=1}^{i-1} f_{j}$。\n- 若存在 $j \\lt i$ 使得 $a_j=a_i$，即 $lst_{a_i} \\ne 0$，则在完成 $\\displaystyle f_i \\gets \\sum_{j=lst_{a_i}}^{i-1} f_{j}$ 转移后，需要将 $f_{lst_{a_i}}$ 的贡献清零，因为在这之后已经不可能再有以 $f_{lst_{a_i}}$ 结尾的合法序列了。\n::::\n\n暴力转移会 TLE，你可能想到了前缀和优化这个转移，但你注意对于清零 $f_{lst_{a_i}}$ 这个操作，由于 $lst_{a_i} \\lt i$，清零后还要对应更新前缀和数组，而更新前缀和数组显然是 $O(N)$ 的转移，自然会 TLE。因此这个转移操作还是用树状数组进行优化最合适，动态单点修改并且维护区间和。\n\n最终答案可通过累加每个位置 $i$ 作为结尾时的总和，即：\n$$\nans = \\sum_{i=1}^n f_i\n$$\n\n\n::::info[取模细节]\n注意到 $f_i$ 是可能爆 long long 的，因此我们要在途中及时取模，而由于需要用树状数组将 $f_{lst_{a_i}}$ 的贡献清零，处理这个修改的过程中，取模后的结果可能为负，注意处理为正。\n::::\n\n\n::::success[Code]\n```cpp line-numbers\n#define rep(x,y,z) for(int x=y;x<=z;x++)\ntypedef long long LL;\nconst int N=2e5+5,MOD=998244353;\ntemplate <typename T>\nstruct Fenwick {\n    int n;\n    vector<T> tr;\n\n    Fenwick(int n) : n(n), tr(n + 1) {}\n\n    void Add(int x, T v) {\n        for (; x <= n; x += x & -x)\n            tr[x] += v,tr[x]+=MOD,tr[x]%=MOD;\n    }\n    T sum(int x) {\n        T res = {};\n        for (; x; x -= x & -x)\n            res += tr[x],res%=MOD;\n        return res;\n    }\n\n    T Sum(int l, int r) { return sum(r) - sum(l - 1); }\n    int queryKth(T k) {\n        int x = 0;\n        for (int i = 1 << std::__lg(n); i; i >>= 1) {\n            if (x + i <= n && k >= tr[x + i]) {\n                x += i;\n                k -= tr[x];\n            }\n        }\n        return x;\n    }\n};\nint n;\nint a[N];\nint lst[N],pre[N];\nLL f[N];\nvoid solve(){\n\tcin>>n;\n\trep(i,1,n) cin>>a[i];\n\trep(i,1,n) pre[a[i]]=i;\n\tFenwick<LL> tr1(n);\n\trep(i,1,n){\n\t\tpre[i]=lst[a[i]];\n\t\tlst[a[i]]=i;\n\t}\n\trep(i,1,n){\n\t\tif(!pre[i]){\n\t\t\tf[i]=1; // 作为开头\n\t\t\tf[i]+=tr1.sum(i-1);\n\t\t\tf[i]%=MOD;\n\t\t}\n\t\telse{\n\t\t\tf[i]+=tr1.Sum(pre[i],i-1);\n\t\t\tf[i]%=MOD;\n\t\t\ttr1.Add(pre[i],-f[pre[i]]);\n\t\t}\n\t\ttr1.Add(i,f[i]);\n\t}\n\tcout<<tr1.sum(n);\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7xj1tf7a"
+  },
+  {
+   "lid": "6bsh4c51",
+   "title": "ARC125D",
+   "category": 2,
+   "time": 1690189202,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 510649,
+    "name": "Rolling_star"
+   },
+   "content": "定义 dp 状态 $f_{i}$ 为以 $i$ 为结尾的独特序列个数，考虑转移。\n\n设 $lst_i$ 为上一次出现数 $i$ 的地方，则 $a_i$ 的转移不能到 $lst_{a_i}$ 及之前，因为这样的话就会有并不独特的序列更新，而且在 $a_i$ 更新之后，$lst_{a_i}$ 不再产生贡献，因为只需要最后一个用来转移即可，所以转移方程如下：\n\n$$f_i=\\sum_{j=lst_{a_i}+1}^{a_i-1}f_j$$\n\n因为要消去影响，所以每次转移之后 $f_{lst_{a_i}}=0$。\n\n如果直接转移的话复杂度是 $O(n^2)$ 的，然后发现转移方程可以用树状数组维护，时间复杂度减为 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define N 200005\n#define int long long\nusing namespace std;\n\nconst int p=998244353;\nint n,a[N],f[N],lst[N],ans;\nstruct FenwickTree{\n    int c[N];\n    int lowbit(int x){return x&(-x);}\n    void update(int x,int val){if(!x) return; for(int i=x;i<=n;i+=lowbit(i)) c[i]=(c[i]+val+p)%p;}\n    int query(int x){int ans=0;for(int i=x;i;i-=lowbit(i)) ans=(ans+c[i])%p;return ans;}\n}T;\n\nsigned main(){\n    cin>>n;\n    for(int i=1;i<=n;i++) scanf(\"%lld\",a+i);\n    for(int i=1;i<=n;i++){\n        if(!lst[a[i]]) f[i]=1;\n        f[i]=(f[i]+(T.query(i-1)-T.query(max(0ll,lst[a[i]]-1))+p)%p)%p;\n        T.update(i,f[i]);T.update(lst[a[i]],-f[lst[a[i]]]);lst[a[i]]=i;\n    }\n    for(int i=1;i<=n;i++)\n        ans=(ans+f[lst[i]])%p;\n    cout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6bsh4c51"
+  },
+  {
+   "lid": "mo6arq71",
+   "title": "[ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1690180628,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 469312,
+    "name": "int_R"
+   },
+   "content": "场切模拟赛 T2。\n\n找出 $A$ 中取出方案唯一的非空子序列 $s$ 的数量。\n\n考虑 DP，根据某巨佬口中“很典的方式”定义状态 $f_i$ 表示以第 $i$ 个数结尾的满足条件的非空子序列的个数。同时定义 $pre_i$ 为 $\\max\\limits_{j\\in [1,i-1],a_j = a_i} j$，即在 $i$ 之前最后一个相同的数的下标，若没有则记为 $0$。\n\n对于一个 $i$，$pre_i>0$，那么 $f_i$ 就只能在 $[pre_i,i-1]$ 中转移，因为从 $[1,pre-1]$ 中转移的从 $f_{pre_i}$ 也可以转移，所以代表取出方案并不唯一。\n\n同理对于一组 $i,j$，$j>i,pre_i>0$，$f_j$ 不能从 $f_{pre_i}$ 转移，因为从 $f_{pre_i}$ 转移过来的也能从 $f_i$ 转移，所以也代表取出方案不唯一。\n\n所以对于一个 $i$，可以从 $\\forall j\\in[pre_i,i-1],j\\ne pre_k(k\\in[1,i-1])$ 中转移过来，可以列出状态转移方程。\n\n$\nf_i=\\begin{cases}\n\\sum\\limits_{j=pre_i}^{i-1} f_j\\times [j\\ne pre_k(k\\in[1,i-1])] & (pre_i>0)\\\\\n\\sum\\limits_{i=1}^{i-1} f_i\\times [j\\ne pre_k(k\\in[1,i-1])]+1 & (pre_i=0)\n\\end{cases}\n$\n\n考虑对区间求和进行优化，发现前缀和并不可行，所以我们使用树状数组，每次转移完后将 $t_i$ 设为 $f_i$，$t_{pre_i}$ 设为 $0$。查询 $\\sum\\limits_{j=pre_i}^{i-1} t_j $ 即可。\n\n$\nf_i=\\begin{cases}\nt(i-1,i)-t(pre_i-1,i) & (pre_i>0)\\\\\nt(i-1,i)+1 & (pre_i=0)\n\\end{cases}\n$\n\n$\nt(x,y)=\\sum\\limits_{i=1}^{x-1} f_i\\times [i\\ne pre_j(j\\in[1,y-1])]\n$\n\n最后答案即 $t(n,n)$，也就是所有数字最后一个的 $f$ 值的和。\n\n```cpp\n#include<stdio.h>\n#include<iostream>\n#include<algorithm>\nusing namespace std;\nconst int MAXN=2e5+10,MOD=998244353;\nint n,a[MAXN],pre[MAXN],lst[MAXN];\nlong long f[MAXN],t[MAXN];\ninline int lowbit(int x){return x&(-x);}\ninline void change(int x,long long a)\n{\n\twhile(x<=n) t[x]+=a,t[x]%=MOD,x+=lowbit(x);\n\treturn ;\n}\ninline long long query(int x)\n{\n\tlong long ans=0;\n\twhile(x) ans+=t[x],ans%=MOD,x-=lowbit(x);\n\treturn ans;\n}\nint main()\n{\n\tcin.tie(0),cout.tie(0);\n\tios::sync_with_stdio(0);\n\tcin>>n;\n\tfor(register int i=1;i<=n;++i) cin>>a[i],pre[i]=lst[a[i]],lst[a[i]]=i;//记录 pre[i]\n\tfor(register int i=1;i<=n;++i)\n\t{\n\t\tif(pre[i])\n\t\t{\n\t\t\tf[i]=(query(i-1)-query(pre[i]-1))%MOD;\n\t\t\tchange(pre[i],-f[pre[i]]);//这里要转移完成后再更新\n\t\t}\n\t\telse f[i]=(query(i-1)+1)%MOD;\n\t\tchange(i,f[i]);//将 i 号节点更新\n\t}\n\tcout<<(query(n)+MOD)%MOD<<'\\n';return 0; \n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mo6arq71"
+  },
+  {
+   "lid": "9x1t4sve",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1797780113,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1016560,
+    "name": "Imerance1018"
+   },
+   "content": "怎么还有 migrate。\n\n假如长为 $k$ 的子序列中相邻两个字符分别是 $s_i$ 和 $s_j$，则这个子序列不唯一当且仅当存在 $x \\in (i,j)$ 使得 $s_x=s_i$，当然 $i$ 和 $j$ 可以等于 $0$ 或者 $n+1$。\n\n考虑倒着 DP，令 $f_i$ 表示以 $i$ 开头，在后缀 $[i,n]$ 中唯一的子序列个数。则最终答案即为所有字符第一次出现为止的 $f$ 之和。同时令 $r$ 表示 $s_i$ 上一次出现位置，则子序列的下一个字符必须在 $(i,r)$ 之间且是第一次出现，即 $f_i$ 从一段区间转移过来，使用 BIT 即可做到 $O(n \\log n)$。\n\n::::success[Code]\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a);i<=(int)(b);i++)\n#define per(i,a,b) for(int i=(a);i>=(int)(b);i--)\n#define lb(x) ((x) & -(x))\nusing namespace std;\nconst int N=2e5+10,mod=998244353;\nvoid add(int &x,int y){x+=y; if(x>=mod) x-=mod;}\nint n,a[N],f[N];\nint lst[N];\nstruct BIT\n{\n    int val[N];\n    void upd(int x,int v){for(;x<=n;x+=lb(x)) add(val[x],v);}\n    int get(int x){int res=0; for(;x;x-=lb(x)) add(res,val[x]); return res;}\n}tr;\nint main()\n{\n    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n    cin>>n;\n    rep(i,1,n) cin>>a[i];\n    per(i,n,1)\n    {\n        if(lst[a[i]]) f[i]=tr.get(lst[a[i]]),tr.upd(lst[a[i]],mod-f[lst[a[i]]]);\n        else f[i]=tr.get(n),add(f[i],1);\n        tr.upd(i,f[i]),lst[a[i]]=i;\n    }\n    int ans=0;\n    rep(i,1,n) if(lst[a[i]]==i) add(ans,f[i]);\n    cout<<ans<<\"\\n\";\n    return 0;\n}\n``````\n::::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9x1t4sve"
+  },
+  {
+   "lid": "zp0aagxh",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1790820490,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 731650,
+    "name": "RpUtl"
+   },
+   "content": "仅出现一次的子序列？这也太难处理了吧。\n\n考虑一个并非只会出现的子序列满足什么条件，设这个子序列为 $A_{p_1},A_{p_2},A_{p_3},\\dots A_{p_k}$，规定 $p_0=0,p_k=n+1$。\n\n如果一个子序列出现次数不止一次，一定存在至少**两个** $i\\in[1,k]$，使得存在 $j\\in(p_{i-1},p_{i+1})$ 满足 $A_j=A_{p_i}$，这样就可以将 $p_i\\gets j$ 使得这个子序列出现了多次。\n\n有了这个条件就比较好转移了，套路的，令 $f_i$ 表示考虑了 $1\\sim i$，以 $i$ 结尾的，取出方法唯一的子序列个数。\n\n如果 $i$ 前面不存在和 $a_i$ 相同的数，就令 $f_i\\gets 1$。\n\n如果 $i$ 后面不存在和 $a_i$ 相同的数，就令 $ans\\gets ans + f_i$。\n\n如果不存在 $k\\in(j,i)$ 使得 $f_k=f_j$ 或者 $f_k=f_i$，则令 $f_i\\gets f_i+f_j$。\n\n注意到暴力的转移是 $O(n^2)$ 的，考虑毛毛虫火箭直接起飞。\n\n令 $t_i$ 表示 $i$ 后面 $a_i$ 下一次出现的位置，不难发现如果当前的 $i>t_j$，则 $f_j$ 不会再用于转移。因此如果我们现在转移到了 $f_i$，在数据结构中维护所有 $f_j\\ge i$ 的 $f_j$。这个是容易的。\n\n上面其实用来满足了 $f_k\\ne f_j$ 的条件，对于 $f_k\\ne f_i$，同理维护出 $r_i$ 表示 $i$ 前面 $a_i$ 最后一次出现的位置。直接查询还在数据结构中的，下标在 $[r_i,i]$ 的和即可。\n\n使用树状数组，需要单点修改区间查询，时间复杂度为 $O(n\\log n)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod = 998244353;\nconst int N = 2e5 + 10;\nint n, a[N], f[N], ans, t[N];\nint c[N], pre[N], nxt[N];\nvector<int> pos[N];\nvoid clear() {\n\tfor (int i = 1; i <= n; i++) t[i] = 0;\n\treturn;\n}\nvoid add(int x, int y) {\n\tfor (; x <= n; x += (x & -x)) c[x] = (c[x] + y) % mod;\n\treturn;\n}\nint ask(int x, int y = 0) {\n\tfor (; x > 0; x -= (x & -x)) y = (y + c[x]) % mod;\n\treturn y;\n}\nint main() {\n\tcin >> n; \n\tfor (int i = 1; i <= n; i++) cin >> a[i];\n\tfor (int i = 1; i <= n; i++) pre[i] = t[a[i]], t[a[i]] = i;\n\tfor (int i = 1; i <= n; i++) t[i] = 0;\n\tfor (int i = n; i >= 1; i--) nxt[i] = t[a[i]], t[a[i]] = i;\n\tfor (int i = 1; i <= n; i++) if (nxt[i]) pos[nxt[i]].push_back(i); \n\tfor (int i = 1; i <= n; i++) {\n\t\tif (!pre[i]) f[i] = 1;\n\t\tf[i] = (f[i] + ask(n) - ask(pre[i] - 1));\n\t\tf[i] = (f[i] % mod + mod) % mod; add(i, f[i]);\n\t\tfor (auto id : pos[i]) add(id, -f[id]);\n\t\tif (!nxt[i]) ans = (ans + f[i]) % mod;\n\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n```\n\n如有错误请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zp0aagxh"
+  },
+  {
+   "lid": "vd4ed8gv",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1762425146,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 724951,
+    "name": "lovely_qiqi"
+   },
+   "content": "## 思路\n\n比较 trick 的 DP。\n\n直接设 $dp_i$ 表示以 $i$ 为结尾的方案数，$lst_i$ 表示上一个 $i$ 出现的位置。考虑什么时候会算重。发现和前面最近的一个数有关。我们发现对于 $[1,i-1]$ 的子序列，加上 $a_i$ 和 $a_{lst_i}$ 显然是等效的。\n于是它们肯定无法算进贡献里面。\n\n所以方程就是：\n\n$$dp_i=\\sum_{j=lst_i}^{i-1} dp_j$$\n\n初值就是第一次出现的时候设为：\n\n$$1+\\sum_{j=1}^{j-1} dp_j$$\n\n答案显然是所有 dp 值的和。注意你不应该重复算相同值的 dp 值。\n## 代码\n\n一个坑点是树状数组的写法，注意下标是 $0$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \nusing namespace std;\nint n,mod=998244353,tr[200010],a[200010],dp[200010],lst[200010];\nint lowbit(int x){\n\treturn x&(-x);\n} \nvoid change(int x,int d){\n\tx++;\n\tfor(int i=x;i<=1+n;i+=lowbit(i)){\n\t\ttr[i]=(tr[i]+d)%mod;\n\t}\n}\nint query(int x){\n\tx++;\n\tint tot=0;\n\tfor(int i=x;i;i-=lowbit(i)) tot=(tot+tr[i])%mod;\n\treturn tot;\n}\nsigned main(){\n\t#define bnu cin\n\t#define hzy cout\n\t#define nkoj .tie(0)\n\tbnu nkoj;\n\thzy nkoj;\n\tios::sync_with_stdio(false);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tif(lst[a[i]]==0) dp[i]=(1+query(i-1))%mod;\n\t\telse dp[i]=(query(i-1)-query(max(lst[a[i]]-1,0ll))+mod)%mod;\n\t\tchange(i,dp[i]);\n\t\tchange(lst[a[i]],-dp[lst[a[i]]]);\n\t\tdp[lst[a[i]]]=0;\n\t\tlst[a[i]]=i;\n\t} \n\tcout<<(query(n)+mod)%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vd4ed8gv"
+  },
+  {
+   "lid": "ob8z0sar",
+   "title": "题解：AT_arc125_d [ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1762426423,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 675125,
+    "name": "one_last_kiss"
+   },
+   "content": "**[[ARC125D] Unique Subsequence](https://www.luogu.com.cn/problem/AT_arc125_d)**\n\n看到题很明显是一个 dp，根据数据范围设出状态 $dp_i$ 为以 $i$ 结尾的只出现一次序列数。\n\n我们需要考虑怎么处理子序列重复的问题，对于数组中两个值相同的 $a_i$ 与 $a_j$（默认 $i<j$）,那么对于 $i$ 以前的子序列就会分别与 $a_i$ 和 $a_j$ 拼接出现两次。\n\n所以我们预处理 $lst_i$ 为 $a_i$ 上一次出现的位置。\n\n * $1$ 到 $lst_{i}-1$ 会出现两次，对当前没有贡献。\n\n * $lst_{i}$ 到 $i-1$ 均可以转移过来，故转移方程为 $dp_i = \\sum_{j = lst_{i}}^{i-1} {dp_j}$。\n\n注意边界处理，当 $a_i$ 是第一次出现时，$dp_i$ 需要加一。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ob8z0sar"
+  },
+  {
+   "lid": "rjop0las",
+   "title": "【做题记录】[ARC125D] Unique Subsequence",
+   "category": 2,
+   "time": 1667100160,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 112661,
+    "name": "NKL丶"
+   },
+   "content": "## Description\n\n给出一个长度为 $N$ 的序列 $A$，求只出现过一次的子序列的数量，结果对质数取模。（$1 \\leq N \\leq 2 \\times 10^5$，$1 \\leq A_i \\leq N$）\n\n## Solution\n\n我们通过观察可知，对于第 $x$ 位而言，合法的以它为结尾的子序列都可以从先前某些合法序列推出。\n\n所以考虑DP，设 $f_x$ 表示到了第 $x$ 位时以 $A_x$ 结尾的子序列的数量。\n\n通过分析性质，可以发现对于第 $i$ 位而言，若在它之前 $A_i$ 已经重复出现过，不妨令其位置为 $lst$，那么之前以 $A_{lst}$ 结尾的所有子序列均不合法。\n\n因此可以得出转移方程： $f_x = \\sum\\limits^{x-1}_{i=lst}f_i$，因此记录下所有数最近一次出现的位置，使用树状数组维护 $f$ 的区间和，同时单点修改清除 $f_{lst}$ 的数据即可。\n\n## [Code](https://www.luogu.com.cn/paste/bi6jzyut)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rjop0las"
+  },
+  {
+   "lid": "nmzyol2b",
+   "title": "AT_arc125_d [ARC125D] Unique Subsequence 题解",
+   "category": 2,
+   "time": 1690203782,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 388651,
+    "name": "5k_sync_closer"
+   },
+   "content": "设 $f_i$ 表示 $[1,i]$ 中以 $a_i$ 结尾的唯一子序列个数，则有 $f_i=\\sum\\limits_{j\\in[p_{a_i},i),j=p_{a_j}}f_j$，其中 $p_j$ 表示 $[1,i]$ 中 $j$ 的最后一次出现位置。\n\n维护 $c_i=\\begin{cases}f_i&i=p_{a_i}\\\\0&i\\ne p_{a_i}\\end{cases}$，则 $f_i=\\sum\\limits_{j=p_{a_i}}^{i-1}c_j$。\n\n发现每次转移需要查询 $c_i$ 区间和，然后单点更新 $c_i$，BIT 维护 $c_i$ 即可。\n\n```cpp\n#include <cstdio>\n#define M 998244353\n#define int long long\nint n, q, a[200050], p[200050], f[200050], c[200050];\nvoid C(int x, int k)\n{\n    for (++x; x <= n + 1; x += x & -x)\n        c[x] = (c[x] + k) % M;\n}\nint Q(int x)\n{\n    int q = 0;\n    for (++x; x; x &= x - 1)\n        q = (q + c[x]) % M;\n    return q;\n}\nsigned main()\n{\n    scanf(\"%lld\", &n);\n    for (int i = 1; i <= n; ++i)\n        scanf(\"%lld\", a + i);\n    C(0, f[0] = 1);\n    for (int i = 1; i <= n; ++i)\n    {\n        f[i] = (Q(i) + M - Q(p[a[i]] - 1)) % M;\n        if (p[a[i]])\n            C(p[a[i]], M - f[p[a[i]]]);\n        C(p[a[i]] = i, f[i]);\n    }\n    for (int i = 1; i <= n; ++i)\n        if (i == p[a[i]])\n            q = (q + f[i]) % M;\n    printf(\"%lld\", q);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nmzyol2b"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc125_d",
+ "fetched_at": "2026-12-30T15:21:47+08:00",
+ "source": "luogu.com.cn"
+}

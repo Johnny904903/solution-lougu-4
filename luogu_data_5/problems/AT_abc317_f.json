@@ -1,0 +1,168 @@
+{
+ "pid": "AT_abc317_f",
+ "type": "AT",
+ "name": "[ABC317F] Nim",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  141
+ ],
+ "tagNames": [
+  "数位 DP"
+ ],
+ "totalSubmit": 431,
+ "totalAccepted": 273,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "13 2 3 5",
+   "4"
+  ],
+  [
+   "1000000000000000000 1 1 1",
+   "426724011"
+  ],
+  [
+   "31415926535897932 3 8 4",
+   "759934997"
+  ]
+ ],
+ "content": {
+  "name": "[ABC317F] Nim",
+  "background": null,
+  "description": "给定整数 $N, A_1, A_2, A_3$。请计算满足以下 $3$ 个条件的正整数三元组 $(X_1, X_2, X_3)$ 的个数，并将答案对 $998244353$ 取模。\n\n- 对所有 $i$，都有 $1 \\leq X_i \\leq N$。\n- 对所有 $i$，$X_i$ 是 $A_i$ 的倍数。\n- $(X_1 \\oplus X_2) \\oplus X_3 = 0$。其中，$\\oplus$ 表示按位异或运算。\n\n按位异或（xor）是这样定义的：对于非负整数 $A, B$，$A \\oplus B$ 的二进制表示中每一位 $2^k$（$k \\geq 0$）的值为：如果 $A, B$ 的该位中恰有一个为 $1$，则该位为 $1$，否则为 $0$。\n\n例如，$3 \\oplus 5 = 6$（二进制表示为：$011 \\oplus 101 = 110$）。",
+  "formatI": "输入以如下格式从标准输入读入：\n\n> $N$ $A_1$ $A_2$ $A_3$",
+  "formatO": "请输出答案。",
+  "hint": "### 限制条件\n\n- $1 \\leq N \\leq 10^{18}$\n- $1 \\leq A_i \\leq 10$\n- 输入均为整数\n\n### 样例解释 1\n\n当 $(X_1, X_2, X_3)$ 分别为 $(6,3,5), (6,12,10), (12,6,10), (12,9,5)$ 时，共有 $4$ 种满足条件的方案。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8igo18hl",
+   "title": "[ABC317F] Nim 题解",
+   "category": 2,
+   "time": 1693127194,
+   "upvote": 12,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 765958,
+    "name": "lottle1212"
+   },
+   "content": "# [[ABC317F] Nim](https://www.luogu.com.cn/problem/AT_abc317_f) 题解\n\n## 题目大意\n\n给出四个正整数 $N, A_1, A_2, A_3$，满足 $1 \\leq N \\leq 10 ^ {18}, 1 \\leq A_i \\leq 10$。\n\n设有三元组 $X_1, X_2, X_3$，且 $1 \\leq X_i \\leq N$，求出满足对于 $i = 1, 2, 3$ 时 $X_i$ 为 $A_i$ 的倍数，且 $X_1 \\oplus X_2 \\oplus X_3 = 0$ 的三元组个数。\n\n## 解题思路\n\n不难想到 $O(N ^ 3)$ 的暴力枚举做法，以及在其之上稍作优化的 $O(N ^2)$ 做法。由于 $N$ 极大，这两种方法都无法在限定时间内完成任务。而 $A_i \\leq 10$，这启发我们可以在 $A_i$ 上做功夫。\n\n众所周知，一个数为另一个数的倍数可以表示为一个数对另一个数取模余数为 $0$。在这里 $A_i \\leq 10$，则余数只有 $10$ 种状态，这就让我们想到了数位 DP。\n\n首先，我们将 $N$ 转换成二进制数。在数位 DP 中由高到低对二进制下的 $X_1, X_2$ 分别枚举每一位，并通过 $X_1, X_2$ 的值求出 $X_3$。在 DP 过程中，我们要实时记录 $X_1, X_2, X_3$ 的值对 $A_1, A_2, A_3$ 取模的结果，最终判断三者是否都为 $0$。\n\n还有一点需要注意，由于 $X_i$ 必须是正整数，因此，我们在计算时需要排除有 $X_i$ 为 $0$ 的情况。这一部分可以用容斥来解决，不过我在赛时选择了再增加三维状态，来表示 $X_1, X_2, X_3$ 是否大于 $0$。\n\n于是一份毒瘤的十维数位 DP 代码就诞生了 QwQ。\n\n注：此份代码使用了记忆化搜索的写法来进行数位 DP。\n\n## 代码实现\n\n```cpp\n#include <iostream>\n#include <string.h>\n#define int long long //不开 long long 见祖宗！\nusing namespace std;\nconst int N = 64, mod = 998244353;\nint dp[N][10][10][10][2][2][2][2][2][2], n, a1, a2, a3, a[N];\n// dp 数组第一维表示做到的位置，二至四维表示余数，五至七维表示现在的数是否撑满，八至十维表示现在的数是否大于0。\n// a 数组为转换成二进制后的 n。\nint rd() {\n\tint res = 0; bool f = 0; char ch = getchar();\n\twhile (ch < '0' || ch > '9') f |= ch == '-', ch = getchar();\n\twhile (ch >= '0' && ch <= '9') res = (res << 1) + (res << 3) + (ch ^ 48), ch = getchar();\n\treturn f ? -res : res;\n}\nint dfs(int pos, int p1, int p2, int p3, bool u1, bool u2, bool u3, bool x1, bool x2, bool x3) {\n\tif (pos < 0) { return (! p1) && (! p2) && (! p3) && x1 && x2 && x3; }\n\tif (dp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3] != -1) return dp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3];\n\tdp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3] = 0;\n\tfor (int i = 0; i <= (u1 ? a[pos] : 1); ++ i)\n\t\tfor (int j = 0; j <= (u2 ? a[pos] : 1); ++ j)\n\t\t\tif ((i ^ j) <= (u3 ? a[pos] : 1)) {\n\t\t\t\tdp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3] += dfs(pos - 1, ((p1 << 1) + i) % a1, ((p2 << 1) + j) % a2, ((p3 << 1) + (i ^ j)) % a3, u1 && i == a[pos], u2 && j == a[pos], u3 && (i ^ j) == a[pos], x1 || i, x2 || j, x3 || (i ^ j)),\n\t\t\t\tdp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3] %= mod;\n\t\t\t}\n\treturn dp[pos][p1][p2][p3][u1][u2][u3][x1][x2][x3];\n} // 数位 DP\nsigned main() {\n\tn = rd(), a1 = rd(), a2 = rd(), a3 = rd();\n\tmemset(dp, -1, sizeof (dp)); // 初始化\n\tfor (int i = 0; i <= 62; ++ i) a[i] = (n >> i) & 1; // 转换成二进制\n\tprintf(\"%lld\\n\", dfs(62, 0, 0, 0, 1, 1, 1, 0, 0, 0));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8igo18hl"
+  },
+  {
+   "lid": "k8n7makd",
+   "title": "ABC317F",
+   "category": 2,
+   "time": 1693111871,
+   "upvote": 12,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 743048,
+    "name": "ran_qwq"
+   },
+   "content": "[题目传送门](https://atcoder.jp/contests/abc317/tasks/abc317_f)\n\n第一次做出 F。\n\n---\n给定 $N,X,Y,Z(N\\le10^{18},1\\le X,Y,Z\\le10)$，求满足以下条件的三元组 $(a,b,c)$ 的数量模 $998244353$ 的值：\n\n- $1\\le a,b,c\\le N$。\n\n- $X\\mid a,Y\\mid b,Z\\mid c$。\n\n- $(a\\bigoplus b)\\bigoplus c=0$。\n\n---\n注意到 $X,Y,Z$ 很小，考虑数位 dp。\n\n设 $dp_{k,x,y,z,0/1,0/1,0/1,0/1,0/1,0/1}$ 为处理到二进制的第 $k$ 位，当前 $a$ 模 $X$ 余 $x$，$b$ 模 $Y$ 余 $y$，$c$ 模 $Z$ 余 $z$，当前 $a,b,c$ 没取到或取到最大值，$a,b,c$ 为或不为 $0$ 的方案数。\n\n不难看出，对于一位，如果 $a,b,c$ 全取 $0$ 或恰有两个取 $1$ 时，$a,b,c$ 异或和这一位为 $0$。如果所有位都是这样，$a,b,c$ 的异或和就是 $0$。\n\n所以一个位的取值有 $a,b,c$ 全取 $0$、$a,b$ 取 $1$、$a,c$ 取 $1$、$b,c$ 取 $1$ 这四种情况。方案数相加就是当前状态的方案数。\n\n[AT 提交记录](https://atcoder.jp/contests/abc317/submissions/44976744)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k8n7makd"
+  },
+  {
+   "lid": "a46v8ebl",
+   "title": "ABC317F 题解",
+   "category": 2,
+   "time": 1693109642,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 923947,
+    "name": "_sunkuangzheng_"
+   },
+   "content": "纪念第一次赛场切 F。\n\n**【题目分析】**\n\n很明显的数位 dp。\n\n注意到 $1 \\le A_i \\le 10$，所以我们可以把 $X_i$ 是 $A_i$ 的倍数这一条件转化为枚举 $X_i \\bmod A_i = 0$ 并放在 dp 状态中。\n\n设 $f_{pos,a_1,a_2,a_3,l_1,l_2,l_3,p_1,p_2,p_3}$ 表示当前枚举到了从高到低的第 $pos$ 位，$X_i \\bmod A_i = a_i$，$X_i$ 是否顶住上界的状态是 $l_i$，$X_i$ 是否全填 $0$ 的状态为 $p_i$ 的方案数，可以在 dfs 时转移。\n\n枚举每一位时，枚举 $i,j,k$ 表示 $X_1,X_2,X_3$ 这一位的数字，显然如果任意一位上 $i \\oplus j \\oplus k \\ne 0$ 那么这个数字是不合法的。然后就是常规的数位 dp 写法了。\n\n**【代码】**\n\n由于一开始读错题导致误认为 $X_i$ 的上界不一样所以采用了三个数组 $n_1,n_2,n_3$，这三者没有区别。\n \n`q1 = (i == 0 && p1)` 的意思是如果当前数字全都是 $0$，且这一位还填 $0$，那么这个数字仍然是 $0$。\n\n`(l1 && i == u1)` 的意思是如果当前数字顶上界，且这一位还与上界相同，那么这个数字仍顶上界。\n\n最终答案合法的条件是 $a_i = 0(1 \\le i \\le 3)$ 且 $p_i = 0(1 \\le i \\le 3)$。\n \n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int mod = 998244353;\nint f[75][12][12][12][2][2][2][2][2][2],n,n1[75],n2[75],n3[75],c1,c2,c3;\nint dfs(int pos,int a1,int a2,int a3,int l1,int l2,int l3,int p1,int p2,int p3){\n    if(pos == -1) return (!a1 && !a2 && !a3) && !(p1 || p2 || p3);\n    if(f[pos][a1][a2][a3][l1][l2][l3][p1][p2][p3] != -1) return f[pos][a1][a2][a3][l1][l2][l3][p1][p2][p3];\n    int ans = 0;\n    int u1 = (l1 ? n1[pos] : 1),u2 = (l2 ? n2[pos] : 1) ,u3 = (l3 ? n3[pos] : 1);\n    for(int i = 0;i <= u1;i ++){\n        for(int j = 0;j <= u2;j ++){\n            for(int k = 0;k <= u3;k ++){\n                int q1 = (i == 0 && p1),q2 = (j == 0 && p2),q3 = (k == 0 && p3);\n                if((i ^ j ^ k)) continue;\n                int b1 = (a1 + (1ll << pos)*i) % c1,b2 = (a2 + (1ll << pos)*j) % c2,b3 = (a3 + (1ll << pos)*k) % c3;  \n                ans = (ans + dfs(pos-1,b1,b2,b3,(l1 && i == u1),(l2 && j == u2),(l3 && k == u3),q1,q2,q3)) % mod;\n            }\n        }\n    }return f[pos][a1][a2][a3][l1][l2][l3][p1][p2][p3] = ans;\n}\nsigned main(){\n    cin >> n >> c1 >> c2 >> c3;memset(f,-1,sizeof(f));\n    for(int i = 62;i >= 0;i --) n1[i] = n2[i] = n3[i] = ((n >> i) & 1);\n    cout << dfs(62,0,0,0,1,1,1,1,1,1) << \"\\n\";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a46v8ebl"
+  },
+  {
+   "lid": "k16c9lw8",
+   "title": "AT_abc317_f",
+   "category": 2,
+   "time": 1693100859,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 750240,
+    "name": "LiQXing"
+   },
+   "content": "因为这道题要求三个数的异或和为 $0$。\n\n所以可以对每一位进行考虑，每一位的异或都为 $0$。\n\n又因为要求是 $x_1,x_2,x_3$ 的倍数，且 $x_1,x_2,x_3\\le10$。\n\n很容易联想到数位 DP。\n\n可以另 $f_{pos,re_1,re_2,re_3,lead_1,lead_2,lead_3,limit_1,limit_2,limit_3}$ 表示到了第 $pos$ 位，第一个数的余数是 $re_1$，第二个数的余数是 $re_2$，第三个数的余数是 $re_3$。\n\n$lead_1,lead_2,lead_3$ 判断是否有数为 $0$。\n\n套上数位 DP 的模板就可以了。\n\n```cpp\nint n,x1,x2,x3;\nint f[64][11][11][11][2][2][2][2][2][2];\ninline int dfs(int pos,int re1,int re2,int re3,int lead1,int lead2,int lead3,int limit1,int limit2,int limit3){\n\tif(pos==-1)return !re1&&!re2&&!re3&&!lead1&&!lead2&&!lead3;\n\tint&res=f[pos][re1][re2][re3][lead1][lead2][lead3][limit1][limit2][limit3];\n\tif(res!=-1)return res;\n\tres=0;\n\tint lim=(n>>pos)&1;\n\tup(i1,0,1){\n\t\tup(i2,0,1){\n\t\t\tup(i3,0,1){\n\t\t\t\tif(!lim){\n\t\t\t\t\tif(limit1&&i1)continue;\n\t\t\t\t\tif(limit2&&i2)continue;\n\t\t\t\t\tif(limit3&&i3)continue;\n\t\t\t\t}\n\t\t\t\tif(i1^i2^i3!=0)continue;\n\t\t\t\tres=(dfs(pos-1,(re1+(i1<<pos))%x1,(re2+(i2<<pos))%x2,(re3+(i3<<pos))%x3,\n\t\t\t\tlead1&&!i1,lead2&&!i2,lead3&&!i3,limit1&&i1==lim,limit2&&i2==lim,limit3&&i3==lim)+res)%mod;\n\t\t\t}\n\t\t}\n\t}\n\treturn res;\n}\nsigned main(){\n\tn=read();\n\tx1=read();x2=read();x3=read();\n\tmemset(f,-1,sizeof f);\n\tcout<<dfs(59,0,0,0,1,1,1,1,1,1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k16c9lw8"
+  },
+  {
+   "lid": "px6aqxbz",
+   "title": "AT_abc317_f 题解",
+   "category": 2,
+   "time": 1693199800,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "调了一小时结果发现爆 long long 了。\n\n考虑数位 dp，具体来说，设计状态 $dp_{i,r_1,r_2,r_3,mx_1,mx_2,mx3_,c_1,c_2,c_3}$ 表示当前考虑到第 $i$ 位，$x_1,x_2,x_3$ 模 $a_1,a_2,a_3$ 等于 $r_1,r_2,r_3$ 三个数是否达到 $n$ 的上界以及是否全部是 $0$。\n\n然后从高到低枚举三个数这一位填什么（满足异或为 $0$ 一限制）往下转移即可。\n\n为了写起来方便这里写的是记忆化搜索。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n//#define lowbit(x) (x&-(x))\nusing namespace std;\n//const int maxn =\nconst int mod = 998244353;\nvector<int> dight;\nint dp[65][10][10][10][2][2][2][2][2][2];\nint a1,a2,a3;\nint solve(int p,int r1,int r2,int r3,bool mx1,bool mx2,bool mx3,bool c1,bool c2,bool c3){//当前考虑到第 p 位且 x1,x2,x3 模 a1,a2,a3 为 r1,r2,r3 是否到达上界 是否全部填 0\n    if(dp[p][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3]!=-1) return dp[p][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3];\n    if(p==0){ \n        if(r1==0&&r2==0&&r3==0&&c1==false&&c2==false&&c3==false){\n            return dp[p][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3]=1;\n        }\n        else{\n            return dp[p][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3]=0;\n        }\n    }\n    int res=0;\n    for(int i=0;i<=(mx1==true?dight[p-1]:1);i++){\n        for(int j=0;j<=(mx2==true?dight[p-1]:1);j++){\n            for(int k=0;k<=(mx3==true?dight[p-1]:1);k++){\n                if((i^j)^k==0){\n                    res+=solve(p-1,(a1+r1+((1ll<<(p-1))*i)%a1)%a1,(a2+r2+((1ll<<(p-1))*j)%a2)%a2,(a3+r3+((1ll<<(p-1))*k)%a3)%a3,mx1&(i==dight[p-1]),mx2&(j==dight[p-1]),mx3&(k==dight[p-1]),c1&&(i==0),c2&&(j==0),c3&&(k==0));\n                    res%=mod;\n                }\n            }\n        }\n    }\n    return dp[p][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3]=res;\n}\nint n;       \nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    for(int i=0;i<65;i++)\n        for(int r1=0;r1<10;r1++)\n            for(int r2=0;r2<10;r2++)\n                for(int r3=0;r3<10;r3++)\n                    for(int mx1=0;mx1<2;mx1++)\n                        for(int mx2=0;mx2<2;mx2++)\n                            for(int mx3=0;mx3<2;mx3++) \n                                for(int c1=0;c1<2;c1++)\n                                    for(int c2=0;c2<2;c2++)\n                                        for(int c3=0;c3<2;c3++) dp[i][r1][r2][r3][mx1][mx2][mx3][c1][c2][c3]=-1;\n    cin>>n;\n    cin>>a1>>a2>>a3;\n    while(n>0) dight.push_back(n%2),n/=2;\n    cout<<solve(dight.size(),0,0,0,true,true,true,true,true,true)<<'\\n';\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/px6aqxbz"
+  },
+  {
+   "lid": "3rc2ahjc",
+   "title": "ABC317F",
+   "category": 2,
+   "time": 1693152902,
+   "upvote": 4,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 368204,
+    "name": "时之虫"
+   },
+   "content": "### 前言\n\n很遗憾没能 场切6题 。但是个人认为这题不适合放 ABC 的 F。\n\n这个题解基本是按照代码来讲的，所以只能凑合看。且本文的 DP 是按照记忆化搜索的形式写的。\n\n有不理解的或者有笔误可以评论或私信。\n\n### 正文\n\n让人头大的数位 DP。建议评蓝。\n\n将三个数二进制拆分，使三个数异或为 $0$ 相当于每个二进制位三个数中有 $0$ 或 $2$ 个是 $1$。  \n\n所以考虑数位 DP，设 $dp_{i,m_1,m_2,m_3,lim_1,lim_2,lim_3}$ 为第 $i$ 位，三个数模 $A_1$，$A_2$，$A_3$ 分别是 $m_1$，$m_2$，$m_3$，以及三个数有没有最高位限制。\n\n这道题比较特殊。仔细想想可以发现这道题最高位限制 **必须放状态里**。不然 TLE。\n\n接下来是DP的转移。会的跳过捏。\n\n下文设 $S_i$ 为 $N$ 的第 $i$ 位二进制。\n\n马上烧脑起来了。可以结合代码理解。公式比较乱请谅解。\n\n一个状态 $dp_{i,m_1,m_2,m_3,lim_1,lim_2,lim_3}$ 可以如此转移过来：\n\n首先，讨论 **三个数的第 $i$ 位全部为 $0$** 的情况。\n\n**若 $S_i=1$，** 则 $dp_{i-1,m_1,m_2,m_3,0,0,0}$ 可以对状态产生贡献。  \n\n**若 $S_i=0$，** 则 $dp_{i-1,m_1,m_2,m_3,lim_1,lim_2,lim_3}$ 可以对状态产生贡献。\n\n其实就是最高位限制的不同。\n\n然后考虑 **有两个是 $1$** 的情况。\n\n有三种情况，这里以 $X_1$ 和 $X_2$ 的第 $i$ 位为 $1$ 为例。\n\n**若 $S_i=1 \\vee (lim_1=0 \\wedge lim_2=0)$** ：\n\n则 $dp_{i-1,(m_1+2^i)\\bmod A_1,(m_2+2^i)\\bmod A_2,m_3,lim_1\\wedge S_i=0,lim_2,lim_3}$ 可以贡献。~~此处看不清的话去看代码罢~~ \n\n可以想想为什么是这样。另外两个情况，同理。\n\n最核心的 DP 转移到这里就完了。还没完，我们又发现我们还要 **减去三个数中有数为 $0$** 的情况。\n\n为此还要再跑一次数位 DP 专门处理。枚举 $X_1$，$X_2$，$X_3$ 为 $0$ 的情况。\n\n举个例子，现在考虑的是 $X_3$ 为 $0$，那么就设 $dp2_{i,m1,m2}$ 为第 $i$ 位，$X_1$，$X_2$ 模 $A_1$，$A_2$ 为 $m_1$，$m_2$ 的情况。\n\n这个 DP 很简单，并没有分类讨论。\n\n $dp2_{i,m_1,m_2}=dp2_{i-1,m_1,m_2}+dp2_{i-1,(m_1+2^i)\\bmod A1,(m_2+2^i)\\bmod A_2}$\n \n如果考虑的是 $X_1$ 或者 $X_2$ 为 $0$，还是同理 DP 即可。\n \n像这样跑三次就可以求出三个数中有数为 $0$ 的不合法贡献。\n\n最后还有一个细节就是这样会把 **三个数全 $0$** 的情况减三次，加回去 $2$ 即可。\n\n## code\n\n希望各位看得来。\n\n```cpp\n//writer:Oier_szc\n\n#include <bits/stdc++.h>\n#define TS puts(\"I AK IOI\");\n#define int long long\nusing namespace std;\nconst int N=2005,mod=998244353;\nint n,a1,a2,a3,ans=0;\nint dp[70][15][15][15][2][2][2];\nint S[70],yes[70],len=-1;\nint dfs(int deep,int m1,int m2,int m3,bool lim1,bool lim2,bool lim3)\n{\n\tif(deep==-1) return m1==0&&m2==0&&m3==0;\n\tif(dp[deep][m1][m2][m3][lim1][lim2][lim3]!=-1) return dp[deep][m1][m2][m3][lim1][lim2][lim3];\n\tint res=0;\n\tif(S[deep]) res=(res+dfs(deep-1,m1,m2,m3,0,0,0))%mod;\n\telse res=(res+dfs(deep-1,m1,m2,m3,lim1,lim2,lim3))%mod;\n\tif(S[deep]||(!lim2&&!lim3)) res=(res+dfs(deep-1,m1,(m2+(1ll<<deep))%a2,(m3+(1ll<<deep))%a3,lim1&&!S[deep],lim2,lim3))%mod;\n\tif(S[deep]||(!lim1&&!lim3)) res=(res+dfs(deep-1,(m1+(1ll<<deep))%a1,m2,(m3+(1ll<<deep))%a3,lim1,lim2&&!S[deep],lim3))%mod;\n\tif(S[deep]||(!lim1&&!lim2)) res=(res+dfs(deep-1,(m1+(1ll<<deep))%a1,(m2+(1ll<<deep))%a2,m3,lim1,lim2,lim3&&!S[deep]))%mod;\n\tdp[deep][m1][m2][m3][lim1][lim2][lim3]=res;\n\treturn res;\n}\nint dp2[70][15][15],M1,M2;\nint dfs2(int deep,int m1,int m2,int lim)\n{\n\tif(deep==-1) return m1==0&&m2==0;\n\tif(dp2[deep][m1][m2]!=-1&&!lim) return dp2[deep][m1][m2];\n\tint up=lim?S[deep]:1ll,res=0;\n\tfor(int i=0;i<=up;++i)\n\t{\n\t\tres+=dfs2(deep-1,(m1+(i<<deep))%M1,(m2+(i<<deep))%M2,lim&&i==up);\n\t}\n\tif(!lim) dp2[deep][m1][m2]=res;\n\treturn res;\n}\nsigned main()\n{\n\tscanf(\"%lld%lld%lld%lld\",&n,&a1,&a2,&a3);\n\twhile(n)\n\t{\n\t\tS[++len]=n%2;\n\t\tn/=2;\n\t}\n\tint cnt_0=-2;\n\tM1=a1,M2=a2;\n\tmemset(dp2,-1,sizeof(dp2));\n\tcnt_0=(cnt_0+dfs2(len,0,0,1))%mod;\n\tM1=a1,M2=a3;\n\tmemset(dp2,-1,sizeof(dp2));\n\tcnt_0=(cnt_0+dfs2(len,0,0,1))%mod;\n\tM1=a2,M2=a3;\n\tmemset(dp2,-1,sizeof(dp2));\n\tcnt_0=(cnt_0+dfs2(len,0,0,1))%mod;\n\tmemset(dp,-1,sizeof(dp));\n\tprintf(\"%lld\\n\",(dfs(len,0,0,0,1,1,1)-cnt_0+mod)%mod);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3rc2ahjc"
+  },
+  {
+   "lid": "6rs2mn1c",
+   "title": "ABC317F",
+   "category": 2,
+   "time": 1693216302,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 592232,
+    "name": "mRXxy0o0"
+   },
+   "content": "# 题意\n\n给出 $N,A_1,A_2,A_3$，求满足题目条件的三元组 $(X_1,X_2,X_3)$ 的个数。\n\n# 分析\n\n由于题目要求 $X_1\\oplus X_2\\oplus X_3=0$，所以我们不能分开求每一个的个数再乘起来。\n\n考虑三个数一起讨论。\n\n发现 $A$ 很小，就考虑二进制下的数位 DP，记录一下余数、前导零、高位限制。简单计算一下复杂度发现不会超时，于是它就变成了一道数位 DP 板子题了。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pii;\nconst int N=62,mod=998244353;\nll n,f[N][10][10][10][2][2][2][2][2][2];\nint a1,a2,a3,num[N];\ninline ll dfs(int x,int r1,int r2,int r3,bool lm1,bool lm2,bool lm3,bool ld1,bool ld2,bool ld3){\n\tif(!x) return !r1&&!r2&&!r3&&!ld1&&!ld2&&!ld3;\n\tll &v=f[x][r1][r2][r3][lm1][lm2][lm3][ld1][ld2][ld3];\n\tif(~v) return v;\n\tint up1=lm1?num[x]:1,up2=lm2?num[x]:1,up3=lm3?num[x]:1;\n\tv=0;\n\tfor(int i=0;i<=up1;++i){\n\t\tfor(int j=0;j<=up2;++j){\n\t\t\tfor(int k=0;k<=up3;++k){\n\t\t\t\tif(i^j^k==0) v=(v+dfs(x-1,(r1*2+i)%a1,(r2*2+j)%a2,(r3*2+k)%a3,lm1&&i==up1,lm2&&j==up2,lm3&&k==up3,ld1&&!i,ld2&&!j,ld3&&!k))%mod;\n\t\t\t}\n\t\t}\n\t}\n\treturn v;\n}\ninline ll solve(ll x){\n\tint cnt=0;\n\twhile(x) num[++cnt]=x&1,x>>=1;\n\treturn dfs(cnt,0,0,0,1,1,1,1,1,1);\n}\nint main(){\n\tmemset(f,-1,sizeof f);\n\tscanf(\"%lld%d%d%d\",&n,&a1,&a2,&a3);\n\tprintf(\"%lld\",solve(n));\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6rs2mn1c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc317_f",
+ "fetched_at": "2026-12-30T14:46:08+08:00",
+ "source": "luogu.com.cn"
+}

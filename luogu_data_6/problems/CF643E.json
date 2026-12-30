@@ -1,0 +1,224 @@
+{
+ "pid": "CF643E",
+ "type": "CF",
+ "name": "Bear and Destroying Subtrees",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 379,
+ "totalAccepted": 237,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "7\n1 1\n1 1\n2 1\n1 2\n1 3\n2 2\n2 1\n",
+   "0.7500000000\n0.5000000000\n1.1875000000\n"
+  ],
+  [
+   "8\n2 1\n1 1\n1 2\n1 3\n1 4\n2 1\n1 4\n2 1\n",
+   "0.0000000000\n0.9375000000\n0.9687500000\n"
+  ]
+ ],
+ "content": {
+  "name": "Bear and Destroying Subtrees",
+  "background": null,
+  "description": "Limak 是一只小灰熊。他未来会攻击 Deerland，但现在只能在角色扮演游戏中摧毁树木。Limak 从一棵只有一个节点的树开始。唯一的节点编号为 $1$，也是树的根节点。\n\n有时，游戏会选择一棵子树，让 Limak 攻击它。当子树被攻击时，它的每一条边都会以 $0.5$ 的概率被摧毁（彼此独立）。然后，Limak 会得到一个惩罚——即子树受到攻击后高度的期望值。高度定义为子树根节点到任意节点路径中的最大边数。\n\n你需要处理两种类型的操作：\n\n- $1~v$ 表示第一种操作。在节点 $v$ 下添加一个儿子新节点，新节点编号为当前未使用的最小编号（新节点的编号依次为 $2,3,\\ldots$）。\n- $2~v$ 表示第二种操作。假设子树以 $v$ 为根被攻击，Limak 得到的惩罚的期望值是多少？\n\n对于类型 $2$ 的操作，Limak 实际上并不会攻击子树，因此操作不会影响后续的操作。",
+  "formatI": "输入的第一行是一个整数 $q$（$1 \\le q \\le 500000$），表示操作的数量。\n\n接下来有 $q$ 行，每行包含两个整数 $type_i$ 和 $v_i$（$1 \\le type_i \\le 2$）。如果 $type_i=1$，则 $v_i$ 为本次要连接父节点的编号。如果 $type_i=2$，则请输出以 $v_i$ 为根的子树被攻击后的高度期望。\n\n保证在第 $i$ 次操作前，编号为 $v_i$ 的节点已经存在。\n\n保证至少有一次类型为 $2$ 的操作。",
+  "formatO": "对于每一个类型为 $2$ 的操作，输出以 $v_i$ 为根的子树被攻击后惩罚的期望值，每个答案输出一个实数。如果你的绝对误差或相对误差不超过 $10^{-6}$，即可接受。\n\n具体来说，假设你的答案为 $a$，标准答案为 $b$，则要求满足 $|a-b| \\le 10^{-6} \\max(1, |b|)$。",
+  "hint": "下面是第一个样例的结构图，红圈为类型 $2$ 的操作查询节点。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF643E/777188abb62f6899b2444c48e8d5cee93e2feb50.png)\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "iiwvsnu2",
+   "title": "题解 CF643E 【Bear and Destroying Subtrees】",
+   "category": 2,
+   "time": 1593645895,
+   "upvote": 12,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 75102,
+    "name": "zsplj_"
+   },
+   "content": "### 题解\n\n我们发现即使子树很深，随机删边后深度仍然很大的概率非常小，具体地，其深度大于 $60$ 的概率远小于 $10^{-6}$，所以我们只需要考虑深度 $\\leqslant 60$ 的情况即可。\n\n设 $f(x,i)$ 为，子树 $x$ 随机删边后，其深度 $\\leqslant i$ 的概率（这里的深度为点的深度，即题目要求的答案+1）。那么：\n$$\nf(x,i)=\\prod_{c\\in son(x)}\\frac{1}{2}\\times(f(c,i-1)+1)\n$$\n节点 $x$ 的子树深度期望即为：\n$$\n\\sum_{i=1}^{60}i\\times[f(x,i)-f(x,i-1)]\n$$\n我们认为 $f(x,60)=1$，化简上式为 $60-\\sum\\limits_{i=1}^{59}f(x,i)$。\n\n新增一个节点时，会对其上面 $60$ 层的祖先造成影响，并且对于这个节点的第 $i$ 级祖先 $y$，只有 $f(y,i)$ 的值会受影响。所以对于它的某个祖先我们可以 $O(1)$ 更新其 $f$ 值的变化。\n\n时间复杂度 $O(q\\times Max_H)$，其中 $Max_H$ 我们设为 $60$。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int maxn=500005;\nconst int D=60;\n\ninline int read(){\n\tregister int x=0,w=1,ch=getchar();\n\tfor(;ch<'0'||ch>'9';ch=getchar())if(ch=='-')w=-1;\n\tfor(;ch>='0'&&ch<='9';ch=getchar())x=x*10+ch-48;\n\treturn w*x;\n}\n\nint q,tot,fa[maxn];\ndouble f[maxn][D+2];\n\nint main(){\n\tq=read(),tot=1;\n\tfor(int i=1;i<=D;i++)f[1][i]=1;\n\tfor(int op,x;q--;){\n\t\top=read(),x=read();\n\t\tif(op==1){\n\t\t\tvector<int> v;\n\t\t\tfa[++tot]=x,x=tot;\n\t\t\tfor(int i=1;i<=D;i++)f[x][i]=1;\n\t\t\tfor(int i=1;i<=D+1&&x;i++)v.push_back(x),x=fa[x];\n\t\t\tfor(int i=v.size()-2;i>0;i--)\n\t\t\t\tf[v[i+1]][i+1]/=(f[v[i]][i]+1)/2.0;\n\t\t\tfor(int i=0;i+1<v.size();i++)\n\t\t\t\tf[v[i+1]][i+1]*=(f[v[i]][i]+1)/2.0;\n\t\t}\n\t\telse{\n\t\t\tdouble ans=D-1;\n\t\t\tfor(int i=1;i<D;i++)ans-=f[x][i];\n\t\t\tprintf(\"%.10lf\\n\",ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iiwvsnu2"
+  },
+  {
+   "lid": "658l2j5g",
+   "title": "CF643E Bear and Destroying Subtrees",
+   "category": 2,
+   "time": 1667567001,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 277793,
+    "name": "5_Lei"
+   },
+   "content": "无视误差的思路确实非常厉害，但是对于我这样的蒟蒻来说，这道题的难点在于 DP 方程（捂脸）。在经过 n 个小时的挣扎后，我终于搞懂了所有疑问，特意发一篇题解来帮助和我一样的 xd。    \n\n我们首先来看 DP 方程：  \n\n$$\nf[u][i]=\\prod (\\frac {1}{2} \\times f[son][i-1] + \\frac {1}{2}) $$\n\n**问题一：DP 方程的含义。**  \n\n答 ：$f[u][i]$ 表示以 $u$ 为根，深度 $\\leq i$ 的概率。  \n\n对于 $u$ 的每一条指向自己儿子的边，有二分之一的概率不断，那么我们需要让这个儿子的深度 $\\leq i-1$，所以需要 $\\frac {1}{2} \\times f[son][i-1]$。\n\n有二分之一的概率断掉，此时更新 $f[u][i]$ 就不需要再考虑这个断掉的儿子，直接加上二分之一即可。\n\n**问题二：为什么加入一个新点 $x$ 后不需要把 $60$ 个祖先，从深度 $1$ 到 $60$ 挨个更新一遍**。  \n\n答：设 $u$ 为 $x$ 的 $k$ 级祖先（$fa[x]$ 为一级，设 $y = fa[x]$，我们更新 u 只更新 $f[u][k]$ 即可。 \n\n因为 $f[y][i] (i \\geq 2)$ 相比加入 $x$ 之前，多乘了一个 $(\\frac {1}{2} \\times f[x][i-1] + \\frac {1}{2})$，而 $f[x][i-1]$ 又都为  $1$，所以 $f[y][i]$ 不变，自然就不需要往上更新了。而 $f[x][0] = 0$，所以需要往上更新。  \n\n**问题三：如何统计答案。**  \n\n答：正常期望的答案统计就是概率乘事件贡献，这道题就是 $\\sum _{i\\leq60} (f[x][i] - f[x][i-1]) \\times i$。而有些题解写的很奇怪。如下面这一段代码，其实就是将式子化简了一下，建议自己化一下式子。\n\n**还有一个非常重要的问题，直接看代码注释吧。**\n\n```cpp\n\tdb ans = h-1;\n    //这里减 1 ，是因为题目求的最大深度与我们DP设的最大深度不太一样，题目求的是子树最大深度，需要减 1。\n\tfor(int i = 1 ; i <= h-1 ; i++)ans -= dp[x][i];\n\tprintf(\"%.10lf\\n\",ans);\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/658l2j5g"
+  },
+  {
+   "lid": "ptnir4tb",
+   "title": "CF643E Sol",
+   "category": 2,
+   "time": 1702293862,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 319803,
+    "name": "CarroT1212"
+   },
+   "content": "+ 关键词：树，期望 DP，诈骗。\n\n当一个期望题要求你输出小数而不是取模的时候可以注意一下。如果你是出题人的话你会愿意无缘无故写个 SPJ 判掉误差吗？\n\n比如这题。首先一个点与根连起来当且仅当它们之间所有边都没有消失，概率为 $\\dfrac{1}{2^{h_i}}$。这样才有可能影响到答案。\n\n问题来了，这玩意能有多大？\n\n当 $h_i$ 达到 $60$ 左右的时候它会直接从你输出的答案里消失，不管乘了 $n$ 还是什么的都没有用。所以你根本不用考虑 $h_i$ 更大的情况。\n\n设 $K=60$，于是就往 $O(nK)$ 的东西想吧！求期望不得不提概率，考虑直接设 $dp_{i,j}$ 为第 $i$ 个点的子树深度为 $j$ 的概率。乘上深度即得期望。\n\n但是发现因为深度是取所有点的最大值，直接硬算就把深度精确到个位数实在是太难了，还有算重的问题。考虑参考容斥的思路，改成设 $dp_{i,j}$ 为第 $i$ 个点的子树深度不大于 $j$ 的概率。差分乘上深度即得期望。\n\n那么有 $dp_{i,j}=\\prod\\limits_{k}(\\dfrac{1}{2}dp_{k,j-1}+\\dfrac{1}{2})$，其中 $k$ 为 $i$ 的儿子。前一项表示 $(i,k)$ 连着，后一项表示 $(i,k)$ 断了。显然断的情况不需要考虑下面连了多远，所以直接是 $\\dfrac{1}{2}$。\n\n还没做完，有加点。那么每次就是把 $dp_{n,0\\sim K}$ 全部赋成 $1$，$dp_{n,-1}$ 是 $0$。根据方程式，只有这个 $dp_{n,-1}$ 会影响到它上面祖先的 DP 值（其它的算出来都是 $1$），每次六十个，直接更新即可。\n\n注意因为下标问题，实际写的时候要把上面所有的深度值加 $1$。\n\n```cpp\nll q,fa[N],now[N],n;\nld dp[N][K];\nint main() {\n\tscanf(\"%lld\",&q);\n\tn=1;\n\tfor (ll i=1;i<=60;i++) dp[n][i]=1;\n\tfor (ll opt,x;q--;) {\n\t\tscanf(\"%lld%lld\",&opt,&x);\n\t\tif (opt==1) {\n\t\t\tfa[++n]=x;\n\t\t\tvector<ll> v;\n\t\t\tfor (ll i=1;i<=60;i++) dp[n][i]=1;\n\t\t\tfor (ll i=0,p=n;i<=60&&p;i++,p=fa[p]) v.pb(p);\n\t\t\tfor (ll i=(ll)v.size()-1;i>1;i--) dp[v[i]][i]/=dp[v[i-1]][i-1]/2.0+0.5;\n\t\t\tfor (ll i=1;i<v.size();i++) dp[v[i]][i]*=dp[v[i-1]][i-1]/2.0+0.5;\n\t\t}\n\t\telse {\n\t\t\tld res=0;\n\t\t\tfor (ll i=1;i<=60;i++) res+=(dp[x][i]-dp[x][i-1])*(i-1);\n\t\t\tprintf(\"%.15Lf\\n\",res);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n~~但是代码跟第一篇题解是不是长得太像了点。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ptnir4tb"
+  },
+  {
+   "lid": "zewefw00",
+   "title": "题解 CF643E 【Bear and Destroying Subtrees】",
+   "category": 2,
+   "time": 1561604498,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 125124,
+    "name": "ywy_c_asm"
+   },
+   "content": "先考虑只询问一次的$O(n^2)$暴力咋做。\n\n$dp[i][j]$为i的子树最大深度是j时的概率。然后如果i的子树的最大深度为j，那么，它必定有**至少一个**儿子子树的最大深度为$j-1$，那么我们考虑容斥，令$s[i][j]$为dp的前缀和，那么就是所有儿子的最大深度都小于等于j-1的概率减去都小于j-2的概率（还要算上这条边），令$p[i][j]=\\prod_{ch}(\\frac{s[ch][j]}2+\\frac 1 2)$，即所有儿子都小于等于j的概率，要除2再加上$\\frac 1 2$是因为连接儿子的边可以断，也可以不断，如果不断的话那么儿子的深度就必须$<=j$，如果断的话儿子的深度是啥就没用了，我们强制认为此时儿子深度是无限小。那么$dp[i][j]=p[i][j-1]-p[i][j-2]$。\n\n考虑有修改咋做。这里就涉及到一个trick：**输出的答案为浮点数的时候可以考虑少算一些精度能够忽略不计的东西**，这个基本上都是在概率题上用的。我们发现$dp[i][j]$这个状态就已经是$O(n^2)$了，但是，注意到如果后一维很大的话，那么概率会到$\\frac 1{2^j}$的级别，此时已经非常低了，那么我们可以只算$j<=B$时的答案，把$B$取到50差不多就能够满足时间和精度了。那么每次加点的时候暴力往上跳至多$B$个祖先，那个维护儿子乘积的p数组可以$O(1)$动态修改，每次在这个点上暴力$O(B)$更新一遍dp值即可。$O(nB^2)$。~~我最慢一个点4991ms……~~\n\n上代码~\n\n```cpp\n#pragma GCC optimize(2)\n#pragma GCC optimize(3)\n#pragma GCC optimize(\"Ofast\")\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#define N 500010\n#define lg 50\nusing namespace std;\nnamespace ywy {\n\tinline int get() {\n\t    int n = 0;\n\t    char c;\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            break;\n\t        if (c == '-')\n\t            goto s;\n\t    }\n\t    n = c - '0';\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            n = n * 10 + c - '0';\n\t        else\n\t            return (n);\n\t    }\n\ts:\n\t    while ((c = getchar()) || 23333) {\n\t        if (c >= '0' && c <= '9')\n\t            n = n * 10 - c + '0';\n\t        else\n\t            return (n);\n\t    }\n\t}\n\tint fa[N];\n\tdouble s[N][lg + 2], p[N][lg + 2], dk[N];\n\tint deg[N], deep[N];\n\tvoid ywymain() {\n\t    int q = get(), gpt = 2;\n\t    dk[0] = 1;\n\t    for (register int i = 1; i <= q; i++) dk[i] = dk[i - 1] / 2;\n\t    for (register int i = 0; i <= lg; i++) s[1][i] = p[1][i] = 1;\n\t    while (q) {\n\t        q--;\n\t        int op = get(), x = get();\n\t        if (op == 1) {\n\t            int me = gpt;\n\t            gpt++;\n\t            fa[me] = x;\n\t            deg[x]++;\n\t            deep[me] = deep[x] + 1;\n\t            for (register int i = 0; i <= lg; i++) s[me][i] = p[me][i] = 1;\n\t            for (register int cur = x; cur && deep[me] - deep[cur] <= lg; cur = fa[cur]) {\n\t                if (fa[cur]) {\n\t                    for (register int i = 0; i <= lg; i++) {\n\t                        p[fa[cur]][i] /= ((s[cur][i] + 1) / 2);\n\t                    }\n\t                }\n\t                s[cur][0] = dk[deg[cur]];\n\t                p[fa[cur]][0] *= ((s[cur][0] + 1) / 2);\n\t                for (register int i = 1; i <= lg; i++) {\n\t                    double dp;\n\t                    if (i == 1)\n\t                        dp = p[cur][0] - s[cur][0];\n\t                    else\n\t                        dp = p[cur][i - 1] - p[cur][i - 2];\n\t                    s[cur][i] = s[cur][i - 1] + dp;\n\t                    p[fa[cur]][i] *= ((s[cur][i] + 1) / 2);\n\t                }\n\t            }\n\t        } else {\n\t            double ans = 0;\n\t            for (register int i = 1; i <= lg; i++) ans += (s[x][i] - s[x][i - 1]) * i;\n\t            printf(\"%.10lf\\n\", (double)ans);\n\t        }\n\t    }\n\t}\n}\nint main() {\n    ywy::ywymain();\n    return (0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zewefw00"
+  },
+  {
+   "lid": "9d3gh5rz",
+   "title": "CF643E Bear and Destroying Subtrees 题解",
+   "category": 2,
+   "time": 1724243876,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482824,
+    "name": "Kelvin2009"
+   },
+   "content": "这是一道期望 dp 加精度剪枝。\n\n首先考虑每条边的贡献。设一条路径的长度为 $i$，则这条路径在随机删边后的保存概率为 $(\\frac{1}{2})^i$，整条路至多作出 $i\\cdot(\\frac{1}{2})^i$ 的贡献。\n\n对于精度限制 $10^{-6}$，考虑数值累加，可以发现：\n$$100\\cdot(\\frac{1}{2})^{100}\\llless 10^{-20}$$ \n\n这意味着，长度大于 $100$ 的路径对近似值不会产生任何影响。\n\n设 $dp_{u,i}$ 表示以 $u$ 为根的子树中，不会出现长度大于 $i$ 的路径的概率。\n\n设 $son_u$ 为 $u$ 的儿子节点的集合，则：\n$$dp_{u,i}=\\displaystyle\\prod_{v\\in son_u}(\\frac{1}{2}\\cdot dp_{v,i-1}+\\frac{1}{2})$$ \n\n考虑最大深度期望：若以 $u$ 为根的子树中最大深度为 $dep$，对于其合法概率，有：\n$$P(dep)=dp_{u,dep+1}-dp_{u,dep}$$ \n\n可得：\n$$E(dep)=dep\\cdot(dp_{u,dep+1}-dp_{u,dep})$$ \n\n将 $E(dep)$ 累加并化简后：\n$$ans_u=100*dp_{u,101}-\\displaystyle\\sum_{dep=1}^{100}dp_{u,dep}$$ \n\n即为操作 2 的输出值。\n\n\n---\n\n代码：\n\n\n---\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int lim=101;\nconst int range=5e5+5;\nint pos=1,fa[range];\ndouble dp[range][105];\nint q,len,dep[range],rec[range];\nint main()\n{\n\tdep[1]=1;\n\tscanf(\"%d\",&q);\n\tfor(int i=1;i<=lim;i++) dp[1][i]=1.0;\n\twhile(q--)\n\t{\n\t\tint op,u;\n\t\tscanf(\"%d%d\",&op,&u);\n\t\tif(op==1)\n\t\t{\n\t\t\tlen=0,pos++;\n\t\t\tfa[pos]=u,dep[pos]=dep[u]+1;\n\t\t\trec[len]=pos;\n\t\t\tfor(int i=1;i<=lim;i++) dp[pos][i]=1.0;\n\t\t\tfor(int i=1;i<lim && u;i++)\n\t\t\t{\n\t\t\t\trec[++len]=u;\n\t\t\t\tu=fa[u];\n\t\t\t}\n\t\t\tfor(int i=len-1;i;i--)\n\t\t\t{\n\t\t\t\tint v=rec[i];\n\t\t\t\tdp[fa[v]][i+1]/=(dp[v][i]*0.5+0.5);\n\t\t\t}\n\t\t\tfor(int i=0;i<len;i++)\n\t\t\t{\n\t\t\t\tint v=rec[i];\n\t\t\t\tdp[fa[v]][i+1]*=(dp[v][i]*0.5+0.5);\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tdouble ans=1.0*(lim-1)*dp[u][lim];\n\t\t\tfor(int i=lim-1;i;i--) ans-=dp[u][i];\n\t\t\tprintf(\"%.10lf\\n\",ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9d3gh5rz"
+  },
+  {
+   "lid": "an626jsv",
+   "title": "题解：CF643E Bear and Destroying Subtrees",
+   "category": 2,
+   "time": 1711979485,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 340819,
+    "name": "cwfxlh"
+   },
+   "content": "# [CF643E](https://www.luogu.com.cn/problem/CF643E)     \n\n发现题目不要求对答案取模，而且当深度很大（大于 60）的时候概率可以忽略不计，于是只考虑深度在 60 以内的。   \n\n令 $dp_{i,j}$ 表示 $i$ 子树深度小于等于 $j$ 的概率，则答案等于 $61-\\sum_{i=0}^{60}dp_{x,i}$。$dp_{i,j}=\\prod_{u\\in son(i)}{0.5\\times(1+dp_{u,j-1})}$。     \n\n当新加入一个点时，显然只会对上面最多 60 级祖先造成影响，并且每个祖先只会被影响一个 dp 值。     \n\n具体的，第 $i$ 级祖先（父亲为第 1 级）$p_i$ 会被影响的 dp 值为 $dp_{p_i,i-1}$。因为 dp 的计算式是乘积形式，所以可以先把之前的贡献除掉，再修改为新的 dp 值。复杂度 $O(qh)$，$h$ 为设定的最大考虑深度。   \n\n代码：   \n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint q,tot,k1,k2,k3,k4,k5,k6,k7,k8,k9,fa[500003];\ndouble ans,dp[500003][62];\nint stk[500003],tots;\nint main(){\n    ios::sync_with_stdio(false);\n    tot=1;\n    for(int i=0;i<=60;i++)dp[1][i]=1;\n    cin>>q;\n    while(q--){\n        cin>>k1>>k2;\n        if(k1==1){\n            tot++;\n            fa[tot]=k2;\n            tots=0;\n            for(int i=tot,j=0;j<=60&&i!=0;j++,i=fa[i])stk[++tots]=i;\n            for(int i=tots-1;i>1;i--)dp[stk[i+1]][i-1]/=0.5*(1.0+dp[stk[i]][i-2]);\n            for(int i=0;i<=60;i++)dp[tot][i]=1;\n            dp[stk[2]][0]*=0.5;\n            for(int i=3;i<=tots;i++)dp[stk[i]][i-2]*=0.5*(1.0+dp[stk[i-1]][i-3]);\n        }\n        else{\n            ans=61;\n            for(int i=0;i<=60;i++)ans-=dp[k2][i];\n            \n            cout<<fixed<<setprecision(10)<<ans<<endl;\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/an626jsv"
+  },
+  {
+   "lid": "vh71e3gd",
+   "title": "题解 CF643E 【Bear and Destroying Subtrees】",
+   "category": 2,
+   "time": 1695383809,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 201007,
+    "name": "Leasier"
+   },
+   "content": "有点诈骗喵。\n\n------------\n\n首先考虑暴力怎么做。\n\n设 $dp_{u, i}$ 表示 $u$ 子树深度 $\\leq i$ 的概率。\n\n初值：$\\forall u \\in \\operatorname{leaf}, i \\geq 1$，$dp_{u, i} = 1$。\n\n转移：$dp_{u, i} = \\displaystyle\\prod_{v \\in son_u} \\frac{dp_{v, i - 1} + 1}{2}$。\n\n答案：$\\displaystyle\\sum_{i = 1} (1 - dp_{x, i})$。\n\n考虑优化，注意到题目要求我们输出**浮点数**，由于每层向上值都会除以 $2$，则我们其实只关心 $\\forall j \\leq S, dp_{x, j}$，其中 $S = O(\\log \\frac{1}{\\epsilon})$。\n\n于是我们每次向上维护 $S$ 级父亲的 dp 值即可。时间复杂度为 $O(nS)$。\n\n我的代码中取 $S = 60$。\n\n代码：\n```cpp\n#include <stdio.h>\n\nconst int N = 5e5 + 7, M = 60;\nint fa[N];\ndouble dp[N][M + 7];\n\ninline int read(){\n\tint ans = 0;\n\tchar ch = getchar();\n\twhile (ch < '0' || ch > '9'){\n\t\tch = getchar();\n\t}\n\twhile (ch >= '0' && ch <= '9'){\n\t\tans = ans * 10 + (ch ^ 48);\n\t\tch = getchar();\n\t}\n\treturn ans;\n}\n\nint main(){\n\tint q = read(), n = 1;\n\tfor (int i = 1; i <= M; i++){\n\t\tdp[1][i] = 1.0;\n\t}\n\tfor (int i = 1; i <= q; i++){\n\t\tint t = read(), x = read();\n\t\tif (t == 1){\n\t\t\tint u = ++n;\n\t\t\tdouble pre = 1.0;\n\t\t\tfa[u] = x;\n\t\t\tfor (int j = 1; j <= M; j++){\n\t\t\t\tdp[u][j] = 1.0;\n\t\t\t}\n\t\t\tfor (int j = 1, k = u; j <= M && fa[k] != 0; j++, k = fa[k]){\n\t\t\t\tdouble cur = dp[fa[k]][j];\n\t\t\t\tdp[fa[k]][j] *= (dp[k][j - 1] + 1.0) / (pre + 1.0);\n\t\t\t\tpre = cur;\n\t\t\t}\n\t\t} else {\n\t\t\tdouble ans = 0.0;\n\t\t\tfor (int j = 1; j <= M; j++){\n\t\t\t\tans += 1.0 - dp[x][j];\n\t\t\t}\n\t\t\tprintf(\"%.8lf\\n\", ans);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vh71e3gd"
+  },
+  {
+   "lid": "ssyy72ge",
+   "title": "CF643E 题解",
+   "category": 2,
+   "time": 1673451569,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "很喜欢的题，套路合集。\n\n## 思路\n\n考虑给你一棵树你怎么计算。\n\n记 $dp_{i,j}$ 表示 $i$ 子树深度为 $j$ 的概率。\n\n转移时可以枚举两边的深度转移，复杂度 $O(n^3)$。\n\n考虑优化，考虑到转移是取 $\\max$，故可以分别先做前缀和，并转移，具体考虑将两个 $f,g$ 合并，先对其做前缀和得到 $f',g'$，然后不难发现答案 $h_i=f'_i\\times g_i+f_i\\times g'_{i-1}$。具体原因就是两种情况，一边转移的 $i\\leq j$，一种 $i>j$。\n\n此时我们可以 $O(n^2)$ 解决这个问题。\n\n考虑到要求输出概率，故只要考虑该层以下 $50$ 层的情况。（证明见证明 $1$）\n\n此时复杂度降低为 $O(50n)$。\n\n考虑原问题，要求修改。记 $n$ 为节点数。\n\n同样地，我们需要向上推 $50$ 层。对于每层都要用 $O(50)$ 的复杂度去进行 $dp$ 反演（即去掉一个子树），然后去添加该子树。$dp$ 反演可以从后往前操作，维护两个前缀和解方程即可。\n\n则复杂度变为 $O(50^2n)$。无法通过。\n\n考虑改变 $dp$ 状态。**考虑 $dp_{i,j}$ 表示 $i$ 子树深度小于等于 $j$ 的概率**。\n\n大多数情况下，这种转移均可以使用改变定义为原状态前缀和的方式去优化。\n\n此时如何转移？显然如果 $i$ 子树深度小于等于 $j$，$i$ 的每个儿子 $c$ 均必须小于等于 $j-1$，或边断掉。概率相乘即可。\n\n这样优化有什么好处？转移时状态不是依然是 $O(50)$ 的吗？\n\n容易观察到性质加入一个 $dep$ 层的对 $dep-1$ 层的影响只有 $0$ 和 $1$ 状态，对 $dep-2,\\dots,dep-i,\\dots,dep-50$ 层的影响只有 $i$ 或 $i+1$ 状态。这种情况下，反演时会变得更加方便（单点反演复杂度 $O(1)$），故总复杂度 $O(50n)$，可以通过。\n\n### 证明 $1$\n\n考虑在什么情况下可以给你卡到误差最大值，不难发现是 $10^4$ 条链，每条链长 $50$。\n\n这种情况下，考虑最深的情况的概率，每条链所有边都存在概率为 $2^{-50}$，所有边都不连的概率为 $(1-2^{-50})^{10000}$。如何估算？~~计算器~~，考虑 $(1-2^x)^2$ 等于 $1-2\\times2^x+2^{2x}$ 约等于 $1-2^{x+1}$，$(1-2^{50})^{10000}$ 约等于 $(1-2^{50})^{2^{17}}$ 约等于 $1-2^{50-17}$。精度误差大约在 $10^{-9}$ 级别。考虑到还要乘上深度 $50$，总误差在 $10^{-7}$ 级别，可以通过。\n\n## 代码\n\n```\n#include <bits/stdc++.h>\n#pragma GCC optimize(2,3,\"Ofast\",\"inline\")\n#define mid ((l+r)>>1)\n#define lowbit(x) (x&(-x))\nusing namespace std;\ndouble dp[500005][55];\nint fa[500005];\nint read(){\n\tchar c; int ans=0; int z=1;\n\twhile(!isdigit(c=getchar()))z-=2*(c=='-');\n\tdo{ans=(ans*10+c-'0');}while(isdigit(c=getchar()));\n\treturn ans*z;\n}\nvoid print(int x){\n\tif(x<0) putchar('-');\n\tif(llabs(x)>=10) print(llabs(x)/10);\n\tputchar((llabs(x)%10)+'0');\n}\nvoid endl(){\n\tputchar(10);\n}\nsigned main(){\n\tint q=read(),cnt=1;\n\tfor(int i=0;i<=50;i++) dp[1][i]=1;\n\twhile(q--){\n\t\tint opt=read();\n\t\tif(opt==1){\n\t\t\tint f=read(); fa[++cnt]=f;\n\t\t\tfor(int i=0;i<=50;i++) dp[cnt][i]=1;\n\t\t\tint now=cnt;\n\t\t\tvector<int> vc;\n\t\t\tfor(int i=1;i<=50&&now;now=fa[now],i++){\n\t\t\t\tvc.push_back(now);\n\t\t\t}\n\t\t\tfor(int i=vc.size()-1;i>=2;i--){\n\t\t\t\tint fp=vc[i],np=vc[i-1];\n\t\t\t\tdp[fp][i]/=(dp[np][i-1]+1)/2;\n\t\t\t\tdp[fp][i-1]/=(dp[np][i-2]+1)/2;\n\t\t\t}\n\t\t\tdp[fa[cnt]][0]/=2;\n\t\t\tfor(int i=1;i<vc.size();i++){\n\t\t\t\tint fp=vc[i],np=vc[i-1];\n\t\t\t\tdp[fp][i]*=(dp[np][i-1]+1)/2;\n\t\t\t\tif(i>1) dp[fp][i-1]*=(dp[np][i-2]+1)/2;\n\t\t\t} \n\t\t}\n\t\telse{\n\t\t\tint x=read();\n\t\t\tdouble ans=0;\n\t\t\tfor(int j=1;j<=50;j++){\n\t\t\t\t(ans+=(dp[x][j]-dp[x][j-1])*j);\n\t\t\t}\n\t\t\tcout<<fixed<<setprecision(6)<<ans<<\"\\n\";\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n写起来还是比较容易的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ssyy72ge"
+  },
+  {
+   "lid": "y7pin7gb",
+   "title": "CF643E Bear and Destroying Subtrees",
+   "category": 2,
+   "time": 1640605390,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 449265,
+    "name": "wind_whisper"
+   },
+   "content": "## $\\text{Description}$\n给你一棵初始只有根为 $1$ 的树。\n\n共有 $q$ 次操作。\n\n```1 x``` 表示加入一个以 $x$ 为父亲的新点。\n\n```2 x``` 表示求以 $x$ 为根的子树期望最深深度。\n\n每条边都有 $\\dfrac{1}{2}$ 的概率断裂。\n\n$1\\leq q\\leq 5\\times 10^5$。\n\n## $\\text{Solution}$\n这题很 CF...  \n注意到，当链很长的时候不被断开的概率是极低的。  \n具体的，当链长超过 $60$，对答案的影响完全可以忽略不计。  \n（经过实测，其实只考虑到 $40$ 都是没问题的。  \n\n这样本题就好办多了。  \n但依然没有显然。  \n由于本来答案取 $\\max$ 的性质，设计 $dp_{x,i}$ 表示子树内答案小于等于 $i$ 的概率。  \n那么就有转移：\n$$dp_{fa,k+1}=\\prod \\frac{1}{2}\\times (dp_{son,k}+1)$$\n\n每次加新点对 $60$ 个祖先都只会改一层的 dp，所以直接暴力修改即可。  \n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ull unsigned long long\n#define debug(...) fprintf(stderr,__VA_ARGS__)\nconst int N=5e5+100;\n#define ll long long\ninline ll read(){\n  ll x(0),f(1);char c=getchar();\n  while(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n  while(isdigit(c)) {x=(x<<1)+(x<<3)+c-'0';c=getchar();}\n  return x*f;\n}\n\nint n,m,tim;\ndouble dp[N][62];\nint fa[N],tot=1,o=60;\nvoid remove(int x,int k){\n  if(!fa[x]||k>=o||!x) return;\n  remove(fa[x],k+1);\n  dp[fa[x]][k+1]/=(0.5*(dp[x][k]+1));\n  return;\n}\nvoid upd(int x,int k){\n  if(!fa[x]||k>=o||!x) return;\n  dp[fa[x]][k+1]*=0.5*(dp[x][k]+1);\n  //printf(\"fa=%d *=%lf\\n\",fa[x],0.5*(dp[x][k]+1));\n  upd(fa[x],k+1);\n}\nsigned main(){\n#ifndef ONLINE_JUDGE\n  freopen(\"a.in\",\"r\",stdin);\n  freopen(\"a.out\",\"w\",stdout);\n#endif\n  n=read();\n  for(int i=1;i<=o;i++) dp[1][i]=1;\n  for(int i=1;i<=n;i++){\n    int op=read(),x=read();\n    if(op==1){\n      fa[++tot]=x;x=tot;\n      for(int j=1;j<=o;j++) dp[x][j]=1;\n      remove(fa[x],1);\n      upd(x,0);\n    }\n    else{\n      double ans=o-1;\n      for(int i=1;i<o;i++) ans-=dp[x][i];\n      printf(\"%.10lf\\n\",ans);\n    }\n  }\n  return 0;\n}\n/*\n\n*/\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y7pin7gb"
+  },
+  {
+   "lid": "lznmtjkj",
+   "title": "【题解】CF643E Bear and Destroying Subtrees",
+   "category": 2,
+   "time": 1629444157,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 167999,
+    "name": "dd_d"
+   },
+   "content": "## Sol\n考虑 dp。  \n记 $f_{u,i}$ 表示以 $u$ 为根的子树，最长链不超过 $i$ 的概率。很容易得出转移方程：$f_{u,i}=\\prod_{v \\in son(u)} \\frac{1}{2}(f_{v,i-1}+1)$  \n时间复杂度 $O(q^3)$。  \n考虑优化。  \n可以发现 $f_{u,i}$ 只与 $f_{v,i-1}$ 有关，所以对于加点操作，$v$ 的每个祖先的 DP 值只会改一个位置，暴力修改即可。  \n时间复杂度 $O(q^2)$。  \n用长链剖分优化上述 DP 也可以将时间复杂度降至 $O(q^2)$。    \n复杂度还是不够优，考虑继续优化。  \n容易发现，当链的长度很大时 $f_{u,i}$ 与 $1$ 的误差可以忽略不计。  \n在本题的限制下 $i$ 的值为 $60$。  \n因此，我们在 dp 时只保留前 $60$ 个状态即可。  \n最后查询以 $x$ 为根的子树内的最长链的期望为 $\\sum_{i=1}^{60}i \\times[(f_{x,i}-f_{x,i-1})]$  \n时间复杂度 $O(60 \\times q)$。 可以通过本题。  \n## Code  \n```cpp\n//LYC_music yyds!\n#include<bits/stdc++.h>\n#define IOS ios::sync_with_stdio(0)\nusing namespace std;\nint read()\n{\n\tint pos=1,num=0;\n\tchar ch=getchar();\n\twhile (!isdigit(ch))\n\t{\n\t\tif (ch=='-') pos=-1;\n\t\tch=getchar();\n\t}\n\twhile (isdigit(ch))\n\t{\n\t\tnum=num*10+(int)(ch-'0');\n\t\tch=getchar();\n\t}\n\treturn pos*num;\n}\nvoid write(int x)\n{\n\tif (x<0)\n\t{\n\t\tputchar('-');\n\t\twrite(-x);\n\t\treturn;\n\t}\n\tif (x>=10) write(x/10);\n\tputchar(x%10+'0');\n}\nvoid writesp(int x)\n{\n\twrite(x);\n\tputchar(' ');\n}\nvoid writeln(int x)\n{\n\twrite(x);\n\tputchar('\\n');\n}\nconst int N=6e5+1;\nint n,Q,f[N];\ndouble dp[N][101];\nsigned main()\n{\n//\tfreopen(\"structure.in\",\"r\",stdin);\n//\tfreopen(\"structure.out\",\"w\",stdout);\n\tn=1;\n\tfor (int i=0;i<60;i++)\n\t\tdp[1][i]=1;\n\tQ=read();\n\twhile (Q--)\n\t{\n\t\tint opt=read(),v=read();\n\t\tif (opt==1)\n\t\t{\n\t\t\tint u=++n;\n\t\t\tf[u]=v;\n\t\t\tfor (int i=0;i<60;i++)\n\t\t\t\tdp[u][i]=1;\n\t\t\tdouble now=1;\n\t\t\tfor (int i=0,x=u;f[x]!=0&&i<60;i++,x=f[x])\n\t\t\t{\n\t\t\t\tdouble NOW=dp[f[x]][i];\n\t\t\t\tdp[f[x]][i]/=1+now;\n\t\t\t\tdp[f[x]][i]*=1+(i>0?dp[x][i-1]:0);\n//\t\t\t\tprintf(\"%.10lf\\n\",dp[f[x]][i]);\n\t\t\t\tnow=NOW;\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tdouble ans=0;\n\t\t\tfor (int i=1;i<60;i++)\n\t\t\t\tans+=(dp[v][i]-dp[v][i-1])*i;\n\t\t\tprintf(\"%.10lf\\n\",ans);\n\t\t}\n\t}\n}\n\n/*\n7\n1 1\n1 1\n2 1\n1 2\n1 3\n2 2\n2 1\n*/\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lznmtjkj"
+  },
+  {
+   "lid": "6vf9xbyp",
+   "title": "题解 CF643E 【Bear and Destroying Subtrees】",
+   "category": 2,
+   "time": 1599751780,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 40629,
+    "name": "zzw4257"
+   },
+   "content": "评分`2700`,**看**了题解\n\n额，dp本来就会，但看了正解关键在**无视误差**\n\n> 维护一棵初始为空的树支持维护\n>\n> - 加入一个点并以$x$为父亲\n> - 询问以$x$为根的子树内最深点深度的期望\n>\n> 其中每条边断掉概率为$\\frac{1}{2}$\n>\n> 注明一下:所谓子树内最深点是和根相连接联通块中深度最大的点\n\n因为$E(\\max)\\neq\\max(E)$所以直接一维做很吃力，你发现不可能只依赖点来转化\n\n不如把期望拆成概率\n\n第一个技巧：问题求最大，并且每一步都要取到，设的时候不应设刚好\n\n$f_{x,d}$表示$x$子树内最大深度$\\leqslant d$的概率\n\n则\n$$\nf_{x,d}=\\frac{\\sum_{y}f_{y,d-1}+1}{2}\n$$\n最大刚好为$d$的概率就是$f_{x,d}-f_{x,d-1}$\n\n发现增加一个点只会影响到根链上的点\n\n于是$\\mathcal O(n\\max{D})$\n\n然后轻轻松松炸掉\n\n第二个技巧：方程中隔得越远贡献越小时，并且输出浮点数时可以考虑计算误差极限\n\n事实上对于$x$贡献其$K$级祖先量级是$\\frac{1}{2^K}$级别的，在本题精度要求下$K=50$即可\n\n```cpp\nif(opt==1){\n    fa[++tot]=x;\n    for(i=0;i<lim;++i)f[tot][i]=1;\n    pre=f[x][0];f[x][0]*=0.5;\n    for(i=1;i<lim&&x;++i,x=fa[x])now=f[fa[x]][i],f[fa[x]][i]*=(0.5+0.5*f[x][i-1])/(0.5+0.5*pre),pre=now;\n}\nif(opt==2){for(i=ans=0;i<lim;++i)ans+=i*(f[x][i]-f[x][i-1]);printf(\"%.10lf\\n\",ans);}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6vf9xbyp"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF643E",
+ "fetched_at": "2026-12-30T15:58:51+08:00",
+ "source": "luogu.com.cn"
+}

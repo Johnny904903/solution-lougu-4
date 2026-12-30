@@ -1,6 +1,6 @@
 # AT_abc469_e [ABC469E] Pro Exam Eligibility
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：字符串, 二分, 分数规划, 前缀和, 双指针 two-pointer, 决策单调性
 - 提供者：洛谷
 - 时间限制：2000 ms

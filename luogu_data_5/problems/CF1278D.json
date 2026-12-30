@@ -1,0 +1,164 @@
+{
+ "pid": "CF1278D",
+ "type": "CF",
+ "name": "Segment Tree",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 445,
+ "totalAccepted": 190,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\n9 12\n2 11\n1 3\n6 10\n5 7\n4 8\n",
+   "YES\n"
+  ],
+  [
+   "5\n1 3\n2 4\n5 9\n6 8\n7 10\n",
+   "NO\n"
+  ],
+  [
+   "5\n5 8\n3 6\n2 9\n7 10\n1 4\n",
+   "NO\n"
+  ]
+ ],
+ "content": {
+  "name": "Segment Tree",
+  "background": null,
+  "description": "如题目名称所示，你需要处理一些关于线段和树的问题。\n\n回忆一下，树是一个连通的无向图，且任意两点之间恰好有一条简单路径。\n\n给定 $n$ 个线段 $[l_1, r_1], [l_2, r_2], \\dots, [l_n, r_n]$，其中对于每个 $i$，都有 $l_i < r_i$。保证所有线段的端点都是整数，且所有端点互不相同——不存在两条线段起点相同、终点相同，或一条线段的起点等于另一条线段的终点的情况。\n\n现在用这些线段生成一个有 $n$ 个顶点的图。若且仅若线段 $[l_v, r_v]$ 和 $[l_u, r_u]$ 相交，且没有一条线段完全包含在另一条线段内部，则在顶点 $v$ 和 $u$ 之间连一条边。\n\n例如，$([1, 3], [2, 4])$ 和 $([5, 10], [3, 7])$ 这两对线段会连边，但 $([1, 2], [3, 4])$ 和 $([5, 7], [3, 10])$ 这两对线段不会连边。\n\n请判断最终得到的图是否为一棵树。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 5 \\times 10^5$），表示线段的数量。\n\n接下来的 $n$ 行中，第 $i$ 行包含两个整数 $l_i$ 和 $r_i$（$1 \\le l_i < r_i \\le 2n$），表示第 $i$ 条线段。\n\n保证所有线段的端点两两不同。",
+  "formatO": "如果最终得到的图是一棵树，输出 \"YES\"；否则输出 \"NO\"。",
+  "hint": "第一个样例对应的图如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1278D/c6090785de6d8b04e9165be7d77b2baf8a7a274a.png)\n\n第二个样例对应的图如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1278D/0f7308cd08a123a72839d915d7fcac16c437d39b.png)\n\n第三个样例对应的图如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1278D/296149228c82b75efc56776e68da72f65a8385a4.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ko6pg8nq",
+   "title": "CF1278D",
+   "category": 2,
+   "time": 1662461289,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 368107,
+    "name": "xfrvq"
+   },
+   "content": "![](https://img-blog.csdnimg.cn/bb696b40a0d34202874dc03f68607e44.png)\n\n让我们考虑两条线段 $[l_i,r_i],[l_j,r_j]$，他们在树上怎样才会有连边？\n\n+ $l_i\\lt l_j$\n+ $l_j\\le r_i\\le r_j$\n\n我们对这个东西做二维数点，可以算出树上有几条边，如果不是 $n-1$ 就免谈。\n\n然后这时可以套上二维数点的代码，使用 `set` 代替值域树状数组，可以找到每一条边。\n\n并查集连起来，判连通性。\n\nTLE 96 就开 `long long`，因为 #96 会使得你的所有边数加起来 `int` 溢出后等于 $n-1$（我真的很惊讶）。\n\n```cpp\nconst int N = 5e5 + 5;\nconst int M = N << 1;\n \nint n,sl[N],sr[N],a[M],fi,ls,fa[N];\nvector<pair<int,int>> P[M],Q[M];\ngragh G[N];\nset<pair<int,int>> s,t;\n \nint fnd(int x){ return x == fa[x] ? x : fa[x] = fnd(fa[x]); }\n \nstruct BIT{\n\tint T[M];\n\t\n\tvoid add(int p,int x){\n\t\tfor(;p <= ls;p += p & -p) T[p] += x;\n\t}\n\t\n\tint qry(int l,int r){\n\t\tint s = 0; --l;\n\t\tfor(;r;r -= r & -r) s += T[r];\n\t\tfor(;l;l -= l & -l) s -= T[l];\n\t\treturn s;\n\t}\n} t1,t2;\n \nbool solve(){\n\tfi = M,ls = -M;\n\tint sum = 0;\n\trep(i,1,n) chkmin(fi,sl[i]),chkmax(ls,sr[i]);\n\trep(i,1,n) P[sl[i]].pb(sr[i],i);\n\trep(x,fi,ls){\n\t\tfor(auto[y,i] : P[x]) sum += t1.qry(x,y);\n\t\tfor(auto[y,i] : P[x]) t1.add(y,1);\n\t}\n\tif(sum != n - 1) return false;\n\trep(i,1,n) fa[i] = i;\n\trep(x,fi,ls){\n\t\tfor(auto[y,i] : P[x]){\n\t\t\tauto p = s.lower_bound({x,0}),q = s.lower_bound({y + 1,0});\n\t\t\tif(p == s.end()) continue;\n\t\t\tfor(auto j = p;j != q;++j) fa[fnd(i)] = fnd(j->second);\n\t\t}\n\t\tfor(auto[y,i] : P[x]) s.emplace(y,i);\n\t}\n\trep(i,2,n) if(fnd(i) != fnd(1)) return false;\n\treturn true;\n}\n \nsigned main(){\n\tread(n);\n\trep(i,1,n) read(sl[i],sr[i]);\n\tprint(n == 1 || solve() ? \"YES\" : \"NO\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ko6pg8nq"
+  },
+  {
+   "lid": "hu33mk1e",
+   "title": "dsu：CF1278D Segment Tree",
+   "category": 2,
+   "time": 1780913092,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 754021,
+    "name": "fish_love_cat"
+   },
+   "content": "勇者 get！dsu 万岁！\n\n---\n\n维护最终图是不是一个树显然可以用 dsu 动态加边维护，如果加边的时候左右两个点已经连通那么就直接返回不能，最终数 dsu 里的连通块数量就可以判断是不是树。\n\n考虑暴力扫区间内部点加边的问题出在哪里，如果是会建边的区间显然是应该跑的，这样的区间不会超过 $n-1$，所以问题出在如果一个区间被完全包含的情况，此时复杂度会爆炸。\n\n考虑怎么规避这种情况，首先注意到小区间不可能包含大区间，所以我们按照区间大小升序排序，然后把区间遍历之后直接用白雪皑皑 trick 用 dsu 删掉端点，于是内部的每个端点都会提供边。\n\n所以做到了线性复杂度，遥遥领先 kdl 的神秘 $O(n\\log n)$ 顺利翻盘。\n\n哦是不是顺便拿了个现存题解最优复杂度，并查集善良。\n\n注意并查集不要写混。\n\n```cpp\n#include<bits/stdc++.h>\n#define N 500005\n#define int long long\nusing namespace std;\nstruct fish{\n    int l,r,siz;\n};\nvector<fish>ve;\nbool cmp(fish x,fish y){\n    return x.siz<y.siz;\n}\nint fa[N<<1];\nint find(int x){\n    return x==fa[x]?x:fa[x]=find(fa[x]);\n}\nint fa2[N];\nint find2(int x){\n    return x==fa2[x]?x:fa2[x]=find2(fa2[x]);\n}\nint a[N<<1];\nsigned main(){\n    int n;\n    cin>>n;\n    for(int i=1;i<=n;i++){\n        int l,r;\n        cin>>l>>r;\n        ve.push_back({l,r,r-l+1});\n        a[l]=a[r]=i;\n        fa2[i]=i;\n    }\n    n*=2;\n    for(int i=1;i<=n+1;i++)\n    fa[i]=i;\n    sort(ve.begin(),ve.end(),cmp);\n    for(fish i:ve){\n        for(int j=find(i.l+1);j<i.r;j=find(j+1)){\n            if(find2(a[i.l])==find2(a[j])){\n                cout<<\"NO\";\n                return 0;\n            }\n            fa2[find2(a[i.l])]=find2(a[j]);\n        }\n        fa[find(i.l)]=find(i.l+1);\n        fa[find(i.r)]=find(i.r+1);\n    }\n    int sum=0;\n    for(int i=1;i<=n/2;i++)\n\tsum+=fa2[i]==i;\n\tif(sum==1)\n    cout<<\"YES\";\n    else cout<<\"NO\";\n    return 0;\n}\n//「是……是是是的！」橙发女孩咬到舌头了。「请都子教！」\n//「噢……」樱发女孩似乎有所感叹。「这就是花花公子的笑容……」\n//「请您多指教，四等武官。」紫发女孩露出贼笑。「我们相处的时间肯定不会短才对。」\n\n// 接着，第四个进来的那个绿发少女。\n// 昨天在费奥多尔眼前，屁股滑了一下，用储水槽表演过跳水花招的那个女孩。\n//「初……初初……初次见面……」\n\n// 跟不上状况的她慌得眼睛稍微乱转，即使如此，她还是设法配合了费奥多尔的演技。\n//「请多……指教。」\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hu33mk1e"
+  },
+  {
+   "lid": "3atbttpj",
+   "title": "题解 CF1278D 【Segment Tree】",
+   "category": 2,
+   "time": 1578635136,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 68085,
+    "name": "caidzh"
+   },
+   "content": "扫描线+并查集判一下树就好\n\n边数超过点数-1就退出\n```\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<cmath>\n#include<algorithm>\n#include<queue>\n#include<set>\n#define db double\n#define INF 2147483647\n#define LLINF 9223372036854775807\n#define LL long long\nusing namespace std;\nint inline read(){\n    int num=0,neg=1;char c=getchar();\n    while(!isdigit(c)){if(c=='-')neg=-1;c=getchar();}\n    while(isdigit(c)){num=(num<<3)+(num<<1)+c-'0';c=getchar();}\n    return num*neg;\n}\nconst int maxn=500010;\nint n,cnt,fa[maxn],tot,flag,L[maxn],R[maxn],map[maxn<<1];\nstruct Node{int op,pos,id;}A[maxn<<1];\nset<int>S;set<int>::iterator it;\nbool cmp(Node x,Node y){return x.pos<y.pos;}\nint getfa(int x){return fa[x]==x?x:fa[x]=getfa(fa[x]);}\nint main()\n{\n\tn=read();\n\tfor(int i=1;i<=n;i++){\n\t\tint l=read(),r=read();R[i]=r;\n\t\tA[++cnt].op=1;A[cnt].pos=l;A[cnt].id=i;\n\t\tA[++cnt].op=0;A[cnt].pos=r;A[cnt].id=i;map[l]=i;map[r]=i;\n\t}sort(A+1,A+cnt+1,cmp);for(int i=1;i<=n;i++)fa[i]=i;\n\tfor(int i=1;i<=cnt;i++){\n\t\tif(A[i].op==1){\n\t\t\tfor(set<int>::iterator it=S.begin();it!=S.end()&&*it<=R[A[i].id];it++){\n\t\t\t\ttot++;if(tot>=n)break;\n\t\t\t\tint u=getfa(A[i].id),v=getfa(map[*it]);if(u==v)flag=1;else fa[u]=v;\n\t\t\t}S.insert(R[A[i].id]);\n\t\t}\n\t\tif(A[i].op==0){it=S.find(A[i].pos);S.erase(it);}\n\t}if(tot<n-1||tot>n-1)cout<<\"NO\";\n\telse{if(flag)cout<<\"NO\";else cout<<\"YES\";}return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3atbttpj"
+  },
+  {
+   "lid": "212kurbd",
+   "title": "CF1278D",
+   "category": 2,
+   "time": 1650982888,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "没有人来发题解么？\n\n那我来说一下我的做法，首先考虑当前这个东西，要构成一颗树，显然只能有 $n-1$ 条边。\n\n如果你是暴力连的话是 $O(n^2)$ 的时间复杂度，但实际上只需要连出 $n$ 条合法的边之后就可以直接判掉它是无解的。\n\n利用这个非常有用的性质，问题就转化成了，给定几个区间，求出合法的区间有交且区间不包含。\n\n考虑对于左端点排个序，这个可以保证它的左端点都是上升的，然后再把右端点塞到一个 set 里面，因为保证了左端点都是上升的，所以只要保证左端点小于前面的区间的右端点即可，这个东西可以直接 lower_bound 二分查找。\n\n当然，如果有一个区间是包含的，这意味着后面的区间都要被包含，显然是具有单调性的。\n\n最后的最后，注意判断它这个图是否联通，因为可能存在多个环的情况。\n\n时间复杂度 $O(n \\log n)$。\n\n另外，难度 $2100$ 是不是有点虚高？\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <set>\n#include <algorithm>\nusing namespace std;\nconst int INF=5e5+5;\nstruct _node_data{\n\tint l,r;\n}aa[INF];\nint n;\nstruct _set{\n\tint v,id;\n\tbool operator < (const _set &x) const {\n\t\treturn x.v>v;\t\n\t}\n};\nmultiset <_set> s;\nbool cmp(_node_data xx,_node_data yy) {\n\treturn xx.l<yy.l;\n}\nstruct _node_edge{\n\tint to_,next_;\n}edge[INF<<1];\nint head[INF],tot,vis[INF];\nvoid add_edge(int x,int y) {\n\tedge[++tot]=(_node_edge){y,head[x]};\n\thead[x]=tot;return ;\n}\nvoid DFS(int x) {\n\tif (vis[x]) return ;\n\tvis[x]=1;\n//\tcout<<x<<\" end\\n\";\n\tfor (int i=head[x];i;i=edge[i].next_) {\n\t\tint v=edge[i].to_;\n\t\tDFS(v);\n\t}\n\treturn ;\n}\nint check() {\n\tDFS(1);\n\tfor (int i=1;i<=n;i++)\n\t\tif (!vis[i]) return false;\n\treturn true;\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin>>n;\n\tfor (int i=1;i<=n;i++)\n\t\tcin>>aa[i].l>>aa[i].r; \n\tsort(aa+1,aa+1+n,cmp);\n\tint cnt=0;\n\ts.insert((_set){aa[1].r,1});\n\tfor (int i=2;i<=n;i++) {\n\t\tset<_set>::iterator it=s.lower_bound((_set){aa[i].l,-1});\n\t\tfor (;it!=s.end();it++) {\n\t\t\tif (it->v>=aa[i].r) break;\n\t\t\tcnt++;\n//\t\t\tcout<<i<<\" \"<<(it->id)<<\" over\\n\";\n\t\t\tif (cnt==n) {\n\t\t\t\tcout<<\"NO\\n\";\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\t\n\t\t\tadd_edge(i,it->id);\n\t\t\tadd_edge(it->id,i);\n\t\t}\n\t\ts.insert((_set){aa[i].r,i });\n\t}\n//\tcout<<cnt<</\"\\n\";\n\tif (cnt!=n-1) {\n\t\tcout<<\"NO\\n\";\n\t\treturn 0;\n\t}\n\tif (!check()) {\n\t\tcout<<\"NO\\n\";\n\t\treturn 0;\n\t}\n\tcout<<\"YES\\n\";\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/212kurbd"
+  },
+  {
+   "lid": "r0air96x",
+   "title": "题解：CF1278D Segment Tree",
+   "category": 2,
+   "time": 1794226618,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 532458,
+    "name": "fragile_cym"
+   },
+   "content": "[AC 记录](https://codeforces.com/contest/1278/submission/397930061)\n\n一开始没看到不能包含，一直过不了样例。\n\n# 题目大意\n有 $n$ 个闭区间 $[l_i,r_i]$，区间的端点恰好是 $1,2,\\cdots,2n$ 这 $2n$ 个正整数各一次。\n\n现在建一张 $n$ 个点的简单无向图，$(u,v)$ 有连边当且仅当 $[l_u,r_u]$ 与 $[l_v,r_v]$ 有交集且不存在包含关系，判断该图是否是树。\n\n数据范围：$1 \\le n \\le 5\\times 10^5$。\n\n# 分析\n直接一条一条边地连，一旦图不再是森林就退出。最后判断是否是树。\n\n两个点 $u,v(l_u<l_v)$ 有连边的条件等价于 $l_u < l_v < r_u < r_v$。\n\n那么，我们我们将 $l$ 塞入链表，对每个区间从 $l$ 开始遍历链表中所有小于 $r$ 的元素即可。\n\n复杂度 $O(n\\alpha(n))$。\n\n# 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 500010;\nint n,l[N],r[N];\nint id[N*2];\n\nint fa[N],sz[N];\nvoid reset(int n){\n\tfor(int i = 1;i <= n;i++) fa[i] = i,sz[i] = 1;\n}\nint root(int u){\n\tif(u==fa[u]) return u;\n\treturn fa[u] = root(fa[u]);\n}\nbool merge(int u,int v){\n\tint x = root(u),y = root(v);\n\tif(x==y) return false;\n\tif(sz[x]<sz[y]) swap(x,y);\n\tfa[y] = x;\n\tsz[x] += sz[y];\n\treturn true;\n}\n\nint nxt[N],lst[N],ed = 0;\n\nbool work(){\n\tfor(int i = 1;i <= n;i++) id[l[i]] = id[r[i]] = i;\n\treset(n);\n\tint cnt = 0;\n\tfor(int i = 1;i <= 2*n;i++){\n\t\tif(l[id[i]]==i){\n\t\t\tnxt[lst[ed]] = id[i];\n\t\t\tlst[id[i]] = lst[ed];\n\t\t\tlst[ed] = id[i];\n\t\t\tnxt[id[i]] = ed;\n\t\t}\n\t\telse{\n\t\t\tfor(int u = nxt[id[i]];u;u=nxt[u]){\n\t\t\t\tif(merge(id[i],u)==0) return 0;\n\t\t\t\tcnt++;\n\t\t\t}\n\t\t\tnxt[lst[id[i]]] = nxt[id[i]];\n\t\t\tlst[nxt[id[i]]] = lst[id[i]];\n\t\t}\n\t}\n\treturn cnt==n-1;\n}\n\nint main(){\n\tcin>>n;\n\tfor(int i = 1;i <= n;i++) cin>>l[i]>>r[i];\n\tcout<<(work()?\"YES\":\"NO\");\n\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r0air96x"
+  },
+  {
+   "lid": "3ekxwy1e",
+   "title": "题解：CF1278D Segment Tree",
+   "category": 2,
+   "time": 1787010256,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 761444,
+    "name": "CASCwty"
+   },
+   "content": "想了一个晚上结果做法假了。\n\n## sol\n\n首先可以分为两个条件。\n\n- $l_j < l_i$\n- $l_i < r_j < r_i$\n\n于是可以按照 $l$ 先排序去掉一个条件，剩下一个条件就好办了。\n\n可以使用 `set` 维护之前加入的 $r$ 和线段的编号，编号可以重新编方便插入，容易发现是没有任何影响的。最后注意加边的时候如果超过了 $n$ 条边就直接判掉。\n\n由于最多只会插入 $n$ 条边，于是每次先二分出最小满足条件的 $r$ 然后暴力改就可以了。\n\n$n-1$ 条边的时候直接 `dfs` 判断即可。\n\n## ac code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint n;\nconst int N(5e5+5);\nstruct node{\n    int l,r,id;\n}seg[N];\ninline bool cmp(node a,node b){\n    return a.l<b.l;\n}\nset<pair<int,int>> s;\nvector<int>G[N];\nint vis[N];\nint cnt;\ninline void addedge(int u,int v){\n    G[u].push_back(v);\n    G[v].push_back(u);\n    ++cnt;\n}\nvoid dfs(int u,int fa){\n    if(vis[u]) return ;\n    vis[u]=1;\n    for(auto v:G[u]){\n        if(v==fa) continue ;\n        dfs(v,u);\n    }\n}\ninline void check(){\n    dfs(1,0);\n    for(int i(1);i<=n;++i){\n        if(vis[i]==0){\n            cout<<\"NO\";\n            return ;\n        }\n    }\n    cout<<\"YES\";\n    return ;\n}\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n    cin>>n;\n    for(int i(1);i<=n;++i){\n        cin>>seg[i].l>>seg[i].r;\n    }\n    sort(seg+1,seg+n+1,cmp);\n    s.insert({seg[1].r,1});\n    for(int i(2);i<=n;++i){\n        auto it(s.lower_bound({seg[i].l,0}));\n        for(;it!=s.end();++it){\n            auto v(*it);\n            if(v.first>seg[i].r) break ;\n            addedge(i,v.second);\n            if(cnt>=n){\n                cout<<\"NO\";\n                return 0;\n            }\n        }\n        s.insert({seg[i].r,i});\n    }\n    check();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3ekxwy1e"
+  },
+  {
+   "lid": "oaief22v",
+   "title": "题解：CF1278D Segment Tree",
+   "category": 2,
+   "time": 1784979798,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 935976,
+    "name": "Amoribus"
+   },
+   "content": "乱搞直接过了。\n\n$O(n^2)$ 暴力连边会 TLE。\n\n但是我们可以尝试跳过初始的一段“包含”区间，令 $f_i$ 表示 $i$ 右边使得 $r_j>r_i$ 的第一个位置。我们枚举到 $i$，直接从 $f_i$ 开始暴力连边。这样就过了。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define rep(x,y,z) for(int x=y;x<=z;x++)\n#define per(x,y,z) for(int x=y;x>=z;x--)\nconst int N=5e5+7;\nstruct node{\n\tint l,r;\n}a[N];\nint n;\nbool cmp(node X,node Y){\n\treturn X.l<Y.l;\n}\nstruct DSU{\n\tint fa[N],sz[N];\n\tvoid init(){\n\t\trep(i,1,n) fa[i]=i,sz[i]=1;\n\t}\n\tint find(int u){\n\t\treturn (fa[u]==u)?u:fa[u]=find(fa[u]);\n\t}\n\tvoid merge(int u,int v){\n\t\tu=find(u),v=find(v);\n\t\tif(u==v) return;\n\t\tfa[v]=u;\n\t\tsz[u]+=sz[v];\n\t\tsz[v]=0;\n\t}\n\tbool is(int u,int v){\n\t\treturn find(u)==find(v);\n\t}\n}YHX;\nint isconnect(int i,int j){\n\tif(a[i].r<a[j].l) return 0;\n\tif(a[i].r>=a[j].r) return 2;\n\tif(a[i].r<a[j].r) return 1;\n\treturn 0;\n}\nint f[N];\nint stk[N],top;\nsigned main()\n{\n\tcin>>n;\n\trep(i,1,n) cin>>a[i].l>>a[i].r;\n\tsort(a+1,a+n+1,cmp);\n\tYHX.init();\n\tper(i,n,1){\n\t\twhile(top&&a[stk[top]].r<=a[i].r) top--;\n\t\tf[i]=stk[top];\n\t\tstk[++top]=i;\n\t}\n\trep(i,1,n){\n\t\tif(f[i]==0) f[i]=n+1;\n\t}\n//\tcout<<\"\\n\";\n//\trep(i,1,n) cout<<a[i].l<<\" \"<<a[i].r<<\"\\n\";\n\trep(i,1,n){\n\t\trep(j,f[i],n){\n\t\t\tif(isconnect(i,j)==1){\n//\t\t\t\tcout<<\"i=\"<<i<<\" j=\"<<j<<\"\\n\";\n//\t\t\t\tcout<<YHX.find(i)<<\" \"<<YHX.find(j)<<\"\\n\";\n\t\t\t\tif(YHX.is(i,j)){\n\t\t\t\t\tputs(\"NO\");\n\t\t\t\t\treturn 0;\n\t\t\t\t}\n\t\t\t\tYHX.merge(i,j);\n\t\t\t}\n\t\t\telse if(isconnect(i,j)==2) break;\n\t\t\telse break;\n\t\t}\n\t}\n\tint rt=YHX.find(1);\n//\tcout<<\"rt=\"<<rt<<\"\\n\";\n\tif(YHX.sz[rt]==n){\n\t\tputs(\"YES\");\n\t}\n\telse puts(\"NO\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oaief22v"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1278D",
+ "fetched_at": "2026-12-30T15:26:34+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,216 @@
+{
+ "pid": "CF899F",
+ "type": "CF",
+ "name": "Letters Removing",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 333,
+ "totalAccepted": 156,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 2\nabac\n1 3 a\n2 2 c\n",
+   "b\n"
+  ],
+  [
+   "3 2\nA0z\n1 3 0\n1 1 z\n",
+   "Az\n"
+  ],
+  [
+   "10 4\nagtFrgF4aF\n2 5 g\n4 9 F\n1 5 4\n1 7 a\n",
+   "tFrg4\n"
+  ],
+  [
+   "9 5\naAAaBBccD\n1 4 a\n5 6 c\n2 3 B\n4 4 D\n2 3 A\n",
+   "AB\n"
+  ]
+ ],
+ "content": {
+  "name": "Letters Removing",
+  "background": null,
+  "description": "Petya 有一个长度为 $n$ 的字符串，其中包含大小写英文字母和数字。\n\n他会进行 $m$ 次操作。每次操作由两个整数 $l$、$r$ 和一个字符 $c$ 描述：Petya 会将字符串中第 $l$ 位到第 $r$ 位之间（包括两端）所有等于 $c$ 的字符删除。可以看出，每次操作后字符串长度要么保持不变，要么减少。\n\n请你求出 Petya 进行完所有 $m$ 次操作后，字符串会变成什么样。",
+  "formatI": "第一行包含两个整数 $n$ 和 $m$（$1 \\leq n, m \\leq 2 \\cdot 10^{5}$），分别表示字符串的长度和操作次数。\n\n第二行是长度为 $n$ 的字符串，字符串只包含大小写英文字母和数字。字符串下标从 $1$ 开始。\n\n接下来的 $m$ 行，每行包含两个整数 $l$、$r$（$1 \\leq l \\leq r$），再跟一个字符 $c$，其中 $c$ 是一个小写或大写字母或数字。这一行描述了一次操作。保证当前操作前字符串的长度不少于 $r$。",
+  "formatO": "输出 Petya 完成所有 $m$ 次操作后的字符串。如果经过所有操作后字符串为空，则输出一个空行。",
+  "hint": "在第一个样例中，第一次操作会将两个字符 'a' 删除，字符串变为 \"bc\"。第二次操作会将第 $2$ 个位置上的 'c' 删除，字符串变为 \"b\"。\n\n在第二个样例中，第一次操作 Petya 会删除第 $2$ 个位置上的 '0'，字符串变为 \"Az\"。第二次操作字符串不会发生变化。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "wfwvgs13",
+   "title": "CF899F Letters Removing 题解",
+   "category": 2,
+   "time": 1710471727,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 5,
+   "author": {
+    "uid": 553625,
+    "name": "scp020"
+   },
+   "content": "# CF899F Letters Removing 题解\n\n这好像是个典题。\n\n## 解法\n\n一个很自然的想法。\n\n考虑开 $62$ 颗平衡树，即每一种字符都开一颗平衡树，维护的是每种字符出现的位置，每次操作就把对应的平衡树区间删去即可，是很基础的非旋 treap 操作。\n\n实现就是按值分裂。\n\n```cpp\ninline std::pair<fhq_node *,fhq_node *> split(fhq_node *rt,const int k)\n{\n\tstd::pair<fhq_node *,fhq_node *> ret;\n\tif(rt==nullptr) return std::make_pair(nullptr,nullptr);\n\tif(k<rt->val) ret=split(rt->lc,k),rt->lc=ret.second,rt->pushup(),ret.second=rt;\n\telse ret=split(rt->rc,k),rt->rc=ret.first,rt->pushup(),ret.first=rt;\n\treturn ret;\n}\n```\n\n当我搓完平衡树后发现过不了样例，仔细看样例才发现，字符的标号是随着删除操作而变化的。所以我们需要动态的维护每个数的标号，这也是很典的问题。考虑用一个树状数组，初始值都是 $1$，表示所有字符都没有被删除，之后每删除一个字符，我们就在树状数组的对应位置减 $1$，树状数组中第 $k$ 大的数的位置就是删除后的第 $k$ 个字符在原序列中的位置。最朴素的想法就是在树状数组上二分。\n\n当然，有比树状数组上二分复杂度更优的做法，就是树状数组上倍增。\n\n注意到树状数组上的节点 $c_i$ 表示 $\\sum \\limits _{j=i-\\operatorname{lowbit}(i)+1}^i a_j$，所以我们从高位向低位枚举答案的每个二进制位即可。\n\n```cpp\ninline int kth(int k)\n{\n\tint sum=0,ret=0;\n\tfor(int i=lgn;i>=0;i--)\n\t{\n\t\tret+=1<<i;\n\t\tif(ret>=n || sum+c[ret]>=k) ret-=1<<i;\n\t\telse sum+=c[ret];\n\t}\n\treturn ret+1;\n}\n```\n\n时间复杂度：$\\mathcal{O}(n \\log n)$，即树状数组初始化、平衡树区间删除、树状数组获取第 $k$ 小值、树状数组单点修改的复杂度。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nnamespace fast_IO\n{\n\t/**\n\t * 快读快写\n\t*/\n};\nusing namespace fast_IO;\nint n,m;\nchar ans[200010],now;\nclass BIT\n{\n\t#define N 200010\nprivate:\n\tint c[N],lgn;\n\tinline int lowbit(const int &x)\n\t{\n\t\treturn x&(-x);\n\t}\npublic:\n\tinline void init()\n\t{\n\t\tlgn=log2(n);\n\t}\n\tinline void fix(int pos,int x)\n\t{\n\t\twhile(pos<=n) c[pos]+=x,pos+=lowbit(pos);\n\t}\n\tinline int kth(int k)\n\t{\n\t\tint sum=0,ret=0;\n\t\tfor(int i=lgn;i>=0;i--)\n\t\t{\n\t\t\tret+=1<<i;\n\t\t\tif(ret>=n || sum+c[ret]>=k) ret-=1<<i;\n\t\t\telse sum+=c[ret];\n\t\t}\n\t\treturn ret+1;\n\t}\n};\nBIT fenwik_tree;\ntemplate<typename T>\ninline void swap(T &_x,T &_y)\n{\n\tT tmp=_x;\n\t_x=_y,_y=tmp;\n}\nstruct fhq_node\n{\n\tint val,w,siz;\n\tfhq_node *lc,*rc;\n\tinline fhq_node(int val)\n\t{\n\t\tthis->val=val,w=rand(),siz=1,lc=rc=nullptr;\n\t}\n\tinline void pushup()\n\t{\n\t\tsiz=(lc==nullptr?0:lc->siz)+(rc==nullptr?0:rc->siz)+1;\n\t}\n};\nclass fhq_treap\n{\n\t#define ls l,mid-1\n\t#define rs mid+1,r\nprivate:\n\tfhq_node *root;\n\tstd::vector<int> v;\n\tinline fhq_node *merge(fhq_node *l,fhq_node *r)\n\t{\n\t\tif(l==nullptr && r==nullptr) return nullptr;\n\t\tif(l==nullptr) return r;\n\t\tif(r==nullptr) return l;\n\t\tif(l->w<r->w)\n\t\t{\n\t\t\tl->rc=merge(l->rc,r),l->pushup();\n\t\t\treturn l;\n\t\t}else\n\t\t{\n\t\t\tr->lc=merge(l,r->lc),r->pushup();\n\t\t\treturn r;\n\t\t}\n\t}\n\tinline std::pair<fhq_node *,fhq_node *> split(fhq_node *rt,const int k)\n\t{\n\t\tstd::pair<fhq_node *,fhq_node *> ret;\n\t\tif(rt==nullptr) return std::make_pair(nullptr,nullptr);\n\t\tif(k<rt->val) ret=split(rt->lc,k),rt->lc=ret.second,rt->pushup(),ret.second=rt;\n\t\telse ret=split(rt->rc,k),rt->rc=ret.first,rt->pushup(),ret.first=rt;\n\t\treturn ret;\n\t}\n\tinline fhq_node *build(int l,int r)\n\t{\n\t\tif(l>r) return nullptr;\n\t\tif(l==r) return new fhq_node(v[l-1]);\n\t\tint mid=(l+r)/2;\n\t\tfhq_node *rt=new fhq_node(v[mid-1]);\n\t\trt->lc=build(ls),rt->rc=build(rs);\n\t\trt->pushup();\n\t\treturn rt;\n\t}\n\tinline void print(fhq_node *rt)\n\t{\n\t\tif(rt==nullptr) return;\n\t\tif(rt->lc!=nullptr) print(rt->lc);\n\t\tans[rt->val]=now;\n\t\tif(rt->rc!=nullptr) print(rt->rc);\n\t}\n\tinline void del(fhq_node *rt)\n\t{\n\t\tif(rt==nullptr) return;\n\t\tif(rt->lc!=nullptr) del(rt->lc);\n\t\tfenwik_tree.fix(rt->val,-1);\n\t\tif(rt->rc!=nullptr) del(rt->rc);\n\t\tdelete rt;\n\t}\npublic:\n\tinline void push_back(const int x)\n\t{\n\t\tv.push_back(x);\n\t}\n\tinline void build()\n\t{\n\t\troot=build(1,(int)v.size());\n\t}\n\tinline void del(const int L,const int R)\n\t{\n\t\tstd::pair<fhq_node *,fhq_node *> a,b;\n\t\ta=split(root,R),b=split(a.first,L-1),del(b.second);\n\t\troot=merge(b.first,a.second);\n\t}\n\tinline void print()\n\t{\n\t\tprint(root);\n\t}\n};\nfhq_treap tree[70];\nstd::unordered_map<char,int> mp;\nstd::unordered_map<int,char> imp;\nchar ch;\nint main()\n{\n\tsrand(time(0));\n\tfor(int i=1;i<=26;i++) mp['a'+i-1]=i,imp[i]='a'+i-1;\n\tfor(int i=27;i<=52;i++) mp['A'+i-27]=i,imp[i]='A'+i-27;\n\tfor(int i=53;i<=62;i++) mp['0'+i-53]=i,imp[i]='0'+i-53;\n\tin>>n>>m,fenwik_tree.init();\n\tfor(int i=1;i<=n;i++) in>>ch,tree[mp[ch]].push_back(i),fenwik_tree.fix(i,1);\n\tfor(int i=1;i<=62;i++) tree[i].build();\n\tfor(int i=1,x,y;i<=m;i++)\n\t{\n\t\tin>>x>>y>>ch;\n\t\tx=fenwik_tree.kth(x),y=fenwik_tree.kth(y);\n\t\ttree[mp[ch]].del(x,y);\n\t}\n\tfor(int i=1;i<=62;i++) now=imp[i],tree[i].print();\n\tfor(int i=1;i<=n;i++) if(ans[i]) out<<ans[i];\n\tfwrite(Ouf,1,p3-Ouf,stdout),fflush(stdout);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wfwvgs13"
+  },
+  {
+   "lid": "t4cuf6kq",
+   "title": "CF899F",
+   "category": 2,
+   "time": 1690527216,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 740322,
+    "name": "NatsuYume_"
+   },
+   "content": "题解区用树状数组和二分的不少，但全都是两只 $\\log$ 的。真的有人会写一个 $\\log^2$ 的解法而不直接单 $\\log$ 吗。\n\n### 树状数组上二分\n\n你是否有这样的烦恼：有时需要用到线段树上二分，但是又会遇到常数过大的情况。想用树状数组，但是又只会 $\\log^2$。这时就可以利用**树状数组上二分**的方法。\n\n众所周知，树状数组每个点 $x$ 权值即为区间 $(x-\\operatorname{lowbit}(x),x]$ 这一整段的和，相当于是一段长为 $2^k$ 的区间的和。看到这个，我们就很容易想到一个熟悉的算法：倍增。\n\n我们可以尝试从更大的 $2^k$ 开始尝试，设当前序列上位置为 $p$，$[1,p]$ 和为 $s$，要找的数为 $x$，因为我们是从高位往低位加，所以 $<k$ 的所有位上现在都为 $0$，也就是说，$\\operatorname{lowbit}(p+2^k)=2^k$。所以，$tr_{p+2^k}$ 即为 $(p,p+2^k]$ 这一段的和。\n\n与倍增思想一样，若 $s+tr_{p+2^k}<x$，则 $p\\leftarrow p+2^k,s\\leftarrow s+tr_{p+2^k}$。最后 $x$ 所在位置即为 $p+1$。\n\n回到这道题，还是和常规做法一样，用 set 维护每个字符在哪里出现，并用树状数组维护当前序列 $x$ 位置相当于原数列的哪个位置。\n\n跑得飞快。没卡常最优解第二。\n\ncode：\n\n```cpp\nint n,m,pw[23];\nchar ans[N],s[N];\nset<int> st[307];\n#define lowbit(x) (x&(-x))\nint tr[N];\ninline void update(int x,int y){\n\twhile(x<=n){\n\t\ttr[x]+=y;\n\t\tx+=lowbit(x);\n\t}\n}\ninline int query(int x){\n\tint ret=0,cnt=0;\n\tdrep(i,18,0){\n\t\tif(ret+pw[i]<=n&&cnt+tr[ret+pw[i]]<x)\n\t\t\tcnt+=tr[ret+=pw[i]];\n\t}\n\treturn ret+1;\n}\nvoid Yorushika(){\n\tscanf(\"%d%d%s\",&n,&m,s+1);\n\trep(i,1,n){\n\t\tst[s[i]].insert(i);\n\t\tupdate(i,1);\n\t}\n\tpw[0]=1;\n\trep(i,1,20){\n\t\tpw[i]=pw[i-1]*2;\n\t}\n\trep(i,1,m){\n\t\tint l,r;\n\t\tchar op[7];\n\t\tscanf(\"%d%d%s\",&l,&r,op);\n\t\tl=query(l),r=query(r);\n\t\tauto x=st[op[0]].lower_bound(l),y=st[op[0]].upper_bound(r);\n\t\tfor(auto j=x;j!=y;j++){\n\t\t\tupdate(*j,-1);\n\t\t}\n\t\tif(x!=y)\n\t\t\tst[op[0]].erase(x,y);\n\t}\n\trep(i,1,300){\n\t\tfor(int j:st[i]){\n\t\t\tans[j]=i;\n\t\t}\n\t}\n\trep(i,1,n){\n\t\tif(ans[i])\n\t\t\tprintf(\"%c\",ans[i]);\n\t}\n}\nsigned main(){\n\tint t=1;\n\t//\tscanf(\"%d\",&t);\n\twhile(t--)\n\t\tYorushika();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t4cuf6kq"
+  },
+  {
+   "lid": "aa3hsh81",
+   "title": "题解 CF899F 【Letters Removing】",
+   "category": 2,
+   "time": 1548984078,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 67896,
+    "name": "#SUSPENDED#"
+   },
+   "content": "咦？题解怎么全是线段树？\n~~（本蒟蒻太菜了不会线段树）~~\n\n我就来发一个不用线段树的题解。\n\n先开62（10+26+26）个set维护每个字符的位置，再开一个树状数组维护从1到i被删了几个点，删除前可以先通过二分求出给出的位置在原字符串的位置，然后在set中二分出那个区间，每次删除只要在set中erase并且在树状数组那个下标+1即可。\n\ncode:\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=200005;\nint get(char c)\n{\n\tif(c>='0'&&c<='9')\n\t\treturn c-'0';\n\tif(c>='A'&&c<='Z')\n\t\treturn c-'A'+10;\n\treturn c-'a'+36;\n}\nset<int>d[62];\nint bit[N];\nint del[N];\nvoid ins(int x)\n{\n\tfor(;x<N;x+=x&-x)\n\t\tbit[x]++;\n} \nint qq(int x)\n{\n\tint res=0;\n\tfor(;x;x-=x&-x)\n\t\tres+=bit[x];\n\treturn res; \n}\nint get_pos(int x)\n{\n\tint ll=x,rr=N-1;\n\twhile(ll<rr)\n\t{\n\t\tint mm=(ll+rr)/2;\n\t\tif(mm-qq(mm)>=x)\n\t\t\trr=mm;\n\t\telse\n\t\t\tll=mm+1;\n\t}\n\treturn ll;\n}\nchar s[N];\nint main()\n{\n\tint n,m;\n\tscanf(\"%d%d\",&n,&m);\n\tscanf(\"%s\",s);\n\tfor(int i=0;i<n;i++)\n\t\td[get(s[i])].insert(i+1);\n\tfor(int cs=0;cs<m;cs++)\n\t{\n\t\tint x,y;\n\t\tscanf(\"%d%d\",&x,&y);\n\t\tchar c[4];\n\t\tscanf(\"%s\",c);\n\t\tint id=get(c[0]);\n\t\tx=get_pos(x);\n\t\ty=get_pos(y);\n\t\tauto it=d[id].lower_bound(x);\n\t\tauto it2=it;\n\t\twhile(it2!=d[id].end()&&*it2<=y)\n\t\t{\n\t\t\tdel[*it2]=1;\n\t\t\tins(*it2);\n\t\t\tit2++;\t\n\t\t}\n\t\td[id].erase(it,it2);\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tif(!del[i])\n\t\t\tputchar(s[i-1]);\n\tputs(\"\");\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aa3hsh81"
+  },
+  {
+   "lid": "cnwtxyq4",
+   "title": "题解：CF899F Letters Removing",
+   "category": 2,
+   "time": 1793157738,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 761444,
+    "name": "CASCwty"
+   },
+   "content": "## sol\n\n考虑删除一个区间 $[l,r]$ 中字符为 $c$ 的怎么做。我们给每个位置一个 $v$，一开始 $v$ 全部是 $1$，删除 $v$ 就变成 $0$，但是不会改变下标在原串中的意义，那么当前串的 $l$ 位置就变成了对于现在的 $v$ 数组，前缀 $v$ 和的大小是 $l$ 的位置。\n\n这个可以用线段树二分解决。然后得到了区间之后，我们把每个字符所有的下标剥离，对于 $c$ 直接暴力修改每一个符合区间条件的下标。\n\n由于每个下标最多只会被删除 $1$ 次，所以暴力修改一定是对的。时间复杂度 $O(n \\log n)$。\n\n:::success[AC code & [submission](https://codeforces.com/contest/899/submission/396363685)]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N(2e5+5);\nint n,m;\nstring s;\nstruct seg{\n\tint s[N<<2];\n\t#define ls(p) (p<<1)\n\t#define rs(p) (p<<1|1)\n\tvoid modify(int p,int pl,int pr,int x,int k){\n\t\tif(pl==pr){\n\t\t\ts[p]=k;\n\t\t\treturn ;\n\t\t}int mid(pl+(pr-pl>>1));\n\t\tif(x<=mid) modify(ls(p),pl,mid,x,k);\n\t\telse modify(rs(p),mid+1,pr,x,k);\n\t\ts[p]=s[ls(p)]+s[rs(p)];\n\t}\n\tint getpos(int p,int pl,int pr,int k){\n\t\tif(pl==pr) return pl;\n\t\tint mid(pl+(pr-pl>>1));\n\t\tif(k<=s[ls(p)]) return getpos(ls(p),pl,mid,k);\n\t\telse return getpos(rs(p),mid+1,pr,k-s[ls(p)]);\n\t}\n\tint query(int p,int pl,int pr,int x){\n\t\tif(pl==pr) return s[p];\n\t\tint mid(pl+(pr-pl>>1));\n\t\tif(x<=mid) return query(ls(p),pl,mid,x);\n\t\telse return query(rs(p),mid+1,pr,x);\n\t}\n}t;\nmap<char,int>dic;\nconst int M(75);\nint pos[M][N],len[M];\ninline void sol(){\n\tint l,r; char c; int id;\n\tcin>>l>>r>>c;\n\tid=dic[c];\n\tl=t.getpos(1,1,n,l);\n\tr=t.getpos(1,1,n,r);\n\tint seql,seqr,slen;\n\tseql=lower_bound(pos[id]+1,pos[id]+len[id]+1,l)-pos[id];\n\tseqr=upper_bound(pos[id]+1,pos[id]+len[id]+1,r)-(pos[id]+1);\n\tslen=seqr-seql+1;\n\tif(slen<1) return ;\n\tfor(int i(seql);i<=len[id];++i){\n\t\tif(i<=seqr) t.modify(1,1,n,pos[id][i],0);\n\t\tif(i+slen<=len[id]) pos[id][i]=pos[id][i+slen];\n\t\tif(i>seqr && i+slen>len[id]) break ;\n\t}\n\tlen[id]-=slen;\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\tfor(int i(0);i<26;++i) dic['a'+i]=i;\n\tfor(int i(0);i<26;++i) dic['A'+i]=i+26;\n\tfor(int i(0);i<10;++i) dic['0'+i]=i+52; \n\tcin>>n>>m>>s;\n\tfor(int i(1);i<=n;++i) t.modify(1,1,n,i,1);\n\ts=\"#\"+s;\n\tfor(int i(1);i<=n;++i) pos[dic[s[i]]][++len[dic[s[i]]]]=i;\n\tfor(;m;--m) sol();\n\tfor(int i(1);i<=n;++i) if(t.query(1,1,n,i)) cout<<s[i];\n\tcout<<\"\\n\";\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cnwtxyq4"
+  },
+  {
+   "lid": "d74h0ayg",
+   "title": "CF899F Letters Removing 题解",
+   "category": 2,
+   "time": 1790865753,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 902158,
+    "name": "Accpter"
+   },
+   "content": "一种很自然的想法是找到区间 $[l,r]$ 中所有的字符 $c$ 并删除，但暴力查找时间复杂度是 $O(n^2)$，考虑优化。\n\n可以对每个字符 $c$ 开一个`set`，存储下标，然后使用`lower_bound`找到所有在 $[l,r]$ 中的下标。\n\n但是有一个问题：询问的 $l,r$ 是修改后的下标，而我们在`set`中只能查询原字符串的下标。我们可以开一个树状数组存储哪个位置被删除，询问时使用二分将修改后的下标转为原字符串的下标。\n\n:::success[code]\n```cpp\n#include <bits/stdc++.h>\n#define lowbit(x) ((x) & -(x))\nusing namespace std;\ntypedef long long ll;\n\nconst int N = 4e5 + 10;\nset<int>pos[62];\nint tr[N], del[N];\nstring s;\nint getid(char c){\n    if (c >= '0' && c <= '9')return c - '0';\n    if (c >= 'A' && c <= 'Z')return c - 'A' + 10;\n    return c - 'a' + 36;\n}\nvoid add(int x){\n    for (int i = x; i < N; i += lowbit(i))\n        tr[i]++;\n}\nint query(int x){\n    int ans = 0;\n    while (x){\n        ans += tr[x];\n        x -= lowbit(x);\n    }\n    return ans;\n}\nint getpos(int x){\n    int l = x, r = N - 1;\n    while (l < r){\n        int mid = l + r >> 1;\n        if (mid - query(mid) >= x)r = mid;\n        else l = mid + 1;\n    }\n    return r;\n}\nint main(){\n    int n, m;\n    cin >> n >> m >> s;\n    for (int i = 0; i < n; i++)\n        pos[getid(s[i])].insert(i + 1);\n    for (int ttt = 1; ttt <= m; ttt++){\n        int l, r;\n        cin >> l >> r;\n        char c;\n        cin >> c;\n        int id = getid(c);\n        l = getpos(l), r = getpos(r);\n        auto it = pos[id].lower_bound(l), it2 = it;\n        while (it2 != pos[id].end() && *it2 <= r){\n            del[*it2] = 1;\n            add(*it2);\n            it2++;\n        }\n        pos[id].erase(it, it2);\n    }\n    for (int i = 1; i <= n; i++)\n        if (!del[i])\n            cout << s[i - 1];\n    return 0;\n}\n```\n\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d74h0ayg"
+  },
+  {
+   "lid": "d7fphvg8",
+   "title": "题解：CF899F Letters Removing",
+   "category": 2,
+   "time": 1717836856,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 558833,
+    "name": "__Floze3__"
+   },
+   "content": "## 思路简述\n\n看到数据范围是 $2 \\times 10 ^ 5$，考虑分块。\n\n我们对每个块开一个桶，存储每种字符在这个块内的出现次数，同时维护每个块实际对应的字符串长。同时我们用一个 bool 数组维护每个位置有没有被删除。但我们判断一个字符是否被删除，需要判断这个位置有没有在 bool 数组内被记录删除，以及这个块内有没有这个字符出现，因为我们会对一个块内的字符做集体删除。因此，对于一次修改，我们可以遍历每个块，单独处理 $l$ 所在的块，$r$ 所在的块，同时直接通过桶来维护这两个块之间的块。注意要特判 $l$、$r$ 在同一块内的情况。时间复杂度为 $O(m\\sqrt{n})$。\n\n## 完整代码\n\n[提交记录](https://codeforces.com/contest/899/submission/264698631)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d7fphvg8"
+  },
+  {
+   "lid": "oiteigx7",
+   "title": "题解 CF899F 【Letters Removing】",
+   "category": 2,
+   "time": 1581340328,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 174045,
+    "name": "FZzzz"
+   },
+   "content": "这题作为黑题是简单了点，思考过程还是很妙的，写篇题解纪念一下。\n\n首先我们发现，这题只有删除操作。\n\n那其实我们的重点完全不在如何维护删除，因为每个点最多被删一次，我们完全可以暴力单点删除，不需要多余的技巧去维护，只要单点删除复杂度是对的，均摊下来复杂度就是对的。\n\n那么我们就把重心放在如何找出该被删的数。\n\n有一个很暴力的想法是直接去存每一个字符的所有出现位置，那我们用 `set` 维护，就可以做到均摊一个 $\\log$。\n\n但是这题的下标是会有变化的，我们需要根据给出的下标找出原序列下标。我们可以把所有未被删除的点塞进一个平衡树里，然后就只需要支持第 $k$ 大查询即可。这题权值线段树比任何一种平衡树都好写很多，所以我使用权值线段树。\n\n这样这题就做完了，总时间复杂度 $O(n\\log n)$\n\n代码：\n```cpp\n#include<set>\n#include<cctype>\n#include<cstdio>\nusing namespace std;\ninline int readint(){\n    int x=0;\n    bool f=0;\n    char c=getchar();\n    while(!isdigit(c)&&c!='-') c=getchar();\n    if(c=='-'){\n        f=1;\n        c=getchar();\n    }\n\twhile(isdigit(c)){\n        x=x*10+c-'0';\n        c=getchar();\n    }\n    return f?-x:x;\n}\nconst int maxn=2e5+5;\nint n,m;\nchar s[maxn];\nset<int> ss[70];\ninline int hash(char c){\n\tif(islower(c)) return c-'a';\n\telse if(isupper(c)) return 26+c-'A';\n\telse return 52+c-'0';\n}\n\ninline char readchar(){\n\tchar c=getchar();\n\twhile(isspace(c)) c=getchar();\n\treturn c;\n}\nstruct node{\n\tint l,r;\n\tnode* ch[2];\n\tint sum;\n\tvoid pushup(){\n\t\tsum=ch[0]->sum+ch[1]->sum;\n\t}\n\tnode(int l,int r):l(l),r(r){\n\t\tif(l<r){\n\t\t\tint mid=l+(r-l)/2;\n\t\t\tch[0]=new node(l,mid);\n\t\t\tch[1]=new node(mid+1,r);\n\t\t\tpushup();\n\t\t}\n\t\telse{\n\t\t\tsum=1;\n\t\t\tch[0]=ch[1]=0;\n\t\t}\n\t}\n\tvoid remove(int x){\n\t\tif(l==r) sum=0;\n\t\telse{\n\t\t\tif(x<=ch[0]->r) ch[0]->remove(x);\n\t\t\telse ch[1]->remove(x);\n\t\t\tpushup();\n\t\t}\n\t}\n\tint kth(int k){\n\t\tif(l==r) return r;\n\t\telse{\n\t\t\tif(k<=ch[0]->sum) return ch[0]->kth(k);\n\t\t\telse return ch[1]->kth(k-ch[0]->sum);\n\t\t}\n\t}\n\tvoid out(){\n\t\tif(l==r){\n\t\t\tif(sum==1) printf(\"%c\",s[r]);\n\t\t}\n\t\telse{\n\t\t\tch[0]->out();\n\t\t\tch[1]->out();\n\t\t}\n\t}\n}*rt;\nint main(){\n    #ifdef LOCAL\n    freopen(\"in.txt\",\"r\",stdin);\n    freopen(\"out.txt\",\"w\",stdout);\n    #endif\n    n=readint();\n    m=readint();\n    scanf(\"%s\",s+1);\n    for(int i=1;i<=n;i++) ss[hash(s[i])].insert(i);\n    rt=new node(1,n);\n    while(m--){\n    \tint l,r,c;\n    \tl=rt->kth(readint());\n    \tr=rt->kth(readint());\n    \tc=hash(readchar());\n    \tset<int>::iterator itl=ss[c].lower_bound(l),itr=ss[c].upper_bound(r);\n    \tfor(set<int>::iterator i=itl;i!=itr;i++) rt->remove(*i);\n\t\tss[c].erase(itl,itr);\n\t}\n\trt->out();\n\tprintf(\"\\n\");\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oiteigx7"
+  },
+  {
+   "lid": "iyh32czo",
+   "title": "【题解】CF899F Letters Removing",
+   "category": 2,
+   "time": 1675262849,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 451328,
+    "name": "lnwhl"
+   },
+   "content": "## $\\text{Description}$\n长度为 $n$ 的串，$m$ 次操作，删除一段区间内的所有为 $c$ 的字符，输出删除完毕后的字符串。注意这个区间是指进行完之前的删除操作之后的字符串上的区间。\n## $\\text{Solution}$\n发现只有删除一种操作，我们其实只需要找到每次删除哪些字符即可。\n\n考虑对每一种字符开一个 `set`，总共开 $10+26+26=62$ 个 `set`，然后每次删除对应 `set` 中区间内的元素即可。\n\n但是怎么知道每个元素在进行了之前的删除操作后的位置呢？考虑使用树状数组维护。初始对于每一个位置都 $+1$，删除就将对应位置 $-1$。那么怎么确定给定区间在原序列上对应的区间呢？可以在[树状数组上倍增](https://www.cnblogs.com/lnwhl/p/17091331.html)。\n\n这样这道题就做完了，最后遍历一下每个 `set` 找到没有被删除的元素输出即可。\n\n总的复杂度应该是 $\\mathcal O(n\\log n)$，当然如果您不会树状数组上倍增求第 $k$ 小元素的话，也可以在树状数组上进行二分，复杂度是 $\\mathcal O(n\\log^2n)$ 的，同样可以通过。也可以看看我写的[这篇博客](https://www.cnblogs.com/lnwhl/p/17091331.html)。\n## $\\text{Code}$\n```cpp\n#include <bits/stdc++.h>\n#define pii pair<int,int>\n#define il inline\nusing namespace std;\nconst int N=2e5+5;\nint n,m,b[N];\nset<int>st[65];\nmap<int,char>mp;\nil int cg(char ch)//将字符转成下标 \n{\n\tif(ch>='a'&&ch<='z')return ch-'a';\n\tif(ch>='A'&&ch<='Z')return ch-'A'+26;\n\treturn ch-'0'+52;\n}\nil char dec(int x)//将下标转成字符 \n{\n\tif(x<=25)return 'a'+x;\n\tif(x<=51)return 'A'+x-26;\n\treturn '0'+x-52;\n}\nil int lb(int x){return x&-x;}\nil void add(int x,int y){while(x<=n)b[x]+=y,x+=lb(x);}\nil int query(int x){int res=0;while(x)res+=b[x],x-=lb(x);return res;}\nil int get_pos(int k)//bit上倍增 \n{\n\tint l=0,tot=0,x,y;\n\tfor(int i=20;i>=0;--i)\n\t{\n\t\tx=l+(1<<i);\n\t\tif(x>n)continue;\n\t\ty=tot+b[x];\n\t\tif(y<k)l=x,tot=y;\n\t}\n\treturn l+1;\n}\nsigned main()\n{\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\tchar ch;cin>>ch;add(i,1);\n\t\tst[cg(ch)].insert(i);\n\t}\n\twhile(m--)\n\t{\n\t\tint l,r,c;char ch;cin>>l>>r>>ch;\n\t\tl=get_pos(l),r=get_pos(r);c=cg(ch);\n\t\tfor(auto it=st[c].lower_bound(l);it!=st[c].end();)\n\t\t{\n\t\t\tif(*it>r||st[c].empty())break;\n\t\t\tadd(*it,-1);it=st[c].erase(it);\n\t\t\t/*更新树状数组，迭代器++*/ \n\t\t}\n\t}\n\tfor(int i=0;i<=61;++i)//遍历62个set找到没被删除的元素 \n\t\tfor(auto it=st[i].begin();it!=st[i].end();++it)\n\t\t\tmp[*it]=dec(i);\n\tfor(auto it=mp.begin();it!=mp.end();++it)cout<<it->second;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iyh32czo"
+  },
+  {
+   "lid": "aii04p7y",
+   "title": "CF899F Letters Removing",
+   "category": 2,
+   "time": 1646560994,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "之前学校做过这道题，今天突然看到了，来写一篇题解。\n\n# 题目大意\n\n长度为 $n$ 的串，$m$ 次操作，删除一段区间内的所有为 $c$ 的字符，输出删除完毕后的字符串。\n\n# 题目分析\n\n因为只有小写字母、大写字母和数字，所以可以开 $62$ 棵 `set` 来维护每个字母的位置，然后如果删除后没有合并操作的话，直接标记一下就可以了。\n\n但是这道题删除后会合并，那么也就代表下标可能会变化。\n\n因此，我们可以用树状数组来维护 $1\\sim i$ 删除的字符个数。删除前先二分求出询问给出的区间左右端点在原字符串中的位置 $posl,posr$，假设要删除的字符为 $ch$，然后再在 $ch$ 的 `set` 中二分找到大于等于 $posl$ 的下标，再暴力遍历 `set` 删除即可。\n\n# 代码\n\n```cpp\n//2022/2/20\n//2022/3/6\n#define _CRT_SECURE_NO_WARNINGS\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <numeric>\n#include <algorithm>\n#include <set>\n#define enter() putchar(10)\n#define debug(c,que) cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) cout << arr[i] << w;\n#define speed_up() cin.tie(0),cout.tie(0)\n#define mst(a,k) memset(a,k,sizeof(a))\n#define Abs(x) ((x) > 0 ? (x) : -(x))\nconst int mod = 1e9 + 7;\ninline int MOD(int x) {\n\twhile (x < 0) x += mod;\n\twhile (x >= mod) x -= mod;\n\treturn x;\n}\nnamespace Newstd {\n\tchar buf[1 << 21],*p1 = buf,*p2 = buf;\n\tinline int getc() {\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++;\n\t}\n\tinline int read() {\n\t\tint ret = 0,f = 0;char ch = getc();\n\t\twhile (!isdigit(ch)) {\n\t\t\tif(ch == '-') f = 1;\n\t\t\tch = getc();\n\t\t}\n\t\twhile (isdigit(ch)) {\n\t\t\tret = (ret << 3) + (ret << 1) + ch - 48;\n\t\t\tch = getc();\n\t\t}\n\t\treturn f ? -ret : ret;\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\nusing namespace std;\n\nconst int ma = 2e5 + 5,MA = 63;\nchar str[ma];\nbool del[ma];\nset<int>st[MA];\nint n,m;\ninline int getid(char ch) {\n\tif (ch >= '0' && ch <= '9') return (int)(ch - '0');\n\tif (ch >= 'a' && ch <= 'z') return (int)(ch - 'a') + 10;\n\treturn (int)(ch - 'A') + 10 + 26;\n}\nstruct BIT {\n\tint tr[ma];\n\t#define lowbit(x) (x & -x)\n\tinline void update(int x,int k) {\n\t\tfor (;x < ma;x += lowbit(x)) {\n\t\t\ttr[x] += k;\n\t\t}\n\t}\n\tinline int query(int x) {\n\t\tint res = 0;\n\t\tfor (;x;x -= lowbit(x)) {\n\t\t\tres += tr[x];\n\t\t}\n\t\treturn res;\n\t}\n\t#undef lowbit\n} bit;\ninline int binary(int now) {\n\tint l = now,r = ma - 1;\n\twhile (l < r) {\n\t\tint mid = l + r >> 1;\n\t\tif (mid - bit.query(mid) < now) {\n\t\t\tl = mid + 1;\n\t\t} else {\n\t\t\tr = mid;\n\t\t}\n\t}\n\treturn l;\n}\nint main(void) {\n#ifndef ONLINE_JUDGE\n\tfreopen(\"in.txt\",\"r\",stdin);\n#endif\n\tscanf(\"%d%d\",&n,&m);\n\tscanf(\"%s\",str + 1);\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tst[getid(str[i])].insert(i);\n\t}\n\twhile (m --) {\n\t\tint l,r;\n\t\tscanf(\"%d%d\",&l,&r);\n\t\tchar ch[5];\n\t\tscanf(\"%s\",ch + 1);\n\t\tint posl = binary(l),posr = binary(r),pos = getid(ch[1]);\n\t\tset<int>::iterator it = st[pos].lower_bound(posl),t = it;\n\t\tfor (;t != st[pos].end() && *t <= posr; ++ t) {\n\t\t\tdel[*t] = true;\n\t\t\tbit.update(*t,1);\n\t\t}\n\t\tst[pos].erase(it,t);\n\t}\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tif (!del[i]) {\n\t\t\tprintf(\"%c\",str[i]);\n\t\t}\n\t}\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aii04p7y"
+  },
+  {
+   "lid": "43c112az",
+   "title": "题解 CF899F 【Letters Removing】",
+   "category": 2,
+   "time": 1548077268,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 31293,
+    "name": "Adove"
+   },
+   "content": "我们维护一个字符位置的平衡树森林，还有一个权值线段树\n\n每次修改的时候$l,r$可以用权值线段树找到对应在原序列的位置\n\n删除的时候在平衡树和线段树上同时删就行\n\n我的平衡树写的fhq treap\n\n由于fhq treap删出来的仍然是一棵树，可以直接dfs，常数比调用set的迭代器小了不少\n\n```cpp\n#include\"cstdio\"\n#include\"cstring\"\n#include\"iostream\"\n#include\"algorithm\"\nusing namespace std;\n\nconst int MAXN=1<<18;\nconst int MAXM=256;\n\nint n,m,cnt;\nchar ch[MAXN];\nint sum[MAXN<<1],ik[MAXN];\nint root[MAXM];\nint siz[MAXN],val[MAXN],rev[MAXN],sn[2][MAXN];\n\nint cret(int v)\n{\n\tsiz[++cnt]=1;\n\tval[cnt]=v;\n\trev[cnt]=rand();\n\treturn cnt;\n}\n\nvoid pushup(int x){siz[x]=siz[sn[0][x]]+siz[sn[1][x]]+1;}\n\nint un(int x,int y)\n{\n\tif(!x||!y) return x|y;\n\tif(rev[x]<rev[y]){\n\t\tsn[1][x]=un(sn[1][x],y);\n\t\tpushup(x);\n\t\treturn x;\n\t}sn[0][y]=un(x,sn[0][y]);\n\tpushup(y);\n\treturn y;\n}\n\nvoid dro(int k,int v,int &x,int &y)\n{\n\tif(!k){x=y=0;return;}\n\tif(val[k]<=v) x=k,dro(sn[1][k],v,sn[1][k],y);\n\telse y=k,dro(sn[0][k],v,x,sn[0][k]);\n\tpushup(k);\n\treturn;\n}\n\nvoid ins(int id,int v)\n{\n\tint x,y;\n\tdro(root[id],v,x,y);\n\troot[id]=un(un(x,cret(v)),y);\n\treturn;\n}\n\nvoid build(int k,int l,int r)\n{\n\tif(l==r){ins((int)ch[l],l);sum[k]=1;ik[l]=k;return;}\n\tint i=k<<1,mid=l+r>>1;\n\tbuild(i,l,mid),build(i|1,mid+1,r);\n\tsum[k]=sum[i]+sum[i|1];\n\treturn;\n}\n\nint find(int k,int l,int r,int v)\n{\n\twhile(1){\n\t\tif(l==r) return l;\n\t\tint i=k<<1,mid=l+r>>1;\n\t\tif(sum[i]>=v) k=i,r=mid;\n\t\telse v-=sum[i],k=i|1,l=mid+1;\n\t}\n}\n\nvoid dfsdel(int x)\n{\n\tif(sn[0][x]) dfsdel(sn[0][x]);\n\tif(sn[1][x]) dfsdel(sn[1][x]);\n\tfor(int i=ik[val[x]];i;i>>=1) --sum[i];\n\treturn;\n}\n\nvoid cdel(int id,int l,int r)\n{\n\tint x,y,z;\n\tdro(root[id],l-1,x,y);\n\tdro(y,r,y,z);\n\troot[id]=un(x,z);\n\tif(y) dfsdel(y);\n\treturn;\n}\n\nvoid dfs(int k,int l,int r)\n{\n\tif(l==r&&sum[k]){putchar(ch[l]);return;}\n\tint i=k<<1,mid=l+r>>1;\n\tif(sum[i]) dfs(i,l,mid);\n\tif(sum[i|1]) dfs(i|1,mid+1,r);\n\treturn;\n}\n\nint main()\n{\n\tscanf(\"%d%d\",&n,&m);\n\tscanf(\"%s\",ch+1);\n\tbuild(1,1,n);\n\twhile(m--){\n\t\tint l,r;char c;\n\t\tscanf(\"%d%d\\n%c\",&l,&r,&c);\n\t\tl=find(1,1,n,l);r=find(1,1,n,r);\n\t\tcdel((int)c,l,r);\n\t}dfs(1,1,n);puts(\"\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/43c112az"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF899F",
+ "fetched_at": "2026-12-30T15:41:03+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,296 @@
+{
+ "pid": "CF321C",
+ "type": "CF",
+ "name": "Ciel the Commander",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [
+  7,
+  49,
+  483
+ ],
+ "tagNames": [
+  "贪心",
+  "点分治",
+  "树的重心"
+ ],
+ "totalSubmit": 527,
+ "totalAccepted": 284,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n1 2\n1 3\n1 4\n",
+   "A B B B\n"
+  ],
+  [
+   "10\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n",
+   "D C B A D C B D C D\n"
+  ]
+ ],
+ "content": {
+  "name": "Ciel the Commander",
+  "background": null,
+  "description": "现在，Fox Ciel 成为了树之国的指挥官。树之国，顾名思义，有 $n$ 个城市，这些城市通过 $n-1$ 条无向道路相连，并且对于任意两个城市总存在一条路径将它们连接起来。\n\nFox Ciel 需要为每个城市任命一名军官。每位军官都有一个军衔——一个从 'A' 到 'Z' 的字母。因此，共有 26 个不同的军衔，'A' 是最高军衔，'Z' 是最低军衔。\n\n每个军衔的军官都是无限供应的。但是有一条特殊规则必须遵守：如果 $x$ 和 $y$ 是两个不同的城市，而它们的军官拥有相同的军衔，则在连接 $x$ 和 $y$ 的简单路径上，必须存在一个城市 $z$，其军官的军衔更高。这个规则保证了同级军官之间的通信会被更高级军官监督。\n\n请帮助 Ciel 制定一个有效的计划；如果无法实现，输出 \"Impossible!\"。",
+  "formatI": "第一行包含一个整数 $n$（$2 \\leq n \\leq 10^{5}$）——树之国的城市数量。\n\n接下来 $n-1$ 行，每行包含两个整数 $a$ 和 $b$（$1 \\leq a, b \\leq n, a \\ne b$），表示在城市 $a$ 和城市 $b$ 之间有一条无向道路。所有城市编号为 $1$ 到 $n$。\n\n保证给定的图是一棵树。",
+  "formatO": "如果存在一种有效的方案，请输出一行 $n$ 个用空格分隔的字符，第 $i$ 个字符表示编号为 $i$ 的城市的军官军衔。\n\n否则输出 “Impossible!”。",
+  "hint": "在第一个样例中，对于任意两个军衔为 'B' 的军官，在它们之间的路径上总会经过一名军衔为 'A' 的军官。所以这是一个有效的方案。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "cxm1yrmt",
+   "title": "题解 CF321C 【Ciel the Commander】",
+   "category": 2,
+   "time": 1605432354,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "题目限制了我们最多只能使用 26 个等级。那么，我们就要考虑尽可能节省地使用它们。\n\n如果我们钦定了某个点的等级 X，让它满足：\n\n- 所有跨越这个点的路径，都会被这个点封掉。\n\n那么这个点的所有子树都各变成了一个规模较小的问题。且这个问题与原问题唯一的不同就是 X 不能使用了。\n\n我们要节省使用的等级数量，就要保证分解问题的次数尽可能少，也就是说，要让每次切出来的子树都尽可能小，这是[重心](https://oi-wiki.org/graph/tree-centroid/)的性质。这保证了我们分解问题的次数不会超过 $\\log n$，那么 26 个就很显然足够了。\n\n那么，这很明显是一个[点分治](https://oi-wiki.org/graph/tree-divide/)的模型。时间复杂度是 $O(n \\log n)$。\n\n参考代码：\n```cpp\n// Problem: C. Ciel the Commander\n// Contest: Codeforces - Codeforces Round #190 (Div. 1)\n// URL: https://codeforces.com/problemset/problem/321/C\n// Written by RavenclawOIer on 11-15-2020\n\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\ntypedef pair<int, int> pii;\n#define repn(i, n) for (int i = 1; i <= (int)n; i++)\n#define rep(i, n) for (int i = 0; i < (int)n; i++)\n#define chmax(a, b) a = max(a, b)\n#define chmin(a, b) a = min(a, b)\nconst int INF = 0x3f3f3f3f;\nconst int N = 100010;\nvector<int> g[N];\nbool ban[N];\nint sz[N];\nint n;\nvoid dfs1(int u, int f) {\n  sz[u] = 1;\n  for (auto v: g[u]) {\n    if (v == f || ban[v]) continue;\n    dfs1(v, u);\n    sz[u] += sz[v];\n  }\n}\npii dfs2(int u, int f, int s) {\n  pii res(INF, -1);\n  int msz = -1;\n  for (auto v: g[u]) {\n    if (v == f || ban[v]) continue;\n    chmin(res, dfs2(v, u, s));\n    chmax(msz, sz[v]);\n  }\n  chmax(msz, s - sz[u]);\n  chmin(res, make_pair(msz, u));\n  return res;\n}\nint get(int u) {\n  dfs1(u, 0);\n  return dfs2(u, 0, sz[u]).second;\n}\nchar ans[N];\nvoid solve(int u, int dep) {\n  int s = get(u);\n  ban[s] = true;\n  ans[s] = 'A' + dep;\n  for (auto v: g[s]) {\n    if (ban[v]) continue;\n    solve(v, dep + 1);\n  }\n  ban[s] = false;\n}\n\nint main() {\n  scanf(\"%d\", &n);\n  rep(i, n - 1) {\n    int u, v;\n    scanf(\"%d%d\", &u, &v);\n    g[u].push_back(v);\n    g[v].push_back(u);\n  }\n  solve(get(1), 0);\n  for (int i = 1; i <= n; i++) {\n    putchar(ans[i]);\n    putchar(' ');\n  }\n  puts(\"\");\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cxm1yrmt"
+  },
+  {
+   "lid": "llcrx5lj",
+   "title": "CF321C Ciel the Commander 题解",
+   "category": 2,
+   "time": 1767861545,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 865625,
+    "name": "KobeBeanBryantCox"
+   },
+   "content": "# CF321C Ciel the Commander 题解\n\n[题目传送门](https://www.luogu.com.cn/problem/CF321C)。\n\n## 题意\n\n一棵树，构造一种赋权方式，权值取值为 `A` 到 `Z`，要求若 $i,j$ 权值一样，则 $i$ 到 $j$ 简单路径上必须存在一个 $k$，满足其权值小于 $i$ 和 $j$ 的权值。\n\n## 思路\n\n一种不太同的分析方式吧。\n\n考虑整棵树，假设我们已经给一个点 $u$ 赋成 `A` 了，那么接下来任何一个点都不能赋 `A` 了。\n\n然后把 $u$ 删去，变成若干棵树，此时权集缩小到从 `B` 到 `Z`。注意到这是若干子问题，递归做即可。\n\n我们要用的字符最少，那么每次取重心即可，这样用的字符不超过 $O(\\log n)$ 个。\n\n接下来代码用脚写就好了。\n\n## AC 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define Code using\n#define by namespace\n#define wjb std\nCode by wjb;\nint in()\n{\n\tint k=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9')k=k*10+c-'0',c=getchar();\n\treturn k*f;\n}\nvoid out(int x)\n{\n\tif(x<0)putchar('-'),x=-x;\n\tif(x<10)putchar(x+'0');\n\telse out(x/10),putchar(x%10+'0');\n}\nconst int N=2e5+10;\nvector<int>e[N];\nint rt,siz[N],maxp[N];\nbool vis[N];\nvoid findrt(int u,int fa,int n)\n{\n\tsiz[u]=1,maxp[u]=0;\n\tfor(int v:e[u])\n\t{\n\t\tif(v==fa||vis[v])continue;\n\t\tfindrt(v,u,n);\n\t\tsiz[u]+=siz[v],maxp[u]=max(maxp[u],siz[v]);\n\t}\n\tmaxp[u]=max(maxp[u],n-siz[u]);\n\tif(!rt||maxp[u]<maxp[rt])rt=u;\n}\nchar ans[N];\nvoid solve(int u,int d)\n{\n\tvis[u]=1,ans[u]='A'+d;\n\tfor(int v:e[u])\n\t{\n\t\tif(vis[v])continue;\n\t\trt=0,findrt(v,u,siz[u]),solve(rt,d+1);\n\t}\n}\nint main()\n{\n\tint n=in();\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tint u=in(),v=in();\n\t\te[u].push_back(v),e[v].push_back(u);\n\t}\n\trt=0,findrt(1,0,n),solve(rt,0);\n\tfor(int i=1;i<=n;i++)putchar(ans[i]),putchar(' ');\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/llcrx5lj"
+  },
+  {
+   "lid": "d3fyvtmo",
+   "title": "CF321C Ciel the Commander 题解",
+   "category": 2,
+   "time": 1682752175,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 372907,
+    "name": "Prophesy_One"
+   },
+   "content": "#### 题意：\n\n给定一棵树，每个点都有一个等级（$A$ 最大，$Z$ 最小），要求所有两个等级相同的点的路径上存在比它们等级高的点，求构造合法方案，或判断无解。\n\n满足 $n \\leq 10^5$。\n\n#### 思路：\n\n由题意可知一定只存在一个点等级为 $A$，故要尽可能的让更多的路径穿过这个点，显然选取树的重心最优。\n\n到这里思路已经很明显了，类似于点分治的思想，在每颗子树中选取重心不断迭代即可。\n\n由于 $\\log_2 10^5 < 17 < 26$，所以本题一定有解。\n\n#### 代码：\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nconst int N=1e5+5;\nstruct edge\n{\n\tint next,to;\n}e[N<<1];\nbool vis[N];\nint n,rt,cnt,in[N],f[N],siz[N],ans[N];\nint read()\n{\n\tint res,f=1;\n\tchar ch;\n\twhile((ch=getchar())<'0'||ch>'9')\n\tif(ch=='-')\n\tf=-1;\n\tres=ch^48;\n\twhile((ch=getchar())>='0'&&ch<='9')\n\tres=(res<<1)+(res<<3)+(ch^48);\n\treturn res*f;\n}\nvoid add(int x,int y)\n{\n\te[++cnt].next=in[x];\n\te[cnt].to=y;\n\tin[x]=cnt;\n}\nvoid dfs(int u,int fa)\n{\n\tint i,v;\n\tsiz[u]=1;\n\tfor(i=in[u];i;i=e[i].next)\n\t{\n\t\tv=e[i].to;\n\t\tif(v==fa||vis[v])\n\t\tcontinue;\n\t\tdfs(v,u);\n\t\tsiz[u]+=siz[v];\n\t}\n}\nvoid getrt(int u,int fa,int sz)\n{\n\tint i,v;\n\tf[u]=0;\n\tfor(i=in[u];i;i=e[i].next)\n\t{\n\t\tv=e[i].to;\n\t\tif(v==fa||vis[v])\n\t\tcontinue;\n\t\tgetrt(v,u,sz);\n\t\tf[u]=max(f[u],siz[v]);\n\t}\n\tf[u]=max(f[u],sz-siz[u]);\n\tif(f[u]<f[rt]||!rt)\n\trt=u;\n}\nvoid solve(int u,int pos)\n{\n\tint i,v;\n\tdfs(u,0);rt=0;getrt(u,0,siz[u]);\n\tans[rt]=pos;vis[rt]=1;\n\tfor(i=in[rt];i;i=e[i].next)\n\t{\n\t\tv=e[i].to;\n\t\tif(vis[v])\n\t\tcontinue;\n\t\tsolve(v,pos+1);\n\t}\n}\nint main()\n{\n\tint i,x,y;\n\tn=read();\n\tfor(i=1;i<=n-1;i++)\n\t{\n\t\tx=read();y=read();\n\t\tadd(x,y);add(y,x);\n\t}\n\tsolve(1,0);\n\tfor(i=1;i<=n;i++)\n\tprintf(\"%c \",'A'+ans[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d3fyvtmo"
+  },
+  {
+   "lid": "iwu28kin",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1777622758,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1079286,
+    "name": "123456wjc"
+   },
+   "content": "### 题意简述\n\n给定一棵树，给每个点分配点权，使得每一对点权相等的点之间的简单路径上存在点权更小的点。点权种数约为节点数的对数。\n\n### 思路解析\n\n我们可以先考虑从树中任意取出一个节点。此时，将该节点断开，树上会形成若干个连通块。给该点分配一个点权，并保证连通块中的点权都大于当前的点权，它就保证了所有连通块之间的简单路径不存在不被“高级军官”控制的情况，我们只需要保证每个连通块内部没有不合法的简单路径即可。而做法就是对每个连通块递归处理。\n\n然后我们来考虑怎么选择初始节点。如果节点选择不当，时间复杂度会退化。我们知道树的重心具有这样的性质：其重儿子的大小不超过树的大小的一半。那么每次我们都用树形 DP 求出当前连通块的重心即可。由于递归层数不超过 $\\log N$，整体的时间复杂度为 $O(N \\log N)$。\n\n### code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+10;\nvector<int> e[N];\nint siz[N];\nchar color[N];\nbool vis[N];\nvoid dfs(int cur,int &ans,int &mx,int n,int fa){\n    siz[cur]=1;\n    int sz=0;\n    for(auto i:e[cur]){\n        if(i==fa || vis[i]) continue;\n        dfs(i,ans,mx,n,cur);\n        siz[cur]+=siz[i];\n        sz=max(sz,siz[i]);\n    }\n    sz=max(sz,n-siz[cur]);\n    if(sz<mx){\n        mx=sz;\n        ans=cur;\n    }\n    return;\n}\nvoid solve(int cur,char c,int n){\n    int mx=0x3f3f3f3f,ans;\n    dfs(cur,ans,mx,n,0);\n    color[ans]=c;\n    vis[ans]=1;\n    for(auto i:e[ans]){\n        if(!vis[i]){\n            solve(i,c+1,siz[i]);\n        }\n    }\n}\nint main(){\n    int n;\n    cin>>n;\n    for(int i=1;i<n;i++){\n        int u,v;\n        cin>>u>>v;\n        e[u].push_back(v);\n        e[v].push_back(u);\n    }\n    solve(1,'A',n);\n    for(int i=1;i<=n;i++) cout<<color[i]<<' ';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iwu28kin"
+  },
+  {
+   "lid": "4k1y43u1",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1766278453,
+   "upvote": 3,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 1449703,
+    "name": "Rocketcar"
+   },
+   "content": "我去我彻底怒了，吃早饭写的给我噎住了/kk。\n\n给出一个班上同学的神人想法，“直接让所有人都不一样不就行了？”，不过种思路确实是对的。\n\n那么我们看题目，由于只有 $26$ 个字母让我们来选择，所以说我们必须谨慎的使用，那么我们如果让字母的种类消耗达到最少呢，我们突然发现了一个东西，那就是树的重心。\n\n定义不再累赘，如果我们选择了树的重心来当作字母最大的节点，那么经过这个节点的路经数量必然最多，所以拿点分治维护一下就行了，递归的时候传递答案。\n\n::::info[Code]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int kMaxN = 2e5 + 5;\n\nstruct V {\n  vector<int> e;\n  int s;\n} v[kMaxN];\nint n, nn, k, p = -1, a[kMaxN];\nchar ans[kMaxN];\nbool b[kMaxN];\n\nvoid Fh(int f, int x) {\n  v[x].s = 1;\n  int m = 0;\n  for (auto i : v[x].e) {\n    if (!b[i] && i != f) {\n      Fh(x, i);\n      if (p != -1) {\n        return;\n      }\n      m = max(m, v[i].s), v[x].s += v[i].s;\n    }\n  }\n  if (max(m, n - v[x].s) <= n / 2) {\n    p = x;\n    v[f].s = n - v[x].s;\n  }\n}\n\nvoid Solve(int x, char c) {\n  b[x] = 1, ans[x] = c;\n  for (auto i : v[x].e) {\n    if (!b[i]) {\n      n = v[i].s, p = -1;\n      Fh(0, i);\n      Solve(p, c + 1);\n    }\n  }\n}\n\nint main() {\n  cin.tie(0)->sync_with_stdio(false);\n  cin >> n, nn = n;\n  for (int i = 1, x, y; i < n; i++) {\n    cin >> x >> y;\n    v[x].e.emplace_back(y), v[y].e.emplace_back(x);\n  }\n  Fh(0, 1);\n  Solve(p, 'A');\n  for (int i = 1; i <= nn; i++) {\n  \tcout << ans[i] << ' ';\n\t}\n  return 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4k1y43u1"
+  },
+  {
+   "lid": "n90g2o88",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1712314059,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 663638,
+    "name": "adorablE_buttErfly"
+   },
+   "content": "点分治经典结论题。\n\n首先，由于题目要求我们至多用 $26$ 个等级，也就是说我们要用的等级越少越好。\n\n想到重心，易证重心最优。\n\n那么这明显就是一个点分治的框架。\n\nCode:\n\n```cpp\n#include<bits/stdc++.h>\n#define ptc(x) putchar(x+64),putchar(32);\nusing namespace std;\nconst int N=114514;\nint n,sz[N],mxz[N],rt,lv[N],ndc,vis[N];\nvector<int>g[N];\nvoid getrt(int u,int fa)\n{\n\tsz[u]=1;\n\tmxz[u]=0;\n\tfor(int v:g[u])\n\t{\n\t\tif(fa==v||vis[v])continue;\n\t\tgetrt(v,u);\n\t\tsz[u]+=sz[v];\n\t\tmxz[u]=max(mxz[u],sz[v]);\n\t}\n\tmxz[u]=max(mxz[u],ndc-sz[u]);\n\tif(mxz[u]<mxz[rt])rt=u;\n}\nvoid solve(int u,int l)\n{\n\tvis[u]=1;\n\tlv[u]=l;\n\tfor(int v:g[u])\n\t{\n\t\tif(vis[v])continue;\n\t\tndc=sz[v];\n\t\tmxz[rt=0]=n;\n\t\tgetrt(v,0);\n\t\tsolve(rt,l+1);\n\t}\n}\nint main()\n{\n\tcin>>n;\n\tfor(int i=1,u,v;i<n;i++)\n\t{\n\t\tcin>>u>>v;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t}\n\tmxz[rt]=ndc=n;\n\tgetrt(1,0);\n\tsolve(rt,1);\n\tfor(int i=1;i<=n;i++)ptc(lv[i]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n90g2o88"
+  },
+  {
+   "lid": "4ch0joln",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1772550432,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 527064,
+    "name": "keep_silence"
+   },
+   "content": "这只是用了点分治的思想。\n\n如果我们标记了树的重心为 `A`，然后将树分成多个大小不到原来一半的连通块，对于所有的路径，分为两类，一类是经过重心的，一类是不经过的，我们只要不在连通块中使用 `A`，对于第一类路径，就一定满足条件，因为不会有比 `A` 等级更高的，对于第二类路径，我们可以递归的解决它，现在变成了多个互相独立的子问题，连通块之间互不干扰，我们只要在连通块的重心使用 `B` 继续切分以此类推，就可以解决了。\n\n每次按重心切分都会使树的大小至少减半，所以至多用到 $\\log_2(10^5) \\approx 16.6$ 也就是不超过 $17$ 个字母，绰绰有余。\n\n[代码，仅供参考](https://codeforces.com/contest/321/submission/365239168)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4ch0joln"
+  },
+  {
+   "lid": "2ooyd7oy",
+   "title": "CF321C",
+   "category": 2,
+   "time": 1642334179,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 304532,
+    "name": "DJRzjl"
+   },
+   "content": "# [CF321C](https://www.luogu.com.cn/problem/CF321C)  Ciel the Commander\n\n一个初步想法是将根标记为 `A`，往下每一层的点依次标记为 `B`,`C`......，这样做可以使每对相同标号点路径上都是这种标号之前的字母，一定符合要求，但是我们只有 $26$​ 种字母，显然如果树退化成一条链，这个做法就无法满足题意。\n\n回想这个过程，我们其实是先取根把树划分为几个子树，根为最高等级 `A`，所以根不同子树之间的点一定满足题意，然后我们将问题划分为几个子问题，也就是只需要考虑各个子树内的点对是否满足题意，那么我们再令子树根为目前最高等级 `B`，然后递归下去，直到叶子。\n\n那么我们要解决的无非是递归层数过多字母不够用的情况，联系刚才的分析，不难想到点分治来实现。\n\n具体做法是，每次找重心，标记为递归层数对应的字母（第一层对应 `A`，第二层 `B` 以此类推），然后将重心子树抽离继续递归直到孤点。\n\n于是我们最多递归 $\\log_2n$ 次，最多所用层数不超过 $20$，也就不存在无解，按如上方案模拟构造即可。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\n\nint n;\nvector<int>e[N];\n\nbool foc[N];\nint siz[N],rt,totsz;\nchar col[N];\n\nvoid dfs1(int u,int fa){\n\tsiz[u]=1;\n\tfor(int v:e[u]){\n\t\tif(v==fa||foc[v]) continue;\n\t\tdfs1(v,u);\n\t\tsiz[u]+=siz[v];\n\t}\n}\nvoid dfs2(int u,int fa){\n\tint mx=0;\n\tfor(int v:e[u]){\n\t\tif(v==fa||foc[v]) continue;\n\t\tdfs2(v,u);\n\t\tmx=max(mx,siz[v]);\n\t}\n\tmx=max(mx,totsz-siz[u]);\n\tif(mx<=(totsz>>1)) rt=u;\n}\n\nvoid solve(int u,int dep){\n\trt=0;\n\tdfs1(u,0);\n\ttotsz=siz[u];\n\tdfs2(u,0);\n\tfoc[rt]=1;\n\tcol[rt]='A'+dep;\n\tfor(int v:e[rt]) if(!foc[v]) solve(v,dep+1);\n}\n\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1,x,y;i<n;i++){\n\t\tscanf(\"%d%d\",&x,&y);\n\t\te[x].push_back(y);\n\t\te[y].push_back(x);\n\t}\n\tsolve(1,0);\n\tfor(int i=1;i<=n;i++) putchar(col[i]),putchar(' ');\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2ooyd7oy"
+  },
+  {
+   "lid": "m9i7e5eu",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1794485837,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1041965,
+    "name": "goIdie"
+   },
+   "content": "## 思路\n\n对于此题的约束，一个很自然的想法是：如果存在一个点 $z$，删掉它之后所有点都被分到若干个互不相交的连通块里，那么 $z$ 就能隔开所有不在同一个连通块内的点对，因为任意跨块的路径都必然经过 $z$。\n\n那么我们可以设计这样一个递归构造：\n\n1. 选出当前树中的一个特殊点，赋给它当前最高档的军衔，然后把它删掉；\n2. 原树分裂成若干连通块，对每个连通块递归做同样的事，军衔档次降一级。\n\n要让军衔档次不超出 $26$ 个字母，必须保证递归深度足够小。显然选择重心最优，因为重心的最大子树不超过 $\\lfloor \\frac{n}{2} \\rfloor$，所以每删一个点，连通块大小至少减半，递归深度为 $O(\\log n)$。\n\n其实就是点分治的思想。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,sz[100001],mxsz[100001],rt,vis[1000001];\nvector<int> g[100001]; \nchar ans[100001];\nvoid find(int u,int fa,int n){\n\tsz[u]=1,mxsz[u]=0; \n\tfor(auto v:g[u]){\n\t\tif(v==fa||vis[v])continue;\n\t\tfind(v,u,n);\n\t\tsz[u]+=sz[v];\n\t\tmxsz[u]=max(mxsz[u],sz[v]);\n\t}\n\tmxsz[u]=max(mxsz[u],n-sz[u]);\n\tif(!rt||mxsz[u]<mxsz[rt])rt=u;\n}\nvoid solve(int u,int x){\n\tvis[u]=1;\n\tans[u]='A'+x;\n\tfor(auto v:g[u]){\n\t\tif(vis[v])continue;\n\t\trt=0;\n\t\tfind(v,u,mxsz[u]);\n\t\tsolve(rt,x+1);\n\t}\n}\nint main(){\n\tcin>>n;\n\tfor(int i=1,u,v;i<n;i++){\n\t\tcin>>u>>v;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u); \n\t}\n\tfind(1,-1,n);\n\tsolve(rt,0);\n\tfor(int i=1;i<=n;i++){\n\t\tcout<<ans[i]<<\" \";\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m9i7e5eu"
+  },
+  {
+   "lid": "l1656w1m",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1769936562,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 531709,
+    "name": "LittleAcbg"
+   },
+   "content": "个人认为是[点分治](https://www.luogu.com.cn/problem/P3806)的前置题目，能够帮助理解点分治结构与原理。\n\n首先，由于没有比 A 更高等级的了，所以 A 最多只有一个。\n\n假如我们放好了 A，此时树上经过 A 的路径都合法，不需要再考虑。所以我们删掉 A 所在的点，原树被切割成很多个小树。\n\n每个小树实际上就是一个相同的子问题，只是最高等级变成了 B。依然最多只有一个 B，B 将其切割成若干更小的树。\n\n考虑如何选取最高等级节点。如果是一条链（样例 $2$）那么很明显选中间点，合理推广到一棵树，我们应当选取其重心。\n\n重心有一个很重要的性质：删除该点后，切割出的若干子树，大小均不超过 $\\dfrac n2$。\n\n:::info[证明]\n![](https://cdn.luogu.com.cn/upload/image_hosting/gmt0sztt.png)\n\n以下用 $sz_p$ 表示以 $u$ 为根时，节点 $p$ 的子树中节点数，$sz_p'$ 表示以 $v$ 为根时，节点 $p$ 的子树中节点数。\n\n如图，设 $u$ 为重心，$v$ 为 $u$ 邻居中子树规模最大的一个，且 $sz_v>\\dfrac n2$。那么 $sz_u'=n-sz_v<\\dfrac n2<sz_v$。\n\n且对于 $v$ 的每个其他邻居 $b$，$sz_b'=sz_b<sz_v$。\n\n因此，$v$ 邻居子树的最大规模小于 $u$ 邻居子树的最大规模（$=sz_v$）。与重心 $u$ 邻居子树最大规模的最小性矛盾。\n\n所以树的重心邻居子树的最大规模不超过 $\\dfrac n2$。\n:::\n\n于是，递归层数是 $O(\\log n)$ 的。$n\\le10^5$，$\\log n\\approx16.6<26$，还有很大余量，因此我们的构造正确性就能够保证了。\n\n代码直接点分治，分治时记录层数，每次对重心记录答案即可。时间复杂度 $O(n\\log n)$，很容易[通过](https://codeforces.com/contest/321/submission/360955424)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l1656w1m"
+  },
+  {
+   "lid": "4ptiwfqn",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1768018133,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 588753,
+    "name": "maxiaomeng"
+   },
+   "content": "首先一定有一个节点是 `A` 级，所以不妨令 $1$ 号节点为 `A` 级。\n\n然后剩下的节点在 `B` 或更低等级中任意选取，经过 $1$ 号节点的路径都一定满足条件，因此跟 $1$ 号节点没啥关系了。于是对删除 $1$ 号节点后的所有子树递归即可。\n\n不过，上面的做法有问题，因为等级只有 $26$ 种，上面的做法很容易等级不够用。\n\n注意到需要的等级数跟递归深度有关，所以要尽可能减少递归深度，可以使用[点分治](https://oi-wiki.org/graph/tree-divide/#%E7%82%B9%E5%88%86%E6%B2%BB)的思想：每次递归选取[重心](https://oi-wiki.org/graph/tree-centroid/)作为根节点，对删除重心后的子树递归即可。\n\n由重心的定义（以重心为根每个子树大小不超过总节点数一半），最多递归 $\\log n$ 层（每层递归子树都至少减半），远小于 $26$，符合要求。\n\n:::success[code]\n```\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\nusing namespace std;\nconst int N=100005;\nvector<int>g[N];\nint n,vis[N],sz[N],r[N]; // vis 标记是否被删除\nvoid getsiz(int x,int fa){ // 取子树大小\n\tsz[x]=1;\n\tfor(auto v:g[x]){\n\t\tif(!vis[v]&&v!=fa){\n\t\t\tgetsiz(v,x);\n\t\t\tsz[x]+=sz[v];\n\t\t}\n\t}\n}\nint getcent(int x,int fa,int sum){ // 求重心辅助函数\n\tint maxsiz=0,sumsiz=0;\n\tfor(auto v:g[x]){\n\t\tif(!vis[v]&&v!=fa){\n\t\t\tmaxsiz=max(maxsiz,sz[v]);\n\t\t\tsumsiz+=sz[v];\n\t\t}\n\t}\n\tmaxsiz=max(maxsiz,sum-sumsiz-1);\n\tif(maxsiz+maxsiz<=sum){ // 依据重心的定义判断重心\n\t\treturn x;\n\t}\n\tfor(auto v:g[x]){\n\t\tif(!vis[v]&&v!=fa){\n\t\t\tint q=getcent(v,x,sum);\n\t\t\tif(q) return q;\n\t\t}\n\t}\n\treturn 0;\n}\ninline int centroid(int x){ // 求重心函数\n\tgetsiz(x,0); // 取大小\n\tint sum=sz[x]; // 获取总节点数\n\treturn getcent(x,0,sum); // 调用辅助函数求重心\n}\nvoid dfz(int x,int d){ // 点分治（d为当前最高等级）\n\tint w=centroid(x); // 取重心\n\tr[w]=d; // 赋值重心为最高等级\n\tvis[w]=1; // 删除重心\n\tfor(auto i:g[w]){\n\t\tif(!vis[i]){\n\t\t\tdfz(i,d+1); // 递归重心连接的其它子树\n\t\t}\n\t}\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t}\n\tdfz(1,1);\n\tfor(int i=1;i<=n;i++)cout<<char(64|r[i])<<' '; // 输出，64|a 表示字母表中第 a 个大写字母\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4ptiwfqn"
+  },
+  {
+   "lid": "62yvvfb5",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1764054347,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 658291,
+    "name": "Yan719"
+   },
+   "content": "## [CF321C](https://codeforces.com/problemset/problem/321/C)\n\n### 题意\n\n给定一颗包含 $n$ 个结点的树，需要给每个结点编号 `A ~ Z`，其中 `A` 是最高级，`Z` 是最低级。\n\n要求满足每两个点之间的路径上都有一个等级比这两个点高的点存在。\n\n### 思路\n\n我们会发现这个等级只有 $26$ 种，大概就是 $\\log n$ 种。\n\n因此，我们可以考虑依靠重心将整棵树分为 $\\log n$ 层，每一条经过重心的路径都会有重心满足条件。\n\n```cpp\nvoid DFS(int u, int fa) {\n    sz[u] = 1, mmax[u] = 0;\n    dot.push_back(u);\n    for (int v : g[u]) {\n        if (fa != v && !vis[v]) {\n            DFS(v, u), sz[u] += sz[v];\n            mmax[u] = max(mmax[u], sz[v]);\n        }\n    }\n}\n\nvoid Solve(int u, char c) {\n    dot.clear(), DFS(u, 0);\n    int h = 0;\n    for (int x : dot) {\n        if (max(mmax[x], sz[u] - sz[x]) <= sz[u] / 2) {\n            h = x; break;\n        }\n    }\n    vis[h] = 1, ans[h] = c;\n    for (int v : g[h]) if (!vis[v]) Solve(v, c + 1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/62yvvfb5"
+  },
+  {
+   "lid": "rckclkzr",
+   "title": "题解：CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1757056570,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1334925,
+    "name": "a_foolish_OIer"
+   },
+   "content": "由于最多只有 $26$ 个等级，我们要省着用。\n\n这个问题有很明显的可分治性质，每次选择一个点，以这个点为根，那么以这个点儿子为根子树的最高等级小于这个点的等级。\n\n为了让子树大小更小，每次取树的重心是最优的，转化为点分治模型，大约要 $O(\\log n)$ 次就可以分完。\n\n::::success[Code]\n```cpp\nvoid dfs2 (int u,int fa){\n\tsz[u] = 1; mxp[u] = 0;\n\tfor (auto v : g[u]){\n\t\tif (v == fa || vis[v]) continue;\n\t\tdfs2(v,u);\n\t\tsz[u] += sz[v];\n\t\tmxp[u] = max(mxp[u],sz[v]);\n\t}\n\tmxp[u] = max(mxp[u],sum - sz[u]);\n\tif (mxp[u] < mxp[center]) center = u;\n}\nvoid dfs (int u,int dep){\n\tvis[u] = 1; ans[u] = dep;\n\tfor (auto v : g[u]){\n\t\tif (vis[v]) continue;\n\t\tsum = sz[v]; center = 0;\n\t\tdfs2(v,0);\n\t\tdfs(center,dep + 1);\n\t} \n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rckclkzr"
+  },
+  {
+   "lid": "mb94iyw5",
+   "title": "CF321C Ciel the Commander",
+   "category": 2,
+   "time": 1645685512,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 112557,
+    "name": "UhhhQQQU"
+   },
+   "content": "### **题意简述**\n* 给出一棵有n个点的无根树，要求构造出一种方案，使得树上的每一个结点的权值都满足 $1 \\leq v_i \\leq 26$ ，且对于每一对拥有相同权值 $x$ 的点，在它们的简单路径上至少有一个权值小于 $x$ 的点。\n\n* $2 \\leq n \\leq 10^5$\n\n### **题目分析**\n\n* 做法：**点分治**\n\n* 不难发现，用的权值种类越少越好，考虑在原树上贪心地一层层赋值，但这样不是最优的（样例二就是一个反例）。\n\n* 进一步思考，发现赋值其实可以不用依照深度来赋值，因为限制条件仅要求在两点之间的路径上有一个更小的点。那么对于一棵子树，可以先固定子树中的一个点，使其权值为子树中最小，然后子树中剩下的点就被分成了多个部分。这个问题可以递归处理。\n\n* 由于需要尽可能少地使用权值，所以需要想办法处理出固定结点的顺序，使得方案最优，从局部上看，就是要使得每次分出的多棵子树的大小尽可能平均——这正是树的重心所能做到的。\n\n* 总结一下点分治的做法：从整棵树开始，每一次都先找出当前树的结点，将其赋值为子树中最小的值，然后对于分出来的多棵子树递归地处理权值。\n\n* 由于最多递归 $log_n$ 层，所以时间复杂度为 $O(nlog_n)$ 。\n\n* 注意：为了表述方便，题解中以数字 $1$ 至 $26$ 替代了题目中的 $26$ 个字母，输出时还是要输出字母。\n\n* 代码\n```\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nconst int N=1e5+10;\nstruct edge{\n\tint nxt,go;\n}e[N*2];\nint head[N],cnt;\nvoid add(int u,int v){e[++cnt]=(edge){head[u],v},head[u]=cnt;}\nint sz[N],maxn[N];\nint n,rt;\nbool vis[N];\nvoid findrt(int u,int f,int rsz)\n{\n\tsz[u]=1;\n\tmaxn[u]=0;\n\tfor(int i=head[u];i;i=e[i].nxt)\n\t{\n\t\tint v=e[i].go;\n\t\tif(v!=f&&!vis[v])\n\t\t\tfindrt(v,u,rsz),sz[u]+=sz[v],maxn[u]=max(maxn[u],sz[v]);\n\t}\n\tmaxn[u]=max(maxn[u],rsz-sz[u]);\n\tif(maxn[u]<maxn[rt]||!rt)\n\t\trt=u;\n}\nint d[N];\nvoid dfs(int u,int f,int dep)\n{\n\td[u]=dep,vis[u]=1;\n\tfor(int i=head[u];i;i=e[i].nxt)\n\t{\n\t\tint v=e[i].go;\n\t\tif(v!=f&&!vis[v])\n\t\t{\n\t\t\trt=0;\n\t\t\tfindrt(v,u,sz[v]);\n\t\t\tdfs(rt,u,dep+1);\n\t\t}\n\t}\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tint u,v;\n\t\tscanf(\"%d %d\",&u,&v);\n\t\tadd(u,v),add(v,u);\n\t}\n\tfindrt(1,0,n);\n\tdfs(rt,0,0);\n\tfor(int i=1;i<=n;i++)\n\t\tprintf(\"%c \",d[i]+'A');\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mb94iyw5"
+  },
+  {
+   "lid": "uevc4hj4",
+   "title": "题解 CF321C 【Ciel the Commander】",
+   "category": 2,
+   "time": 1544612039,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 34444,
+    "name": "大菜鸡fks"
+   },
+   "content": "可以yy一下，发现选在重心越大。于是就是点分治板子\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\ninline int read(){int x=0,f=1,ch=getchar(); while(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();} while(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();} return x*f;}\ninline void write(int x){if (x<0) putchar('-'),x=-x; if (x>=10) write(x/10); putchar(x%10+'0');}\ninline void writeln(int x){write(x); puts(\"\");}\nconst int N=1e5+5,INF=1e9;\nstruct edge{\n\tint link,next;\n}e[N<<1];\nbool vis[N];\nchar ans[N];\nint sz[N],fa[N],n,tot,mn,All,rt,head[N];\ninline void add_edge(int u,int v){\n\te[++tot]=(edge){v,head[u]}; head[u]=tot;\n}\ninline void insert(int u,int v){\n\tadd_edge(u,v); add_edge(v,u);\n}\ninline void init(){\n\tn=read();\n\tfor (int i=1;i<n;i++) insert(read(),read());\n}\nvoid getroot(int u,int Fa){\n\tsz[u]=1; int mx=0; fa[u]=Fa;\n\tfor (int i=head[u];i;i=e[i].next){\n\t\tint v=e[i].link;\n\t\tif (v!=Fa&&!vis[v]){\n\t\t\tgetroot(v,u);\n\t\t\tsz[u]+=sz[v];\n\t\t\tmx=max(mx,sz[v]);\n\t\t}\n\t}\n\tmx=max(mx,All-sz[u]);\n\tif (mx<mn) mn=mx,rt=u;\n}\nvoid divide(int u,int dep){\n\tans[u]=dep+'A'; vis[u]=1; int tmp=All;\n\tfor (int i=head[u];i;i=e[i].next){\n\t\tint v=e[i].link;\n\t\tif (!vis[v]) {\n\t\t\tAll=(fa[u]==v)?tmp-sz[u]:sz[v];\n\t\t\tmn=INF; getroot(v,u); divide(rt,dep+1);\n\t\t}\n\t}\n}\ninline void solve(){\n\tAll=n; mn=INF; \n\tgetroot(1,0); divide(rt,0);\n\tfor (int i=1;i<=n;i++) putchar(ans[i]),putchar(' ');\n}\nint main(){\n\tinit(); solve();\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uevc4hj4"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF321C",
+ "fetched_at": "2026-12-30T15:58:11+08:00",
+ "source": "luogu.com.cn"
+}

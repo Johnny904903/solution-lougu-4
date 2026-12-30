@@ -1,0 +1,60 @@
+{
+ "pid": "UVA10837",
+ "type": "UVA",
+ "name": "一个研究课题 A Research Problem",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 123,
+ "totalAccepted": 31,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "12\n24\n2280960\n5000000\n0",
+   "Case 1: 12 13\nCase 2: 24 35\nCase 3: 2280960 2283989\nCase 4: 5000000 6265625"
+  ]
+ ],
+ "content": {
+  "name": "一个研究课题 A Research Problem",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=20&page=show_problem&problem=1778\n\n[PDF](https://uva.onlinejudge.org/external/108/p10837.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10837/e3dcf80ab6b6a69d63cdff1e061940bbc0fe2a76.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10837/f7cbb9fbde5e9fb81eda7703bcbb08f6cf94a29e.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10837/1a72060abebbb1dee35f9c3051bfa6d34359484b.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "02bir6zl",
+   "title": "题解 UVA10837 【一个研究课题 A Research Problem】",
+   "category": 2,
+   "time": 1612887733,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 207812,
+    "name": "Chouquet"
+   },
+   "content": "### 题意\n\n求最小的 $n$ 使得 $\\phi(n)=phi_n$ （$1 \\le phi_n \\le 10^8$）, $n$ 不会超过 $2 \\times 10^8$ 。\n\n### 分析\n\nQ：当一道题在没有很好的解决办法时应该怎么办？\n\nA：打暴力！\n\n设 $n=\\prod_{i=1}^k p_i^{a_i}$ ，则\n\n$$\\phi(n)=\\prod_{i=1}^k \\phi(p_i^{a_i})=\\prod_{i=1}^k (p_i-1) \\times p_i^{a_i-1}=phi_n$$\n\n只能做到这了。到此为止，最好的办法也是只能暴力筛出 $phi_n$ 中的所有 $p_i-1$ 再判断答案是否最小了。这不就是搜索吗？正解就是搜索吗？\n\n没错，这题由于 $phi_n \\le 10^8$ ，里面最多只有 $19$ 个 $2$ 相乘，更大一点的质因子的指数一定小于 $19$ ，所以完全可以DFS。又由于题目中有对答案的一个限制条件（不超过 $2 \\times 10^8$），因此加最优性剪枝能更快。\n\n在dfs函数中有三个参数：当前 $phi_n$ 的值，设为 $x$ ;当前 $n$ 的值，设为 $y$ ；**上一次**枚举到第几个质数，记为 $last$ 。如果 $x=1$ ，更新答案；如果 $y>2 \\times 10^8$ 就直接退出。在dfs前先筛出 $\\sqrt{10^8}$ 以内的质数，这样方便下面的操作。\n\n从 $last+1$ 处开始枚举质数，直到 $prime[i]-1 > x$ 为止。在 $prime[i]-1$ 是 $x$ 的因数的情况下，不断筛掉 $x$ 中所有的 $prime[i]$ ，同时更新 $y$，直到不能筛为止，最后再还原 $x$ 的值。**注意每算一个 $x,y$ 都要递归一次，因为 $n$ 不是唯一的** ，我第一次提交就是这么WA的。\n\n代码：\n\n```cpp\n#include <cstdio>\n#define min(a, b) ((a) < (b) ? (a) : (b))\nint cas, len;\nlong long m, prime[10003], n;\nbool p[10003] = {1, 1};\nvoid init() {//筛法\n    for (long long i = 2; i <= 10000; i++)\n        if (!p[i]) {\n            prime[++len] = i;\n            for (long long j = i * i; j <= 10000; j += i)\n                p[j] = 1;\n        }\n}\nvoid dfs(long long x, long long y, int last) {\n    if (x == 1) {\n        //printf(\"y=%lld\\n\", y);\n        n = min(n, y);\n        return;\n    }\n    if (y > 200000000)\n        return;\n    for (int i = last + 1; i <= len && prime[i] - 1 <= x; i++)\n        if (!(x % (prime[i] - 1))) {\n            x /= (prime[i] - 1);\n            long long t = prime[i];\n            //t表示y每次增加的量，同时方便下面还原\n            dfs(x, y * t, i);//这里也要递归一次\n            while (!(x % prime[i])) {\n                x /= prime[i], t *= prime[i];\n                dfs(x, y * t, i);\n                //每算一个x,y都要递归\n            }\n            x *= t / prime[i] * (prime[i] - 1);\n            //还原\n        }\n}\nint main() {\n    init();\n    while (scanf(\"%lld\", &m) != EOF) {\n        if (!m)\n            break;\n        n = 200000000;//最大值\n        dfs(m, 1, 0);\n        printf(\"Case %d: %lld %lld\\n\", ++cas, m, n);\n    }\n    return 0;\n}\n```\n\n这么交上去肯定WA，原因是可能有 $x>\\sqrt{10^8}$ 的情况，这样在枚举 $i$ 时判断不到一些因子，因为 $prime[i] \\le \\sqrt{10^8}$ 。需要特判 $x+1$ 是否为质数（只需要一次就行了），如果是，就让 $y$ 乘上 $x+1$ 再更新答案，然后直接返回。比如说 $x=10006$ ，可以写成 $(10007-1) \\times 10007^0$ 的形式。\n\n最终代码不写了（~~不是因为懒得写~~）",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/02bir6zl"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10837",
+ "fetched_at": "2026-12-30T15:44:09+08:00",
+ "source": "luogu.com.cn"
+}

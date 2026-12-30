@@ -1,0 +1,64 @@
+{
+ "pid": "CF121D",
+ "type": "CF",
+ "name": "Lucky Segments",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 59,
+ "totalAccepted": 16,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 7\n1 4\n6 9\n4 7\n3 5\n",
+   "1\n"
+  ],
+  [
+   "2 7\n40 45\n47 74\n",
+   "2\n"
+  ]
+ ],
+ "content": {
+  "name": "Lucky Segments",
+  "background": null,
+  "description": "Petya 喜欢幸运数字。众所周知，幸运数字是指其十进制表示中只包含幸运数字 $4$ 和 $7$ 的正整数。例如，$47$、$744$、$4$ 是幸运数字，而 $5$、$17$、$467$ 不是。\n\nPetya 有 $n$ 个区间 $[l_{1}, r_{1}]$，$[l_{2}, r_{2}]$，……，$[l_{n}, r_{n}]$。每次操作时，Petya 可以选择任意一个区间（假设是第 $i$ 个区间），将其替换为 $[l_{i}+1, r_{i}+1]$ 或 $[l_{i}-1, r_{i}-1]$。换句话说，每次操作可以将任意一个区间整体向左或向右平移一个单位距离。\n\nPetya 称一个数字为“全满”数字，如果它属于每一个区间。也就是说，数字 $x$ 是全满数字，当且仅当对于任意 $i$（$1 \\leq i \\leq n$），都有 $l_{i} \\leq x \\leq r_{i}$。\n\nPetya 最多可以进行 $k$ 次操作。操作结束后，他会统计全满幸运数字的数量。请你求出他最多可以得到多少个全满幸运数字。",
+  "formatI": "第一行包含两个整数 $n$ 和 $k$（$1 \\leq n \\leq 10^{5}$，$1 \\leq k \\leq 10^{18}$）——区间的数量和最多允许的操作次数。接下来的 $n$ 行，每行包含两个整数 $l_{i}$ 和 $r_{i}$（$1 \\leq l_{i} \\leq r_{i} \\leq 10^{18}$）。\n\n请不要在 C++ 中使用 %lld 读取或输出 64 位整数，建议使用 %I64d。",
+  "formatO": "输出一行，表示答案。",
+  "hint": "在第一个样例中，Petya 将第二个区间向左移动两单位（变为 $[4, 7]$），此时数字 $4$ 成为全满数字。\n\n在第二个样例中，Petya 将第一个区间向右移动两单位（变为 $[42, 47]$），将第二个区间向左移动三单位（变为 $[44, 71]$），此时数字 $44$ 和 $47$ 成为全满数字。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "l15xifbv",
+   "title": "题解：CF121D Lucky Segments",
+   "category": 2,
+   "time": 1744425198,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 820056,
+    "name": "Yuneko"
+   },
+   "content": "# 题目链接\n\n[CF121D Lucky Segments *2500](https://www.luogu.com.cn/problem/CF121D)\n\n# 解题思路\n\n注意到幸运数字数量很少，是 $2^{18}$ 量级的。\n\n下文设 $V$ 为 $2^{18}$。\n\n那么我们可以先爆搜出所有幸运数字并将这些数字排序，枚举左端点，注意到右端点是否能取值是有单调性的，于是我们可以二分右端点。\n\n注意到暴力 check 的话时间复杂度是 $O(nV \\log V)$，不能通过此题。\n\n考虑优化 check，我们先特判掉最小区间长度 $<$ 要 check 的区间的长度，这种情况是无解的。对于剩下的情况我们发现可以把左右端点拆开，然后直接分别算两边的代价。\n\n为啥这样做是对的呢？\n\n有一个结论，除去任意次都无解的情况，问题可以转化成只移动一个端点，因为对于一个合法的区间 $[l,r]$，设 check 的区间为 $[ql,qr]$，则一定有 $l \\le ql$ 或 $r \\ge qr$ 成立，否则这个区间长度**一定**小于 check 区间长度，由于另一个端点是合法的，因此我们只需要 check 这个不合法的端点。\n\n发现左右端点拆开来做是对的，那么我们将左右端点排序，根据上述性质 check 内部写一个二分维护就可以了。\n\n时间复杂度 $O(V \\log V \\log n)$。\n\n注意要开 `__int128`。\n\n# 参考代码\n\n```cpp\nll n,m,k;\nll a[1<<20];\nll l[1000010],r[1000010];\n__int128 prel[1000010],prer[1000010];\nll ans;\nll minn;\nvoid Dfs(ll x)\n{\n    if(x>1e18)\n        return ;\n    a[++k]=x;\n    Dfs(x*10+4);\n    Dfs(x*10+7);\n}\nbool check(ll ql,ll qr)\n{\n    if(qr-ql+1>minn)\n        return 0;\n    __int128 A=0;\n    ll L=1,R=n;\n    while(L<R)\n    {\n        ll Mid=(L+R+1)/2;\n        if(l[Mid]>=ql)\n            L=Mid;\n        else\n            R=Mid-1;\n    }\n    if(l[L]>=ql)\n        A+=(__int128)prel[L]-(__int128)L*ql;\n    \n    L=1,R=n;\n    while(L<R)\n    {\n        ll Mid=(L+R+1)/2;\n        if(r[Mid]<=qr)\n            L=Mid;\n        else\n            R=Mid-1;\n    }\n    if(r[L]<=qr)\n        A+=(__int128)L*qr-(__int128)prer[L];\n    return A<=m;\n}\nvoid _clear(){}\nvoid solve()\n{\n    minn=9e18;\n    _clear();\n    cin>>n>>m;\n    Dfs(4);\n    Dfs(7);\n    // cout<<k<<endl;\n    sort(a+1,a+1+k);\n    forl(i,1,n)\n        cin>>l[i]>>r[i],\n        Min(minn,r[i]-l[i]+1);\n    sort(l+1,l+1+n);\n    sort(r+1,r+1+n);\n    reverse(l+1,l+1+n);\n    forl(i,1,n)\n        prel[i]=prel[i-1]+l[i];\n    forl(i,1,n)\n        prer[i]=prer[i-1]+r[i];\n    forl(i,1,k)\n    {\n        ll L=i,R=k;\n        while(L<R)\n        {\n            ll Mid=(L+R+1)/2;\n            if(check(a[i],a[Mid]))\n                L=Mid;\n            else\n                R=Mid-1;\n        }\n        if(check(a[i],a[L]))\n            if(Max(ans,L-i+1));\n                // cout<<a[i]<<' '<<a[L]<<endl;\n    }\n    cout<<ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l15xifbv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF121D",
+ "fetched_at": "2026-12-30T15:26:00+08:00",
+ "source": "luogu.com.cn"
+}

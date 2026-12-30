@@ -1,6 +1,6 @@
 # AT_abc281_f [ABC281F] Xor Minimization
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：贪心, 字典树 Trie, 位运算
 - 提供者：洛谷
 - 时间限制：2500 ms

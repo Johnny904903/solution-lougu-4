@@ -1,0 +1,440 @@
+{
+ "pid": "CF1167F",
+ "type": "CF",
+ "name": "Scalar Queries",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  5,
+  42,
+  53
+ ],
+ "tagNames": [
+  "数学",
+  "线段树",
+  "树状数组"
+ ],
+ "totalSubmit": 506,
+ "totalAccepted": 275,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n5 2 4 7\n",
+   "167\n"
+  ],
+  [
+   "3\n123456789 214365879 987654321\n",
+   "582491518\n"
+  ]
+ ],
+ "content": {
+  "name": "Scalar Queries",
+  "background": null,
+  "description": "给出一个数组 $a_1,a_2,\\dots,a_n$，其中所有元素两两不同。\n\n定义函数 $f(l,r)$：\n\n- 定义数组 $b_1,b_2,\\dots,b_{r-l+1}$，其中 $b_i=a_{l-1+i}$；\n- 将 $b$ 按从小到大排序；\n- 则此时函数的值是 $\\sum\\limits_{i=1}^{r-l+1}{b_i}\\cdot i$。\n\n请计算对于所有满足 $1 \\le l \\le r \\le n$ 的 $l$ 和 $r$ 的 $f(l,r)$ 的和。\n\n由于结果可能很大，请输出结果对 $10^9+7$ 取模的值。",
+  "formatI": "第一行包含一个整数 $n$（$1\\le n\\le 5\\times 10^5$），即给定数组的长度。  \n第二行包含 $n$ 个整数 $a_1,a_2,\\dots,a_n$（$1\\le a_i\\le 10^9$），表示数组元素。",
+  "formatO": "输出一个整数，表示答案对 $10^9+7$ 取模的值。",
+  "hint": "样例 1 解释：\n- $ f(1, 1) = 5 \\cdot 1 = 5 $；\n- $ f(1, 2) = 2 \\cdot 1 + 5 \\cdot 2 = 12 $；\n- $ f(1, 3) = 2 \\cdot 1 + 4 \\cdot 2 + 5 \\cdot 3 = 25 $；\n- $ f(1, 4) = 2 \\cdot 1 + 4 \\cdot 2 + 5 \\cdot 3 + 7 \\cdot 4 = 53 $；\n- $ f(2, 2) = 2 \\cdot 1 = 2 $；\n- $ f(2, 3) = 2 \\cdot 1 + 4 \\cdot 2 = 10 $；\n- $ f(2, 4) = 2 \\cdot 1 + 4 \\cdot 2 + 7 \\cdot 3 = 31 $；\n- $ f(3, 3) = 4 \\cdot 1 = 4 $；\n- $ f(3, 4) = 4 \\cdot 1 + 7 \\cdot 2 = 18 $；\n- $ f(4, 4) = 7 \\cdot 1 = 7 $。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 24,
+ "solutions_fetched": 24,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jjneltz6",
+   "title": "Solution for Codeforces Problem 1167F - Scalar Queries",
+   "category": 2,
+   "time": 1558196401,
+   "upvote": 20,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 22227,
+    "name": "mraymes"
+   },
+   "content": "本文章将同步到 [Hexo 博客](https://mraymes.github.io/).\n\n这题是一道**非常难想**的线段树 / 树状数组题.\n\n其实这道题可以算是 [P2345](https://www.luogu.org/problemnew/show/P2345) 的升级版. 如果理解本题有困难, 那么可以先去看看 P2345.\n\n## 简化式子\n\n我们将题意稍微简化一下:  \n- 给你一个数组 $a$.\n- 设 $a_i$ 在 $a_l, a_{l + 1}, \\cdots, a_r$ 中为第 $ord_{i, l, r}$ 小.  \n- 并且定义 $sum_i$ 为 $ord_{i, l, r} (1 \\leqslant l \\leqslant r \\leqslant n)$ 之和. \n- $f(l, r)$ 的函数值为:  \n    $$ \\sum_{i = l}^{r}{a_i \\cdot ord_{i, l, r}} $$\n- 最后求的是:\n    $$ \\left(\\sum_{1 \\leqslant l \\leqslant r \\leqslant n}{f(l, r)}\\right) \\bmod (10^9 + 7) $$\n\n我们可以把这个式子给~~瞎捣鼓一通~~分析一下, 最后会变成这样:  \n$$ \\sum_{i = 1}^n{a_i \\cdot sum_i} $$  \n换一种说法, 就是每一个元素乘它所在区间内比它小的数的个数加 $1$, 最后再相加所得的和.\n\n## 计算\n\n**这一步就是重点了!**\n\n每当一个数大于另一个数时, 那么, 对于每一个同时包含两个数的区间内, 都会因为这个小数的存在而为大数的 $sum$ 值增加 $1$.  \n如果这一部分有点难理解, 那么看下面的例子:  \n$$ a = \\{ 7, 2, 6, 8, 3, 1 \\} $$  \n我们现在分析的是 $6$ 的 $sum$ 值.  \n在左侧有一个 $2$ 比 $6$ 小, 因此:  \n```cpp\nfor (int i = 1; i <= 2; i++) { // 2 为 2 在 a 中所在的位置\n    for (int j = 3; j <= 6; j++) { // 3 为 6 的位置, 6 为总数\n        ord[3][i][j]++;\n        sum[3]++;\n    }\n}\n```\n那么, 类似地, 因为右侧 $3$ 的存在, 所以:  \n```cpp\nfor (int i = 1; i <= 3; i++) { // 3 为 6 的位置\n    for (int j = 5; j <= 6; j++) { // 5 为 3 的位置\n        ord[3][i][j]++;\n        sum[3]++;\n    }\n}\n```\n相信在这里应该可以比较容易地得出一定的规律了.\n\n该规律就是:  \n设当前分析的数为 $a_i$.  \n设 $L$ 为比 $a_i$ 小并且在其**左侧**的所有数所处的位置 (下标) 的集合.  \n$R$ 为比 $a_i$ 小并且在其**右侧**的所有数所处的位置 (下标) 的集合.  \n相信大家也已经发现了, 同时包含 $a_l$ 和 $a_r$ 的区间 $(1 \\leqslant l \\leqslant r \\leqslant n)$ 的数量为 $l \\cdot (n - r + 1)$.\n\n当然也不要忘了这个数本身, 因为上面 $sum_i$ 以及 $ord_{i, l, r}$ 增加都是因为有数比 $a_i$ 小, 然而我们要计算的是**从 $1$ 开始的**排名, 所以必须再加上当前数所在的区间总数. 这里应该不难理解, 因为如果区间 $[l, r]$ 没有同时包含 $a_i$ 与比 $a_i$ 小的数, 那么 $ord_{i, l, r} = 1$; 如果包含了的话, 那么仍然需要加 $1$, 因为 $ord_{i, l, r}$ 中存储的目前只是在区间 $[l, r]$ 中比 $a_i$ 小的数的数量.\n\n包含一个数 $a_i$ 的区间数量也不难算, 那就是 $i \\cdot (n - i + 1)$.\n\n那么, 我们就可以得到如下公式:  \n$$ sum_i = \\sum_{x \\in L}{\\left(x \\cdot (n - i + 1)\\right)} + \\sum_{x \\in R}{\\left(i \\cdot (n - x + 1)\\right)} + i \\cdot (n - i + 1) $$  \n$$ sum_i = \\sum_{x \\in L}{x} \\cdot (n - i + 1) + \\sum_{x \\in R}{(n - x + 1)} \\cdot i + i \\cdot (n - i + 1)$$\n\n## 数据结构维护\n\n如何维护 $L$ 和 $R$ 的和? 那就需要用到~~某些毒瘤~~数据结构了, 这里使用的是线段树. ~~因为我不会树状数组.~~\n\n线段树如何使用也是一个重点.\n\n要保证线段树中存储的下标所对应的数都小于当前要分析的数, 那就应该先将原数组进行排序, 然后从小到大处理.\n\n但是又因为要根据 $R$ 的大小决定 $n + 1$ 的部分应该加几遍 (具体见上面公式), 我们又要存一个 $cnt$ 值, 表示当前区间内有多少个下标已经被存进去.\n\n最后代码如下:  \n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef unsigned long long ull;\ntypedef pair<ull, ull> puu;\n\nconst ull MOD = 1000000007ULL;\n\nstruct st_node_t {\n    ull sum;\n    ull cnt; // 最好全开 ull, 否则会挂掉\n};\n\nint n;\npuu a[500001];\nst_node_t st[2000001];\null sum = 0;\n\ntemplate <typename T>\ninline T read() {\n    T x = 0;\n    T multiplier = 1;\n    char ch = getchar();\n    while (ch < '0' || ch > '9') {\n        if (ch == '-') {\n            multiplier = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9') {\n        x = (x << 3) + (x << 1) + (ch & 15);\n        ch = getchar();\n    }\n    return x * multiplier;\n}\n\nvoid modify(int u, int l, int r, int idx, ull val) {\n    if (l == r) {\n        st[u].sum = val; // 插入新数\n        st[u].cnt = 1;   // 当前区间内有 1 个数\n        return;\n    }\n\n    int mid = l + (r - l >> 1);\n    if (idx <= mid) {\n        modify(u << 1, l, mid, idx, val);\n    } else {\n        modify(u << 1 | 1, mid + 1, r, idx, val);\n    }\n\n    // 更新\n    st[u].sum = (st[u << 1].sum + st[u << 1 | 1].sum) % MOD;\n    st[u].cnt = (st[u << 1].cnt + st[u << 1 | 1].cnt) % MOD;\n}\n\null query_sum(int u, int l, int r, int lq, int rq) { // 询问下标之和\n    if (l == lq && r == rq) {\n        return st[u].sum % MOD;\n    }\n\n    int mid = l + (r - l >> 1);\n    if (rq <= mid) {\n        return query_sum(u << 1, l, mid, lq, rq);\n    } else if (lq > mid) {\n        return query_sum(u << 1 | 1, mid + 1, r, lq, rq);\n    } else {\n        return (query_sum(u << 1, l, mid, lq, mid)\n                + query_sum(u << 1 | 1, mid + 1, r, mid + 1, rq))\n               % MOD;\n    }\n}\n\null query_cnt(int u, int l, int r, int lq, int rq) { // 询问数量\n    if (l == lq && r == rq) {\n        return st[u].cnt % MOD;\n    }\n\n    int mid = l + (r - l >> 1);\n    if (rq <= mid) {\n        return query_cnt(u << 1, l, mid, lq, rq);\n    } else if (lq > mid) {\n        return query_cnt(u << 1 | 1, mid + 1, r, lq, rq);\n    } else {\n        return (query_cnt(u << 1, l, mid, lq, mid)\n                + query_cnt(u << 1 | 1, mid + 1, r, mid + 1, rq))\n               % MOD;\n    }\n}\n\nint main() {\n    n = read<int>();\n    for (int i = 1; i <= n; i++) {\n        a[i].first = read<ull>();\n        a[i].second = i; // 记录原下标\n    }\n\n    sort(a + 1, a + n + 1); // 按大小排序\n\n    for (int i = 1; i <= n; i++) {\n        ull sum1 = query_sum(1, 1, n, 1, a[i].second); // idx_l[] 中所有数之和\n        ull sum2 = query_sum(1, 1, n, a[i].second, n); // idx_r[] 中所有数之和\n        ull cnt2 = query_cnt(1, 1, n, a[i].second, n); // idx_r[] 的大小\n\n        // 这里要疯狂取模, 因为不取模很容易爆 ull\n        sum += (sum1 * (n - a[i].second + 1) % MOD\n                + ((n + 1) * cnt2 + MOD - sum2) % MOD * a[i].second % MOD)\n               * a[i].first % MOD;\n        sum %= MOD;\n        sum += a[i].second * (n - a[i].second + 1) % MOD * a[i].first % MOD;\n        sum %= MOD;\n        modify(1, 1, n, a[i].second, a[i].second);\n    }\n\n    printf(\"%llu\\n\", sum);\n\n    return 0;\n}\n```\n\n如果看懂了就留个赞, 写题解不容易啊w...  \n如果不懂就在评论区留言, 我会根据需求来修改.\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jjneltz6"
+  },
+  {
+   "lid": "l7ozmc1w",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1747203156,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 764666,
+    "name": "lkrqwq"
+   },
+   "content": "难度适中的 2300，还是不错的。\n\n对于 $a_{l \\ldots r}$，我们知道每个 $a_k$ 的排名为：\n\n$$\n1 + \\sum_{j = l} ^ r [a_j < a_k].\n$$\n\n那么答案就是：\n\n$$\n\\sum_{1 \\le l \\le r \\le n} f(l, r) = \\sum_{1 \\le l \\le r \\le n} \\sum_{k = l}^r a_k\\left(1 + \\sum_{j = l} ^ r [a_j < a_k]\\right).\n$$\n\n这里有个多余的 $1$，我们直接拆开单独算贡献，就是 $\\displaystyle \\sum_{i = 1} ^ n a_i \\cdot i(n - i + 1)$，接下来考虑一下剩余部分。\n\n考虑枚举 $a_i$ 贡献了几次。想象一下我们有两个下标 $i, j$ 满足 $a_i < a_j$，那么他们可能同时存在的区间数量为 $\\min(i, j) \\cdot (n - \\max(i, j) + 1)$，那么我们的式子可以转换为：\n\n$$\n\\begin{aligned}\n\\sum_{i = 1} ^ n a_i\\left[\\sum_{j < i, a_j < a_i}j(n - i + 1) + \\sum_{j > i, a_j < a_i} i(n - j + 1)\\right].\n\\end{aligned}\n$$\n\n我们从小到大排序就可以将 $a_j < a_i$ 的那一维给去掉，接着用树状数组维护一下 $\\displaystyle \\sum_{j < i} j$ 和 $\\displaystyle \\sum_{j > i} (n - j + 1)$ 就行了，时间复杂度 $\\mathcal{O}(n \\log n)$。\n\n参考代码如下：\n\n```cpp\n/*\n * author: LostKeyToReach\n * created time: 2025-05-14 13:37:27\n */\n#include <bits/stdc++.h>\n#define int long long\n#define vi vt<int>\nusing ll = long long; using pii = std::pair<int, int>;\ntemplate<typename T> using vt = std::vector<T>;\n#define all(x) (x).begin(),(x).end()\n#define sz(x) ((int)(x).size())\n#define For(i, a, b) for(int i = (a); i <= (b); ++i)\n#define Rof(i, a, b) for(int i = (a); i >= (b); --i)\n#define S std::ios::sync_with_stdio(0), std::cin.tie(0), std::cout.tie(0)\ntemplate<typename T> T chkmax(T& x, T y) {\n    return (x < y) ? (x = y, y) : x;\n} template<typename T> T chkmin(T& x, T y) {\n    return (x > y) ? (x = y, y) : x;\n}int fio = (S, 0); constexpr int N = 5e5 + 5, mod = 1e9 + 7;\nstruct Fenw {vi f; int n;\n    Fenw(int n) : n(n), f(n + 1, 0) {}\n    void add(int x, int y) {\n        for (; x <= n; x += x & -x) (f[x] += y) %= mod;\n    } int qry(int x) { int ans = 0;\n        for (; x > 0; x -= x & -x) (ans += f[x]) % mod;\n        return ans;}\n}; int32_t main() {int n, ans = 0, tot = 0; std::cin >> n;\n    vi a(n + 1); For(i, 1, n)  std::cin >> a[i],\n        (ans += i * (n - i + 1) % mod * a[i] % mod) %= mod;\n    vt<pii> ord; For(i, 1, n) ord.emplace_back(a[i], i);\n    std::sort(ord.begin(), ord.end()); Fenw fl(n), fr(n);\n    for (auto& [v, id] : ord) {\n        (ans += ((n - id + 1) * fl.qry(id - 1) % mod \n            + id * (tot - fr.qry(id) + mod) % mod) % mod * v % mod) %= mod;\n        fl.add(id, id), fr.add(id, n - id + 1);\n        (tot += n - id + 1) %= mod;\n    } std::cout << (ans + mod) % mod << \"\\n\";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l7ozmc1w"
+  },
+  {
+   "lid": "4lm0fmnn",
+   "title": "题解 CF1167F 【Scalar Queries】",
+   "category": 2,
+   "time": 1562852327,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 73645,
+    "name": "ladicius"
+   },
+   "content": "*2300的数学（？）题，值得一做\n\n题意：定义 $ f(l,r) = \\sum\\limits_{i=l}^r a_i \\cdot rk_{i,l,r} $，其中 $ rk_{i,l,r} $ 代表 $ a_i $ 在 $ a_l, ..., a_r $ 中的排名，求所有 $ f(l,r) $（所有区间内） 的和（取模）\n\n数据范围 $ n \\leqslant 5 \\cdot 10^5 $，应该是个 $ O(n\\log n) $ 的算法（当然如果哪位大佬有 $ O(n) $ 算法欢迎评论区爆踩~~不过似乎没有~~）\n\n怎么做？\n\n首先考虑一个数在包含它的所有区间中的贡献，这时 $ a_i $ 可以提出，所以需要计算排名之和\n\n排名这东西不好搞，我们考虑转化一下\n\n假设 $ x $ 这个数在五个不同的区间中排名分别为 $ 1,1,2,2,3 $，那它对排名和的贡献是 $ (1+1+2+2+3)x $\n\n但我们也可以写成 $ [(1+1+1+1+1)+(0+0+1+1+1)+(0+0+0+0+1)]x = (5+3+1)x $\n\n发现什么了吗？\n\n~~经过漫长时间的理解与思考~~扩展到一般情况：\n\n· 对于所有 $ x $ 数排名**至少**是 $ 1 $ 的区间，计算贡献 = 这样的区间数\n\n· 对于所有 $ x $ 数排名**至少**是 $ 2 $ 的区间，计算**额外**贡献 = 这样的区间数\n\n· 对于所有 $ x $ 数排名**至少**是 $ 3 $ 的区间，……\n\n所以我们可以考虑包含 $ x $ 的区间，先令右端点不断向右移。**一旦 $ x $ 的排名增加了 $ 1 $，则接着延申时所有的区间都会额外产生 $ 1 $ 的贡献（包括这一个），所以可以把之后的区间数量累加到排名和中。**\n\n双向延申也是一样，**只要任意一边（左/右）移动时（不妨设移动后的区间为 $ [l,r] $）$ x $ 的排名增加 $ 1 $，那么所有包含 $ [l,r] $ 的区间都会额外产生 $ 1 $ 的贡献，将包含 $ [l,r] $ 的区间数累加到排名和中。**\n\n~~get？~~\n\n~~手动模拟例子见mraymes神仙的题解，或者样例~~\n\n接下来，我们看如何计算这个东西\n\n$ x $ 排名增加 $ 1 \\Leftrightarrow $ 有一个数比 $ x $ 小\n\n包含 $ [l,r] $ 的区间（不妨设是 $ [i,j] $）$ \\Leftrightarrow 1 \\leqslant i \\leqslant l, r \\leqslant j \\leqslant n $\n\n所以数量为 $ l(n-r+1) $（$ i $ 有 $ l $ 种，$ j $ 有 $ n-r+1 $ 种）\n\n所以 $ i $ 对答案的贡献是\n\n$ a_i[i(n-i+1) + \\sum\\limits_{i<j\\leqslant n, a_j<a_i}i(n-j+1) + \\sum\\limits_{1\\leqslant j<i, a_j<a_i}j(n-i+1)] $\n\n前一个 $ \\sum $ 是 $ j $（让 $ a_i $ 排名增加的那个数）在 $ i $ 右边的情况，后一个是在左边\n\n再说得清楚一点，如果区间包含 $ a_j $，$ a_i $ 的排名就会增加，所以所有同时包含 $ i $ 和 $ j $ 的区间都要累加 $ 1 $ 的贡献，这样的区间一共有 $ i(n-j+1) $（$ j $ 在右，$ [i,j] $）个或 $ j(n-i+1) $（$ j $ 在左，$ [j,i] $）个\n\n前面那个 $ i(n-i+1) $ 是初始排名 $ 1 $（所有区间都有）\n\n**别忘了乘以 $ a_i $！**\n\n累加每个 $ i $ 对答案的贡献就能得到答案啦~\n\n看起来还是 $ O(n^2) $……~~（当然暴力是 $ O(n^3\\log n) $，已经进步啦）~~\n\n考虑优化\n\n在 $ i $ 对答案的贡献中（就上面那个很长的式子），$ i(n-i+1) $ 是 $ O(1) $ 的，所以我们只关注后面两个 $ \\sum $。两个处理方法类似，我们看第二个\n\n$ \\sum\\limits_{1\\leqslant j<i, a_j<a_i}j(n-i+1) = (n-i+1)\\sum\\limits_{1\\leqslant j<i, a_j<a_i}j $（提出只跟 $ i $ 有关的）\n\n所以只要考虑后面那个 $ \\sum $，也就是如何做出**比 $ a_i $ 小的数中，在 $ a_i $ 前面的（下标更小）那些的下标之和**\n\n~~显然需要某些数据结构~~\n\n因为涉及权值排序，我们考虑所有的数一起做（不按下标一个一个来）\n\n我们根据权值进行排序，**从 $ a_i $ 最小的数开始，到 $ a_i $ 最大的数这样的顺序进行计算**\n\n我们用一个树状数组来维护 $ a_1, ..., a_n $ 的下标，当然 $ a_i $ 的下标就是 $ i $。但因为我们只计算比当前数权值小的数的下标和，所以此时比当前数权值大的数的下标我们需要设成 $ 0 $。\n\n发现在计算 $ a_i $ 的贡献时，所有权值比 $ a_i $ 小的数都做过了，这些数的下标需要累加；比 $ a_i $ 大的数都没有做过，这些数的下标需要设成 $ 0 $。\n\n这启发我们可以**先清空树状数组，在计算完一个数对答案的贡献后，将树状数组中设成它的下标“恢复”（也就是从 $ 0 $ 变为它真正的下标）**，为以后的计算做准备。\n\n这样我们就可以计算**比 $ a_i $ 小的数中，在 $ a_i $ 前面的（下标更小）那些的下标之和**了（树状数组查询 $ 1 $ ~ $ i-1 $）\n\n后一个 $ \\sum $ 同理，可以用同一个树状数组（但是要维护这一段比 $ a_i $ 小的数的数量，以计算有多少个 $ n-1 $），当然也可以暴力再开一个树状数组，下面代码就是清空树状数组重新维护的（这时维护的是 $ n - j + 1 $，不再是单独的下标 $ j $）\n\n~~（其实是为了代码对称 **强迫症**）~~\n\n~~然后就做完了~~\n\n~~就没有然后了~~\n\n几点提醒：\n\n1. 最好 ```#define int long long```，不然指不定哪里就忘了\n\n2. 算两个 $ \\sum $ 时枚举的是排名，不是下标，所以要转换一下\n\n3. 记得时刻取模 ~~（取膜）~~\n\n4. 减法要先加上模数再取模，不然可能会出现负数\n\nCode：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int mod=1000000007;\nint n,a[500001];\nstruct number\n{\n\tint x,ind;\n\tnumber(int x=0,int i=0):x(x),ind(i){} \n\tbool operator<(const number& ano)const\n\t{\n\t\treturn x<ano.x;\n\t}\n}num[500001];\nint c[500001];\ninline int lowbit(int x)\n{\n\treturn x&-x;\n}\nvoid add(int x,int a)\n{\n\tfor(int i=x;i<=n;i+=lowbit(i))\n\t\tc[i]=(c[i]+a)%mod;\n}\nint sum(int x)\n{\n\tint ans=0;\n\tfor(int i=x;i;i-=lowbit(i))\n\t\tans=(ans+c[i])%mod;\n\treturn ans%mod;\n}\nsigned main()\n{\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&a[i]);\n\t\tnum[i]=number(a[i],i);\n\t}\n\tsort(num+1,num+n+1);\n\tint ans=0;\n\tfor(int i=1;i<=n;i++)\n\t\tans=(ans+i*(n-i+1)%mod*a[i])%mod;\n\tmemset(c,0,sizeof(c));\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x=num[i].ind;\n\t\tans=(ans+(n-x+1)*sum(x)%mod*a[x])%mod;\n\t\tadd(x,x);\n\t}\n\tmemset(c,0,sizeof(c));\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x=num[i].ind;\n\t\tans=(ans+x*(sum(n)-sum(x)+mod)%mod*a[x])%mod;\n\t\tadd(x,n-x+1);\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4lm0fmnn"
+  },
+  {
+   "lid": "puf1g5i5",
+   "title": "题解 CF1167F 【Scalar Queries】",
+   "category": 2,
+   "time": 1558099685,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 80852,
+    "name": "程就未来"
+   },
+   "content": "### 1.观察题目，容易想出暴力做法\n枚举字串，每个子串sort一边，加上答案，时间复杂度O(n^3×logn)\n\n### 2.更快的做法\n看数据范围n <= 1e5 , 肯定不能枚举子串了。\n这时候考虑枚举点ai，这个点对于最后答案的贡献是 ， 所有包含ai的子串中比ai小的数的个数和×ai。\n比如样例\n\n4\n\n5 2 4 7\n\n比如4这个数，假设4在每个子串中是最小的，那么贡献为所有包含4子串个数6×6 。\n\n但ai的贡献答案显然>=它。\n\n观察2 4 ， 包含“2 4”的子串中，2这个数因为比4小使4的rk变大了。那么加上，包含“2 4”的子串个数4 , 再 ×4 ， 最后得4这个数的贡献是4×4 + 6×4 = 40.\n\n依次类推，5的贡献是（4 + 5）× 5 , 2的贡献是6 × 2 ， 7的贡献是（4 + 6）×7, 最后得答案167\n\n枚举每个点ai，再枚举每个比ai小的点aj。 时间复杂度O（n^2）\n\n### 3. 优化\n在2.中我们已经知道ai的贡献是，（经过ai的子串个数+经过ai和aj（ai<aj））的字串个数） ×  ai\n\n即j × (n - i + 1)\n\n其中对于每一个i，n-i+1是固定的，j是变量 ， 这时候就可以用权值线段树优化了\n\n首先离散化，线段树中存第i大的数的位置。\n\n枚举每个数，求和线段树中1~i-1的值，再在线段树中ai的位置加上i\n\n时间复杂度O（nlogn）\n\n### 4.code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define lowbit(x) x & -x\n#define R register int\nconst int N = 1e6 + 5 , P = 1e9 + 7;\n\nll n , a[N] , b[N] , c[N] , t[N] , cnt[N] , ans;\n\ninline ll read() {\n\tll s = 0 , w = 1 ; char ch = getchar();\n\twhile(ch < 48 || ch > 57) {if(ch == '-') w = -1; ch = getchar();}\n\twhile(ch >= 48 && ch <= 57) s = (s << 1) + (s << 3) + (ch ^ 48) , ch = getchar();\n\treturn s * w;\n}\n\ninline void update(int x , int y) {while(x <= n) c[x] += y , c[x] %= P , x += lowbit(x) ;}\n\ninline ll query(int x) {\n\tll res = 0 ;\n\twhile(x) res = (res + c[x]) % P , x -= lowbit(x);\n\treturn res % P;\n}\n\nbool cmp(ll A , ll B) {return A < B;}\n\nll find(ll x) {\n\tint l = 1 , r = n , mid ;\n\twhile(l <= r) {\n\t\tmid = (l + r) >> 1;\n\t\tif(b[mid] < x) l = mid + 1;\n\t\telse if(b[mid] > x) r = mid - 1;\n\t\telse return mid;\n\t}\n}\n\nint main() {\n\tR i , j;\n\tn = read();\n\tfor(i = 1 ; i <= n ; ++ i) a[i] = b[i] = t[i] = read();\n\tsort(b + 1 , b + n + 1 , cmp);\n\tfor(i = 1 ; i <= n ; ++ i) {\n\t\tll num = find(a[i]);\n\t\tupdate(num , i);\n\t\tcnt[i] = (cnt[i] + query(num - 1) * (n - i + 1) % P) % P;\n\t}\n\tmemset(c , 0 , sizeof(c));\n\tfor(i = 1 ; i <= n ; i ++) a[i] = b[i] = t[n - i + 1];\n\tsort(b + 1 , b + n + 1 , cmp);\n\tfor(i = 1 ; i <= n ; ++ i) {\n\t\tll num = find(a[i]);\n\t\tupdate(num , i); \n\t\tcnt[n - i + 1] = (cnt[n - i + 1] + query(num - 1) * (n - i + 1) % P ) % P ; \n\t}\n\tfor(i = 1 ; i <= n ; ++ i) cnt[i] = (cnt[i] + i * (n - i + 1) % P) % P;\n\tfor(i = 1 ; i <= n ; i ++) ans = (ans + cnt[i] * t[i] % P) % P;\n\tcout << ans << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/puf1g5i5"
+  },
+  {
+   "lid": "g95y21py",
+   "title": "CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1704286673,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 320449,
+    "name": "forest114514"
+   },
+   "content": "### CF1167F Scalar Queries\n首先推式子：\n$$\nf(l,r)=\\sum\\limits_{i=1}^{r-l+1}b_i\\times i=\\sum \\limits_{i=l}^{r}\\sum\\limits_{j=l}^{r}([a_i>a_j]+1)\\times a_i\n$$\n\n所以：\n\n$$\n\\sum\\limits_{l=1}^{n}\\sum\\limits_{r=l}^{n}f(l,r)=\\sum\\limits_{l=1}^{n}\\sum\\limits_{r=l}^{n}(\\sum \\limits_{i=l}^{r}\\sum\\limits_{j=l}^{r}([a_i>a_j]+1)\\times a_i)=\\sum\\limits_{l=1}^{n}\\sum\\limits_{r=l}^{n}\\sum \\limits_{i=l}^{r}\\sum\\limits_{j=l}^{r}[a_i>a_j]\\times a_i+\\sum\\limits_{i=1}^n i\\times(n-i+1)\\times a_i\n$$\n\n考虑每一个数对的贡献，一个 $a_i>a_j,i>j$ 会贡献 $i\\times(n-j+1)$，一个 $a_i>a_j,j>i$ 会产生贡献 $(n-i+1)\\times j$，就是两个二维数点，正着倒着树状数组扫两遍即可，数组离散化一下即可。\n\nCODE：\n```cpp\nconst int N=5e5+100;\nconst LL mod=1e9+7;\nint n;\nLL a[N],b[N],cpy[N];\nstruct BIT{\n\tLL c[N];\n\tvoid clear(){memset(c,0,sizeof c);}\n\t#define lowbit(x) (x&(-x))\n\tvoid update(int u,LL x){for(;u<=N;u+=lowbit(u))(c[u]+=x)%=mod;}\n\tLL query(int u){LL res=0;for(;u;u-=lowbit(u))res+=c[u];return res%mod;}\n}tr;\nLL ans; \nsigned main(){\n\tread(n);\n\trep(i,1,n) read(b[i]),cpy[i]=b[i];\n\tsort(cpy+1,cpy+1+n);\n\trep(i,1,n) a[i]=lower_bound(cpy+1,cpy+1+n,b[i])-cpy,ans=(ans+1ll*i*(n-i+1)%mod*b[i]%mod)%mod;\n\trep(i,1,n){\n\t\tans=(ans+1ll*tr.query(a[i])*(n-i+1)%mod*b[i]%mod)%mod;\n\t\ttr.update(a[i],i);\n\t}\n\ttr.clear();\n\tper(i,n,1){\n\t\tans=(ans+1ll*tr.query(a[i])*i%mod*b[i]%mod)%mod;\n\t\ttr.update(a[i],n-i+1);\n\t}\n\twrite(ans,'\\n');\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g95y21py"
+  },
+  {
+   "lid": "ryt00y53",
+   "title": "膜拜传奇宗师 明天去做 5 min 爆切 *2300",
+   "category": 2,
+   "time": 1741960450,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1514406,
+    "name": "MagicalGirl_0d00"
+   },
+   "content": "### 鲜花\n给 @do_it_tomorrow 推了我做的数据结构单子，怎么他的效果明显比我好呢？ \n\n这么菜这么菜这么菜？\n### sol\n你会发现在一个区间内有 $a_i\\leq a_j$ 就会对全局产生一次 $a_j$ 的贡献。\n\n所以实际上让我们求的是以下这个东西：\n\n$$\n\\sum_{i=1}^n\\sum_{j=1}^n [a_i\\leq a_j]a_j \\times \\min(i,j) \\times (n-\\max(i,j)+1)\n$$\n后面那两个是包含 $a_i,a_j$ 的区间个数。\n\n这个就可以 $n^2$ 去做了，但不够快。\n\n我们先把这个式子变成：\n$$\n\\sum_{i=1}^n\\sum_{j=i}^n [a_i\\leq a_j]a_j \\times \\min(i,j) \\times (n-\\max(i,j)+1)\n$$\n这个形式显然可以拿个树状数组离散化后用类似二维偏序的方式去做（确实比较版）。\n\n具体操作就是对于一个 $a_i$，算区间 $[i,j]$ 中大于等于 $a_i$ 的所有答案就行。\n\n把 $a_i$ 推进树状数组里推的是 $i\\times a_i$。\n\n然后你扫两遍，注意下第二遍不能算等于的答案不然就算重复了。\n### code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint n,m,k,x,y,z,ans,a[500001],b[500001],c[500001],tot;\nint lowbit(int x){return x&(-x);}\nvoid update(int x,int val){while(x){c[x]=(c[x]+val)%mod;x-=lowbit(x);}}\nint get(int x){int val=0;while(x<=n){val=(val+c[x])%mod,x+=lowbit(x);}return val;}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n//\t\tans=(ans+a[i]*i%mod*(n-i+1)%mod)%mod;\n\t\tb[i]=a[i];\n\t}\n\tsort(a+1,a+n+1);\n\tfor(int i=1;i<=n;i++) b[i]=lower_bound(a+1,a+n+1,b[i])-a;\n\tfor(int i=1;i<=n;i++){\n\t\tupdate(b[i],a[b[i]]*i%mod);\n\t\tans=(ans+(n-i+1)*get(b[i])%mod)%mod;\n//\t\tcout<<(n-i+1)*get(b[i])<<\" \";\n\t}\n//\tcout<<\"\\n\";\n\tmemset(c,0,sizeof c);\n\tfor(int i=n;i>=1;i--){\n\t\tans=(ans+i*get(b[i])%mod)%mod;\n\t\tupdate(b[i],a[b[i]]*(n-i+1)%mod);\n//\t\tcout<<i*get(b[i])<<' ';\n\t}\n//\tcout<<\"\\n\";\n\tcout<<ans;\n}\n/*\n膜拜传奇宗师 @do_it_tomorrow 5min 秒掉紫题。\n我太弱了，第一步就想错了。 \n会发现对于一组 (i,j) a_i<a_j 的贡献是 a_i*同时包含 i,j 的区间数。\n扫两遍，然后用一个类似二位偏序问题的东西去做就行了，离散化搞棵树状数组就好了。 \n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ryt00y53"
+  },
+  {
+   "lid": "da0rhfyu",
+   "title": "CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1715685306,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 462558,
+    "name": "ziyistudy"
+   },
+   "content": "我们设 $sum_i$ 为 $a_i$ 在所有包含它的区间中的排名总和。\n\n则可以将题目转换为：\n\n$$ {\\textstyle \\sum \\limits_{i=1}^{n}} a_i \\times sum_i$$\n\n对于一个 $a_i$，比它小的数都会使在共同包含它们俩的每个区间中 $a_i$ 的排名增加 $1$。\n\n形式化地，对于 $1\\leq i<j\\leq n$ 且 $a_i<a_j$，点对 $(i,j)$ 对答案的贡献为：$a_j\\times i\\times (n-j+1)$。因为同时包含 $i,j$ 的区间有 $i\\times (n-j+1)$ 个，每个区间中的 $a_j$ 都因为有 $a_i$ 所以排名加 $1$。\n\n再回到 $a_i$，这时我们就可以写出 $a_i$ 对答案的贡献了：\n\n$$a_i\\times i \\times (n-i+1)+{\\textstyle \\sum \\limits_{j=1}^{i-1}} a_i \\times j\\times (n-i+1)[a_j< a_i]+{\\textstyle \\sum \\limits_{j=i+1}^{n}} a_i \\times i\\times (n-j+1)[a_j< a_i]$$\n\n因为 $a_i$ 在包含自己的所有区间中本身就排名为 $1$（包含自己的区间有 $i \\times (n-i+1)$ 个），然后考虑 $j$ 分别在 $i$ 左边和右边的贡献，固得到上式。\n\n直接求上面的式子是 $O(N^2)$，考虑如何优化计算过程。\n\n我们先只看第二个加法部分（及 $j$ 在 $i$ 的左边）。\n\n我们相当于是要求“又比 $a_i$ 小，又在 $i$ 左边的数的**下标总和**”。这不就可以用线段树（或树状数组）优化吗！\n\n我们先将 $a$ 排序，从小到大进行遍历。设当前遍历的 $a_i$ 在原数组的位置为 $dir_i$，每次查询区间 $1$ 至 $dir-1$ 的区间和，然后再让线段树的 $dir$ 位置赋值为 $dir$ 即可。\n\n感谢 _ztyqwq 大佬的启发。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define pb push_back\n#define eb emplace_back\n#define all(x) (x).begin(),(x).end()\n#define fi first\n#define se second\n#define SZ(x) ((int)(x).size())\ntypedef vector<int> VI;\ntypedef long long ll;\ntypedef pair<int,int> PII;\nconst ll MOD=1e9+7;\n// head\nconst int N=5e5+5;\nint a[N],ans[4*N];\nvector<PII> V(N);\nint ls(int x) {return x<<1;}\nint rs(int x) {return x<<1|1;}\nvoid push_up(int dir)\n{\n    ans[dir]=ans[ls(dir)]+ans[rs(dir)];\n}\nvoid modify(int dir,int l,int r,int x,int k)\n{\n    if(l==x&&r==x) {ans[dir]=k;return ;}\n    int mid=(l+r)>>1;\n    if(x<=mid) modify(ls(dir),l,mid,x,k);\n    else modify(rs(dir),mid+1,r,x,k);\n    push_up(dir); \n}\nint query(int qx,int qy,int x,int y,int dir)\n{\n    int sum=0;\n    if(qx<=x&&y<=qy) return ans[dir];\n    int mid=(x+y)>>1;\n    if(qx<=mid) sum+=query(qx,qy,x,mid,ls(dir));\n    if(qy>mid) sum+=query(qx,qy,mid+1,y,rs(dir));\n    return sum;\n}\nsigned main() \n{\n    cin.tie(nullptr);\n    ios::sync_with_stdio(false);\n\n    int n;cin>>n;\n    int sum=0;\n    for(int i=1;i<=n;i++) {\n        cin>>a[i];\n        V[i]={a[i],i};\n        (sum+=i*(n-i+1)%MOD*a[i]%MOD)%=MOD;\n    }\n    sort(V.begin()+1,V.begin()+n+1);\n    for(int i=1;i<=n;i++){\n        int now=V[i].se;\n        (sum+=(n-now+1)*a[now]%MOD*(query(1,now,1,n,1)%MOD)%MOD)%=MOD;\n        modify(1,1,n,now,now);\n    }\n    memset(ans,0,sizeof(ans));\n    for(int i=1;i<=n;i++){\n        int now=V[i].se;\n        (sum+=now*a[now]%MOD*(query(now,n,1,n,1)%MOD)%MOD)%=MOD;\n        modify(1,1,n,now,n-now+1);\n    }\n    cout<<sum<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/da0rhfyu"
+  },
+  {
+   "lid": "6jd4an5m",
+   "title": "CF1167F",
+   "category": 2,
+   "time": 1704809088,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 901347,
+    "name": "bustling"
+   },
+   "content": "简单的。\n\n发现 $a_{pos}$ 在 $[l,r]$ 中的贡献即为 $[l,r]$ 中小于等于 $a_{pos}$ 的数的个数。因此考虑从小到大加数，将加过的位置置为 $1$，剩下的数置为 $0$，则系数即为 $s_r-s_{l-1}$，其中 $s$ 为前缀和数组。\n\n那么 $a_{pos}$ 的总贡献即为：\n$$\n\\begin{aligned}\nans&=a_{pos}\\times\\sum_{i=1}^{pos}\\sum_{j=pos}^{n}s_j-s_{i-1}\\\\\n&=a_{pos}\\times(-\\sum_{i=1}^{pos}s_{i-1}\\times(n-pos+1)+ \\sum_{j=pos}^{n}s_j \\times pos)\n\\end{aligned}\n$$\n\n只需在前缀和上维护区间加，区间和即可。易于用树状数组维护，时间复杂度 $\\mathcal{O(n\\log n)}$。\n\n$\\mathcal{Code}$\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst int N = 5e5 + 10;\nconst int MOD = 1e9 + 7;\nstruct BIT {\n\tint c[N];\n\tvoid Add(int pos, int k);\n\tint Sum(int pos);\n\tint Sum(int l, int r);\n} t1, t2;\nint n, id[N], a[N];\ninline int Add(int x, int y) {\n\treturn x + y >= MOD ? x + y - MOD : x + y;\n}\ninline void BIT::Add(int pos, int k) {\n\twhile(pos <= n) c[pos] = ::Add(c[pos], k), pos += pos & -pos;\n}\ninline int BIT::Sum(int pos) {\n\tint ans = 0;\n\twhile(pos > 0) ans = ::Add(ans, c[pos]), pos -= pos & -pos;\n\treturn ans; \n}\ninline int BIT::Sum(int l, int r) {\n\treturn ::Add(Sum(r), MOD - Sum(l - 1));\n}\ninline int Sum(int l, int r) {\n\tint ans = 1ll * t1.Sum(l - 1) * (r - l + 1) % MOD;\n\tans = Add(ans, 1ll * t1.Sum(l, r) * (r + 1) % MOD);\n\tans = Add(ans, MOD - t2.Sum(l, r));\n\treturn ans;\n}\nsigned main() {\n\t//freopen(\"data.in\", \"r\", stdin);\n\t//freopen(\"code.out\", \"w\", stdout);\n\tscanf(\"%d\", &n);\n\tfor(int i = 1; i <= n; ++i) scanf(\"%d\", &a[i]), id[i] = i;\n\tsort(id + 1, id + n + 1, [](int x, int y) { return a[x] < a[y]; });\n\tint ans = 0;\n\tfor(int i = 1; i <= n; ++i) {\n\t\tint pos = id[i], cnt = 0;\n\t\tt1.Add(pos, 1), t2.Add(pos, pos);\n\t\tcnt = Add(cnt, 1ll * Sum(pos, n) * pos % MOD);\n\t\tcnt = Add(cnt, MOD - 1ll * Sum(1, pos - 1) * (n - pos + 1) % MOD);\n\t\tans = Add(ans, 1ll * a[pos] * cnt % MOD);\n\t}\n\tprintf(\"%lld\\n\", ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6jd4an5m"
+  },
+  {
+   "lid": "6525phw4",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1747278995,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 755820,
+    "name": "fush"
+   },
+   "content": "对于每个 $a_k$ 在 $[l, r]$ 排名为：\n\n$$\n\\sum_{j = l} ^ r [a_j \\le a_k].\n$$\n\n那么答案就是：\n\n$$\n\\sum_{1 \\le l \\le r \\le n} f(l, r) = \\sum_{i = 1}^{n}a_k \\left(\\sum_{1\\le l \\le k \\le r \\le n}\\sum_{j = l}^{r}[a_j \\le a_i] \\right)\n$$\n\n考虑怎么求后面的一坨。  \n\n我们先离线后排序，来保证 $a_j \\le a_i$，我们设后面的一坨为 $sum$。  \n设 $j \\le i$，那么区间最小为 $[j, i]$，那么左侧有 $j$ 种可能，右侧有 $n - i + 1$ 种，而 $j > i$ 同理。\n$$\nsum = (n - i +1) \\times \\sum_{j \\le i} {j} + i \\times \\sum_{j > i} (n - j + 1)\n$$\n\n直接用树状数组维护即可。\n\n[过题链接](https://codeforces.com/contest/1167/submission/319710379)\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define endl '\\n'\n#define FL(a,b,c) for(int a=(b),a##end=(c);a<=a##end;++a)\n#define FR(a,b,c) for(int a=(b),a##end=(c);a>=a##end;--a)\n#define lowbit(x) ((x)&-(x))\n#define eb emplace_back\n#define SZ(x) (int)((x).size())\n#define int long long\n#define vt vector\n#define fr first\n#define se second\n#define ar(x) array<int,x>\n#define PII pair<int, int>\n#define max(a, b)({auto f7r=(a);auto j3h=(b);f7r<j3h?j3h:f7r;})\n#define cmax(a, b)({auto j3h=(b);(j3h>a)&&(a=j3h);})\n#define min(a, b)({auto f7r=(a);auto j3h=(b);f7r>j3h?j3h:f7r;})\n#define cmin(a, b)({auto j3h=(b);(j3h<a)&&(a=j3h);})\nconstexpr int N = 1e6 + 10, mod = 1e9 + 7;\nint w1[N], w2[N];\nPII a[N];\nvoid add(int x, int v, int*w){while(x < N)w[x] += v, x += lowbit(x);}\nint query(int x, int*w){int s = 0;while(x)(s += w[x]) %= mod, x -= lowbit(x);return s % mod;}\nint32_t main(){\n    cin.tie(0)->sync_with_stdio(0);\n    int n, ans = 0;\n    cin >> n;\n    FL(i, 1, n)cin >> a[i].fr, a[i].se = i;\n    sort(a + 1, a + 1 + n);\n    FL(i, 1, n){\n        add(a[i].se, a[i].se, w1);\n        add(n - a[i].se + 1, n - a[i].se + 1, w2);\n        int s = (query(a[i].se, w1) * (n - a[i].se + 1) % mod);\n        (s += a[i].se * query(n - a[i].se, w2) % mod) %= mod;\n        (ans += a[i].fr * s % mod) %= mod;\n    }\n    cout << ans << endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6525phw4"
+  },
+  {
+   "lid": "gz3eqlrx",
+   "title": "【题解】CF1167F",
+   "category": 2,
+   "time": 1689510198,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "~~再不写题解要掉社贡了~~\n\n简单题，考虑一个 $a_i$ 对 $f(l, r)$ 的贡献，显然是 $\\left(\\sum_{j = l}^r [a_j <a_i]\\right) +1$。\n\n那么我们就可以算出 $a_i$ 对答案的贡献了，即为\n$$\n\\begin{aligned}\n&\\sum_{l = 1}^i\\sum_{r = i}^n\\sum_{j = l}^r([a_j <a_i]+ 1)\\\\\n&= \\left(\\sum_{j = 1}^n\\sum_{l = 1}^{\\min(i, j)}\\sum_{\\max(i, j)}^n 1 \\right)+n(n - i +1)\\\\\n&= \\left(\\sum_{j = 1}^{i - 1}[a_j < a_i]j(n - i +1)\\right) + \\left(\\sum_{j = i +1}^n[a_j < a_i]i(n - j +1)\\right) + n(n - i +1)\n\\end{aligned}\n$$\n不难发现是二维偏序形式，用 BIT 正反各扫一遍即可。时间复杂度 $O(n\\log n)$。[Code](https://codeforces.com/contest/1167/submission/214032038)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gz3eqlrx"
+  },
+  {
+   "lid": "c8jvrsoi",
+   "title": "CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1670572740,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 253608,
+    "name": "Tx_Lcy"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF1167F)\n\n## 思路\n\n题解里大多都写的复杂了，这题其实是傻逼题。\n\n考虑拆贡献，假设我们枚举到了位置 $i$，我们只需要求出 $i$ 在所有包含 $i$ 的区间里的排名总和就好了，所以我们就有了一个 $\\mathcal O(n^3)$ 做法（似乎比直接暴力还要烂）。\n\n令 $<a_i$ 的数为 $1$，别的数为 $0$。\n\n从点 $i$ 开始往点 $1$ 做一遍后缀和，记为 $sum1$，从点 $i$ 开始往点 $n$ 做一遍前缀和，记为 $sum2$，容易发现 $i$ 在区间 $l,r$ 中的排名就是 $sum1_l+sum2_r+1$。\n\n于是我们的问题就转化成了求 $\\sum_{l=1}^i \\sum_{r=i}^n sum1_l+sum2_r+1$，暴力求它是 $\\mathcal O(n^3)$ 的。\n\n把 $1$ 提出，容易发现 $1$ 的贡献是 $i \\times (n-i+1)$，然后考虑分别计算 $sum1$ 和 $sum2$ 的贡献，我们发现每个 $sum1$ 都会与 $n-i+1$ 个 $sum2$ 产生贡献，至于 $sum2$ 具体是啥我们并不关系，因为我们求的只是 $sum1$ 的贡献。\n\n对于 $sum2$ 的贡献同理。\n\n于是，现在我们就把上面的柿子转化成了 $\\sum_{l=1}^i sum1_l \\times (n-i+1)+\\sum_{r=i+1}^n sum2_r \\times i+i \\times (n-i+1)$，做到了 $\\mathcal O(n^2)$ 的复杂度。\n\n我们发现这依然是可以优化的，复杂度瓶颈只在于 $\\sum_{l=1}^i sum1_l$ 和 $\\sum_{r=i+1}^n sum2_r$，我们只需要快速求出这两个的值即可。\n\n考虑每个 $a_j<a_i$ 的 $j$ 的贡献，我们钦定 $j$ 在 $i$ 的左边，则 $j$ 会对 $1$ 到 $j$ 的 $sum1$ 产生 $1$ 的贡献，它的贡献就是 $j$。\n\n$j$ 在 $i$ 的右边同理，直接树状数组维护即可。\n\n时间复杂度 $\\mathcal O(n \\log n)$。\n\n## 码\n\n```cpp\n//A tree without skin will surely die.\n//A man without face will be alive\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define mid ((l+r)>>1)\n#define sqr(x) ((x)*(x))\n#define all(x) (x).begin(),(x).end()\n#define Tim ((double)clock()/CLOCKS_PER_SEC)\n#define lowbit(x) (x&-x)\nint const N=5e5+10;\nint const mod=1e9+7;\nint a[N],n,b[N],pre[N],suf[N];\nstruct Tree_Array{\n\tint c[N];\n\tinline void update(int x,int v){while (x<=n) c[x]+=v,x+=lowbit(x);}\n\tinline int query(int x){int res=0;while (x) res+=c[x],x-=lowbit(x);return res;}\n}T;\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;int ans=0;\n\tfor (int i=1;i<=n;++i) cin>>a[i],b[i]=a[i];\n\tsort(b+1,b+n+1);int l=unique(b+1,b+n+1)-b-1;\n\tfor (int i=1;i<=n;++i) a[i]=lower_bound(b+1,b+l+1,a[i])-b;\n    //离散化\n\tfor (int i=1;i<=n;++i)\n\t\tpre[i]=T.query(a[i]-1),T.update(a[i],i);\n\tmemset(T.c,0,sizeof(T.c));\n\tfor (int i=n;i>=1;--i)\n\t\tsuf[i]=T.query(a[i]-1),T.update(a[i],n-i+1);\n\tfor (int i=1;i<=n;++i){\n\t\tint res=0;\n\t\tres=pre[i];res*=(n-i+1);res%=mod;\n\t\tint now=suf[i];now*=i;now%=mod;\n\t\tnow+=(n-i+1)*i%mod;now%=mod;\n\t\tres+=now;res%=mod;res*=b[a[i]];res%=mod;\n\t\tans+=res;ans%=mod;\n\t}\n\tcout<<ans<<'\\n';\n\treturn 0;\n}\n```\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c8jvrsoi"
+  },
+  {
+   "lid": "scmxtlb6",
+   "title": "题解 CF1167F 【Scalar Queries】",
+   "category": 2,
+   "time": 1558266163,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 46396,
+    "name": "justin_cao"
+   },
+   "content": "感觉这道题目巨妙。。\n\n首先我们考虑把$b_i\\times i$的$i$给展开成有多少个数$\\leq i$。\n\n这种转化非常的妙，可以简化题目。。\n\n那么我们考虑一对数$(i,j)$，假设$a_j<a_i$，那么按照上面的考虑，那么$i$对$j$的贡献就非常明显了：\n$$\nf(i,j)=j\\times(n-i+1)\\times a_i\n$$\n这个也是非常清楚，就是包含$i$和$j$的区间有$j\\times (n-i+1)$个，然后每个都会构成$a_i$的贡献。\n\n所以我们考虑对于每一个$j$，都考虑后面的比他大的$i$，并将他们求和。那么会发现，$(n-i+1)\\times a_i$对于每个$i$都是不会变的，于是我们考虑可以用树状数组来存下每个点的$(n-i+1)*a_i$，那么剩下的就是从后往前扫一遍，然后求一下比他大的数的贡献之和即可。。。\n\n**但是要记住，这个只算了一边，对于另一边的$j>i$而$a_j<a_i$的贡献并没有算，所以必须再从前到后地去扫一遍，再用相同的方法算一遍即可** \n\n下面是本人丑陋的代码：\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<cmath>\n#define maxn 500010\n#define mod 1000000007\nusing namespace std;\ntypedef long long ll;\nint read()\n{\n    int x=0,f=1;\n    char ch=getchar();\n    while(ch-'0'<0||ch-'0'>9){if(ch=='-') f=-1;ch=getchar();}\n    while(ch-'0'>=0&&ch-'0'<=9){x=x*10+ch-'0';ch=getchar();}\n    return x*f;\n}\nint n;\nint a[maxn];\nint b[maxn];\nint find(int x)\n{\n    return lower_bound(b+1,b+n+1,x)-b;\n}\nint t[maxn];\nint lowbit(int x)\n{\n    return x&(-x);\n}\nint query(int x)\n{\n    int res=0;\n    for(int i=x;i;i-=lowbit(i))  res=(res+t[i])%mod;\n    return res;\n}\nvoid modi(int x,int y)\n{\n    for(int i=x;i<=n;i+=lowbit(i))  t[i]=(t[i]+y)%mod;\n}\nint res;\nint main()\n{\n    n=read();\n    for(int i=1;i<=n;i++)   a[i]=read();\n    for(int i=1;i<=n;i++)   b[i]=a[i];\n    sort(b+1,b+n+1);\n    for(int i=1;i<=n;i++)   a[i]=find(a[i]);\n    for(int i=n;i>=1;i--)\n    {\n        int tmp=(query(n)-query(a[i])+mod)%mod; \n        modi(a[i],1ll*b[a[i]]*(n-i+1)%mod);\n        res=(res+1ll*i*tmp%mod)%mod;\n    }\n    memset(t,0,sizeof(t));\n    for(int i=1;i<=n;i++)\n    {\n        int tmp=(query(n)-query(a[i])+mod)%mod; \n        modi(a[i],1ll*b[a[i]]*i%mod);\n        res=(res+1ll*(n-i+1)*tmp%mod)%mod;\n    }   \n    for(int i=1;i<=n;i++)   res=(res+1ll*b[a[i]]*i%mod*(n-i+1)%mod)%mod;\n    printf(\"%d\\n\",res);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/scmxtlb6"
+  },
+  {
+   "lid": "nvbuwf56",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1790390415,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 833737,
+    "name": "Lyw_and_Segment_Tree"
+   },
+   "content": "没看到 $a_i$ 互不相同，想了很久，火大。\n\n你考虑 $a_i$ 在 $[l, r]$ 里的贡献肯定是 $\\displaystyle \\sum_{j = l}^r [a_j \\lt a_i] + 1$，然后原式就可以变成如下式子：\n\n$$\n\\sum_{i = 1}^n a_i \\times \\sum_{l = 1}^i \\sum_{r = i}^n (\\sum_{j = l}^r [a_j \\lt a_i] + 1)\n$$\n\n这个 $1$ 显然是简单的，所以我们只考虑前面的部分容易想到把有贡献的 $j$ 分类成 $j$ 在 $i$ 左侧和 $j$ 在 $i$ 右侧，我们分类讨论一下：\n\n- $j$ 在 $i$ 左侧的时候，我们考虑有贡献当且仅当区间包含了 $j$ 和 $i$，有 $j \\times (n - i + 1)$ 种选法\n- $j$ 在 $i$ 右侧的时候，同理，我们考虑有贡献当且仅当区间包含了 $j$ 和 $i$，有 $i \\times (n - j + 1)$ 种选法\n\n把式子拆开，你发现你大概需要维护 $\\sum j$ 和有几个 $j$，我们按照 $a_i$ 从小到大加入即可，然后每次就是单点修改，区间查询，树状数组即可。\n\n时间复杂度 $O(n \\log n)$，代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst ll mod=1e9+7;\nconst ll N=5e5+5;\nll n,c1[N],c2[N],ans=0;\nstruct dat{ll v,id;}a[N];\nll lb(ll x){return x&(-x);}\nvoid add1(ll x,ll y){for(ll i=x;i<=n;i+=lb(i))c1[i]+=y;}\nll sum1(ll x){ll res=0;for(ll i=x;i;i-=lb(i))res+=c1[i];return res;}\nvoid add2(ll x,ll y){for(ll i=x;i<=n;i+=lb(i))c2[i]+=y;}\nll sum2(ll x){ll res=0;for(ll i=x;i;i-=lb(i))res+=c2[i];return res;}\nbool cmp(dat x,dat y){return x.v<y.v;}\nint main(){\n    cin>>n;\n    for(ll i=1;i<=n;i++) cin>>a[i].v,a[i].id=i;\n    sort(a+1,a+n+1,cmp);\n    for(ll i=1;i<=n;i++){\n        ll gx=0,cnt=sum2(n)-sum2(a[i].id);\n        gx+=((n-a[i].id+1)*sum1(a[i].id)%mod)*a[i].v%mod;\n        gx+=(a[i].id*cnt*n%mod-a[i].id*((sum1(n)-sum1(a[i].id))%mod+mod)%mod+a[i].id*cnt%mod)*a[i].v%mod;\n        gx=(gx%mod+mod)%mod,ans+=gx,ans%=mod;\n        add1(a[i].id,a[i].id),add2(a[i].id,1);\n    }\n    for(ll i=1;i<=n;i++) ans+=a[i].v*(a[i].id)%mod*(n-a[i].id+1)%mod,ans%=mod;\n    cout<<ans<<endl;\n}\n/*\n拆贡献\na[i]*(\\sum [a[j]<a[i]]+1)\n\\sum a[i] * \\sum l=1~i \\sum r=i~n \\sum j=l~r [a[j]<a[i]]\n分成两边\n左边比 a[i] 小的位置 j*(n-i+1) \n右边比 a[i] 小的位置 i*(n-j+1)\n维护 \\sum j\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nvbuwf56"
+  },
+  {
+   "lid": "8k4warab",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1790347089,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1260861,
+    "name": "lmx_"
+   },
+   "content": "拆贡献好题。\n\n首先可以有一个简单的 $O(n^2)$ 暴力。\n\n注意到，考虑每一个 $a_i$ 在区间中的贡献，这等价于 $\\sum_{j = l}^{r} [a_j < a_i] \\times a_i$。\n\n对于存在相等的数，有一个与维护单调栈类似技巧，在 $l$ 到 $i$ 中取 $a_j \\leq a_i$，在 $i$ 到 $r$ 中取 $a_j < a_i$。\n\n可以将一个区间拆成三个部分，$l$ 到 $i - 1$，$i$ 本身和 $i + 1$ 到 $r$。\n\n那么根据这一转化，列出 $l$ 到 $i - 1$ 的式子，即\n\n$$\\sum_{i = 1}^{n} (n - i + 1) \\times a_i \\times \\left(\\sum_{j = 1}^{i - 1} \\sum_{k = j}^{i - 1} [a_k \\leq a_i]\\right)$$\n\n交换求和顺序，改为枚举 $k$，得\n\n$$\\sum_{i = 1}^{n} (n - i + 1) \\times a_i \\times \\left(\\sum_{k < i \\text{ 且 } a_k \\leq a_i} k\\right)$$\n\n而 $i + 1$ 到 $r$ 同理。\n\n那么考虑从小到大枚举 $a_i$，问题就转化为了求 $\\sum_{j < i \\text{ 且 } a_j \\leq a_i} j$ 和 $\\sum_{j > i \\text{ 且 } a_j < a_i} (n - j + 1)$。\n\n树状数组维护即可，时间复杂度为 $O(n \\log n)$。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define ll long long\n#define ull unsigned long long\n#define inf 1e18\n#define eps 1e-9\n#define ls (2 * k)\n#define rs (2 * k + 1)\nusing namespace std;\n\nconst int mod = 1e9 + 7;\nconst int N = 5e5 + 5, M = 4e4 + 5;\nconst int dx[4] = {0, 0, 1, -1}, dy[4] = {-1, 1, 0, 0};\n\nint n, a[N], b[N];\nstruct node{\n    int x, pos;\n    friend bool operator < (const node &x, const node &y){\n        if(x.x != y.x) return x.x < y.x;\n        return x.pos < y.pos;\n    }\n}opt[N];\nstruct Fenwick_Tree{\n    int f[N];\n    inline void init(){\n        for(int i = 1;i <= n; i++) f[i] = 0;\n        return ;\n    }\n    inline void add(int p, int v){\n        for(;p <= n;p += (p & (-p))) f[p] += v;\n        return ;\n    }\n    inline int ask(int p){\n        int res = 0;\n        for(;p;p -= (p & (-p))) res += f[p];\n        return res;\n    }\n    inline int query(int x){\n        int pos = 0;\n        for(int k = 20;k >= 0; k--){\n            int now = (1 << k);\n            if(pos + now <= n && f[pos + now] <= x)\n                pos += now, x -= f[pos];\n        }\n        return pos;\n    }\n}tr1, tr2;\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr); cout.tie(nullptr);\n\n    int tc = 1;\n    while(tc--){\n        cin >> n;\n        for(int i = 1;i <= n; i++)\n            cin >> a[i], opt[i] = (node){a[i], i};\n        sort(opt + 1, opt + n + 1);\n        int ans = 0;\n        for(int i = 1;i <= n; i++){\n            int cx = opt[i].x, cp = opt[i].pos;\n            int pre = tr1.ask(cp) % mod;\n            ans = (ans + (n - cp + 1) * cx % mod * pre % mod) % mod;\n            int suf = ((tr1.ask(n) - tr1.ask(cp)) % mod + mod) % mod;\n            suf = (((tr2.ask(n) - tr2.ask(cp - 1)) % mod * (n + 1) % mod - suf) % mod + mod) % mod;\n            ans = (ans + cp * cx % mod * suf % mod) % mod;\n            ans = (ans + cp * (n - cp + 1) % mod * cx % mod) % mod;\n            tr1.add(cp, cp), tr2.add(cp, 1);\n        }\n        cout << ans % mod << \"\\n\";\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8k4warab"
+  },
+  {
+   "lid": "saz3mt32",
+   "title": "CF1167F Scalar Queries 题解",
+   "category": 2,
+   "time": 1790059020,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 951336,
+    "name": "Ame_wiki"
+   },
+   "content": "考虑对于每个数拆贡献。对于一个数 $a_i$，它在 $[l,r]$ 中的贡献是 $a_i\\times (\\sum\\limits_{j=l}^r [a_j<a_i]+1 )$。\n\n答案是：\n\n$$\\begin{aligned}  \\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n f(l,r)&=\\sum\\limits_{i=1}^n \\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n a_i\\times (\\sum\\limits_{j=l}^r [a_j<a_i]+1 ) \\\\ &= \\sum\\limits_{i=1}^n a_i\\times i(n-i+1) +\\sum\\limits_{i=1}^n a_i\\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n a_i\\times \\sum\\limits_{j=l}^r [a_j<a_i] \\\\ &= \\sum\\limits_{i=1}^n a_i\\times i(n-i+1) +\\sum\\limits_{i=1}^n a_i\\left( \\sum\\limits_{j=1,a_j<a_i}^{i-1} j(n-i+1) + \\sum\\limits_{j=i+1,a_j<a_i}^n i(n-j+1) \\right) \\end{aligned}$$\n\n最后一步就相当于对于 $(i,j)$ 且 $a_i>a_j$，统计有多少个区间包含。\n\n那么我们离散化后直接开树状数组维护 $\\sum i$ 和 $\\sum (n-i+1)$ 即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/saz3mt32"
+  },
+  {
+   "lid": "kqcw5m8h",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1790035304,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1025679,
+    "name": "leather_handbag"
+   },
+   "content": "考虑对于一个数 $a_i$，它前面后面有若干个比他小的数，若区间包含了 $k$ 个这样的数，贡献就是 $a_i\\times (k+1)$。也就是区间每包含一个小于 $a_i$ 的数，就要加 $a_i$ 的贡献，那么我们统计对于每一个小于 $a_i$ 的数，有多少区间包含它和 $a_i$，贡献乘上 $a_i$。\n\n设这个数为 $a_j$，位置 $p_j$。\n\n1. $p_j<p_i$，贡献为 $a_i\\times p_j\\times (n-i+1)$。\n2. $p_j>p_i$，贡献为 $a_i\\times i\\times (n-p_j+1)$。\n3. $p_j=p_i$，贡献为 $a_i\\times i\\times (n-i+1)$。\n\n不妨设比 $a_i$ 小且在 $a_i$ 左边的数的下标集合为 $S$。\n\n那么对于 $i$，总贡献即为 $a_i\\times (S_1+S_2+\\cdot\\cdot\\cdot+S_{|S|})\\times(n-i+1)$。\n\n用树状数组维护 $S$ 的和即可，右边的数同理，时间复杂度 $O(n\\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kqcw5m8h"
+  },
+  {
+   "lid": "1z5u2lt1",
+   "title": "典典典",
+   "category": 2,
+   "time": 1789887352,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1418967,
+    "name": "Tomwsc"
+   },
+   "content": "感觉这题每一步都典完了。\n\n考虑直接计数很困难，考虑重新刻画每个数在每个区间中的贡献。\n\n对于数 $x$ 在 $[l, r]$ 中，发现等价于 $a_i\\times(\\sum\\limits_{i=l}^{r}[a_i<x]+1)$。即 $x$ 在区间中的排名等价于区间中比它小的数的个数再加一。此时考虑如何统计这个东西。\n\n有一个经典套路是枚举区间右端点然后统计贡献，但是尝试之后这在这题上是无法做到的（至少我没想到做法）。\n\n考虑换一种经典思路，直接对每个数拆贡献，然后注意到对于 $x$ 有贡献的数一定 $<x$。故我们套路地考虑从小到大地加入数，同时尝试使用数据结构进行维护。\n\n假设现在我们已经加入的数的升序下标集合为 $S=\\{p_1,p_2,\\cdots,p_k\\}$，且现在加入的数是 $a_i$ 满足 $p_l<i<p_r$，即将 $a_i$ 插入到 $a_{p_l}$ 与 $a_{p_r}$ 之间。我们考虑 $a_i$ 会产生的贡献。\n\n直接算仍然是较为困难的，我们考虑进行第二次拆贡献。如果一个区间 $[L, R]$ 包含下标 $p_j,j\\in[1, k]$ 和 $i$，则就会对 $a_i$ 产生一次贡献。于是我们对于每个 $p_j$ 都拆贡献。这里分两种情况：\n\n- $p_j<i$，则对 $a_i$ 产生 $p_j\\times (n-i+1)$ 的贡献。\n- $p_j>i$，则对 $a_i$ 产生 $i\\times (n-p_j+1)$ 的贡献。\n\n同时，$a_i$ 自己还会产生 $i\\times (n-i+1)$ 的贡献。\n\n于是，我们可以用两个树状数组维护这两种贡献。只需要实现单点修区间查即可。时间复杂度 $\\mathcal O(n\\log n)$。\n\n::::success[Code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\nusing ld = long double;\nusing ull = unsigned long long;\nusing uint = unsigned int;\nusing i128 = __int128;\n\nusing PII = pair<int, int>;\nusing PLL = pair<ll, ll>;\n\n#define fi first\n#define se second\n\n#define rep(i, j, k) for (int i = (j); i < (k); i++)\n#define rrep(i, j, k) for (int i = (j); i > (k); i--)\n#define _rep(i, j, k, l) for (int i = (j); i < k; i += l)\n#define _rrep(i, j, k, l) for (int i = (j); i > k; i -= l)\n#define __rep(i, j, k) for (int i = (j); i <= (k); i++)\n#define __rrep(i, j, k) for (int i = (j); i >= (k); i--)\n#define ___rep(i, j, k, l) for (int i = (j); i <= k; i += l)\n#define ___rrep(i, j, k, l) for (int i = (j); i >= k; i -= l) \n\nconstexpr ll inf = (1ll << 62);\nconstexpr int N = 5e5 + 10, P = 1e9 + 7;\n\ntemplate <typename T> void chkmax(T& a, T b) { a = max(a, b); }\ntemplate <typename T> void chkmin(T& a, T b) { a = min(a, b); }\n\nint n, a[N];\nll bit1[N], bit2[N];\n\nvoid add1(int x, ll k) { ___rep(i, x, n, i & (-i)) (bit1[i] += k) %= P; }\n\nll sum1(int x) { ll ans = 0; ___rrep(i, x, 1, i & (-i)) (ans += bit1[i]) %= P; return ans; }\n\nll ask1(int l, int r) { return (sum1(r) + P - sum1(l - 1)) % P; }\n\nvoid add2(int x, ll k) { ___rep(i, x, n, i & (-i)) (bit2[i] += k) %= P; }\n\nll sum2(int x) { ll ans = 0; ___rrep(i, x, 1, i & (-i)) (ans += bit2[i]) %= P; return ans; }\n\nll ask2(int l, int r) { return (sum2(r) + P - sum2(l - 1)) % P; }\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tcin >> n;\n\tvector<int> b;\n\t__rep(i, 1, n) {\n\t\tcin >> a[i];\n\t\tb.emplace_back(a[i]);\n\t}\n\tsort(b.begin(), b.end());\n\tb.erase(unique(b.begin(), b.end()), b.end());\n\t__rep(i, 1, n) a[i] = lower_bound(b.begin(), b.end(), a[i]) - b.begin();\n\tvector<int> pos(b.size());\n\t__rep(i, 1, n) pos[a[i]] = i;\n\tll ans = 0;\n\trep(i, 0, b.size()) {\n\t\tint p = pos[i];\n\t\tll lft = ask1(1, p);\n\t\tll rgt = ask2(p, n);\n\t\t(ans += b[i] * lft % P * 1ll * (n - p + 1) % P) %= P;\n\t\t(ans += b[i] * rgt % P * 1ll * p % P) %= P;\n\t\t(ans += 1ll * b[i] * p % P * (n - p + 1) % P) %= P;\n\t\tadd1(p, p);\n\t\tadd2(p, n - p + 1);\n\t}\n\tcout << ans << \"\\n\";\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1z5u2lt1"
+  },
+  {
+   "lid": "szetsixp",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1760182295,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 845988,
+    "name": "Tokisaki__kurumi"
+   },
+   "content": "# [题目链接](https://www.luogu.com.cn/problem/CF1167F)\n\n来一发不用脑子的推式子题解。题目说的很清楚了，就是让我们求这个式子：\n$$\nans=\\sum_{l=1}^{n} \\sum_{r=l}^{n} \\sum_{k=l}^{r}a_{k}\\times (cnt(l,r,a_{k})+1)\n$$\n$cnt(l,r,a_{k})$ 就是 $l$ 到 $r$ 这个区间内比 $a_{k}$ 小的数的个数，考虑将这个式子拆开：\n$$\n\\sum_{l=1}^{n} \\sum_{r=l}^{n} \\sum_{k=l}^{r}a_{k}\\times (cnt(1,r,a_{k})-cnt(1,l-1,a_{k})+1)\n$$\n来看这个式子：\n$$\n\\sum_{l=1}^{n} \\sum_{r=l}^{n} \\sum_{k=l}^{r}a_{k}\\times cnt(1,r,a_{k})\n$$\n这个式子与 $l$ 无关，考虑交换相邻两个 $\\sum$ 的变量，来把 $l$ 消去：\n$$\n\\sum_{r=1}^{n} \\sum_{l=1}^{r} \\sum_{k=l}^{r}a_{k}\\times cnt(1,r,a_{k})\n$$\n$$\n\\sum_{r=1}^{n} \\sum_{k=1}^{r} \\sum_{l=1}^{k}a_{k}\\times cnt(1,r,a_{k})\n$$\n$$\n\\sum_{r=1}^{n} \\sum_{k=1}^{r} a_{k}\\times k\\times cnt(1,r,a_{k})\n$$\n$$\n\\sum_{k=1}^{n}  a_{k}\\times k\\times\\sum_{r=k}^{n} cnt(1,r,a_{k})\n$$\n其余两个式子同理。\n\n这样就好做了，考虑开一棵线段树维护 $cnt(1,i,a_{k})$，从小到大加入数字，对他影响的后缀区间加一，然后注意一下取模就做完了。\n\n### code\n```cpp\nstruct segtree{\n    struct tree{\n        int l,r,sum;\n        int add;\n    }t[N<<2];\n    #define ls (p<<1)\n    #define rs (p<<1|1)\n    inline void pushup(int p){\n        t[p].sum=(1ll*t[ls].sum+1ll*t[rs].sum)%mod;\n    }\n    inline void pushdown(int p){\n        if(t[p].add){\n            t[ls].add=(1ll*t[ls].add+1ll*t[p].add)%mod;\n            t[rs].add=(1ll*t[rs].add+1ll*t[p].add)%mod;\n            t[ls].sum=(1ll*t[ls].sum+1ll*t[p].add*(t[ls].r-t[ls].l+1)%mod)%mod;\n            t[rs].sum=(1ll*t[rs].sum+1ll*t[p].add*(t[rs].r-t[rs].l+1)%mod)%mod;\n            t[p].add=0;\n        }\n    }\n    void build(int p,int l,int r){\n        t[p].l=l;t[p].r=r;t[p].sum=0;t[p].add=0;\n        if(l==r) return;\n        int mid=(l+r)>>1;\n        build(ls,l,mid);\n        build(rs,mid+1,r);\n    }\n    void change(int p,int l,int r,int v){\n        if(l>r) return;\n        if(t[p].l>=l&&t[p].r<=r){\n            t[p].add=(1ll*t[p].add+1ll*v)%mod;\n            t[p].sum=(1ll*t[p].sum+1ll*v*(t[p].r-t[p].l+1)%mod)%mod;\n            return;\n        }\n        pushdown(p);\n        int mid=(t[p].l+t[p].r)>>1;\n        if(l<=mid) change(ls,l,r,v);\n        if(r>mid) change(rs,l,r,v);\n        pushup(p);\n    }\n    int query(int p,int l,int r){\n        if(l>r) return 0;\n        if(t[p].l>=l&&t[p].r<=r){\n            return t[p].sum;\n        }\n        pushdown(p);\n        int mid=(t[p].l+t[p].r)>>1;\n        int res=0;\n        if(l<=mid) res=(1ll*res+1ll*query(ls,l,r))%mod;\n        if(r>mid) res=(1ll*res+1ll*query(rs,l,r))%mod;\n        return res;\n    }\n}BIT;\nstruct dian{\n    int val;\n    int id;\n    bool operator <(const dian &x) const{\n        if(val==x.val)return id<x.id;\n        return val<x.val;\n    }\n}a[N];\nint n,ans;\ninline void solve(){\n    read(n);\n    for(int i=1;i<=n;++i)read(a[i].val),a[i].id=i;\n    sort(a+1,a+n+1);\n    BIT.build(1,1,n);\n    for(int i=1;i<=n;++i){\n        ans=((1ll*ans+1ll*a[i].val*a[i].id%mod*BIT.query(1,a[i].id,n)%mod\n        -1ll*a[i].val*(n-a[i].id+1)%mod*BIT.query(1,1,a[i].id-1)%mod)%mod\n        +1ll*a[i].val*a[i].id%mod*(n-a[i].id+1)%mod)%mod;\n        BIT.change(1,a[i].id,n,1);\n    }\n    write((ans+mod)%mod);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/szetsixp"
+  },
+  {
+   "lid": "jrw2a9nw",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1754468118,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 574849,
+    "name": "biyi_mouse"
+   },
+   "content": "考虑将贡献拆分到每个数上，设 $f(l, r, x)$ 为 $[l, r]$ 内小于 $a_x$ 的数的个数，则 $ans = \\sum_{x = 1}^n a_x\\sum_{l = 1}^{x} \\sum_{r = x}^{n} [f(l, r, x) + 1]$。\n\n容易发现 $f(l, r, x) = f(l, x - 1, x) + f(x, r, x)$，于是后面这一坨贡献就是：\n\n$$ \\begin{align*}\n\\sum_{l = 1}^{x} \\sum_{r = x}^{n} \\left[ f(l, x - 1, x) + f(x, r, x) + 1 \\right] &= (n - x + 1) \\sum_{l = 1}^{x} f(l, x - 1, x) + x \\sum_{r = x}^{n} f(x, r, x) + x(n - x) \\\\\n&= (n - x + 1) \\sum_{l = 1}^{x} [a_l < a_x] l + x \\sum_{r = x}^{n} [a_r < a_x] (n - r + 1) + x(n - x)\n\\end{align*} $$\n\n到这里已经可以做到 $O(n^2)$ 了。接着你记 $L_x = \\sum_{i = 1}^x[a_i < a_x]i, R_x = \\sum_{i = x}^n [a_i < a_x](n - r + 1)$。\n\n把数组排序一下用树状数组就可以 $\\Theta(n\\log n)$ 处理完 $L, R$ 了。然后计算答案即可。\n\n真是酣畅淋漓！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jrw2a9nw"
+  },
+  {
+   "lid": "57gwev24",
+   "title": "题解：CF1167F Scalar Queries",
+   "category": 2,
+   "time": 1714219047,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 531746,
+    "name": "Composite_Function"
+   },
+   "content": "小清新计算贡献题。\n\n首先不难看出，$f(l, r) = \\sum_{i = l} ^ r a_i \\times  rk_{i, l, r}$，其中 $rk_{i, l, r}$ 表示 $a_i$ 是在 $a_l,a_{l+1}, \\dots, a_r$ 中的第 $rk_{i, l, r}$ 大的数。那么进一步得到：$f(l, r) = \\sum_{i = 1} ^ n sum_i$，$sum_i$ 表示所有包含 $i$ 的区间中 $a_i$ 的排名和。\n\n考虑计算 $sum_i$。注意到，一个区间中一个数的排名，其实是比这个数小的数的数量加一。包含一个数的区间数很好计算，于是转而考虑所有包含 $i$ 的区间中比 $a_i$ 小的数。\n\n对于 $a_j < a_i$，$a_j$ 对 $sum_i$ 的贡献是所有同时包含 $a_j$ 和 $a_i$ 的区间数，即 $\\min(i, j) \\times (n - \\max(i, j) + 1)$。\n\n那么就可以分成 $j < i$ 与 $j > i$ 的数分开计算。不妨 $j < i$ 那么 $a_j$ 对 $sum_i$ 的贡献是 $j \\times (n - i + 1)$，只用考虑 $j$，用数据结构维护一下即可。另一侧同理。\n\n跑的理论上讲应该比其他做法快，但是常数巨大。。。\n\n还有记得取模！\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define ll long long\n#define uint unsigned int\n#define reg register\n#define ld long double\n#define uint unsigned int\n#define ull unsigned long long\n#define qint const int&\n#define qll const ll&\n#define quint cosnt uint&\n#define qull const ull&\n\nconst int N = 5e5 + 10, mod = 1e9 + 7;\nint n, a[N], id[N], pre[N], suf[N], ans;\n\nint bitp[N], bits[N];\ninline int LSB(int x) {\n\treturn x & (-x);\n}\ninline int qp(int x) {\n\tint ret = 0;\n\twhile (x) {\n\t\tret += bitp[x];\n\t\tx -= LSB(x);\n\t\tif (ret >= mod) ret -= mod;\n\t}\n\treturn ret;\n}\ninline int qs(int x) {\n\tint ret = 0;\n\twhile (x <= n) {\n\t\tret += bits[x];\n\t\tx += LSB(x);\n\t\tif (ret >= mod) ret -= mod;\n\t}\n\treturn ret;\n}\ninline void cp(int x, int y) {\n\twhile (x <= n) {\n\t\tbitp[x] += y;\n\t\tif (bitp[x] >= mod) bitp[x] -= mod;\n\t\tx += LSB(x);\n\t}\n}\ninline void cs(int x, int y) {\n\twhile (x) {\n\t\tbits[x] += y;\n\t\tif (bits[x] >= mod) bits[x] -= mod;\n\t\tx -= LSB(x);\n\t}\n}\n\nbool cmp(int x, int y) {\n\treturn a[x] < a[y];\n}\n\nsigned main() {\n\tcin >> n;\n\tfor (reg int i = 1; i <= n; ++i) {\n\t\tcin >> a[i];\n\t\tid[i] = i;\n\t}\n\tsort(id + 1, id + n + 1, cmp);\n\tfor (reg int j = 1; j <= n; ++j) {\n\t\tint i = id[j];\n\t\tpre[i] = qp(i), suf[i] = qs(i);\n\t\tcp(i, i), cs(i, n - i + 1);\n\t}\n\tfor (reg int i = 1; i <= n; ++i) {\n\t\tans = (ans + 1ll * a[i] * (((ll)pre[i] * (n - i + 1) % mod + (ll)suf[i] * i % mod + (ll)i * (n - i + 1) % mod) % mod)) % mod;\n\t}\n\tcout << ans << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/57gwev24"
+  },
+  {
+   "lid": "7bzetee8",
+   "title": "CF1167F题解",
+   "category": 2,
+   "time": 1654181806,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 116664,
+    "name": "dAniel_lele"
+   },
+   "content": "一道简单线段树题目。\n\n## 思路\n\n考虑计算贡献，现将所有的数从小到大排序，考虑 $i$ 在所有段中的排名贡献。\n\n从小到大排序之后，每次新加入一个，并将左边和右边维护两个线段树分别加一，这样后面在查询的时候就可以直接计算总和。\n\n但是当你这么做完，你会发现样例都过不了。\n\n为什么呢？因为当 $i$ 在向右加一的时候，后面的一个 $j>i$ 在向右统计的时候会误把 $i$ 加入，所以我们还需要维护一个目前被激活的数的总和即可。复杂度 $O(n\\log n)$，本题常数可能需要一定优化，不然会 $\\texttt{TLE}$。\n\n## 代码\n\n线段树部分：\n\n$\\texttt{f}$ 数组表示计算所有位置的和，$\\texttt{num}$ 表示统计目前已经遍历到的位置数量。两个 $\\texttt{change}$ 分别表示区间位置和的增加和单点遍历位置数量增加。\n\n```cpp\nstruct sgt{\n\tint f[2000005],siz[2000005],lzt[2000005],num[2000005];\n\tvoid pushdown(int i){\n\t\tf[ls]=(f[ls]+siz[ls]*lzt[i])%mod;\n\t\tlzt[ls]=(lzt[ls]+lzt[i]);\n\t\tf[rs]=(f[rs]+siz[rs]*lzt[i])%mod;\n\t\tlzt[rs]=(lzt[rs]+lzt[i]);\n\t\tlzt[i]=0;\n\t}\n\tvoid pushup(int i){\n\t\tf[i]=(f[ls]+f[rs])%mod;\n\t\tsiz[i]=siz[ls]+siz[rs];\n\t\tnum[i]=num[ls]+num[rs];\n\t}\n\tvoid build(int i,int l,int r){\n\t\tif(l==r){\n\t\t\tsiz[i]=1;\n\t\t\treturn ;\n\t\t}\n\t\tbuild(Ls),build(Rs);\n\t\tpushup(i);\n\t}\n\tvoid change(int i,int l,int r,int ql,int qr){\n\t\tif(ql<=l&&r<=qr){\n\t\t\tf[i]=(f[i]+siz[i])%mod;\n\t\t\tlzt[i]=(lzt[i]+1);\n\t\t\treturn ;\n\t\t}\n\t\tpushdown(i);\n\t\tif(ql<=mid) change(Ls,ql,qr);\n\t\tif(qr>mid) change(Rs,ql,qr);\n\t\tpushup(i);\n\t}\n\tvoid change2(int i,int l,int r,int pos){\n\t\tif(l==r){\n\t\t\tnum[i]=1;\n\t\t\treturn ;\n\t\t}\n\t\tpushdown(i);\n\t\tif(pos<=mid) change2(Ls,pos);\n\t\telse change2(Rs,pos);\n\t\tpushup(i);\n\t}\n\tint qry(int i,int l,int r,int ql,int qr){\n\t\tif(ql<=l&&r<=qr) return f[i];\n\t\tif(ql>r||qr<l) return 0;\n\t\tpushdown(i);\n\t\treturn (qry(Ls,ql,qr)+qry(Rs,ql,qr))%mod;\n\t}\n\tint qrynum(int i,int l,int r,int ql,int qr){\n\t\tif(ql<=l&&r<=qr) return num[i];\n\t\tif(ql>r||qr<l) return 0;\n\t\tpushdown(i);\n\t\treturn (qrynum(Ls,ql,qr)+qrynum(Rs,ql,qr));\n\t}\n}tl,tr;\n```\n\n操作部分：\n\n前面已经排序过了。$\\texttt{ans}$ 每次统计的时候一定要再增加一次。具体操作见代码。\n\n```cpp\nfor(int i=1;i<=n;i++){\n\tans=(ans+(tl.qry(1,1,n,1,a[i].pos)+mod-tl.qrynum(1,1,n,a[i].pos,n)*a[i].pos%mod)*(n-a[i].pos+1)%mod*a[i].num%mod)%mod;\n\tans=(ans+(tr.qry(1,1,n,a[i].pos,n)+mod-tl.qrynum(1,1,n,1,a[i].pos)*(n-a[i].pos+1)%mod)*a[i].pos%mod*a[i].num%mod)%mod;\n\tans=(ans+(n-a[i].pos+1)*a[i].pos%mod*a[i].num%mod)%mod;\n\ttl.change(1,1,n,1,a[i].pos);\n\ttr.change(1,1,n,a[i].pos,n);\n\ttl.change2(1,1,n,a[i].pos);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7bzetee8"
+  },
+  {
+   "lid": "457sud5k",
+   "title": "题解【CF1167F Scalar Queries】",
+   "category": 2,
+   "time": 1627530400,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 123298,
+    "name": "kouylan"
+   },
+   "content": "首先很容易想到，我们可以对于每个数分开算答案。那么，就是要求对于 $i$，包含 $i$ 的子段中 $rank_i$ 之和。排名和记为 $t_i$，有 $t_i=s(rank_i\\geq1)+s(rank_i\\geq2)+\\dots$\n\n很显然只有 $a_j\\leq a_i$ 的才会对 $t_i$ 产生影响。所以我们只考虑这部分，答案就是对于 $i,j$，包含 $i,j$ 的子段数之和。以下分类讨论：\n\n若 $i\\leq j$，对答案的贡献是 $i\\times (n-j+1)$。\n\n若 $i>j$，对答案的贡献是 $j\\times (n-i+1)$。\n\n推到这里，发现我们只需要用树状数组维护个数和下标和，正反各做一遍即可。\n\n下面是 AC 代码。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define lowbit(i) (i&-i)\n\nconst int M = 1e9+7ll;\n\nint n,ans,a[500005],b[500005],t[500005];\nint c1[500005],c2[500005];\n\nvoid lsh_()\n{\n\tvector<int> v;\n\tfor(int i=1;i<=n;i++)\n\t\tv.push_back(a[i]);\n\tsort(v.begin(),v.end());\n\tfor(int i=1;i<=n;i++)\n\t\tb[i] = lower_bound(v.begin(),v.end(),a[i])-v.begin()+1;\n}\n\nvoid fix(int x,int v1,int v2)\n{\n\tfor(int i=x;i<=n;i+=lowbit(i))\n\t\tc1[i] += v1, c2[i] += v2;\n}\n\nint ask1(int x)\n{\n\tint s=0;\n\tfor(int i=x;i>=1;i-=lowbit(i))\n\t\ts = (s+c1[i])%M;\n\treturn s;\n}\n\nint ask2(int x)\n{\n\tint s=0;\n\tfor(int i=x;i>=1;i-=lowbit(i))\n\t\ts = (s+c2[i])%M;\n\treturn s;\n}\n\nsigned main()\n{\n\tcin>>n;\n\tfor(int i=1;i<=n;cin>>a[i++]);\n\tlsh_();\n\tfor(int i=1;i<=n;i++)\t\n\t\tt[i] = i*(n-i+1)%M;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint j=ask2(b[i]-1);\n\t\tt[i] = (t[i]+j*(n-i+1)%M)%M;\n\t\tfix(b[i],1,i);\n\t}\n\tmemset(c1,0,sizeof(c1)), memset(c2,0,sizeof(c2));\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tint cnt=ask1(b[i]-1),j=ask2(b[i]-1);\n\t\tt[i] = (t[i]+i*((n+1)*cnt%M-j)%M+M)%M;\n\t\tfix(b[i],1,i);\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tans = (ans+t[i]*a[i])%M;\n\tcout<<ans<<endl;\n\t\n\treturn 0;\n}\n```\n\n祝大家 AC 愉快！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/457sud5k"
+  },
+  {
+   "lid": "258ki8z1",
+   "title": "题解 CF1167F 【Scalar Queries】",
+   "category": 2,
+   "time": 1595250761,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 93382,
+    "name": "_gjm2005_"
+   },
+   "content": "首先我们假设每个$a_i$都是对应子串中最小的，则此时每个$a_i$对答案的贡献为$\\sum_{i=1}^n (n-i+1)*a_i*i$\n\n但是显然每个$a_i$不一定是最小的，这时我们可以枚举$j$，当$a_j < a_i$时，这两个数就会对答案有贡献，因为$a_i$的排名被提高了\n\n当$j < i$时， $i,j$对答案的贡献为$j*(n - i + 1)*a_i$\n\n当$i < j$时， $i,j$对答案的贡献为$i*(n - j + 1)*a_i$\n\n我们先考虑$j < i$的情况，另一种情况也同理。我们可以枚举$j$，考虑所有在$j$后面的$i$。我们发现对于每个$i，a_i*(n - i + 1)$一定,于是我们存下每个点的$a_i*(n - i + 1)$。然后从后往前枚举$j$，查询比它大的贡献之和\n\n树状数组维护即可 记得离散化\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst long long mod = 1e9 + 7;\nconst int N = 1e6 + 10;\nconst int inf = INT_MAX;\n\n#define int long long\n#define FOR(i,a,b) for(int i = a;i <= b;i++)\n#define _FOR(i,a,b) for(int i = a;i >= b;i--)\n\ntemplate<typename T> void read(T &x)\n{\n    x = 0;int f = 1;\n    char c = getchar();\n    for(;!isdigit(c);c = getchar()) if(c == '-') f = -1;\n    for(;isdigit(c);c = getchar()) x = x * 10 + c - '0';\n    x *= f;\n}\n\nint ans,T,n,c[N],a[N],A[N];\n\nint query(int x)\n{\n\tint ans = 0;\n\tfor(; x; x -= x & -x)\n\t\tans += c[x],ans %= mod;\n\treturn ans;\n}\n\nvoid change(int x,int y)\n{\n\tfor(; x <= n; x += x & -x)\n\t\tc[x] = (c[x] + y) % mod;\n}\n\nsigned main()\n{\n    //freopen(\".in\",\"r\",stdin);\n    //freopen(\".out\",\"w\",stdout);\n\tread(n);\n\tFOR(i,1,n)\n\t\tread(a[i]),A[i] = a[i];\n\tFOR(i,1,n)\n\t\tans = (ans + a[i] * i % mod * (n - i + 1) % mod) % mod;\n\tsort(A + 1,A + 1 + n); \n\tFOR(i,1,n)\n\t\ta[i] = lower_bound(A + 1,A + 1 + n,a[i]) - A;\n\t_FOR(i,n,1)\n\t{\n\t\tint sum = (query(n) - query(a[i]) + mod) % mod;\n\t\tchange(a[i],A[a[i]] * (n - i + 1) % mod);\n\t\tans = (ans + sum * i % mod) % mod;\n\t}\n\tmemset(c,0,sizeof(c));\n\tFOR(i,1,n)\n\t{\n\t\tint sum = (query(n) - query(a[i]) + mod) % mod;\n\t\tchange(a[i],A[a[i]] * i % mod);\n\t\tans = (ans + sum * (n - i + 1) % mod) % mod;\n\t}\n\tprintf(\"%lld\\n\",ans);\n    return 0;\n}\n\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/258ki8z1"
+  },
+  {
+   "lid": "7cbl3zlq",
+   "title": "CF1167F Scalar Queries 题解",
+   "category": 2,
+   "time": 1570581889,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 122273,
+    "name": "TheShadow"
+   },
+   "content": "# 闲扯\n\n这道题挺妙的。\n\n# 题面\n\n[CF1167F Scalar Queries](https://www.luogu.org/problem/CF1167F)\n\n# Solution\n\n这道题直接模拟肯定是不行的，我们考虑换个思路。\n\n我们统计对于每一个 $a_i$ ，它被计算了几次。\n\n排序后，假如 $a_i$ 处于第 $k$ 个，那么它就会被多算 $k-1$ 次。那么相当于在这个区间中每一个比 $a_i$ 小的数都会使 $a_i$ 多算一次。\n\n那么我们只需要统计每一个比 $a_i$ 小的数能在多少个区间里面被包含即可。\n\n1. 若 $a_j<a_i,j<i$ ，则同时包含 $a_i,a_j$ 的区间有 $j\\cdot (n-i+1)$ 个，那么 $a_i$ 就会被多算 $j\\cdot (n-i+1)$ 次。\n2. 若 $a_j<a_i,j>i$ ，则同时包含 $a_i,a_j$ 的区间有 $i\\cdot(n-j+1)$ 个，那么 $a_i$ 就会被多算 $i\\cdot(n-j+1)$ 次。\n\n我们按照权值大小对 $a$ 数组排序，然后依次插入，统计两种情况的答案即可。\n\n对于权值相等的，插入顺序是不会影响答案的，简单推一下即可。\n\n# Code\n\n```c++\n#include<bits/stdc++.h>\n#define del(a,i) memset(a,i,sizeof(a))\n#define ll long long\n#define inl inline\n#define il inl void\n#define it inl int\n#define ill inl ll\n#define re register\n#define ri re int\n#define rl re ll\n#define mid ((l+r)>>1)\n#define lowbit(x) (x&(-x))\n#define INF 0x3f3f3f3f\nusing namespace std;\ntemplate<class T>il read(T &x){\n\tint f=1;char k=getchar();x=0;\n\tfor(;k>'9'||k<'0';k=getchar()) if(k=='-') f=-1;\n\tfor(;k>='0'&&k<='9';k=getchar()) x=(x<<3)+(x<<1)+k-'0';\n\tx*=f;\n}\ntemplate<class T>il _print(T x){\n\tif(x/10) _print(x/10);\n\tputchar(x%10+'0');\n}\ntemplate<class T>il print(T x){\n\tif(x<0) putchar('-'),x=-x;\n\t_print(x);\n}\nll mul(ll a,ll b,ll mod){long double c=1.;return (a*b-(ll)(c*a*b/mod)*mod)%mod;}\nit qpow(int x,int m,int mod){\n\tint res=1,bas=x%mod;\n\twhile(m){\n\t\tif(m&1) res=(1ll*res*bas)%mod;\n\t\tbas=(1ll*bas*bas)%mod,m>>=1;\n\t}\n\treturn res%mod;\n}\nconst int MAXN = 5e5+5,mod = 1e9+7;\nint n,ans;\nit add(int x,int y){return x+y>=mod?x+y-mod:x+y;}\nit mul(int x,int y){return 1ll*x*y%mod;}\nstruct Node{\n\tint val,pos;\n\tbool operator <(const Node &t) const{\n\t\treturn val<t.val;\n\t}\n}node[MAXN];\n#define lc (cur<<1)\n#define rc (cur<<1|1)\nstruct Seg_Tree{\n\tint sum1,sum2;\n}T[MAXN<<2];\nil pushup(int cur){T[cur].sum1=add(T[lc].sum1,T[rc].sum1),T[cur].sum2=add(T[lc].sum2,T[rc].sum2);}\nil updata(int cur,int l,int r,int pos){\n\tif(l==r) return T[cur].sum1=pos,T[cur].sum2=n-pos+1,void();\n\tif(mid>=pos) updata(lc,l,mid,pos);\n\telse updata(rc,mid+1,r,pos);\n\tpushup(cur);\n}\nit query1(int cur,int l,int r,int L,int R){\n\tif(l>=L&&r<=R) return T[cur].sum1;\n\tri res=0;\n\tif(mid>=L) res=add(res,query1(lc,l,mid,L,R));\n\tif(R>mid) res=add(res,query1(rc,mid+1,r,L,R));\n\treturn res;\n}\nit query2(int cur,int l,int r,int L,int R){\n\tif(l>=L&&r<=R) return T[cur].sum2;\n\tri res=0;\n\tif(mid>=L) res=add(res,query2(lc,l,mid,L,R));\n\tif(R>mid) res=add(res,query2(rc,mid+1,r,L,R));\n\treturn res;\n}\n\nint main(){\n//\tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n\tread(n);\n\tfor(ri i=1;i<=n;++i) read(node[i].val),node[i].pos=i;\n\tsort(node+1,node+1+n);\n\tfor(ri i=1;i<=n;++i){\n\t\tif(node[i].pos!=1) ans=add(ans,mul(mul(query1(1,1,n,1,node[i].pos-1),n-node[i].pos+1),node[i].val));\n\t\tif(node[i].pos!=n) ans=add(ans,mul(mul(query2(1,1,n,node[i].pos+1,n),node[i].pos),node[i].val));\n\t\tupdata(1,1,n,node[i].pos);\n\t\tans=add(ans,mul(node[i].val,mul(node[i].pos,n-node[i].pos+1)));\n\t}\n\tprint(ans);\n\treturn 0;\n}\n```\n\n# 总结\n\n要抓住问题的本质，善于将问题转换成容易求解的形式。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7cbl3zlq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1167F",
+ "fetched_at": "2026-12-30T15:25:24+08:00",
+ "source": "luogu.com.cn"
+}

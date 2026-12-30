@@ -1,0 +1,108 @@
+{
+ "pid": "UVA10256",
+ "type": "UVA",
+ "name": "The Great Divide",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 468,
+ "totalAccepted": 135,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4 3\n100 600\n200 400\n600 500\n300 700\n400 100\n600 200\n500 300\n4 3\n100 600\n400 100\n600 200\n500 300\n200 400\n600 500\n300 700\n0 0",
+   "Yes\nNo"
+  ]
+ ],
+ "content": {
+  "name": "The Great Divide",
+  "background": null,
+  "description": "输入多组数据，每组数据给定 $n$ 个红点坐标和 $m$ 个蓝点坐标，判断是否可以用一条直线将两种颜色的点完全隔离开（直线不能经过某个点）。",
+  "formatI": "每组数据第一行为两个整数 $n,m$ $(1\\leqslant n,m \\leqslant 500)$，接下来 $n+m$ 行每行两个整数 $x,y$ $(-1000 \\leqslant x,y \\leqslant 1000)$ 表示一个坐标，前 $n$ 行为红点，后 $m$ 行表示蓝点。以一行 $0 \\ 0$ 结尾。",
+  "formatO": "如果存在这样一条直线输出 `Yes`，否则输出 `No`。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "b0kxrzml",
+   "title": "题解：UVA10256 The Great Divide",
+   "category": 2,
+   "time": 1754757733,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 502949,
+    "name": "Mirasycle"
+   },
+   "content": "定义对于两个点集 $A,B$，其闵可夫斯基和为 $A+B=\\{a+b,a\\in A,b\\in B\\}$。\n\n我们研究两个凸包之间的闵可夫斯基和，可以发现是把凸包中的边进行了平移得到的，等价于对于两个凸包中的边进行极角排序之后放在一起。凸包本来就有单调性，所以可以直接归并这些边，复杂度是 $O(|A|+|B|)$ 的。\n\n具体做法就是初始点是 $a_0+b_0$，然后我们把凸包中的相邻点作差分（得到了边），按照斜率把种边进行归并加入，每次都在上一个点的基础上加上一个新加入的向量（边）得到一个新的点。注意求完 Minkowski 之后最好再求一次凸包，去掉一次多余的点，比如三点共线之类的。\n\n本题等价于对于 $A$ 和 $(-B)$ 求闵可夫斯基和之后，判断给 $(0,0)$ 是否在凸包之内。\n\n按照上文所述求出凸包之后，我们任意选择一个点作为起点对于凸包进行三角剖分。也就是通过该起点和凸包中任意两个相邻点，把凸包划分为 $n-2$ 个三角形。然后我们只需要通过叉积判断方向，二分出给定点如果被凸包包含，会在哪个三角形之内，然后再判断是否在这个三角形之内（直接用叉积对于第三条边判定即可）。注意 corner case 就是可能出现某个点恰好处于最后一条边上，特判一下即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define pb emplace_back\n#define fi first\n#define se second\n#define mp make_pair\nusing namespace std;\ntypedef long long ll;\nconst int maxn=3e5+10;\nvoid cmax(int &x,int y){ x=x>y?x:y; }\nvoid cmin(int &x,int y){ x=x<y?x:y; }\nstruct Point{\n\tint x,y;\n\tbool operator < (const Point &rhs) const { return x<rhs.x||(x==rhs.x&&y<rhs.y); }\n}; typedef Point Vector; vector<Point> s,t,ps;\nll Cross (Vector v1,Vector v2){ return 1ll*v1.x*v2.y-1ll*v1.y*v2.x; }\nVector operator + (Vector v1,Vector v2){ return (Vector){v1.x+v2.x,v1.y+v2.y}; }\nVector operator - (Vector v1,Vector v2){ return (Vector){v1.x-v2.x,v1.y-v2.y}; }\nint n,m,q; vector<Point> H;\nvector<Point> Hull(vector<Point> S){\n\tint sz=S.size(); if(sz<=1) return S;\n\tsort(S.begin(),S.end()); int k=0,t; \n\tH.clear(); H.resize(2*sz); \n\tfor(int i=0;i<sz;H[k++]=S[i++])\n\t\twhile(k>1&&Cross(S[i]-H[k-1],H[k-1]-H[k-2])>=0) k--;\n\tfor(int i=sz-2,t=k;i>=0;H[k++]=S[i--])\n\t\twhile(k>t&&Cross(S[i]-H[k-1],H[k-1]-H[k-2])>=0) k--;\n\tH.resize(k-1); return H;\n}\nvector<Point> Minkowski(vector<Point> S,vector<Point> T){\n\tH.clear(); H.pb(S[0]+T[0]);\n\tint s1=S.size(),t1=T.size(); Point s0=S[0],t0=T[0];\n\tfor(int i=0;i<s1-1;i++) S[i]=S[i+1]-S[i];\n\tfor(int i=0;i<t1-1;i++) T[i]=T[i+1]-T[i];\n\tS[s1-1]=s0-S[s1-1]; T[t1-1]=t0-T[t1-1];\n\tfor(int i=0,j=0;i<s1||j<t1;){\n\t\tif(i==s1) H.pb(H.back()+T[j++]);\n\t\telse if(j==t1) H.pb(H.back()+S[i++]);\n\t\telse if(Cross(S[i],T[j])>=0) H.pb(H.back()+S[i++]);\n\t\telse H.pb(H.back()+T[j++]);\n\t}\n\treturn H;\n}\nbool chk(Point n0){\n\tint l=0,r=s.size()-1;\n\twhile(l<r){\n\t\tint mid=(l+r+1)>>1;\n\t\tif(Cross(s[mid]-s[0],n0-s[0])>=0) l=mid;\n\t\telse r=mid-1;\n\t}\n\tif(l==s.size()-1){\n\t\tif(Cross(n0-s[0],n0-s[l])==0&&s[0].x<=n0.x&&n0.x<=s[l].x&&s[0].y<=n0.y&&n0.y<=s[l].y)\n\t\t\treturn 1;\n\t\treturn 0;\n\t}\n\tif(Cross(s[l+1]-s[l],n0-s[l])>=0) return 1;\n\telse return 0;\n}\nint main(){\n\tios::sync_with_stdio(false); cin.tie(0); cout.tie(0);\n\twhile(cin>>n>>m&&n&&m){\n\t\ts.clear(); t.clear();\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tint x,y; cin>>x>>y;\n\t\t\ts.pb((Point){x,y});\n\t\t}\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tint x,y; cin>>x>>y;\n\t\t\tt.pb((Point){-x,-y});\n\t\t}\n\t\ts=Hull(s); t=Hull(t);\n\t\ts=Minkowski(s,t); s=Hull(s);\n\t\tif(chk((Point){0,0})) cout<<\"No\\n\";\n\t\telse cout<<\"Yes\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b0kxrzml"
+  },
+  {
+   "lid": "2dx0i5wl",
+   "title": "UVA10256 题解",
+   "category": 2,
+   "time": 1672962064,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 275273,
+    "name": "EuphoricStar"
+   },
+   "content": "考虑对两个点集求出凸包，显然如果这两个凸包相离就合法，然后问题就转化成了这两个凸包是否有交。\n\n设红点凸包包围的点集为 $A$，蓝点凸包包围的点集为 $B$，问题为询问是否 $\\exists a \\in A,b \\in B,a=b$，即 $a-b=0$。\n\n于是对所有蓝点取反，求出新的蓝点凸包，再与红点凸包计算它们闵可夫斯基和的凸包，如果 $(0,0)$ 在它的内部（包含边界），就说明 $A$ 和 $B$ 有交，输出 `No`；否则输出 `Yes`。\n\n时间复杂度 $O((n + m) \\log (n + m))$，瓶颈在于对点排序。\n\n```cpp\nconst int maxn = 510;\n\nint n, m, stk[maxn], top;\nstruct node {\n\tint x, y;\n\tnode(int a = 0, int b = 0) : x(a), y(b) {}\n};\n\nnode operator + (node a, node b) {\n\treturn node(a.x + b.x, a.y + b.y);\n}\n\nnode operator - (node a, node b) {\n\treturn node(a.x - b.x, a.y - b.y);\n}\n\nint operator * (node a, node b) {\n\treturn a.x * b.y - a.y * b.x;\n}\n\nbool cmp(node a, node b) {\n\treturn a.x < b.x || (a.x == b.x && a.y < b.y);\n}\n\nvector<node> convex(vector<node> vc) {\n\tsort(vc.begin(), vc.end(), cmp);\n\ttop = 0;\n\tint n = (int)vc.size();\n\tif (n == 1) {\n\t\treturn vc;\n\t}\n\tfor (int i = 0; i < n; ++i) {\n\t\twhile (top >= 2 && (vc[stk[top]] - vc[stk[top - 1]]) * (vc[i] - vc[stk[top - 1]]) <= 0) {\n\t\t\t--top;\n\t\t}\n\t\tstk[++top] = i;\n\t}\n\tvector<node> res;\n\tfor (int i = 1; i < top; ++i) {\n\t\tres.pb(vc[stk[i]]);\n\t}\n\ttop = 0;\n\tfor (int i = n - 1; ~i; --i) {\n\t\twhile (top >= 2 && (vc[stk[top]] - vc[stk[top - 1]]) * (vc[i] - vc[stk[top - 1]]) <= 0) {\n\t\t\t--top;\n\t\t}\n\t\tstk[++top] = i;\n\t}\n\tfor (int i = 1; i < top; ++i) {\n\t\tres.pb(vc[stk[i]]);\n\t}\n\treturn res;\n}\n\nvector<node> mkfsj(vector<node> a, vector<node> b) {\n\tint n = (int)a.size(), m = (int)b.size();\n\tvector<node> va(n), vb(m), res;\n\tres.pb(a[0] + b[0]);\n\tfor (int i = 0; i < n; ++i) {\n\t\tva[i] = a[(i + 1) % n] - a[i];\n\t}\n\tfor (int i = 0; i < m; ++i) {\n\t\tvb[i] = b[(i + 1) % m] - b[i];\n\t}\n\tint i = 0, j = 0;\n\twhile (i < n && j < m) {\n\t\tres.pb(res.back() + (va[i] * vb[j] >= 0 ? va[i++] : vb[j++]));\n\t}\n\twhile (i < n) {\n\t\tres.pb(res.back() + va[i++]);\n\t}\n\twhile (j < m) {\n\t\tres.pb(res.back() + vb[j++]);\n\t}\n\tres.erase(res.begin());\n\treturn res;\n}\n\nbool check(vector<node> a, vector<node> b) {\n\tvector<node> res = mkfsj(a, b);\n\tnode O;\n\tint n = (int)res.size();\n\tfor (int i = 1; i < n; ++i) {\n\t\tif ((O - res[i - 1]) * (res[i] - res[i - 1]) > 0) {\n\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 1;\n}\n\nvoid solve() {\n\tvector<node> a, b;\n\tfor (int i = 0, x, y; i < n; ++i) {\n\t\tscanf(\"%d%d\", &x, &y);\n\t\ta.pb(node(x, y));\n\t}\n\tfor (int i = 0, x, y; i < m; ++i) {\n\t\tscanf(\"%d%d\", &x, &y);\n\t\tb.pb(node(-x, -y));\n\t}\n\tvector<node> v1 = convex(a), v2 = convex(b);\n\tputs(check(v1, v2) ? \"No\" : \"Yes\");\n}\n\nint main() {\n\twhile (scanf(\"%d%d\", &n, &m) == 2 && n) {\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2dx0i5wl"
+  },
+  {
+   "lid": "agnbd46d",
+   "title": "题解 UVA10256 【The Great Divide】",
+   "category": 2,
+   "time": 1577343935,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 110985,
+    "name": "辰星凌"
+   },
+   "content": "# **【题解】The Great Divide [Uva10256]**\n\n[$\\mathcal{My}\\ \\mathcal{Blog}$](https://www.cnblogs.com/Xing-Ling/p/12102125.html)\n\n传送门：[$\\text{The Great Divide [Uva10256]}$](https://www.luogu.com.cn/problem/UVA10256)\n\n## **【题目描述】**\n\n输入多组数据，每组数据给定 $n$ 个红点坐标和 $m$ 个蓝点坐标，判断是否可以用一条直线将两种颜色的点完全隔离开（直线不能经过某个点）。\n\n## **【分析】**\n\n[【计算几何全家桶】](https://www.luogu.com.cn/blog/ChenXingLing/post-xue-xi-bi-ji-ji-suan-ji-he-quan-jia-tong)\n\n凡是遇到计算几何的题目，先画张图出来：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ijesstdy.png)\n\n观察发现：如果存在一条合法直线，两部分点的凸包必定相离。\n\n两多边形相离的条件有：\n\n$(1).$ 属于不同多边形的任意两边都不相交。\n\n$(2).$ 一个多边形上的任意点都不被另一个多边形所包含。\n\n求凸包可以 $O(n)$ 解决，由于数据范围比较小，暴力枚举两个凸包进行判断就可以了。\n\n判断线段相交为 $O(1)$，$PIP$ 可以用 $O(n)$ 的**射线法**或者**转角法**，由于这里判断的是凸包，所以也可以用 $O(logn)$ 的**二分法**，只是要注意凸包点集的顺序是顺时针还是逆时针，这里 $WA$ 了无数遍。\n\n时间复杂度为 $O(n^3)/O(n^2logn)$ 。\n\n## **【Code】**\n\n**【射线法】**\n\n```cpp\n#include<algorithm>\n#include<cstdio>\n#include<cmath>\n#define LD double\n#define LL long long\n#define Vector Point\n#define Re register int\nusing namespace std;\nconst int N=1e5+3;\nconst LD eps=1e-8;\nint n,T;\ninline int dcmp(LD a){return a<-eps?-1:(a>eps?1:0);}\nstruct Point{\n    LD x,y;Point(LD X=0,LD Y=0){x=X,y=Y;}\n    inline void in(){scanf(\"%lf%lf\",&x,&y);}\n};\ninline LD Dot(Vector a,Vector b){return a.x*b.x+a.y*b.y;}\ninline LD Cro(Vector a,Vector b){return a.x*b.y-a.y*b.x;}\ninline LD Len(Vector a){return sqrt(Dot(a,a));}\ninline LD Angle(Vector a,Vector b){return acos(Dot(a,b)/Len(a)/Len(b));}\ninline Point operator+(Point a,Vector b){return Point(a.x+b.x,a.y+b.y);}\ninline Vector operator-(Point a,Point b){return Vector(a.x-b.x,a.y-b.y);}\ninline Vector operator*(Vector a,LD x){return Vector(a.x*x,a.y*x);}\ninline int pan_cross_LL(Point a,Point b,Point c,Point d){//判断两线段AB,CD是否相交\n    LD c1=Cro(b-a,c-a),c2=Cro(b-a,d-a);\n    LD d1=Cro(d-c,a-c),d2=Cro(d-c,b-c);\n    return dcmp(c1)*dcmp(c2)<=0&&dcmp(d1)*dcmp(d2)<=0;//这里重合也要算\n}\ninline bool cmp1(Point a,Point b){return a.x==b.x?a.y<b.y:a.x<b.x;};//按坐标排序\nstruct Poly{\n    int n,cnt;Point cp[N],Poi[N];\n    inline int ConvexHull(Point *P,Re n,Point *cp){\n        sort(P+1,P+n+1,cmp1);\n        Re t=0;\n        for(Re i=1;i<=n;++i){//下凸包\n            while(t>1&&dcmp(Cro(cp[t]-cp[t-1],P[i]-cp[t-1]))<=0)--t;\n            cp[++t]=P[i];\n        }\n        Re St=t;\n        for(Re i=n-1;i>=1;--i){//上凸包\n            while(t>St&&dcmp(Cro(cp[t]-cp[t-1],P[i]-cp[t-1]))<=0)--t;\n            cp[++t]=P[i];\n        }\n        return --t;//要减一\n    }\n    inline void sakura(){\n        for(Re i=1;i<=n;++i)Poi[i].in();\n        cnt=ConvexHull(Poi,n,cp);\n    }\n}A,B;\ninline int pan_PL(Point p,Point a,Point b){//判断点P是否在线段AB上\n    return !dcmp(Cro(p-a,b-a))&&min(a.x,b.x)<=p.x&&p.x<=max(a.x,b.x)&&min(a.y,b.y)<=p.y&&p.y<=max(a.y,b.y);\n}\ninline int PIP(Point *P,Re n,Point a){\n    Re cnt=0;LD tmp;\n    for(Re i=1;i<=n;++i){\n        Re j=i<n?i+1:1;\n        if(pan_PL(a,P[i],P[j]))return 2;//点在多边形上\n        if(a.y>=min(P[i].y,P[j].y)&&a.y<max(P[i].y,P[j].y))//纵坐标在该线段两端点之间\n            tmp=P[i].x+(a.y-P[i].y)/(P[j].y-P[i].y)*(P[j].x-P[i].x),cnt+=dcmp(tmp-a.x)>0;//交点在A右方\n    }\n    return cnt&1;//穿过奇数次则在多边形以内\n}\ninline int judge(){\n    for(Re i1=1;i1<=A.cnt;++i1){\n        Re j1=i1<A.cnt?i1+1:1;\n        for(Re i2=1;i2<=B.cnt;++i2){\n            Re j2=i2<B.cnt?i2+1:1;\n            if(pan_cross_LL(A.cp[i1],A.cp[j1],B.cp[i2],B.cp[j2]))return 0;//两线段相交\n            if(PIP(B.cp,B.cnt,A.cp[i1])||PIP(A.cp,A.cnt,B.cp[i2]))return 0;//点包含在内\n        }\n    }\n    return 1;\n}\nint main(){\n//  freopen(\"123.txt\",\"r\",stdin);\n    while(scanf(\"%d%d\",&A.n,&B.n)&&A.n&&B.n)A.sakura(),B.sakura(),puts(judge()?\"Yes\":\"No\");\n}\n```\n\n**【二分法】**\n\n```cpp\n#include<algorithm>\n#include<cstdio>\n#include<cmath>\n#define LD double\n#define LL long long\n#define Vector Point\n#define Re register int\nusing namespace std;\nconst int N=1e5+3;\nconst LD eps=1e-8;\nint n,T;\ninline int dcmp(LD a){return a<-eps?-1:(a>eps?1:0);}\nstruct Point{\n    LD x,y;Point(LD X=0,LD Y=0){x=X,y=Y;}\n    inline void in(){scanf(\"%lf%lf\",&x,&y);}\n};\ninline LD Dot(Vector a,Vector b){return a.x*b.x+a.y*b.y;}\ninline LD Cro(Vector a,Vector b){return a.x*b.y-a.y*b.x;}\ninline LD Len(Vector a){return sqrt(Dot(a,a));}\ninline LD Angle(Vector a,Vector b){return acos(Dot(a,b)/Len(a)/Len(b));}\ninline Point operator+(Point a,Vector b){return Point(a.x+b.x,a.y+b.y);}\ninline Vector operator-(Point a,Point b){return Vector(a.x-b.x,a.y-b.y);}\ninline Vector operator*(Vector a,LD x){return Vector(a.x*x,a.y*x);}\ninline int pan_cross_LL(Point a,Point b,Point c,Point d){//判断两线段AB,CD是否相交\n    LD c1=Cro(b-a,c-a),c2=Cro(b-a,d-a);\n    LD d1=Cro(d-c,a-c),d2=Cro(d-c,b-c);\n    return dcmp(c1)*dcmp(c2)<=0&&dcmp(d1)*dcmp(d2)<=0;//这里重合也要算\n}\ninline bool cmp1(Point a,Point b){return a.x==b.x?a.y<b.y:a.x<b.x;};//按坐标排序\nstruct Poly{\n    int n,cnt;Point cp[N],Poi[N];\n    inline int ConvexHull(Point *P,Re n,Point *cp){\n        sort(P+1,P+n+1,cmp1);\n        Re t=0;\n        for(Re i=1;i<=n;++i){//下凸包\n            while(t>1&&dcmp(Cro(cp[t]-cp[t-1],P[i]-cp[t-1]))<=0)--t;\n            cp[++t]=P[i];\n        }\n        Re St=t;\n        for(Re i=n-1;i>=1;--i){//上凸包\n            while(t>St&&dcmp(Cro(cp[t]-cp[t-1],P[i]-cp[t-1]))<=0)--t;\n            cp[++t]=P[i];\n        }\n        return --t;//要减一\n    }\n    inline void sakura(){\n        for(Re i=1;i<=n;++i)Poi[i].in();\n        cnt=ConvexHull(Poi,n,cp);\n        for(Re i=1;i<=cnt/2;++i)swap(cp[i],cp[cnt-i+1]);//这里求出来的凸包点集按逆时针排列，转换一下\n    }\n}A,B;\ninline int pan_PL(Point p,Point a,Point b){//判断点P是否在线段AB上\n    return !dcmp(Cro(p-a,b-a))&&min(a.x,b.x)<=p.x&&p.x<=max(a.x,b.x)&&min(a.y,b.y)<=p.y&&p.y<=max(a.y,b.y);\n}\ninline int judge(Point a,Point L,Point R){//判断点AL是否在AR右边\n    return dcmp(Cro(L-a,R-a))>0;//必须严格以内\n}\ninline int PIP(Point *P,Re n,Point a){//判断点A是否在凸多边形Poly以内（二分法）\n    //点按顺时针给出\n    if(judge(P[1],P[2],a)||judge(P[1],a,P[n]))return 0;//在P[1_2]或P[1_n]外\n    if(pan_PL(a,P[1],P[2])||pan_PL(a,P[1],P[n]))return 1;//在P[1_2]或P[1_n]上\n    Re L=2,R=n-1;\n    while(L<R){//二分找到一个位置pos使得P[1]_A在P[1_pos],P[1_(pos+1)]之间\n        Re mid=L+R+1>>1;\n        if(judge(P[1],a,P[mid]))L=mid;\n        else R=mid-1;\n    }\n    if(judge(P[L],P[L+1],a))return 0;//在P[pos_(pos+1)]外\n    if(pan_PL(a,P[L],P[L+1]))return 1;//在P[pos_(pos+1)]上\n    return 1;\n}\ninline int judge(){\n    for(Re i1=1;i1<=A.cnt;++i1){\n        Re j1=i1<A.cnt?i1+1:1;\n        for(Re i2=1;i2<=B.cnt;++i2){\n            Re j2=i2<B.cnt?i2+1:1;\n            if(pan_cross_LL(A.cp[i1],A.cp[j1],B.cp[i2],B.cp[j2]))return 0;//两线段相交\n            if(PIP(B.cp,B.cnt,A.cp[i1])||PIP(A.cp,A.cnt,B.cp[i2]))return 0;//点包含在内\n        }\n    }\n    return 1;\n}\nint main(){\n//  freopen(\"123.txt\",\"r\",stdin);\n    while(scanf(\"%d%d\",&A.n,&B.n)&&A.n&&B.n)A.sakura(),B.sakura(),puts(judge()?\"Yes\":\"No\");\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/agnbd46d"
+  },
+  {
+   "lid": "wi8fgyan",
+   "title": "题解 UVA10256 【The Great Divide】",
+   "category": 2,
+   "time": 1548160140,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 41698,
+    "name": "hl666"
+   },
+   "content": "怎么又没人写题解，那我来贡献一发好了。\n\n题目意思很简单，平面上有两种颜色的点，问你能否求出一条直线使两种颜色的点完全分开。\n\n首先我们考虑两个点集相离的**充要条件**，这两个点集的**凸包**必须相离。（很好证明或者画画图理解一下）\n\n那么怎么判断两个凸包相离，考虑到这里的点的个数不多，我们可以用一种最暴力的方法。\n\n枚举一个凸包上的**所有点**和**所有边**，然后判断是否与另一个凸包相离即可。\n\n点是否在多边形内？直接暴力**转角法**即可（不推荐**射线法**，好理解但不好写，精度不高）\n\n边是否在多边形内，在两个凸包中分别枚举一条边，然后判断是否相交即可。\n\n稍微注意一下精度问题即可，其实**计算几何**的题主要考验的就是代码的细节能力。\n\nCODE\n\n```cpp\n#include<cstdio>\n#include<cmath>\n#include<algorithm>\n#define RI register int\nusing namespace std;\ntypedef double DB;\nconst int N=505;\nconst DB EPS=1e-10;\ninline int dcmp(DB x)\n{\n    if (fabs(x)<EPS) return 0; return x<0?-1:1;\n}\nstruct Point\n{\n    DB x,y;\n    Point(DB X=0,DB Y=0) { x=X; y=Y; }\n    inline friend bool operator <(Point A,Point B)\n    {\n        return dcmp(A.x-B.x)<0||(!dcmp(A.y-B.y)&&dcmp(A.y-B.y)<0);\n    }\n    inline friend bool operator ==(Point A,Point B)\n    {\n        return !dcmp(A.x-B.x)&&!dcmp(A.y-B.y);\n    }\n}a[N],b[N],cov_a[N],cov_b[N]; int n,m,cnt_a,cnt_b; DB x,y;\ntypedef Point Vector;\ninline Vector operator -(Point A,Point B) { return Vector(A.x-B.x,A.y-B.y); }\nclass Computation_Geometry\n{\n    private:\n        inline DB Dot(Vector A,Vector B)\n        {\n            return A.x*B.x+A.y*B.y;\n        }\n        inline DB Cross(Vector A,Vector B)\n        {\n            return A.x*B.y-A.y*B.x;\n        }\n        inline bool OnSegment(Point p,Point A,Point B)\n        {\n            return !dcmp(Cross(A-p,B-p))&&dcmp(Dot(A-p,B-p))<0;\n        }\n        inline bool IsPointInPolygon(Point p,Point *a,int n)\n        {\n            int t=0; for (RI i=1;i<=n;++i)\n            {\n                Point p1=a[i],p2=a[(i+1)%n+1];\n                if (p1==p||p2==p||OnSegment(p,p1,p2)) return 1;\n                int ret=dcmp(Cross(p2-p1,p-p1)),d1=dcmp(p1.y-p.y),d2=dcmp(p2.y-p.y);\n                if (ret>0&&d1<=0&&d2>0) ++t; if (ret<0&&d2<=0&&d1>0) --t;\n            }\n            return t!=0;\n        }\n        inline bool SegmentProperIntersection(Point A,Point B,Point C,Point D)\n        {\n            DB c1=Cross(B-A,C-A),c2=Cross(B-A,D-A),c3=Cross(D-C,A-C),c4=Cross(D-C,B-C);\n            return dcmp(c1)*dcmp(c2)<0&&dcmp(c3)*dcmp(c4)<0;\n        }\n    public:\n        inline int ConvexHull(Point *a,int n,Point *p)\n        {\n            sort(a+1,a+n+1); n=unique(a+1,a+n+1)-a-1; RI i,top=0;\n            for (i=1;i<=n;++i)\n            {\n                while (top>1&&dcmp(Cross(p[top]-p[top-1],a[i]-p[top]))<=0) --top;\n                p[++top]=a[i];\n            }\n            int t=top; for (i=n-1;i;--i)\n            {\n                while (top>t&&dcmp(Cross(p[top]-p[top-1],a[i]-p[top]))<=0) --top;\n                p[++top]=a[i];\n            }\n            if (n>1) --top; return top;\n        }\n        inline bool ConvexPolygonDisjoint(Point *a,int n,Point *b,int m)\n        {\n            RI i,j; for (i=1;i<=n;++i) if (IsPointInPolygon(a[i],b,m)) return 1;\n            for (i=1;i<=m;++i) if (IsPointInPolygon(b[i],a,n)) return 1;\n            for (i=1;i<=n;++i) for (j=1;j<=m;++j)\n            if (SegmentProperIntersection(a[i],a[i%n+1],b[j],b[j%m+1])) return 1;\n            return 0;\n        }\n}G;\nint main()\n{\n    while (scanf(\"%d%d\",&n,&m),n&&m)\n    {\n        RI i; for (i=1;i<=n;++i) scanf(\"%lf%lf\",&x,&y),a[i]=Point(x,y);\n        for (i=1;i<=m;++i) scanf(\"%lf%lf\",&x,&y),b[i]=Point(x,y);\n        cnt_a=G.ConvexHull(a,n,cov_a); cnt_b=G.ConvexHull(b,m,cov_b);\n        puts(G.ConvexPolygonDisjoint(cov_a,cnt_a,cov_b,cnt_b)?\"No\":\"Yes\");\n    };\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wi8fgyan"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10256",
+ "fetched_at": "2026-12-30T15:59:58+08:00",
+ "source": "luogu.com.cn"
+}

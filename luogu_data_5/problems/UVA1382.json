@@ -1,0 +1,87 @@
+{
+ "pid": "UVA1382",
+ "type": "UVA",
+ "name": "Distant Galaxy",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 242,
+ "totalAccepted": 92,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Distant Galaxy",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=446&page=show_problem&problem=4128\n\n[PDF](https://uva.onlinejudge.org/external/13/p1382.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "xkdb8h7f",
+   "title": "UVA1382 Distant Galaxy",
+   "category": 2,
+   "time": 1618575711,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 117941,
+    "name": "_LPF_"
+   },
+   "content": "打破没题解的尴尬情况。\n\n[Distant Galaxy](https://www.luogu.com.cn/problem/UVA1382)\n\n> 给定平面上 $n$ 个点，求一个矩形，使得在其边界上的点数量尽量多，输出点数最大值。\n\n首先离散化每个点 $(x,y)$，如果不同的 $x$ 值 $\\leq 2$，那么答案就是总点数。\n\n否则显然每条边必然至少覆盖一个点，不然这条边没有意义。\n\n首先考虑暴力，枚举每个矩形的左上角和右下角，然后直接 $O(n)$ 统计点数，显然总时间复杂度为 $O(n^5)$。\n\n考虑优化，首先前缀和一下得到 $r(x,y)$ 和 $c(x,y)$ 分别表示：\n\n1. $r(x,y)$：第 $x$ 行的 $1\\sim y$ 列中的总点数。\n2. $c(x,y)$：第 $y$ 列的 $1\\sim x$ 行中的总点数。 \n\n然后一个常见的套路是先枚举矩形的上下边界，那么就只有左右边界需要确定。\n\n考虑枚举每个右边界 $k$，假设目前钦定的左边界为 $l$，目前枚举的上下边界分别为 $i,j$，显然当前点数为：\n\n$$r(i,k)-r(i,l-1)+r(j,k)+r(j,l-1)+c(j-1,l)-c(i,l)+c(j-1,k)-c(i,k)$$ \n\n看上去挺壮观，其实就是几个前缀和。\n\n然后将与 $l-1$ 的项分离出来，显然我们的决策集合每次增加 $1$，而且被排除的决策之后不可能被选到。\n\n根据简答的 DP 知识可知，只需要利用一个中间变量实时更新最优决策，就可以做到 $O(1)$ 转移和更新决策。\n\n然后这道题就没了，记得第一句话提到的特判。\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\n\nconst int N = 110;\nint t, n, m, a[N], b[N];\nint mp[N][N], r[N][N], c[N][N];\nstruct node{int x, y;} p[N];\n\nint read(){\n    int x = 0, f = 1; char c = getchar();\n    while(c < '0' || c > '9') f = (c == '-') ? -1 : 1, c = getchar();\n    while(c >= '0' && c <= '9') x = x * 10 + c - 48, c = getchar();\n    return x * f;\n}\n\nint main(){\n    int C = 0;\n    while(~scanf(\"%d\", &t) && t){\n        for(int i = 1; i <= t; i ++){\n            a[i] = p[i].x = read();\n            b[i] = p[i].y = read();\n        }\n        sort(a + 1, a + t + 1);\n        sort(b + 1, b + t + 1);\n        n = unique(a + 1, a + t + 1) - (a + 1);\n        m = unique(b + 1, b + t + 1) - (b + 1);\n        if(n <= 2) {\n            printf(\"Case %d: %d\\n\", ++ C, t);\n            continue;\n        }\n        for(int i = 1; i <= n; i ++)\n            for(int j = 1; j <= m; j ++)\n                mp[i][j] = r[i][j] = c[i][j] = 0;\n        for(int i = 1; i <= t; i ++){\n            int x = lower_bound(a + 1, a + n + 1, p[i].x) - a;\n            int y = lower_bound(b + 1, b + m + 1, p[i].y) - b;\n            mp[x][y] = 1;\n        }\n        for(int i = 1; i <= n; i ++)\n            for(int j = 1; j <= m; j ++){\n                r[i][j] = r[i][j - 1] + mp[i][j];\n                c[i][j] = c[i - 1][j] + mp[i][j];\n            }\n        int ans = 0;\n        for(int i = 1; i < n; i ++)\n            for(int j = i + 1; j <= n; j ++){\n                int mx = 0;\n                for(int k = 1; k <= m; k ++){\n                    ans = max(ans, r[i][k] + r[j][k] + c[j - 1][k] - c[i][k] + mx);\n                    mx = max(mx, c[j - 1][k] - c[i][k] - r[i][k - 1] - r[j][k - 1]);\n                }\n            }\n        printf(\"Case %d: %d\\n\", ++ C, ans);\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xkdb8h7f"
+  },
+  {
+   "lid": "4z87pgq9",
+   "title": "UVA1382 Distant Galaxy 题解",
+   "category": 2,
+   "time": 1660362325,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 663517,
+    "name": "Jeremiahy"
+   },
+   "content": "## 分析\n\n不难发现，所有点的行或列在两行或两列以内时答案为 $n$。\n\n考虑部分枚举，即只枚举矩形的上下边界，用其他方法确定左右边界，过程如下图所示。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/bzugtqim.png)\n\n对于竖线 $i$，我们用 $left_i$ 表示竖线左边位于上下边界上的点数（注意，不统计位于该竖线上的点），$on_i$ 和 $on2_i$ 表示竖线上位于上下边界之间的点数（区别在于 $on_i$ 不统计位于上下边界上的点数，而 $on2_i$要统计）。这样，给定左右边界 $i$ 和 $j$ 时，矩形边界上的点数为 $left_j-left_i+on_i+on2_j$。当右边界j确定时，$on_i-left_i$ 应最大。\n\n枚举完上下边界后，我们先花 $O(n)$ 时间按照从左到右的顺序扫描一遍所有点，计算 $left$、$on$ 和 $on2$ 数组，然后枚举右边界 $j$，同时维护$on_i-left_i$（$i<j$）的最大值。\n\n#### 代码\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nstruct Point {\n\tint x, y;\n\tbool operator < (Point rhs) const {\n\t\treturn x < rhs.x;\n\t}\n}P[103];\nint n, m, y[103], on[103], on2[103], left[103], kase;\ninline int solve () {\n\tsort(P, P + n), sort(y, y + n);\n\tm = unique (y, y + n) - y;\n\tif (m <= 2) return n;//行数小于等于 2\n\tint ans = 0;\n\tfor (register int a = 0; a < m; a++) {//枚举上下边界\n\t\tfor (register int b = a + 1; b < m; b++) {\n\t\t\tint ymin = y[a], ymax = y[b], k = 0;\n\t\t\tfor (register int i = 0; i < n; i++) {//计算各数组\n\t\t\t\tif (i == 0 || P[i].x != P[i - 1].x)\n\t\t\t\t\ton[++k] = 0, on2[k] = 0, left[k] = k == 0 ? 0 : left[k - 1] + on2[k - 1] - on[k - 1];\n\t\t\t\tif (P[i].y > ymin && P[i].y < ymax) \n\t\t\t\t\ton[k]++;\n\t\t\t\tif (P[i].y >= ymin && P[i].y <= ymax) \n\t\t\t\t\ton2[k]++;\n\t\t\t}\n\t\t\tif (k <= 2) return n;\n\t\t\tfor (register int j = 1, M = 0; j <= k; j++)//计算答案\n\t\t\t\tans = max(ans, left[j] + on2[j] + M), M = max(M, on[j] - left[j]);\n\t\t}\n\t}\n\treturn ans;\n}\nsigned main () {\n\twhile (scanf(\"%d\", &n) == 1 && n) {\n\t\tfor (register int i = 0; i < n; i++)\n\t\t\tscanf(\"%d%d\", &P[i].x, &P[i].y), y[i] = P[i].y;\n\t\tprintf(\"Case %d: %d\\n\", ++kase, solve()); \n\t}\n\treturn 0;\n}\n\n```\n\n注：本题解借用《算法竞赛入门经典——训练指南》中的思路进行讲解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4z87pgq9"
+  },
+  {
+   "lid": "0t4795gr",
+   "title": "UVA1382",
+   "category": 2,
+   "time": 1668483680,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 278046,
+    "name": "Lyccrius"
+   },
+   "content": "除非所有输入点都在同一行或者同一列上（此时答案为 $n$），最优矩形的 $4$ 条边都至少有一个点。枚举 $4$ 条边界所穿过的点，然后统计点数，时间复杂度为 $\\mathcal{O} (n^5)$。\n\n考虑部分枚举，即只枚举矩形的上下边界，用其他方法确定左右边界。\n\n对于竖线 $i$，用 $\\text{left} [i]$ 表示竖线左边位于上下边界上的点数，$\\text{on} [i]$ 和 $\\text{on2} [i]$ 表示竖线上位于上下边界之间的点数，$\\text{on} [i]$ 不统计位于上下边界上的点数，而 $\\text{on2} [i]$ 要统计。这样，给定左右边界 $i$ 和 $j$ 时，矩形边界上的点数为 $\\text{left} [j] - \\text{left} [i] + \\text{on} [i] + \\text{on2} [j]$。当右边界 $j$ 确定时，$\\text{on} [i] - \\text{left} [i]$ 应最大。\n\n枚举完上下边界后，花 $\\mathcal{O} (n)$ 时间按照从左到右的顺序扫描一边所有点，计算 $\\text{left}$、$\\text{on}$、$\\text{on2}$ 数组，然后枚举右边界 $j$，同时维护 $\\text{on} [i] - \\text{left} [i] ~ (i \\lt j)$ 的最大值。\n\n```\n#include <cstdio>\n#include <algorithm>\n\nconst int maxN = 100 + 10;\n\nstruct Planet {\n\tint x, y;\n\tbool operator<(const Planet &other) const {\n\t\treturn x < other.x;\n\t}\n};\n\nint n;\nPlanet planets[maxN];\nint y[maxN];\nint left[maxN];\nint on1[maxN];\nint on2[maxN];\n\nint solve() {\n\tstd::sort(planets + 1, planets + n + 1);\n\tstd::sort(y + 1, y + n + 1);\n\tint m = std::unique(y + 1, y + n + 1) - y;\n\tif (m <= 2) return n;\n\tint ans = 0;\n\tfor (int a = 1; a <= m; a++) for (int b = a + 1; b <= m; b++) {\n\t\tint minY = y[a];\n\t\tint maxY = y[b];\n\t\tint cnt = 0;\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tif (i == 1 || planets[i].x != planets[i - 1].x) {\n\t\t\t\tcnt++;\n\t\t\t\ton1[cnt] = 0;\n\t\t\t\ton2[cnt] = 0;\n\t\t\t\tif (cnt) left[cnt] = left[cnt - 1] + on2[cnt - 1] - on1[cnt - 1];\n\t\t\t\telse left[cnt] = 0;\n\t\t\t}\n\t\t\tif (planets[i].y > minY && planets[i].y < maxY) on1[cnt]++;\n\t\t\tif (planets[i].y >= minY && planets[i].y <= maxY) on2[cnt]++;\n\t\t}\n\t\tif (cnt <= 2) return n;\n\t\tint in = 0;\n\t\tfor (int i = 1; i <= cnt; i++) {\n\t\t\tans = std::max(ans, left[i] + on2[i] + in);\n\t\t\tin = std::max(in, on1[i] - left[i]);\n\t\t}\n\t}\n\treturn ans;\n}\n\nint main() {\n\tint kase = 0;\n\twhile (scanf(\"%d\", &n) == 1 && n) {\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tscanf(\"%d%d\", &planets[i].x, &planets[i].y);\n\t\t\ty[i] = planets[i].y;\n\t\t}\n\t\tprintf(\"Case %d: %d\\n\", ++kase, solve());\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0t4795gr"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1382",
+ "fetched_at": "2026-12-30T15:45:22+08:00",
+ "source": "luogu.com.cn"
+}

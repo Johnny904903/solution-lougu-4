@@ -1,6 +1,6 @@
 # AT_abc442_e [ABC442E] Laser Takahashi
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：计算几何, 二分, 排序, 前缀和, 极角排序
 - 提供者：洛谷
 - 时间限制：2000 ms

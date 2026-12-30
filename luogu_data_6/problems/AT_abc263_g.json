@@ -1,0 +1,208 @@
+{
+ "pid": "AT_abc263_g",
+ "type": "AT",
+ "name": "[ABC263G] Erasing Prime Pairs",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 249,
+ "totalAccepted": 121,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n3 3\r\n2 4\r\n6 2",
+   "3"
+  ],
+  [
+   "1\r\n1 4",
+   "2"
+  ]
+ ],
+ "content": {
+  "name": "[ABC263G] Erasing Prime Pairs",
+  "background": null,
+  "description": "黑板上写有 $N$ 种不同的整数。第 $i$ 种整数为 $A_i$，写了 $B_i$ 个。\n\n你可以尽可能多次地重复以下操作：\n\n- 从黑板上选择两个整数 $x, y$，使得 $x+y$ 是素数。将这两个选中的整数从黑板上擦去。\n\n请问最多可以进行多少次这样的操作。",
+  "formatI": "输入按以下格式从标准输入给出。\n\n> $N$  \n> $A_1$ $B_1$  \n> $A_2$ $B_2$  \n> $\\vdots$  \n> $A_N$ $B_N$",
+  "formatO": "请输出答案。",
+  "hint": "## 限制条件\n\n- $1 \\leq N \\leq 100$\n- $1 \\leq A_i \\leq 10^7$\n- $1 \\leq B_i \\leq 10^9$\n- 所有 $A_i$ 互不相同\n- 输入均为整数\n\n## 样例解释 1\n\n$2+3=5$，$5$ 是素数，因此可以选择 $2$ 和 $3$ 并将其从黑板上擦去。除此之外无法进行其他操作。由于 $2$ 有 $4$ 个，$3$ 有 $3$ 个，所以可以进行 $3$ 次操作。\n\n## 样例解释 2\n\n$1+1=2$，$2$ 是素数，因此可以选择两个 $1$ 并将其从黑板上擦去。由于 $1$ 有 $4$ 个，所以可以进行 $2$ 次操作。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8mb5p7q7",
+   "title": "ABC263G 题解",
+   "category": 2,
+   "time": 1686968304,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/AT_abc263_g)\n\n[更好的阅读体验？](https://www.cnblogs.com/liangbowen/p/17487119.html)\n\n网络流。很好的题目。\n\n## 思路\n\n数据范围不大但是又跑不了指数算法，所以考虑网络流。\n\n对于绝大多数情况，$a_i + a_j$ 是质数当且仅当 $a_i$ 是奇数且 $a_j$ 是偶数（反过来同理）。\n\n所以有一个显然的做法：\n+ $S \\xrightarrow{1} a_i\\ (a_i \\text{ is odd})$。\n+ $a_i \\xrightarrow{1} T\\ (a_i \\text{ is even})$。\n+ $a_i \\xrightarrow{\\infty} a_j\\ (a_i \\text{ is odd} \\wedge a_j \\text{ is even} \\wedge (a_i + a_j) \\text{ is prime})$。\n+ 跑最大流即可。\n\n唯一的反例是 $1+1=2$。这意味着要**尽可能多**地留下 $1$。显而易见，最小费用最大流模型，费用即 $1$ 留下的个数。\n\n答案即 $\\text{flow} + \\left\\lfloor\\dfrac{\\text{count of 1} - \\text{cost}}2\\right\\rfloor$。\n\n## 代码\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <queue>\nusing namespace std;\ntypedef long long ll;\nconst int N = 1005; const ll inf = 0x3f3f3f3f3f3f3f3f;\nnamespace Graph {\n\tstruct Edge {int now, nxt; ll w, cost;} e[1919810];\n\tint head[N], cur = 1;\n\tvoid ad(int u, int v, ll w, int cost)\n\t{\n\t\te[++cur].now = v, e[cur].nxt = head[u], e[cur].w = w, e[cur].cost = cost;\n\t\thead[u] = cur;\n\t}\n\tvoid add(int u, int v, ll w, int cost) {ad(u, v, w, cost), ad(v, u, 0, -cost);}\n\tll dis[N], icost[N]; int pre[N]; bool inque[N];\n\tint s, t;\n\tbool spfa()\n\t{\n\t\tqueue <int> q;\n\t\tmemset(dis, inf, sizeof dis), memset(icost, 0, sizeof icost);\n\t\tq.push(s), dis[s] = 0, icost[s] = inf, inque[s] = true;\n\t\twhile (!q.empty())\n\t\t{\n\t\t\tint u = q.front();\n\t\t\tq.pop(), inque[u] = false;\n\t\t\tfor (int i = head[u]; i; i = e[i].nxt)\n\t\t\t{\n\t\t\t\tint v = e[i].now;\n\t\t\t\tif (!e[i].w) continue;\n\t\t\t\tif (dis[u] + e[i].cost < dis[v])\n\t\t\t\t{\n\t\t\t\t\tdis[v] = dis[u] + e[i].cost, pre[v] = i;\n\t\t\t\t\ticost[v] = min(icost[u], e[i].w);\n\t\t\t\t\tif (!inque[v]) q.push(v), inque[v] = true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn icost[t] > 0;\n\t}\n\tvoid EK(ll &flow, int &cost)\n\t{\n\t\twhile (spfa())\n\t\t{\n\t\t\tll w = icost[t];\n\t\t\tflow += w, cost += w * dis[t];\n\t\t\tfor (int i = t; i != s; i = e[pre[i] ^ 1].now)\n\t\t\t\te[pre[i]].w -= w, e[pre[i] ^ 1].w += w;\n\t\t}\n\t}\n}; using namespace Graph;\n\n\nint val[N], cnt[N];\nbool isprime(int x)\n{\n\tif (x <= 1) return false;\n\tfor (int i = 2; i * i <= x; i++)\n\t\tif (x % i == 0)\n\t\t\treturn false;\n\treturn true;\n}\nint main()\n{\n\tint n, cnt1 = 0;\n\tscanf(\"%d\", &n);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tscanf(\"%d%d\", &val[i], &cnt[i]);\n\t\tif (val[i] == 1) cnt1 += cnt[i];\n\t}\n\t\n\ts = 0, t = n + 1;\n\tfor (int i = 1; i <= n; i++)\n\t\tif (val[i] % 2 == 1) add(s, i, cnt[i], val[i] == 1);\n\t\telse add(i, t, cnt[i], 0);\n\tfor (int i = 1; i <= n; i++)\n\t\tif (val[i] % 2 == 1)\n\t\t\tfor (int j = 1; j <= n; j++)\n\t\t\t\tif (val[j] % 2 == 0 && isprime(val[i] + val[j]))\n\t\t\t\t\tadd(i, j, inf, 0);\n\t\n\tll flow = 0; int cost = 0;\n\tEK(flow, cost);\n\tcout << flow + (cnt1 - cost) / 2;\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8mb5p7q7"
+  },
+  {
+   "lid": "8gy7kg5w",
+   "title": "ABC263G Erasing Prime Pairs 题解",
+   "category": 2,
+   "time": 1690978993,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 344354,
+    "name": "yanghanyv"
+   },
+   "content": "**这是一个只用最大流的做法。**\n\n## 思路\n\n首先发现一个性质，除了 2 以外的所有质数都是奇数，而奇数 = 奇数 + 偶数，所以大多数情况下只能一奇一偶配对，唯一的特例是 $1+1=2$。\n\n考虑先处理大于 1 的所有数的配对，对于所有 $a_i + a_j$ 为质数的 $(i,j)$ 连边，由于合法的配对一定是奇偶配对，所以会得到一张二分图，容易想到用网络流。\n\n具体建图方式：\n\n- 源点向 $a_i$ 为奇数的 $i$ 连边，流量 $b_i$。\n\n- $a_i$ 为偶数的 $i$ 向汇点连边，流量 $b_i$ 。\n- 对所有 $a_i$ 为奇数，$a_j$ 为偶数，且 $a_i+a_j$ 为质数的，从 $i$ 到 $j$ 连边，流量 $+\\infin$。\n\n在最大流结束后，考虑加入 $a_i=1$ 进行调整，容易发现最优策略一定是先将 1 尽可能与剩下的数配对，最后将剩下的 1 两两配对。可以用网络流模拟这个过程，在求过一次最大流的残量网络上按上面的建图方式加入和 $a_i=1$ 的 $i$ 相连的边，再求一次最大流即可。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1e2+5;\nconst int INF=0x3f3f3f3f;\nint n,a[N],b[N],cnt1,s,t,dep[N];\nll ans;\nint id=1,h[N],cur[N],e[2*N*N],w[2*N*N],ne[2*N*N];\nbool check(int x){\n\tfor(int i=2;i*i<=x;i++){\n\t\tif(!(x%i)){\n\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 1;\n}\nvoid add(int a,int b,int c){\n\tid++;\n\tne[id]=h[a];\n\th[a]=id;\n\te[id]=b;\n\tw[id]=c;\n}\nbool bfs(){\n\tqueue<int> que;\n\tmemset(dep,0,sizeof(dep));\n\tdep[s]=1;\n\tque.push(s);\n\twhile(que.size()){\n\t\tint p=que.front();\n\t\tque.pop();\n\t\tfor(int i=h[p];i;i=ne[i]){\n\t\t\tif(w[i]&&!dep[e[i]]){\n\t\t\t\tdep[e[i]]=dep[p]+1;\n\t\t\t\tque.push(e[i]);\n\t\t\t}\n\t\t}\n\t}\n\treturn dep[t];\n}\nll dfs(int p,ll flow){\n\tll res=0;\n\tif(p==t){\n\t\tres=flow;\n\t}else{\n\t\tfor(int i=cur[p];i;i=ne[i]){\n\t\t\tcur[p]=i;\n\t\t\tif(w[i]&&dep[e[i]]==dep[p]+1){\n\t\t\t\tint v=dfs(e[i],min(flow,1ll*w[i]));\n\t\t\t\tw[i]-=v;\n\t\t\t\tw[i^1]+=v;\n\t\t\t\tres+=v;\n\t\t\t\tif(!(flow-=v)){\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn res;\n}\nll Dinic(){\n\tll res=0;\n\twhile(bfs()){\n\t\tmemcpy(cur,h,sizeof(h));\n\t\tres+=dfs(s,1ll*n*INF);\n\t}\n\treturn res;\n}\nint main(){\n\tscanf(\"%d\",&n);\n\ts=n+1;\n\tt=n+2;\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d%d\",&a[i],&b[i]);\n\t\tif(a[i]>1){\n\t\t\tif(a[i]&1){\n\t\t\t\tadd(s,i,b[i]);\n\t\t\t\tadd(i,s,0);\n\t\t\t}else{\n\t\t\t\tadd(i,t,b[i]);\n\t\t\t\tadd(t,i,0); \n\t\t\t}\n\t\t}\t\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=i+1;j<=n;j++){\n\t\t\tif(check(a[i]+a[j])){\n\t\t\t\tif(a[i]&1){\n\t\t\t\t\tadd(i,j,INF);\n\t\t\t\t\tadd(j,i,0);\n\t\t\t\t}else{\n\t\t\t\t\tadd(j,i,INF);\n\t\t\t\t\tadd(i,j,0);\n\t\t\t\t}\t\n\t\t\t}\n\t\t}\n\t}\n\tans=Dinic();\n\tfor(int i=h[s];i;i=ne[i]){\n\t\tw[i]=w[i^1]=0;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(a[i]==1){\n\t\t\tadd(s,i,b[i]);\n\t\t\tadd(i,s,0);\n\t\t\tint v=Dinic();\n\t\t\tans+=v+(b[i]-v)/2;\n\t\t\tbreak;\n\t\t}\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8gy7kg5w"
+  },
+  {
+   "lid": "oijfdo8e",
+   "title": "Atcoder ABC263G Erasing Prime Pairs",
+   "category": 2,
+   "time": 1729729398,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1051637,
+    "name": "rizynvu"
+   },
+   "content": "[我的博客](https://www.cnblogs.com/rizynvu/p/18498740)。\n\n$a_i$ 和质数看着并没有很特殊，于是一些贪心或者是 DP 的大抵是做不了的。\n\n于是一个想法是对于 $a_i + a_j = p(p\\in \\mathbf{P})$ 的 $(i, j)$ 连边，然后跑网络流。  \n但是需要确定的是这个建出来的图能不能拿来跑。\n\n能够发现的是对 $p\\in \\mathbf{P}, p\\not = 2$，都满足 $p\\bmod 2 = 1$，这说明这些和为 $p$ 的连边都是由  $a_i\\bmod 2 = 0$ 和 $a_i\\bmod 2 = 1$ 连上的，那么显然为一个二分图。  \n\n于是就可以建图了。  \n对于 $a_i\\bmod 2 = 1$，连边 $(\\operatorname{S}, i, b_i)$；对于 $a_i\\bmod 2 = 0$，连边 $(i, \\operatorname{T}, b_i)$。  \n对于 $a_i\\bmod 2 = 1, a_j\\bmod 2 = 0, a_i + a_j=  p(p\\in \\mathbf{P})$，连边 $(i, j, \\operatorname{inf})$。\n\n注意到其实还有 $p = 2$ 的特殊情况。  \n但时发现此时只有可能是 $(1, 1)$。  \n于是可以最后跑完看下 $1$ 还有多少流量没用，就可以计算了（因为用 $1$ 个 $1$ 显然比 $2$ 个 $1$ 优）。\n\n但是一个问题是如果直接最大流可能会导致没有先去配对 $(a_i, a_j)(a_i\\not = 1)$ 而是去配对了 $(1, a_j)$。  \n这可能导致 $1$ 剩余流量变少而使答案变小。\n\n于是可以先不把 $1$ 加入图中跑一次最大流，此时就已经保证了非 $1$ 的奇数已经尽量匹配完了。  \n然后再加入 $1$，再跑一次最大流，让 $1$ 去匹配。  \n最后再统计流量即可。\n\n时间复杂度 $\\mathcal{O}(V + \\operatorname{flow}(n, n^2))$。\n\n```cpp\n#include<bits/stdc++.h>\nusing ll = long long;\nconstexpr ll inf = 1e18;\nint N, S, T;\nnamespace flow {\n   static const int maxn = 1e2 + 10, maxm = 2e4 + 10;\n   ll val[maxm * 2];\n   int to[maxm * 2], nxt[maxm * 2], fir[maxn], tot = 1;\n   inline void add(int x, int y, ll w, bool f = 1) {\n      to[++tot] = y, val[tot] = w, nxt[tot] = fir[x], fir[x] = tot;\n      if (f) add(y, x, 0, 0);\n   }\n   int hd[maxn], dep[maxn];\n   inline bool bfs() {\n      for (int i = 1; i <= N; i++)\n         hd[i] = fir[i], dep[i] = -1;\n      dep[S] = 0;\n      std::queue<int> Q; Q.push(S);\n      while (! Q.empty()) {\n         int u = Q.front(); Q.pop();\n         if (u == T) return true;\n         for (int i = hd[u]; i; i = nxt[i])\n            if (dep[to[i]] == -1 && val[i])\n               dep[to[i]] = dep[u] + 1, Q.push(to[i]);\n      }\n      return false;\n   }\n   inline ll dfs(int u, ll fl) {\n      if (u == T) {\n         return fl;\n      }\n      ll ud = 0;\n      for (int &i = hd[u]; i; i = nxt[i])\n         if (dep[u] + 1 == dep[to[i]] && val[i]) {\n            ll k = dfs(to[i], std::min(fl - ud, val[i]));\n            if (! k) dep[to[i]] = -1;\n            ud += k, val[i] -= k, val[i ^ 1] += k;\n            if (ud == fl)\n               return fl;\n         }\n      return ud;\n   }\n   inline ll Dinic() {\n      ll ans = 0, f;\n      while (bfs()) {\n         while ((f = dfs(S, inf)) > 0) {\n            ans += f;\n         }\n      }\n      return ans;\n   }\n};\nconst int maxn = 1e2 + 10, maxV = 2e7 + 10, V = 2e7;\nstd::bitset<maxV> f;\nint n;\nint a[maxn], b[maxn];\nint main() {\n   for (int i = 2; i <= V; i++) {\n      if (! f[i]) {\n         for (int j = i + i; j <= V; j += i) {\n            f[j] = 1;\n         }\n      }\n   }\n   scanf(\"%d\", &n);\n   for (int i = 1; i <= n; i++) {\n      scanf(\"%d%d\", &a[i], &b[i]);\n   }\n   S = n + 1, N = T = n + 2;\n   for (int i = 1; i <= n; i++) {\n      if (a[i] == 1) continue;\n      if (a[i] & 1) {\n         flow::add(S, i, b[i]);\n      } else {\n         flow::add(i, T, b[i]);\n      }\n   }\n   for (int i = 1; i <= n; i++) {\n      if (a[i] == 1) continue;\n      if (a[i] & 1) {\n         for (int j = 1; j <= n; j++) {\n            if (j != i && ! f[a[i] + a[j]]) {\n               flow::add(i, j, inf);\n            }\n         }\n      }\n   }\n   ll ans = flow::Dinic();\n   for (int i = 1; i <= n; i++) {\n      if (a[i] == 1) {\n         for (int j = 1; j <= n; j++) {\n            if (j != i && ! f[a[j] + 1]) {\n               flow::add(i, j, inf);\n            }\n         }\n         flow::add(S, i, b[i]);\n         ans += flow::Dinic();\n         ans += flow::val[flow::tot - 1] / 2;\n      }\n   }\n   printf(\"%lld\\n\", ans);\n   return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oijfdo8e"
+  },
+  {
+   "lid": "q1tt0im0",
+   "title": "题解：AT_abc263_g [ABC263G] Erasing Prime Pairs",
+   "category": 2,
+   "time": 1766978321,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1033990,
+    "name": "lw393"
+   },
+   "content": "图论建模板题。\n\n我们先考虑 $x+y$ 是质数这一条件。我们先不考虑对于 $x=y=1$ 的情况，发现 $x,y$ 中必有一个是奇数，另一个是偶数。这样我们就可以得到一张二分图。\n\n然后我们发现其中存在反悔关系，这其实就是在寻找增广路的一个过程。所以我们直接用最大流解决。\n\n具体地，我们建立超级源点 $S$，超级汇点 $T$。$S$ 向每个奇数 $A_x$ 连出一条流量为 $B_x$ 的边，每个偶数 $A_y$ 向 $T$ 连出一条流量 $B_y$，对于每一对 $A_x + A_y$ 为质数的 $(x,y)$，连出一条流量为 $+\\infty$ 的边。这个图的最大流即为答案。\n\n但是我们忽略了 $1$ 这个数可以和自己连边。所以上面当我在胡扯。我们当然可以不用奇偶分开，直接对于每个数建两个点，$(S,i)$ 流量为 $B_i$，$(i+n,T)$ 流量为 $B_i$，然后对于所有的 $A_i + A_j$ 为指数的对 $(i,j+n)$ 连出 $+\\infty$ 流量的边。我们会发现此时的最大流实际上就相当于最大操作次数乘以二，此时就恰好可以处理 $1+1=2$ 的问题了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q1tt0im0"
+  },
+  {
+   "lid": "58e1dj8o",
+   "title": "ABC263G 题解",
+   "category": 2,
+   "time": 1666837087,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 275273,
+    "name": "EuphoricStar"
+   },
+   "content": "## 题意\n\n有 $i$ 种数，第 $i$ 种数是 $a_i$，有 $b_i$ 个。每次可以选择两个数 $x,y$ 满足 $x+y$ 为质数，将它们删除。问最多能删多少次。\n\n## 思路\n\n如果不存在 $1$，那么可以对 $i \\ne j$ 且 $a_i + a_j$ 为质数的 $(i,j)$ 之间连边，容易证明这是一张二分图，因为 $a_i$ 和 $a_j$ 必然一奇一偶。那么做一遍二分图带权最大匹配，跑最大流即可。\n\n现在问题就是 $1$ 可以和自己删，我们需要在保证其他数字删的对数最多的前提下，保留的 $1$ 的个数最多，使得最后删的最多。想到最小费用最大流，将 $S \\to i$ 且 $a_i = 1$ 的弧的费用设为 $1$，其他弧的费用设为 $0$，最小费用就是最少删的 $1$ 的个数。\n\n## 代码\n\n[code](https://atcoder.jp/contests/abc263/submissions/35860712)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/58e1dj8o"
+  },
+  {
+   "lid": "3w00om0z",
+   "title": "这么菜没救了 | 题解：AT_abc263_g [ABC263G] Erasing Prime Pairs",
+   "category": 2,
+   "time": 1730296449,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 305895,
+    "name": "Take_A_Single_6"
+   },
+   "content": "智慧的网络流题目。  \n看到题先想的贪心，易证不对。发现 dp 也难以设计。一般这个时候，就可以开始考虑使用神奇的网络流建模。  \n观察题目要求，由于质数除了 $2$ 都是奇数，所以除了 $1+1=2$ 以外一定是一奇一偶相加，这样就转化成一个匹配问题了。  \n经典套路：  \n- 若 $a_i$ 为奇数，由源点连一条权为 $b_i$ 的边。\n- 若 $a_i$ 为偶数，向汇点连一条权为 $b_i$ 的边。\n- 对于所有 $a[i]+a[j]$ 为质数的 $i,j$ 由奇数向偶数连一条边权为 $\\inf$ 的边。\n\n跑一遍 dinic，复杂度远远顶不到上界 $O(n^4)$。  \n再单独考虑 $1$ 的情况，显然先和其他数配对再自己配对更优。这时加入源点和 $1$ 的边，再跑一遍 dinic，算一下增量，再加上剩下的 $1$ 的配对就是答案。  \n代码如下：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define db double\n#define maxn 1000005\n#define mod 1000000007\n#define fir first\n#define sec second\n#define pr pair<int,int>\n#define pb push_back\n#define mk make_pair\n#define inf 10000000000000000\nusing namespace std;\ninline int read()\n{\n    int SS=0,WW=1;\n    char ch=getchar();\n    while(ch<'0'||ch>'9')\n\t{\n        if(ch=='-')WW=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9')\n\t{\n        SS=(SS<<1)+(SS<<3)+(ch^48);\n        ch=getchar();\n    }\n    return SS*WW;\n}\ninline void write(int XX)\n{\n    if(XX<0)putchar('-'),XX=-XX;\n    if(XX>9)write(XX/10);\n    putchar(XX%10+'0');\n}\nstruct edge\n{\n\tint to,val,nxt;\n}e[maxn];\nint head[maxn],cnt=1,n,s,t,ans,dis[maxn],now[maxn];\nqueue<int>q;\nvoid add(int x,int y,int z)\n{\n\te[++cnt].to=y;\n\te[cnt].val=z;\n\te[cnt].nxt=head[x];\n\thead[x]=cnt;\n\te[++cnt].to=x;\n\te[cnt].val=0;\n\te[cnt].nxt=head[y];\n\thead[y]=cnt;\n}\nbool bfs()\n{\n\tfor(int i=1;i<=n+2;i++)dis[i]=inf;\n\twhile(q.size())q.pop();\n\tq.push(s),dis[s]=0,now[s]=head[s];\n\tint u;\n\twhile(q.size())\n\t{\n\t\tu=q.front(),q.pop();\n\t\tfor(int i=head[u];i;i=e[i].nxt)\n\t\t{\n\t\t\tint v=e[i].to;\n\t\t\tif(e[i].val&&dis[v]==inf)\n\t\t\t{\n\t\t\t\tdis[v]=dis[u]+1,now[v]=head[v],q.push(v);\n\t\t\t\tif(v==t)return 1;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\nint dfs(int u,int flow)\n{\n\tif(u==t)return flow;\n\tint w,res=0;\n\tfor(int i=now[u];i&&flow;i=e[i].nxt)\n\t{\n\t\tint v=e[i].to;\n\t\tnow[u]=i;\n\t\tif(e[i].val&&dis[v]==dis[u]+1)\n\t\t{\n\t\t\tw=dfs(v,min(e[i].val,flow));\n\t\t\tif(!w)dis[v]=inf;\n\t\t\te[i].val-=w,e[i^1].val+=w,res+=w,flow-=w;\n\t\t}\n\t}\n\treturn res;\n}//真dinic板子\nint a[maxn],b[maxn];\nbool check(int x)\n{\n\tfor(int i=2;i*i<=x;i++)\n\t\tif(x%i==0)return false;\n\treturn true;\n}//暴力检查即可\nsigned main()\n{\n\tint x,y,z;\n\tn=read(),s=n+1,t=n+2;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\ta[i]=read(),b[i]=read();\n\t\tif(a[i]>1)\n\t\t{\n\t\t\tif(a[i]&1)add(s,i,b[i]);\n\t\t\telse add(i,t,b[i]);\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=i+1;j<=n;j++)\n\t\t\tif(check(a[i]+a[j]))\n\t\t\t{\n\t\t\t\tif(i&1)add(i,j,inf);\n\t\t\t\telse add(j,i,inf);\n\t\t\t}\n\t}\n\twhile(bfs())ans+=dfs(s,inf);\n\tfor(int i=head[s];i;i=e[i].nxt)e[i].val=e[i^1].val=0;//注意清空\n\tfor(int i=1,j=0;i<=n;i++)\n\t{\n\t\tif(a[i]==1)//考虑1\n\t\t{\n\t\t\tadd(s,i,b[i]);\n\t\t\twhile(bfs())j+=dfs(s,inf);\n\t\t\twrite(ans+j+(b[i]-j)/2);\n\t\t\treturn 0;\n\t\t}\n\t}\n\twrite(ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3w00om0z"
+  },
+  {
+   "lid": "u6xod5ym",
+   "title": "[ABC263G] Erasing Prime Pairs 题解",
+   "category": 2,
+   "time": 1689235391,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 891963,
+    "name": "0xyz"
+   },
+   "content": "我去看了一下英语题解，感觉理解起来有些困难，所以写一下非官方做法。\n\n首先，我们看见这个 $n\\le 100$ 的匹配问题就想到网络流，看到 $b_i\\le 10^9$ 就知道一定不是费用流。如果没有 $1$，可以直接在可以组成质数的奇数、偶数之间连边，构成一个二分图，创造一个源点和一个汇点，然后直接跑最大流即可。\n\n但是现在有 $1+1=2$，所以我们要换一种建图方式。对于每一个数，我们将它拆成 $2$ 个点，一个入点，一个出点，然后对于所有和为质数的 $x$ 和 $y$，我们从 $x$ 的入点向 $y$ 的出点连流量为无限的边，建立源点向所有入点连流量为其个数限制的边，所有出点向汇点连流量为其个数限制的边，跑出最大流除以 $2$ 即可。\n\n用 Dinic 和试除法，时间复杂度 $O(n^4+n^2\\sqrt {a_i})$。\n\n[AC 代码](https://atcoder.jp/contests/abc263/submissions/43528612)。\n\n当然也可以用 HLPP 和 Miller_Rabin，时间复杂度 $O(n^3+n^2\\log a_i)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u6xod5ym"
+  },
+  {
+   "lid": "r7n1di2w",
+   "title": "AT_abc263_g [ABC263G] Erasing Prime Pairs 题解",
+   "category": 2,
+   "time": 1689225859,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "有趣的网络流。\n\n首先，除了 $2$，所有质数都是奇数，所以只能被表示成两个奇偶性不同的数的和。所以我们先抛开 $2$ 不谈。\n\n如果抛开 $2$，意味着原序列没有 $1$。若是这样，我们可以直接最大流解决，具体是这样：\n\n- 考虑对于 $a_i+a_j$ 为质数且 $a_i$ 是奇数的数对 $(i,j)$，连边 $i \\rightarrow j$，容量为 $+\\infty$。\n\n- 对于 $a_i$ 是奇数的 $i$，连 $S \\rightarrow i$，容量为 $b_i$，表示只有 $i$ 个 $a_i$。\n\n- 对于 $a_i$ 是偶数，连 $i \\rightarrow T$，容量为 $b_i$，表示只有 $i$ 个 $a_i$。\n\n- 求 $S \\rightarrow T$ 最大流 $p$，即为答案。\n\n但是我们发现，$1+1=2$，并不是奇数和偶数之和。这是本题的难点。\n\n我们对于上述方案，求出最大流后，令 $S \\rightarrow 1$ 的容量为 $c$，实际流量为 $f$。那么我们可以用 $1+1=2$ 得到质数 $\\lfloor \\frac{c-f}{2} \\rfloor$ 个。为了最大化 $p + \\lfloor \\frac{c-f}{2} \\rfloor$，我们需要在最大化 $p$ 的前提下最小化 $f$。\n\n若我们没有最大化 $p$，那么相当于至少少获得了一个质数，即少用了两个数，而这两个数不可能都是 $1$，所以 $p + \\lfloor \\frac{c-f}{2} \\rfloor$ 不会更优。所以我们应该先最大化 $p$。\n\n于是转化成费用流模型，$S \\rightarrow 1$ 的边费用为 $1$，其余费用为 $0$，最小费用最大流即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n\nconst int N = 5e4 + 5, M = 2e7 + 5;\n\nint e[N], h[N], c[N], ne[N], idx, a[N], b[N], n, cs[N];\nint prime[M], cnt, S = 0, T, ret;\nbool np[M], isin[N];\n\nvoid Init()\n{\n\tnp[1] = 1;\n\tfor (int i = 2; i < M; i++)\n\t{\n\t\tif (!np[i])\n\t\t{\n\t\t\tprime[++cnt] = i;\n\t\t}\n\t\tfor (int j = 1; j <= cnt && 1LL * i * prime[j] < M; j++)\n\t\t{\n\t\t\tnp[1LL * i * prime[j]] = 1;\n\t\t\tif (i % prime[j] == 0) break;\n\t\t}\n\t}\n}\n\ninline void add(int u, int v, int w, int cc)\n{\n\te[idx] = v, c[idx] = w, ne[idx] = h[u], cs[idx] = cc, h[u] = idx++;\n\te[idx] = u, c[idx] = 0, ne[idx] = h[v], cs[idx] = -cc, h[v] = idx++;\n}\n\nint dis[N], cur[N];\n\ninline bool bfs()\n{\n\tfor (int i = 0; i <= T; i++) dis[i] = 1e18, cur[i] = -1;\n\tqueue<int> q;\n\tq.push(S);\n\tdis[S] = 0, cur[S] = h[S];\n\twhile (q.size())\n\t{\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tisin[u] = 0;\n\t\tfor (int i = h[u]; ~i; i = ne[i])\n\t\t{\n\t\t\tint j = e[i];\n\t\t\tif (c[i] > 0 && dis[j] > dis[u] + cs[i])\n\t\t\t{\n\t\t\t\tdis[j] = dis[u] + cs[i];\n\t\t\t\tcur[j] = h[j];\n\t\t\t\tif (!isin[j]) q.push(j), isin[j] = 1;\n\t\t\t} \n\t\t} \n\t}\n\treturn (dis[T] != 1e18);\n}\n\ninline int dfs(int u, int lim)\n{\n\tif (u == T) return lim;\n\tisin[u] = 1;\n\tint res = 0;\n\tfor (int i = cur[u]; ~i && res < lim; i = ne[i])\n\t{\n\t\tcur[u] = i;\n\t\tint j = e[i];\n\t\tif (!isin[j] && dis[j] == dis[u] + cs[i] && c[i] > 0)\n\t\t{\n\t\t\tint p = dfs(j, min(lim - res, c[i]));\n\t\t\tret += p * cs[i];\n\t\t\tres += p;\n\t\t\tc[i] -= p;\n\t\t\tc[i ^ 1] += p;\n\t\t}\n\t}\n\tisin[u] = 0;\n\treturn res;\n}\n\ninline int dinic()\n{\n\tint sum = 0, p;\n\twhile (bfs())\n\t{\n\t\twhile (p = dfs(S, INT_MAX)) sum += p;\n\t}\n\treturn sum;\n} \n\nsigned main()\n{\n\tmemset(h, -1, sizeof h);\n\tInit();\n\tscanf(\"%lld\", &n);\n\tint p = 0;\n\tfor (int i = 1; i <= n; i++) \n\t{\n\t\tscanf(\"%lld%lld\", &a[i], &b[i]);\n\t\tif (a[i] == 1) p = b[i];\n\t}\n\tT = n + 1;\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tif (a[i] % 2 == 0) continue;\n\t\tfor (int j = 1; j <= n; j++)\n\t\t{\n\t\t\tif (i != j && !np[a[i] + a[j]])\n\t\t\t{\n\t\t\t\tadd(i, j, INT_MAX, 0);\n\t\t\t}\n\t\t}\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tif (a[i] & 1) add(S, i, b[i], (a[i] == 1));\n\t\telse add(i, T, b[i], 0);\n\t}\n\tint res = dinic();\n\tprintf(\"%lld\\n\", res + (p - ret) / 2);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r7n1di2w"
+  },
+  {
+   "lid": "57ju6rfm",
+   "title": "AT-ABC263-G题解",
+   "category": 2,
+   "time": 1670322189,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 298037,
+    "name": "allenchoi"
+   },
+   "content": "### 题意：  \n有 $n$ 种整数 $a_i$ ，第 $i$ 种有 $b_i$ 个。进行若干次操作，每次在这些数中取出两个，若它们的和为质数，分数加一，操作后把这两个数移去，求最大分数。  \n### 科技：  \n三分，网络流  \n### 思路：  \n先考虑 $a_i>1$ 。那么每次加起来为质数的两个数一定是一奇一偶。如果我们在和为质数的两个数间建边，那么显然会构成一张二分图。我们在源点与奇数 $a_i$ 间建一条流量为 $b_i$ 的边，在偶数 $a_j$ 与汇点建一条流量为 $b_j$ 的边，前面的边流量赋为无穷大，跑网络流即可。  \n如果有 $a_i=1$ 呢？  \n会有特殊情况 $1+1=2$ ，但是我们可以三分 $1$ 用于与自己相加的数量。  \n为啥它满足三分性质捏？感性理解一下：  \n设在最优解的情况下，有 $a$ 个 $1$ 与别的数相加得质数，我们用了 $b$ 个 $1$。  \n我们只需用一个 $1$ 与其他数相加就可以对答案加一，而如果要 $1+1=2$ 的话需要两个。  \n我们肯定要尽量用第一种方案，因此在 $b\\le a$ 的情况下 $b$ 越大越好，即与自己相加的 $1$ 越少越好；  \n然而，如果 $b>a$ ，剩下的 $b-a$ 个 $1$ 就没用了。为了答案最大，我们肯定要~~榨干~~充分利用每个数，所以在 $b\\ge a$ 的情况下， $b$ 越小越好，即与自己相加的 $1$ 越多越好。  \n综上所述，随着与自己相加的 $1$ 的数量的上升，分数会先上升后下降，因此满足三分性质。   \n### 代码：  \n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,s,t,p,u,v,l,r,mid,a[110],b[110],dep[110];\nlong long mp[110][110],g[110][110];\nlong long maxn;\nqueue <int> q;\nbool check(int x)\n{\n\tfor(int i = 2;i * i <= x;i++) if(x % i == 0) return false;\n\treturn true;\n}\nbool bfs()\n{\n\tmemset(dep,0,sizeof(dep));\n\tdep[s] = 1;\n\tq.push(s);\n\tint i;\n\twhile(!q.empty())\n\t{\n\t\ti = q.front(),q.pop();\n\t\tfor(int j = s;j <= t;j++)\n\t\t{\n\t\t\tif(g[i][j] && !dep[j])\n\t\t\t{\n\t\t\t\tq.push(j);\n\t\t\t\tdep[j] = dep[i] + 1;\n\t\t\t}\n\t\t}\n\t}\n\treturn dep[t];\n}\nlong long dfs(int x,long long y)\n{\n\tif(x == t) return y;\n\tlong long ret = 0,tmp;\n\tfor(int i = s;i <= t;i++)\n\t\tif(g[x][i] && dep[i] == dep[x] + 1)\n\t\t{\n\t\t\ttmp = dfs(i,min(y,g[x][i]));\n\t\t\tg[x][i] -= tmp;\n\t\t\tg[i][x] += tmp;\n\t\t\ty -= tmp;\n\t\t\tret += tmp;\n\t\t}\n\treturn ret;\n}\nlong long f(int x)\n{\n\tfor(int i = s;i <= t;i++) for(int j = s;j <= t;j++) g[i][j] = mp[i][j];\n\tg[s][p] -= 2 * x;\n\tlong long ret = 0;\n\twhile(bfs()) ret += dfs(s,1e17);\n\treturn ret + x;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\ts = 0,t = n + 1;\n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tscanf(\"%d%d\",&a[i],&b[i]);\n\t\tif(a[i] == 1) p = i;\n\t\tif(a[i] % 2 == 1) mp[s][i] = b[i];\n\t\telse mp[i][t] = b[i];\n\t\tfor(int j = 1;j < i;j++)\n\t\t\tif(check(a[i] + a[j]))\n\t\t\t\tif(a[i] % 2 == 1) mp[i][j] = 1e17;\n\t\t\t\telse mp[j][i] = 1e17;\n\t}\n\tr = b[p] / 2;\n\twhile(r - l > 5)\n\t{\n\t\tmid = (r - l) / 3;\n\t\tif(f(l + mid) > f(r - mid)) r -= mid;\n\t\telse l += mid;\n\t}\n\tmaxn = -1e17;\n\tfor(int i = l;i <= r;i++) maxn = max(maxn,f(i));\n\tprintf(\"%lld\\n\",maxn);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/57ju6rfm"
+  },
+  {
+   "lid": "6y7bf434",
+   "title": "题解：AT_abc263_g [ABC263G] Erasing Prime Pairs",
+   "category": 2,
+   "time": 1763264334,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 768530,
+    "name": "Expert_Dream"
+   },
+   "content": "对于这种两个数之和等于素数。由于素数除了 $2$ 都是奇数，所以一般操作是构造二分图，左边奇数，右边偶数。然后连关系边。\n\n那么对于这道题也是一样，我们先考虑没有素数 $2$ 的情况。那么所有素数都是奇数的话就很好搞了。\n\n构造一个二分图。\n\n左边为奇数点，连接源点，他们的容量为 $b_i$，右边奇数点，链接汇点，他们的容量也是的 $b_i$。然后对于左边和右边加起来是素数的话，连一条 $\\infty$ 的边。素数判定直接暴力就行，$n$ 比较小。\n\n难点：考虑存在两个奇数 $1$ 加起来为素数 $2$ 的情况。\n\n考虑 $1$ 的个数有 $T$。然后目前用了 $2 \\times i$ 给 $1+1=2$ 的情况。\n\n考虑 $i$ 的变化规律。$i$ 递减的时候，每 $-1$ 会给特殊情况减少 $1$ 的贡献，但是多出来会有 $2$ 个 $1$ 可以做正常匹配，那么在可以匹配的时候，会给普通情况增加 $2$ 的贡献。\n\n因此 $i$ 递减且目前图没有达到最优情况的匹配（不用任何特殊情况的答案）时。答案是递增的。\n\n再看如果当前图已经达到了最优情况，但是 $i$ 不断递减，说明特殊情况不断减少。那么此时答案时递减的。\n\n那么答案的函数是先单调上升再单调递减。\n\n所以二分找到顶端即可。\n\n```cpp\n\nbool check(int x){\n\tfor(int i = 2;i <= sqrt(x);i ++ ){\n\t\tif(x % i == 0) return false;\n\t}return true;\n}\nint run(int x){\n\ttot = 1;\n\tmem(edge,0);\n\tmem(now,0);\n\tmem(head,0);\n\tint cnt=  0;\n\tFor(i,1,n){\n\t\tif(a[i] & 1){\n\t\t\tif(a[i] == 1) add(s,i,b[i] - 2 * x);\n\t\t\telse add(s,i,b[i]);\n\t\t}else add(i,t,b[i]);\n\t}\n\tFor(i,1,n)if(a[i] & 1){\n\t\tFor(j,1,n){\n\t\t\tif(!(a[j] & 1) && check(a[i] + a[j])){\n\t\t\t\tadd(i,j,linf);\n\t\t\t}\n\t\t}\n\t}\n\tint ans = dinic();\n\treturn ans;\n}\nvoid solve(){\n\tcin >> n;\n\tFor(i,1,n) cin >> a[i] >> b[i];\n\ts = 0,t = n + 1;\n\tint id = 0;\n\tFor(i,1,n) {\n\t\tif(a[i] ==1) id = i;\n\t}\n\tint ans = run(0);\n\tint l = 0,r = b[id] / 2;\n\twhile(l + 5<= r){\n\t\tint mid = (l + r >> 1);\n\t\tif(run(mid) < ans) r = mid;\n\t\telse l = mid;\n\t}\n\tFor_(i,r,l) {\n\t\tif(run(i) == ans){\n\t\t\tcout<<run(i) + i << endl;\n\t\t\treturn ;\n\t\t}\n\t}\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6y7bf434"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc263_g",
+ "fetched_at": "2026-12-30T15:53:51+08:00",
+ "source": "luogu.com.cn"
+}

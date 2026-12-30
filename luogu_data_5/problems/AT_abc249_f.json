@@ -1,0 +1,316 @@
+{
+ "pid": "AT_abc249_f",
+ "type": "AT",
+ "name": "[ABC249F] Ignore Operations",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  51,
+  524
+ ],
+ "tagNames": [
+  "贪心",
+  "堆",
+  "反悔贪心"
+ ],
+ "totalSubmit": 323,
+ "totalAccepted": 158,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5 1\n2 4\n2 -3\n1 2\n2 1\n2 -3",
+   "3"
+  ],
+  [
+   "1 0\n2 -1000000000",
+   "-1000000000"
+  ],
+  [
+   "10 3\n2 3\n2 -1\n1 4\n2 -1\n2 5\n2 -9\n2 2\n1 -6\n2 5\n2 -3",
+   "15"
+  ]
+ ],
+ "content": {
+  "name": "[ABC249F] Ignore Operations",
+  "background": null,
+  "description": "高桥君有一个整数 $x$。初始时，$x = 0$。\n\n有 $N$ 次操作。第 $i$ 次操作由整数 $t_i, y_i$ 给出，具体如下：\n\n- 当 $t_i = 1$ 时，用 $y_i$ 替换 $x$。\n- 当 $t_i = 2$ 时，用 $x + y_i$ 替换 $x$。\n\n高桥君可以选择忽略 $0$ 个到 $K$ 个操作。对于剩下的操作，按照原顺序依次执行。请你求出最终 $x$ 的可能最大值。",
+  "formatI": "输入按以下格式从标准输入给出。\n\n> $N$ $K$  \n> $t_1$ $y_1$  \n> $\\vdots$  \n> $t_N$ $y_N$",
+  "formatO": "请输出最终 $x$ 的最大可能值。",
+  "hint": "### 数据范围\n\n- $1 \\leq N \\leq 2 \\times 10^5$\n- $0 \\leq K \\leq N$\n- $t_i \\in \\{1, 2\\}$，$1 \\leq i \\leq N$\n- $|y_i| \\leq 10^9$，$1 \\leq i \\leq N$\n- 输入均为整数\n\n### 样例解释 1\n\n如果忽略第 $5$ 次操作，则 $x$ 的变化为 $0 \\rightarrow 4 \\rightarrow 1 \\rightarrow 2 \\rightarrow 3$，最终 $x$ 的值为 $3$，这是最大值。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kynbh03z",
+   "title": "ABC249F 题解",
+   "category": 2,
+   "time": 1681522401,
+   "upvote": 9,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/AT_abc249_f)\n\n[更好的阅读体验？](https://www.cnblogs.com/liangbowen/p/17320550.html)\n\n很好玩的贪心。\n\nupdate 2024/07/14：被人叉了，，，远古题解随便改了下。\n\n## 思路\n\n如果第 $i$ 次操作为覆盖操作，那么 $1 \\sim i-1$ 次操作都是无效的，原因显然。\n\n这启示我们**从后往前扫**（前面的会被忽略，后面的不会啊！）。\n\n在此基础上，就是分类讨论一下（假设当前的最大答案为 $sum$）：\n\n+ 当前操作是覆盖操作：\n  + 如果不删 $a_i$，那么 $(sum + a_i)$ 就是最终答案，因为更前面的操作会被省略。\n  + 如果删 $a_i$，那么这次操作无效，但是能操作的次数少了。所以 $k \\gets k-1$，继续。\n+ 当前操作时增加操作：\n  + 如果 $a_i \\ge 0$，加了肯定时好的，所以直接 $sum \\gets sum + a_i$。\n  + 如果 $a_i < 0$，加了肯定变差，所以我们试图不加它。但是当不加的数量超过 $k$ 时，不得不把某些操作重新加上。\n\n对于最后一项，我们可以把 $sum$ 重新加上**当前最大的元素**。所以只需要一个优先队列，当 $\\text{size} > k$ 时就扔掉 $\\max\\limits_{x \\in \\text{queue}} x$。\n\n当 $k < 0$ 的时候就不能操作了，请直接退出程序。另外操作完全部后，如果 $k\\ge0$，那么 $sum$ 也是可以作为答案的，记得更新一下。\n\n## 代码\n\n```cpp\n#include <iostream>\n#include <iostream>\n#include <cstdio>\n#include <queue>\nusing namespace std;\nconst int N = 2e5 + 5;\nint op[N], a[N];\nint main() {\n\tpriority_queue <int> q;\n\tint n, k; long long ans = -9e18, sum = 0;\n\tscanf(\"%d%d\", &n, &k), op[0] = 1;\n\tfor (int i = 1; i <= n; i++) scanf(\"%d%d\", &op[i], &a[i]);\n\n\tfor (int i = n; i && k >= 0; i--) {\n\t\tif (op[i] == 1) ans = max(ans, a[i] + sum), k--;\n\t\telse if (op[i] == 2) {\n\t\t\tif (a[i] >= 0) sum += a[i];\n\t\t\telse q.push(a[i]);\n\t\t}\n\t\twhile ((int)q.size() > k && !q.empty()) sum += q.top(), q.pop(); //把比较大的元素扔掉\n\t}\n\tif (k >= 0) ans = max(ans, sum);\n\tcout << ans;\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kynbh03z"
+  },
+  {
+   "lid": "jd4gyzj1",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1777967494,
+   "upvote": 9,
+   "replyCount": 11,
+   "favorCount": 2,
+   "author": {
+    "uid": 1443420,
+    "name": "whisper_free_Evil"
+   },
+   "content": "# 原题：[AtCoder - abc249_f Ignore Operations](https://atcoder.jp/contests/abc249/tasks/abc249_f)\n\n## 题意\n\n给定一个整数 $x$ 和 $n$ 次操作，每次操作对 $x$ 的影响如下：\n\n- 如果 $t_i = 1$，则将 $x$ 替换为 $y_i$。\n- 否则，将 $x$ 加上 $y_i$。\n\n现在可以选择任意小于等于 $k$ 次的操作不执行，求 $x$ 能够到达的最大值。\n\n## 思路\n\n这题最多只能执行 $k$ 次操作，所以能剩下来的操作就尽量剩下来，不执行的操作尽可能的要更坏一点。\n\n如果当前操作 $i$ 为加法操作，那么我们就可以：\n\n- 若当前操作 $i$ 的 $y_i$ 不为负数，则不用跳过\n\n- 否则将该操作放入一个容器先存着，在后面再处理\n\n如果当前操作 $i$ 为赋值操作且对答案造成了影响，则会有以下几个性质：\n\n1. 如果该赋值操作执行了，则前面的所有操作都不用跳过\n\n2. 如果该操作对答案造成了影响，则后面的赋值操作全部都要跳过\n\n计算答案只需要计算赋值操作对答案的影响即可，因为加法操作对答案的影响会在赋值操作被计算，赋值操作对答案的影响即是：\n\n- 若容器内元素个数大于 $k$，则要留下的操作就是最大的前（$k -$ 前面所有赋值操作个数 $-$ 容器里元素个数）个加法操作，直接对答案求最大值\n\n- 否则，直接对答案求最大值\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int N = 2e5 + 5;\nconst ll INF = 1e18;\n\nint n, k, t[N], y[N];\nll dp[N], ans = -INF;                                           // dp[j]：跳过j次操作的最大x，ans最终答案\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0);\n  system(\"SHUTDOWN /s\");                                        // 加速优化常数\n  cin >> n >> k;\n  for (int i = 1; i <= n; i++) {\n    cin >> t[i] >> y[i];\n  }\n  \n  for (int i = 1; i <= n; i++) {\n    for (int j = k; j >= 1; j--) {\n      dp[j] = max(dp[j - 1], t[i] == 1 ? y[i] : dp[j] + y[i]);  // dp[j] = max(跳过本次 : dp[j - 1], 执行本次 : 赋值 or 累加)\n    }\n    dp[0] = t[i] == 1 ? y[i] : dp[0] + y[i];                    // 不跳过，必须执行\n  }\n  \n  for (int i = 0; i <= k; i++) {\n    ans = max(ans, dp[i]);                                      // 取所有合法情况最大值\n  }\n  cout << ans;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jd4gyzj1"
+  },
+  {
+   "lid": "pmzzkueo",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1733488615,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 789682,
+    "name": "returnzheng"
+   },
+   "content": "**注意到在最后一次操作一前的操作都是无效的，会被赋值覆盖。**\n\n所以可以倒序枚举操作，枚举最后一个操作一，用**小根堆**辅助计算第一个操作一后的所有操作的值（后面的其他操作一删除，消耗一次删除次数，剩下的删除操作删 $y < 0$ 的操作二）。\n\n代码实现\n``` cpp\n#include <bits/stdc++.h>\nusing namespace std;\nlong long t[300000];\nlong long a[300000];\nint main(){\n\tcin.tie(0);\n\tcout.tie(0);\n\tios::sync_with_stdio(false);\n\tlong long n, k;\n\tcin >> n >> k;\n\tpriority_queue<long long> p;\n\tfor (long long i = 1; i <= n; i++){\n\t\tcin >> t[i] >> a[i];\n\t}\n\tlong long sum = 0;\n\tlong long ans = -4e18;\n\tfor (long long i = n; i >= 1; i--){\n\t\tif (k < 0){\n\t\t\tbreak;\n\t\t}\n\t\tif (p.size() > k){\n\t\t\tsum += p.top();\n\t\t\tp.pop();\n\t\t}\n\t\tif (t[i] == 1){\n\t\t\tans = max(ans, sum + a[i]);\n\t\t\tk--;\n\t\t}\n\t\telse if (t[i] == 2){\n\t\t\tif (a[i] >= 0){\n\t\t\t\tsum += a[i];\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tp.push(a[i]);\n\t\t}\n\t}\n\tif (p.size() > k){\n\t\tsum += p.top();\n\t\tp.pop();\n\t}\n\tans = max(ans, sum);\n\tcout << ans << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pmzzkueo"
+  },
+  {
+   "lid": "bg009qx1",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1745327721,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 846041,
+    "name": "_TwilightSnow_"
+   },
+   "content": "# 题解：AT\\_abc249\\_f \\[ABC249F] Ignore Operations\n\n**前置芝士：反悔贪心**\n\n## 解法\n\n先看到操作一，我们发现但凡使用了操作一那么就意味着其前面的操作就全部作废了，那么这就其实我们从后往前扫描数组。设从后往前扫描时的总价值是 $tot$，最终答案是 $res$，那么，接受这个操作的代价就是 $tot + a_i$，$res$ 直接对其取最值，忽略的话就只好 $k - 1$，然后继续。\n\n再看操作二，我们发现，当 $a_i \\ge 0$ 时，加上自然是最好的。当 $a_i < 0$ 时，我们会尽可能的不加上它，但是 $k$ 的大小是有限的，所以我们要尽可能的选大的数加入，这里就可以用优先队列维护。\n\n## 代码\n\n```\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nint main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n\n    ll n, k, tot = 0, res = -1e18;\n    cin >> n >> k;\n    vector<int> a(n + 10), op(n + 10);\n\n    for (int i = 1; i <= n; i++) \n        cin >> op[i] >> a[i];\n    \n    priority_queue<int> q;\n    for (int i = n; i && ~k; i--) {\n// k始终保持>=0的状态。\n        if (op[i] == 1) res = max(res, tot + a[i]), k--;\n        else if (a[i] >= 0) tot += a[i];\n        else q.push(a[i]);\n        while (q.size() && q.size() > k) \n            tot += q.top(), q.pop();\n// 发现必须要加入负权值的数了，尽可能选大的加入。\n    }\n\n    if (~k) res = max(res, tot);\n// 如果k>=0的话，再取一次最值。\n    return cout << res, 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bg009qx1"
+  },
+  {
+   "lid": "o7650iqa",
+   "title": "[题解]AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1700750068,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 383395,
+    "name": "WaterSun"
+   },
+   "content": "# 思路\n\n反悔贪心套路题。\n\n发现一个性质，当一个操作 1 生效意味着在这一步之前的所有操作都没用。\n\n那么考虑倒着枚举，对于每一个操作 1 的选取状态做一个简单的分讨：\n\n1. 如果保留，那么这种情况下的答案就是之前的 $sum$ 加上当前的 $y$。\n\n2. 如果不保留，继续往前走，$k \\leftarrow k - 1$。\n\n那么对于已经遍历的操作 2，显然如果 $y \\geq 0$ 直接加到答案中，否则我们显然选出前 $k$ 小的操作消除，这个东西直接用堆维护一下即可。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define fst first\n#define snd second\n#define re register\n#define int long long\n\nusing namespace std;\n\ntypedef pair<int,int> pii;\nconst int N = 2e5 + 10,inf = (int)(1e18) + 10;\nint n,k,ans = -inf,sum;\npii arr[N];\npriority_queue<int> q;\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\nsigned main(){\n    n = read();\n    k = read();\n    for (re int i = 1;i <= n;i++){\n        arr[i].fst = read();\n        arr[i].snd = read();\n    }\n    for (re int i = n;i && ~k;i--){\n        if (arr[i].fst == 1){\n            ans = max(ans,sum + arr[i].snd);\n            k--;\n        }\n        else{\n            if (arr[i].snd >= 0) sum += arr[i].snd;\n            else q.push(arr[i].snd);\n        }\n        while ((int)(q.size()) > k){\n            sum += q.top();\n            q.pop();\n        }\n    }\n    printf(\"%lld\",max(ans,sum));\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o7650iqa"
+  },
+  {
+   "lid": "6etfscbr",
+   "title": "[ABC249F] Ignore Operations 题解",
+   "category": 2,
+   "time": 1737707430,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 759152,
+    "name": "yinbe_swsgroitfh"
+   },
+   "content": "## 题目描述\n\n存在变量 $x$，初始时 $x = 0$。给定 $n$ 次操作按序进行，存在两种，`1 y` 表示 $x \\leftarrow y$，`2 y` 表示 $x \\leftarrow x + y$，你可以从中删除不超过 $k$ 个操作，要求最大化操作后的 $x$，输出最大值。\n\n- $1\\ \\leq\\ N\\ \\leq\\ 2\\ \\times\\ 10^5$\n- $0\\ \\leq\\ K\\ \\leq\\ N$\n- $|y_i|\\ \\leq\\ 10^9\\ \\,\\ (1\\ \\leq\\ i\\ \\leq\\ N)$\n\n## 思路\n\n因为 $1$ 操作前的操作都对之后的答案没有影响，所以我们可以从后往前倒序考虑所有操作。\n\n### $1$ 操作\n\n- 删除：没了这个操作，$x$ 不变，为 $\\max_{后面的操作}$，$k\\leftarrow k-1$。\n- 不删除：$x$ 变为 $y+\\max_{后面的操作}$，然后在这里更新 $ans \\leftarrow \\max(ans,x)$。\n\n\n\n### $2$ 操作\n\n考虑贪心，显然如果 $y \\ge 0$，进行操作后 $x$ 不会变小，可以全部加上。\n\n如果 $y<0$，我们可以尽量优先删除 $y$ 小的，保留大的，这样一定是最优的，我们可以使用优先队列维护要删掉的 $2$ 操作对应的 $y$，每次碰到 $y<0$ 的 $2$ 操作就把 $y$ 加入优先队列，如果优先队列的大小超过的 $k$，就相当于没办法全部删完，我们可以让优先队列的顶部弹出加到 $x$ 上，也就是让删掉的 $2$ 操作中找一个 $y$ 最大的撤销删除。\n\n### 其他细节\n\n退出循环除了遍历完所有操作，还有一种情况就是 $k<0$ 时，因为 $k<0$ 时就是 $k=0$ 时碰到了 $1$ 操作并试图删除它，这个 $1$ 操作无法删除，再往前的操作对答案就没有影响，就没有必要再往前了。\n\n还有就是退出循环后如果 $k \\ge 0$，相当于就是没有提前退出遍历完了所有操作，此时 $x$ 也可以作为最后的答案更新 $ans$，还有一种处理方法是在一开始加一个操作 `1 0`，这样不影响答案，并且也能和 $k\\ge 0$ 的特判达到一样的效果。\n\n## 代码\n\n```cpp\n#include<iostream>\n#include<queue>\nusing namespace std;\nint n,k,op[200005];\nlong long a[200005],x=0,ans=-(1ll<<62);\npriority_queue<int>pq;\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t\tscanf(\"%d%lld\",&op[i],&a[i]);\n\tfor(int i=n;i>=1&&k>=0;i--)\n\t{\n\t\tif(op[i]==1)\n\t\t{\n\t\t\tans=max(ans,a[i]+x);\n\t\t\tk--;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(a[i]>=0)\n\t\t\t\tx+=a[i];\n\t\t\telse\n\t\t\t\tpq.push(a[i]);\n\t\t}\n\t\twhile((int)(pq.size())>k)\n\t\t{\n\t\t\tx+=pq.top();\n\t\t\tpq.pop();\n\t\t}\n\t}\n\tif(k>=0)\n\t\tans=max(ans,x);\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6etfscbr"
+  },
+  {
+   "lid": "j1054tsl",
+   "title": "ABC249F",
+   "category": 2,
+   "time": 1670292937,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 173424,
+    "name": "Hovery"
+   },
+   "content": "## Problem\n\n[Ignore Operations](https://www.luogu.com.cn/problem/AT_abc249_f)\n\n## Sol\n\n我们可以发现，对于每次 $1$ 操作来说，删去其前面的操作显然是多余的。\n\n为方便统计答案，我们在最前面加一个 ```1 0``` 的操作。\n\n那么对于一个 $1$ 操作来说，它要产生贡献，必须先把后面所有的 $1$ 操作删除，然后再贪心地去删一些不优的 $2$ 操作。\n\n由此可以发现，前面的不会影响后面的，但后面会影响前面的，考虑倒着做。\n\n倒着做的时候维护一个堆，每次碰到一个 $2$ 就判断把它删了会不会有贡献，若有就放入堆，并从堆里取出一个最大的扔了。否则就不管它。\n\n对于 $1$ 操作来说，就先把在它后面 $1$ 操作全部删了，看剩下还有几次操作，然后贪心地从堆里删。\n\n这样说可能不好理解，具体还是看代码。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n\npair<int, int> a[200010];\n\nsigned main()\n{\n    int n, k, ans = -1e17, now = 0;\n    multiset<int> _1;\n    cin >> n >> k;\n    a[0].first = 1;\n    for (int i = 1;i <= n;i++)\n    {\n        cin >> a[i].first >> a[i].second;\n    }\n    for (int i = n; ~i ;i--)\n    if (a[i].first == 1)\n    {\n        if (k < 0)\n        continue;//k表示还剩下几次操作。\n        ans = max(ans, a[i].second + now);\n        k--;//因为对于在它前面的1操作来说要把它删了，所有就减一。\n        while (_1.size() > k)//删的数的数量不能超过k 。\n        {\n            now += *_1.rbegin();\n            _1.erase(prev(_1.end()));\n        }\n    }\n    else\n    {\n        now += a[i].second;\n        if (a[i].second < 0 && _1.size() < k)//当前堆里数的个数小于k就可以放进堆里。\n        {\n            now -= a[i].second;\n            _1.insert(a[i].second);\n        }\n        else\n\t\tif (a[i].second < 0)\n\t\t{\n            if (!_1.empty() && a[i].second < *_1.rbegin())//若堆满了，但是放这个数会更优，就把这个数放进去，把不优的扔掉。\n            {\n                now += *_1.rbegin();\n                now -= a[i].second;\n                _1.erase(prev(_1.end()));\n                _1.insert(a[i].second);\n            }\n        }\n    }\n    cout << ans << '\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j1054tsl"
+  },
+  {
+   "lid": "08t5qxyj",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1789377770,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 677609,
+    "name": "许卿安"
+   },
+   "content": "最后一次覆盖操作前面的操作没有意义，因此考虑枚举最后一次覆盖操作（当然只用枚举至多 $k+1$ 个），忽略其后所有的覆盖操作，尽可能多地忽略 $y_i$ 为负数且最小的增加操作。\n\n如何求出某次覆盖操作后所有未忽略增加操作的和呢？答案是反悔贪心。\n\n倒序枚举覆盖操作，用一个变量维护所有未忽略增加操作的和。一开始贪心地将所有 $y_i$ 为负数的增加操作忽略，并将 $y_i$ 入堆，达到最大忽略次数限制之后将当前 $y_i$ 与堆顶元素（历史最大 $y_i$）比较即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int N=2e5+2;\nint t[N],y[N];\npriority_queue<int> q;\n\nsigned main(){\n\tint n,k;cin>>n>>k;\n\tfor(int i=1; i<=n; i++) cin>>t[i]>>y[i];\n\tint tot=0,ans=-1e18,cnt=0;t[0]=1;\n\tfor(int i=n; i>=0; i--){\n        while(q.size()>k-cnt) tot+=q.top(),q.pop();\n\t\tif(t[i]==1){\n\t\t\tcnt++,ans=max(ans,y[i]+tot);\n\t\t\tif(cnt==k+1) break;\n\t\t}\n\t\telse{\n\t\t\tif(y[i]>0) tot+=y[i];\n\t\t\telse{\n\t\t\t\tif(k==cnt){\n\t\t\t\t\ttot+=y[i];\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tif(q.size()<k-cnt) q.push(y[i]);\n\t\t\t\telse if(q.top()>y[i]) tot+=q.top(),q.pop(),q.push(y[i]);\n                else tot+=y[i];\n\t\t\t}\n\t\t}\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/08t5qxyj"
+  },
+  {
+   "lid": "pl1wlke0",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1788961286,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1055731,
+    "name": "Orange714"
+   },
+   "content": "操作分为三种，分别是赋值、加值和减值。\n\n容易发现赋值操作可以直接覆盖掉前面的所有操作，所以我们只关心最后一次没有被忽略的赋值操作及其以后的加减值操作。\n\n考虑最后的 $k + 1$ 个赋值操作。对于倒数第 $i$ 个赋值操作，我们首先需要花费 $i - 1$ 次忽略次数把其后面的所有其它赋值操作忽略。对于加值操作，保留显然是更优的；对于减值操作，忽略掉显然是更优的。但我们剩余的 $k - (i - 1)$ 次忽略机会可能不足以忽略掉所有的减值操作，所以需要考虑用数据结构维护减的值，选择忽略更大的 $k - (i - 1)$ 个。\n\n于是我们倒叙遍历操作序列：\n\n- 若遇到加值操作，记录进累加变量 $cnt$ 中。\n- 若遇到减值操作，我们姑且钦定我们是有足够的忽略次数去忽略这个操作的，把它存进一个堆里。\n- 若遇到赋值操作，设当前遇到的是第 $i$ 个赋值操作，若 $i > k + 1$ 则结束循环。否则检查是否剩余足够的忽略次数去忽略后面的所有减值操作。若没有，则选择忽略前 $k - (i - 1)$ 大的减值操作，将剩下的减到 $cnt$ 里再更新答案。\n\n考场上有点急，没想到用堆写，写了个线段树二分，欸（\n\n```cpp\n#include <iostream>\n#include <algorithm>\n\nusing namespace std;\nusing ll = long long;\n\nconst int N = 2e5 + 5;\nint n, k;\nint t[N];\nll y[N];\nll fnl = (-1e18);\n\nll bst; int ned;\nint cur;\n\nstruct Node {\n\tint val, id;\n} ls[N];\nint len;\nint pos[N];\n\nstruct SegmentTree {\n\tll sum[N << 2];\n\tint siz[N << 2];\n\tinline void pushup (int p) {\n\t\tsum[p] = sum[p << 1] + sum[p << 1 | 1];\n\t\tsiz[p] = siz[p << 1] + siz[p << 1 | 1];\n\t}\n\tvoid update (int p, int l, int r, int pos) {\n\t\tif (l == r) {\n\t\t\tsiz[p] = 1, sum[p] = ls[l].val;\n\t\t\treturn;\n\t\t}\n\t\tint mid = l + r >> 1;\n\t\tif (pos <= mid) update(p << 1, l, mid, pos);\n\t\telse update(p << 1 | 1, mid + 1, r, pos);\n\t\tpushup(p);\n\t}\n\tll query (int p, int l, int r, int cnt) {\n\t\tif (!cnt) return 0;\n\t\tif (cnt == siz[p]) return sum[p];\n\t\tint lsiz = siz[p << 1], mid = l + r >> 1;\n\t\tif (cnt > lsiz)\n\t\t\treturn sum[p << 1] + query(p << 1 | 1, mid + 1, r, cnt - lsiz);\n\t\telse\n\t\t\treturn query(p << 1, l, mid, cnt);\n\t}\n} seg;\n\nint main () {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tcin >> n >> k;\n\tfor (int i = 1; i <= n; ++ i) {\n\t\tcin >> t[i] >> y[i];\n\t\tif (t[i] == 2 and y[i] < 0) ls[++ len] = (Node){y[i], i};\n\t}\n\tsort(ls + 1, ls + len + 1, [](const Node &A, const Node &B) {\n\t\treturn A.val > B.val;\n\t});\n\tfor (int i = 1; i <= len; ++ i)\n\t\tpos[ls[i].id] = i;\n\tt[0] = 1, y[0] = 0;\n\tfor (int i = n; ~i; -- i) {\n\t\tif (t[i] == 1) {\n\t\t\tcur ++;\n\t\t\tif (cur > k + 1) break;\n\t\t\tif (cur - 1 + ned <= k) fnl = max(fnl, y[i] + bst);\n\t\t\telse if (cur - 1 + ned - k <= ned)\n\t\t\t\tfnl = max(fnl, y[i] + bst +\n\t\t\t\tseg.query(1, 1, len, cur - 1 + ned - k));\n\t\t} else {\n\t\t\tif (y[i] < 0) {\n\t\t\t\tseg.update(1, 1, len, pos[i]);\n\t\t\t\tned ++;\n\t\t\t} else {\n\t\t\t\tbst += y[i];\n\t\t\t}\n\t\t}\n\t}\n\tcout << fnl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pl1wlke0"
+  },
+  {
+   "lid": "nx8feqe7",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1785313491,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1210725,
+    "name": "pbcoding"
+   },
+   "content": "[题目传送门](/problem/AT_abc249_f)\n\n## 题目大意\n\n有 $n$ 个操作，每个操作会增加或修改 $x$ 的值，$x$ 初始为 $0$。你可以删掉**不超过** $k$ 个操作，求最终最大的 $x$。\n\n## 分析过程\n\n首先，赋值操作会导致前面的所有操作都白废了，所以可以倒着贪心，把赋值操作删掉。其次，加上负数也是不优的，所以再把负数删掉。\n\n但是最多只能删掉 $k$ 个，所以要保留一些负数。很明显保留**更大**的负数会更优，开一个优先队列维护即可。\n\n至于答案统计，我们可以预处理 $no_i$ 表示前 $i$ 个操作不删掉是最终的 $x$，贪心的同时维护一个 $tot$ 表示从尾到当前操作最优的策略所得的答案，因为 $tot$ 中没有赋值操作，答案就是 $no_{i-1}+tot$。\n\n## 代码\n\n:::success[Code]\n```cpp\n#include<iostream>\n#include<queue>\n#define sqrt(x) __builtin_sqrt(x)\n#define memcpy(dest, src, n) __builtin_memcpy(dest, src, n)\n#define memset(st, val, n) __builtin_memset(st, val, n)\n#define memmove(dest, src, n) __builtin_memmove(dest, src, n)\n#define closeios() ios::sync_with_stdio(false);cin.tie(0);cout.tie(0)\n#define fropen(x) freopen(x\".in\", \"r\", stdin);freopen(x\".out\", \"w\", stdout)\n#define ep emplace\n#define eb emplace_back\n#define pii pair<int, int>\n#define pq priority_queue\n#define umap unordered_map\n#define uset unordered_set\ntemplate<typename t> t sqr(t x){return (x*x);}\ntemplate<typename t> t abs(t x){return (x>0?x:-x);}\ntemplate<typename t> t inrange(t n, t l, t r){return (l<=n&&n<=r);}\n#ifdef ONLINE_JUDGE\nconst bool use_stderr=0;\n#else\nconst bool use_stderr=1;\n#endif\ntemplate<typename... args>\nvoid errorf(const char* format, args... v){if(use_stderr)fprintf(stderr, format, v...);}\nint       log2(int x){return (31-__builtin_clz(x));}\nlong long log2(long long x){return (63-__builtin_clzll(x));}\n#define int2ll 1\n#if int2ll\n#define intEx signed\n#define int long long\n#else\n#define intEx int\n#define ll long long\n#endif\nusing namespace std;\n\nconst int maxn=200005;\nint n, k;\nstruct operate{\n\tint t, y;\n} op[maxn];\nint no[maxn];\npq<int> q;\nint tot, ans;\n\nintEx main(){\n//\tfropen(\"\");\n\t// code\n\tcin >> n >> k;\n\tfor(int i=1;i<=n;i++){\n\t\tcin >> op[i].t >> op[i].y;\n\t\tif(op[i].t==1){\n\t\t\tno[i] = op[i].y;\n\t\t}\n\t\telse{\n\t\t\tno[i] = no[i-1]+op[i].y;\n\t\t}\n\t}\n\tans = no[n]; // 一个操作都不删\n\tfor(int i=n;i>=1&&k;i--){\n\t\tif(op[i].t==1){ // 强制删掉赋值操作\n\t\t\tk--;\n\t\t}\n\t\telse{\n\t\t\tif(op[i].y<0){\n\t\t\t\tq.ep(op[i].y);\n\t\t\t}\n\t\t\telse{\n\t\t\t\ttot += op[i].y;\n\t\t\t}\n\t\t}\n\t\twhile(q.size()>k){ // 实在删不掉所有负数就只能保留\n\t\t\ttot += q.top();\n\t\t\tq.pop();\n\t\t}\n\t\tans = max(ans, tot+no[i-1]);\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nx8feqe7"
+  },
+  {
+   "lid": "quq1su3h",
+   "title": "题解：AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1735535343,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 930268,
+    "name": "Red_river"
+   },
+   "content": "### 问题分析\n\n给定一个操作序列，你的目标是通过执行这些操作来最大化最终的 $x$ 值。操作有两种类型：\n\n1. **一操作**：将 $x$ 设为某个给定值 $y$，即 $x \\leftarrow y$。\n2. **二操作**：将 $x$ 增加一个给定值 $y$，即 $x \\leftarrow x + y$。\n\n同时可以删除最多 $k$ 个操作。最大化最后得到的 $x$ 值。\n\n### 策略\n考虑**贪心**和分类讨论：\n- 从**右到左**处理操作，可以**避免重复**计算。我们从最后一个操作开始，逐步分析每个操作的影响，并决定是否删除。\n- 使用**堆来存储**所有负数加法操作，以便我们能够选择删除对结果影响最大的负数加法操作。\n\n### 主要步骤\n从后往前遍历操作：\n- 对于类型一操作，直接更新 $ans$ 的最大值。\n- 对于类型二操作，若是负数，则加入最大堆。\n- 对于类型二操作，若是正数，则加到当前的 $sum$，毕竟能不删且还是正数肯定是要的。\n- 在堆中的元素数量超过 $k$ 时，弹出堆顶元素，更新 $sum$。\n\n### CODE\n```cpp\n#include<bits/stdc++.h>\n#define wk(x) write(x),putchar(' ')\n#define wh(x) write(x),putchar('\\n')\n#define ll long long\n#define N 200005\n\nusing namespace std;\nll n,m,k,jk,ans,sum,num,cnt,tot;\nll head[N],dis[N],vis[N],wis[N],f[N];\n\nvoid read(ll &x) {\n    x = 0;\n    ll ff = 1;\n    char ty;\n    ty = getchar();\n    while (!(ty >= '0' && ty <= '9')) {\n        if (ty == '-') ff = -1;\n        ty = getchar();\n    }\n    while (ty >= '0' && ty <= '9')\n        x = (x << 3) + (x << 1) + ty - '0', ty = getchar();\n    x *= ff;\n    return;\n}\n\nvoid write(ll x) {\n    if (x == 0) {\n        putchar('0');\n        return;\n    }\n    if (x < 0) {\n        x = -x;\n        putchar('-');\n    }\n    char asd[201];\n    ll ip = 0;\n    while (x) asd[++ip] = x % 10 + '0', x /= 10;\n    for (ll i = ip; i >= 1; i--) putchar(asd[i]);\n    return;\n}\n\npriority_queue<ll> q;\nstruct P {\n    ll x, y;\n} v[N];\n\nint main() {\n    read(n), read(m); \n    sum = 0;\n    ans = -1e18;\n    v[0].x = 1;\n    for (ll i = 1; i <= n; i++) read(v[i].x), read(v[i].y);\n    \n    for (ll i = n; i >= 1 && m >= 0; i--) {\n        if (v[i].x == 1) ans = max(ans, sum + v[i].y), m--;//更新后，因为如果还要往下遍历，所以当前这个点一定要删掉。\n        else {\n            if (v[i].y >= 0) sum += v[i].y;//更新。\n            else q.push(v[i].y);//加入。\n        }\n        while (q.size() > m && !q.empty())\n            sum += q.top(), q.pop();//取出来加入当前最大值里。\n    }wh(max(ans, sum));\n    return 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/quq1su3h"
+  },
+  {
+   "lid": "le5a7k3z",
+   "title": "ABC249F 解题报告",
+   "category": 2,
+   "time": 1679221088,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 359113,
+    "name": "Bolaris0717"
+   },
+   "content": "题目有两种操作，分别是赋值和加。\n\n显然如果最终操作序列有赋值的话，这次赋值操作之前的所有操作都是无效的。  \n即最终有效操作序列有且仅有一个赋值操作，而且必在操作序列的第一个。\n\n那么问题就转化为，对于原操作序列的某一个以复制操作为首的操作序列，无视其中不多于 $k$ 个加操作，能得到的最大值。\n\n等价于：给定序列 $a$，求 $\\sum\\limits a_ic_i$ 最大值，其中有不大于 $k$ 个 $c_i=0$，其余 $c_i=1$。  \n经典反悔贪心。\n\n复杂度 $\\mathcal{O(n\\log n)}$。\n\n细节看代码。\n\n[$\\color{green}{\\checkmark}$](https://atcoder.jp/contests/abc249/submissions/39837693)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/le5a7k3z"
+  },
+  {
+   "lid": "046y73he",
+   "title": "AT_abc249_f [ABC249F] Ignore Operations",
+   "category": 2,
+   "time": 1678276474,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 645641,
+    "name": "cdx123456"
+   },
+   "content": "**Problem**\n\n[Ignore Operations](https://www.luogu.com.cn/problem/AT_abc249_f)\n\n**Solution**\n\n其他巨佬用的各种高级数据结构给本蒻蒟看呆了，自己来写一发。\n\n本题主要有两种操作，分别是修改与增加，并允许删除 $0$ $\\sim$ $k$ 个，求最大结果。\n\n因为前面的操作不影响后面的，所以从后往前遍历操作。\n\n对于每一次修改，如果不删除，则前面的操作无效，可以用优先队列记录后面的最优删除，并更新答案。如果删除，$k$ 减去1，再计算前面的。\n\n**Code**\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long a[1000010],b[1000010];         //不开long long见祖宗\nint main(){\n\tpriority_queue<long long> q;\n\tlong long n,k,ans=-1e15,x=0;\n\tcin>>n>>k;\n\ta[0]=1;                       //初值赋为0，为方便统计答案，所以放这了\n\tfor(int i=1;i<=n;i++) cin>>a[i]>>b[i];\n\tfor(int i=n;i>=0;i--){             //从后往前遍历\n\t\tif(a[i]==1){\n\t\t\tans=max(ans,x+b[i]);         //更新答案\n\t\t\tk--;\n\t\t\tif(k<0) break;             //没得删了就跳出\n\t\t\twhile(q.size()>k){          //需删队列大小超过k，需要调整\n\t\t\t\tx+=q.top();\n\t\t\t\tq.pop();\n\t\t\t}\n\t\t}else{\n\t\t\tx+=b[i];\n\t\t\tif(b[i]<0){                  //大于等于0的删了一定不更优\n\t\t\t\tif(q.size()<k){\n\t\t\t\t\tq.push(b[i]);          //能删直接删\n\t\t\t\t\tx-=b[i];\n\t\t\t\t}else if(k && q.top()>b[i]){  //选这个更优\n\t\t\t\t\tx+=q.top();\n\t\t\t\t\tq.pop();\n\t\t\t\t\tx-=b[i];\n\t\t\t\t\tq.push(b[i]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/046y73he"
+  },
+  {
+   "lid": "ouq20qwt",
+   "title": "[ABC249F] Ignore Operations 题解",
+   "category": 2,
+   "time": 1669809083,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 362938,
+    "name": "Tsawke"
+   },
+   "content": "# [[ABC249F] Ignore Operations](https://www.luogu.com.cn/problem/AT_abc249_f) Solution\n\n[TOC]\n\n## [更好的阅读体验戳此进入](http://blog.tsawke.com?t=ABC249F)\n\n## 题面\n\n存在变量 $ x $，初始时 $ x = 0 $。给定 $ n $ 次操作按序进行，存在两种，`1 y` 表示 $ x \\leftarrow y $，`2 y` 表示 $ x \\leftarrow x + y $，你可以从中删除不超过 $ k $ 个操作，要求最大化操作后的 $ x $，输出最大值。\n\n## Solution\n\n这题比 E 简单多了。。\n观察发现如果有一个 $ 1 $ 操作被我们保留，那么它将覆盖所有在其之前的操作。所以我们不难想到可以考虑以每个 $ 1 $ 操作为分割点，考虑是否保留这个操作。\n\n显然我们希望让这个东西无后效性，所以具体地，我们将整个操作逆序遍历。如果为 $ 2 $ 操作则记录，如果为 $ 1 $ 操作则先假设我们保留这个操作，那么之后的所有都可以忽略了。此时我们只需要在前面记录的所有 $ 2 $ 操作中的所有**负数**中找到前 $ k $ 小的将其删除，此时剩下的即为当前的最优操作。然后考虑如果不保留这个操作，此时首先需要保证 $ k > 0 $，然后令 $ k \\leftarrow k - 1 $，也就是将这个 $ 1 $ 操作删除，只剩下后面的 $ 2 $ 操作，然后按照刚才的做法继续遍历下去。\n\n有个细节就是注意当删 $ 1 $ 操作的时候已经把 $ k $ 用完了之后，就应该直接 `break` 了，因为此时无法将当前的 $ 1 $ 删掉，自然后面的所有操作就无效了。\n\n然后我们刚才找到前 $ k $ 小的和这个操作，不难想到用平衡树或者权值线段树就行。权值线段树比较好写一些，但是注意需要离散化做个映射。具体地，权值线段树维护每个位置有多少个数，以及区间和，查询的时候就是在权值线段树上二分即可。\n\n显然这个东西的复杂度最坏是 $ O(n \\log n) $ 的。\n\n然后还有两个老生常谈的 AtCoder 独有的问题，一个就是 C++17 似乎不支持 `basic_string < pair < int, int > >`，大概的原因时 `is_trivial < pair < int, int > >::value` 为 `false`，所以会报 CE，这个东西在 [[ABC248Ex] Beautiful Subsequences 题解](http://blog.tsawke.com/?t=ABC248Ex) 也提到过。然后就是 AtCoder 里面 data 似乎时保留字符。\n\n## Code\n\n```cpp\n#define _USE_MATH_DEFINES\n#include <bits/stdc++.h>\n\n#define PI M_PI\n#define E M_E\n#define npt nullptr\n#define SON i->to\n#define OPNEW void* operator new(size_t)\n#define ROPNEW(arr) void* Edge::operator new(size_t){static Edge* P = arr; return P++;}\n\nusing namespace std;\n\nmt19937 rnd(random_device{}());\nint rndd(int l, int r){return rnd() % (r - l + 1) + l;}\nbool rnddd(int x){return rndd(1, 100) <= x;}\n\ntypedef unsigned int uint;\ntypedef unsigned long long unll;\ntypedef long long ll;\ntypedef long double ld;\n\ntemplate < typename T = int >\ninline T read(void);\n\nint N, K;\nll sum(0);\nll ans(LONG_LONG_MIN);\nint mp[210000];\nstruct Pair{int first, second;};\nbasic_string < Pair > opt;\nbasic_string < int > _data;\n\nclass SegTree{\nprivate:\n    int tr[210000 << 2];\n    ll sum[210000 << 2];\n    #define LS (p << 1)\n    #define RS (LS | 1)\n    #define MID ((gl + gr) >> 1)\npublic:\n    void Pushup(int p){\n        tr[p] = tr[LS] + tr[RS];\n        sum[p] = sum[LS] + sum[RS];\n    }\n    void Modify(int pos, int p = 1, int gl = 1, int gr = N){\n        if(gl == gr)return tr[p]++, sum[p] += mp[pos], void();\n        if(pos <= MID)Modify(pos, LS, gl, MID);\n        else Modify(pos, RS, MID + 1, gr);\n        Pushup(p);\n    }\n    ll Query(int K, int p = 1, int gl = 1, int gr = N){\n        if(tr[p] <= K)return sum[p];\n        if(gl == gr)return 0;\n        if(tr[LS] > K)return Query(K, LS, gl, MID);\n        else return sum[LS] + Query(K - tr[LS], RS, MID + 1, gr);\n    }\n}st;\n\nint main(){\n    // freopen(\"in.txt\", \"r\", stdin);\n    N = read(), K = read();\n    opt += {1, 0};\n    for(int i = 1; i <= N; ++i){\n        int f = read(), v = read();\n        opt += {f, v};\n        if(f == 2)_data += v;\n    }sort(_data.begin(), _data.end());\n    _data.erase(unique(_data.begin(), _data.end()), _data.end());\n    // N = _data.size();\n    for(auto &op : opt){\n        if(op.first == 1)continue;\n        int dis = distance(_data.begin(), upper_bound(_data.begin(), _data.end(), op.second));\n        mp[dis] = op.second, op.second = dis;\n    }\n    for(auto it = opt.rbegin(); it != opt.rend(); ++it){\n        if(it->first == 1){\n            ans = max(ans, (ll)it->second + sum - st.Query(K--));\n            if(K < 0)break;\n            // printf(\"cur, ans = %lld\\n\", it->second + sum - st.Query(K + 1));\n        }else{\n            sum += mp[it->second];\n            if(mp[it->second] < 0)st.Modify(it->second);\n        }\n    }printf(\"%lld\\n\", ans);\n    fprintf(stderr, \"Time: %.6lf\\n\", (double)clock() / CLOCKS_PER_SEC);\n    return 0;\n}\n\ntemplate < typename T >\ninline T read(void){\n    T ret(0);\n    int flag(1);\n    char c = getchar();\n    while(c != '-' && !isdigit(c))c = getchar();\n    if(c == '-')flag = -1, c = getchar();\n    while(isdigit(c)){\n        ret *= 10;\n        ret += int(c - '0');\n        c = getchar();\n    }\n    ret *= flag;\n    return ret;\n}\n```\n\n## UPD\n\nupdate-2022_11_30 初稿",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ouq20qwt"
+  },
+  {
+   "lid": "3pcap9u8",
+   "title": "AT_abc249_f Ignore Operations 题解",
+   "category": 2,
+   "time": 1684722458,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 724052,
+    "name": "wnsyou"
+   },
+   "content": "# [Ignore Operations](https://vjudge.csgrandeur.cn/problem/AtCoder-abc249_f)\n## 题意\nTakahashi 有一个整数 $x$，初始 $x = 0$。\n\n有 $n$ 次操作。第 $i$ 次操作用两个整数 $t_i, y_i$ 描述：\n\n- 如果 $t_i = 1$，将整数 $x$ 替换为 $y_i$。\n- 如果 $t_i = 2$，将整数 $x$ 替换为 $x + y_i$。\n\nTakahashi 可以跳过其中至多 $K$ 次操作。对于剩下的没跳过的操作序列，按顺序执行操作，并求出最终 $x$ 的可能最大值。\n### 数据范围\n\n- $0 \\leqslant k \\leqslant n \\leqslant 2 \\times 10^5, n \\geqslant 1$\n- $t_i \\in \\{ 1, 2\\}, |y_i| \\le 10^9$\n## 思路\n我们肯定不会跳过那些对答案有正面作用的操作，那其他的呢？\n\n来看一张草图。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ok74u4yh.png)\n\n显然，在最后一次赋值操作以前，所有操作**均可视为没有**。\n\n那么在最后一次赋值操作之后的那些操作呢？跳过第 $i$ 次操作的话，对答案的贡献就是：$-y_i$，当我们跳过次数超过 $k$ 时，我们要做出取舍：把对答案贡献最小的那一次放弃。\n\n那么，我们可以推出第一步：从后往前找，用堆来存储每次操作对答案的贡献，模拟一下上面的那种操作即可。\n\n那问题是，处理好了最后一次赋值操作以后的所有，那前面的怎么办呢？\n\n这也不难，令 $sum_i$ 表示从操作 $1$ 执行到操作 $i$、一次也不跳过的情况下的答案，那么删除最后一次赋值操作($j$)对答案的贡献就是 $sum_{i - 1} - sum_i$，**且这次操作是不可逆的，即永久消耗这次操作**。\n\n统计答案即可。\n### 复杂度\n- 时间：$O(n \\log n)$\n- 空间：$O(n)$\n## Code\n\n```cpp\n#include <iostream>\n#include <queue>\n\nusing namespace std;\nusing ll = long long;\n\nconst int N = 2e5 + 10;\n\nstruct Node {\n  int op, t;\n} a[N];\n\nint n, k;\nll x, y, sum[N], ans, num;\npriority_queue<int> pq; // 堆维护\n\nint main () {\n  ios::sync_with_stdio(0), cin.tie(0);\n  cin >> n >> k;\n  for (int i = 1; i <= n; i++) {\n    cin >> a[i].op >> a[i].t;\n    if (a[i].op == 1) { // 预处理 sum\n      sum[i] = a[i].t;\n    } else {\n      sum[i] = sum[i - 1] + a[i].t;\n    }\n    ans = sum[i];\n  }\n  for (int i = n; k && i >= 1; i--) {\n    if (a[i].op == 2 && a[i].t < 0) { // 操作 2\n      pq.push(a[i].t); // 答案贡献，这里取了个反\n      num += a[i].t; // 贡献之和\n      if (pq.size() > k) { // 操作次数超过 k\n        num -= pq.top(), pq.pop(); // 去掉答案贡献最小的\n      }\n    } else if (a[i].op == 1) { // 操作 1\n      num += sum[i] - sum[i - 1];\n      if (pq.size() == k) {\n        num -= pq.top(), pq.pop();\n      }\n      k--; // 不可逆的操作\n    }\n    ans = max(ans, sum[n] - num); // 计算答案最大值\n  }\n  cout << ans;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3pcap9u8"
+  },
+  {
+   "lid": "3w6jerkz",
+   "title": "[ABC249F] Ignore Operations 题解",
+   "category": 2,
+   "time": 1679222601,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 464081,
+    "name": "西瓜nd"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_abc249_f)\n\n## 题意简述\n\n存在变量 $x$ ，初始时 $x=0$ 。给定 $n$ 次操作按序进行，操作类型以下有两种：\n\n- ```1 y``` 表示将 $x$ 赋值为 $y$ \n- ```2 y``` 表示将 $x$ 加上 $y$\n\n你可以从中删除不超过 $k$ 个操作，使得最终的 $x$ 最大，输出最大值。\n\n## 题目分析\n\n首先可以发现，当一个赋值操作被保留时，对于这个赋值操作，它前面的操作都可以忽略，可以把它当做一个“新的开始”，删除它前面的操作是多余的。\n\n这时我们可以考虑从后往前枚举操作，因为前面的操作不影响后面的操作，且后面的赋值和相加操作对结果的影响更大。\n\n为了使结果尽可能大，我们可以贪心选取相加操作中对结果负贡献尽可能小的，正的直接计入和，负的用一个优先队列处理就行；而对于赋值操作，讨论删或不删的情况，取最大值即可，并且要保证在当前赋值操作后的赋值操作都被删除。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=200005;\nint n,k;\nlong long sum,ans=-0x3f3f3f3f3f3f3f;\nint t[maxn],a[maxn];\npriority_queue<int> q;\n\n\nint main(){\n    ios::sync_with_stdio(0);\n    cin>>n>>k;\n    for(int i=1;i<=n;i++)cin>>t[i]>>a[i];\n\n    for(int i=n;i>=1;i--){\n        if(t[i]==1){\n            ans=max(ans,sum+a[i]);\n            k--;\n            if(k<0)break;\n            while(q.size()>k){\t//保证元素个数不超过k，超过k时则弹出队首\n                sum+=q.top();\n                q.pop();\n            }\n        }\n        else{\n            if(a[i]>=0)sum+=a[i];//正的直接加入\n            else {\n                q.push(a[i]);\t //负的丢进优先队列\n                while(q.size()>k){\n                    sum+=q.top();\n                    q.pop();\n                }\n            }\n        }\n    }\n    ans=max(ans,sum);\n    cout<<ans<<endl;\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3w6jerkz"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc249_f",
+ "fetched_at": "2026-12-30T14:45:35+08:00",
+ "source": "luogu.com.cn"
+}

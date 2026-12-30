@@ -1,0 +1,216 @@
+{
+ "pid": "AT_abc342_f",
+ "type": "AT",
+ "name": "[ABC342F] Black Jack",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  42,
+  266
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "线段树",
+  "概率论"
+ ],
+ "totalSubmit": 384,
+ "totalAccepted": 218,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3 2 2",
+   "0.468750000000000"
+  ],
+  [
+   "200000 200000 200000",
+   "0.999986408692793"
+  ]
+ ],
+ "content": {
+  "name": "[ABC342F] Black Jack",
+  "background": null,
+  "description": "你和庄家进行一场游戏。游戏使用一个有 $D$ 面的骰子，每一面等概率出现，且有两个初始为 $0$ 的变量 $x$ 和 $y$，规则如下：\n\n- 你可以任意次数掷骰子，并将掷出的点数加到 $x$ 上。每次操作后，你可以选择是否继续操作。\n- 然后，庄家会在 $y < L$ 的条件下，不断掷骰子，并将点数加到 $y$ 上，直到 $y \\geq L$。\n- 如果 $x > N$，你输。否则，如果 $y > N$ 或 $x > y$，你赢；否则你输。\n\n请在你采取最优策略以最大化胜率的情况下，求出你的最大胜率。",
+  "formatI": "输入以以下格式从标准输入读入。\n\n> $N$ $L$ $D$",
+  "formatO": "请输出答案。当你输出的值与真值的绝对误差或相对误差不超过 $10^{-6}$ 时，将被判定为正确。",
+  "hint": "### 限制\n\n- 输入均为整数\n- $1 \\leq L \\leq N \\leq 2 \\times 10^5$\n- $1 \\leq D \\leq N$\n\n### 样例解释 1\n\n可以证明，当 $x \\leq 2$ 时，继续操作是最优策略。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "27ofkfu5",
+   "title": "AT_abc342_f",
+   "category": 2,
+   "time": 1708858356,
+   "upvote": 12,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 411727,
+    "name": "Kingna"
+   },
+   "content": "update at 2024/2/26：修改一处笔误。\n\n---\n\n定义 $dp_i$ 表示 $x$ 当前为 $i$ 时获胜的概率。\n\n有两种选择，投骰子，停止。则 $dp_i=\\max\\{\\dfrac{\\sum_{j=i+1}^{i+D}dp_j}{D},\\text{slove(i)}\\}$。其中 $\\text{slove(i)}$ 表示 $x$ 在 $i$ 的时候停止操作，$y$ 接下来操作一波后，$x$ 能够获胜的概率。 \n\n令 $g_i$ 表示 $y$ 最后为 $i$ 的概率，$sum_i$ 表示 $g_i$ 的前缀和。那么 $\\text{slove(x)}$ 有两种情况能赢：\n\n* 如果 $y$ 越界了 $y>N$，则获胜，概率为 $1-sum_N$。\n* 如果 $y<x$，则获胜，概率为 $sum_{x-1}$。\n\n\n那么 $g$ 数组如何计算？初始时 $g_0=1$，代码说可能更直接：\n\n```c++\ng[0] = 1.0;\nfor (int i = 0; i <= MAXN; i++) {\n\tfor (int j = i + 1; j <= i + D; j++) g[j] += g[i] / D;\n\tg[i] = 0;\n} \n```\n\n直接这样做会超时，可以用线段树维护，单点查询，区间修改。\n\n### 代码\n```c++\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\nconst int N = 4e5 + 5;\n\nint n, l, d;\ndouble g[N], dp[N], sum[N];\n\nstruct fenwick {\n\tdouble c[N][2];\n\tvoid mo(int x, double v) {\n\t\tx += 2;\n\t\tfor (int i = x; i <= N - 5; i += i & -i) {\n\t\t\tc[i][0] += v;\n\t\t\tc[i][1] += x * v;\n\t\t}\n\t}\n\tvoid modify(int l, int r, double v) {\n\t\tmo(l, v);\n\t\tmo(r + 1, -v);\n\t}\n\tdouble get_sum(int op, int x) {\n\t\tx += 2;\n\t\tdouble res = 0.0;\n\t\tfor (int i = x; i; i -= i & -i) res += c[i][op];\n\t\treturn res;\n\t}\n\tdouble query(int l, int r) {\n\t\tdouble t1 = get_sum(0, l - 1) * 1.0 * (l + 2) - get_sum(1, l - 1);\n\t\tdouble t2 = get_sum(0, r) * (1.0 * r + 3) - get_sum(1, r);\n\t\treturn t2 - t1;\n\t}\n}tr;\n\ndouble slove(int x) {\n\tif (x > n) return 0.0;\n\tdouble res = 1 - g[n];\n\tif (x >= 1) res += g[x - 1];\n\treturn res;\n}\n\nsigned main() {\n\tcin >> n >> l >> d;\n\tg[0] = 1.0; tr.modify(0, 0, 1.0);\n\tfor (int i = 0; i <= N - 5; i++) {\n\t\tdouble t = tr.query(i, i); g[i] = t;\n\t\tif (i < l) {\n\t\t\ttr.modify(i + 1, i + d, t / d);\n\t\t\tg[i] = 0.0;\n\t\t}\n\t}\n//\tfor (int i = 0; i <= 10; i++) cout << g[i] << ' ';\n//\tputs(\"\");\n\tfor (int i = 1; i <= N - 5; i++) g[i] += g[i - 1];\n\tfor (int i = N - 5; i >= 0; i--) {\n\t\tif (i > n) dp[i] = 0.0;\n\t\telse dp[i] = max((sum[i + 1] - sum[i + d + 1]) / d, slove(i));\n\t\tsum[i] = sum[i + 1] + dp[i];\n\t}\n\tprintf(\"%.10lf\", dp[0]);\n}\n```\n祝大家学习愉快！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/27ofkfu5"
+  },
+  {
+   "lid": "5mnevc3i",
+   "title": "[题解]AT_abc342_f [ABC342F] Black Jack",
+   "category": 2,
+   "time": 1709273377,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 383395,
+    "name": "WaterSun"
+   },
+   "content": "[更好的阅读体验](https://watersun.top/%5B%E9%A2%98%E8%A7%A3%5DAT_abc342_f%20[ABC342F]%20Black%20Jack)\n\n# 思路\n\n发现自己与庄家的操作是完全独立的，所以考虑分别计算它们。\n\n首先考虑自己的情况，定义 $dp_i$ 表示掷出骰子的和为 $i$ 获胜的概率，并记 $f(i)$ 表示 $x = i$ 时就不掷的获胜概率。\n\n对于每一步我们要么掷骰子（并且掷出的值等概率的在 $1 \\sim D$ 中），要么直接结束。两种情况结合容易得出状态转移方程：\n\n$$\ndp_i = \\max(\\frac{\\sum_{j = i + 1}^{i + D}{dp_j}}{D},f(i))\n$$\n\n于是现在的问题就转化为了如何计算 $f(i)$。根据题目，获胜有两种情况，$y > n$ 或者 $x > y$。现在 $x,n$ 都已知，关键点就在于 $y$。\n\n定义 $g_i$ 表示庄家最终掷出结果为 $i$ 的概率。那么 $y > n$ 的情况就是 $1 - \\sum_{i = 1}^{n}{g_i}$；$x > y$ 的情况就是 $\\sum_{i = 1}^{x - 1}{g_i}$。显然可以前缀和优化一下。\n\n考虑如何求 $g$。发现 $g_i$ 会等概率地贡献给 $g_{(i + 1) \\sim (i + D)}$，因此每次：\n\n$$\n\\forall j \\in [i + 1,i + D],g_j \\leftarrow g_j + \\frac{g_i}{D}\n$$\n\n但是这样转移是 $\\Theta(LD)$ 的，同时注意到转移本质上是一个区间修改，单点查询，可以使用树状数组维护。\n\n同时，根据题目，当 $y < L$ 时是还会继续掷骰子的，因此需要将 $g_{1 \\sim (L - 1)}$ 在转移完成后清零。\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define re register\n#define double long double\n\nusing namespace std;\n\nconst int N = 4e5 + 10;\nint n,l,d;\ndouble g[N],dp[N];\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\nstruct BIT{\n    #define lowbit(x) (x & -x)\n\n    double tr[N];\n\n    inline void modify(int x,double k){\n        for (re int i = x;i <= 4e5;i += lowbit(i)) tr[i] += k;\n    }\n\n    inline double query(int x){\n        double res = 0.0;\n        for (re int i = x;i;i -= lowbit(i)) res += tr[i];\n        return res;\n    }\n\n    #undef lowbit\n}T;\n\ninline double f(int x){\n    if (x > n) return 0.0;\n    double res = 1.0 - g[n];\n    if (x) res += g[x - 1];\n    return res;\n}\n\nint main(){\n    g[0] = 1.0;\n    n = read(),l = read(),d = read();\n    for (re int i = 0;i <= 4e5;i++){\n        if (i) g[i] = T.query(i);\n        if (i < l){\n            T.modify(i + 1,g[i] / d),T.modify(i + d + 1,-g[i] / d);\n            g[i] = 0.0;\n        }\n    }\n    for (re int i = 1;i <= 4e5;i++) g[i] += g[i - 1];\n    double sum = 0.0;\n    for (re int i = 4e5;~i;i--){\n        if (i > n) dp[i] = 0.0;\n        else dp[i] = max(sum / d,f(i));\n        sum += dp[i];\n        if (i + d <= 4e5) sum -= dp[i + d];\n    }\n    printf(\"%.15Lf\",dp[0]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5mnevc3i"
+  },
+  {
+   "lid": "878ny48m",
+   "title": "[ABC342F] Black Jack 题解",
+   "category": 2,
+   "time": 1708829780,
+   "upvote": 8,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 367359,
+    "name": "Neil_Qian"
+   },
+   "content": "# [ABC342F] Black Jack 题解\n\n## 题目描述\n\n你和一个人玩游戏。给出 $n,L,D$。一个有 $D$ 个面的骰子，每次你可以选择是否继续，如果继续则将结果加在 $x$ 上。另一个人必须一直掷骰子，直到他的和 $y\\ge L$。如果 $x>n$ 或者 $x\\le y$ 那么你输了，若 $x>y$ 或 $y>n$ 你赢了。求你赢的概率。$n,L,D\\le 2\\times 10^5$。 \n\n## 解决方案\n\n赛场上就差这题了。好像在一本书上看到过，忘了。\n\n不难发现另一个人的操作可以视为一个程序，与你的操作无关，不妨先求出 $g_i$ 表示另一个人最终 $y=i$ 的概率。这是很好求的。为了方便，先做一个前缀和。\n\n然后考虑 $x=i$ 时你的胜率，首先当另一个人 $y>n$ 时的概率为 $g_{n+1}$，然后如果 $x>y$ 那么概率为 $g_{x-1}$。记这个值为 $t$，在考虑继续掷骰子的概率，得到递推式 $f_i=\\max(t,\\frac{f_{i+1}+f_{i+2}+\\dots+f_{i+D}}D)$。\n\n时间复杂度为 $O(n)$。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;const int N=4e5+2;\nint n,m=4e5,L,D;double f[N],d[N],g[N],sum,temp;\nint main(){\n\tscanf(\"%d%d%d\",&n,&L,&D),g[0]=1,d[1]=1.0/D,d[D+1]-=1.0/D;\n\tfor(int i=1;i<=m;i++){\n\t\td[i]+=d[i-1],g[i]=d[i];\n\t\tif(i<L)d[i+1]+=g[i]/D,d[i+D+1]-=g[i]/D,g[i]=0;\n\t\telse g[i]+=g[i-1];\n\t}\n\tfor(int i=m;i>=0;i--){\n\t\tif(i<=n){\n\t\t\ttemp=1-g[n];\n\t\t\tif(i>L)temp+=g[i-1];\n\t\t}\n\t\tf[i]=max(sum/D,temp),sum+=f[i];\n\t\tif(i+D<=m)sum-=f[i+D];\n\t}\n\treturn printf(\"%.15f\\n\",f[0]),0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/878ny48m"
+  },
+  {
+   "lid": "v5tmhyic",
+   "title": "[ABC342F] Black Jack 题解",
+   "category": 2,
+   "time": 1708834948,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 527598,
+    "name": "FReQuenter"
+   },
+   "content": "观察 $x$ 和 $y$。发现 $y$ 可以独立计算没有影响。所以先把对应的所有 $0\\le i<l+d$ 的 $y$ 值的概率算出来。定义其为 $f1$。显然有：\n\n$$f1_{i+1},f1_{i+2},\\cdots,f1_{i+d}\\gets f1_{i+1},f1_{i+2},\\cdots,f1_{i+d}+\\frac{f1_{i}}{d}$$\n\n因为 $y>n$ 或 $x>y$ 时获胜，我们可以得到 $x=1,2,\\cdots,n$ 时的获胜概率，定义为 $f2$：\n\n$$f2_i=f1_n+f1_{n+1}+\\cdots+f1_{n+d}+f1_l+f1_{l+1}+\\cdots+f1_{i-1}$$\n\n两行分别对应两种获胜条件。\n\n接下来就可以计算掷色子后 $x=i$ 时的获胜概率了，记为 $f3$：\n\n$$f3_i=\\max\\{f2_i,\\frac{1}{d}\\sum_{j=i+1}^{i+d}f3_{j}\\}$$\n\n分别对应当前结束不继续掷色子和继续掷色子。\n\n显然 $f3_0$ 就是答案。\n\n以上三个都是顺推，倒推、区间查询单点修改，单点修改区间查询的形式，使用滑动窗口维护转移即可。时间复杂度 $O(n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 200005\nusing namespace std;\nint n,l,d;\ndouble sum,rst,f1[MAXN<<1],f2[MAXN<<1],f3[MAXN<<1];\nsigned main(){\n\tcin>>n>>l>>d;\n\tf1[0]=1;\n\tfor(int i=0;i<n+d;i++){\n\t\tif(i<l) sum+=f1[i]/d;\n\t\tif(i>=d&&i<l+d) sum-=f1[i-d]/d;\n\t\tf1[i+1]=sum;\n\t}\n\tsum=0;\n\tfor(int i=n+1;i<=n+d;i++) rst+=f1[i];\n\tfor(int i=0;i<=n;i++){\n\t\tf2[i]=sum+rst;\n\t\tif(i>=l) sum+=f1[i];\n\t}\n\tsum=0;\n\tfor(int i=n;i>=0;i--){\n\t\tsum+=f3[i+1]-f3[i+d+1];\n\t\tf3[i]=max(f2[i],sum/d);\n\t}\n\tcout<<fixed<<setprecision(10)<<f3[0];\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v5tmhyic"
+  },
+  {
+   "lid": "knw1ia6r",
+   "title": "AT ABC 342 F",
+   "category": 2,
+   "time": 1708826020,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 365654,
+    "name": "035966_L3"
+   },
+   "content": "根据样例，我们的策略与 Dealer 类似，要找一个 $L'$。\n\n显然 $L'\\le 2\\times 10^5$，结合线段树枚举即可：\n\n设 $a_i$ 表示当前 $L'$ 下最终得到 $i$ 点的概率。\n\n令当前 $L'=c$，当 $L' \\gets c+1$ 时，$a_c$ 需要转移：在此基础上，再掷一次骰子，等概率地加上 $[1,D]$ 点，即将 $a_c$ 的值平分给 $a_{[c+1,c+D]}$。这是区间加操作，用线段树维护即可。\n\n**AC Code：**\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n// 线段树，记得开 long double！！！\nconst int PTA=524288,PTD=19;\nlong double a[3300012],all[3300012];\nint ll[3300012],rr[3300012],sz[3300012];\nvoid trinit()\n{\n\tfor(int i=PTA,j=1;j<=PTA;i++,j++)\n\t\tll[i]=rr[i]=j,sz[i]=1,a[i]=all[i]=0;\n\tfor(int i=PTA-1;i>=1;i--)\n\t\tll[i]=ll[i+i],rr[i]=rr[i+i+1],sz[i]=sz[i+i]+sz[i+i+1],a[i]=all[i]=0;\n}\nvoid go(int i)\n{\n\tlong double c=a[i];a[i]=0;\n\ta[i+i]+=c,all[i+i]+=c*sz[i+i];\n\ta[i+i+1]+=c,all[i+i+1]+=c*sz[i+i+1];\n}\nvoid add(int l,int r,long double v,int b)\n{\n\tif(l==ll[b]&&r==rr[b]) {a[b]+=v,all[b]+=sz[b]*v;return;}\n\tint lm=rr[b+b],rm=ll[b+b+1];go(b);\n\tif(r<=lm) {add(l,r,v,b+b);}\n\telse if(l>=rm) {add(l,r,v,b+b+1);}\n\telse \n\t{\n\t    add(l,lm,v,b+b);\n\t    add(rm,r,v,b+b+1);\n\t}\n\tall[b]=all[b+b]+all[b+b+1];\n}\nlong double fd(int l,int r,int b)\n{\n\tif(l==ll[b]&&r==rr[b]) return all[b];\n\tint lm=rr[b+b],rm=ll[b+b+1];go(b);\n\tif(r<=lm) return fd(l,r,b+b);\n\tif(l>=rm) return fd(l,r,b+b+1);\n\treturn fd(l,lm,b+b)+fd(rm,r,b+b+1);\n}\nlong double x[500012],xx[500012],xxx[500012],xxxx[500012];\nint main()\n{\n    int n,l,d;\n    cin>>n>>l>>d;\n    // 算出 Dealer 最终点数的分布\n    trinit();\n    for(int i=1;i<=d;i++)\n    \tadd(i,i,1.0/d,1); // 第一次掷骰子\n    for(int i=1;i<=l-1;i++) // 转移，L = i -> L = i + 1\n    {\n    \tlong double res=fd(i,i,1);\n    \tadd(i+1,i+d,res/d,1); // 将 i 的概率平分给后面 D 个点数\n\t}\n\tfor(int i=l;i<=500000;i++)\n\t\tx[i]=fd(i,i,1);\n    // 最终掷出 i 点的概率\n\tfor(int i=1;i<=500000;i++)\n\t\txx[i]=xx[i-1]+x[i];\n\tfor(int i=1;i<=n;i++)\n\t\txxx[i]=1-(xx[n]-xx[i-1]);\n    // 已方掷出 i 点时战胜 Dealer 的概率\n\tfor(int i=1;i<=500000;i++)\n\t\txxxx[i]=xxxx[i-1]+xxx[i];\n    trinit();\n\tlong double ans=0,mans=0;\n    for(int i=1;i<=d;i++)\n    \tadd(i,i,1.0/d,1),ans+=1.0/d*xxx[i];\n    mans=ans;\n    for(int i=1;i<=n;i++) // 对已方枚举 L'\n    {\n    \tlong double res=fd(i,i,1);\n    \tans-=res*xxx[i];\n    \tadd(i+1,i+d,res/d,1);\n    \tans+=(xxxx[i+d]-xxxx[i])*res/d;\n    \tmans=max(ans,mans);\n\t}\n\tcout<<fixed<<setprecision(50)<<mans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/knw1ia6r"
+  },
+  {
+   "lid": "jqcevs0k",
+   "title": "[ABC342F] Black Jack",
+   "category": 2,
+   "time": 1709276330,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672793,
+    "name": "Symbolize"
+   },
+   "content": "# $\\tt{Solution}$\n这个题看着眼花缭乱实际上我们可以分两步来解决。\n\n定义 $f_i$ 表示当前为 $i$，继续操作（也可以在现在停下）的获胜概率。很显然我们需要倒序处理，每个 $i$ 可以分两种情况，第一种情况就是继续摇骰子，这个时候会有 $D$ 种等概率情况，也就是 $\\sum\\limits_{j=1}^{D}\\frac{f_{i+j}}{D}$，为了防止精度出现影响，把 $\\frac{1}{D}$ 提出来得到 $\\frac{\\sum\\limits_{j=1}^{D}f_{i+j}}{D}$，可以用类似前缀和的方法累加离当前答案最近的 $D$ 个的和 $sum$，换句话说，每次 $sum\\gets sum+f_i-f_{i+D}$，减法的前提是不越界。\n\n另一种情况就是马上停下来，这个时候我们定义函数 $get(x)$ 表示在 $x$ 时停下的获胜概率。令 $g_i$ 为对方摇到 $i$ 的概率。\n\n获胜的方法有两种：\n\n1. $y>n$，此时获胜概率为 $1-\\sum\\limits_{i=0}^{n}g_i$，没有限制；\n2. $y<x\\leq n$，此时获胜概率为 $\\sum\\limits_{i=0}^{x-1}g_i$，限制为 $x>0$。\n\n两者加起来就对了，特别的，若 $x>n$，则函数值为 $0$。\n\n以上就是第一个 DP。\n\n接下来思考如何求出 $g$ 数组。\n\n不难列出暴力式子：\n\n$$g_i=\\sum\\limits_{j=i-D}^{i-1} g_j$$\n\n这就和上面的 $f_i$ 数组一样，直接前缀和优化即可。\n\n最后放出代码。\n\n```cpp\n/*\n\tLuogu name: Symbolize\n\tLuogu uid: 672793\n*/\n#include<bits/stdc++.h>\n#define int long long\n#define pii pair<int,int>\n#define x first\n#define y second\n#define rep1(i,l,r) for(register int i=l;i<=r;++i)\n#define rep2(i,l,r) for(register int i=l;i>=r;--i)\n#define rep3(i,x,y,z) for(register int i=x[y];~i;i=z[i])\n#define rep4(i,x) for(auto i:x)\n#define debug() puts(\"----------\")\nconst int N=4e5+10;\nconst int inf=0x3f3f3f3f3f3f3f3f;\nusing namespace std;\nint n,L,D;\ndouble f[N],g[N],s,sum; \nint read()\n{\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9')\n\t{\n\t\tif(ch=='-') f=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9')\n\t{\n\t\tx=(x<<1)+(x<<3)+(ch^48);\n\t\tch=getchar();\n\t}\n\treturn f*x;\n}\ndouble get(int x)\n{\n\tif(x>n) return 0;\n\treturn 1-g[n]+(x>0?g[x-1]:0);\n}\nsigned main()\n{\n//\tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n\tn=read();\n\tL=read();\n\tD=read();\n\ts=g[0]=1;\n\trep1(i,1,N-1)\n\t{\n\t\tg[i]+=s/D;\n\t\tif(i-D>=0&&i-D<L) s-=g[i-D];\n\t\tif(i<L) s+=g[i];\n\t}\n\trep1(i,0,L-1) g[i]=0;\n\trep1(i,1,N-1) g[i]+=g[i-1];\n\trep2(i,N-1,0)\n\t{\n\t\tif(i>n) f[i]=0;\n\t\telse f[i]=max(sum/D,get(i));\n\t\tsum+=f[i];\n\t\tif(i+D<=N-1) sum-=f[i+D];\n\t}\n\tprintf(\"%.15lf\\n\",f[0]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jqcevs0k"
+  },
+  {
+   "lid": "wxvt55ft",
+   "title": "AT_abc342_f [ABC342F] Black Jack 题解",
+   "category": 2,
+   "time": 1708943190,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "注意到对方的操作与我们选择的无关。故可以直接 DP 求出对方最终点数为 $i$ 的概率。这部分可以前缀和优化。\n\n现在考虑我们怎么做能最优化概率。逆着 DP，$f_i$ 表示假如初始点数为 $i$ 的最优概率。$f_0$ 即为所求。你发现转移分两部分，一部分是，我在 $i$ 不动，另一部分是我扔出骰子。第一部分直接计算概率，第二部分通过后缀和优化。复杂度线性。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n//#define int long long\n\nconst int N = 5e5 + 5, MOD = 1e9 + 7, HSMOD = 1610612741, HSMOD2 = 998244353; // Remember to change\n\nint n, l, d;\nmt19937 rnd(chrono::system_clock::now().time_since_epoch().count());\n\nlong long qpow(long long a, long long b)\n{\n\tlong long res = 1ll, base = a;\n\twhile (b)\n\t{\n\t\tif (b & 1ll) res = res * base % MOD;\n\t\tbase = base * base % MOD;\n\t\tb >>= 1ll;\n\t}\n\treturn res;\n}\n\nbool isprime(int x)\n{\n\tif (x == 1) return 0;\n\tfor (int i = 2; 1ll * i * i <= x; i++) if (x % i == 0) return 0;\n\treturn 1;\n}\n\nnamespace FastIo\n{\n\t#define QUICKCIN ios::sync_with_stdio(0), cin.tie(0), cout.tie(0)\n\tint read()\n\t{\n\t\tchar ch = getchar();\n\t\tint x = 0, f = 1;\n\t\twhile ((ch < '0' || ch > '9') && ch != '-') ch = getchar();\n\t\twhile (ch == '-')\n\t\t{\n\t\t\tf = -f;\n\t\t\tch = getchar();\n\t\t}\n\t\twhile (ch >= '0' && ch <= '9')\n\t\t{\n\t\t\tx = (x << 1) + (x << 3) + (ch ^ 48);\n\t\t\tch = getchar();\n\t\t}\n\t\treturn x * f;\n\t}\n\ttemplate<class T>\n\tvoid write(T x)\n\t{\n\t\tif (x < 0)\n\t\t{\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif (x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n\ttemplate<class T>\n\tvoid writeln(T x)\n\t{\n\t\twrite(x);\n\t\tputchar('\\n');\n\t}\n}\n\ntemplate<typename T>\nclass Bit\n{\npublic:\n\tT lowbit(T x)\n\t{\n\t\treturn x & -x;\n\t}\n\tT tr[N];\n\tvoid add(T x, T y)\n\t{\n\t\twhile (x < N)\n\t\t{\n\t\t\ttr[x] += y;\n\t\t\tx += lowbit(x);\n\t\t}\n\t}\n\tT query(T x)\n\t{\n\t\tT sum = 0;\n\t\twhile (x)\n\t\t{\n\t\t\tsum += tr[x];\n\t\t\tx -= lowbit(x);\n\t\t}\n\t\treturn sum;\n\t}\n};\n\ndouble f[N];\ndouble sum[N];\ndouble f2[N];\ndouble sf[N];\n\nint main()\n{\n\tios::sync_with_stdio(0), cin.tie(nullptr), cout.tie(nullptr);\n\tcin>>n>>l>>d;\n\tf[0]=1;\n\tsum[0]=1;\n\tdouble avg=1.0/d;\n\tfor(int i=1;i<N;i++)\n\t{\n\t\tif(i<l)\n\t\t{\n\t\t\tint L=max(0,i-d),R=i-1;\n\t\t\tf[i]=avg*(sum[R]-(L==0?0:sum[L-1]));\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint L=max(0,i-d),R=l-1;\n\t\t\tif(L<=R)\n\t\t\t{\n\t\t\t\tf[i]=avg*(sum[R]-(L==0?0:sum[L-1]));\n\t\t\t}\n\t\t}\n\t\tsum[i]=sum[i-1]+f[i];\n\t}\n\tfor(int i=0;i<N;i++)\n\t{\n\t\tif(i<l)\n\t\t{\n\t\t\tf[i]=0;\n\t\t}\n\t\tsum[i]=(i?sum[i-1]:0)+f[i];\n\t}\n\tdouble sumgn=0;\n\tfor(int i=n+1;i<N;i++) sumgn+=f[i];\n\tfor(int i=n+1;i<N;i++) f2[i]=0;\n\tfor(int i=n;i>=0;i--)\n\t{\n\t\tf2[i]=avg*(sf[i+1]-sf[i+d+1]);\n\t\tf2[i]=max(f2[i],sumgn+(i?sum[i-1]:0));\n\t\tsf[i]=sf[i+1]+f2[i];\n\t}\n\tcout<<fixed<<setprecision(15)<<f2[0]<<\"\\n\";\n\treturn 0;\n}\n\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wxvt55ft"
+  },
+  {
+   "lid": "yh0eegtq",
+   "title": "Crust Cove",
+   "category": 2,
+   "time": 1708788528,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 578628,
+    "name": "Undead2008"
+   },
+   "content": "设 $f_i$ 为在当前局面为 $y=i$ 时的概率。\n\n初始状态为 $f_0=1$，然后对于 $c=0,1,\\dots,L-1$，依次按照如下方式模拟题目过程递推：\n\n$$\\forall j\\in[1,D],f_{c+j}\\leftarrow f_{c+j}+\\dfrac{f_c}{D}$$\n\n递推结束后，对于点 $i$，我们得到 $x=i$ 时停止的胜率 $\\displaystyle w_i=1-\\sum_j^n f_j$。\n\n容易发现先手的最优决策一定为“当掷到的点数 $> k$ 时立即停止”。如果最优决策不满足这个条件则可以通过调整得到另一组满足这个条件的更加不劣的决策。\n\n考虑枚举这个 $k$。通过和上面完全一样的递推（只不过 $c$ 的上界为 $n$）可以得到当前局面为 $x=i$ 时的概率 $g_i$。递推完 $c=k$ 之后，我们要求的答案就是 $\\displaystyle \\sum_{k+1}^{n}g_iw_i$。这可以使用线段树很方便地维护。\n\n[代码](https://atcoder.jp/contests/abc342/submissions/50606621)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yh0eegtq"
+  },
+  {
+   "lid": "ckv8nvzw",
+   "title": "ABC342F 题解",
+   "category": 2,
+   "time": 1708781945,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 448887,
+    "name": "cancan123456"
+   },
+   "content": "首先发现 dealer 的操作是固定的，那么我们设计一个 DP，我们设 $g_i$ 为 dealer 操作到 $i$ 的概率，容易写出边界与转移：\n\n$$g_0=1$$\n\n$$g_{i+j}\\gets g_{i+j}+\\frac{g_i}d,i<l,i+j<n$$\n\n发现朴素实现是 $O(ld)$ 的，非常不牛，但是对于每个 $g_i$，这个操作等价于 $[i+1,i+d]$ 的区间加 $\\dfrac{g_i}d$，容易使用线段树解决。\n\n> PS：赛后发现这个地方前缀和也是 $O(n)$ 的，是我傻了。\n\n然后我们对 $<l$ 的 $i$ 将 $g_i$ 赋值为 $0$ 并求后缀和，现在 $g_i$ 代表 dealer 掷出 $\\ge i$ 的点数的概率。\n\n现在考虑普通的博弈论 DP 套路，我们设 $f_i$ 为当前 $x=i$ 时的最大胜率，并倒着转移，边界显然是 $\\forall i>n,f_i=0$，考虑 $f_i$ 有两种选择：见好就收或者再掷一次，显然可以写出这个方程：\n\n$$f_i=\\max\\left(1-g_i,\\frac{\\sum_{j=1}^df_{i+j}}d\\right)$$\n\n发现朴素实现还是 $O(n^2)$ 的，可以使用后缀和优化到 $O(n)$。\n\n时间复杂度为 $O(n\\log n)$（或 $O(n)$），可以通过此题。\n\n下面是我的赛事代码：\n\n```cpp\n#include <cstdio>\nusing namespace std;\nconst int N = 200005;\ndouble f[N], g[N], suf[N * 2];\nint n, l, d;\ndouble max(double a, double b) {\n\treturn a > b ? a : b;\n}\nint min(int a, int b) {\n\treturn a < b ? a : b;\n}\nstruct Node {\n\tint l, r;\n\tdouble w;\n} node[4 * N];\nvoid push_down(int p) {\n\tnode[2 * p].w += node[p].w;\n\tnode[2 * p + 1].w += node[p].w;\n\tnode[p].w = 0;\n}\nvoid build(int p, int l, int r) {\n\tnode[p].l = l;\n\tnode[p].r = r;\n\tnode[p].w = 0.0;\n\tif (l != r) {\n\t\tint mid = (l + r) / 2;\n\t\tbuild(2 * p, l, mid);\n\t\tbuild(2 * p + 1, mid + 1, r);\n\t}\n}\nvoid add(int p, int l, int r, double w) {\n\tif (l <= node[p].l && node[p].r <= r) {\n\t\tnode[p].w += w;\n\t} else {\n\t\tpush_down(p);\n\t\tint mid = (node[p].l + node[p].r) / 2;\n\t\tif (l <= mid) {\n\t\t\tadd(2 * p, l, r, w);\n\t\t}\n\t\tif (mid + 1 <= r) {\n\t\t\tadd(2 * p + 1, l, r, w);\n\t\t}\n\t}\n}\ndouble query(int p, int pos) {\n\tif (node[p].l == node[p].r) {\n\t\treturn node[p].w;\n\t} else {\n\t\tpush_down(p);\n\t\tint mid = (node[p].l + node[p].r) / 2;\n\t\tif (pos <= mid) {\n\t\t\treturn query(2 * p, pos);\n\t\t} else {\n\t\t\treturn query(2 * p + 1, pos);\n\t\t}\n\t}\n}\nint main() {\n\tscanf(\"%d %d %d\", &n, &l, &d);\n\tbuild(1, 0, n);\n\tadd(1, 0, 0, 1.0);\n\tfor (int i = 0; i < l; i++) {\n\t\tadd(1, i + 1, i + d, query(1, i) / d);\n\t}\n\tfor (int i = 0; i <= n; i++) {\n\t\tg[i] = query(1, i);\n\t}\n\tfor (int i = min(l + d, n); i >= 0; i--) {\n\t\tif (i < l) {\n\t\t\tg[i] = 0.0;\n\t\t}\n\t\tg[i] += g[i + 1];\n\t}\n\tfor (int i = n; i >= 0; i--) {\n\t\tf[i] = max((suf[i + 1] - suf[i + 1 + d]) / d, 1.0 - g[i]);\n\t\tsuf[i] = suf[i + 1] + f[i];\n\t}\n\tprintf(\"%.15lf\", f[0]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ckv8nvzw"
+  },
+  {
+   "lid": "136t6ssl",
+   "title": "ABC342F 题解",
+   "category": 2,
+   "time": 1708853754,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 386547,
+    "name": "Infter"
+   },
+   "content": "## 题意\n\n- 你在跟一个叫庄稼的人玩游戏。\n\n- 有一个有 $d$ 面的色子，它会等概率地摇出 $1$ 到 $d$ 的整数。\n\n- 你先摇，每一次都把摇出来的结果加到 $x$ 上去，你可以选择摇几次。\n\n- 庄稼后摇，只要它摇出来的点数 $< l$，就会继续摇，同样地，它会把每次摇出来的数加到 $y$ 上。\n\n- 如果 $x > n$ 或 $x \\le y \\le n$ 你就输了，否则你就赢了。\n\n- 求你获胜的概率最大是多少。\n\n## 思想\n\n因为庄稼的策略是固定的，所以我们计算 $g'(i)$ 即庄稼最后摇到了 $x$ 的点数的概率\n\n注意到每次 $i < l$ 再摇时会把概率平均分到 $i + 1$ 到 $i + d$。\n\n我们就从小往大向后贡献。\n\n但是这样会 TLE。\n\n区间加和单点查询。\n\n我们用差分树状数组来维护它。\n\n我们为了计算小于等于的贡献就直接前缀和一下得到 $g(i)$。\n\n我们计算出 $g(i)$ 了之后开始计算答案。\n\n我们先计算在 $i$ 处我们停止摇色子的获胜概率。\n\n若 $i > l$ 则概率为 $g(x - 1) + 1 - g(n)$。\n\n若 $i < l$ 则概率为 $1 - g(n)$。\n\n我们令这个函数为 $calc(i)$。\n\n然后我们令 $f(i)$ 为我们从 $x=i$ 开始摇色子最多的获胜概率。\n\n如果继续摇答案就是 $\\dfrac{\\sum^d_{j=1}f(i + j)}{d}$。\n\n停下答案就是 $calc(i)$。\n\n所以:\n\n$$\nf_i=\\max\\left\\{calc(i), \\dfrac{\\sum^d_{j=1}f(i + j)}{d}\\right\\}\n$$\n\n我们从后往前扫描，用 $sum$ 来维护 $\\sum^d_{j=1}f(i + j)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconstexpr int MAXN = 4e5 + 5;\n\nint lowbit(int x) {\n    return x & -x;\n}\n\nstruct Fenwick {\n    double c[MAXN];\n\n    void upd(int l, int r, double x) {\n        for (int i = l + 1; i < MAXN; i += lowbit(i))\n            c[i] += x;\n        for (int i = r + 2; i < MAXN; i += lowbit(i))\n            c[i] -= x;\n    }\n\n    double ask(int x) {\n        double ans = 0;\n        for (int i = x + 1; i > 0; i -= lowbit(i))\n            ans += c[i];\n        return ans;\n    }\n} fenwick;\n\nint n, l, d;\ndouble f[MAXN], g[MAXN];\n\ndouble calc(int x) {\n    if (x > n)\n        return 0;\n    double ans = 1 - g[n];\n    if (x > l)\n        ans += g[x - 1];\n    return ans;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n\n    cin >> n >> l >> d;\n    fenwick.upd(0, 0, 1);\n    for (int i = 0; i <= 4e5; i++) {\n        g[i] = fenwick.ask(i);\n        if (i < l) {\n            fenwick.upd(i + 1, i + d, g[i] / d);\n            g[i] = 0;\n        }\n    }\n    for (int i = 1; i <= 4e5; i++)\n        g[i] += g[i - 1];\n\n    double sum = 0;\n    for (int i = 4e5; i >= 0; i--) {\n        if (i > n)\n            f[i] = 0;\n        else\n            f[i] = max(sum / d, calc(i));\n        sum += f[i];\n        if (i + d <= 4e5)\n            sum -= f[i + d];\n    }\n    cout << fixed << setprecision(15) << f[0] << endl;\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/136t6ssl"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc342_f",
+ "fetched_at": "2026-12-30T14:46:22+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,304 @@
+{
+ "pid": "AT_abc221_f",
+ "type": "AT",
+ "name": "[ABC221F] Diameter set",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 507,
+ "totalAccepted": 201,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5\r\n1 2\r\n1 3\r\n1 4\r\n4 5",
+   "2"
+  ],
+  [
+   "4\r\n1 2\r\n1 3\r\n1 4",
+   "4"
+  ]
+ ],
+ "content": {
+  "name": "[ABC221F] Diameter set",
+  "background": null,
+  "description": "给定一棵有 $N$ 个顶点的树。顶点编号为 $1, 2, \\ldots, N$，对于 $1 \\leq i \\leq N-1$，第 $i$ 条边连接顶点 $U_i$ 和顶点 $V_i$。设这棵树的直径为 $D$，请计算有多少种方法可以选择至少 $2$ 个顶点并将它们染成红色，使得任意两个被染红的顶点之间的距离都等于 $D$。请将答案对 $998244353$ 取模后输出。\n\n其中，树上两个顶点之间的距离是指从一个顶点到另一个顶点所经过的最少边数。树的直径定义为任意两个顶点之间距离的最大值。",
+  "formatI": "输入以以下格式从标准输入读入。\n\n> $N$  \n> $U_1$ $V_1$  \n> $U_2$ $V_2$  \n> $\\vdots$  \n> $U_{N-1}$ $V_{N-1}$",
+  "formatO": "输出答案。",
+  "hint": "### 限制条件\n\n- $2 \\leq N \\leq 2 \\times 10^5$\n- $1 \\leq U_i, V_i \\leq N$\n- $U_i \\neq V_i$\n- 所有输入均为整数。\n- 给定的图一定是一棵树。\n\n### 样例解释 1\n\n给定的树有 $5$ 个顶点，直径为 $3$。距离为 $3$ 的顶点对只有 $(2,5)$ 和 $(3,5)$，因此满足条件的染色方法只有 $\\lbrace 2,5\\rbrace$ 和 $\\lbrace 3,5\\rbrace$ 共 $2$ 种。注意，$\\lbrace 2,3,5\\rbrace$ 不满足条件，因为顶点 $2$ 和顶点 $3$ 之间的距离为 $2$。\n\n### 样例解释 2\n\n直径为 $2$，满足条件的染色方法有 $\\lbrace 2,3\\rbrace$、$\\lbrace 2,4\\rbrace$、$\\lbrace 3,4\\rbrace$、$\\lbrace 2,3,4\\rbrace$ 共 $4$ 种。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "04el702l",
+   "title": "ABC221F 解题报告",
+   "category": 2,
+   "time": 1711018502,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1109143,
+    "name": "Dream_Empty"
+   },
+   "content": "## 分析\n\n前置知识：树的直径。\n\n按照题意，可以先找到这条直径和中心，这里的直径长度指的是经过点数量（包括开头结尾）记为 $d$，而这个中心可能是在一条边上或者点上，所以要按直径分奇偶讨论。对于中心节点唯一并且奇偶性位置的证明可以分类讨论一下，或者模拟一下。\n\n- 偶数，中心在边上：只用计算这条边连着的两个节点符合要求的数量然后乘相乘，这里符合要求指的是到中心（左边或右边的节点）距离为 $\\frac{d}{2}-1$ 的点。\n\n![image-20240321184538644](https://cdn.luogu.com.cn/upload/image_hosting/v2ad297x.png)\n\n- 奇数，中心在点上：符合要求的点到中心的距离为 $\\lfloor\\frac{d}{2}\\rfloor$，那么只需要找每棵子树上到根节点为 $\\lfloor \\frac{d}{2}\\rfloor$ 的数量，然后组合一下。具体的，设一棵子树符合要求的节点数量为 $cnt$，那么贡献就是乘上 $cnt+1$，也就是取 $0$ 个到取 $cnt$ 个。统计答案把它们乘起来后还要特判一下，减去全部子树都取 $0$ 个，和只有一个节点的情况。也就是减去 $\\sum cnt+1$。\n\n    ![image-20240321184556801](https://cdn.luogu.com.cn/upload/image_hosting/b3logkvx.png)\n\n不开 `long long` 见祖宗。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int mod = 998244353;\nint n, maxd, l, r, tmp, cnt, ans = 1;\nint fa[200005];\nvector<int> g[200005];\n\nvoid dfs(int x, int f, int st){//找直径\n    fa[x] = f;\n    if (st > maxd) maxd = st, tmp = x;\n    for (int i = 0; i < g[x].size(); i++){\n        int v = g[x][i];\n        if (v == f) continue;\n        dfs(v, x, st + 1);\n    }\n}\n\nvoid dfs1(int x, int f, int st){//计算 cnt\n    if (st == tmp) cnt++;\n    for (int i = 0; i < g[x].size(); i++){\n        int v = g[x][i];\n        if (v == f) continue;\n        dfs1(v, x, st + 1);\n    }\n}\n\nint main(){\n    cin >> n;\n    for (int i = 1, u, v; i < n; i++){\n        cin >> u >> v;\n        g[u].push_back(v);\n        g[v].push_back(u);\n    }\n    dfs(1, 0, 1);//跑两边 dfs 找树的直径\n    l = tmp, tmp = maxd = 0;\n    dfs(l, 0, 1);//跑完这次 dfs maxd 就已经是直径长度了\n    r = tmp;\n    if (maxd % 2){//分奇偶讨论\n        int x = r;\n        for (int i = 1; i <= maxd / 2; i++) x = fa[x];//还原中心\n        tmp = maxd / 2;//这里可以模拟一下理解\n        for (int i = 0; i < g[x].size(); i++, cnt = 0){\n            dfs1(g[x][i], x, 1);//求这一个子树下有多少个节点满足要求\n            ans = ans * (cnt + 1) % mod;//乘法原理\n        }\n        dfs1(x, 0, 0);//处理 cnt 的和\n        ans -= cnt + 1;//特判掉不可能的情况\n    }\n    else{\n        int x = r;\n        for (int i = 1; i <= maxd / 2 - 1; i++) x = fa[x];//还原中心（左边或右边的节点）\n        tmp = maxd / 2 - 1, cnt = 0;\n        dfs1(x, fa[x], 0);//这里 fa[x] 就是这条边上的另一个点\n        ans = ans * cnt % mod, cnt = 0;//计算贡献\n        dfs1(fa[x], x, 0);\n        ans = ans * cnt % mod;\n    }\n    cout << ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04el702l"
+  },
+  {
+   "lid": "7o8hinm4",
+   "title": "ABC221F 题解",
+   "category": 2,
+   "time": 1683726940,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 275273,
+    "name": "EuphoricStar"
+   },
+   "content": "显然，选出的每两个点都要组成一条直径。\n\n进一步发现，设直径点数为 $x$，如果 $x \\nmid 2$，所有直径都会在中点重合，否则会在连接两个中点的边重合。简单证一下，如果有两条直径不在中点或中边重合，那么：\n\n- 它们不可能不重合，要不然就不会成为直径了；\n- 它们在除了中点和中边的地方重合，此时长的两端构成了一条新的直径。\n\n然后考虑计数。\n\n- 如果重合部分是点 $u$，答案为 $\\prod\\limits_{v, (u,v) \\in E} (f_v + 1) - a - 1$，其中 $f_v$ 为 $u$ 为根时 $v$ 的子树中有多少个点与 $u$ 的距离为 $\\frac{x-1}{2}$，$a$ 为整棵树中有多少个点与 $u$ 的距离为 $\\frac{x-1}{2}$。大概意思就是每个点可选可不选，最后减去 $|S| \\le 1$ 的 $S$。\n\n- 如果重合部分是边 $(u,v)$，答案为 $f_u \\times g_v$，其中 $f_u$ 为以 $v$ 为根时 $u$ 的子树中有多少个点到 $u$ 距离为 $\\frac{x}{2} - 1$，$g_v$ 为以 $u$ 为根时 $v$ 的子树中有多少个点到 $v$ 距离为 $\\frac{x}{2} - 1$。\n\n时间复杂度 $O(n)$。\n\n[code](https://atcoder.jp/contests/abc221/submissions/41291249)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7o8hinm4"
+  },
+  {
+   "lid": "y74ne2fk",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1776691141,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1295871,
+    "name": "__DragonFly"
+   },
+   "content": "## 分析\n根据题意可知，选的 $2$ 个顶点一定为叶子节点。\n\n- 当只有一个树的中心时。设它为 $x$，此时就可以找到离 $x$ 的儿子的子树中距离为 $\\frac{d-1}{2}$ 的点 $cnt$ 个，那么它就可以选 $0$ 个或选 $cnt$ 个，即 $cnt+1$ 个。那么统计出所有的 $cnt$，减去全为 $0$ 的情况和只选了 $1$ 个的情况，即\n$$ \\prod_{}{cnt+1}-\\sum_{}{cnt}-1 $$\n\n- 当有二个树的中心时。设它们为 $x,y$。易知，$x,y$ 相邻，找到离 $x$ 的儿子的子树中距离为 $\\frac{d}{2}-1$ 的点 $cnt_1$ 个。同理找到离 $y$ 的儿子的子树中距离为 $\\frac{d}{2}-1$ 的点 $cnt_2$ 个。那么 $x,y$ 的儿子子树中的点两两配对，即\n$$ cnt_1 \\times cnt_2 $$\n\n## 正确代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 2e5 + 7, mod = 998244353;\nvector <int> g[N];\nint fa[N];\nint n, dis, X, l, r, cnt, d;\n\nvoid dfs(int cur, int fae, int sum) {\n\tif (sum > dis) {\n\t\tdis = sum;\n\t\tX = cur;\n\t}\n\tfa[cur] = fae;\n\tfor (int i = 0; i < g[cur].size(); ++i) {\n\t\tint nxt = g[cur][i];\n\t\tif (nxt == fae) continue;\n\t\tdfs(nxt, cur, sum + 1);\n\t}\n\treturn ;\n}\n\nvoid dfs2(int cur, int fae, int sum) {\n\tif (sum == d) {\n\t\tcnt++; // 找到了，数量+1 \n\t} \n\tfor (int i = 0; i < g[cur].size(); ++i) {\n\t\tint nxt = g[cur][i];\n\t\tif (nxt == fae) continue;\n\t\tdfs2(nxt, cur, sum + 1);\n\t}\n\treturn ;\n}\n\nsigned main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n;\n\tfor (int i = 1; i < n; ++i) {\n\t\tint x, y;\n\t\tcin >> x >> y;\n\t\tg[x].push_back(y);\n\t\tg[y].push_back(x);\n\t}\n\tdfs(1, 0, 1); // dfs求中心 \n\tl = X; //存储直径起点 \n\tdis = 0;\n\tdfs(l, 0, 1);\n\tr = X; //存储直径终点 \n\tint ans;\n\tif (dis % 2 != 0) { // 奇数\n\t\tint x = r;\n\t\tans = 1;\n\t\tfor (int i = 1; i <= dis / 2; ++i) x = fa[x]; // 找到树的中心x \n\t\tfor (int i = 0; i < g[x].size(); ++i) { // x的儿子 \n\t\t\tint u = g[x][i];\n\t\t\td = dis / 2 - 1;\n\t\t\tcnt = 0;\n\t\t\tdfs2(u, x, 0); // cnt的数量 \n\t\t\tans = ans * (cnt + 1) % mod;\n\t\t}\n\t\td = dis / 2;\n\t\tcnt = 0;\n\t\tdfs2(x, 0, 0); // 总个数 \n\t\tans -= cnt + 1; \n\t}\n\telse { // 偶数 \n\t\tint x = r;\n\t\tfor (int i = 1; i <= dis / 2 - 1; ++i) x = fa[x];\n\t\tint y = fa[x];\n\t\td = dis / 2 - 1;\n\t\tans = 0;\n\t\tdfs2(y, x, 0);\n\t\tans = cnt;\n\t\tcnt = 0;\n\t\tdfs2(x, y, 0);\n\t\tans = ans * cnt % mod;\n\t}\n\tcout << ans << \"\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y74ne2fk"
+  },
+  {
+   "lid": "vsmtnfcd",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1754481681,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 701767,
+    "name": "_little_duck_"
+   },
+   "content": "# A.AtCoder abc221_f\n\n## 题意\n\n给定一棵有 $N$ 个顶点的树，请求出满足以下条件的染色方案：\n\n1. 至少选择两个节点染色\n\n2. 任意两个被染色的点的距离都为树的直径\n\n## 思路\n\n可以先得出树的直径和中点，再根据直径的奇偶性分类讨论：\n\n- 直径为偶数，中点在点上。统计具中点距离为 $\\frac{D}{2}$ 的点的乘积。\n- 直径为奇数，中点在边上，这样十分不利于统计。所以考虑在每条边上额外连接一个点，使直径变成 $2 \\times D$，这样直径便始终为偶数（详情见下图）。这个方法对于偶数情况同样适用。最后像偶数一样统计乘积即可。\n\n$D$ 为树的直径。\n:::align{center}\n![](https://cdn.luogu.com.cn/upload/image_hosting/4e4m9te5.png)\n:::\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#pragma GCC optimize(\"O2\")\n#pragma GCC optimize(\"O3\")\n#pragma GCC optimize(\"Ofast\")\n#pragma GCC target(\"avx,avx2,fma\")\n\nconst int N = 4e5 + 10, mod = 998244353;\n\nint n, dep[N], c, len, fa[N], num[N];\nvector<int> g[N];\n\nvoid dfs(int u, int f){\n  fa[u] = f;\n  for(int v : g[u]){\n    if(v == f) continue;\n    dep[v] = dep[u] + 1;\n    if(dep[v] > dep[c]){\n      c = v;\n    }\n    dfs(v, u);\n  }\n}\n\nvoid check(int u, int f, int d){\n  if(d == len / 2){\n    num[u]++;\n    num[u] %= mod;\n  }\n  for(int v : g[u]){\n    if(v == f) continue;\n    check(v, u, d + 1);\n    num[u] += num[v];\n    num[u] %= mod;\n  }\n}\n\nsigned main(){\n  cin >> n;\n  for(int i = 1; i < n; i++){\n    int u, v;\n    cin >> u >> v;\n    int o = n + i;\n    g[u].push_back(o);\n    g[o].push_back(v);\n    g[v].push_back(o);\n    g[o].push_back(u);\n  }\n  dfs(1, 0);\n  dep[c] = 0;\n  int a = c;\n  dfs(c, 0);\n  len = dep[c];\n  int b = c;\n  for(int i = 1; i <= len / 2; i++){\n    b = fa[b];\n  }\n  check(b, 0, 0);\n  int ans = 1;\n  for(int v : g[b]){\n    ans *= (1 + num[v]);\n    ans %= mod;\n  }\n  for(int v : g[b]){\n    ans -= num[v];\n    ans = (ans + mod) % mod;\n  }\n  cout << (ans - 1 + mod) % mod;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vsmtnfcd"
+  },
+  {
+   "lid": "vxz49ctg",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1754481010,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 823340,
+    "name": "_Missile_"
+   },
+   "content": "## 题意\n给定一个 $n$ 个节点的树，你需要将其中一些点涂色，使得任意两点之间的距离均为树的直径 $d$。求方案数对 $998244353$ 取模的结果。\n## 思路\n因为树的直径的中点都是交于一个点的，因此我们可以先找出树中的直径，找到中点，再统计有多少个点与它的距离为 $\\frac{d}{2}$。这是对于直径长度为偶数的情况。但是如果直径长度是奇数，那么就不好找中点了。因此我们考虑在每条边之间插入一个点，这样直径长度就一定为偶数了（如果原本直径是偶数，插完后直径仍然是偶数），而直径就变成了原来的两倍。我们找到中点之后，以这个节点作为根做一遍 $dfs$，统计一个数组记录每个子树内有多少个点距离根节点为 $\\frac{d}{2}$，即数组 $cnt$。不过对于根节点，每个儿子节点的子树内最多选择一个节点，否则选择的某对节点的距离就不是 $d$ 了。因此我们可以推出式子：\n\n$$\\prod_{i = 1} ^ {k} (cnt_i + 1) - \\sum_{i = 1} ^ {k} cnt_i - 1$$\n\n意思是，所有子树有 $cnt_i + 1$ 种选法，即选 $0$ 个或选 $cnt$ 个中任意一个，减去总共只选一个的情况，再减去一个也不选的情况。\n\n[AC记录](https://atcoder.jp/contests/abc221/submissions/68248160)\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int N = 4e5 + 5;\nconst ll mod = 998244353;\n\nint n, dis[N], ls[N], Max, op[N];\nll ans = 1;\nvector<int> g[N];\n\nvoid dfs(int u, int fa){\n  dis[u] = dis[fa] + 1;\n  ls[u] = fa;\n  for(int it : g[u]){\n    if(it != fa){\n      dfs(it, u);\n    }\n  }\n}\n\nvoid dfs2(int u, int fa){\n  for(int it : g[u]){\n    if(it != fa){\n      dfs2(it, u);\n      op[u] += op[it];\n    }\n  }\n}\n\nint main(){\n  ios::sync_with_stdio(false), cin.tie(0);\n  cin >> n;\n  for(int i = 1, u, v; i < n; i++){\n    cin >> u >> v;\n    g[u].push_back(n + i);\n    g[n + i].push_back(u);\n    g[n + i].push_back(v);\n    g[v].push_back(n + i);\n  }\n  dis[0] = -1;\n  dfs(1, 0);\n  Max = 0;\n  int rt1 = 0, rt2 = 0;\n  for(int i = 1; i <= n * 2; i++){\n    if(dis[i] > Max){\n      Max = dis[i];\n      rt1 = i;\n    }\n  }\n  dfs(rt1, 0);\n  Max = 0;\n  for(int i = 1; i <= n * 2; i++){\n    if(dis[i] > Max){\n      Max = dis[i];\n      rt2 = i;\n    }\n  }\n  Max /= 2;\n  for(int i = 1; i <= Max; i++){\n    rt2 = ls[rt2];\n  }\n  dfs(rt2, 0);\n  for(int i = 1; i <= n * 2; i++){\n    ///ans += (dis[i] == Max);\n    ///cout << dis[i] << ' ';\n    op[i] = (dis[i] == Max);\n  }\n  dfs2(rt2, 0);\n  int cnt = 0;\n  for(int it : g[rt2]){\n    cnt += (op[it] >= 1);\n  }\n  if(cnt < 2){\n    cout << 0;\n    return 0;\n  }\n  for(int it : g[rt2]){\n    ans = ans * (op[it] + 1) % mod;\n  }\n  for(int it : g[rt2]){\n    ans = (ans - op[it] + mod) % mod;\n  }\n  cout << ans - 1;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vxz49ctg"
+  },
+  {
+   "lid": "wsynusmv",
+   "title": "AtCoder - abc221_f",
+   "category": 2,
+   "time": 1754480189,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 702221,
+    "name": "Chthohepta"
+   },
+   "content": "# AtCoder - abc221_f Diameter set\n\n## 题意\n\n给定一棵有 $N$ 个顶点的树。顶点编号为 $1, 2, \\ldots, N$，对于 $1 \\leq i \\leq N-1$，第 $i$ 条边连接顶点 $U_i$ 和顶点 $V_i$。设这棵树的直径为 $D$，请计算有多少种方法可以选择至少 $2$ 个顶点并将它们染成红色，使得任意两个被染红的顶点之间的距离都等于 $D$。请将答案对 $998244353$ 取模后输出。\n\n\n## 思路\n\n因为树的直径会交于每一条直径的中点，所以我们可以找一条直径，然后找到它的终点。\n\n但如果直径为奇数，中点就有两个，所以我们可以在边的中间加上一个点，可以避免直径为奇数。\n\n对于中点的所有相邻的点，计算它们的贡献。\n\n答案为所有子树的深度为直径的一半的点加一的值相乘减去不满足要求的部分。\n\n## 代码\n\n~~~Cpp\n#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nusing ld = long double;\n\nconst int N = 4e5 + 2, mod = 998244353;\nint n, u, v;\nvector <int> e[N];\nint q, k;\n\nint _x, _y, mid;\nint diameter;\nint last[N];\nint len[N];\nvector <int> a;\n\nvoid dfs(int u, int fa, int &s){\n    len[u] = len[fa] + 1;\n    last[u] = fa;\n    if(len[u] > len[s]){\n        s = u;\n    }\n\n    for(auto v : e[u]){\n        if(v == fa){\n            continue;\n        }\n        dfs(v, u, s);\n    }\n}\n\nll cnt[N];\nll sum, ans = 1;\n\nvoid dfs1(int u, int fa){\n    if(len[u] == (diameter >> 1)){\n        cnt[u] ++;\n    }\n    for(auto v : e[u]){\n        if(v == fa) continue;\n        len[v] = len[u] + 1;\n        dfs1(v, u);\n        cnt[u] += cnt[v];\n    }\n}\n\n\nint main(){\n    ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\n    cin >> n;\n    for(int i = 1; i < n; i ++){\n        cin >> u >> v;\n        e[u].push_back(n + i);\n        e[n + i].push_back(u);\n        e[v].push_back(n + i);\n        e[n + i].push_back(v);\n    }\n\n    dfs(1, 0, _x);\n    dfs(_x, 0, _y);\n    diameter = len[_y] - 1;\n\n    mid = _y;\n    for(int i = 1; i <= (diameter >> 1); i ++){\n        mid = last[mid];\n    }\n\n    len[mid] = 0;\n    dfs1(mid, 0);\n\n    for(auto v : e[mid]){\n        ans = ans * (cnt[v] + 1) % mod;\n        sum = (sum + cnt[v]) % mod;\n    }\n\n    cout << (ans - sum - 1 + mod) % mod;\n\n    return 0;\n}\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wsynusmv"
+  },
+  {
+   "lid": "xrcb29uk",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1752711726,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 428690,
+    "name": "Astatinear"
+   },
+   "content": "### [ABC221F Diameter set](https://atcoder.jp/contests/abc221/tasks/abc221_f)\n\n什么，为什么我连树的中心是什么都不知道？？\n\n注意到，选出来的集合中的任意两个点都能构成直径。\n\n设直径长度为 $\\text{len}$。\n\n+ 如果直径为奇数。\n\n  意味着，所有直径都必然会经过一个中心，而这个中心恰好是直径的中点（这显然可以通过反证法得到）。故考虑以这个点为根，对于所有儿子，找到每个儿子子树中深度为 $\\frac{\\text{len}+1}{2}$ 的点的个数，乘法原理乘起来即可。\n\n+ 如果直径为偶数。\n\n  意味着所有直径都会经过直径最中间的边（证法如上），对于最中间的边对应的 $(u,v)$，分别找到 $u,v$ 对应的子树中，深度为 $\\frac{\\text{len}}{2}$ 的点的个数，乘起来即可。\n\n感觉很简单啊，我大抵是没睡醒吧。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xrcb29uk"
+  },
+  {
+   "lid": "v9vndzt5",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1741755828,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1050501,
+    "name": "ATION001"
+   },
+   "content": "分类讨论。\n\n首先求出树的中心。\n\n如果树的中心数量为 $1$，那么求出以树的中心直接连接的点为根的子树中**有多少个叶子节点在树的直径上**。\n\n设 $siz_i$ 表示以 $i$ 为根的子树有多少个叶子节点在树的直径上（从树的中心开始遍历）。\n\n假设集合 $S$ 记录的是所有与树的中心有直接边连接的点。\n\n那么答案为（$a$ 表示树的中心，$ans$ 表示答案）：\n\n$$\nans=(\\prod_{i=1}^{|S|} siz_{S_i})-siz_a-1 \\bmod 998244353\n$$\n\n即答案等于，每个子树满足要求的叶子节点的个数的乘积（$\\prod_{i=1}^{|S|} siz_{S_i}$）减去，所有满足要求的叶子节点的个数（$siz_a$）减去 $1$。\n\n对于树的中心的数量等于 $2$ 的情况（设第 $1$ 个树的中心为 $a$，第 $2$ 个树的中心为 $b$）：\n\n显而易见，答案等于以 $a$ 为根的子树的叶子节点的个数（下文中用 $sum$ 表示）乘以以 $b$ 为根的子树的叶子节点的个数（下文中用 $tmp$）。\n\n用公式表示为：\n\n$$\nans=(sum\\times tmp)\\bmod 998244353\n$$\n\n最后需要注意的是，**需要开 `long long`**。\n### 实现\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int mod=998244353;\nint n,ans=1,minn=1e18,dp[200005],dp1[200005],A[200005],up[200005],dep[200005],max_dep,siz[200005];\nvector<int>v[200005],st;\nvoid dfs(int x,int fa){\n\tfor(auto z:v[x]){\n\t\tif(z!=fa){\n\t\t\tdfs(z,x);\n\t\t\tif(dp[x]<=dp[z]+1){\n\t\t\t\tdp1[x]=dp[x];\n\t\t\t\tdp[x]=dp[z]+1;\n\t\t\t}else if(dp1[x]<=dp[z]+1){\n\t\t\t\tdp1[x]=dp[z]+1;\n\t\t\t}\n\t\t}\n\t}\n}\nvoid dfs_up(int x,int fa){\n\tfor(auto z:v[x]){\n\t\tif(z!=fa){\n\t\t\tup[z]=up[x]+1;\n\t\t\tif(dp[x]==dp[z]+1){\n\t\t\t\tup[z]=max(up[z],dp1[x]+1);\n\t\t\t}else{\n\t\t\t\tup[z]=max(up[z],dp[x]+1);\n\t\t\t}\n\t\t\tdfs_up(z,x);\n\t\t}\n\t}\n}\nvoid dfs1(int x,int fa,int len){\n\tdep[x]=len;\n\tmax_dep=max(max_dep,dep[x]);\n\tfor(auto z:v[x]){\n\t\tif(z!=fa){\n\t\t\tdfs1(z,x,len+1);\n\t\t}\n\t}\n}\nvoid dfs2(int x,int fa,int dep){\n\tif(v[x].size()==1&&fa!=-1&&dep==max_dep){\n\t\tsiz[x]=1;\n\t\treturn;\n\t}\n\tfor(auto z:v[x]){\n\t\tif(z!=fa){\n\t\t\tdfs2(z,x,dep+1);\n\t\t\tsiz[x]+=siz[z];\n\t\t}\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>n;\n\tA[0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tA[i]=(A[i-1]*i)%mod,dep[i]=-1;\n\t}\n\tfor(int i=1,x,y;i<n;i++){\n\t\tcin>>x>>y;\n\t\tv[x].push_back(y);\n\t\tv[y].push_back(x);\n\t}\n\tdfs(1,-1);\n\tdfs_up(1,-1);\n\tfor(int i=1;i<=n;i++){\n\t\tif(max(dp[i],up[i])<minn){\n\t\t\tminn=max(dp[i],up[i]);\n\t\t\tst.clear();\n\t\t\tst.push_back(i);\n\t\t}else if(max(dp[i],up[i])==minn){\n\t\t\tst.push_back(i);\n\t\t}\n\t}\n\tif(st.size()==1){\n\t\tfill(dep,dep+n+1,-1);\n\t\tdfs1(st[0],-1,0);\n\t\tdfs2(st[0],-1,0);\n\t\tfor(auto z:v[st[0]]){\n\t\t\tans=(ans*(siz[z]+1))%mod;\n\t\t}\n\t\tans=(ans-siz[st[0]]-1)%mod;\n\t}else{\n\t\tfill(dep,dep+n+1,-1);\n\t\tdfs1(st[0],st[1],0);\n\t\tint txt=0,tot=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\ttxt+=(dep[i]==max_dep);\n\t\t}\n\t\tfill(dep,dep+n+1,-1);\n\t\tmax_dep=0;\n\t\tdfs1(st[1],st[0],0);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\ttot+=(dep[i]==max_dep);\n\t\t}\n\t\tans=(txt*tot)%mod;\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v9vndzt5"
+  },
+  {
+   "lid": "lalssy6j",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1740829191,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1094030,
+    "name": "yr409892525"
+   },
+   "content": "## [AT_abc221_f [ABC221F] Diameter set](https://www.luogu.com.cn/problem/AT_abc221_f)\n发现选出来的数**任意**两个的距离都为 $d$，即每两个节点都组成一条直径，又知道所有直径都经过树的中心，所以选出来的集合任意一点到树的中心的距离为 $\\frac{d}{2}$。           \n由于 $d$ 有可能为奇数，所以我们可以在每一条边的中间加入一个节点使 $d$ 一定为偶数。             \n然后就可以从树的中心开始搜索，令 $dp_i$ 代表以树的中心为根节点 $i$ 的子树有多少个距离树的中心长度为 $\\frac{d}{2}$。            \n则答案为 $\\prod\\limits_{v\\in son_u} (dp_v+1)- \\sum\\limits_{v\\in son_u} dp_v-1$，其中 $son_u$ 代表 $u$ 的所有直接连边的儿子。              \n也就是 $u$ 的每个儿子都有 $dp_v+1$ 种选法，减去直选一个的和不选的就是答案。             \n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e6+5,inf=1e18,mod=998244353;\nint n;\nvector<int> op[N];\nint down[N][2],up[N],son[N];\nvoid dfs1(int u,int fa){\n    for(int v:op[u]){\n        if(v!=fa){\n            dfs1(v,u);\n            int x=down[v][0]+1;\n            if(x>down[u][0]){\n                down[u][1]=down[u][0];\n                down[u][0]=x;\n                son[u]=v;\n            }else if(x>down[u][1]){\n                down[u][1]=x;\n            }\n        }\n    }\n}\nvoid dfs2(int u,int fa){\n    for(int v:op[u]){\n        if(v!=fa){\n            if(son[u]==v){\n                up[v]=max(up[u],down[u][1])+1;\n            }else{\n                up[v]=max(up[u],down[u][0])+1;\n            }\n            dfs2(v,u);\n        }\n    }\n}\nint ans=inf;\nint dp[N];\nint dfs3(int u,int fa,int dis){\n    if(dis==ans){\n        return dp[u]=1;\n    }\n    int ans=0;\n    for(int v:op[u]){\n        if(v!=fa){\n            ans+=dfs3(v,u,dis+1);\n        }\n    }\n    return dp[u]=ans;\n}\nsigned main(){\n    cin>>n;\n    for(int i=1;i<n;i++){\n        int u,v;\n        cin>>u>>v;\n        op[u].push_back(i+n);\n        op[i+n].push_back(u);\n        op[v].push_back(i+n);\n        op[i+n].push_back(v);\n    }\n    dfs1(1,0);\n    dfs2(1,0);\n    for(int i=1;i<=n+n-1;i++){\n        ans=min(ans,max(down[i][0],up[i]));\n    }\n    for(int i=1;i<=n+n-1;i++){\n        if(max(down[i][0],up[i])==ans){\n            dfs3(i,0,0);\n            int sum=1,k=0;\n            for(int j:op[i]){\n                sum*=(dp[j]+1);\n                sum%=mod;\n                k+=dp[j];\n            }\n            cout<<((sum-k-1)%mod+mod)%mod;\n            return 0;\n        }\n    }\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lalssy6j"
+  },
+  {
+   "lid": "ildmak14",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1730698646,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 684966,
+    "name": "Modulus998244353"
+   },
+   "content": "**解题思路**\n\n按照题意得，任选出的两个点均为一条直径。不难发现，所有直径的中点均为相同。\n\n则考虑中点的每个子树，按照上面的结论，不难发现每个子树中只能取一个点且此点到中点的距离为直径长度的一半（如果长度为偶数，则考虑其两端点的子树。这里直径的长度为直径上的每个点）。\n\n贡献为：\n\n令子树内每个满足条件的点的数为 $cnt_i$。\n\n答案为：\n$$\nAns = \\begin{cases}\n  \\prod_{i=1}^k(cnt_i+1)-\\sum_{i=1}^kcnt_i-1 & dis为奇数 \\\\\n  \\prod_{i=1}^kcnt_i & dis为偶数 \\\\\n\\end{cases}\n$$\n注：$k$ 为中点子树个数，直径为偶数的时候，$k=2$。$dis$ 为直径长度。\n\n代码：\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\n#define pb push_back\n#define pf push_front\n#define m_p make_pair\n#define str string\n#define lowbit(x) (x&(-x))\n#define fi first\n#define se second\n#define all(x) (x).begin(),(x).end()\n#define siz(x) (int)x.size()\n#define int long long\ntypedef pair<int,int> pi;\n//typedef __int128 it;\nconst int Maxn=2e5+10;\nconst int inf=0x3f;\nconst int mod=998244353;\nint f[Maxn];\nvector<int> e[Maxn];\nint st,ed;\nint cnt;\nint mx=1,mxd=1,d;\ninline void dfs1(int u,int fa,int step){\n    f[u]=fa;\n    if(step>mx){\n        mx=step;st=u;\n    }\n    for(auto v:e[u]){\n        if(v==fa) continue;\n        dfs1(v,u,step+1);\n    }\n}\ninline void dfs2(int u,int fa,int step){\n    f[u]=fa;\n    if(step>mxd){\n        mxd=step;ed=u;\n    }\n    for(auto v:e[u]){\n        if(v==fa) continue;\n        dfs2(v,u,step+1);\n    }\n}\ninline void dfs3(int u,int fa,int step){\n    if(step==d){\n        cnt++;\n        return ;\n    }\n    for(auto v:e[u]){\n        if(v==fa) continue;\n        dfs3(v,u,step+1);\n    }\n}\nsigned main()\n{\n    int n;\n    scanf(\"%lld\",&n);\n    for(int i=1;i<n;i++){\n        int u,v;\n        scanf(\"%lld%lld\",&u,&v);\n        e[u].pb(v);e[v].pb(u);\n    }\n    dfs1(1,0,1);\n    dfs2(st,0,1);\n    // printf(\"%lld %lld\\n\",st,ed);\n    // printf(\"%lld\\n\",mxd);\n    if(mxd&1){\n        int ans=1;\n        int mid=ed;\n        for(int i=1;i<=mxd/2;i++) mid=f[mid];\n        d=mxd/2;\n        int sum=0;\n        for(auto v:e[mid]){\n            dfs3(v,mid,1);\n            ans=(ans*(cnt+1))%mod;\n            sum=(cnt+sum)%mod;\n            cnt=0;\n        }\n        ans=(ans-(sum+1)+mod)%mod;\n        printf(\"%lld\",ans);\n    }\n    else{\n        int ans=1;\n        int mid=ed;\n        for(int i=1;i<mxd/2;i++) mid=f[mid];\n        d=(mxd-1)/2;\n        // printf(\"%lld\\n\",f[mid]);\n        dfs3(mid,f[mid],0);\n        ans=(ans*cnt)%mod;cnt=0;\n        dfs3(f[mid],mid,0);\n        ans=(ans*cnt)%mod;\n        printf(\"%lld\",ans);\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ildmak14"
+  },
+  {
+   "lid": "qqtbuzc0",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1721328868,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 413140,
+    "name": "红黑树"
+   },
+   "content": "[可能更好的阅读体验](https://rbtr.ee/abc-221-f)\n\n## [题意](https://atcoder.jp/contests/abc221/tasks/abc221_f)\n给定一颗 $n$ 个点的树，求使得顶点集合 $S$ 中任意两个顶点的距离恰好为树的直径的长度的集合个数，对 $998244353$ 取模，且 $\\lvert S\\rvert \\geq 2$。\n\n$2 \\leq n \\leq 2\\times 10^5$\n\n## 题解\n首先需要知道一个性质：树的所有直径的中点重合。\n\n但是有个小问题，如果有两个点都是中点咋办？其实可以分讨一下解决。另一种方法是在每两条边中间都加一个点，听不懂可以类比一下字符串回文，我们为了避免偶回文，会在每两个字符之间插一个其它字符。\n\n我们可以求出这个中点，把它作为根。这样，所有直径都必然经过根。现在我们考虑计算答案。我们需要找到两个能凑成直径的点，算匹配个数。\n\n能凑成直径的点，到根的深度是树直径的一半。因此我们可以快速计算。\n\n于是计算每个根的直接子树里，满足要求的叶子的个数，记为 $t_i$，答案即为：\n\n$$\\left(\\prod\\left(t_i + 1\\right)\\right) - \\left(\\sum t_i\\right) - 1$$\n\n## 代码\n```cpp\n/* Please submit with C++17! It's best to use C++20 or higher version.\n * No header file and no RBLIB (https://git.rbtr.ee/root/Template).\n * By Koicy (https://koicy.ly)\n * Email n@rbtr.ee\n * I've reached the end of my fantasy.\n\n         __    __                             __         _\n   _____/ /_  / /_________  ___              / /______  (_)______  __\n  / ___/ __ \\/ __/ ___/ _ \\/ _ \\   ______   / //_/ __ \\/ / ___/ / / /\n / /  / /_/ / /_/ /  /  __/  __/  /_____/  / ,< / /_/ / / /__/ /_/ /\n/_/  /_.___/\\__/_/   \\___/\\___/           /_/|_|\\____/_/\\___/\\__, /\n                               SIGN                         /___*/\n#ifndef XCODE\nconstexpr bool _CONSOLE = false;\n#else\nconstexpr bool _CONSOLE = true;\n#endif\n#define __NO_MAIN__ false\n#define __ENABLE_RBLIB__ true\nconstexpr bool _MTS = false, SPC_MTS = false;\nconstexpr char EFILE[] = \"\";\n#define FULL(arg) arg.begin(), arg.end()\n\n// :/\n\nsigned STRUGGLING([[maybe_unused]] unsigned long TEST_NUMBER) {\n  constexpr tp mod = 998244353;\n  tp n = bin;\n  vector<vetp> e(n * 2 + 1);\n  for (tp i = 2; i <= n; ++i) {\n    tp u, v; bin >> u >> v;\n    e[u].push_back(n + i);\n    e[n + i].push_back(v);\n    e[v].push_back(n + i);\n    e[n + i].push_back(u);\n  }\n  auto dfs = [&](auto $, tp x, tp f, tp cnt) -> pair<tp, tp> {\n    tp mav = cnt, tar = x;\n    for (auto& i : e[x]) {\n      if (i == f) continue;\n      auto ret = $($, i, x, cnt + 1);\n      if (ret.first >= mav) {\n        mav = ret.first;\n        tar = ret.second;\n      }\n    }\n    return make_pair(mav, tar);\n  };\n  tp t1 = dfs(dfs, 1, 1, 0).second;\n  tp t2 = dfs(dfs, t1, t1, 0).second;\n  vetp lst;\n  auto foo = [&](auto $, tp x, tp f, tp tar) -> bool {\n    if (x == tar) {\n      lst.push_back(x);\n      return true;\n    }\n    for (auto& i : e[x]) {\n      if (i == f) continue;\n      if ($($, i, x, tar)) {\n        lst.push_back(x);\n        return true;\n      }\n    }\n    return false;\n  };\n  foo(foo, t2, t2, t1);\n  tp rt = lst[lst.size() / 2];\n  tp tar = 0;\n  auto bar = [&](auto $, tp x, tp f, tp dep) -> pair<tp, tp> {\n    tp mav = dep, cnt = 1;\n    tp tgt = 1;\n    for (auto& i : e[x]) {\n      if (i == f) continue;\n      auto ret = $($, i, x, dep + 1);\n      if (ret.first > mav) {\n        mav = ret.first;\n        cnt = ret.second;\n        tgt = ret.second + 1;\n      } else if (ret.first == mav) {\n        cnt += ret.second;\n        tgt = tgt * (ret.second + 1) % mod;\n      }\n    }\n    bg(x, mav, cnt);\n    if (x == rt) tar += tgt - cnt - 1;\n    return make_pair(mav, cnt);\n  };\n  bar(bar, rt, rt, 0);\n  bin << tar % mod << '\\n';\n  return 0;\n}\n\nvoid MIST() {\n}\n\n// :\\ */\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qqtbuzc0"
+  },
+  {
+   "lid": "gd2989m8",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1711097133,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1309682,
+    "name": "Fourier_WJY"
+   },
+   "content": "本题要引入一个知识点，就是树的中心。\n\n因为我们每一次选的集合，每两个点都构成一条直径。我们发现，如果直径上有 $k$ 个点，那么如果 $k$ 是奇数，那么所有直径都穿过这个中心，如果它为偶数，那么会有两个中心，那么这个直径会穿过两个中心之间的边。\n\n所以，奇偶处理的方式就不同，得要进行分讨。\n\n先放一个图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/yj0x1q9b.png)\n\n奇数情况（如图二）：\n\n- 红色的点为单个的树的中心，所有蓝色节点就是直接它的儿子。我们选两个端点作为直径的两端点，显然不能在都在同一个蓝色节点的子树内，如果两个点在同一个蓝色节点的子树内，那么，显然会有更短的方案（他们连的蓝色的点然后就连回去了）。所以，我们选的两两个点，都不能出现在同一个子树内。于是，我们可以统计每一个蓝色节点的子树内有多少个是有直径长度的一半，这样，将所有数量乘法原理在一起就好了。为什么是直径的一半呢？因为两个一半就可以拼成一个完整的直径。\n\n偶数情况（如图一）：\n\n- 两个蓝色的节点都是中心，他们之间有一条连边，所有的直径都会经过这条边。所以说，我们只需要统计左边（也就是中心 $1$ 的子树）和右边（中心 $2$ 的子树）。这两边里面的直径一半的个数直接相乘那就是答案，原理与奇数情况是类似的。\n\n我们先要处理出中心，然后从中心再往外 DFS 即可。\n\n[link](https://atcoder.jp/contests/abc221/submissions/51475690)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gd2989m8"
+  },
+  {
+   "lid": "uawamcgx",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1791214454,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 730276,
+    "name": "Clare613"
+   },
+   "content": "## 思路：\n对于这道题，我们可以分情况讨论：\n1. 树的直径为偶数：\\\n我们显然可以找到中心点，如图中的中心点就是 $3$：\\\n![graph.png](https://cdn.luogu.com.cn/upload/image_hosting/fciq6vip.webp)\\\n那么对于中心点，显然其他两端的长度一定为 $\\dfrac{D}{2}$，其中 $D$ 表示总长度。而且我们可以发现，最长也就 $\\dfrac{D}{2}$，不然直径长度就不是 $D$ 了。\\\n那么我们对于中心点，我们就可以将左边和右边长度为 $\\dfrac{D}{2}$ 的数量乘起来加和。\\\n计算中间点的子树，计算原理就是乘法原理，公式如下，这里 $cnt_i$ 记为子树 $i$ 满足深度为 $\\frac{D}{2}$ 的点数和：\n\n$$ans=\\prod(cnt_i+1)-\\sum cnt_i-1$$\n   \n   \n2. 树的直径为奇数：\n\n   不难发现，我们给每条边之间补个虚点，不就成情况 $1$ 了吗？\n\n   ![graph (1).png](https://cdn.luogu.com.cn/upload/image_hosting/834kgalz.webp)\n\n\n\n\n## code：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int NA=5e5+5;\nconst int mod=998244353;\nint n,m;\nvector<int> g[NA];\nint dep[NA],f[NA];\nint st,ed,D;\nint ans,cnt;\nint num;\nvoid dfs(int u,int fa){\n\tf[u]=fa;\n\tfor(auto v:g[u]){\n\t\tif(v==fa) continue;\n\t\tdep[v]=dep[u]+1;\n\t\tif(dep[v]>dep[ans]){\n\t\t\tans=v; \n\t\t}\n\t\tdfs(v,u);\n\t}\n} \nvoid dfs2(int u,int fa){\n\tdep[u]=dep[fa]+1;\n\tif(dep[u]-1==D/2){\n\t\tcnt++;\n\t}\n\tfor(auto v:g[u]){\n\t\tif(v==fa) continue;\n\t\tdfs2(v,u);\n\t\tif(fa==0){\n\t\t\tans=ans*(cnt+1)%mod;\n\t\t\tnum=(num+cnt)%mod;\n\t\t\tcnt=0;\n\t\t}\n\t}\n\tif(fa==0){\n\t\tans=(ans-num-1+mod)%mod;\n\t}\n}\nsigned main(){\n\tcin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].push_back(n+i);\n\t\tg[n+i].push_back(u);\n\t\tg[v].push_back(n+i);\n\t\tg[n+i].push_back(v);\n\t}\n\tdfs(1,0);\n\tst=ans;\n\tdep[st]=0;\n\tdfs(st,0);\n\ted=ans;\n\tD=dep[ed];\n\tint m=D/2;\n\tint now=ans;\n\twhile(m--){\n\t\tnow=f[now];\n\t}\n\tans=1;\n\tdfs2(now,0);\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uawamcgx"
+  },
+  {
+   "lid": "wojy6eqd",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1754477680,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1070026,
+    "name": "yuhong056"
+   },
+   "content": "# 题解：AT_abc221_f [ABC221F] Diameter set\n## 题意\n给定一棵树，求有多少种方案选出超过 $2$ 个点，使得所有点之间的距离都为直径的距离。\n## 思路\n首先，要知道树的直径的一些性质：\n1. 对于任意点，离它最远的点必然是一条直径的端点。\n2. 若一棵树存在多条直径，那么这些直径至少交于一点，且该点是这些直径的中点。\n\n证明可见：[某巨佬的专栏](https://www.luogu.com.cn/article/zbu09jkr)。\n\n因此，我们可以将其从中点“拎起来”，只要从其子树内选出一个深度为直径长度除 $2$ 的点，其两两之间的距离就正好为直径了。\n\n因此，我们求出直径后，就可以得出其直径的中点，以其为根做 dfs 即可。\n\n但是，当直径长度为奇数，那么他的中点就是一条边。\n\n因此，我们将每条边中间额外添加一个点，这样直径的中点就必然在点上了。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int MAXN = 4e5 + 45, MOD = 998244353;\n\nint n;\nvector<int>e[MAXN];\nint from[MAXN];\nint D[MAXN];\nbool vis[MAXN];\nint sum[MAXN];\n\nvoid dfs(int u, int fa) {\n  D[u] = D[fa] + 1;\n  from[u] = fa;\n  for(int v : e[u]) {\n    if(v == fa)continue;\n    dfs(v, u);\n  }\n}\n\nvoid dfs2(int u, int fa) {\n  sum[u] = vis[u];\n  for(int v : e[u]) {\n    if(v == fa)continue;\n    dfs2(v, u);\n    sum[u] += sum[v];\n  }\n}\n\nint main(){\n  cin >> n;\n  for(int i = 1, u, v; i < n; i++) {\n    cin >> u >> v;\n    int c = n + i;\n    e[u].push_back(c);\n    e[v].push_back(c);\n    e[c].push_back(u);\n    e[c].push_back(v);\n  }\n  n = n * 2;\n  D[0] = -1;\n  dfs(1, 0);\n  int du = max_element(D + 1, D + 1 + n) - D;\n  dfs(du, 0);\n  int dv = max_element(D + 1, D + 1 + n) - D, dmid = dv, dlen = D[dv];\n  for(int i = D[dv] >> 1; i--;)dmid = from[dmid];\n  dfs(dmid, 0);\n  for(int i = 1; i <= n; i++) {\n    if(D[i] == dlen / 2) {\n      vis[i] = 1;\n    }\n  }\n  dfs2(dmid, 0);\n  int ans = 1, Sum = 0;\n  for(int v : e[dmid]) {\n    ans = 1LL * ans * (sum[v] + 1) % MOD;\n    (Sum += sum[v]) %= MOD;\n  }\n  cout << (ans - Sum - 1 + MOD) % MOD;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wojy6eqd"
+  },
+  {
+   "lid": "4cbyq1if",
+   "title": "题解：AT_abc221_f [ABC221F] Diameter set",
+   "category": 2,
+   "time": 1754477650,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 768951,
+    "name": "DerRichter"
+   },
+   "content": "## 题意\n给定一棵大小为 $n$ 的树，现在要选取一些点，使得这些点间的距离均为直径长度。求选取方案数。\n\n## 思路\n由直径的性质：直径具有共同的中点，我们可以从中点下手。\n\n若直径长度为偶数，要使每个节点的距离均为直径长度 $d$，那么任意两点在以中点为根的情况下的 LCA 都应该为这个中点。且选取的点均为深度为 $\\frac d 2$ 的叶子节点。\n\n那么，设中点为 $k$，那么 $k$ 的每个儿子子树中，均只能选择一个节点。我们可以记录以 $u$ 为根的子树中满足要求的叶子节点数量 $cnt_u$，然后，统计答案时，将 $k$ 的儿子子树答案 $cnt_v + 1$ 相乘。\n\n若直径长度为奇数，那么我们可以将树分为两部分，一部分是直径的中边的左端点，另一部分是右端点。\n\n但是，我们也可以在每条边中间都加一个节点，这样可以令直径长度均为偶数，且不会影响答案。\n\n注意，最后的答案需要减去 $\\sum \\limits_{v \\in son_k} cnt_v + 1$，因为答案多出了不选和只选 1 个的情况。\n\n:::info[代码]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int MAXN = 2e5 + 10, MOD = 998244353;\n\nint n, d[MAXN << 1], pre[MAXN << 1], cnt[MAXN << 1], len;\nvector<int> g[MAXN << 1];\n\nvoid add_edge(int u, int v) {\n  g[u].push_back(v);\n  g[v].push_back(u);\n}\n\nvoid dfs(int u, int fa) {\n  pre[u] = fa;\n  for (int v : g[u]) {\n    if (v == fa) continue;\n    d[v] = d[u] + 1;\n    dfs(v, u);\n  }\n}\n\nvoid dfs(int u, int fa, int d) {\n  cnt[u] = d == len;\n  for (int v : g[u]) {\n    if (v == fa) continue;\n    dfs(v, u, d + 1);\n    cnt[u] += cnt[v];\n  }\n}\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0);\n  cin >> n;\n  for (int i = 1, u, v; i < n; i++) {\n    cin >> u >> v;\n    add_edge(u, i + n);\n    add_edge(i + n, v);\n  }\n  dfs(1, 0);\n  int k = max_element(d + 1, d + n + 1) - d;\n  d[k] = 0;\n  dfs(k, 0);\n  k = max_element(d + 1, d + n + 1) - d;\n  len = *max_element(d + 1, d + n + 1) >> 1;\n  for (int i = 1; i <= len; k = pre[k], i++);\n  dfs(k, 0, 0);\n  ll ans = 1;\n  for (int v : g[k]) {\n    (ans *= cnt[v] + 1) %= MOD;\n  }\n  ans = (ans - 1 + MOD) % MOD;\n  for (int v : g[k]) {\n    ans = (ans - cnt[v] + MOD) % MOD;\n  }\n  cout << ans;\n  return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4cbyq1if"
+  },
+  {
+   "lid": "9to34nrn",
+   "title": "AT_abc221_f 题解",
+   "category": 2,
+   "time": 1789132038,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1069890,
+    "name": "swordofsky"
+   },
+   "content": "分类讨论。先算出一条直径的左右端点 $l,r$ 和长度 $d$。\n\n直径 $d$ 为奇数（有偶数个点）时，可以算出 $cl,cr$ 表示直径中心偏左的点和中心偏右的点。\n\n当 $cl,cr$ 子树中点与最近中心的距离 $dis=\\frac{d}{2}$ 时才能贡献（多了有更大的直径，少了凑不够直径），答案只能左右配对，为子树内这样的点的个数 $cnt_{cl}\\times cnt_{cr}$。\n\n直径 $d$ 为偶数（有奇数个点）时，可以算出 $mid$ 表示直径中心。\n\n$mid$ 的子节点（以 $mid$ 为根）在子树内选一条长度有 $\\frac{d}{2}$ 的边才能贡献（原因同上），子树内节点数 $cnt_i$。答案就是这些子节点选超过两个点 $cnt$ 的乘积的总和。（我太菜了，想到这里就不会算贡献了）\n\n若可以只选一条边或空集，方案数为 $\\prod_{i\\in g_{mid}}(cnt_i+1)$，其中 $cnt_i+1$ 表示选这条边贡献 $cnt_i$，不选则为 $1$。\n\n最后减去只选一条边和空集的方案数 $ans=\\prod_{i\\in g_{mid}}(cnt_i+1)-1-\\sum_{i\\in g_{mid}}cnt_i$。\n\n最后放上字符数 $1314$ 的代码，但愿我能和 OI $1314$ 呜~\n\n但愿人长久，千里共婵娟。\n\n:::info[code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst int N=2e5+5,M=998244353;\nll n,x,y,ans,l,r,mid,cl,cr,c[N];\nvector<ll>g[N];\nvoid dfs(ll x,ll ls,ll d,ll &t){\n    if(d>=ans){\n        ans=d;\n        t=x;\n    }\n    for(int i:g[x]){\n        if(i==ls) continue;\n        dfs(i,x,d+1,t);\n    }\n}\nvoid fdm(ll x,ll ls,ll d){\n    if(x==r) c[x]=1;\n    for(int i:g[x]){\n        if(i==ls) continue;\n        fdm(i,x,d+1);\n        c[x]|=c[i];\n    }\n    if(!c[x]) return;\n    if(ans%2){\n        if(d==ans/2) cl=x;\n        if(d==ans/2+1) cr=x;\n    }else if(d==ans/2) mid=x;\n}\nvoid run(ll x,ll ls,ll d){\n    c[x]=0;\n    if(d==ans/2) c[x]=1;\n    for(int i:g[x]){\n        if(i==ls) continue;\n        run(i,x,d+1);\n        c[x]+=c[i];\n    }\n}\nint main(){\n    ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n    cin>>n;\n    for(int i=1;i<n;i++){\n        cin>>x>>y;\n        g[x].push_back(y);\n        g[y].push_back(x);\n    }\n    dfs(1,0,0,l);\n    dfs(l,0,0,r);\n    fdm(l,0,0);\n    if(ans%2){\n        run(cl,cr,0);\n        run(cr,cl,0);\n        cout<<c[cl]*c[cr]%M;\n        return 0;\n    }\n    ll sum=1,cnt=1;\n    run(mid,0,0);\n    for(int i:g[mid]){\n        sum=(sum+c[i])%M;\n        cnt=cnt*(c[i]+1)%M;\n    }\n    cout<<(cnt-sum+M)%M;\n    return 0;\n} \n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9to34nrn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc221_f",
+ "fetched_at": "2026-12-30T14:45:15+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,290 @@
+{
+ "pid": "CF1907G",
+ "type": "CF",
+ "name": "Lights",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  320
+ ],
+ "tagNames": [
+  "贪心",
+  "基环树"
+ ],
+ "totalSubmit": 291,
+ "totalAccepted": 110,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "8\n5\n11101\n4 3 4 2 2\n2\n10\n2 1\n10\n0000000011\n9 10 10 7 10 9 9 9 10 2\n10\n1000111101\n9 3 8 9 2 1 3 7 2 7\n10\n0001101010\n5 7 6 10 8 3 6 6 2 2\n10\n0101100010\n8 7 7 9 9 4 1 4 2 7\n10\n1010111010\n7 9 10 7 7 2 8 6 10 4\n10\n1110000001\n3 10 10 1 10 8 6 3 2 1",
+   "3\n1 5 3 \n-1\n1\n9 \n5\n5 6 10 2 3 \n6\n4 9 5 10 8 7 \n3\n5 4 9 \n6\n1 3 5 9 7 8 \n2\n2 1"
+  ]
+ ],
+ "content": {
+  "name": "Lights",
+  "background": null,
+  "description": "一天结束时，Anna 需要关闭办公室里的所有灯。有 $n$ 盏灯和 $n$ 个开关，但它们的操作方式非常奇怪。第 $i$ 个开关会改变第 $i$ 盏灯的状态，同时也会改变另一盏灯 $a_i$ 的状态（改变状态指的是如果灯是亮的就变成灭的，反之亦然）。\n\n请帮助 Anna 用最少的开关次数将所有灯都关掉，或者判断是否无法做到。",
+  "formatI": "输入的第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试用例的数量。接下来是每个测试用例的描述。\n\n每个测试用例的第一行包含一个整数 $n$（$2 \\le n \\le 10^5$），表示灯的数量。\n\n第二行包含一个长度为 $n$ 的字符串，表示灯的初始状态。字符 \"0\" 表示对应的灯是关的，\"1\" 表示是开的。\n\n第三行包含 $n$ 个整数 $a_i$（$1 \\le a_i \\le n$，$a_i \\neq i$），表示第 $i$ 个开关会改变第 $i$ 盏灯和第 $a_i$ 盏灯的状态。\n\n保证所有测试用例中 $n$ 的总和不超过 $2 \\times 10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数 $k$，表示最少需要按下的开关次数，然后在下一行输出 $k$ 个开关的编号。\n\n如果无法将所有灯都关掉，输出一个整数 $-1$。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jr0ewwse",
+   "title": "CF1907G Lights 题解",
+   "category": 2,
+   "time": 1702604462,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1085065,
+    "name": "_Ink"
+   },
+   "content": "##  题解\n\n我们把原问题转化为图上问题，第 $i$ 个灯会影响 $a_i$ 灯的状态，于是可以建立一条 $i$ 指向 $a_i$ 的有向边表示关系。\n\n这时候我们发现，对于图中入度为 0 的点，没有其它点能影响它，我们只能选择是否改变这些点的状态，并把其产生的影响传递给下一个点。\n\n遍历过的入度为 0 的点我们势必不会再去考虑它。于是很合理的想法就是用拓扑排序，一步步将能删的点删掉并统计贡献。拓扑到最后，图中就剩下了数个环。\n\n如何处理环呢？不难发现，环上两个颜色为 1 的点可以两两相消，其产生的贡献即是由一个点走到另一个点的距离。显然，我们选择图上相邻的两个颜色为 1 的点相消是最优的，且环上颜色为 1 的点的数目必须为偶数，否则就只能输出 '-1'。\n\n于是对于一个环，我们可以把环上的颜色为 1 的点顺次编号，奇数编号与偶数编号的点可以互消，且有“奇消偶”和“偶消奇”两种方案。我们可以把这两种方案的贡献都统计下来，最后再选择和更小的作为消去方案即可。\n\n实现贡献统计也非常简单。实际上，两种方案所经过的路径在环上是交替出现的，所以我们也只需要顺次统计两个标点间的路径长度，然后将其交替加入两种方案即可。\n\n## $\\text{Code:}$\n\n```cpp\n#include<bits/stdc++.h>\n#define inf 0x3f3f3f3f\n#define maxn 200050\n#define maxm 200050 \n#define vi vector <int>\n#define vvi vector <vi>\n#define endl '\\n'\n#define ll long long\nusing namespace std;\n\nint n; \nint idg[maxn];\nbool tag[maxn];\nqueue <int> q;\n\nvoid clean()\n{\n\tmemset(idg, 0, sizeof(int)*(n + 5));\n\tmemset(tag, false, sizeof(bool)*(n + 5));\n}\n\nvoid solve()\n{\n\tcin >> n;\n\tvi a(n + 1);\n\tclean();\n\tfor(int i = 1; i <= n; i ++){\n\t\tchar ch; cin >> ch;\n\t\ttag[i] = ch - '0';\n\t}\n\tfor(int i = 1; i <= n; i ++){\n\t\tcin >> a[i];\n\t\tidg[a[i]] ++;\n\t}\n\tfor(int i = 1; i <= n; i ++){\n\t\tif(idg[i] == 0) q.push(i);\n\t}\n\tvi ans;\n   //拓扑排序\n\twhile(q.size()){\n\t\tint x = q.front(); q.pop();\n\t\tint y = a[x];\n\t\tidg[y] --;\n\t\tif(tag[x]) tag[y] = !tag[y];\n\t\tif(idg[y] == 0) q.push(y);\n\t\tif(tag[x]) tag[x] = false, ans.emplace_back(x);\n\t}\n   //以下为处理环\n\tfor(int i = 1; i <= n; i ++){\n\t\tif(idg[i] && tag[i]){ //在环上且为 1\n\t\t\tvi ansa, ansb;\n\t\t\tint nw = i;\n\t\t\tbool flag = false; //flag 作为交替统计的标记\n\t\t\tdo{\n\t\t\t\tidg[nw] --;\n\t\t\t\tif(tag[nw]) flag = !flag;\n\t\t\t\tif(flag) ansa.emplace_back(nw);\n\t\t\t\telse ansb.emplace_back(nw);\n\t\t\t\tnw = a[nw];\n\t\t\t}while(idg[nw]);\n\t\t\tif(flag) {cout << -1 << endl; return;}\n\t\t\tif(ansa.size() < ansb.size()) //选择更小的方案加入答案\n\t\t\t\tans.insert(ans.end(), ansa.begin(), ansa.end());\n\t\t\telse \n\t\t\t\tans.insert(ans.end(), ansb.begin(), ansb.end());\n\t\t}\n\t}\n\tcout << ans.size() << endl;\n\tfor(int e : ans) cout << e << ' ';\n\tcout << endl;\n}\n\nint main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0); //cout.tie(0);\n\t\n\tint t = 1;\n\tcin >> t; \n\twhile(t --) solve();\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jr0ewwse"
+  },
+  {
+   "lid": "cxul1uch",
+   "title": "CF1907G Lights 题解",
+   "category": 2,
+   "time": 1702644231,
+   "upvote": 12,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 290055,
+    "name": "jr_inf"
+   },
+   "content": "每次按一个开关就会改变两盏灯的状态，考虑把这种关系在一张图上表示出来。在图上把所有可能同时改变状态的灯连边，让亮灯的点的值为 $1$，不亮的为 $0$，那么每次按灯就是把连接一条边的两点的值都异或上 $1$，最终要让所有点的值都为 $0$。\n\n由于每个点的度都大于 $1$ 且图上共有 $n$ 个点和 $n$ 条边，发现这是一个基环树森林。对每棵基环树单独考虑，对于不在环上的边组成的若干条链，先贪心地尝试消除链上值为 $1$ 的点，如果还有剩余，就转移到环上消除。如下图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/lle1kmyu.png)\n\n其中 $1,2,3,5$ 的值为 $1$。\n\n这里有两种方案：\n\n1. $1-2,3-5$\n1. $1-5,2-3$\n\n两种方案的路径在环上交替出现，选择一种更优的即可。\n\n实现方面，由于每次只能同时消两个点，如果值为 $1$ 的点有奇数个，那么无解。对于有解的情况，先用拓扑排序找链，由于点在链上，所以只会遇到一个还未更新的点。如果当前点值为 $1$，就向下一个点转移。然后对于每个环，把两种方案所对应的边和代价都记录下来，选取更优的即可。\n\n时间复杂度 $O(n)$，有些常数。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cxul1uch"
+  },
+  {
+   "lid": "0dvpnie9",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1755778190,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 709866,
+    "name": "xiachun508"
+   },
+   "content": "# CF1907G Lights\n看各位大佬讲的都十分优秀，但可能思路有些快了，~~也有可能是我菜~~，总之本蒟蒻来写一篇比较详尽的题解，方便一些小白食用。\n## 题目描述\n有 $n$ 盏灯和 $n$ 个开关，第 $i$ 个开关能控制第 $i$ 和 $a_i$ 盏灯。会给出这 $n$ 盏灯的初始状态，也就是一个 $01$ 序列，$0$ 代表灯关，$1$ 代表灯开。现在要让所有灯都关掉，求最小按下开关的次数。\n## 思路分析\n我们发现，按下第 $i$ 个开关相当于让第 $i$ 和 $a_i$ 盏灯改变状态，其实就是异或上 $1$，为了方便操作，我们能将这一关系转化为图来表示。表现方式就是让 $i$ 节点指向 $a_i$，但在本题中还没有必要真建一个图，只是以这种方式来表现。\n\n接着就是分析题意，我们发现这是一颗基环树森林。什么意思呢，大概就是有若干个基环树，树的本体是一个环，但在环外有一些环外树，也就是不属于环的。（只是一种理解方式，专业术语可以参照其他大佬的，讲的哪里不对欢迎提出质疑）在这道题中我们就可以利用这个性质分开处理。\n\n1. 首先对于不属于环的那些点，我们找到入度为 $0$ 的，也就是起点，若是这个点是关着的，则不处理，若是开着的，则需要将 $i$ 和 $a_i$ 都翻转一下，然后到下一个点 $a_i$，直到遇上了一个环。这一部分能通过拓扑排序完成。\n2. 接下来处理环，由于这是一个环，若是环中开启的灯个数为奇数，那么是无法一组一组将他们全都关掉的，直接输出 $-1$，反之则贪心策略，找出最小答案。\n\n具体操作可以看代码。\n## AC *CODE*\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile (ch<'0'||ch>'9'){if (ch=='-') f=-1;ch=getchar();}\n\twhile (ch>='0'&&ch<='9'){x=x*10+ch-48;ch=getchar();}\n\treturn x*f;\n}\nconst int maxn=2e5+5;\nint t,n,a[maxn],ans[maxn],in[maxn],x[maxn],cnt,sum1[maxn],sum2[maxn];\nbool b;\nvoid init(){\n\tmemset(in,0,sizeof in);\n\tmemset(ans,0,sizeof ans);\n\tcnt=0;\n\tb=0;\n}\nvoid topo() {\n\tqueue<int> q;\n\tfor(int i=1;i<=n;i++){\n\t\tif(!in[i]) q.push(i);\n\t}\n\twhile(!q.empty()){\n\t\tint s=q.front(); \n\t\tq.pop();\n\t\tif(x[s]){\n\t\t\tans[++cnt]=s;\n\t\t\tx[s]^=1;\n\t\t\tx[a[s]]^=1;\n\t\t}\n\t\tin[a[s]]--;\n\t\tif(!in[a[s]]){\n\t\t\tq.push(a[s]);\n\t\t}\n\t}\n}\nint main()\n{\n\tt=read();\n\twhile(t--){\n\t\tn=read();\n\t\tinit();\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tchar c;\n\t\t\tcin>>c;\n\t\t\tx[i]=c-'0';\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\ta[i]=read();\n\t\t\tin[a[i]]++;\n\t\t}\n\t\ttopo();\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(!in[i]||!x[i]) continue;\n\t\t\tint pos=i,num1=0,num2=0,flag=0;\n\t\t\twhile(in[pos]){\n\t\t\t\tin[pos]--;\n\t\t\t\tif(x[pos]){\n\t\t\t\t\tflag^=1;\n\t\t\t\t}\n\t\t\t\tif(flag){\n\t\t\t\t\tsum1[++num1]=pos;\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tsum2[++num2]=pos;\n\t\t\t\t}\n\t\t\t\tpos=a[pos];\n\t\t\t}\n\t\t\tif(flag){\n\t\t\t\tcout<<-1<<endl;\n\t\t\t\tb=1;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tif(num1<num2){\n\t\t\t\tfor(int i=1;i<=num1;i++){\n\t\t\t\t\tans[++cnt]=sum1[i];\n\t\t\t\t}\n\t\t\t}\n\t\t\telse{\n\t\t\t\tfor(int i=1;i<=num2;i++){\n\t\t\t\t\tans[++cnt]=sum2[i];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(b) continue;\n\t\tcout<<cnt<<endl;\n\t\tfor(int i=1;i<=cnt;i++){\n\t\t\tprintf(\"%d \",ans[i]);\n\t\t}\n\t\tcout<<endl;\n\t}\n\treturn 0;\n}\n```\n各位大佬欢迎指出本题解的错误，我定会认真修改，要是觉得还不错的话就点个赞吧。\n\n~~完结撒花~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0dvpnie9"
+  },
+  {
+   "lid": "yaum44u8",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1719208521,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 723466,
+    "name": "banned_gutongxing"
+   },
+   "content": "## 思路分析\n如果我们把每一个关系都转化为一条无向边，则 $n$ 个点会有 $n$ 条边，并且每一个点的度数至少是 $1$，所以是一颗基环树森林。我们分别看看每一个数。\n\n一棵树一定会有一个环，首先环外树的决策方案是一定的，一定是将每一个权值为 $1$ 的点上传到祖先上面，使得它们被一起消掉，最后上传到环上就行。\n\n紧接着就是处理在环上的点就行。假设环上权值为 $1$ 的点的编号为：$a_1,a_2,\\dots,a_n$。\n1. 若 $n\\nmid2$\\\n此时在环上的点不管怎样都不可能两两消掉。\n2. 若 $n\\mid2$\\\n此时我们有两种选择：\n   + $a_1\\Leftrightarrow a_2,a_3\\Leftrightarrow a_4,\\dots,a_{n-1}\\Leftrightarrow a_n$。\n   + $a_2\\Leftrightarrow a_3,a_4\\Leftrightarrow a_5,\\dots,a_n\\Leftrightarrow a_1$。\\\n我们只需要在这两种取最有情况就行了。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#pragma G++ optimize(1)\n#pragma G++ optimize(2)\n#pragma G++ optimize(3)\nvoid read(int &x){\n\tx = 0;int p = 1;char ch;\n\tdo{\n\t\tch = getchar();\n\t\tif(ch=='-') p = -1;\n\t}while(!isdigit(ch));\n\twhile(isdigit(ch)){\n\t\tx*=10;\n\t\tx+=ch-'0';\n\t\tch = getchar();\n\t}\n\tx*=p;\n}\nvoid read(char &x){\n    x = getchar();\n    while(x==' '||x=='\\n'||x=='\\r') x = getchar();\n}\nvoid write(char x){\n    putchar(x);\n}\nvoid write(int k){\n\tif(k<0) putchar('-');\n\tk = abs(k);\n\tstack<int> num;\n\tdo{\n\t\tnum.push(k%10);\n\t\tk/=10;\n\t}while(k);\n\twhile(!num.empty()){\n\t\tputchar(num.top()+48);\n        num.pop();\n\t}\n}\nconst int MAXN = 2e5+10;\nint T,n,loop1[MAXN],loop2[MAXN],floop1[MAXN],floop2[MAXN];\n//graph\nstruct graph{\n    struct EDGE{int x,y,nxt,from;}edge[MAXN];\n    int h[MAXN],cnt;\n    void new_edge(int x,int y,int from){\n        edge[++cnt] = {x,y,h[x],from};\n        h[x] = cnt;\n    }\n}v,tree;\n//Topo\nint inde[MAXN];\nbitset<MAXN> loop,is;\nvoid Topo(){\n    queue<int> topo;\n    for(int i = 1;i<=n;i++) if(!inde[i]) topo.push(i);\n    while(!topo.empty()){\n\t\tint tmp = topo.front();topo.pop();loop[tmp] = 0;\n\t\tfor(int pppi=v.h[tmp],i;pppi,i=v.edge[pppi].y;pppi=v.edge[pppi].nxt) \n\t\t\tif(!(--inde[i])) topo.push(i);\n\t}\n//\tcout << loop[1] << \" \" << loop[2] << \" \" << loop[3] << \" \" << loop[4] << \" \" << loop[5] << endl;\n}\nvoid new_graph(){\n    for(int i = 1;i<=n;i++){\n        for(int pppj = v.h[i];pppj;pppj = v.edge[pppj].nxt){\n            int j = v.edge[pppj].y;\n            if(!loop[j]) tree.new_edge(i,j,v.edge[pppj].from);\n            else if(!loop1[i]) loop1[i]=j,floop1[i]=v.edge[pppj].from;\n            else loop2[i] = j,floop2[i]=v.edge[pppj].from;\n        }\n    }\n}\n//DP\nvector<int> ans;\nint dfs(int k,int fath){\n    int sum = is[k];\n    for(int pppp = tree.h[k];pppp;pppp = tree.edge[pppp].nxt){\n        int i = tree.edge[pppp].y;\n        if(i==fath) continue;\n        int p = dfs(i,k);\n        sum += p;\n        if(p) ans.push_back(tree.edge[pppp].from);\n    }\n    return sum%2;\n}\nbitset<MAXN> vis;\nint dfs_loop(int k,int from,int fath,vector<int> &ans){\n    int sum = is[k];vis[k] = 1;int q = 0;\n\tif(k==from) return sum;\n    if(loop1[k]!=fath){\n\t\tq++;\n        int p = dfs_loop(loop1[k],from,k,ans);\n        sum += p;\n        if(p) ans.push_back(floop1[k]);\n    }else if(loop2[k]!=fath){\n\t\tq++;\n        int p = dfs_loop(loop2[k],from,k,ans);\n        sum += p;\n        if(p) ans.push_back(floop2[k]);\n    }\n\tif(!q){\n\t\tint p = dfs_loop(loop1[k],from,k,ans);\n\t\tsum += p;\n\t\tif(p) ans.push_back(floop1[k]);\n\t}\n    return sum%2;\n}\n//Normal\nvoid clear(){\n    vis.reset();loop.reset();ans.clear();\n    v.cnt = tree.cnt = 0;\n    for(int i = 1;i<=n;i++){\n\t\tv.h[i] = 0;tree.h[i] = 0;\n        inde[i] = 0;\n        loop[i] = 1;\n        loop1[i] = 0;\n        loop2[i] = 0;\n\t\tfloop1[i] = 0;\n\t\tfloop2[i] = 0;\n    }\n}\nsigned main(){\n    read(T);\n    while(T--){\n//\t\tif(T==9888){\n//\t\t\tcin >> n;cout << n;\n//\t\t\tstring x;\n//\t\t\tcin >> x;cout << x << endl;\n//\t\t\tfor(int i = 1;i<=n;i++){\n//\t\t\t\tint x;\n//\t\t\t\tcin >>x ;\n//\t\t\t\tcout << x << \" \";\n//\t\t\t}\n//\t\t\treturn 0;\n//\t\t}\n\t\tread(n);\n\t\tclear();\n        for(int i = 1;i<=n;i++){\n            char k;\n            read(k);\n            is.set(i,k-'0');\n        }\n        for(int i = 1;i<=n;i++){\n            int x;\n            read(x);\n\t\t\tinde[x]++;\n            v.new_edge(i,x,i);\n            v.new_edge(x,i,i);\n        }\n        Topo();new_graph();\n//\t\tfor(int pppp = tree.h[9],i;pppp,i=tree.edge[pppp].y;pppp=tree.edge[pppp].nxt) cout << i << endl;\n        for(int i = 1;i<=n;i++){\n            if(loop[i]){\n                int sum = is[i];\n                for(int pppj=tree.h[i],j;pppj,j=tree.edge[pppj].y;pppj=tree.edge[pppj].nxt){\n                    int p = dfs(j,i);\n                    sum += p;\n                    if(p) ans.push_back(tree.edge[pppj].from);\n                }\n                is.set(i,sum%2);\n            }\n        }\n\t\tbool fg = 1;\n        for(int i = 1;i<=n;i++){\n            if(loop[i]&&!vis[i]&&is[i]){\n                vector<int> ans1,ans2;\n                int k = dfs_loop(loop1[i],i,i,ans1);\n                dfs_loop(loop2[i],i,i,ans2);\n\t\t\t\tif(k&1) fg  = 0;\n                if(ans1.size()>ans2.size()) swap(ans1,ans2);\n                for(int i:ans1) ans.push_back(i);\n            }\n        }\n\t\tif(fg){\n        write((int)ans.size());write('\\n');\n        for(int i:ans) write(i),write(' ');\n        write('\\n');\n\t\t}else puts(\"-1\");\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yaum44u8"
+  },
+  {
+   "lid": "2pbua9rb",
+   "title": "题解 CF1907G 【Lights】",
+   "category": 2,
+   "time": 1702124063,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 137242,
+    "name": "Diaоsi"
+   },
+   "content": "[Lights](https://www.luogu.com.cn/problem/CF1907G)\n\n难得的一眼出思路的题目。\n\n将所有的 $i$ 对 $a_i$ 连有向边，连完所有边后会得到一个**内向基环树**森林。为方便表述，以下将亮灯的点称为黑点，否则为白点。\n\n首先判断无解，若任意一个基环树内有奇数个黑点，那一定不能把所有的黑点变成白点。\n\n注意到，黑点只能朝着有向边移动，而根据内向基环树的性质，最后一定会移动到环上。\n\n将环上节点看作根，对于每一个环子树将所有黑点同时向根移动，假定某一时刻以 $x$ 为根的子树内的所有黑点都在 $x$ 和其子树的根节点上（后面会解释为什么），考虑黑点在节点 $x$ 交汇的过程：\n\n- 若以 $x$ 为根的子树内有偶数个黑点，则将这些黑点两两匹配，在 $x$ 上消除。\n\n- 若以 $x$ 为根的子树内有奇数个黑点，则将偶数个黑点两两匹配消除后，剩余的一个黑点移动到 $x$。\n\n其实上述过程十分简单，把黑点（除 $x$ 自身）都向前移动一步即可，最后以 $x$ 为根的子树一定最多只有 $x$ 节点为黑，于是我们又可以继续重复这个过程（有点类似一个递归的结构，这也解释了前面的问题）。\n\n不断重复之后，所有的黑点都会集中在环上，不难发现环上只有两种匹配方案，贪心取最小即可。\n\n时间复杂度 $\\mathcal{O}(n)$，代码实现较为繁琐。\n\n```Code:```\n```cpp\n#include<bits/stdc++.h>\ntypedef long long ll;\ntypedef long double ld;\nusing namespace std;\nconst int N=100010,M=1000010,INF=0x3f3f3f3f;\ninline int max(int x,int y){return x>y?x:y;}\ninline int min(int x,int y){return x<y?x:y;}\ninline void swap(int &x,int &y){x^=y^=x^=y;}\nint T,n,cnt,fa[N],size[N],ans[N],nxt[N],col[N],chk[N],v[N],vis[N];\nint c[2],cans[2][N];\nvector<int> h[N],cir;\nchar s[N];\nvoid add(int x,int y){\n\th[x].push_back(y);\n}\nint get(int x){\n\treturn x==fa[x]?x:fa[x]=get(fa[x]);\n}\nvoid merge(int u,int v){\n\tint x=get(u),y=get(v);\n\tif(x==y)return;\n\tif(size[x]<size[y])swap(x,y);\n\tfa[y]=x,size[x]+=size[y];\n}\nvoid dfs(int x,int fa){\n\tfor(int y:h[x]){\n\t\tif(v[y]==2||y==fa)continue;\n\t\tdfs(y,x);\n\t}\n\tfor(int y:h[x])\n\t\tif(y!=fa&&col[y]&&v[y]!=2){\n\t\t\tans[++cnt]=y;\n\t\t\tcol[y]^=1,col[x]^=1;\n\t\t}\n}\nvoid solve(){\n\tscanf(\"%d\",&n);\n\tscanf(\"%s\",s+1);\n\tcnt=0;\n\tfor(int i=1;i<=n;i++){\n\t\th[i].clear();\n\t\tcol[i]=s[i]-'0';\n\t\tfa[i]=i,size[i]=1;\n\t\tchk[i]=v[i]=vis[i]=0;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d\",&nxt[i]);\n\t\tmerge(i,nxt[i]);\n\t\tadd(i,nxt[i]);\n\t\tadd(nxt[i],i);\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tint x=get(i);\n\t\tchk[x]^=col[i];\n\t}\n\tfor(int i=1;i<=n;i++)\n\t\tif(chk[i]&1){puts(\"-1\");return;}\n\tfor(int i=1;i<=n;i++){\n\t\tint x=get(i),y=i,st=0,num=0;\n\t\tcir.clear();\n\t\tif(vis[x])continue;\n\t\tvis[x]=1;\n\t\twhile(1){\n\t\t\tv[y]++;\n\t\t\tif(v[y]==2)cir.push_back(y);\n\t\t\tif(v[nxt[y]]==2)break;\n\t\t\ty=nxt[y];\n\t\t}\n\t\tfor(int t:cir){\n\t\t\tdfs(t,0);\n\t\t\tif(col[t])st=t;\n\t\t}\n\t\tc[0]=c[1]=0;\n\t\tif(st){\n\t\t\tint ed=st;\n\t\t\twhile(1){\n\t\t\t\tcans[num][++c[num]]=ed;\n\t\t\t\ted=nxt[ed];\n\t\t\t\tif(col[ed])num^=1;\n\t\t\t\tif(ed==st)break;\n\t\t\t}\n\t\t\tif(c[0]<c[1])\n\t\t\t\tfor(int j=1;j<=c[0];j++)ans[++cnt]=cans[0][j];\n\t\t\telse\n\t\t\t\tfor(int j=1;j<=c[1];j++)ans[++cnt]=cans[1][j];\n\t\t}\n\t}\n\tprintf(\"%d\\n\",cnt);\n\tfor(int i=1;i<=cnt;i++)\n\t\tprintf(\"%d \",ans[i]);\n\tputs(\"\");\n}\nint main(){\n\tscanf(\"%d\",&T);\n\twhile(T--)solve();\n\treturn 0;\n}\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2pbua9rb"
+  },
+  {
+   "lid": "fbbcoead",
+   "title": "基环树找环+贪心。",
+   "category": 2,
+   "time": 1701863564,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 580036,
+    "name": "SnowTrace"
+   },
+   "content": "DIV3G 写了将近两个小时，我自裁。\n\n以下仅仅介绍我的思维流程（实际上我翻了翻别人的代码好像和我做法都不一样）。\n\n(后来又看了别人的题解好像是我实现的比较差)\n\n我先考虑了其他点不变，只改变一个点的状态的代价。\n\n然后我发现必然不可能只改变一个点状态。\n\n所以接下来我考虑：其他点不变，让两个不同的点改变状态的代价。\n\n然后发现如果有一步的操作的话就直接做，否则就是多次操作，每次把一个改变的抵消，换成另一个。\n\n发现这个等价于 $i$ 和 $a_i$ 连边后图上的一条路径，也就是说，如果我们想要其他点状态不变，只改变两个点 $i$ 和 $j$ 的状态的代价是图上 $i$ 到 $j$ 的最短路长度。\n\n比较显然的是这一张图是一个基环森林。\n\n于是变成了下面这个问题：\n\n给定 $2n$ 个点，你需要把它们两两配对，设配对后为 $(x_1,y_1),(x_2,y_2),\n\\dots ,(x_n,y_n)$，需要最小化 $\\sum_{i = 1}^{n} dis(x_i,y_i)$ 的值。\n\n我们考虑把基环树拆成几颗树连在环上的形态，考虑里面每一颗树：\n\n显然我们尽量要在树的内部匹配，如果匹配不了再放到环上去匹配。\n\n我们显然想让每个点在尽量深的位置匹配，考虑以下算法：\n\n我们从深到浅考虑，如果在某个位置上有很多个点就两两配对，没配对上的点就跳到它的 $fa$（根节点不跳），同时使答案加一。\n\n正确性证明考虑反证法，显然每个点都能取到它能匹配到的最深的点。\n\n然后最后每颗树根节点位置上可能会剩下一些点，然后看成一个环，在环上匹配一下，只有两种情况，分类取最小值即可。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nmap<pair<int,int>,int>mp;\n//记录边的编号。\nint n;\nchar s[200005];int t;\nint a[200005];\nvector<int>p[200005];\nint cnt[200005],fa[200005],vis[200005],in[200005],ok[200005],dfn[200005];\n//cnt是代表这个位置上有没有待匹配的点，in是是否在环上\nint nw = 0,nww =0 ;\nvector<int>ans;\nvector<int>cycle[200005];\n//记录的是联通块i内环所在的点的集合。\nvoid dfs1(int now,int f){\n//基环树找环的板子。\n\tdfn[now] = ++nww;\n\tfor(int i = 0;i<p[now].size();i++){\n\t\tif(p[now][i] == fa[now])continue;\n\t\tif(dfn[p[now][i]]){\n\t\t\tif(dfn[p[now][i]]<dfn[now])continue;\n\t\t\tcycle[nw].push_back(p[now][i]);in[p[now][i]] = 1;\n\t\t\tint v = p[now][i];\n\t\t\tfor(;v!=now;v = fa[v])cycle[nw].push_back(fa[v]),in[fa[v]] = 1;\n\t\t}else fa[p[now][i]] = now,dfs1(p[now][i],now);\n\t}\n}\nvoid dfs2(int now,int f){\n\tfa[now] = f;\n\tfor(int i =0;i<p[now].size();i++){\n\t\tif(p[now][i]!= f and in[p[now][i]]!=1){\n\t\t\tdfs2(p[now][i],now);\n\t\t}\n\t}cnt[now]%=2;\n\tif(now!=f and cnt[now]){\n\t\tcnt[f]++;ans.push_back({mp[{now,f}]});\n\t}\n\treturn;\n}\nvoid solve(int id){\n\tcin >> n;\n\tfor(int i = 1;i<=n;i++)cin>> s[i];\n\tfor(int  i= 1;i<=n;i++)cin >> a[i];\n\tnw = 0;nww = 0;ans.clear();mp.clear();\n\tfor(int i = 1;i<=n;i++){\n\t\tp[i].clear();vis[i] =0 ,in[i] = 0;cycle[i].clear();cnt[i] = 0;ok[i] = 0;dfn[i] =0 ;fa[i] = 0;\n\t}for(int i = 1;i<=n;i++){\n\t\tif(s[i] == '1')cnt[i] = 1;\n\t}for(int i = 1;i<=n;i++){\n\t\tp[i].push_back(a[i]),p[a[i]].push_back(i);\n\t\tmp[{a[i],i}] = mp[{i,a[i]}] = i;\n\t}for(int i = 1;i<=n;i++){\n\t\tif(vis[i] ==0){\n\t\t\t++nw;dfs1(i,i);\n\t\t}//基环树找环。\n\t}for(int i = 1;i<=n;i++){\n\t\tif(in[i] == 1){\n\t\t\tdfs2(i,i);\n\t\t}//树上做贪心。\n\t}for(int i = 1;i<=nw;i++){\n\t\tint f = n;\n\t\tif(cycle[i].size() == 0)continue;\n\t\tint tot =0 ,last =0,sum =0 ;\n\t\tfor(int j =0;j<cycle[i].size();j++){\n\t\t\tif(cnt[cycle[i][j]]){f = min(f,j);\n\t\t\t\tif(tot%2 == 0)last = j;\n\t\t\t\telse sum+=j-last;\n\t\t\t\ttot++;\n\t\t\t} \n\t\t}if(tot ==0 )continue;\n\t\tint sz = cycle[i].size();\n\t\tfor(int j =0;j<=f;j++)cycle[i].push_back(cycle[i][j]);\n\t\tif(tot%2 == 1){\n\t\t\tcout << -1 << endl;return;\n\t\t}tot =0 ,last = 0;\n\t\tfor(int j = (f+1)*((long long)sz-sum<sum);j<cycle[i].size();j+=1){\n\t\t\tif(cnt[cycle[i][j]]){\n\t\t\t\tif(tot%2 == 0)last = j;\n\t\t\t\telse{\n\t\t\t\t\tfor(int k = last;k<j;k++){\n\t\t\t\t\t\tans.push_back(mp[{cycle[i][k],cycle[i][k+1]}]);\n\t\t\t\t\t}\n\t\t\t\t}tot++;\n\t\t\t}\n\t\t}//使用一些小技巧处理了环使得不需要讨论。\n\t}cout << ans.size() << endl;\n\tfor(int x:ans)cout << x << \" \";cout << endl;\n}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin >> t;\n\tfor(int i = 1;i<=t;i++){\n\t\tsolve(i);\n\t}\n\treturn 0;\n}\n```\n\n希望你能看懂我的思路，不指望你能看懂我的代码。\n\nUPD：我急了啊这题才 2200？？？\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fbbcoead"
+  },
+  {
+   "lid": "kzinezbp",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1732550941,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 614509,
+    "name": "_segmenttree"
+   },
+   "content": "从 $i$ 到 $a_i$ 建一条有向边，每次按灯就是将一条边连接的两个点异或上一。由于每个点只有一条出边，建出来的图肯定是一棵基环树。先跑拓扑排序将链上的灯全关上，将所有开的灯转移到环上。\n\n因为环上每次只能同时消两个点，如果的未关灯点有奇数个，那么无解。环上的点肯定是跟它相邻的两个点之一连边。如果隔了点关灯的话（图中绿边），会有一段被按了多次，答案肯定比图中橙色一段大。所以我们从两个相邻的点出发各跑一遍 dfs 求出答案，最后再跑一遍统计路径。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/tjl3ziit.png?x-oss-process=image/resize,m_lfit,h_170,w_225)\n\n（打红勾的是开的灯，橙色是一种关灯路径，黄色是另外一种）\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10; \nint n,rd[N],s[N],a[N],cnt,ans[N],jl1[N],jl2[N];\nchar ch;\nqueue<int>q;\nvoid solve() {\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) rd[i]=0;\n\tfor(int i=1;i<=cnt;i++) ans[i]=0;\n\twhile(!q.empty()) q.pop();\n\tfor(int i=1;i<=n;i++) {\n\t\tcin>>ch;\n\t\ts[i]=ch-'0'; \n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tcin>>a[i];\n\t\trd[a[i]]++;\n\t}\n\tfor(int i=1;i<=n;i++)\n\t    if(rd[i]==0) q.push(i);\n\tcnt=0;\n\twhile(!q.empty()) {\n\t\tint x=q.front();\n\t\tq.pop();\n\t\tif(s[x]==1) {\n\t\t\tans[++cnt]=x;\n\t\t\ts[x]^=1,s[a[x]]^=1;\n\t\t}\n\t\trd[a[x]]--;\n\t\tif(rd[a[x]]==0) q.push(a[x]);\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tif(rd[i]==0||s[i]==0) continue ;\n\t\tint x=i,len1=0,len2=0,f=0;\n\t\twhile(rd[x]) {\n\t\t\trd[x]--;\n\t\t\tif(s[x]) f^=1;\n\t\t\tif(f) jl1[++len1]=x;//从i开始 \n\t\t\telse jl2[++len2]=x;//不从i开始 \n\t\t\tx=a[x];\n\t\t}\n\t\tif(f) {//奇数个 \n\t\t\tcout<<\"-1\\n\";\n\t\t\treturn ;\n\t\t}\n\t\tif(len1<len2) for(int i=1;i<=len1;i++) ans[++cnt]=jl1[i];\n\t\telse for(int i=1;i<=len2;i++) ans[++cnt]=jl2[i]; \n\t} \n\tcout<<cnt<<\"\\n\";\n\tfor(int i=1;i<=cnt;i++) cout<<ans[i]<<\" \";\n\tcout<<\"\\n\";\n}\nsigned main() {\n\tios::sync_with_stdio(false);\n\tint t;\n\tcin>>t;\n\twhile(t--) solve();\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kzinezbp"
+  },
+  {
+   "lid": "918okv1w",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1728214743,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1173109,
+    "name": "im_gay"
+   },
+   "content": "# 题目\n[题目传送门](https://www.luogu.com.cn/problem/CF1907G)\n# 分析\n定义 $st_i$ 表示第 $i$ 盏灯的状态（$st_i=1$ 表示开，$st_i=0$ 表示关）。考虑对第 $i$ 盏灯的单次操作，实质上是改变了 $st_i$ 和 $st_{a_i}$ 的状态。我们不难想到从结点 $i$ 引一条指向 $a_i$ 的边，此时图的边数与点数相等，而对于每一个结点 $i$ 只会从它引一条边，但有可能有多条边引向它，故**原图是一个内向基环树森林。**\n\n此时我们再次考虑原先的操作，就是选择一个结点改变它和它的后继结点的状态。不难发现：\n\n>对于每一棵基环树，一定存在一种方案能使得它所有的不在环上的结点关灯。\n\n~~读者自证不难；~~ 其实就是按照拓扑排序的顺序，将所有不在环上的结点遍历；当发现当前结点亮着的时候，就改变它和它的后继结点的状态，最后~~把所有锅都甩给环~~只剩下环需要处理。\n\n接下来考虑处理每个环。由于每次操作会改变两个结点的状态，所以**某条环不能关灯当且仅当其上有奇数个亮灯结点。**\n\n我们思考若某个结点是亮着的，那么它只能被它自己或它的某个前驱结点关掉，所以：**当现在只剩环时，环上某个结点若仍然亮着，那么它和它的前驱结点中一定有且仅有一个要改变状态** 。\n\n设某个环有 $cnt$ 个结点，我们可以从其上任一结点 $x$ 开始，枚举 $x$ 改变/不改变状态时，关闭环上所有灯的最小次数；发现 $x$ **改变/不改变状态的边集正好将环的边集分成两部分**，所以可以只遍历一回（设 $x$ 改变状态时需要改变 $res$ 个结点关掉所有灯）。最后比较 $res$ 和 $cnt-res$ 的大小，取较小值更新答案。\n\n求 $res$ 的过程一般考虑 dp 求解，但是如果按序遍历环的话，某结点的前驱结点关不关灯已经确定了，所以**遍历到某亮灯结点时，贪心使其改变状态。**\n\n**（注意：这里处理环的时候一定要遍历整张图，因为这张图是一个基环树森林而非一棵基环树！！！~~我因为这个 WA 了 3 次~~）**\n\n# 实现\n可以说是 CF-Round $1907$ 里面唯一一道码量有点多的题（\n\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint read(){int x=0,f=1;char ch=getchar();while(ch<48||ch>57){if(ch==45)f=-1;ch=getchar();}while(ch>=48&&ch<=57){x=x*10+(ch^48);ch=getchar();}return x*f;}\nvoid write(int x){if(x<0){putchar(45);write(-x);return;}if(x>9)write(x/10);putchar(x%10^48);}\n\nconst int N=200005;\nint T,n,i,now,a[N],deg[N];\nbool st[N];\nqueue<int>q;\nvector<int>v;\n\nvoid solve(){\n\tn=read();\n\tv.clear();\n\tmemset(deg,0,sizeof deg);\n\twhile(!q.empty())q.pop();\n\tint i=1,ans=0;\n\tchar ch=getchar();\n\twhile(ch!='0'&&ch!='1')ch=getchar();\n\twhile(ch=='0'||ch=='1'){\n\t\tst[i++]=ch^48;\n\t\tch=getchar();\n\t}\n\tfor(i=1;i<=n;i++){\n\t\ta[i]=read();\n\t\tdeg[a[i]]++;\n\t}\n\tfor(i=1;i<=n;i++)\n\t\tif(!deg[i])q.push(i);\n\twhile(!q.empty()){ // 拓扑排序 \n\t\tint u=q.front();\n\t\tq.pop();\n\t\tif(st[u]){\n\t\t\tv.push_back(u);\n\t\t\tans++;\n\t\t\tst[u]=0;\n\t\t\tst[a[u]]^=1;\n\t\t}\n\t\t--deg[a[u]];\n\t\tif(!deg[a[u]])q.push(a[u]);\n\t} // 现在只有环需要处理 \n\tint flag=0;\n\tfor(int i=1;i<=n;i++) // 遍历整张图（没遍历挂了 3 次） \n        if(deg[i]){ // 选择环上一点 \n            q.push(i);\n            vector<int>tmp;\n            int cnt=0,t=0,res=0;\n            while(!q.empty()){\n                int u=q.front();\n                q.pop();\n                tmp.push_back(u);\n                deg[u]=0; // 避免重复遍历一个环 \n                if(st[u])t^=1;\n                res+=t;\n                if(deg[a[u]])q.push(a[u]);\n            }\n            if(t){flag=1;break;} // t 是 cnt 的奇偶 \n            if(flag)break;\n            cnt=tmp.size(),t=0;\n            if(res<cnt-res) // 更新答案 \n\t\t\t\tfor(auto x: tmp){\n                    if(st[x])t^=1;\n                    if(t)v.push_back(x);\n                }\n            else\n\t\t\t\tfor(auto x: tmp){\n                    if(st[x])t^=1;\n                    if(!t)v.push_back(x);\n                }\n        }\n    if(!flag){\n        write(v.size()),puts(\"\");\n        for(auto x:v)write(x),putchar(' ');\n        puts(\"\");\n    }else puts(\"-1\");\n}\n// 码量很大的水题\nsigned main(){\n\tT=read();\n\twhile(T--)solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/918okv1w"
+  },
+  {
+   "lid": "znxaehzt",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1721197438,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1054528,
+    "name": "Fa_Nanf1204"
+   },
+   "content": "### 分析：\n首先观察到一个开关可以控制两个灯，那么考虑将这两个灯连边，之后形成一张图，我们来讨论图上的情况。\n\n图上如果形成了环，那么亮着的灯是奇数个定然无解，如果不是，我们再分别讨论环的起点（随便选一个环上的点），是选关还是不关，取最优的。\n\n如果没有环，那就正常跑拓扑，亮着的灯定然要关掉，贪心去取就可以。\n\n最后将以上的情况分别处理就是正解了。\n```cpp\n#include<bits/stdc++.h>\n#define N 200005\nusing namespace std;\nint T,n,a[N],in[N];\nqueue<int> q;\nint ans[N],len=0;\nint ans1[N],len1,ans2[N],len2;\nbool vis[N];\nint main(){ \n\tcin>>T;\n\twhile(T--){\n\t\tlen=0;\n\t\tmemset(in,0,sizeof in);\n\t\tcin>>n;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tchar ch;\n\t\t\tcin>>ch;\n\t\t\tvis[i]=ch-'0';\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tcin>>a[i];\n\t\t\tin[a[i]]++;\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(in[i]==0) q.push(i); \n\t\t}\n\t\twhile(!q.empty()){\n\t\t\tint x=q.front();\n\t\t\tq.pop();\n\t\t\tint y=a[x];\n\t\t\tin[y]--;\n\t\t\tif(in[y]==0) q.push(y);\n\t\t\tif(vis[x]){//拓扑 \n\t\t\t\tans[++len]=x;\n\t\t\t\tvis[y]^=1;\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(in[i]==1 and vis[i]==1){\n\t\t\t\tint now=i;\n\t\t\t\tlen1=len2=0;\n\t\t\t\tbool f=0;\n\t\t\t\twhile(in[now]){\n\t\t\t\t\tin[now]--;\n\t\t\t\t\tif(vis[now]) f^=1;\n\t\t\t\t\tif(f) ans1[++len1]=now;\n\t\t\t\t\telse ans2[++len2]=now;\n\t\t\t\t\tnow=a[now];\n\t\t\t\t}\n\t\t\t\tif(f){//无解 \n\t\t\t\t\tcout<<-1<<'\\n';\n\t\t\t\t\tgoto A;\n\t\t\t\t}\n\t\t\t\tif(len1<len2){//两种情况 要么起点不选，要么起点选 取最优的 \n\t\t\t\t\tfor(int j=1;j<=len1;j++){\n\t\t\t\t\t\tans[++len]=ans1[j];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tfor(int j=1;j<=len2;j++){\n\t\t\t\t\t\tans[++len]=ans2[j];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tcout<<len<<'\\n';\n\t\tfor(int i=1;i<=len;i++){\n\t\t\tcout<<ans[i]<<' ';\n\t\t}\n\t\tcout<<'\\n';\n\t\tA:;\n\t} \n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/znxaehzt"
+  },
+  {
+   "lid": "t4d8nbqh",
+   "title": "【题解】CF1907G",
+   "category": 2,
+   "time": 1702192724,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116060,
+    "name": "TLE_Automat"
+   },
+   "content": "\n **[Read in My Blog](https://tle-automat.top/2023/12/09/CF1907G/)**\n \n\n## 题目链接\n\n[https://codeforces.com/contest/1907/problem/G](https://codeforces.com/contest/1907/problem/G)\n\n## 题目大意\n\n给定一个长度为 $n$ 的 $01$ 串，有 $n$ 个开关，按下第 $i$ 个开关会反转位置 $i$ 和位置 $a_i$ 的状态（$a_i \\neq i$），目标是让 $01$ 串的状态变为全 $0$ 。\n\n报告无解，若有解，输出操作次数最少的方案。\n\n## 数据范围\n\n多组测试数据，保证\n\n- $\\sum n \\le 2\\times 10^{5}$\n- $1 \\le a_i \\le n, a_i \\neq i$ \n\n\n## 解题思路\n\n注意到每个开关控制且仅控制两个位置的状态，所以我们可以把开关抽象成**边**，把每个位置抽象成一个**结点**。\n\n我们发现总共有 $n$ 个节点 $n$ 条边，但是图不保证联通，所以建完图之后是一个基环树森林。\n\n问题变为给定一个基环树森林，选择最小的边集，使得反转边集中所有边连接的两个结点的状态后，所有结点的状态都变为 $0$ 。\n\n其实只需要考虑一个基环树上怎么做。\n\n首先可以注意到这颗基环树上状态为 $1$ 的结点个数必须为偶数个，否则肯定无解。\n\n其次可以注意到一条边只会被选择 $0$ 次或者 $1$ 次，选择 $2$ 次跟 $0$ 次的结果相同，所以我们可以将基环树上的环断掉，比一下选断掉的边和不选断掉的边哪个更优即可。\n\n于是只需要考虑在一颗树上怎么做。\n\n先假设只有两个状态为 $1$ 的结点，显然最小的边集一定是两点简单路径上所有的边。\n\n假设有四个呢？如果我们随便两两配对，发现路径可能有交集，这样是不优的，但是我们发现只要把路径交集去掉不选，剩下的不交的部分又构成两条新的路径，这样一定是最优的。\n\n所以到此为止此题基本结束，我们只需要按照任意顺序给状态为 $1$ 的结点配对，把所有配对的点对的路径上所有边的值加 $1$ ，最后选择值为奇数的边即为最优方案。\n\n用树上差分加上倍增求 lca 实现的话为 $O(n\\log n)$ ，瓶颈为倍增求 lca 。\n\n## 参考代码\n\n[https://codeforces.com/contest/1907/submission/236342135](https://codeforces.com/contest/1907/submission/236342135)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t4d8nbqh"
+  },
+  {
+   "lid": "fg1g1tp0",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1761312856,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 441247,
+    "name": "Halberd_Cease"
+   },
+   "content": "随机跳题跳到了。做这种题最大的快乐就是和样例输出一模一样。\n\n一个开关 $i$ 控制两个不同的灯 $i$ 和 $a_i$。问题上图，将 $i$ 和 $a_i$ 连接，操作实际上相当于选择一条边，同时更改这条边两个端点的状态。操作目标是使所有点最终状态都为 $0$。\n\n有几个很简要的观察，首先操作不会改变状态和的奇偶性，因此有奇数个 $1$ 直接无解，操作不能跨连通块所以连通块内如果有奇数个 $1$ 也是无解的。第二个观察就是不会对一条边操作两次，相当于没有操作。第三个观察就是按照上面说的方法连边，图的形态一定是一个基环树森林。\n\n考虑转化一下操作的本质，如果端点两个点都是 $1$，那么相当于将其全部变成 $0$。如果有一个 $1$ 一个 $0$，相当于将 $1$ 沿着这条边转移。不会操作两个 $0$ 因为一定不优。\n\n连通块操作互相独立且不在意顺序，我们直接单独考虑每一个基环树。从叶子往上枚举，我们对一个节点操作的目标是不改变其子树内的状态，且将这个节点变 $0$（如果这个节点本来就是 $0$ 就不管），因此可以假设操作到一个点的时候，子树内没有 $1$。那我一定不会把这个点往叶子传递，因为子树内没有其它 $1$ 能和这个 $1$ 抵消，所以我只能往其父亲转移，修改这个点和其父亲的状态，这样这个点和其子树内就没有 $1$ 了。\n\n按拓扑序做以上过程，最后会剩下一个环。如果没有 $1$ 了当然可以不管，如果有奇数个 $1$ 当然无解。偶数个 $1$ 的话我们需要将其两两配对消去。根据上面的观察二，配对的点都是在环上相邻的点，因为跨过不优。环上的点相邻配对的方案只有两种，所以直接枚举配对方案，操作对应的边即可。具体的，对于一对配对的点，消去这两个点的操作方法是将两个点之间的边全部操作一遍（操作最近的不跨过其它点的那条路径）。\n\n因为顺序不重要，并且我们对于每个情况都做到了最优，此时的构造是全局最优。\n\n时间复杂度是线性的。\n\n[submission](https://codeforces.com/contest/1907/submission/345510557)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fg1g1tp0"
+  },
+  {
+   "lid": "3y8hdvly",
+   "title": "联合省选 2025 ++rp",
+   "category": 2,
+   "time": 1740733761,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1254235,
+    "name": "Priestess_SLG"
+   },
+   "content": "很赤石的一题，献祭了 $1.5$ 小时。~~写完这题省选就不用赤石了~~\n\n经典套路考虑对于每一个 $i$ 把 $i$ 向 $a_i$ 连边，那么得到一个基环树森林。然后对于森林中每一个连通块（基环树），找到该基环树中心的环，用 tarjan 缩点然后得到一个树，在树上将除根节点外所有点从下往上贪心挪动 $1$ 的位置，此时只剩下基环树中心的环。发现环上要么从第一个 $1$ 要么从第二个 $1$ 贪心，其余情况必然和这两种情况重合，因此直接分两类讨论即可。\n\n时间复杂度为 $O(n)$，但是巨大难写，我写了超过 $10$ KB。\n\n```cpp\n#pragma GCC optimize(3, \"Ofast\", \"inline\")\n#include <bits/stdc++.h>\n#include <ext/pb_ds/assoc_container.hpp>\n#include <ext/pb_ds/hash_policy.hpp>\n// #define int long long\nusing namespace std;\nconst int N = 500010;\nstack<int> stk;\nchar s[N], bkup[N];\nvector<int> adj[N], adj2[N], scc[N];\nint to[N], idx, tot, bel[N], low[N], dfn[N], instk[N], siz[N], vis[N], deg[N], use[N], fa[N];\nint find(int x) {\n    return x == fa[x] ? x : fa[x] = find(fa[x]);\n}\nvoid dfs(int u) {\n    dfn[u] = low[u] = ++idx;\n    instk[u] = 1, stk.emplace(u);\n    for (int &v : adj[u])\n        if (!dfn[v]) dfs(v), low[u] = min(low[u], low[v]);\n        else if (instk[v]) low[u] = min(low[u], dfn[v]);\n    if (low[u] == dfn[u]) { ++tot;\n        while (stk.top() != u) {\n            int t = stk.top(); stk.pop();\n            instk[t] = 0, bel[t] = tot;\n        }\n        int t = stk.top(); stk.pop();\n        instk[t] = 0, bel[t] = tot;\n    }\n}\nvoid rotate(vector<int> &v) {\n    vector<int> vv;\n    for (int i = 1; i < v.size(); ++i) vv.emplace_back(v[i]);\n    vv.emplace_back(v[0]);\n    v.swap(vv);\n}\nsigned main() {\n    // cin.tie(0)->sync_with_stdio(false);\n    cout << fixed << setprecision(15);\n    int T, tc, ca = 1;\n    cin >> T;\n    tc = T;\n    while (T--) {\n        int n;\n        cin >> n;\n        idx = tot = 0;\n        scanf(\"%s\", s + 1);\n        for (int i = 1; i <= n; ++i) cin >> to[i];\n        for (int i = 1; i <= n; ++i) fa[i] = i;\n        // if (tc > 10) {\n        //     if (ca++ == 21) {\n        //         cout << n << '\\n';\n        //         puts(s + 1);\n        //         for (int i = 1; i <= n; ++i) cout << to[i] << ' ';\n        //         cout << '\\n';\n        //     }\n        //     continue;\n        // }\n        for (int i = 1; i <= n; ++i) adj[i].clear(), vis[i] = use[i] = 0;\n        for (int i = 1; i <= n; ++i) adj[i].emplace_back(to[i]);\n        for (int i = 1; i <= n; ++i)\n            if (find(i) != find(to[i])) fa[find(i)] = find(to[i]);\n        int cut = 0;\n        for (int i = 1; i <= n; ++i)\n            if (i == find(i)) ++cut;\n        if (cut > 1) {\n            int wa = 0;\n            vector<int> op;\n            for (int i = 1; i <= n; ++i) scc[i].clear();\n            for (int i = 1; i <= n; ++i) scc[find(i)].emplace_back(i);\n            for (int i = 1; i <= n; ++i) dfn[i] = low[i] = instk[i] = bel[i] = siz[i] = 0;\n            for (int i = 1; i <= n; ++i) if (!dfn[i]) dfs(i);\n            for (int i = 1; i <= n; ++i) if (bel[i] == bel[to[i]]) ++siz[bel[i]];\n            for (int _ = 1; _ <= n; ++_) if (scc[_].size()) { \n                int id = -1; for (int &i : scc[_]) if (siz[i] > 0) id = i;\n                int idd = -1; for (int &i : scc[_]) if (bel[i] == id) { idd = i; break; }\n                vector<int> circ; while (!vis[id]) circ.emplace_back(id), vis[id] = 1, id = to[id];\n                int cnt = 0;\n                for (int &i : scc[_])\n                    if (s[i] == '1') ++cnt;\n                if (cnt & 1) {\n                    wa = 1;\n                    break;\n                }\n                else {\n                    // 先处理基环树外侧链上的部分\n                    for (int &i : scc[_]) deg[i] = 0;\n                    for (int &i : scc[_]) ++deg[to[i]];\n                    queue<int> q;\n                    for (int &i : scc[_])\n                        if (!deg[i]) q.emplace(i);\n                    while (q.size()) {\n                        int t = q.front(); q.pop();\n                        for (int &g : adj[t]) {\n                            if (s[t] == '1') op.emplace_back(t), s[t] ^= 1, s[g] ^= 1;\n                            if (!--deg[g]) q.emplace(g);\n                        }\n                    }\n                    vector<int> ring;\n                    int id = -1; for (int &i : scc[_]) if (siz[bel[i]] > 0) id = bel[i];\n                    // cout << \"wocao: \";\n                    // cout << id << '\\n';\n                    // cout << \"nmb: \";\n                    // for (int &i : scc[_]) cout << i << ' ';\n                    // cout << '\\n';\n                    int now = -1;\n                    for (int &i : scc[_])\n                        if (bel[i] == id) {\n                            now = i;\n                            break;\n                        }\n                    for (int &i : scc[_]) vis[i] = 0;\n                    int cou = 0;\n                    while (!vis[now]) {\n                        ring.emplace_back(now);\n                        vis[now] = 1;\n                        if (s[now] == '1') ++cou;\n                        now = to[now];\n                    }\n                    if (cou & 1) {\n                        wa = 1;\n                        break;\n                    }\n                    if (cou) {\n                        int id = -1, ui = -1;\n                        for (int i = 0; i < ring.size(); ++i)\n                            if (s[ring[i]] == '1') {\n                                id = ring[i];\n                                ui = i;\n                                break;\n                            }\n                        for (int &i : scc[_]) bkup[i] = s[i];\n                        vector<int> v1, v2;\n                        int tcou = cou, ip = id;\n                        while (cou) {\n                            if (s[id] == '1') {\n                                v1.emplace_back(id);\n                                if (s[to[id]] == '1') cou -= 2;\n                                s[id] ^= 1, s[to[id]] ^= 1;\n                            }\n                            id = to[id];\n                            // puts(s + 1);\n                            // _sleep(150);\n                        }\n                        cou = tcou;\n                        id = ip;\n                        for (int &i : scc[_]) s[i] = bkup[i];\n                        for (int i = ui + 1; i < ring.size(); ++i)\n                            if (s[ring[i]] == '1') {\n                                id = ring[i];\n                                break;\n                            }\n                        while (cou) {\n                            if (s[id] == '1') {\n                                v2.emplace_back(id);\n                                if (s[to[id]] == '1') cou -= 2;\n                                s[id] ^= 1, s[to[id]] ^= 1;\n                            }\n                            id = to[id];\n                            // puts(s + 1);\n                            // _sleep(150);\n                        }\n                        if (v1.size() < v2.size()) {\n                            for (int &i : v1) op.emplace_back(i);\n                        } else {\n                            for (int &i : v2) op.emplace_back(i);\n                        }\n                    }\n                }\n                if (wa) break;\n            }\n            if (wa) {\n                cout << \"-1\\n\";\n                continue;\n            }\n            cout << op.size() << '\\n';\n            for (int &i : op) cout << i << ' ';\n            cout << '\\n';\n            continue;\n        }\n        for (int i = 1; i <= n; ++i) dfn[i] = low[i] = instk[i] = bel[i] = siz[i] = 0;\n        for (int i = 1; i <= n; ++i) if (!dfn[i]) dfs(i);\n        for (int i = 1; i <= n; ++i) if (bel[i] == bel[to[i]]) ++siz[bel[i]];\n        int id = -1; for (int i = 1; i <= n; ++i) if (siz[i] > 0) id = i;\n        int idd = -1; for (int i = 1; i <= n; ++i) if (bel[i] == id) { idd = i; break; }\n        vector<int> circ; while (!vis[id]) circ.emplace_back(id), vis[id] = 1, id = to[id];\n        int cnt = count(s + 1, s + n + 1, '1');\n        if (cnt & 1) cout << \"-1\\n\";\n        else {\n            vector<int> v;\n            for (int i = 1; i <= tot; ++i) adj2[i].clear();\n            for (int i = 1; i <= n; ++i) {\n                int x = bel[i], y = bel[to[i]];\n                if (x != y) adj2[x].emplace_back(y), adj2[y].emplace_back(x);\n            }\n            vector<int> op;\n            // 先处理基环树外侧链上的部分\n            for (int i = 1; i <= n; ++i) deg[i] = 0;\n            for (int i = 1; i <= n; ++i) ++deg[to[i]];\n            queue<int> q;\n            for (int i = 1; i <= n; ++i)\n                if (!deg[i]) q.emplace(i);\n            while (q.size()) {\n                int t = q.front(); q.pop();\n                for (int &g : adj[t]) {\n                    if (s[t] == '1') op.emplace_back(t), s[t] ^= 1, s[g] ^= 1;\n                    if (!--deg[g]) q.emplace(g);\n                }\n            }\n            vector<int> ring;\n            int id = -1; for (int i = 1; i <= n; ++i) if (siz[i] > 0) id = i;\n            int now = -1;\n            for (int i = 1; i <= n; ++i)\n                if (bel[i] == id) {\n                    now = i;\n                    break;\n                }\n            for (int i = 1; i <= n; ++i) vis[i] = 0;\n            int cou = 0;\n            while (!vis[now]) {\n                ring.emplace_back(now);\n                vis[now] = 1;\n                if (s[now] == '1') ++cou;\n                now = to[now];\n            }\n            if (cou & 1) {\n                cout << \"-1\\n\";\n                continue;\n            }\n            if (cou) {\n                int id = -1, ui = -1;\n                for (int i = 0; i < ring.size(); ++i)\n                    if (s[ring[i]] == '1') {\n                        id = ring[i];\n                        ui = i;\n                        break;\n                    }\n                for (int i = 1; i <= n; ++i) bkup[i] = s[i];\n                vector<int> v1, v2;\n                int tcou = cou, ip = id;\n                while (cou) {\n                    if (s[id] == '1') {\n                        v1.emplace_back(id);\n                        if (s[to[id]] == '1') cou -= 2;\n                        s[id] ^= 1, s[to[id]] ^= 1;\n                    }\n                    id = to[id];\n                }\n                cou = tcou;\n                id = ip;\n                for (int i = 1; i <= n; ++i) s[i] = bkup[i];\n                for (int i = ui + 1; i < ring.size(); ++i)\n                    if (s[ring[i]] == '1') {\n                        id = ring[i];\n                        break;\n                    }\n                while (cou) {\n                    if (s[id] == '1') {\n                        v2.emplace_back(id);\n                        if (s[to[id]] == '1') cou -= 2;\n                        s[id] ^= 1, s[to[id]] ^= 1;\n                    }\n                    id = to[id];\n                }\n                if (v1.size() < v2.size()) {\n                    for (int &i : v1) op.emplace_back(i);\n                } else {\n                    for (int &i : v2) op.emplace_back(i);\n                }\n            }\n            cout << op.size() << '\\n';\n            for (int &i : op) cout << i << ' ';\n            cout << '\\n';\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3y8hdvly"
+  },
+  {
+   "lid": "8cb8yztb",
+   "title": "CF1907G Lights 题解",
+   "category": 2,
+   "time": 1721179553,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1222486,
+    "name": "TangyixiaoQAQ"
+   },
+   "content": "# 思路解析\n考虑**拓扑排序**。\n\n首先我们可以建 $n$ 个点分别表示 $n$ 个开关，且点 $i$ 向点 $a_i$ 连一条边。\n\n不难发现，若一个点的入度为 $0$，且其状态需要被反转，则开关 $i$ 必须被按下。\n\n同理，若其入度为 $0$ 且不需要被反转，则开关不可被按下。\n\n随后，我们对这张图进行拓扑排序。\n\n所有不在环上点的开关是否被按下都可在拓扑排序的过程中判断。\n\n下面我们来讨论环上的开关。\n\n环上一点只被两个开关控制（因环外开关状态已被确定，忽略其影响），这也就意味着，如果我们已知环上任意一开关是否被按下，即可推出环上所有开关的状态。\n\n环上的灯有偶数个亮着，则会有合法解，否则就输出 $-1$。\n\n所以我们可以枚举环上任意一开关的状态，并分别计算出其按下/不按下的结果。\n\n最后选择其中合法且按下开关个数最少的一种作为最终方案即可。\n\n总时间复杂度为 $O(n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8cb8yztb"
+  },
+  {
+   "lid": "d0o0ntaf",
+   "title": "题解：CF1907G Lights",
+   "category": 2,
+   "time": 1719919828,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1069850,
+    "name": "yangshengyu0719"
+   },
+   "content": "## 思路\n对于每个 $i$ ，指向 $a_i$。这样，我们就会得到一个所有儿子指向其父亲的**基环树森林**。\n\n对于环外的点，根据拓扑序，若遍历到一点 $i$ 需要关掉，就关掉该灯，并对应修改其父亲 $a_i$ 的开关状态。\n\n然后对于环上的点，我们可以单独存起来，用贪心求得方案。\n\n时间复杂度 $O(n)$。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+5;\nint T,n,a[N],nx[N],ind[N];\nint vis[N],huan[N],cnt,ans[N],now;\nstring s;\nvoid clear(){\n\tfor(int i=1;i<=n;i++) ind[i]=vis[i]=0;\n\tans[0]=now=0;\n}\nvoid Topo(){\n\tqueue<int> q;\n\tfor(int i=1;i<=n;i++) if(!ind[i]) q.push(i);\n\twhile(!q.empty()){\n\t\tint t=q.front();q.pop();\n\t\tvis[t]=1;\n\t\tif(a[t]) a[nx[t]]^=1,ans[++ans[0]]=t;\n\t\tif(!--ind[nx[t]]) q.push(nx[t]);\n\t}\n}\nvoid dfs(int x){\n\tvis[x]=1;huan[++cnt]=x;\n\tif(!vis[nx[x]]) dfs(nx[x]);\n}\nint one[N],type[2];\nint Cut(){//求环上最优方案，返回最优位置\n\tint sum=0;type[0]=type[1]=0;\n\tfor(int i=1;i<=cnt;i++)\tsum+=a[huan[i]];\n\tif(sum&1) return -1;\n\tfor(int i=1;i<=cnt;i++){\n\t\tone[i]=one[i-1]+a[huan[i]];\n\t\tif(!a[huan[i]]) type[one[i]&1]++;\n\t}\n\tif(type[0]>type[1]){for(int i=1;i<=cnt;i++) if(one[i]==1) return i;}\n\telse{for(int i=1;i<=cnt;i++) if(one[i]==2) return i;}\n\treturn 1;\n}\nvoid Print(){\n\tif(now==-1) cout<<-1;\n\telse{\n\t\tcout<<ans[0]<<'\\n';\n\t\tfor(int i=1;i<=ans[0];i++) cout<<ans[i]<<' ';\n\t}\n\tcout<<'\\n';\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>T;\n\twhile(T--){\n\t\tclear();cin>>n>>s;\n\t\tfor(int i=1;i<=n;i++) a[i]=s[i-1]-'0';\n\t\tfor(int i=1;i<=n;i++) cin>>nx[i],ind[nx[i]]++;\n\t\tTopo();\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tif(!vis[i]){\n\t\t\t\tcnt=0,dfs(i),now=Cut();\n\t\t\t\tif(now==-1) break;\n\t\t\t\tfor(int j=1;j<=cnt;j++){\n\t\t\t\t\tif(a[huan[now]]) a[huan[now%cnt+1]]^=1,ans[++ans[0]]=huan[now];\n\t\t\t\t\tnow=now%cnt+1;\n\t\t\t\t}\n\t\t\t}\n\t\tPrint();\n\t}\n\treturn 0;\n}//代码写得有点复杂了，将就看吧\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d0o0ntaf"
+  },
+  {
+   "lid": "myzh3x3m",
+   "title": "CF1907G 题解",
+   "category": 2,
+   "time": 1702449894,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 95366,
+    "name": "Dawn_cx"
+   },
+   "content": "题意：你有 $n$ 个灯，有开有闭，想把这些灯全关了，但是灯有个性质是每按一次灯 $i$ 开关，灯 $a_i$ 的开关也会被按一次，问你最少多少次能把这些灯全关了，不能全关输出 $-1$。\n\n把 $i$ 和 $a_i$ 连出一条边，就会获得一个 $n$ 个点 $n$ 条边的一张图，这个图会由若干棵基环树组成，对于每棵树我们先处理他的叶子节点，随后删掉叶子节点，最后剩下一个环，在这个环上我们每次操作都是动偶数个灯，因此如果环上有奇数个灯开着那么就无法全部关闭，输出 $-1$。对于环上有两种情况，一种是从起点开始关，一种是从起点的下一个点开始关，这个起点可以随意设置，因为环上是等价的，选出这两种情况关闭数量最少的一个进行关灯即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline void read(int &x){\n    int s=0,w=1;char ch=getchar();\n    while(ch<'0'||ch>'9'){if(ch=='-')w=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){s=(s<<3)+(s<<1)+(ch&15);ch=getchar();}\n    x=s*w;\n}\nconst int N = 2e5 + 100;\nint T,n,cd[N],e[N],a[N],cc[N];\nvoid solve(){\n    read(n);\n    for(int i=1;i<=n;i++){\n        char chr=getchar();\n        while(chr!='0'&&chr!='1')chr=getchar();\n        cc[i]=cd[i]=chr&15;\n    }\n    vector<set<int> > s(n+1);\n    queue<int> p;\n    int ans=0;\n    for(int i=1,x;i<=n;i++){\n        read(x);e[i]=x;\n        s[x].insert(i);\n    }\n    for(int i=1;i<=n;i++)if(s[i].size()==0)p.push(i);\n    while(!p.empty()){\n        int i=p.front();p.pop();\n        if(cd[i]==1){\n            s[e[i]].erase(i);\n            cd[i]^=1,cd[e[i]]^=1;\n            a[++ans]=i;\n            if(s[e[i]].size()==0)p.push(e[i]);\n        }\n        else{\n            s[e[i]].erase(i);\n            if(s[e[i]].size()==0)p.push(e[i]);\n        }\n    }\n    for(int now=1;now<=n;now++){\n        if(cd[now]){\n            vector<int> c;\n            int sum=1;\n            if(cd[now])c.push_back(1);\n            for(int i=e[now];i!=now;i=e[i]){\n                sum++;\n                if(cd[i])c.push_back(sum);\n            }\n            if(c.size()&1){\n                puts(\"-1\");\n                return ;\n            }\n            int s1=0,s2=c[0]+sum-c[c.size()-1];\n            for(int i=1;i<c.size();i++){\n                if(i&1)s1+=c[i]-c[i-1];\n                else s2+=c[i]-c[i-1];\n            }\n            int st=now;\n            if(s2<=s1)st=e[now];\n            for(int i=st;;i=e[i]){\n                if(cd[i]){\n                    a[++ans]=i;\n                    cd[i]^=1,cd[e[i]]^=1;\n                }\n                if(e[i]==st)break;\n            }\n        }\n    }\n    printf(\"%d\\n\",ans);\n    for(int i=1;i<=ans;i++)printf(\"%d \",a[i]);\n    puts(\"\");\n    return ;\n}\nint main(){\n    read(T);\n    while(T--)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/myzh3x3m"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1907G",
+ "fetched_at": "2026-12-30T15:32:07+08:00",
+ "source": "luogu.com.cn"
+}

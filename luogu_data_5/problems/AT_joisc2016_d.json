@@ -1,0 +1,135 @@
+{
+ "pid": "AT_joisc2016_d",
+ "type": "AT",
+ "name": "雇用計画",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 158,
+ "totalAccepted": 86,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   524288
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "雇用計画",
+  "background": "",
+  "description": "JOI 社为了扩大业务而开始了新社员招募。社员有 $N$ 名候补者，编号从 $1$ 到 $N$， 每名候补者有称为评价值的一个确定整数。 评价值高于某一个值的候补者全部都将被聘用， 他们还将分为几个组别。如果 $a, b(a \\lt b)$ 同时被聘用且 $c(a \\le c\\le b)$ 全部被聘用时，$a,b$ 进入同一组。\n\n你要处理 $M$ 个查询，查询有以下两种：\n\n- 评价值 $B_j$ 以上的候补者全部聘用时的组数；\n\n- 将候补者 $C_j$ 的评价值更新为 $D_j$。",
+  "formatI": "第一行两个整数 $N, M$；\n接下来 $N$ 行第 $i$ 行给出候补者评价值的初始值 $A_i$；\n接下来 $M$ 行中，第 $j$ 行有一个整数 $T_j$：\n\n- $T_j=1$ 时给出 $B_j$，意义如上；\n\n- $T_j=2$ 时给出 $C_j, D_j$，意义如上。",
+  "formatO": "每行一个整数表示分组个数。\n\n翻译提供者：@User_Unauthorized",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "1qouycty",
+   "title": "题解 AT1828 【雇用計画】",
+   "category": 2,
+   "time": 1542711080,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 39219,
+    "name": "WAAutoMaton"
+   },
+   "content": "[先宣传一下博客(逃](https://waautomaton.tk/2018/08/14/loj-2732-%E9%A2%98%E8%A7%A3/)\n\n#### 解法\n&emsp;&emsp;这题标算是1个log的树状数组，然而由于数据范围（也许）没开满，本sb选手直接写了莫队硬肛2e5，差点被卡常了。（atcoder上最慢的点970ms）  \n&emsp;&emsp;考虑我们是对一个评价值询问，把这个值作为一个维度，由于有修改所以时间也作为一个维度，我们就得到了一个二维的莫队。其中评价值维度上的移动会触发一次修改，是$O(1)$的，时间上的移动完整的移动一次会触发$O(n)$次修改，所以均摊复杂度$O(1)$。所以分块时如果要按时间轴分块，必须按该时间的修改次数的前缀和分块，而不是按时间分块。\n\n#### 参考代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\ntypedef unsigned long long ULL;\n\ntemplate <size_t _I_Buffer_Size = 1 << 23, size_t _O_Buffer_Size = 1 << 23>\nstruct IO_Tp\n{\n    //这是读入优化板子，为了阅读体验此部分内容省略。\n};\n IO_Tp<1<<25,1<<25> IO;\nconst int maxn = 200000;\nstruct Change\n{\n    int p, before, after;\n} ch[maxn + 10];\nint a[maxn + 10];\nstruct Query\n{\n    int l, r, id;\n} q[maxn + 10];\nint qcnt, ccnt;\nint tong[3 * maxn + 10], tcnt;\nvector<int> pl[3 * maxn + 10];\nint n, m;\nint nans;\nint l = ccnt, r = tcnt;\nbool b[maxn + 10];\nvoid change(int p, int k)\n{\n    int cnt = 0;\n    if (b[p - 1])\n        ++cnt;\n    if (b[p + 1])\n        ++cnt;\n    if (k == 1) {\n        if (cnt == 0)\n            ++nans;\n        else if (cnt == 2)\n            --nans;\n\t\tmassert(!b[p]);\n        b[p] = true;\n    } else {\n        if (cnt == 0)\n            --nans;\n        else if (cnt == 2)\n            ++nans;\n\t\tmassert(b[p]);\n        b[p] = false;\n    }\n}\nvoid movl(int l, int k)\n{\n    if (ch[l].before <= r && ch[l].after > r)\n        change(ch[l].p, k);\n    else if (ch[l].before > r && ch[l].after <= r)\n        change(ch[l].p, k ^ 1);\n    if (k == 1) {\n        a[ch[l].p] = ch[l].after;\n    } else {\n        a[ch[l].p] = ch[l].before;\n    }\n}\nvoid movr(int r, int k)\n{\n    for (auto i : pl[r]) {\n        if (a[i] == r)\n            change(i, k);\n    }\n}\nint ans[maxn + 10];\nint sum[maxn+10];\nint main()\n{\n    iopen();\n    IO >> n >> m;\n    for (int i = 1; i <= n; ++i) {\n        IO >> a[i];\n        tong[++tcnt] = a[i];\n    }\n    for (int i = 1; i <= m; ++i) {\n        int op;\n        IO >> op;\n        if (op == 1) {\n            int b;\n            IO >> b;\n            --b;\n            tong[++tcnt] = b;\n            ++qcnt;\n            q[qcnt] = { ccnt, b, qcnt };\n        } else {\n            int p, after;\n            IO >> p >> after;\n            ch[++ccnt] = { p, a[p], after };\n            tong[++tcnt] = after;\n            a[p] = after;\n        }\n    }\n    sort(tong + 1, tong + 1 + tcnt);\n    tcnt = unique(tong + 1, tong + 1 + tcnt) - tong - 1;\n    for (int i = 1; i <= n; ++i) {\n        a[i] = lower_bound(tong + 1, tong + 1 + tcnt, a[i]) - tong;\n    }\n    for (int i = 1; i <= ccnt; ++i) {\n        ch[i].before = lower_bound(tong + 1, tong + 1 + tcnt, ch[i].before) - tong;\n        ch[i].after = lower_bound(tong + 1, tong + 1 + tcnt, ch[i].after) - tong;\n    }\n    for (int i = 1; i <= qcnt; ++i) {\n        q[i].r = lower_bound(tong + 1, tong + 1 + tcnt, q[i].r) - tong;\n    }\n    for (int i = 1; i <= n; ++i) {\n        pl[a[i]].push_back(i);\n    }\n    for (int i = 1; i <= ccnt; ++i) {\n        pl[ch[i].before].push_back(ch[i].p);\n    }\n\tfor(int i=1; i<=tcnt; ++i) {\n\t\tsort(pl[i].begin(),pl[i].end());\n\t\tint t=unique(pl[i].begin(),pl[i].end())-pl[i].begin();\n\t\twhile(pl[i].size()>t) pl[i].pop_back();\n\t\tsum[i]=sum[i-1]+t;\n\t}\n    int S = sqrt(sum[tcnt]);\n   sort(q + 1, q + 1 + qcnt, [S](const Query &a, const Query &b) {\n        if (sum[a.r] / S == sum[b.r] / S)\n            return (sum[a.r]/S %2 ==1)?a.l < b.l:a.l>b.l;\n        return sum[a.r] / S < sum[b.r] / S;\n    });\n    l = ccnt;\n    r = 0;\n    memset(b, true, sizeof(b));\n    b[0] = b[n + 1] = false;\n    nans = 1;\n    for (int i = 1; i <= qcnt; ++i) {\n        while (l < q[i].l)\n            movl(++l, 1);\n        while (l > q[i].l)\n            movl(l--, 0);\n        while (r < q[i].r)\n            movr(++r, 0);\n        while (r > q[i].r)\n            movr(r--, 1);\n        ans[q[i].id] = nans;\n    }\n    for (int i = 1; i <= qcnt; ++i) {\n        IO << ans[i] << '\\n';\n    }\n    return 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1qouycty"
+  },
+  {
+   "lid": "h175bfqp",
+   "title": "小圆贴贴 | 【题解】[JOISC 2016] 雇佣计划",
+   "category": 2,
+   "time": 1741009425,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1278823,
+    "name": "HomuraAkemi"
+   },
+   "content": "令 $q=\\Theta(n)$。\n\n考虑连通块数量等于点数减去边数。\n\n点数是好算的。对于边数，将 $(n-1)$ 个二元组 $(a_i,a_{i+1})$ 视为点，实际上就是求 2-side 矩形点数。如果你和我一样糖糖的，直接使用树套树（时空均为 $\\Theta(n\\log ^2 n)$）或者 CDQ 分治（$\\Theta(n\\log^2 n)$ 时间，$\\Theta(n)$ 空间）已经可以通过，其中树套树写法需要注意空间常数。\n\n考虑进一步优化：对于一次查询 $B$，只有 $\\min(a_i,a_{i+1})\\ge B$ 的点是有用的，这样就直接维护 $\\min(a_i,a_{i+1})$ 就好了，不难直接做到 $\\Theta(n\\log n)$ 时间、$\\Theta(n)$ 空间。\n\n感谢 @gcx12021 指出做法进一步优化/qq",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h175bfqp"
+  },
+  {
+   "lid": "zryirzqi",
+   "title": "AT_joisc2016_d 题解",
+   "category": 2,
+   "time": 1706609953,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 804607,
+    "name": "rainygame"
+   },
+   "content": "本题题解区甚至没有 $\\log$ 复杂度的做法。\r\n\r\n对于每个组，考虑只通过组的第一个数统计贡献。当且仅当 $a_{i-1} < B_j$ 且 $a_i \\ge B_j$ 时，$a_i$ 是一个组的第一个数。特殊地，$a_0=0$。这样就只需要修改两组 $(a_{i-1},a_i)$ 即可和询问连接。单点修改是简单的。\r\n\r\n但是这样仍然不好维护，注意到我们只需要回复好每个询问就可以了，并不需要真的维护数组，所以考虑反过来，统计每个 $(a_{i-1},a_i)$ 对询问的贡献，显然是对 $B_j \\in (a_{i-1},a_i]$ 的询问贡献，所以题目变成了区间修改，单点查询，可以用树状数组维护。\r\n\r\n但是我很懒，就只写了一个动态开点树状数组维护，时间和空间复杂度均为 $O((N+M) \\log^2 k)$，其中 $k$ 为值域。\r\n\r\n代码如下：\r\n\r\n```cpp\r\n#include <bits/stdc++.h>\r\nusing namespace std;\r\n#define MAXN 200001\r\n#define lowbit(x) (x & -x)\r\n\r\nint uread(){\r\n    int x(0);\r\n    char ch;\r\n    while ((ch = getchar()) < 48);\r\n    do{\r\n        x = (x << 1) + (x << 3) + (ch ^ 48);\r\n    }while ((ch = getchar())> 47);\r\n    return x;\r\n}\r\n\r\nint n, q, opt, x, y;\r\nint a[MAXN];\r\n\r\nunordered_map<int, int> c;\r\nvoid add(int x, int k){\r\n    while (x <= 1e9){\r\n        c[x] += k;\r\n        x += lowbit(x);\r\n    }\r\n}\r\nvoid add(int l, int r, int k){\r\n    if (l > r) return;\r\n    add(l, k);\r\n    add(r+1, -k);\r\n}\r\n\r\nint query(int x){\r\n    int res(0);\r\n    while (x){\r\n        res += c[x];\r\n        x -= lowbit(x);\r\n    }\r\n    return res;\r\n}\r\n\r\nsigned main(){\r\n    n = uread();\r\n    q = uread();\r\n    for (int i(1); i<=n; ++i) add(a[i-1]+1, a[i] = uread(), 1);\r\n\r\n    while (q--){\r\n        opt = uread();\r\n        x = uread();\r\n        if (opt == 1) cout << query(x) << '\\n';\r\n        else{\r\n            add(a[x-1]+1, a[x], -1);\r\n            if (x <= n) add(a[x]+1, a[x+1], -1);\r\n            a[x] = uread();\r\n            add(a[x-1]+1, a[x], 1);\r\n            if (x <= n) add(a[x]+1, a[x+1], 1);\r\n        }\r\n    }\r\n\r\n    return 0;\r\n}\r\n```\r\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zryirzqi"
+  },
+  {
+   "lid": "ylx7qn39",
+   "title": "题解：AT_joisc2016_d 雇用計画",
+   "category": 2,
+   "time": 1745479485,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 603121,
+    "name": "LEWISAK"
+   },
+   "content": "教练把这题放到了[模拟赛](https://www.cnblogs.com/lewisak/p/18844652)中并且加了部分分，我觉得有点启发作用于是把部分分也带上了。\n\n## 10pts\n\n调小了数据范围，$n^2$ 暴力维护即可。\n\n## 66pts\n\n这一档只有查询，可以把查询离线一下排序后把只统计 $\\ge b$ 的转换为了把 $< b$ 的删掉，排序后就不会加回来了，然后再把初始的人也排序一下，使用双指针和一个很聪明的技巧可线性解决，具体见代码。\n\n```cpp\n//好吧其实排序才是瓶颈\nsort(q+1,q+1+m,[](s x,s y){return x.v<y.v;});//查询排序\nsort(c+1,c+1+n,[](s x,s y){return x.v<y.v;});//初始的人排序\nint cnt=1,ant=1;\n//vis[i] 表示 i 是所处组的几个端点，即：\n// vis[i]=1 表示 i 是组端点\n// vis[i]=1 表示 i 所处组只有 i 一个点\nvis[1]=vis[n]=1;\nfor(int i=1;i<=m;i++){\n\twhile(c[cnt].v<q[i].v&&cnt<=n){//便利要删的点\n\t\tant+=1-vis[c[cnt].id];//不是端点多一组，是端点不变，独自成组少一组\n\t\tvis[c[cnt].id+1]++;//如果不是端点那左右两边就成了端点，如果是端点那会让左/右边继承，如果独自成组那什么也不会发生\n\t\tvis[c[cnt].id-1]++;//这个是不会加到别的组的因为组与组直接都会至少隔一位\n\t\tcnt++;\n\t}\n\tans[q[i].id]=ant;\n}\n```\n赛时能想到这档感觉 OI 没白学（\n## 100pts\n\n如果按照第二档往下想显然是带修莫队的样子，只需再添加时间一位，如果你对这个做法感兴趣可以看[这里](https://www.luogu.com.cn/article/1qouycty)，因为懒得写所以这里就不阐述了。\n\n教练给的官方正解是考虑每个相邻二元组 $(A_{i-1},A_i)$ 对询问的贡献是对所有 $B_j \\in (A_{i-1},A_i]$ 的答案加一，于是我们只需要一个在值域 $10^9$ 的范围内实现区修单查的数据结构。\n\n我这里选择动态开点树状数组，但 stl 自带的哈希表太慢了，遂手写，用校内 OJ 测了一下其实这题的很多这个做法的题解都被卡常了（）\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace kong{bool st;}\nnamespace easycome{\nint read(){\n\tint aaa(0);\n\tchar ch;\n\twhile((ch=getchar())<48);\n\tdo{\n\t\taaa=(aaa<<1)+(aaa<<3)+(ch^48);\n\t}while((ch=getchar())>47);\n\treturn aaa;\n}\nconst int mod=10000019;\nint n,m,a[200020],ci;\nstruct hash_map{\n\tstruct{\n\t\tint v,nxt;\n\t\tlong long u;\n\t}e[mod*2];\n\tint head[mod],cnt;\n\tint hs(long long x){\n\t\treturn(x%mod+mod)%mod;\n\t};\n\tint &operator[](long long u){\n\t\tint hu=hs(u);\n\t\tfor(int i=head[hu];i;i=e[i].nxt){\n\t\t\tif(e[i].u==u){\n\t\t\t\treturn e[i].v;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t};\n\t\te[++cnt]={0,head[hu],u};\n\t\thead[hu]=cnt;\n\t\treturn e[cnt].v;\n\t}\n}tr;\n#define lowbit(x) (x&(-x))\nvoid add(int l,int r,int y){\n\tif(l>r){\n\t\treturn;\n\t}\n\twhile(l<1e9){\n\t\ttr[l]+=y;\n\t\tl+=lowbit(l);\n\t}\n\tr++;\n\twhile(r<1e9){\n\t\ttr[r]-=y;\n\t\tr+=lowbit(r);\n\t}\n\treturn;\n}\nint query(int x){\n\tint aaa=0;\n\twhile(x){\n\t\taaa+=tr[x];\n\t\tx-=lowbit(x);\n\t}\n\treturn aaa;\n}\nstring main(){\n\tn=read();m=read();\n\tfor(int i=1;i<=n;i++){\n\t\ta[i]=read();\n\t\tadd(a[i-1]+1,a[i],1);\n\t}\n\twhile(m--){\n\t\tint opt,x;\n\t\topt=read();x=read();\n\t\tif(opt==1){\n\t\t\tcout<<query(x)<<'\\n';\n\t\t}\n\t\telse{\n\t\t\tadd(a[x-1]+1,a[x],-1);\n\t\t\tadd(a[x]+1,a[x+1],-1);\n\t\t\ta[x]=read();\n\t\t\tadd(a[x-1]+1,a[x],1);\n\t\t\tadd(a[x]+1,a[x+1],1);\n\t\t}\n\t}\n\treturn \"easygo,little high,little low\";\n}\n}\nnamespace kong{bool ed;double MB(){return (&st-&ed)/1048576.0;}}\nsigned main(){\n\tcerr<<easycome::main();\n}~~~~\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ylx7qn39"
+  },
+  {
+   "lid": "21acub6d",
+   "title": "「JOISC 2016 Day 2」雇佣计划 题解",
+   "category": 2,
+   "time": 1691967285,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 746760,
+    "name": "User_Unauthorized"
+   },
+   "content": "## 题面\r\nJOI 社为了扩大业务而开始了新社员招募。社员有 $N$ 名候补者，编号从 $1$ 到 $N$，每名候补者有称为评价值的一个确定整数。评价值高于某一个值的候补者全部都将被聘用，他们还将分为几个组别。如果 $a, b(a \\lt b)$ 同时被聘用且 $c(a \\le c\\le b)$ 全部被聘用时，$a,b$ 进入同一组。\r\n\r\n你要处理 $M$ 个查询，查询有以下两种：\r\n\r\n- 评价值 $B_j$ 以上的候补者全部聘用时的组数；\r\n\r\n- 将候补者 $C_j$ 的评价值更新为 $D_j$。\r\n\r\n## 题解\r\n**本题存在根号复杂度做法。**\r\n\r\n思考过程相对朴素，考虑将询问转化为一个二元组 $\\left(time, x\\right)$ 表示在第 $time$ 个修改操作后询问评价值 $x$ 的组数。\r\n\r\n考虑莫队，以 $time$ 所在块编号为第一关键字，$x$ 的大小为第二关键字进行排序。答案的处理则可以维护一个 $\\text{bitset}$，每次修改时判断两侧点的状态来决定对答案贡献的影响。\r\n\r\n注意一点，排序只能按上文所说的方法进行排序，因为单次修改的复杂度为严格的 $\\mathcal{O}(1)$，而 $x$ 这一边界移动的复杂度为**均摊** $\\mathcal{O}(1)$，如果颠倒排序顺序则无法保证复杂度。关于$x$ 这一边界移动的复杂度为均摊 $\\mathcal{O}(1)$ 的证明可以考虑将 $x$ 从最小值移动到最大值每个候补者状态至多更新一次。\r\n\r\n该种做法如果想在 $\\text{LOJ}$ 上通过（应该）需要精湛的卡常技巧。~~笔者秉持着人傻常数大的人生理念成功被卡常。~~\r\n\r\n## Code\r\n\r\n```cpp\r\n#include <bits/stdc++.h>\r\n\r\ntypedef int valueType;\r\ntypedef std::vector<valueType> ValueVector;\r\ntypedef std::set<valueType> ValueSet;\r\ntypedef std::vector<ValueSet> SetVector;\r\ntypedef std::vector<bool> bitset;\r\n\r\nconstexpr valueType MAXN = 2e5 + 5;\r\n\r\nclass Recorder {\r\nprivate:\r\n    valueType N, ans;\r\n    bitset data;\r\n\r\npublic:\r\n    explicit Recorder(valueType n) : N(n), ans(0), data(n + 1, false) {}\r\n\r\n    void set(valueType i) {\r\n        data[i] = true;\r\n\r\n        if (i > 1 && data[i - 1] && i < N && data[i + 1])\r\n            --ans;\r\n        else if ((i == 1 || !data[i - 1]) && (i == N || !data[i + 1]))\r\n            ++ans;\r\n    }\r\n\r\n    void reset(valueType i) {\r\n        data[i] = false;\r\n\r\n        if (i > 1 && data[i - 1] && i < N && data[i + 1])\r\n            ++ans;\r\n        else if ((i == 1 || !data[i - 1]) && (i == N || !data[i + 1]))\r\n            --ans;\r\n    }\r\n\r\n    valueType get() const {\r\n        return ans;\r\n    }\r\n\r\n    void set(ValueSet const &pos) {\r\n        for (auto const &iter: pos)\r\n            set(iter);\r\n    }\r\n\r\n    void reset(ValueSet const &pos) {\r\n        for (auto const &iter: pos)\r\n            reset(iter);\r\n    }\r\n};\r\n\r\nstd::array<valueType, MAXN> belong;\r\n\r\nstruct Modify {\r\n    valueType pos, pre, to;\r\n\r\n    Modify() = default;\r\n\r\n    Modify(valueType p, valueType pre, valueType to) : pos(p), pre(pre), to(to) {}\r\n};\r\n\r\nstruct Query {\r\n    valueType time, key, id;\r\n\r\n    Query() = default;\r\n\r\n    Query(valueType t, valueType k, valueType i) : time(t), key(k), id(i) {}\r\n\r\n    bool operator<(Query const &other) const {\r\n        if (belong[time] != belong[other.time])\r\n            return belong[time] > belong[other.time];\r\n\r\n        if (belong[time] & 1)\r\n            return key > other.key;\r\n        else\r\n            return key < other.key;\r\n    }\r\n};\r\n\r\nint main() {\r\n    std::ios::sync_with_stdio(false);\r\n    std::cin.tie(nullptr);\r\n    std::cout.tie(nullptr);\r\n\r\n    valueType N, M;\r\n\r\n    std::cin >> N >> M;\r\n\r\n    valueType const Block = std::ceil(std::pow(M, 0.5));\r\n\r\n    for (valueType i = 1; i <= M; ++i)\r\n        belong[i] = (i - 1) / Block + 1;\r\n\r\n    ValueVector source(N + 1), bucket({0, INT_MIN, INT_MAX});\r\n\r\n    bucket.reserve(N + M + 3);\r\n\r\n    for (valueType i = 1; i <= N; ++i) {\r\n        std::cin >> source[i];\r\n\r\n        bucket.push_back(source[i]);\r\n    }\r\n\r\n    std::vector<Modify> modify(1, Modify(0, INT_MIN, INT_MIN));\r\n    std::vector<Query> query;\r\n\r\n    modify.reserve(M);\r\n    query.reserve(M);\r\n\r\n    for (valueType i = 1; i <= M; ++i) {\r\n        int type;\r\n\r\n        std::cin >> type;\r\n\r\n        if (type == 1) {\r\n            valueType x;\r\n\r\n            std::cin >> x;\r\n\r\n            query.emplace_back(modify.size() - 1, x, query.size());\r\n\r\n            bucket.push_back(x);\r\n        } else {\r\n            valueType x, y;\r\n\r\n            std::cin >> x >> y;\r\n\r\n            modify.emplace_back(x, y, source[x]);\r\n\r\n            source[x] = y;\r\n\r\n            bucket.push_back(y);\r\n        }\r\n    }\r\n\r\n    std::sort(bucket.begin(), bucket.end());\r\n    bucket.erase(std::unique(bucket.begin(), bucket.end()), bucket.end());\r\n\r\n    auto const S = (valueType) bucket.size() - 1;\r\n\r\n    SetVector pos(S + 1);\r\n\r\n    for (valueType i = 1; i <= N; ++i) {\r\n        source[i] = (valueType) std::distance(bucket.begin(),\r\n                                              std::lower_bound(bucket.begin(), bucket.end(), source[i]));\r\n\r\n        pos[source[i]].insert(i);\r\n    }\r\n\r\n    for (auto &iter: modify) {\r\n        iter.pre = (valueType) std::distance(bucket.begin(),\r\n                                             std::lower_bound(bucket.begin(), bucket.end(), iter.pre));\r\n\r\n        iter.to = (valueType) std::distance(bucket.begin(),\r\n                                            std::lower_bound(bucket.begin(), bucket.end(), iter.to));\r\n    }\r\n\r\n    for (auto &iter: query)\r\n        iter.key = (valueType) std::distance(bucket.begin(),\r\n                                             std::lower_bound(bucket.begin(), bucket.end(), iter.key));\r\n\r\n    Recorder recorder(N);\r\n\r\n    std::sort(query.begin(), query.end());\r\n\r\n    ValueVector ans(query.size());\r\n\r\n    valueType nowTime = (valueType) modify.size() - 1, nowKey = S;\r\n\r\n    for (auto const &iter: query) {\r\n        while (nowKey > iter.key) {\r\n            --nowKey;\r\n\r\n            recorder.set(pos[nowKey]);\r\n        }\r\n\r\n        while (nowKey < iter.key) {\r\n            recorder.reset(pos[nowKey]);\r\n\r\n            ++nowKey;\r\n        }\r\n\r\n        while (nowTime < iter.time) {\r\n            ++nowTime;\r\n\r\n            Modify &mod = modify[nowTime];\r\n\r\n            pos[mod.pre].erase(mod.pos);\r\n            pos[mod.to].insert(mod.pos);\r\n\r\n            if (mod.pre >= nowKey && mod.to < nowKey)\r\n                recorder.reset(mod.pos);\r\n            else if (mod.to >= nowKey && mod.pre < nowKey)\r\n                recorder.set(mod.pos);\r\n\r\n//            source[mod.pos] = mod.to;\r\n\r\n            std::swap(mod.pre, mod.to);\r\n        }\r\n\r\n        while (nowTime > iter.time) {\r\n            Modify &mod = modify[nowTime];\r\n\r\n            pos[mod.pre].erase(mod.pos);\r\n            pos[mod.to].insert(mod.pos);\r\n\r\n            if (mod.pre >= nowKey && mod.to < nowKey)\r\n                recorder.reset(mod.pos);\r\n            else if (mod.to >= nowKey && mod.pre < nowKey)\r\n                recorder.set(mod.pos);\r\n\r\n//            source[mod.pos] = mod.to;\r\n\r\n            std::swap(mod.pre, mod.to);\r\n\r\n            --nowTime;\r\n        }\r\n\r\n        ans[iter.id] = recorder.get();\r\n    }\r\n\r\n    for (auto const &iter: ans)\r\n        std::cout << iter << '\\n';\r\n\r\n    std::cout << std::flush;\r\n\r\n    return 0;\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/21acub6d"
+  },
+  {
+   "lid": "y25zexyt",
+   "title": "题解：AT_joisc2016_d 雇用計画",
+   "category": 2,
+   "time": 1744286461,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 399150,
+    "name": "Shunpower"
+   },
+   "content": "操作分块入门经典。\n\n-----------\n\n原问题等价于查询此时值 $\\ge B_j$ 的那些位置构成多少个极长区间，并支持单点修改。\n\n单点修改和全局状查询，考虑操作分块。\n\n每个询问有一个权值上的偏序限制，我们类似 [\t[APIO2019] 桥梁](https://www.luogu.com.cn/problem/P5443)，把块内的修改先丢掉，这样就只剩下没有修改的点。把没有修改的点和询问的权值排序之后双指针一下就只用做动态加点，并且每个点只用加一次。\n\n显然我们可以简单地维护动态加点时的区间数量。\n\n然后考虑有修改的点，这部分点只有块长个。因为询问也只有块长个，所以我们可以每个询问都直接暴力地扫描这部分点，把能贡献到的给加进去。注意每个询问做完之后需要把这部分贡献撤销掉，因为我们之后还需要继续双指针。\n\n每一块结束之后还要把修改做掉重算一下原数组。\n\n这样做复杂度是 $\\mathcal O(\\frac{nq}{B}\\log B+qB)$ 的，最优块长是 $B=\\sqrt{q\\log q}$ 得到复杂度 $\\mathcal O(n\\sqrt{q\\log q})$，不过直接取 $B=\\sqrt q$ 就可以在 4.8 秒左右在 AT 上通过。\n\n如果两次排序都用桶排的话就单根没有 $\\log$ 了。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y25zexyt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_joisc2016_d",
+ "fetched_at": "2026-12-30T15:23:29+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,6 +1,6 @@
 # AT_joi2016yo_e ゾンビ島 (Zombie Island)
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：广度优先搜索 BFS, 最短路
 - 提供者：洛谷
 - 时间限制：10000 ms

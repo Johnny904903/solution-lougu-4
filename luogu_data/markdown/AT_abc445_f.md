@@ -1,6 +1,6 @@
 # AT_abc445_f [ABC445F] Exactly K Steps 2
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：倍增, 矩阵加速, 矩阵乘法
 - 提供者：洛谷
 - 时间限制：2000 ms

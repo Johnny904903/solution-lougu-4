@@ -1,0 +1,334 @@
+{
+ "pid": "CF17E",
+ "type": "CF",
+ "name": "Palisection",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  2,
+  254,
+  259,
+  325,
+  329,
+  330
+ ],
+ "tagNames": [
+  "字符串",
+  "前缀和",
+  "容斥原理",
+  "回文自动机 PAM",
+  "Manacher 算法",
+  "差分"
+ ],
+ "totalSubmit": 3167,
+ "totalAccepted": 850,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   128000
+  ]
+ },
+ "samples": [
+  [
+   "4\nbabb\n",
+   "6\n"
+  ],
+  [
+   "2\naa\n",
+   "2\n"
+  ]
+ ],
+ "content": {
+  "name": "Palisection",
+  "background": null,
+  "description": "给定一个长度为 $n$ 的小写字母串 $S$，求有多少对相交的回文子串（包含也算相交）。",
+  "formatI": "第一行是字符串长度 $n$($1\\le n\\le2\\times10^6$)。\n\n第二行是字符串 $S$。",
+  "formatO": "相交的回文子串个数，对 $51123987$ 取模。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 17,
+ "solutions_fetched": 17,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ltodypaz",
+   "title": "CF17E Palisection 题解",
+   "category": 2,
+   "time": 1636113050,
+   "upvote": 21,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 158846,
+    "name": "xixike"
+   },
+   "content": "[博客食用更佳](https://www.cnblogs.com/xixike/p/15514978.html)\n\n# Description\n\n> [Luogu传送门](https://www.luogu.com.cn/problem/CF17E)\n\n# Solution\n\n非常有意思的一道题。\n\n看到**回文子串**，首先想到的 manacher 算法。emm……但是写了 manacher 之后怎么做呢？\n\n我们发现，求相交的回文子串非常麻烦，所以直接一波正难则反，用总的回文子串数减去不相交的。\n\n接下来考虑如何求不相交的回文子串。\n\n我们开两个数组 $f_i$，$g_i$。$f_i$ 表示以 $i$ 为开头的回文串有多少个，$g_i$ 表示以 $i$ 为结尾的回文串有多少个。\n\n看到标签里的$\\color{blue}{前缀和}$，我们给 $g_i$ 做个前缀和存到 $sum_i$ 里，那么 $sum_i$ 就表示结尾是 $i$ 及以前的点的回文子串有多少个， 我们发现不相交的回文子串个数就是:\n\n $$res = \\sum\\limits_{i = 1}^{n}{sum_i \\times f_{i + 1}}$$\n\n用总数减去即可。\n\n那么 $f_i$ 和 $g_i$ 怎么求呢？\n\n我们发现标签里的 $\\color{blue}{差分}$ 还没有用到~~标签真是好用~~。考虑用差分。\n\n我们已经使用 manacher 算法求出了每个点作为回文串的中心时最长的回文半径是多少，设为 $p_i$（$p_i$ 是原字符串扩展后的新串的回文半径，长度就是原串的回文串的长度，如果不懂的话可以去学一下 manacher，这里不再赘述）。\n\n我们发现，一个半径 $p_i$ 会形成许多回文串，分别是：\n\n$$i - p_i + 1\\ \\ \\ \\  \\sim\\ \\ \\ \\  i\\ \\ \\ \\  \\sim\\ \\ \\ \\  i + p_i - 1$$\n\n$$i - p_i + 2\\ \\ \\ \\  \\sim\\ \\ \\ \\  i\\ \\ \\ \\  \\sim\\ \\ \\ \\  i + p_i - 2$$\n\n$$i - p_i + 3\\ \\ \\ \\  \\sim\\ \\ \\ \\  i\\ \\ \\ \\  \\sim\\ \\ \\ \\  i + p_i - 3$$\n$$·$$\n$$·$$\n$$i - 1\\ \\ \\ \\ \\sim\\ \\ \\ \\ i\\ \\ \\ \\ \\sim\\ \\ \\ \\ i + 1$$\n$$i$$\n\n也就是说，我们要对 $f_{i - p_i + 1} \\sim f_i$ 都 +1，同样的，对$g_i \\sim g_{i + p_i - 1}$ 也都 +1。\n\n这时我们就可以用差分来解决了，即 $f_{i - p_i + 1}++$，$f_{i + 1}--$，同时对 $g_{i}++$，$g_{i + p_i}--$。\n\n最后循环一遍统计答案就可以啦，需要注意的是，现在我们已经把原本的字符串扩展过了，所以循环的增幅为 2。\n\n# Code\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#define ll long long\n\nusing namespace std;\n\nconst ll N = 4e6 + 10;\nconst ll mod = 51123987;\nll n, ans, tot, sum;\nchar s[N], a[N];\nll f[N], g[N], p[N];\n\ninline void manacher(){\n    s[0] = '*', s[(n << 1) + 1] = '#';\n    for(ll i = 1; i <= n; ++i)\n        s[(i << 1) - 1] = '#', s[i << 1] = a[i];\n    n = (n << 1) + 1;\n    ll mx = 0, id = 0;\n    for(ll i = 1; i <= n; ++i){\n        if(i < mx) p[i] = min(mx - i, p[(id << 1) - i]);\n        else p[i] = 1;\n        while(i - p[i] >= 1 && i + p[i] <= n && s[i - p[i]] == s[i + p[i]]) p[i]++;\n        if(i + p[i] > mx) mx = i + p[i], id = i;\n        tot = (tot + (p[i] >> 1)) % mod;\n    }\n}\n\nsigned main(){\n    scanf(\"%lld%s\", &n, a + 1);\n    manacher();\n    for(ll i = 1; i <= n; ++i){\n        f[i - p[i] + 1]++, f[i + 1]--;\n        g[i]++, g[i + p[i]]--;\n    }\n    for(ll i = 1; i <= n; ++i)\n        f[i] += f[i - 1], g[i] += g[i - 1];\n    ans = tot * (tot - 1) / 2 % mod;\n    for(ll i = 2; i <= n - 2; i += 2){\n        sum = (sum + g[i]) % mod;\n        ans = (ans - sum * f[i + 2] % mod + mod) % mod;\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```\n\n\n\n# End",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ltodypaz"
+  },
+  {
+   "lid": "gsl43ttr",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1613626337,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 150843,
+    "name": "唐一文"
+   },
+   "content": "## Description\n\n[传送门](https://www.luogu.com.cn/problem/CF17E)\n\n## Solution\n\n~~看到字符串就想到哈希~~\n\n直接求相交的回文子串的数量显然不太好求\n\n那么可以算出所有回文子串的数量再减去不相交的回文子串的数量\n\n设所有回文子串的个数为 $num$，以下标 $i$ 开头的回文子串个数为 $L_i$，以下标 $i$ 结尾的回文子串个数为 $R_i$\n\n那么所有回文子串对数的数量为 $\\dbinom{num}{2}$\n\n对于每个 $i$，与以 $i$ 结尾的回文子串不相交的且在 $i$ 右边的回文子串的个数为 $\\sum_{j=i+1}^nL_j$\n\n那么所有不相交的回文子串的数量为 $\\sum_{i=1}^nR_i\\sum_{j=i+1}^nL_j$\n\n相交的回文子串的数量即为 $\\dbinom{num}{2}-\\sum_{i=1}^nR_i\\sum_{j=i+1}^nL_j$\n\n接下来考虑怎么计算 $num$\n\n发现一个长度大于 $1$ 的回文串，把它两边的字母去掉，仍是一个回文串\n\n所以我们可以对每个位置进行二分，寻找以 $i$ 为中心的最长回文串的长度，记为 $len_{i,0}$ 和 $len_{i,1}$，分长度为奇数和长度为偶数的情况\n\n那么 $num=\\sum_{i=1}^n\\left\\lceil\\dfrac{len_{i,0}}{2}\\right\\rceil+\\sum_{i=1}^n\\dfrac{len_{i,1}}{2}$\n\n但是求 $len$ 时直接暴力判断回文时间复杂度是 $\\mathcal O(n^2\\log{n})$，可以用哈希优化变成 $\\mathcal O(n\\log{n})$\n\n再来考虑求 $L$ 和 $R$\n\n对于 $len_{i,0}$，可以将区间 $\\left[i-\\left\\lfloor\\dfrac{len_{i,0}}{2}\\right\\rfloor,i\\right]$ 的 $L$ 和区间 $\\left[i,i+\\left\\lfloor\\dfrac{len_{i,0}}{2}\\right\\rfloor\\right]$ 的 $R$ 都 $+1$\n\n$len_{i,1}$ 同理\n\n如果直接暴力的话时间复杂度是 $\\mathcal O(n^2)$，可以用树状数组或线段树维护，变成 $\\mathcal O(n\\log{n})$\n\n那么这题就做完了，时间复杂度 $\\mathcal O(n\\log{n})$\n\n## Tips\n\n- 这个做法比较屑，时空都需要卡常\n\n- 哈希可以用 `int` 自然溢出减少时空消耗（这道题没有卡 `int` 自然溢出）\n\n- $L,R$ 用线段树维护会爆空间，常数也很大，过不去，要用树状数组\n\n- $L$ 是区间修改和区间查询，用两个树状数组维护（具体的可以看[这题](https://www.luogu.com.cn/problem/P3372)的题解），$R$ 是区间修改和单点查询，只需要用一个树状数组维护\n\n## Code\n\n~~最裂解代码~~\n```cpp\n#include<bits/stdc++.h>\n#define il inline\n#define re register\n#define ll long long\nusing namespace std;\n#define MAXN 2000005\n#define mod 51123987\n#define lowbit(x) ((x)&(~(x)+1))\n#define MOD(x) ((x)<mod?(x):(x)-=mod)\n#define fMOD(x) ((x)>-mod?(x):(x)+=mod)\n#define GetFro(l,r)fro[(r)]-fro[(l)-1]*mul[(r)-(l)+1]//求s[l,r]的哈希值\n#define GetBac(l,r)bac[(l)]-bac[(r)+1]*mul[(r)-(l)+1]//求s[r,l]的哈希值\nint n;\nll ans;\nchar s[MAXN];\nint mul[MAXN]={1},fro[MAXN],bac[MAXN];\nstruct SMT{//维护L\n  int sum[MAXN][2];\n  il void Add(int x,int k,int id){for(;x<=n;sum[x][id]+=k,MOD(sum[x][id]),fMOD(sum[x][id]),x+=lowbit(x));}\n  il void Update(int l,int r){Add(l,1,0),Add(r+1,-1,0),Add(l,l-1,1),Add(r+1,~r+1,1);}\n  il int Qry(int x,int id){int ans=0;for(;x;ans+=sum[x][id],MOD(ans),x-=lowbit(x));return ans;}\n  il int Query(int l,int r){int ans=(1ll*r*Qry(r,0)-1ll*(l-1)*Qry(l-1,0)-1ll*Qry(r,1)+1ll*Qry(l-1,1))%mod;return fMOD(ans);}\n}L;\nstruct BIT{//维护R\n  int sum[MAXN];\n  il void Add(int x,int k){for(;x<=n;sum[x]+=k,MOD(sum[x]),fMOD(sum[x]),x+=lowbit(x));}\n  il void Update(int l,int r){Add(l,1),Add(r+1,-1);}\n  il int Qry(int x){int ans=0;for(;x;ans+=sum[x],MOD(ans),x-=lowbit(x));return ans;}\n}R;\nmain(){\n  scanf(\"%d%s\",&n,s+1);\n  for(re int i=1;i<=n;++i)mul[i]=mul[i-1]*131;\n  for(re int i=n;i;--i)bac[i]=bac[i+1]*131+s[i];//倒过来哈希一遍\n  for(re int i=1;i<=n;++i)fro[i]=fro[i-1]*131+s[i];//正着哈希一遍\n  for(re int i=1,l,r,mid;i<=n;++i){\n    for(l=0,r=min(i-1,n-i+1)+1;l+1<r;mid=l+r>>1,GetFro(i-mid,i-1)==GetBac(i,i+mid-1)?l=mid:r=mid);//二分长度为偶数的回文串（这里枚举的是往左右拓展的长度）\n    if(l)ans+=l,L.Update(i-l,i-1),R.Update(i,i+l-1);//注意要判断是否有长度为偶数的回文串\n    for(l=0,r=min(i-1,n-i+1)+1;l+1<r;mid=l+r>>1,GetFro(i-mid,i-1)==GetBac(i+1,i+mid)?l=mid:r=mid);//二分长度为奇数的回文串\n    ans+=l,L.Update(i-l,i),R.Update(i,i+l);\n  }\n  ans+=n,ans%=mod,ans=(1ll*ans*(ans-1)>>1)%mod;\n  for(re int i=1;i<n;++i)ans-=1ll*R.Qry(i)*L.Query(i+1,n)%mod;\n  printf(\"%d\",(ans%mod+mod)%mod);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gsl43ttr"
+  },
+  {
+   "lid": "54a171gd",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1521210352,
+   "upvote": 11,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 20156,
+    "name": "Kelin"
+   },
+   "content": "### 题意\n\n求一个字符串的所有有交集的回文子串有多少对\n\n---\n### 题解\n\n直接做貌似是做不了的,考虑到正难则反\n\n我们设用回文串的总数是$sum$ $\\Rightarrow ans={sum\\choose 2}-$没有交集的回文串对数\n\n考虑怎么算没有交集的回文串对数\n\n我们考虑答案可以是$\\sum_i$以$i$结尾的回文串个数$\\times i$后面的回文串个数\n\n以$i$结尾的回文串个数就是$i$这个点在$fail$树上的深度\n\n$i$后面的回文串个数$=\\sum_{j>i}$以$j$开头的回文串个数\n\n考虑把串反过来,再用后缀和优化一下就可以了\n\n因为$n\\le 2*10^6$,所以这题要用邻接链表来存$fail$树\n\n```\n#include<bits/stdc++.h>\n#define fp(i,a,b) for(register int i=a,I=b+1;i<I;++i)\n#define fd(i,a,b) for(register int i=a,I=b-1;i>I;--i)\n#define go(u) for(register int i=fi[u],v=e[i].to;i;v=e[i=e[i].nx].to)\n#define file(s) freopen(s\".in\",\"r\",stdin),freopen(s\".out\",\"w\",stdout)\ntemplate<class T>inline bool cmax(T&a,const T&b){return a<b?a=b,1:0;}\ntemplate<class T>inline bool cmin(T&a,const T&b){return a>b?a=b,1:0;}\nusing namespace std;\nconst int N=2e6+5,P=51123987;\ntypedef int arr[N];\ntypedef long long ll;\nint n,sum,ans;arr suf,dep;char s[N];\nstruct eg{int nx,to,w;};\nstruct node{int fail,len,cnt;};\ninline int pls(int a,int b){return a+=b,a>=P?a-P:a;}\ninline int sub(int a,int b){return a-=b,a<0?a+P:a;}\nstruct PAM{\n    int n,tot,las,ce;arr fi,s;node a[N];eg e[N];\n    inline void add(int u,int v,int w){e[++ce]={fi[u],v,w},fi[u]=ce;}\n    inline void init(){s[0]=-1,tot=1,ce=n=las=0;a[0].fail=1,a[1].len=-1;}\n    inline int gf(int x){while(s[n-a[x].len-1]^s[n])x=a[x].fail;return x;}\n    inline int get(int u,int w){go(u)if(e[i].w==w)return v;return 0;}\n    inline int ins(int v){\n        int&u=tot;s[++n]=v;las=gf(las);\n        if(!get(las,v)){\n            a[++u]={get(gf(a[las].fail),v),a[las].len+2,0};\n\t\t\tadd(las,u,v);dep[u]=dep[a[u].fail]+1;\n        }++a[las=get(las,v)].cnt;return dep[las];\n    }\n    inline int calc(){\n        int tp=0;\n        fd(i,tot,2)tp=pls(tp,a[i].cnt),\n        \ta[a[i].fail].cnt+=a[i].cnt;\n        return tp;\n    }\n}p;\nint main(){\n    #ifndef ONLINE_JUDGE\n        file(\"s\");\n    #endif\n    scanf(\"%d%s\",&n,s+1);\n    p.init();fd(i,n,1)suf[i]=pls(suf[i+1],p.ins(s[i]-'a'));\n    memset(p.fi,0,4*(p.tot+1));\n    p.init();fp(i,1,n)ans=pls(ans,1ll*p.ins(s[i]-'a')*suf[i+1]%P);\n    sum=p.calc();sum=1ll*sum*(sum-1)/2%P;printf(\"%d\",sub(sum,ans));\nreturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/54a171gd"
+  },
+  {
+   "lid": "9dx9nxzp",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1600429898,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 58711,
+    "name": "hyfhaha"
+   },
+   "content": "卡空间PAM，2010没有PAM，所以都是马拉车\n\n众所周知，PAM拥有十分优秀的时间复杂度，但空间复杂度lj得不行\n\n但这题卡空间，所以得用到**邻接链表PAM** \n\n先讲思路\n\n题目要求相交的回文子串对，这很难做\n\n于是我们求补集，求不相交的回文子串对，再用总数减即可\n\n求法和上文的**最长双回文子串** 类似\n\n正反建一次PAM，存该位置结尾的回文子串个数，然后加法改乘法\n\n自己领悟一下，挺简单的。\n\n现在讲一下**邻接链表PAM** \n\n#### 注意：**邻接链表PAM**不是使空间变小了，而是用时间换空间\n\n我们记边结构体$line$\n\n存$3$个信息：$nx,to,w$ 分别表示上一条边，这条边通向的节点编号，这条边是代表哪个字符\n\n数组$fir[i]$表示$i$伸出的最后一条边的编号（头插式\n\n当我们要寻找$u$的$v$儿子\n\n我们就像邻接链表一样找，直到有一条边的$w==v$为止\n\n找不到记得指根\n\n```cpp\nint getson(int u,int v){\n\tfor(int i=u;i!=-1;i=l[i].nx)\n\t\tif(l[i].w==v)return l[i].to;\n\treturn -1;\n}\n```\n\n建点的时候把边建上\n\n```cpp\nvoid insert(int u,int i){\n\tint Fail=getfail(pre,i),ls=getfail(fail[Fail],i);\n\tif(getson(fir[Fail],u)==-1){\n\t\tif(getson(fir[ls],u)==-1)fail[++tot]=0;\t\t//找不到指根\n\t\telse fail[++tot]=getson(fir[ls],u);\t//找到了\n\t\tl[++cnt]=(line){fir[Fail],tot,u};fir[Fail]=cnt;\t\t//加边\n\t\tlen[tot]=len[Fail]+2;\n\t\tans[tot]=ans[fail[tot]]+1;\t\t//结尾回文子串个数\n\t\tpre=tot;\n\t}else \n\tpre=getson(fir[Fail],u);\n}\n```\n\n然鹅事实上你仍然过不了，你还要继续压空间，省掉一堆数组就可以过啦！\n\n总代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define maxn 2000005\n#define mod 51123987\nusing namespace std;\nchar s[maxn];\nint slen,b[maxn];\nlong long res;\nint fail[maxn],len[maxn],ans[maxn],fir[maxn];\nstruct line{int nx,to,w;}l[maxn];\nint tot,pre,cnt;\nvoid init(){\n\tmemset(fir,-1,sizeof(fir));cnt=0;\n\tfail[0]=1;len[1]=-1;tot=1;pre=0;\n}\nint getfail(int x,int i){\n\twhile(i-len[x]-1<0||s[i-len[x]-1]!=s[i])x=fail[x];\n\treturn x;\n}\nint getson(int u,int v){\n\tfor(int i=u;i!=-1;i=l[i].nx)\n\t\tif(l[i].w==v)return l[i].to;\n\treturn -1;\n}\nvoid insert(int u,int i){\n\tint Fail=getfail(pre,i),ls=getfail(fail[Fail],i);\n\tif(getson(fir[Fail],u)==-1){\n\t\tif(getson(fir[ls],u)==-1)fail[++tot]=0;\n\t\telse fail[++tot]=getson(fir[ls],u);\n\t\tl[++cnt]=(line){fir[Fail],tot,u};fir[Fail]=cnt;\n\t\tlen[tot]=len[Fail]+2;\n\t\tans[tot]=ans[fail[tot]]+1;\n\t\tpre=tot;\n\t}else \n\tpre=getson(fir[Fail],u);\n}\nint main(){\n\tint n;\n\tscanf(\"%d\",&n);\n\tscanf(\"%s\",s);slen=strlen(s);init();\n\treverse(s,s+slen);\n\tfor(int i=0;i<slen;i++)insert(s[i]-'a',i),b[slen-i-1]=ans[pre];\n\tfor(int i=slen-1;i>=0;i--)b[i]+=b[i+1],b[i]%=mod;\n\treverse(s,s+slen);init();\n\tfor(int i=0;i<slen-1;i++){\n\t\tinsert(s[i]-'a',i);int x=ans[pre];\n\t\tres+=(1ll*x*b[i+1])%mod,res%=mod;\n\t}\n\tprintf(\"%lld\\n\",((1ll*b[0]*(b[0]-1)/2ll)%mod-res+mod)%mod);\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9dx9nxzp"
+  },
+  {
+   "lid": "qq9kv52j",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1606378052,
+   "upvote": 7,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 60990,
+    "name": "Karry5307"
+   },
+   "content": "### 题意\n\n给定一个长度为 $n$ 的字符串 $S$，求有多少种方案从 $S$ 中选出两个相交的回文串。\n\n$\\texttt{Data Range:}1\\leq n\\leq 2\\times 10^6$\n\n### 题解\n\n不敢想象，我居然没看题解写出了 *2900 的字符串题？（~~以前做字符串基本上都得看题解~~）\n\n很明显直接做不是很好做，于是考虑用总的方案数减去不相交的方案数。\n\n设 $f_i$ 表示以 $i$ 为前缀的回文串个数，$g_i$ 表示以 $i$ 为后缀的回文串个数，则答案为\n\n$$\\sum\\limits_{i=1}^{n}f_i\\sum\\limits_{j=1}^{i-1}g_j$$\n\n然后记录一个 $g$ 的前缀和这部分可以 $O(n)$，考虑求 $f$ 和 $g$。\n\n先对这个串做 Manacher 求出以位置 $i$ 的字符为中心的最长回文半径 $r_i$，然后以这个串为中心，拓展到不超过 $r_i$ 的所有串都是回文串。\n\n注意到这些串的左端点是连续的，也即这个回文中心对 $f$ 的贡献是一段区间加 $1$ 的形式，差分即可搞定，对于 $g$ 也是类似的求法，时间复杂度 $O(n)$。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef int ll;\ntypedef long long int li;\nconst ll MAXN=4e6+51,MOD=51123987,INV2=25561994;\nll n,mxr,mid,c,res,lx,rx;\nll rad[MAXN],f[MAXN],g[MAXN];\nchar s[MAXN],ch[MAXN];\ninline ll read()\n{\n    register ll num=0,neg=1;\n    register char ch=getchar();\n    while(!isdigit(ch)&&ch!='-')\n    {\n        ch=getchar();\n    }\n    if(ch=='-')\n    {\n        neg=-1;\n        ch=getchar();\n    }\n    while(isdigit(ch))\n    {\n        num=(num<<3)+(num<<1)+(ch-'0');\n        ch=getchar();\n    }\n    return num*neg;\n}\nint main()\n{\n\tn=read(),scanf(\"%s\",s+1),ch[0]='~',ch[n*2+1]='|';\n\tfor(register int i=1;i<=n;i++)\n\t{\n\t\tch[i*2-1]='|',ch[i*2]=s[i];\n\t}\n\tfor(register int i=1;i<=2*n+1;i++)\n\t{\n\t\trad[i]=i<mxr?min(rad[(mid<<1)-i],rad[mid]+mid-i):1;\n\t\twhile(ch[i+rad[i]]==ch[i-rad[i]])\n\t\t{\n\t\t\trad[i]++;\n\t\t}\n\t\trad[i]+i>mxr?mxr=rad[i]+i,mid=i:1;\n\t}\n\tfor(register int i=1;i<=2*n+1;i++)\n\t{\n\t\tlx=i-rad[i]+1,rx=i+rad[i]-1,lx+=lx&1,rx-=rx&1;\n\t\tif(lx<=rx)\n\t\t{\n\t\t\tlx>>=1,rx>>=1,f[lx]++,f[(i>>1)+1]--,g[(i+1)>>1]++,g[rx+1]--;\n\t\t\tc=(c+(i>>1)-lx+1)%MOD;\n\t\t}\n\t}\n\tfor(register int i=1;i<=n;i++)\n\t{\n\t\tf[i]+=f[i-1],g[i]+=g[i-1];\n\t}\n\tfor(register int i=1;i<=n;i++)\n\t{\n\t\tg[i]=(g[i]+g[i-1])%MOD,res=(res+(li)f[i]*g[i-1]%MOD)%MOD;\n\t}\n\tprintf(\"%d\\n\",((li)c*(c-1)%MOD*INV2%MOD-res+MOD)%MOD);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qq9kv52j"
+  },
+  {
+   "lid": "i5blhu7n",
+   "title": "CF17E Palisection 题解",
+   "category": 2,
+   "time": 1636023006,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 344700,
+    "name": "myEnd"
+   },
+   "content": "题目大意：让你求一个字符串的所有有交集的回文子串有多少对。\n\n## 解题思路\n\n先用 Manacher 算法求出回文串个数 $n$ 。之后进行排除，所以答案就是\n\n由于 Manacher 算法求出回文串比较模板，接下来讨论需要排除的情况：考虑在线性时间内求出没有交集的回文子串数。\n\n容易发现，如果有两个回文子串没有交集，那么一定存在一个点使得他左边的回文子串和他右边的回文子串必然没有交集。\n\n也就是说我们对于一个点，要计算有多少回文子串的右端点不超过这个点，同时要统计有多少个回文子串的左端点不超过他。\n\n但是这样会有大量的重复，接下来讨论优化：\n\n为了像筛法的进步一样避免重复，最好每种情况只枚举一遍，于是得到了下面这种方法：\n\n分别用 $\\text{结尾在该点的回文子串数量}\\times\\text{起点在该点右侧的回文串的数量}$ , 这样能做到不重不漏了。\n\n我们开两个数组 $\\text{head}$​​ 、 $\\text{tail}$​​ 分别代表头和尾。$\\text{head}_i$​​ 表示以 $i$​​ 号节点开头的回文子串， $\\text{tail}_i$​​ 表示以 $i$​​ 号节点结尾的回文子串。\n\n接下来讨论如何求得 $\\text{head}$ 与 $\\text{tail}$ 数组：\n\nManacher 算法只能求得每个点的回文半径。进一步推敲：\n\n对于 $i$ 号点位回文串中心时，可以发现产生了许多的回文串：\n\n| $i - r[i] + 1$     | $i$        | $i + r[i] - 1$     |\n| ------------------ | ---------- | ------------------ |\n| **$i - r[i] + 2$** | **$i$**    | **$i + r[i] - 2$​​** |\n| **$i - r[i] + 3$** | **$i$**    | **$i + r[i] - 3$​** |\n| **......**         | **......** | **......**         |\n\n 注意到回文半径的定义： $i - r[i]$ 与 $i + r[i]$ 是不同字符，不被包含。\n\n那么 $\\text{head}$​ 被从 $i - r[i] + 1$​ 到 $i$​ 区间 $+1$， $\\text{tail}$​ 被从 $i$ 到 $i + r[i] - 1$ 区间 $+1$ 即可。\n\n于是易得：多次区间修改，最后询问一次。可以分析出可以使用“差分+前缀和”。\n\n注意到：现在求出的 $\\text{head}$ 与 $\\text{tail}$ 都是被扩展过的字符串的。\n\n最后枚举时只枚举字符位即可。因为以字符开头/结尾的回文子串一定也会在字符为终止，而原字符串上的回文子串一定也能对应到扩展后的字符串上，占位符不影响。\n\n## 参考代码\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\n\ntypedef long long ll;\nconst ll mod=51123987, MAXN = 2200000;\nll sum, maxn, i0, all, r[MAXN<<1], head[MAXN<<1], tail[MAXN<<1], len,ans, num;\nchar a[MAXN], s[MAXN<<1];\n\n//占位符放置\ninline void init_Manacher(void)\n{\n    s[0]='^';\n    s[1]='$';\n    for(int i=0;i<=len-1;i++)  s[2*i+2]=a[i], s[2*i+3]='$';\n    s[2*len+2]='%';\n    r[1]=i0=1, maxn=2;\n}\n\n//Manacher\ninline void Manacher(void)\n{\n    for(int i=2;i<=2*len+1;i++)\n    {\n        r[i]=maxn>i?min(maxn-i,r[2*i0-i]):1;\n        while(s[i-r[i]]==s[i+r[i]])r[i]++;\n        if(i+r[i]>maxn)maxn=i+r[i],i0=i;\n        num=r[i]/2;\n        all=(all+num)%mod;\n    }\n}\n\nint main()\n{\n    scanf(\"%lld %s\",&len,a);\n\n    init_Manacher();\n    Manacher();\n\n    for(int i=1;i<=2*len+1;i++)  head[i-r[i]+1]++, head[i+1]--;\n    for(int i=1;i<=2*len+1;i++)  tail[i]++, tail[i+r[i]]--;\n    for(int i=1;i<=2*len+1;i++)  head[i]+=head[i-1], tail[i]+=tail[i-1];\n\n    ans=(all-1)*all/2%mod;//C(n, 2)\n\n    for(int i=2;i<=2*len-2;i=i+2)\n    {\n        sum=(sum+tail[i])%mod; \n        ans=(ans-sum*head[i+2]%mod)%mod;\n    }\n\n    printf(\"%I64d\\n\", (ans%mod+mod)%mod);\n    return 0;\n\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i5blhu7n"
+  },
+  {
+   "lid": "ukkcs8mq",
+   "title": "[CF17E]Palisection",
+   "category": 2,
+   "time": 1575292190,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123809,
+    "name": "crashed"
+   },
+   "content": "# 题目\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[点这里](https://www.luogu.com.cn/problem/CF17E)看题目。  \n# 分析\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;看到回文串，先上马拉车。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;马拉车跑完一遍之后，我们就可以推出这个字符串里面有多少个回文串。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;有了总的回文串数量，我们也就可以得到总的回文串两两配对的数量。然后我们就只需要考虑不相交的回文串对的数量，然后减掉就可以了。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设$l_i$为以$i$为左端点的回文串的数量，$r_i$为以$i$为右端点的回文串的数量，那么不难发现答案就是：  \n$$\\sum_{i=1}^{|S|}r_i\\sum_{j=i+1}^{|S|}l_j$$  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设$ls(i)=\\sum_{j=i}^{|S|}l_j$，然后答案就是$\\sum_{i=1}^{|S|}r_ils(i+1)$。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而用差分可以在马拉车之后$O(n)$求出$l$和$r$，于是这道题就被$O(n)$解决了。差分部分具体看代码。  \n# 代码\n```cpp\n#include <cstdio>\n\nconst int mod = 51123987, inv2 = 25561994;\nconst int MAXN = 2e6 + 5;\n\ntemplate<typename _T>\nvoid read( _T &x )\n{\n\tx = 0; char s = getchar();int f = 1;\n\twhile( s < '0' || '9' < s ) { f = 1; if( s == '-' ) f = -1; s = getchar(); }\n\twhile( '0' <= s && s <= '9' ) { x = ( x << 3 ) + ( x << 1 ) + s - '0', s = getchar(); }\n\tx *= f;\n}\n\ntemplate<typename _T>\nvoid write( _T x )\n{\n\tif( x < 0 ) { putchar( '-' ), x = -x; }\n\tif( 9 < x ) { write( x / 10 ); }\n\tputchar( x % 10 + '0' );\n}\n\ntemplate<typename _T>\n_T MIN( const _T a, const _T b )\n{\n\treturn a < b ? a : b;\n}\n\nint lef[MAXN], rig[MAXN];\nint len[MAXN << 1], l[MAXN << 1], r[MAXN << 1];\nchar S[MAXN << 1];\nint N, length;\n\nvoid manacher()\n{\n\tint mid = 0, mxr = 0;\n\tfor( int i = 1 ; i <= length ; i ++ )\n\t{\n\t\tif( i <= mxr ) len[i] = MIN( len[( mid << 1 ) - i], mid + len[mid] - i );\n\t\twhile( i - len[i] > 0 && i + len[i] <= length && S[i - len[i]] == S[i + len[i]] ) len[i] ++;\n\t\tif( i + len[i] > mxr ) mxr = i + len[i], mid = i;\n\t}\n}\n\nint fix( const int a )  { return ( a % mod + mod ) % mod; }\n\nint main()\n{\n\tread( N );\n\tS[++ length] = '$';\n\tfor( int i = 1 ; i <= N ; i ++ )\n\t\tS[++ length] = getchar(), S[++ length] = '$';\n\tmanacher();\n\tfor( int i = 1 ; i <= length ; i ++ )\n\t\tl[i - len[i] + 1] ++, l[i + 1] --,\n\t\tr[i] ++, r[i + len[i]] --;\n        //做差分，(i-len[i],i]都可以成为左端点，而[i,i+len[i])都可以成为右端点\n\tint res = 0;\n\tfor( int i = 1 ; i <= length ; i ++ )\n\t{\n\t\t( res += len[i] >> 1 ) %= mod, ( l[i] += l[i - 1] ) %= mod, ( r[i] += r[i - 1] ) %= mod;\n\t\tif( S[i] ^ '$' ) lef[i >> 1] = l[i], rig[i >> 1] = r[i];\n        //把扩展的串上的l和r转到原串上面\n\t}\n\tfor( int i = 1 ; i <= N ; i ++ ) ( lef[N - i + 1] += lef[N - i + 2] ) %= mod;\n\tres = 1ll * res * fix( res - 1 ) % mod * inv2 % mod;\n\tfor( int i = 1 ; i <= N ; i ++ )\n\t\tres = fix( res - 1ll * rig[i] * lef[i + 1] % mod );\n\twrite( res ), putchar( '\\n' );\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ukkcs8mq"
+  },
+  {
+   "lid": "lc2jmn3d",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1531383083,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 71080,
+    "name": "荣一鸣"
+   },
+   "content": "## 回文串处理从马拉车开始\n\n马拉车是啥？走这里（这是同学的blog） [传送门->hash & manacher & ......](https://blog.csdn.net/qq_42037034/article/details/80975874)\n\n首先，我们从这道题讲起，我们看到要找回文串，再求回文串的左边界和右边界，然后再比较是否相交。\n\n我在第一遍写的时候，直接打暴力，连马拉车都没打。。。\n\n果断爆，多少分我也不知道，但还是能有分的，代码已删，不出了。\n\n那么我们马拉车之后就得到了对于每个对称点i来说的最长的半径f[i]。然后我们开始差分。\n\n差分是个神奇的东西[不会走这里](https://blog.csdn.net/dingming001/article/details/73732102)\n\n我们定义两个数组l[ ],r[ ]，用l[i]来存以i为开头的回文串的数量，r[i]来存以i为结尾的回文串的数量，我们可以发现，当i<j时，r[i] * l[j]得到的就是不满足的一部分数量，我们用差分和前缀和来做\n\n```\nfor(int i=1;i<=M;i++){\n\tl[i-f[i]+1]++;\n    l[i+1]--;\n    r[i]++;\n    r[i+f[i]]--;\n    (ans+=f[i]/2)%=P;//此时ans为回文串总数 \n\tans=1ll*ans*(ans-1)/2%P;//假设都能相交ans就是相交的总数\n\tfor(int i=1,s=0;i<=M;i++){\n\t\tl[i]+=l[i-1],r[i]+=r[i-1];//这里前缀和利用差分取得l,r到底是多少\n\t\tif(i%2==0) //manacher后的字符位\n        \t(ans-=1ll*s*l[i]%P)%=P,(s+=r[i])%=P;//s是在i之前已经结束的回文串数，s*l[i]就代表在i时减掉的数量\n\t}\n}\n```\n强，无敌，放一波压缩的22行的神仙代码\n\n```\n#include<bits/stdc++.h>\n#define P 51123987\n#define maxn 4000005\nusing namespace std;\nint N,M=1,f[maxn],l[maxn],r[maxn],ans;\nchar a[maxn],b[maxn];\nint main(){\n\tscanf(\"%d%s\",&N,a),b[0]=1;\n\tfor(int i=0;i<N;i++,M++) b[++M]=a[i];//manacher时要放入的代码用' '代替\n\tfor(int i=1,p=0,q=0;i<=M;i++){//manacher\n\t\tf[i]=q>i? min(f[2*p-i],q-i):1; //f[i]为半径 ，i为中心 \n\t\twhile(b[i+f[i]]==b[i-f[i]]) f[i]++;\n\t\tif(i+f[i]>q) p=i,q=i+f[i];\n\t}\n\tfor(int i=1;i<=M;i++) l[i-f[i]+1]++,l[i+1]--,r[i]++,r[i+f[i]]--,(ans+=f[i]/2)%=P;//此时ans为回文串总数 \n\tans=1ll*ans*(ans-1)/2%P;//假设都能相交 \n\tfor(int i=1,s=0;i<=M;i++){\n\t\tl[i]+=l[i-1],r[i]+=r[i-1];\n\t\tif(i%2==0) (ans-=1ll*s*l[i]%P)%=P,(s+=r[i])%=P;\n\t}\n\tprintf(\"%d\\n\",(ans+P)%P);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lc2jmn3d"
+  },
+  {
+   "lid": "gsxvshtl",
+   "title": "CF17E Palisection　题解",
+   "category": 2,
+   "time": 1702910012,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 400269,
+    "name": "Jorisy"
+   },
+   "content": "显然 P1872 加强版。\n\n首先设 $t$ 为回文子串总个数，则本题可以转化为求 $C_t^2-k$，其中 $k$ 是不相交的回文子串对数，也就是总的对数去掉不相交对数，也就变成了 P1872 的线性做法。\n\n记 $l_i$ 为 $s_{1\\sim i}$ 的回文子串个数，$r_i$ 为 $s_{i\\sim n}$ 的回文子串个数，那么乘法原理可得 $k=\\sum\\limits_{i=2}^n\\left(\\sum\\limits_{j=1}^{i-1}l_i\\right)r_i$。那么就转化成，我们做 Manacher 时，对 $l,r$ 进行区间加一，这一操作显然可以通过差分优化处理。而计算 $k$ 时，我们也可以用前缀和优化一下。\n\n另外注意负数取模。\n\nAC Code：\n```cpp\n#include<bits/stdc++.h>\n#define mod 51123987\n#define int long long\nusing namespace std;\n\nint n,p[4000005],l[4000005],r[4000005],ans,t;\nstring s; \n\nvoid manacher()\n{\n\tint mr=0,mid=0;\n\tfor(int i=1;i<s.size();i++)\n\t{\n\t\tp[i]=i<=mr?min(p[mid*2-i],mr-i+1):1;\n\t\twhile(s[i+p[i]]==s[i-p[i]]) p[i]++;\n\t\tif(i+p[i]>mr) mr=i+p[i]-1,mid=i;\n\t\tans=(ans+p[i]/2)%mod;\n\t\tl[i+1>>1]++;\n\t\tl[i+p[i]>>1]--;\n\t\tr[(i-p[i])/2+1]++;\n\t\tr[i/2+1]--;//差分\n\t\t//将下标 0~2n 变成 1~n，这个稍微推一下就能出来\n\t}\n}\n\nsigned main()\n{\n\tcin>>n;\n\ts=\"~#\";\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tchar c;\n\t\tcin>>c;\n\t\ts+=c;\n\t\ts+=\"#\";\n\t}\n\tmanacher();\n\tans=1ll*ans*(ans-1)/2%mod;//也就是 C(k,2)\n\tfor(int i=1;i<=n;i++) l[i]+=l[i-1],r[i]+=r[i-1];//前缀和转换成原数组\n\tfor(int i=1;i<=n;i++) l[i]=(l[i]+l[i-1])%mod;//前缀和优化\n\tfor(int i=2;i<=n;i++) ans=(ans-l[i-1]*r[i]%mod+mod)%mod;//计算答案\n\tcout<<ans;\n \treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gsxvshtl"
+  },
+  {
+   "lid": "s5yd79sz",
+   "title": "CF17E Palisection",
+   "category": 2,
+   "time": 1699845148,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 539211,
+    "name": "lzyqwq"
+   },
+   "content": "**[cnblogs](https://www.cnblogs.com/MnZnOIerLzy/p/17828736.html)**\n\n改进了一下 @[$\\bf{ \\color{black}\\text{唐}\\color{red} \\text{一文}}$](https://www.luogu.com.cn/user/150843) 大佬的做法。\n\ntags：\n\n- $\\text{strings}$\n\n- $\\color{red}*2900$\n\n**[洛谷](https://www.luogu.com.cn/problem/CF17E) [CF](https://codeforces.com/problemset/problem/17/E)**\n\n> - 给出一个字符串 $s$，求 $s$ 有多少对相交的回文子串（不考虑顺序）。\n>\n> - $|s|\\le 2\\times 10^6$。\n>\n> - $2.00\\,\\text{s}\\,/\\,125.00\\,\\text{MB}$。\n\n考虑容斥，用回文子串对数减去不相交的。记 $tot$ 表示回文子串个数，$L_i$ 表示以 $i$ 开头的回文子串个数，$R_i$ 表示以 $i$ 结尾的回文子串个数，则答案为：\n\n$$\\dfrac{tot\\cdot (tot-1)}{2}-\\sum\\limits_{i=1}^{|s|} \\left(R_i\\cdot \\sum\\limits_{j=i+1}^{|s|} L_j\\right)$$\n\n简单解释一下，就是枚举左边回文子串的结尾位置，那么所有开头位置大于这个位置的回文子串与其不相交。\n\n考虑如何求出 $tot$，枚举中心 $i$，分奇数、偶数长度讨论，可以发现若一个子串是回文串，那把它两端的字符去掉其仍然是回文串，即答案有单调性。\n\n维护正反串哈希值，考虑二分 + 哈希求出出最长的奇数 / 偶数分别是**第几个**。记为 $f0,f1$，那么它带来了 $f0+f1$ 个回文子串。\n\n而且可以发现，以奇数为例，对于 $[i-f0+1,i]$ 这些位置又可以作为当前回文串的左端点，相当于 $L$ 区间 $+1$；$[i,i+f0-1]$ 这些位置可以作为右端点，相当于 $R$ 区间 $+1$。\n\n由于只有一次查询，而且还是在最后，考虑维护差分数组并前缀和，就可以求出 $L_i,R_i$。\n\n最后枚举 $i$，维护一下 $L$ 的后缀和直接算即可。\n\n时间复杂度为 $\\mathcal{O}(|s|\\log |s|)$，空间复杂度为 $\\mathcal{O}(|s|)$。\n\n**[提交记录（$\\color{limegreen}\\bf Accepted$ $\\bold{590\\,{ms}\\,/\\,52008\\,{KB}}$，含代码）](https://codeforces.com/contest/17/submission/232569780)**\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s5yd79sz"
+  },
+  {
+   "lid": "f7mjla7a",
+   "title": "Solution:CF17E(Palisection)",
+   "category": 2,
+   "time": 1681545528,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 372983,
+    "name": "Argon_Cube"
+   },
+   "content": "因为作者太菜了，所以有一个不用正难则反的做法。但是很显然非常复杂被其它题解爆杀。\n\n还有这玩意真有 ${}^* 2900$ 吗。\n\n---\n\n先跑 Manacher，对每一个位置统计以它为左端点与以它为右端点的回文串个数。\n\n然后两个字符串相交，当且仅当一个的左端点小于另一个的右端点且一个的右端点大于等于另一个的左端点。做一遍前缀和就能统计出对于每一个回文串与它相交的有多少个，加起来就好了。\n\n接着我们可以发现一个回文串我们会算成与自己相交，减去即可；一对不同的相交回文串会被算两次，除以二就行了。\n\n感谢题目给的模数是个奇数。\n\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <vector>\n#include <bitset>\n#include <string>\n#include <array>\n\nusing namespace std;\n\narray<long long,4000003> manacher,presuml,presumr;\narray<char,4000003> str;\nconst int moder=51123987;\n\nint main(int argc,char* argv[],char* envp[])\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int cnt;\n    long long answer=0;\n    cin>>cnt;\n    str[0]='A',str[1]='_';\n    for(int i=1;i<=cnt;i++)\n        cin>>str[i<<1],str[i<<1|1]='_';\n    str[cnt+1<<1]='C';\n    for(int i=1,pos=0;i<cnt+1<<1;i++)\n    {\n        if(pos+manacher[pos]>=i)\n            manacher[i]=min(manacher[pos*2-i],pos+manacher[pos]-i);\n        while(str[i+manacher[i]+1]==str[i-manacher[i]-1])\n            ++manacher[i];\n        if(i+manacher[i]>pos+manacher[pos])\n            pos=i;\n        answer-=manacher[i]+1>>1;\n    }\n    for(int i=1;i<cnt+1<<1;i++)\n        ++presuml[i-manacher[i]],--presuml[i+1],++presumr[i],--presumr[i+manacher[i]];\n    for(int i=1;i<cnt+1<<1;i++)\n        (presuml[i]+=presuml[i-1])%=moder,(presumr[i]+=presumr[i-1])%=moder;\n    int suml=0,sumr=0;\n    for(int i=2;i<cnt+1<<1;i+=2)\n        suml=(suml+presuml[i])%moder,answer=(answer+presumr[i]*suml-presuml[i]*sumr)%moder+moder,sumr=(sumr+presumr[i])%moder;\n    cout<<answer%moder*(moder+1)/2%moder;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f7mjla7a"
+  },
+  {
+   "lid": "j5i7zujw",
+   "title": "CF17E Palisection",
+   "category": 2,
+   "time": 1692417877,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 362750,
+    "name": "TernaryTree"
+   },
+   "content": "远古 $2900$。不难。\n\n先 manacher 一遍。计算出有每个位置是多少回文串的结尾，即对于以 $mid$ 为中心的最长回文串 $[l,r]$，将 $c_{[mid, r]}$ 加 $1$。区间加可以使用差分再前缀和实现。\n\n容斥。设 $tot$ 为回文子串个数，则答案为 $\\dbinom{tot}{2}$ 减去不相交的回文子串对数。\n\n还是从 $mid$ 扩展的 $[l,r]$ 考虑，我们要求 $\\sum\\limits_{i=l}^{mid}\\sum\\limits_{j=1}^{i-1}c_j$。后面那项做一遍前缀和。然后发现求前面一项还是前缀和。\n\n也就是总共做三次前缀和。\n\n复杂度线性。\n\n[Code](https://www.luogu.com.cn/paste/fed28gqo)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j5i7zujw"
+  },
+  {
+   "lid": "b6r60zof",
+   "title": "CF17E Palisection 题解",
+   "category": 2,
+   "time": 1657085534,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 223559,
+    "name": "XL4453"
+   },
+   "content": "### $\\text{Difficulty : 2900}$\n---\n### 解题思路：\n\n正难则反，考虑计算出所有的不相交的串的个数并用任选两个串的数量去减。\n\n然后考虑具体如何计算，对于每一个位置，计算出这个位置之前的所有的完整的回文，并用这个值乘上以当前位置为起始端点的回文数量即可。\n\n这两个值的计算是类似的，考虑计算以某一个点为起始的回文的个数。对于任意一个位置 $i$，如果以这个位置为中心点的最长回文是单向拓展长度为 $l$，则任意的 $[i-l,i]$ 都可以作为起始点。也就是一个区间加。\n\n由于只需要最后查询一次，差分一下就好了。\n\n---\n\n实现的时候可以采取跳过奇数位的方法来避免添加的数造成的影响。\n\n----\n### 代码：\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\n#define int long long\nconst int MAXN=4000005,MOD=51123987;\nint n,cnt,f[MAXN],mr,mid,pre[MAXN],suf[MAXN],l,r,tot,sum,ans;\nchar s[MAXN];\nsigned main(){\n\tscanf(\"%lld\",&n);\n\ts[0]='@';s[++cnt]='#';\n\tfor(int i=1;i<=n;i++){\n\t\ts[++cnt]=getchar();\n\t\twhile(s[cnt]=='\\n'||s[cnt]=='\\r')s[cnt]=getchar();\n\t\ts[++cnt]='#';\n\t}\n\tfor(int i=1;i<=cnt;i++){\n\t\tif(i<mr)f[i]=min(f[(mid*2)-i],f[mid]+mid-i);\n\t\telse f[i]=1;\n\t\twhile(s[i-f[i]]==s[i+f[i]])f[i]++;\n\t\tif(i+f[i]>mr){mr=i+f[i];mid=i;}\n\t\ttot=(tot+f[i]/2)%MOD;\n\t}\n\tfor(int i=1;i<=cnt;i++)pre[i-f[i]+1]++,pre[i+1]--,suf[i]++,suf[i+f[i]]--;\n\tfor(int i=1;i<=cnt;i++) \n\tpre[i]+=pre[i-1],suf[i]+=suf[i-1];\n\t\n\tans=(tot*(tot-1)/2)%MOD;\n\tfor(int i=2;i<=cnt-2;i+=2){\n\t\tsum=(sum+suf[i])%MOD;\n\t\tans=(ans+MOD-sum*pre[i+2]%MOD)%MOD;\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b6r60zof"
+  },
+  {
+   "lid": "y07qjhj4",
+   "title": "CF17E Palisection 题解",
+   "category": 2,
+   "time": 1629161315,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 228486,
+    "name": "SunsetSamsara"
+   },
+   "content": "## 前置知识\nmanacher 算法，差分\n## 分析\n题目让我们求出 **相交的回文字串个数**，那我们可以先求出 **不相交的回文子串个数** 再用 **所有两两搭配的回文子串个数** 减去它。\n\n所有两两搭配的回文子串个数就是 $C^2_{n}$，$n$ 为所有回文子串个数。\n\n为了求出不相交的回文子串个数，令 $L_i$ 表示以 i 为起点的回文子串个数，$R_i$ 表示以 $i$ 为中点的回文子串个数。\n\n怎么求出 $L_i$ 与 $R_i$ 呢？\n\n对于每个下标 $i$，就需要让 $L_{i-r_i}$ 至 $L_{i}$ 自增 $1$，$R_{i}$ 至 $R_{i+r_i}$ 自增 $1$\n\n接下来就可以利用差分快速解决。\n\n下面就可以求出不相交的回文子串个数了。\n\n不相交的回文子串个数就是：\n$$\\sum \\limits_{i=1}^{len(str)}(L[i]\\times\\sum\\limits_{j=1}^i R_j)$$\n\n相减后得到答案。\n\n## 代码\n```cpp#include<cstdio>\nusing namespace std;\n#define lld long long\n#define min(a,b) ((a<b)?(a):(b))\nconst int mod=51123987;\nchar str1[30000001];\nchar str2[30000001];\nint rd[30000001];\nlld l[30000001];\nlld r[30000001];\nint len;\nlld ans;\nint main(){\n\tscanf(\"%*d%s\",str1);\n\tstr2[0]='@';\n\tstr2[++len]='#';\n\tfor(int i=0;str1[i];++i){\n\t\tstr2[++len]=str1[i];\n\t\tstr2[++len]='#';\n\t}\n\tint mx=0,id=0;\n\tfor(int i=1;i<=len;++i){\n\t\tif(i<mx)rd[i]=min(rd[id*2-i],mx-i);\n\t\telse rd[i]=1;\n\t\twhile(str2[i-rd[i]]==str2[i+rd[i]])++rd[i];\n\t\tif(mx<i+rd[i]){\n\t\t\tid=i;\n\t\t\tmx=i+rd[i];\n\t\t}\n\t}\n\t// Manacher\n\tlld t=0;\n\tfor(int i=1;i<=len;++i){\n\t\t++l[i-rd[i]+1];//差分 \n\t\t--l[i+1];\n\t\t++r[i];\n\t\t--r[i+rd[i]];\n\t\tt=(t+(rd[i]>>1))%mod;//回文子串个数 \n\t}\n\tans=(t*(t-1)>>1)%mod;//所有两两搭配的回文子串个数\n\tfor(int i=1;i<=len;++i){\n\t\tl[i]+=l[i-1];\n\t\tr[i]+=r[i-1];\n\t}//L[i]与R[i] \n\tt=0;\n\tfor(int i=1;i<=len;++i)\n\t\tif(!(i&1)){//有意义的下标 \n\t\t\tans=(ans-t*l[i])%mod;\n\t\t\tt=(t+r[i])%mod;\n\t\t}\n\tprintf(\"%lld\\n\",(ans+mod)%mod);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y07qjhj4"
+  },
+  {
+   "lid": "5ypnmoyt",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1610455997,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 125355,
+    "name": "Mihari"
+   },
+   "content": "# 题目\n\n[传送门](https://www.luogu.com.cn/problem/CF17E)\n\n给定一个长度为 $n$ 的小写字母串.问你有多少对相交的回文子 串(包含也算相交)。.\n\n**输入格式**\n\n第一行是字符串长度 $n(1\\le n\\le 2*10^6)$，第二行字符串.\n\n**输出格式**\n\n相交的回文子串个数 $\\bmod 51123987$.\n\n# 题解\n\n首先，如果我们正向求解有多少个回文串相交有些困难，因为相交的长度不固定，甚至还有可能是包含关系，考虑正~~男(♂)~~难则反——反向求解有多少回文串没有交，这样我们只需要枚举分界点，计算在左边和在右边的回文串数量即可.\n\n那么，这个题的问题就是在对于位置 $i$，我们如何求出在它 左/右 边的回文串数量，这里主要介绍使用 $\\tt PAM$ 的解决方案.\n\n我们考虑在加入一个字符 $\\tt s[i]$ 之后，结尾**刚好在** $i$ 的回文串的数量，这里给出性质:\n\n> 以一个点结尾的回文串个数就是它所代表的点在 $fail$ 树上的深度.\n\n证明：$\\mathcal Obviously$.\n\n对于在其右边的，我们倒着做一遍就可以了.\n\n```cpp\nhttps://www.cnblogs.com/Arextre/p/14269229.html\n```\n\n# 本题关键\n\n1. 考虑问题，正难则反；\n2. 回文自动机特性：以一个点结尾的回文串个数就是它所代表的点在 $fail$ 树上的深度；\n\n另外，这个题卡空间，建议使用邻接表构建自动机 ~~坑死我了~~.",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5ypnmoyt"
+  },
+  {
+   "lid": "o3v6m8yx",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1586352881,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 31294,
+    "name": "功在不舍"
+   },
+   "content": "一道挺奇妙的字符串题目，要你求一个字符串的所有有交集的回文子串有多少对。\n\n统计回文子串的重复情况好像没法在线性时间内做到。\n\n我们可以先用manacher求出回文串个数n。\n\n则答案就是$ C_n^2-$没有交集的回文子串对数。\n\n现在来想想怎么在线性时间内求出没有交集的回文子串对数\n\n\n可以发现，如果两个回文子串没有交集，那么他们俩一定有一个分割点。\n\n对于一个分割点，他左边的回文子串和右边的回文子串必然都没有交集。\n\n也就是我们对于一个点，要统计有多少回文子串的右端点不超过他，\n\n也要统计有多少回文子串的左端点不超过他。\n\n但是这就够了吗？ 不，我们可以发现上面那种计算方式有大量重复。\n\n为了避免重复，我们只能枚举一遍，分别用结尾在该点的回文子串数量乘以在起点在\n该点右侧的回文串的数量，这样就没有重复了，而且能统计到所有无交集回文子串对。\n\n我们设$tou[i]$为以i号点为开头的回文子串数量，$wei[i]$为以i号点结尾的回文子串数量。\n\n现在怎么求tou和wei呢？我们的manacher只能求出每个点的回文半径。\n\n对于i号点为回文串中心时，可以发现产生了很多个回文串\n\n               i-r[i]+1   i    i+r[i]-1\n               \n               i-r[i]+2   i    i+r[i]-2\n               \n               i-r[i]+3   i    i+r[i]-3\n               \n               . . . . . .\n               \n注意回文半径的定义$i-r[i]$和$i+r[i]$是不同的字符哦。\n\ntou 被从$i-r[i]+1$到$i$ 区间+1 wei 被从$i$到$i+r[i]-1$区间+1\n\n多次区间修改，最后询问一次，这不就是差分+前缀和吗？\n\n注意，现在我们求出来的wei和tou都是被扩展过的字符串的。\n\n最后枚举的时候我们只枚举字符位就好了。因为以字符为开头/结尾的回文子串一定\n\n也会在字符位终止，而原串上的回文子串一定也能对应到扩展串上，占位符不影响。\n               \n               \n\n用样例举个例子\n\n              0   1   2   3   4   5   6   7   8   9   10\n\n              ^   &   b   &   a   &   b   &   b   &   % \n    \n回文半径 r[i]\n                     \n              \\   1   2   1   4   1   2   3   2   1   \\\n       \n以i号点开头的回文串数量tou[i] 差分/前缀和\n           \n              \\   3  -1   0  -1   2  -1   0  -1   0   \\\n \n              \\   3   2   2   1   3   2   2   1   1   \\\n\n以i号点结尾的回文串数量wei[i] 差分/前缀和\n\n              \\   1   0   1  -1   1   0   1  -1   1   \\ \n\n              \\   1   1   2   1   2   2   3   2   3   \\\n\n\n只统计偶数字符位\n\nmanacher求出共有6个回文子串\n\n1.分割点在3号 $ wei[2]*tou[4]=1*1=1 $\n\n2.分割点在5号 $ (wei[2]+wei[4])*tou[6]=(1+1)*2=4 $\n\n3.分割点在7号 $ (wei[2]+wei[4]+wei[6])*tou[8]=(1+1+2)*1=4 $\n\n答案为$ C_6^2-(1+4+4)=15-9=6$\n\n大家都懂了吗？下面是代码\n\n```cpp\n\n#include<iostream>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nchar a[2200000],s[4400000];\ntypedef long long ll;\nll p=51123987,sum,maxn,i0,all,r[4400000],tou[4400000],wei[4400000],len,ans,num;\nint main()\n{\n\tscanf(\"%lld %s\",&len,a);\n\ts[0]='^';s[1]='$';\n\tfor(int i=0;i<=len-1;i++)\n\t    s[2*i+2]=a[i],s[2*i+3]='$';\n\ts[2*len+2]='%';r[1]=i0=1,maxn=2;\n\tfor(int i=2;i<=2*len+1;i++)\n\t{\n\t   r[i]=maxn>i?min(maxn-i,r[2*i0-i]):1;\n\t   while(s[i-r[i]]==s[i+r[i]])r[i]++;\n\t   if(i+r[i]>maxn)maxn=i+r[i],i0=i;\n\t   num=r[i]/2;all=(all+num)%p;\n    }//正常manacher \n    for(int i=1;i<=2*len+1;i++)tou[i-r[i]+1]++,tou[i+1]--;\n    for(int i=1;i<=2*len+1;i++)wei[i]++,wei[i+r[i]]--;\n\tfor(int i=1;i<=2*len+1;i++)tou[i]+=tou[i-1],wei[i]+=wei[i-1];\n//差分与前缀和 \n\tans=(all-1)*all/2%p;\n\tfor(int i=2;i<=2*len-2;i=i+2)\n\t{//注意上面的模拟过程，wei是要记录前缀和的 \n\t\tsum=(sum+wei[i])%p; \n\t\tans=(ans-sum*tou[i+2]%p)%p;\n\t}\n    cout<<(ans%p+p)%p<<endl;\n\treturn 0;\n}\n\n\n```\n       \n补充：突然想起来，其实我们要求得$tou[i]$和$wei[i]$可以用回文自动机在$O(n)$时间内解出来，具体代码就是回文自动机的模板题目，求的是$wei[i]$。你只要把串倒置一遍就可以求出$tou[i]$了，这样做的好处是省去了差分过程，也不用在原串上加入‘#’占位符,这里就不放代码了，因为思路已经很明确了。\n      \n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o3v6m8yx"
+  },
+  {
+   "lid": "v1g33unt",
+   "title": "题解 CF17E 【Palisection】",
+   "category": 2,
+   "time": 1575439768,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123802,
+    "name": "chihik"
+   },
+   "content": "\n答案为所有的回文串组合-不相交的回文串组合。\n\n记 $cnt$ 为回文串个数 ， 可以通过计算每个节点的回文串数量求得。\n\n不相交的回文组合也比较好求，先算出以 $i$ 为左端点和右端点的回文串数量 $L[i]$ , $R[i]$。\n\n不相交的回文组合个数为：\n\n$$\\sum_{i=1}^{len-1}R[i]\\sum_{j=i+1}^{len}L[j]$$\n\n将 $L$ 数组做一遍后缀和即可解决问题 ， 注意中间的取模。\n\n空间只有 $\\text{128MB}$ , 用朴素的数组存图要炸掉。\n\n~~这道题除了卡空间，就没有什么难点了。~~\n\n实现时用邻接表代替，为了方便打了一个函数找边，常数大了几十倍。\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <vector>\n#include <iostream>\nusing namespace std;\n#define Mod 51123987\n\nconst int MAXN = 2000000;\n#pragma GCC pack(1)\nstruct Palindrome_Automaton {\n    int Size , Last , Root0 , Root1 , Link[ MAXN + 5 ];\n    int n; char Str[ MAXN + 5 ];\n    int Len[ MAXN + 5 ] , Cnt[ MAXN + 5 ] , End[ MAXN + 5 ];\n    int Ans , L[ MAXN + 5 ] , R[ MAXN + 5 ];\n    vector< pair< char , int > > Trans[ MAXN + 5 ];\n\n    void Init( ) {\n        Size = 0; n = 0;\n        for( int i = 0 ; i <= MAXN ; i ++ ) Trans[ i ].clear( );\n        memset( Link , 0 , sizeof( Link ) );\n        memset( Len , 0 , sizeof( Len ) );\n\n        Root0 = Size ++ , Root1 = Size ++; Last = Root1;\n        Len[ Root0 ] = 0  , Link[ Root0 ] = Root1;\n        Len[ Root1 ] = -1 , Link[ Root1 ] = Root1;\n    }\n\n    int chk( long long x ) {\n        if( x >= Mod ) x %= Mod;\n        return x;\n    }\n    \n    int Finde( int u , char ch ) {\n        for( int i = 0 ; i < Trans[ u ].size( ) ; i ++ )\n            if( Trans[ u ][ i ].first == ch ) return Trans[ u ][ i ].second;\n        return 0;\n    }\n    int Extend( char ch ) {\n        int u = Last; Str[ ++ n ] = ch;\n        for( ; Str[ n ] != Str[ n - Len[ u ] - 1 ] ; u = Link[ u ] );\n        if( !Finde( u , ch ) ) {\n            int Newnode = ++ Size , v = Link[ u ];\n            Len[ Newnode ] = Len[ u ] + 2;\n            for( ; Str[ n ] != Str[ n - Len[ v ] - 1 ] ; v = Link[ v ] );\n            Link[ Newnode ] = Finde( v , ch ); Trans[ u ].push_back( { ch , Newnode } );\n\n            End[ Newnode ] = End[ Link[ Newnode ] ] + 1;\n        }\n        Cnt[ Last = Finde( u , ch ) ] ++;\n        return End[ Last ];\n    }\n    void Build1( char *str ) {\n        Init( );\n        int len = strlen( str );\n        for( int i = 0 ; i < len ; i ++ )\n            R[ i ] = Extend( str[ i ] );\n        \n        for( int i = Size ; i >= 2 ; i -- )\n            Cnt[ Link[ i ] ] = chk( Cnt[ Link[ i ] ] + Cnt[ i ] ) , Ans = chk( Ans + Cnt[ i ] );\n        Ans = chk( chk( 1ll * Ans * chk( Ans - 1 + Mod ) ) * 25561994ll );\n    }\n    void Build2( char *str ) {\n        Init( );\n        int len = strlen( str );\n        for( int i = len - 1 ; i >= 0 ; i -- )\n            L[ i ] = Extend( str[ i ] );\n    }\n\n    int Calc( ) {\n        n --;\n        for( int i = n - 1 ; i >= 0 ; i -- )\n            L[ i ] = ( L[ i ] + L[ i + 1 ] ) % Mod;\n        for( int i = 0 ; i < n ; i ++ )\n            Ans = chk( Ans - chk( 1ll * R[ i ] * L[ i + 1 ] ) + Mod );\n        return Ans;\n    }\n}PAM;\n\nint n;\nchar str[ MAXN + 5 ];\nint main() {\n    scanf(\"%d\\n%s\", &n , str );\n    PAM.Build1( str );\n    PAM.Build2( str );\n    printf(\"%d\", PAM.Calc( ) );\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v1g33unt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF17E",
+ "fetched_at": "2026-12-30T15:31:07+08:00",
+ "source": "luogu.com.cn"
+}

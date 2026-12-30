@@ -1,0 +1,192 @@
+{
+ "pid": "CF335B",
+ "type": "CF",
+ "name": "Palindrome",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 531,
+ "totalAccepted": 126,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "bbbabcbbb\n",
+   "bbbcbbb\n"
+  ],
+  [
+   "rquwmzexectvnbanemsmdufrg\n",
+   "rumenanemur\n"
+  ]
+ ],
+ "content": {
+  "name": "Palindrome",
+  "background": null,
+  "description": "给定一个字符串 $s$，判断其是否包含长度恰好为 $100$ 的回文子序列。如果存在，输出任意一个长度为 $100$ 的回文子序列。如果不存在，则输出字符串 $s$ 的最长回文子序列（任意一个即可）。",
+  "formatI": "输入仅一行，包含一个长度为 $n$ 的字符串 $s$（$1 \\leq n \\leq 5 \\cdot 10^{4}$），仅包含小写英文字母。",
+  "formatO": "如果 $s$ 包含一个长度恰好为 $100$ 的回文子序列，输出任意一个这样的回文子序列。如果不存在长度为 $100$ 的回文子序列，则输出 $s$ 的最长回文子序列中的任意一个。\n\n如果存在多种答案，可以输出任意一个。",
+  "hint": "一个字符串的子序列是指：通过删除其中若干个字符（可以是 $0$ 个），但不改变剩下字符的顺序所得的字符串。回文串是指正着读和反着读都相同的字符串。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "oyd0rfdf",
+   "title": "CF335B Palindrome",
+   "category": 2,
+   "time": 1645187590,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 127682,
+    "name": "lg_zhou"
+   },
+   "content": "PS：一道回文子序列的题，建议大家仔细思考再看，因为此题比较板。\n\n- 题意：输入一个字符串（$n < 50000$）确认它是否包含有长度为 100 的回文子序列，如果有，输出其中一个。如果没有，输出它所包含的最长回文子序列。\n\n首先，**子序列可以不连续，而子串必须连续。**\n\n------------\n\n\n常见的最长回文子串有两种解法：\n1. [manacher](https://www.luogu.com.cn/problem/P3805)。\n2. 二分中点 + 哈希判断。\n\n由于与本题无关，不再赘述，有兴趣的同学可以自行了解。\n\n------------\n\n\n回到最长回文子序列，常见的也有两种解法：\n1. 动态规划。\n2. 最长回文子序列（LPS）长度恰好等于字符串 S 与 reverse（S）的最长公共子序列（LCS）。\n\n而第二种做法不是能很好地解决非最长的回文子序列 (可能因为我不会) 。所以我们考虑方法一。\n\n轻松的列出转移方程：\n\n$dp[i][j]=\\begin{cases}dp[i+1][j-1]+2&S[i]=S[j]\\\\max(dp[i+1][j], dp[i][j-1])&S[i]!=S[j]\\end{cases}$\n\n\n但我们发现这样的复杂的是 $O(n^2)$ 的，而数据范围是 50000 的，显然会爆掉。\n\n再次观察题面，显然可得：长度大于 100 的回文串肯定包含长度等于 100 的回文串，所以我们的 dp 只用做到出现长度大于等于 100 的回文串即可停止。这样，加一个 $dp[i][j]$ 与 100 的判断条件 + 回溯输出方案 + 滚动数组就能轻易地过掉这道题。\n\n可是当我们仔细想想，就不会出现一组一直让你跑满才得出答案的数据吗？或者说，数据再大点我们还可以这么做吗？仔细观察，我们发现每 2600 个字符中必有一个长度大于等于 100 的回文串！根据抽屉原理， 一共有 26 个小写字母，必有一个字母出现大于等于 100 次，而同一个字母组成的字符串必为回文串。\n\n所以，我们可以在开头判断字符串长度与 2600 的关系，长度比 2600 要大，那么扫一遍输出 100 次出现次数大于 100 次的字符。反之，就正常跑一边 $(n^2)$ 的暴力就 OK 啦。\n\n上代码：\n```cpp\n#include<iostream>\n#include<string>\n#include<algorithm>\nusing namespace std;\nint f[2605][2605];\nstring s;\nchar ans[51];\nint cnt[27],n;\nint main(){\n    cin >> s;\n    n = s.length();\n    s = \" \" + s;\n    if (n >= 2600){//统计出现次数大于 100 的直接输出\n        for (int i = 1; i <= n; i++){\n            cnt[s[i]-'a']++;\n        }\n        for (int i = 0; i < 26; i++){\n            if (cnt[i] >= 100){\n                for (int j = 1; j <= 100; j++){\n                    cout << (char)('a'+i);\n                }\n                return 0;\n            }\n        }\n    }\n\n    \n    for (int i = n; i >= 1; i--){ // dp\n        f[i][i] = 1;\n        for (int j = i+1; j <= n; j++){\n            if (s[i] == s[j]){\n                f[i][j] = f[i+1][j-1]+2;\n            }else{\n                f[i][j] = max(f[i+1][j], f[i][j-1]);\n            }\n        }\n    }\n    \n    int x,y,pan;\n    x = 1, y = n;\n    pan = min(f[x][y],100) % 2; // 判断奇偶性，判断中间的输出几次\n\n    int tot = 0;\n    while(x <= y){ // 回溯\n        if (s[x] == s[y]){\n            ans[++tot] = s[x];\n            x++,y--;\n        } \n        else if (f[x+1][y] > f[x][y-1]) x++;\n        else y--;\n    }\n    for (int i = 1; i <= min(tot,50); i++) cout << ans[i];\n    if (!pan) cout << ans[min(50,tot)];//偶数就多输出一次\n    for (int i = min(tot-1,49); i >= 1; i--) cout << ans[i];\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oyd0rfdf"
+  },
+  {
+   "lid": "lnj4gg5d",
+   "title": "CF335B 题解",
+   "category": 2,
+   "time": 1739700774,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1066850,
+    "name": "getc"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF335B)\n\n### 思路\n\n首先考虑如何计算最长回文子序列的长度。不难想到可以作区间 DP，$f_{l,r}$ 表示区间 $[l,r]$ 中的最长回文子序列的长度。易得出转移式：\n\n$$\n\\begin{cases}\n  f_{l,r}\\gets f_{l+1,r-1}+2&s_l=s_r\\\\\n  f_{l,r}\\gets\\max(f_{l+1,r},f_{l,r-1})&s_l\\ne s_r\n\\end{cases}\n$$\n\n然而 $n\\le5\\times10^4$，无法通过。其实题目中要求，当最长回文子序列的长度 $\\ge100$ 时，输出一个长度为 $100$ 的子序列即可。所以当 $n\\ge2575$ 时，必然有一种字母出现过 $100$ 或更多次（[抽屉定理](https://baike.baidu.com/item/%E6%8A%BD%E5%B1%89%E5%AE%9A%E7%90%86/10661533)），找到这个字母并输出 $100$ 次即可。\n\n剩下的情况输出时可以 dfs。dfs 中分为两种情况：\n\n- 如果 $s_l=s_r$ 且 $f_{l,r}=f_{l+1,r-1}+2$：这说明 $[l,r]$ 是由 $[l+1,r-1]$ 转移而来的，一定能使答案序列最长，故输出 $s_l$ 后，$\\operatorname{dfs}(l+1,r-1)$，再输出 $s_r$。\n- 否则找到一个满足 $s_l=s_{r-1}$ 或者 $s_{l+1}=s_r$ 的条件 dfs。如果都不满足就随便 dfs 一个。\n\n然而这样做仍然存在问题，因为答案子序列的长度可能 $\\ge100$。故在 dfs 中增加一维 $C$，表示还可以拼接多少个字符。到终止时，若 $C=0$，返回一个空串；否则 $C=1$，返回 $s_l$ 或 $s_r$ 中任意一个，因为回文串中间的字符不影响结果。\n\n**AC CODE**\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint read(){int x=0;char f=1,ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}while(ch>='0'&&ch<='9')x=x*10+ch-'0',ch=getchar();return x*f;}\nconst int N=5e4+10,M=2.6e3+10;\nchar s[N];\nint dp[M][M],tong[128];\nstring dfs(int l,int r,int cnt){\n\tif(!cnt)\n\t\treturn \"\";\n\tif(cnt==1)\n\t\treturn string(1,s[l]);\n\tif(s[l]==s[r]&&dp[l][r]==dp[l+1][r-1]+2)\n\t\treturn s[l]+dfs(l+1,r-1,cnt-2)+s[r];\n\tif(dp[l][r]==dp[l][r-1])\n\t\treturn dfs(l,r-1,cnt);\n\treturn dfs(l+1,r,cnt);\n}\nint main(){\n\tscanf(\"%s\",s+1);\n\tint n=strlen(s+1);\n\tif(n<=2574){\n\t\tfor(int i=1;i<=n;++i)\n\t\t\tdp[i][i]=1;\n\t\tfor(int len=2;len<=n;++len)\n\t\t\tfor(int l=1;l+len-1<=n;++l){\n\t\t\t\tint r=l+len-1;\n\t\t\t\tif(s[l]==s[r])\n\t\t\t\t\tdp[l][r]=dp[l+1][r-1]+2;\n\t\t\t\telse dp[l][r]=max(dp[l+1][r],dp[l][r-1]);\n\t\t\t}\n\t\tstring ans=dfs(1,n,min(100,dp[1][n]));\n\t\tfor(char ch:ans)\n\t\t\tprintf(\"%c\",ch);\n\t\tprintf(\"\\n\");\n\t\treturn 0;\n\t}\n\tfor(int i=1;i<=n;++i)\n\t\t++tong[s[i]];\n\tfor(char i='a';i<='z';++i)\n\t\tif(tong[i]>=100){\n\t\t\tfor(int j=1;j<=100;++j)\n\t\t\t\tprintf(\"%c\",i);\n\t\t\tprintf(\"\\n\");\n\t\t\treturn 0;\n\t\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lnj4gg5d"
+  },
+  {
+   "lid": "8wjkwtzj",
+   "title": "CF335B Palindrome 题解",
+   "category": 2,
+   "time": 1656920965,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 558336,
+    "name": "root357"
+   },
+   "content": "# CF335B Palindrome\n\n### 题意\n\n给定一个长度 $ \\le 5 \\times 10^4 $ 的只包含小写字母的字符串，输出一个长度最大且不超过 $ 100 $ 的回文子序列。\n\n### 思路\n\n* $ 0 \\thicksim 20 $ pts: DFS 暴力选取并判断。\n\n  时间复杂度 $ O(2 ^ n k) $（$ k $ 为子序列长度）。\n  \n  由于过于暴力，此处不再赘述。\n\n* $ \\approx 60 $（存疑）pts: 区间 DP。\n\n  根据题意可以使用一个区间 DP 来推出最长回文子序列长度。然后使用双指针找出回文子序列。\n\n  $ dp_{i, j} $ 代表区间 $ [i, j] $ 的最长回文子序列的长度。\n\n  初始状态 $ dp_{i, i} = 1 $。\n\n  转移方程:\n\n  $$\n  \n  dp_{i, j} = \\begin {cases} \n  \n  1 ,& s_i = s_j \\\\\n  \\max \\{dp_{i + 1, j}, dp_{i, j - 1}\\} ,& s_i \\neq s_j.\n  \n  \\end {cases}\n  \n  $$\n  \n  时间复杂度 $ O(n ^ 2) $。\n\n* 可问题是我们发现对于 $ n \\le 5 \\times 10 ^ 4 $，$ O(n ^ 2) $ 的时间复杂度是过不去的。\n\n  我们回看题目，发现最多只求一个长度为 $ 100 $ 的回文子序列，而字符串内又只有小写字母。\n  \n  那么根据鸽巢原理，设最小的一定包含回文子序列的字符串长度为 $ x $，我们有:\n  \n  $$ x \\div 26 = 99 \\cdots\\cdots 1 $$\n  $$ x = 26 \\times 99 + 1 $$\n  $$ x = 2575 $$\n  \n  所以对于长度 $ \\ge 2575 $ 的字符串，就肯定有一个长度 $ \\ge 100 $ 的回文子序列。\n\n  而对于长度 $ < 2575 $ 的，区间 DP 即可。\n\n  期望得分 $ 100 $ pts。\n\n### 代码\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n\nusing namespace std;\n\nint cnt[130] = {0};\nint dp[2600][2600] = {0};\n\nchar s[50010];\nchar Palindrome[110];\n\nint main () {\n    // freopen(\"palindrome.in\", \"r\", stdin);\n    // freopen(\"palindrome.out\", \"w\", stdout);\n    \n    scanf(\"%s\", s + 1);\n    \n    int n = strlen(s + 1);\n    \n    // 若字符串长度 >= 2575,\n    // 根据鸽巢原理 2575 / 26 = 99 ...... 1, 99 + 1 = 100,\n    // 则必然存在一个长度 >= 100 的相同字符子序列.\n    \n    if (n >= 2575) {    \n        for (int i = 1; i <= n; i ++)\n            cnt[s[i]] += 1;\n        \n        for (int i = 'a'; i < 'z'; i ++) {\n            if (cnt[i] >= 100) {\n                for (int j = 1; j <= 100; j ++) \n                    printf(\"%c\", i);\n                \n                printf(\"\\n\");\n                \n                break;\n            }\n        }\n    }\n    else {  // O(2575 ^ 2).\n        // 区间 DP 求最长回文子序列.\n        \n        for (int i = n; i >= 1; i --) {\n            dp[i][i] = 1;\n            \n            for (int j = (i + 1); j <= n; j ++) {\n                if (s[i] == s[j]) \n                    dp[i][j] = dp[i + 1][j - 1] + 2;\n                else \n                    dp[i][j] = max (dp[i + 1][j], dp[i][j - 1]);\n            }\n        }\n        \n        int idx = 0;\n        int len = min (dp[1][n], 100);\n        \n        // 找回文子序列.\n        \n        int l = 1, r = n;\n        \n        while (l <= r) {\n            if (s[l] == s[r]) {\n                Palindrome[++ idx] = s[l];\n                l ++, r --;\n            }\n            else if (dp[l + 1][r] > dp[l][r - 1])\n                l ++;\n            else if (dp[l + 1][r] <= dp[l][r - 1])\n                r --;\n            \n        }\n        \n        // 输出部分, 记得判断子序列长度奇偶性.\n        \n        int num = min (idx, 50);\n        bool lenIsOdd = len & 1;\n        \n        for (int i = 1; i <= num - 1; i ++)\n            printf(\"%c\", Palindrome[i]);\n        \n        if (lenIsOdd) printf(\"%c\", Palindrome[num]);\n        else printf(\"%c%c\", Palindrome[num], Palindrome[num]);\n        \n        for (int i = num - 1; i >= 1; i --) \n            printf(\"%c\", Palindrome[i]);\n        \n        printf(\"\\n\");\n        \n    }\n    \n    \n    return 0;\n}\n```\n\nUpdated on 2022.7.5: 修正了文中多处用词错误.\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8wjkwtzj"
+  },
+  {
+   "lid": "1wva4fm2",
+   "title": "题解：CF335B Palindrome",
+   "category": 2,
+   "time": 1738982768,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 945477,
+    "name": "NOT__DeFined"
+   },
+   "content": "好题\n\n[题目传送门](https://www.luogu.com.cn/problem/CF335B)\n\n此题与编辑距离思路极其相似，显然有 ```dp[l][r]``` 为 ```l``` 到 ```r```的最长回文子串。转移方程：\n\n$dp[l][r]=\\max{(dp[l][r],dp[l][r-1],dp[l+1][r])}$\n\n如果字符串左右两端相等，还有:\n\n$dp[l][r]=\\max{(dp[l][r],dp[l+1][r-1])}$\n\n此时发现时间复杂度平方级别。我们又不难发现，至少有一种小写字母出现一百次，根据[抽屉原理](https://oi-wiki.org/math/combinatorics/drawer-principle/)可得，在 ```n``` 大于 ```2600``` 的情况下，至少有一种小写字母出现一百次，直接找到输出即可。同时平方级别也足够我们通过此题。\n\n输出字符串就 ```dfs``` 一下，根据 ```dp``` 数组输出即可\n\n$Code:$\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=3e3+10;\nint dp[N][N];\nstring s;\nint cnt=0;\nvoid dfs(int l,int r)\n{\n\tif(l>r)\treturn ;\n\tif(l==r)\n\t{\n\t\tcnt++;\n\t\tcout<<s[l]; \n\t\treturn ;\n\t}\t\n\t\n\tif(s[l]==s[r])\n\t{\n\t\tcnt+=2;\n\t\tif(cnt>=100)\n\t\t{\n\t\t\tcout<<s[l];\n\t\t\tif(cnt==100)\tcout<<s[r];\n\t\t\treturn ;\n\t\t}\t\n\t\tcout<<s[l];\n\t\tdfs(l+1,r-1);\n\t\tcout<<s[r];\n\t\t\n\t}\t\n\telse\n\t{\n\t\tif(dp[l][r]==dp[l+1][r]) dfs(l+1,r);\n\t\telse dfs(l,r-1);\n\t}\n}\n\nint main()\n{\n\t\n\tcin>>s;\n\tint n=s.size();\n\ts=\" \"+s;\n\tif(n>2600)\n\t{\n\t\tmap<char,int> mp;\n\t\tfor(int i=1;i<=n;i++)\tmp[s[i]]++;\n\t\tfor(char i='a';i<='z';i++)\n\t\t{\n\t\t\tif(mp[i]>=100)\n\t\t\t{\n\t\t\t\tfor(int j=1;j<=100;j++)\tcout<<i;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)\tdp[i][i]=1;\n\tfor(int len=2;len<=n;len++)\n\t{\n\t\tfor(int l=1;l+len-1<=n;l++)\n\t\t{\n\t\t\tint r=l+len-1;\n\t\t\tif(s[l]==s[r])\tdp[l][r]=max(dp[l][r],dp[l+1][r-1]+2);\n\t\t\tdp[l][r]=max(dp[l][r],dp[l][r-1]);\n\t\t\tdp[l][r]=max(dp[l][r],dp[l+1][r]);\n\t\t}\n\t}\n\tdfs(1,n);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1wva4fm2"
+  },
+  {
+   "lid": "uihim3ay",
+   "title": "题解：CF335B Palindrome",
+   "category": 2,
+   "time": 1739701191,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1059747,
+    "name": "longlong_int"
+   },
+   "content": "# DP 部分\n\n## 状态\n\n用 $dp_{l, r}$ 表示 $[l,r]$ 这个区间内**最长回文子序列的长度**。\n\n## 转移\n\n若 $s_l=s_r$，则 $[l,r]$ 这个区间必定可以由 $[l,l]$、$[l+1,r-1]$、$[r,r]$ 这三个区间拼接而来，且拼接完成后的子序列必定也是回文串。\n\n否则，易得 $dp_{l,r}=\\max(dp_{l+1,r},dp_{l,r-1})$。\n\n所以，综合状态转移方程为：\n\n$dp_{l,r}=\\begin{cases}\ndp_{l+1,r-1}+2 \\operatorname{if}s_l = s_r\\\\\n\\max(dp_{l+1,r},dp_{l,r-1}) \\operatorname{if}s_l \\neq s_r\n\\end{cases}$\n\n# DFS 部分\n\n## 传参\n\nDFS 传参：$l,r,c$，表示在 $[l,r]$ 这个区间内找到一个长度为 $c$ 的回文子序列并输出。\n\n## 出口\n\n$c=0$ 时可直接返回，$c=1$ 时输出 $s_l$ 即可。\n\n## 递归\n\n当 $s_l = s_r$ 时，在 $[l+1,r-1]$ 这个区间内找到一个长度为 $c-2$ 的回文子序列即可（$[l,l]$、$[l+1,r-1]$，$[r,r]$ 三个区间合并）\n\n否则，先判断最长子序列在 $[l,r-1]$ 还是在 $[l+1,r]$ 内，再递归调用 `dfs(l, r - 1, c)` 或 `dfs(l + 1, r, c)` 即可。\n\n# 后期处理\n\n阅读到这里的你应该已经有了思路，准备切换到 ~~AC CODE~~ IDE 写代码了。但是先别急，上面思路的时间和空间复杂度均为 $\\mathcal{O}(n^2)$，在 $n=5 \\times 10^4$ 时不能通过。\n\n由于题目描述中说 $s$ 只包含小写字母，也就是在 $|s| \\geq 2600$ 时至少有一个字母出现了 $100$ 次及以上，则直接输出这个字母 $100$ 次即可。\n\n# AC CODE & [Record](https://codeforces.com/problemset/submission/335/306313441)\n\n```cpp\n#include <bits/stdc++.h>\n#define endl '\\n'\ntypedef long long ll;\nusing namespace std;\n\ninline ll read()\n{\n    ll f = 1, sum = 0; char c = getchar();\n    while (!(48 <= c && c <= 57)) { if (c == '-') f = -1; c = getchar();}\n    while (48 <= c && c <= 57){sum = sum * 10 + c - 48; c = getchar();}\n    return sum * f;\n}\n\ninline void write(ll x)\n{\n    if (x < 0) putchar('-'), x = -x;\n    if (x > 9) write(x / 10); putchar(x % 10 + 48);\n}\n\nstring s;\nint dp[2620][2620];\n\nvoid dfs(int l, int r, int cnt)\n{\n    if (cnt == 0) return;\n    if (cnt == 1)\n    {\n        cout << s[l];\n        return;\n    }\n\n    if (s[l] == s[r])\n    {\n        cout << s[l];\n        dfs(l + 1, r - 1, cnt - 2);\n        cout << s[r];\n    }\n    else\n    {\n        if (dp[l][r] == dp[l + 1][r])\n        {\n            dfs(l + 1, r, cnt);\n        }\n        else\n        {\n            dfs(l, r - 1, cnt);\n        }\n    }\n    return;\n}\n\nmap<char, int> mp;\n\nint main()\n{\n    cin >> s;\n    if ((int)(s.size()) >= 2600)\n    {\n        for (char i : s) mp[i]++;\n        for (char i = 'a'; i <= 'z'; i++)\n        {\n            if (mp[i] >= 100)\n            {\n                for (int hnfduinhsnfhdu = 1; hnfduinhsnfhdu <= 100; hnfduinhsnfhdu++)\n                {\n                    cout << i;\n                }\n                return 0;\n            }\n        }\n    }\n    else\n    {\n        int n = s.size();\n        for (int i = 0; i < n; i++) dp[i][i] = 1;\n        for (int len = 2; len <= n; len++)\n        {\n            for (int l = 0; l + len - 1 < n; l++)\n            {\n                int r = l + len - 1;\n                if (s[l] == s[r]) dp[l][r] = dp[l + 1][r - 1] + 2;\n                else dp[l][r] = max(dp[l + 1][r], dp[l][r - 1]);\n            }\n        }\n        dfs(0, n - 1, min(dp[0][n - 1], 100));\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uihim3ay"
+  },
+  {
+   "lid": "6uo1e7gf",
+   "title": "题解：CF335B Palindrome",
+   "category": 2,
+   "time": 1739592293,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 1022744,
+    "name": "Soviet_Onion"
+   },
+   "content": "## CF335B Palindrome 题解\n### Solution\n这道题让我们求最长回文子序列。可以使用区间动态规划解决。设 $dp_{l,r}$ 表示 $s$ 的子串 $s_l$ 到 $s_r$ 的最长回文子序列。\n\n显然，如果 $s_l=s_r$，就有 $dp_{l,r} \\gets dp_{l+1,r-1}+2$。否则，本状态的 $dp$ 值就由两个长度为 $r-l$ 的子串转移而来，有 $dp_{l,r} \\gets \\max(dp_{l+1,r},dp_{l,r-1})$。\n\n但是 $n \\le 5\\times 10^4$，不能使用 $O(n^2)$ 的时间复杂度和空间复杂度通过。\n\n#### 另类的思路\n根据鸽巢原理，当一个仅由小写字母组成的字符串长度**不小于** $2.6 \\times 10^3$ 时，一定至少有一个字母出现了**不小于** $100$ 次。所以我们遍历一遍字符串，发现有出现次数超过 $100$ 的字符就直接输出即可。\n\n如何输出一个字符串的最长回文子序列？我们需要用到 dfs。对于一对 $(l,r)$，如果 $s_l=s_r$，就先输出 $s_l$，再递归处理 $(l+1,r-1)$。如果不等于，就判断 $dp_{l,r}$ 是由 $dp_{l+1,r}$ 还是 $dp_{l,r-1}$ 转移而来。然后递归处理。\n\n这样分类讨论就不会超时了。\n### [AC](https://codeforces.com/problemset/submission/335/306151743) Code\n```cpp\n#include<iostream>\n#include<cstring>\nusing namespace std;\nconst int N=3e3+10;\nconst int L=2e2+10;\nint dp[N][N],cnt[N],n;\nstring s;\nvoid dfs(int l,int r,int cnt){\n\tif(!cnt) return;\n\tif(cnt==1){\n\t\tcout<<s[l];\n\t\treturn;\n\t}\n\tif(s[l]==s[r]){\n\t\tcout<<s[l];\n\t\tdfs(l+1,r-1,cnt-2);\n\t\tcout<<s[r];\n\t}else{\n\t\tif(dp[l][r]==dp[l+1][r]) dfs(l+1,r,cnt);\n\t\telse dfs(l,r-1,cnt);\n\t}\n\treturn;\n}\nint main(){\n\tcin>>s;\n\tn=s.size();\n\ts=\" \"+s;\n\tfor(int i=1;i<=n;i++) cnt[s[i]]++;\n\tif(n>=2600){\n\t\tfor(int i='a';i<='z';i++){\n\t\t\tif(cnt[i]>=100){\n\t\t\t\tfor(int j=1;j<=100;j++){\n\t\t\t\t\tcout<<(char)i;\n\t\t\t\t}\n\t\t\t\tcout<<endl;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}else{\n\t\tfor(int i=1;i<=n;i++) dp[i][i]=1;\n\t\tfor(int len=2;len<=n;len++){\n\t\t\tfor(int l=1,r=len;r<=n;l++,r++){\n\t\t\t\tif(s[l]==s[r]) dp[l][r]=dp[l+1][r-1]+2;\n\t\t\t\telse dp[l][r]=max(dp[l+1][r],dp[l][r-1]);\n\t\t\t}\n\t\t}\n\t\tdfs(1,n,min(dp[1][n],100));\n\t\tcout<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6uo1e7gf"
+  },
+  {
+   "lid": "uo8gausm",
+   "title": "题解：CF335B Palindrome",
+   "category": 2,
+   "time": 1710566922,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 761125,
+    "name": "RainRecall"
+   },
+   "content": "很巧妙的题目。\n\n首先想一下怎么 $O(n^2)$ 做。我们知道，一个字符串的最长回文子序列，可以把它倒过来，然后和没倒过来的自己求一遍最长公共子序列。\n\n最长公共子序列可以做到 $O(n^2)$ 求，假设字符串是 $s$，反转后是 $t$，则考虑 dp，设 $dp_{i,j}$ 表示 $s$ 的前 $i$ 个字符和 $t$ 的前 $j$ 个字符的最长公共子序列长度，我们有：\n\n$$ dp_{i,j}=\\left\\{\n\\begin{aligned}\n&dp_{i-1,j-1}+1,&s_i=t_j\\\\\n&\\max\\{dp_{i-1,j},dp_{i,j-1}\\},&s_i≠t_j\n\\end{aligned}\n\\right.\n$$\n\n这是求长度，求具体字符串只需要记录每一个 $(i,j)$ 是怎么转移的，回溯即可。\n\n如果长度大于 $100$，我们需要将其分割，取中间那 $100$ 个就行。但是如果长度是奇数的话则中间那一个字符也是不能取的。\n\n然后就做到了 $O(n^2)$，但是我们发现，如果一个字符串中含有 $100$ 个相同字母，那么直接输出这 $100$ 个字符就行。而 $99\\times 26+1=2575$，所以长度大于 $2575$ 的字符串一定含有 $100$ 个相同字母，直接输出即可。\n\n所以循环最多也只有 $2575^2$ 次，不会超时。\n\n### AC code\n\n```cpp\n#include<bits/stdc++.h>\n#define N 3005 \nusing namespace std;\nstring s,t,ans;\nint cnt[26],dp[N][N],lst[N][N];\nvoid dfs(int x,int y){\n\tif(!x||!y)return;\n\tif(lst[x][y]==1){\n\t\tans+=s[x];dfs(x-1,y-1);\n\t}\n\telse if(lst[x][y]==2)dfs(x,y-1);\n\telse dfs(x-1,y);\n}\nint main(){\n\tcin>>s;t=s;\n\tint l=s.size();\n\treverse(s.begin(),s.end());s=\" \"+s,t=\" \"+t;\n\tfor(int i=1;i<=l;++i)cnt[s[i]-'a']++;\n\tfor(int i=0;i<26;++i){\n\t\tif(cnt[i]>=100){\n\t\t\tfor(int j=1;j<=100;++j)cout<<char(i+'a');\n\t\t\treturn 0;\n\t\t}\n\t}\n\tfor(int i=1;i<=l;++i){\n\t\tfor(int j=1;j<=l;++j){\n\t\t\tif(s[i]==t[j])dp[i][j]=dp[i-1][j-1]+1,lst[i][j]=1;\n\t\t\telse if(dp[i][j-1]>dp[i-1][j])dp[i][j]=dp[i][j-1],lst[i][j]=2;\n\t\t\telse dp[i][j]=dp[i-1][j],lst[i][j]=3;\n\t\t}\n\t}\n\tdfs(l,l);\n//\tcout<<dp[l][l]<<'\\n';\n\tif(dp[l][l]<=100)cout<<ans;\n\telse{\n\t\tans=\" \"+ans;\n\t\tif(dp[l][l]&1){\n\t\t\tfor(int i=dp[l][l]/2-49;i<=dp[l][l]/2;++i)cout<<ans[i];\n\t\t\tfor(int i=dp[l][l]/2+2;i<=dp[l][l]/2+51;++i)cout<<ans[i];\n\t\t} \n\t\telse{\n\t\t\tfor(int i=dp[l][l]/2-49;i<=dp[l][l]/2+50;++i)cout<<ans[i];\n\t\t}\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uo8gausm"
+  },
+  {
+   "lid": "2xq49cad",
+   "title": "CF335B Palindrome",
+   "category": 2,
+   "time": 1700100672,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 94777,
+    "name": "Jsxts_"
+   },
+   "content": "另类 DP。\n\n设 $dp_{i,j}$ 表示 前 $i$ 个字符，组成的回文子序列长度为 $j$ 时，子序列的起点的最大值为多少。显然起点越大越优，所以这个 DP 是正确的。\n\n转移很简单，分类讨论选或不选 $i$：\n\n- 不选，$dp_{i,j}=dp_{i-1,j}$。\n\n- 选，$dp_{i,j}=pre_{dp_{i-1,j-2}-1,s_i}$，其中 $pre_{i,j}$ 表示 $i$ 前第一个字符 $j$ 的位置，表示在之前整个子序列的前后同时选了个 $s_i$。\n\n初始化即 $dp_{i,1}=i,dp_{i,2}=\\max(dp_{i-1,2},pre_{i-1,s_i})$。\n\n由于还要记录方案，在 DP 时多记录一个数表示当前回文串的结尾，然后倒着推即可。\n\n不需要特判 $s$ 的长度。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int inf = 1e9;\nconst ll INF = 1e15;\nconst int N = 5e4;\ninline int read() {\n\tint s = 0,f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) f = ch == '-' ? -1 : 1, ch = getchar();\n\twhile (isdigit(ch)) s = (s << 3) + (s << 1) + ch - '0', ch = getchar();\n\treturn s*f;\n}\nchar s[N + 10];\npair<int,int> dp[N + 10][110];\nint n,pre[N + 10][26];\nint main() {\n\tscanf(\"%s\",s + 1);\n\tn = strlen(s + 1);\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\tfor (int j = 0;j < 26;j ++ ) pre[i][j] = pre[i - 1][j];\n\t\tpre[i][s[i] - 'a'] = i;\n\t}\n\tfor (int i = 1;i <= n;i ++ ) {\n\t\tdp[i][1] = {i,i}, dp[i][2] = max(dp[i - 1][2],{pre[i - 1][s[i] - 'a'],i});\n\t\tfor (int j = 3;j <= min(i,100);j ++ ) {\n\t\t\tdp[i][j] = dp[i - 1][j];\n\t\t\tif (dp[i - 1][j - 2].first) dp[i][j] = max(dp[i][j],{pre[dp[i - 1][j - 2].first - 1][s[i] - 'a'],i});\n\t\t}\n//\t\tcout << \"dp:\" << i << endl;\n//\t\tfor (int j = 0;j <= i;j ++ ) cout << j << ' ' << dp[i][j].first << ' ' << dp[i][j].second << endl;\n\t}\n\tfor (int i = 100;i;i -- ) {\n\t\tif (dp[n][i].first > 0) {\n//\t\t\tcout << i << endl;\n\t\t\tint t = dp[n][i].second,j = i;\n\t\t\tstring ans = \"\";\n\t\t\twhile (j > 0) {\n\t\t\t\tans += s[t];\n\t\t\t\tif (j > 1) j -= 2, t = dp[t - 1][j].second;\n\t\t\t\telse break;\n\t\t\t}\n\t\t\tcout << ans;\n\t\t\tfor (int i = ans.size() - 1 - (j % 2);~i;i -- ) putchar(ans[i]);\n\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2xq49cad"
+  },
+  {
+   "lid": "0knc1kgq",
+   "title": "CF335B  Palindrome  题解",
+   "category": 2,
+   "time": 1696159691,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 314516,
+    "name": "Asjc0131"
+   },
+   "content": "[题目大意&题目传送门](https://www.luogu.com.cn/problem/CF335B)\n\n# 解法\n\n## 1. 思路启发\n\n要求一个串的最长回文字序列，有两种方法：\n\n+ 区间 dp。（这个方法另外两篇题解有了，不再过多赘述。）\n\n+ 应用公式 $lps(s)=lcs(s,Reverse(s))$。\n\n$lps(s)$ 为 $s$ 的最长回文子列。\n\n本题解主要讲述第二种方法的实现。\n\n## 2.代码过程\n\n求串的反转非常简单，不多讲了。\n\n接下来就是 $lcs$，但这里要记录路径把子列求出来。\n\n本身只需要在 dp 的时候加一个前驱记录，最后扫一遍即可。\n\n在求出子列后，若长度 $\\ge 100$ 将其割裂成长度为 $100$ 的回文子列即可。\n\n时间复杂度：$O(n^2)$。\n\n## 3.优化\n\n$O(n^2)$ 肯定过不了 $50000$。所以我们要优化算法。\n\n考虑到 $n\\ge 26\\times99+1=2575$ 时，必出现 $100$ 个相同字母。\n\n枚举一下输出即可。\n\n那剩下的 $n\\le 2575$ 就可以接受 $O(n^2)$ 了。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define N 3000\nusing namespace std;\nstring s,t,op;int ml[N][N],pos[N][N],cnt[30];\nvoid CountOp(int x,int y){//回溯列出 lps\n\tif(!x||!y) return;\n\tif(pos[x][y]==1){\n\t\tCountOp(x-1,y-1);\n\t\top+=s[x];\n\t}else if(pos[x][y]==2) CountOp(x-1,y);\n\telse CountOp(x,y-1);\n}\nint main(){cin>>s;\n\tif(s.size()>=2575){//特判大小\n\t\tfor(int i=0;i<s.size();++i){\n\t\t\t++cnt[s[i]-'a'];\n\t\t\tif(cnt[s[i]-'a']>=100){\n\t\t\t\tfor(int j=1;j<=100;++j) cout<<s[i];\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=s.size()-1;i>=0;--i) t+=s[i];\n\ts=\" \"+s;t=\" \"+t;\n    //lcs\n    int S=s.size(),T=t.size();\n    for(int i=0;i<=S;++i) ml[i][0]=0;\n    for(int i=0;i<=T;++i) ml[0][i]=0;\n    for(int i=1;i<=S;++i){\n    \tfor(int j=1;j<=T;++j){\n        \tif(s[i]==t[j]){\n        \t\tml[i][j]=ml[i-1][j-1]+1;\n        \t\tpos[i][j]=1;\n\t\t\t}\n        \telse{\n        \t\tif(ml[i-1][j]>ml[i][j-1]) ml[i][j]=ml[i-1][j],pos[i][j]=2;\n        \t\telse ml[i][j]=ml[i][j-1],pos[i][j]=3;\n\t\t\t}\n    \t}\n\t}CountOp(S-1,T-1);\n    //统计答案\n\tif(op.size()<=100) cout<<op;\n\telse{int len=(op.size()-100)/2;\n\t\tfor(int i=len;i<op.size()-len;++i){\n\t\t\tif(i==op.size()/2&&op.size()%2==1)continue;\n\t\t\tcout<<op[i];\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n\n[AC 记录](https://www.luogu.com.cn/record/126769246)\n\n# 更新一\n\n修改了第三段大小于符号的问题。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0knc1kgq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF335B",
+ "fetched_at": "2026-12-30T15:36:29+08:00",
+ "source": "luogu.com.cn"
+}

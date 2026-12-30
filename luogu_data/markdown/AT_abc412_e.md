@@ -1,6 +1,6 @@
 # AT_abc412_e [ABC412E] LCM Sequence
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：数论, 枚举, 素数判断
 - 提供者：洛谷
 - 时间限制：4000 ms

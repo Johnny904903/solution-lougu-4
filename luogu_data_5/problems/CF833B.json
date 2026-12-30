@@ -1,0 +1,356 @@
+{
+ "pid": "CF833B",
+ "type": "CF",
+ "name": "The Bakery",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  42,
+  111,
+  112,
+  146,
+  233,
+  463
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "线段树",
+  "枚举",
+  "分治",
+  "动态规划优化",
+  "可持久化线段树",
+  "决策单调性"
+ ],
+ "totalSubmit": 4678,
+ "totalAccepted": 2099,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2500
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4 1\n1 2 2 1\n",
+   "2\n"
+  ],
+  [
+   "7 2\n1 3 3 1 4 4 4\n",
+   "5\n"
+  ],
+  [
+   "8 3\n7 7 8 7 7 8 1 7\n",
+   "6\n"
+  ]
+ ],
+ "content": {
+  "name": "The Bakery",
+  "background": null,
+  "description": "不久前，Slastyona the Sweetmaid 决定开设自己的面包店！她买齐了所需的原料，还有一台可以烘焙多种蛋糕的奇妙烤箱，并开张了面包店。\n\n很快，开支开始超过收入，于是 Slastyona 决定研究甜点市场。她了解到，将蛋糕装入盒子会更有利可图，而且每个盒子里不同种类蛋糕越多（我们将这个数量称为盒子的价值），价格就越高。\n\n她需要改变生产技术！问题在于，烤箱会自行决定蛋糕的种类，Slastyona 无法干预。然而，她知道今天烤箱将要依次烘烤出 $n$ 个蛋糕的类型和顺序。今天，Slastyona 必须准确地用 $k$ 个盒子来打包这些蛋糕，并且每个盒子内必须放入若干（至少一个）连续烘焙出来的蛋糕（换句话说，每个盒子包含一段蛋糕的连续区间）。\n\nSlastyona 希望最大化所有盒子的总价值。请你帮她求出所有盒子的最大可能总价值。",
+  "formatI": "第一行包含两个整数 $n$ 和 $k$（$1 \\leq n \\leq 35000$，$1 \\leq k \\leq \\min(n, 50)$）——蛋糕的数量以及盒子的数量。\n\n第二行包含 $n$ 个整数 $a_{1}, a_{2}, ..., a_{n}$（$1 \\leq a_{i} \\leq n$）——按照烤箱生产顺序排列的蛋糕类型。",
+  "formatO": "输出唯一一个整数，表示所有盒子中的蛋糕最大可能的总价值。",
+  "hint": "在第一个样例中，Slastyona 只有一个盒子。她必须把所有蛋糕都放进这个盒子里，因此这个盒子有两种类型，价值为 $2$。\n\n在第二个样例中，最优策略是将前两个蛋糕放入第一个盒子，其余的都放进第二个盒子。则第一个盒子有两种类型，第二个盒子有三种类型，因此总价值为 $5$。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 18,
+ "solutions_fetched": 18,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6pubc7ck",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1525736686,
+   "upvote": 70,
+   "replyCount": 22,
+   "favorCount": 1,
+   "author": {
+    "uid": 48740,
+    "name": "Styx"
+   },
+   "content": "**这道题很好列出状态转移方程，dp[i][j]=max{dp[k][j-1]+cnt[k+1][i]}**\n\n**dp[i][j]意为1~i之间分割j次所产生的最大值。cnt[i][j]表示i-j之间不同的颜色个数。**\n\n**看到max可以考虑线段树优化，也就是如果我们有办法在O(logn)的时间内计算出cnt[i][j]的值就可以了，考虑一种颜色能够产生贡献的范围，为他上一次出现的位置到他当前的位置，产生贡献为1，可以使用线段树区间加，给pre[i]~i都加上1，从1到n进行枚举，逐渐进行上面的操作，每次换下一层的时候重构线段树，这样计算cnt[i][j]的复杂度就变成了logn的 orz**\n\n**总复杂度是O(nklogn)，时限2500ms完全不虚~**\n\n**代码如下**\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#define lson root<<1\n#define rson root<<1|1 \nusing namespace std;\n\nstruct node\n{\n\tint l,r,sum,lazy;\n}tr[140010];\nint dp[60][40000],pre[35010],pos[35010];\n\nvoid init()\n{\n\tmemset(tr,0,sizeof(tr));\n}\n\nvoid push_up(int root)\n{\n\ttr[root].sum=max(tr[lson].sum,tr[rson].sum);\n}\n\nvoid push_down(int root)\n{\n\ttr[lson].sum+=tr[root].lazy;\n\ttr[lson].lazy+=tr[root].lazy;\n\ttr[rson].sum+=tr[root].lazy;\n\ttr[rson].lazy+=tr[root].lazy;\n\ttr[root].lazy=0;\n}\n\nvoid build(int root,int l,int r,int now)\n{\n\tif(l==r)\n\t{\n\t\ttr[root].l=l;\n\t\ttr[root].r=r;\n\t\ttr[root].sum=dp[now][l-1];\n\t\treturn ;\n\t}\n\ttr[root].l=l;\n\ttr[root].r=r;\n\tint mid=(l+r)>>1;\n\tbuild(lson,l,mid,now);\n\tbuild(rson,mid+1,r,now);\n\tpush_up(root);\n}\n\nvoid update(int root,int l,int r,int val)\n{\n\tif(tr[root].l==l&&tr[root].r==r)\n\t{\n\t\ttr[root].sum+=val;\n\t\ttr[root].lazy+=val;\n\t\treturn ;\n\t}\n\tif(tr[root].lazy)\n\t{\n\t\tpush_down(root);\n\t}\n\tint mid=(tr[root].l+tr[root].r)>>1;\n\tif(mid<l)\n\t{\n\t\tupdate(rson,l,r,val);\n\t}\n\telse\n\t{\n\t\tif(mid>=r)\n\t\t{\n\t\t\tupdate(lson,l,r,val);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tupdate(lson,l,mid,val);\n\t\t\tupdate(rson,mid+1,r,val);\n\t\t}\n\t}\n\tpush_up(root);\n}\n\nint query(int root,int l,int r)\n{\n\tif(tr[root].l==l&&tr[root].r==r)\n\t{\n\t\treturn tr[root].sum;\n\t}\n\tif(tr[root].lazy)\n\t{\n\t\tpush_down(root);\n\t}\n\tint mid=(tr[root].l+tr[root].r)>>1;\n\tif(mid<l)\n\t{\n\t\treturn query(rson,l,r);\n\t}\n\telse\n\t{\n\t\tif(mid>=r)\n\t\t{\n\t\t\treturn query(lson,l,r);\n\t\t}\n\t\telse\n\t\t{\n\t\t\treturn max(query(lson,l,mid),query(rson,mid+1,r));\n\t\t}\n\t}\n}\n\nint main()\n{\n\tint n,k,t;\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&t);\n\t\tpre[i]=pos[t]+1;\n\t\tpos[t]=i;\n\t}\n\tfor(int i=1;i<=k;i++)\n\t{\n\t\tinit();\n\t\tbuild(1,1,n,i-1);\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tupdate(1,pre[j],j,1);\n\t\t\tdp[i][j]=query(1,1,j);\n\t\t}\n\t}\n\tprintf(\"%d\\n\",dp[k][n]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6pubc7ck"
+  },
+  {
+   "lid": "czi0bg1q",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1544086254,
+   "upvote": 60,
+   "replyCount": 23,
+   "favorCount": 0,
+   "author": {
+    "uid": 105496,
+    "name": "KevinYu"
+   },
+   "content": "这道题是一道DP题。          \n先贴上我的翻译（~~稍微比默认翻译优美一点~~）:\n```\n由于这道题来自CF，我提供一下翻译:\n题目大意:\nSlastyona开了一个蛋糕店，她发现把蛋糕装进盒子里可以盈利，且一个盒子里装的蛋糕种类越多，就可以卖的越贵。\n题目规定一个盒子的价值为其中装蛋糕的种类。\n她今天需要让k个盒子中被装上蛋糕，而且她的盒子不能为空。\n装的蛋糕必须是取自一个连续的区间。\nSlastyona希望最大化所有蛋糕盒的总价值。帮助她确定这个可能的最大值。\n输入格式:\n第一行包含两个正整数n,k，分别代表蛋糕的个数和盒子的个数。\n第二行包含n个正整数，第i个数代表第i个蛋糕的类别\n\n输出格式:\n一个正整数，代表盒子的总价值。\n\n范围:\n保证n∈[1，35000]且为整数，k∈[1，min(n,50)]且为整数。\n保证蛋糕的总种类数∈[1，n]且为整数。\n```\n翻译就到这里。         \n这一题其实还是挺考验思维的，本题是一个典型的分组问题,使用区间动态规划求解(算法标签上没有写动规 orz)。    \n我们先来定义一下f数组。       \n由于我们只能取连续的区间，我们不妨定义```f[i][j]```为在i个盒子中装下1-j的所有蛋糕时的最大价值和。         \n从这个定义中我们可以得出边界条件:       \n```cpp\nf[1][i]=col[1][i]\n```\n其中```col[i][j]```代表从i->j中的颜色种类和。    \n为了得到状态转移方程，我们考虑一下在原有的基础上多切一刀的情况。         \n```\n我们设要分的那一刀的位置为k。\n那么总价值的值就为f[j-1][k]+col[i][j]。\n对于每一次更新j值，枚举每一个k，取其最大值，即为所求。\n最终得转移方程:f[i][j]=max{f[j-1][k]+col[i][k+1]}\n```\n根据这个，我们就可以写出状态转移的程序了~~，这一题就结束了~~。       \n结束了就好了，只可惜```n∈[1，35000]```，这么做要枚举两边n，一遍k，复杂度为```O(k*n^2)```，会直接爆炸。          \n这个数据范围的话，我们需要优化掉一个log。    \n怎么办呢?上线段树。      \n在介绍这一题中线段树的写法之前，我们先探索一个东西:      \n```cpp\n哪一些点对我们的总价值是有益的呢?\n```\n实际上，一个点的有价值的范围可以仅由前一个与它同颜色的点决定。     \n例:样例3(每一个颜色代表有效范围)\n![](https://i.loli.net/2018/12/06/5c08deb35c5fd.jpg)       \n所以我们用线段树来存储区间最值，然后就可以在```O(k*n*logn)```的时间内做完了。      \n下面来过一遍算法流程:       \n我们先记录下每一个点的有效范围:\n```cpp\nint main()\n{\n    int n,k,t;\n    scanf(\"%d%d\",&n,&k);\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d\",&t);\n        pre[i]=pos[t]+1;\n        pos[t]=i;\n    }\n```\n然后对于每一个k值，我们都建立一次线段树。\n```cpp\n    for(int i=1;i<=k;i++)\n    {\n        memset(tr,0,sizeof(tr));\n        build(1,1,n,i);\n        for(int j=1;j<=n;j++)\n        {\n            update(1,pre[j],j,1);\n            f[i][j]=query(1,1,j);\n        }\n    }\n```\n在这里面，我们发现，我们可以看作每一个颜色都可以“透过”分割线对后面的点产生影响:\n![](https://i.loli.net/2018/12/06/5c08e2c4075cc.jpg)             \n注意我们的build函数中，线段树的建树过程依赖于上一次dp。\n```cpp\nvoid build(int p,int l,int r,int now)\n{\n    if(l==r)\n    {\n        tr[p].l=l;\n        tr[p].r=r;\n        tr[p].val=f[now-1][l-1];\n        return;\n    }\n    tr[p].l=l;\n    tr[p].r=r;\n    int mid=(l+r)>>1;\n    build(ls(p),l,mid,now);\n    build(rs(p),mid+1,r,now);\n    push_up(p);\n}\n```\n最后输出就行了。\n```cpp\n    printf(\"%d\\n\",f[k][n]);\n\treturn 0;\n}\n```\n完整程序:\n```cpp\nint main()\n{\n    int n,k,t;\n    scanf(\"%d%d\",&n,&k);\n    for(int i=1;i<=n;i++)\n    {\n        scanf(\"%d\",&t);\n        pre[i]=pos[t]+1;\n        pos[t]=i;\n    }\n    for(int i=1;i<=k;i++)\n    {\n        memset(tr,0,sizeof(tr));\n        build(1,1,n,i);\n        for(int j=1;j<=n;j++)\n        {\n            update(1,pre[j],j,1);\n            f[i][j]=query(1,1,j);\n        }\n    }\n    printf(\"%d\\n\",f[k][n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/czi0bg1q"
+  },
+  {
+   "lid": "pogh6wdl",
+   "title": "【题解】 CF833B The Bakery",
+   "category": 2,
+   "time": 1625379364,
+   "upvote": 30,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 375030,
+    "name": "CG__HeavenHealer"
+   },
+   "content": "### 题意\n\n给定一个序列 $a$，要把它分成 $k$ 个子段。每个子段的价值是其中不同元素的个数。求所有子段的价值之和的最大值。\n\n### 解法\n\n整个题解区就几个用决策单调性做的，~~有一个用的还是我不会的主席树维护~~，所以我就来补一发\n\n首先想到DP应该很简单，方程也很显然：设 $f[i][j]$ 为把前 $i$ 个数分成 $j$ 段所需要的最大价值，可以得出： $ f[i][j]=\\max\\{f[i-1][j-1]+val(j+1,i)\\} $，其中 $val(l,r)$ 表示的是 $[l,r]$ 这个区间的价值。\n\n但是这样直接暴力转移的复杂度是 $\\Theta(n^2k)$ ，不可承受。\n\n对于这样的一个式子，直觉告诉我们可能**决策有单调性**。\n\n那么怎么验证呢？\n\n可以简单口胡一个证明：最大值是满足区间可加性的，对于两个区间 $[l,r]$ 和 ，$[l,r+1]$ ，设 $maxx$ 为 $[l,r]$ 中的最大值，那么在 $r$ 右移一位时，要么最大值不变，要么最大值变为 $r+1$ 上的元素，换句话说，在 $l$ 不变时，$maxx$ 随着 $r$ 的右移单调不降；两个区间同时加一个数 $x$ 后同理。所以 $f[i][j]$ 转移过程中是满足单调性的。\n\n有了这个性质后，我们可以考虑分治优化DP。\n\n由于答案单调，所以我们可以二分，设现在等待转移的区间为 $[l,r]$ ，可以转移过来的决策所在区间为 $[ql,qr]$ ，那么对于每一次查找，我们可以定义一个 $mid$ 为 $l,r$ 的中点，然后递归求解。\n\n分治优化DP模板——代码片段（摘自OI-WIKI）\n\n```cpp\nvoid DP(int l, int r, int k_l, int k_r) {\n  int mid = (l + r) / 2, k = k_l;\n  // 求状态f[mid]的最优决策点\n  for (int i = k_l; i <= min(k_r, mid - 1); ++i)\n    if (w(i, mid) < w(k, mid)) k = i;\n  f[mid] = w(k, mid);\n  // 根据决策单调性得出左右两部分的决策区间，递归处理\n  if (l < mid) DP(l, mid - 1, k_l, k);\n  if (r > mid) DP(mid + 1, r, k, k_r);\n}\n```\n\n回到本题，我们可以用同样的思路，设 $qmid$ 为最优决策所在的位置，最开始置为 $ql$ ，然后遍历 $ql$ 到 $qr$ ，遇到答案可以更新的时候就更新答案和 $qmid$ ，之后递归左、右区间分别求解。\n\n```cpp\ninline void solve(int l, int r, int ql, int qr, int tot) { // tot 表示当前子段数\n    if (l > r) return;\n    int mid = (l + r) >> 1, qmid = ql;\n    for (ri i = ql; i <= min(qr, mid); i++) {\n        int las = f[i - 1][tot - 1] + val(i, mid);\n        bool updated = las > f[mid][tot];\n        if (updated) f[mid][tot] = las, qmid = i;\n    }\n    solve(l, mid - 1, ql, qmid, tot);\n    solve(mid + 1, r, qmid, qr, tot);\n}\n```\n\n这样，DP的复杂度就成了 $k \\log n$ 。\n\n然后还需要考虑怎样高效维护每个子区间不重复数字的个数。\n\n我们可以用**莫队**或**主席树**对这个信息进行维护。\n\n下面给出莫队的代码片段：\n\n```cpp\nnamespace mocap {\nint L = 1, R, ans, cnt[N], a[N];\ninline void add(int x) { ans += !cnt[x]++; }\ninline void del(int x) { ans -= !--cnt[x]; }\ninline int val(int l, int r) {\n    while (L > l) add(a[--L]);\n    while (R < r) add(a[++R]);\n    while (R > r) del(a[R--]);\n    while (L < l) del(a[L++]);\n    return ans;\n}\n}  // namespace mocap\nusing namespace mocap;\n```\n\n有了这些，求解本题就易如反掌了。\n\n总复杂度 $\\Theta(nk\\log n)$ 。\n\n（另：理解了本题的思路后可以看看[这道题](https://www.luogu.com.cn/problem/CF868F)，思路几乎一样，检验一下学习成果）\n\n### Code：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define ri register int\nconst int N = 5e4 + 10, K = 50;\ninline int read() {\n    ri x = 0, f = 1;\n    char ch = getchar();\n    for (; !isdigit(ch); ch = getchar())\n        if (ch == '-') f = -1;\n    for (; isdigit(ch); ch = getchar()) x = (x << 1) + (x << 3) + (ch ^ 48);\n    return f * x;\n}\nint f[N][K];\nnamespace mocap {\nint L = 1, R, ans, cnt[N], a[N];\ninline void add(int x) { ans += !cnt[x]++; }\ninline void del(int x) { ans -= !--cnt[x]; }\ninline int val(int l, int r) {\n    while (L > l) add(a[--L]);\n    while (R < r) add(a[++R]);\n    while (R > r) del(a[R--]);\n    while (L < l) del(a[L++]);\n    return ans;\n}\n}  // namespace mocap\nusing namespace mocap;\ninline void solve(int l, int r, int ql, int qr, int tot) {\n    if (l > r) return;\n    int mid = (l + r) >> 1, qmid = ql;\n    for (ri i = ql; i <= min(qr, mid); i++) {\n        int las = f[i - 1][tot - 1] + val(i, mid);\n        bool updated = las > f[mid][tot];\n        if (updated) f[mid][tot] = las, qmid = i;\n    }\n    solve(l, mid - 1, ql, qmid, tot);\n    solve(mid + 1, r, qmid, qr, tot);\n}\nsigned main() {\n    int n = read(), k = read();\n    for (ri i = 1; i <= n; i++) a[i] = read();\n    memset(f, 0xcf, sizeof(f));\n    f[0][0] = 0;\n    for (ri i = 1; i <= k; i++) solve(1, n, 1, n, i);\n    printf(\"%lld\\n\", f[n][k]);\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pogh6wdl"
+  },
+  {
+   "lid": "tl7z1iwr",
+   "title": "The Bakeryの题解",
+   "category": 2,
+   "time": 1643014667,
+   "upvote": 21,
+   "replyCount": 13,
+   "favorCount": 0,
+   "author": {
+    "uid": 374929,
+    "name": "SpeMars"
+   },
+   "content": "首先，我们看到这个划分区间，算总价值最大值的题，我们考虑一个朴素 DP 。\n\n设 $f[i][j]$ 表示前 $j$ 个数划分为 $i$ 个连续区间的最大总价值。\n\n那么转移方程就为：\n\n$f[i][j]=\\max(f[i-1][k]+val(k+1,i)) (i-1 \\le k \\le j-1) $\n\n$val(l,r)$ 表示 $[l,r]$ 这个区间有多少个不同的数。\n\n我们发现对于每次 $f[i][j]$ 的转移，只需要用到 $f[i-1][k]$ ，即上一次的划分。\n\n所以 $f$ 数组可以滚动，~~其实没用~~。\n\n这样一来，朴素 DP 时间复杂度就是 $O(n^3k)$ ~~稳稳 T 飞~~。\n\n转念一想， $k \\le 50$ 所以我们猜测正解时间复杂度。\n\n由于 DP 数组都需要 $nk$ (不开滚动数组)所以时间复杂度至少要 $O(nk)$。\n\n但是更新显然做不到 $O(1)$ ，$O(\\log_n)$ 是最好的选择。\n\n然后转移方程里出现了 $\\max(...)$ 所以我们可以考虑线段树。\n\n首先先用上一层的划分最大值建树，一共要建 $k$ 棵线段树，\n\n空间重复利用就好了，时间也够。\n\n接下来就是处理如何用线段树维护 $\\max(f[i-1][k]+val(l,r))$ 了。\n\n我们反过来考虑，对于每个数，它对于 $val(l,r)$ 的贡献在哪里？\n\n记这个数为 $a[i]$ 的前面的第一个与它相等的数的位置为 $pre[a[i]]$ ，\n\n那么这个 $a[i]$ 对于 $pre[a[i]] < l < i$ 的区间，是有贡献的，为 $1$ 。\n\n那么我们顺序 DP 每一次先用上一次的 $i-1$ 的 DP 值建树，\n\n然后每扫过一个数 $a[j]$ ，就在线段树上的区间 $[pre[a[j]],j-1]$ 全部加上$1$ 。\n\n每次更新，就在线段树上 $[i-1,j-1]$ 的区间找 $\\max(f[i-1][k]+val(l,r))$ 即可。\n\n这里用线段树维护总的时间复杂度为 $O(nk\\log_n)$ 显然可以通过本题。\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#define int long long\nusing namespace std;\nconst int N=40010,M=111;\nint n,m,a,f[M][N],lst[N],p[N],add[N*4];\nstruct laq{\n\tint l,r,mx;\n}t[N*4];\nvoid build(int k,int i,int l,int r){\n\tt[i]=(laq){l,r,0};\n\tif(l==r){\n\t\tt[i].mx=f[k][r];\n\t\treturn;\n\t}\n\tint son=(i*2),mid=(l+r)/2;\n\tbuild(k,son,l,mid);\n\tbuild(k,son+1,mid+1,r);\n\tt[i].mx=max(t[son].mx,t[son+1].mx);\n\treturn;\n}\nvoid addtag(int i,int k){\n\tadd[i]+=k;\n\tt[i].mx+=k;\n\treturn;\n}\nvoid downtag(int i){\n\tif(add[i]==0)return;\n\tint son=(i*2);\n\tif(t[son].l!=-1)addtag(son,add[i]);\n\tif(t[son+1].l!=-1)addtag(son+1,add[i]);\n\tadd[i]=0;\n\treturn;\n}\nvoid change(int i,int l,int r,int k){\n\tif(t[i].l>r||t[i].r<l)return;\n\tif(l<=t[i].l&&t[i].r<=r){\n\t\taddtag(i,k);\n\t\treturn;\n\t}\n\tdowntag(i);\n\tint son=(i*2);\n\tchange(son,l,r,k);\n\tchange(son+1,l,r,k);\n\tt[i].mx=max(t[son].mx,t[son+1].mx);\n\treturn;\n}\nint query(int i,int l,int r){\n\tif(t[i].l>r||t[i].r<l)return 0;\n\tif(l<=t[i].l&&t[i].r<=r)return t[i].mx;\n\tdowntag(i);\n\tint son=(i*2);\n\treturn max(query(son,l,r),query(son+1,l,r));\n}\nsigned main(){\n\tscanf(\"%lld%lld\",&n,&m);\n\tfor(int i=1;i<=n;++i){\n\t\tscanf(\"%lld\",&a);\n\t\tlst[i]=p[a];\n\t\tp[a]=i;\n\t}\n\tfor(int i=1;i<=m;++i){\n\t\tmemset(t,-1,sizeof(t));\n\t\tmemset(add,0,sizeof(add));\n\t\tbuild(i-1,1,0,n-1);\n\t\tfor(int j=1;j<=n;++j){\n\t\t\tchange(1,lst[j],j-1,1);\n\t\t\tf[i][j]=query(1,i-1,j-1);\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",f[m][n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tl7z1iwr"
+  },
+  {
+   "lid": "dcmvuw3m",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1564898902,
+   "upvote": 11,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 19153,
+    "name": "littlewyy"
+   },
+   "content": "##### [原题链接](http://codeforces.com/problemset/problem/834/D)\n\n##### 题意\n\n给你一个长度为n的序列，要求将其分成k段，每一段的贡献是这一段中不同的数的个数，求最大总贡献。\n\n$1\\leq n \\leq 35000,1\\leq k \\leq min(n,50)$\n\n##### 题解\n\n状态：$f(i)(j)$表示前$i$个数分成$j$段的最大贡献\n\n转移：$f(i)(j) = max_{k=0}^{i-1}f(k)(j-1)+w(k+1,i)$\n\n时间复杂度：$O(n^2k)$\n\n观察转移方程，不难发现$f(i)(j)$的决策集合与$f(i-1)(j)$的**决策集合有重合性**；且**附加值呈现区间性变化**：所有$w(k',i)$比$w(k',i-1)$多1，其中$k'$在$i$的前一个同类元素$pre(i)$之后；其余$w$不变。\n\n区间增加，最值查询，不妨考虑**数据结构**维护。\n\n将$f(i = 1 \\rightarrow n )(j-1)$全部载入线段树中。处理$f(i)(j)$时，在线段树中将$[pre(i) , i - 1]$区间加1，再对$[0,i-1]$取$max$即可。\n\n时间复杂度：$O(nlognk)$。[代码见此](https://github.com/littlewyy/luogu/blob/master/CF833Bseg.cpp)\n\n##### 另解\n\n根据决策集合的重合性和附加值仅末尾一段增加的性质，不难得出一个结论：\n\n$f(i)(j)$相对于$f(i-1)(j)$的最优决策点单调不左移。\n\n当dp具有**决策单调性**时，可以使用**分治法**求解。\n\n具体地，计算完$f(1\\rightarrow n)(j-1)$后，整体地转移到$f(1 \\rightarrow n)(j)$。对于$f(l \\rightarrow r)(j)$的求解，令$mid = (l + r) /2 $，暴力求出$f(mid)(j)$及其最优决策点$dmid$，则可确定$f(l\\rightarrow mid)(j)$的决策点在$dmid$及其左边，$f(mid +1 \\rightarrow r)(j)$的决策点在$dmid$及其右边，递归下去求解即可。\n\n分治至多$logn$层，每层时间复杂度$O(n)$。共进行$k$次分治求解。\n\n时间复杂度：$O(nlognk)$。[代码见此](https://github.com/littlewyy/luogu/blob/master/CF833Bmono.cpp)\n\n实现上的细节问题：注意分治的意义在于决策区间被限定在$[ll,lr]$，递归函数内注意循环的范围。另外，快速求解$[l,r]$中不同数的种类数，可以使用差分+可持久化线段树。若每次计算$w$都调用线段树，复杂度会多一个log；实际上只需调用1次，计算出$[lr+2,mid]$中不同数的个数，其余在从后往前枚举决策点时累加即可。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dcmvuw3m"
+  },
+  {
+   "lid": "jc1c6945",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1602298774,
+   "upvote": 11,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 280015,
+    "name": "Star_Cried"
+   },
+   "content": "## CF833B-线段树优化DP\n\n### 题意\n\n将一个长为$n$的序列分成$k$段，每段贡献为其中不同数字的个数，求最大贡献和。\n\n### 思路\n\n此处感谢@gxy001 聚铑的精彩讲解\n\n先考虑暴力DP，可以想到一个时空复杂度$O(n^2k)$的方法，即记录前i个数字分成了j段。我们现在来思考几个问题来优化这个操作：\n\n1. 对于一个数字，它对那些地方实际有贡献？\n2. 每次分割出一个区间段对后续操作有影响的位置在哪？\n3. 每次转移都从哪些地方继承？\n\n下来一一解答这些问题。\n\n1. 对于一个数字，它能产生贡献的区间其实就是该数字上一次出现的位置的后一位到它本身的位置。\n2. 对于每次划分，它以前的位置的贡献已经被考虑，所以我们只能考虑后面的位置。\n3. 相应的，每次转移会继承前面所有DP值的**最大值**。\n\n那么我们可以将k提出来，每次循环继承上一次所有的dp值。因为只考虑从前面转移dp值，所以不会对之前的决策产生影响，所以是正确的。\n\n看看1、3问题的答案，是不是想到了RMQ和区间赋值？\n\n于是我们可以通过线段树来实现DP优化。\n\n具体来讲，迭代k次，每次线段树更新为上一次序列的dp值，然后从前往后扫，每个数会对其上述区间产生1的贡献，转移继承前面所有dp值的最大值即可。\n\n时间复杂度将一维优化为log。\n\n### 代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<cctype>\n#include<algorithm>\n#include<cmath>\nusing namespace std;\ninline int read(){\n\tint w=0,x=0;char c=getchar();\n\twhile(!isdigit(c))w|=c=='-',c=getchar();\n\twhile(isdigit(c))x=(x<<3)+(x<<1)+(c^48),c=getchar();\n\treturn w?-x:x;\n}\nnamespace star\n{\n\tconst int maxn=35005;\n\tint n,k,cur[maxn],pre[maxn],f[maxn][60];\n\tstruct SegmentTree{\n\t\t#define ls (ro<<1)\n\t\t#define rs (ro<<1|1)\n\t\tstruct tree{\n\t\t\tint l,r,tag,v;\n\t\t}e[maxn<<2];\n\t\tinline void pushup(int ro){\n\t\t\te[ro].v=max(e[ls].v,e[rs].v);\n\t\t}\n\t\tinline void pushdown(int ro){\n\t\t\te[ls].tag+=e[ro].tag;e[rs].tag+=e[ro].tag;\n\t\t\te[ls].v+=e[ro].tag;e[rs].v+=e[ro].tag;\n\t\t\te[ro].tag=0;\n\t\t}\n\t\tvoid build(int ro,int l,int r){\n\t\t\te[ro].l=l,e[ro].r=r;\n\t\t\tif(l==r)return;\n\t\t\tint mid=l+r>>1;\n\t\t\tbuild(ls,l,mid);\n\t\t\tbuild(rs,mid+1,r);\n\t\t}\n\t\tvoid rebuild(int tim,int ro){\n\t\t\tint l=e[ro].l,r=e[ro].r;\n\t\t\te[ro].tag=0;\n\t\t\tif(l==r){\n\t\t\t\te[ro].v=f[l][tim];return;\n\t\t\t}\n\t\t\trebuild(tim,ls);rebuild(tim,rs);\n\t\t\tpushup(ro);\n\t\t}\n\t\tvoid update(int ro,int x,int y){\n\t\t\tint l=e[ro].l,r=e[ro].r;\n\t\t\tif(l>=x and r<=y){\n\t\t\t\te[ro].v+=1;\n\t\t\t\te[ro].tag+=1;return;\n\t\t\t}\n\t\t\tpushdown(ro);\n\t\t\tint mid=l+r>>1;\n\t\t\tif(mid>=x)update(ls,x,y);\n\t\t\tif(mid<y)update(rs,x,y);\n\t\t\tpushup(ro);\n\t\t}\n\t\tint query(int ro,int x,int y){\n\t\t\tint l=e[ro].l,r=e[ro].r;\n\t\t\tif(l==x and r==y)return e[ro].v;\n\t\t\tpushdown(ro);\n\t\t\tint mid=l+r>>1;\n\t\t\tif(mid<x)return query(rs,x,y);\n\t\t\telse if(mid>=y)return query(ls,x,y);\n\t\t\telse return max(query(ls,x,mid),query(rs,mid+1,y));\n\t\t}\n\t\t#undef ls\n\t\t#undef rs \n\t}T;\n\tinline void work(){\n\t\tn=read(),k=read();\n\t\tfor(int x,i=1;i<=n;i++)x=read(),pre[i]=cur[x],cur[x]=i;\n\t\tT.build(1,0,n);\n\t\tfor(int i=1;i<=k;i++){\n\t\t\tT.rebuild(i-1,1);\n\t\t\tfor(int x=1;x<=n;x++) T.update(1,pre[x],x-1),f[x][i]=T.query(1,0,x-1);\n\t\t}\n\t\tprintf(\"%d\",f[n][k]);\n\t}\n}\nsigned main(){\n\tstar::work();\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jc1c6945"
+  },
+  {
+   "lid": "udpovez1",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1599570536,
+   "upvote": 10,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 76990,
+    "name": "loveJY"
+   },
+   "content": "提供一种**正常的决策单调性算法和证明**，和一种看上去较优秀复杂度算法\n\n本题的dp转移具有决策单调性，证明：\n\n设$x<y$，$uni(x,y)$表示区间$[x,y]$不同数字个数\n\n$i$选择$y$，$i+1$选择$x$\n\n有\n\n1. $$uni(x,i+1)+dp[x]>uni(y,i+1)+dp[y]$$\n\n2. $$uni(y,i)+dp[y]>uni(x,i)+dp[x]$$\n\n根据uni函数的性质，我们有\n\n3. $$uni(y,i+1)<=uni(y,i)+1$$\n\n$1+2$可得\n\n$$uni(x,i+1)+dp[x]+uni(y,i)+dp[y]>uni(y,i+1)+dp[y]+uni(x,i)+dp[x]$$\n\n$$uni(x,i+1)+uni(y,i)>uni(y,i+1)+uni(x,i)$$\n\n$$uni(x,i+1)-uni(x,i)>uni(y,i+1)-uni(y,i)$$\n\n$uni(x,i+1)-uni(x,i)$必须为1，而$uni(y,i+1)-uni(y,i)$必须为0\n\n但是$[x,i]$完全包括了$[y,i]$\n\n所以当前者为1的时候，后者必须为1\n\n故矛盾，i选择x一定不会更劣，证毕\n\n回到这道题，因为我们要选择k次，而k很小\n\n我们可以得到第一种做法：\n\n利用分治决策单调性以及该决策单调性的\"莫队\"式移动的最多$nlogn$次结论直接写就可以得到$nklogn$的好复杂度！\n\ncode:\n\n\n```cpp\n\n#include<bits/stdc++.h>\nconst int MAXN=1e5+7;\nusing namespace std;\nint n,k,a[MAXN],f[MAXN],g[MAXN];\nint buc[MAXN];\nint lx,rx,res;\n\ninline int getw(int p,int q) {\n\twhile(rx<q) {\n\t\t++rx;\n\t\tif(!buc[a[rx]])res++;\n\t\tbuc[a[rx]]++;\n\t}\n\twhile(rx>q) {\n\t\tbuc[a[rx]]--;\n\t\tif(!buc[a[rx]])res--;\n\t\t--rx;\n\t}\n\twhile(lx>p) {\n\t\t--lx;\n\t\tif(!buc[a[lx]])res++;\n\t\tbuc[a[lx]]++;\n\t}\n\twhile(lx<p) {\n\t\tbuc[a[lx]]--;\n\t\tif(!buc[a[lx]])res--;\n\t\t++lx;\n\t}\n\treturn res;\n}\n\n//use L,R update l,r\ninline void solve(int L,int R,int l,int r) {\n\tint mid=(l+r)>>1;\n\tint maxx=-1,pos=-1;\n\tfor(int i=L; i<=R; ++i) {\n\t\tif(i+1>mid)break;\n\t\tif(g[i]+getw(i+1,mid)>maxx) {\n\t\t\tmaxx=g[i]+getw(i+1,mid);\n\t\t\tpos=i;\n\t\t}\n\t}\n\tassert(~pos);\n\tf[mid]=max(f[mid],maxx);\n\tif(l<mid)solve(L,pos,l,mid-1);\n\tif(r>mid)solve(pos,R,mid+1,r);\n}\n\nint main() {\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1; i<=n; ++i) {\n\t\tscanf(\"%d\",&a[i]);\n\t}\n\tlx=1,rx=0;\n\tfor(int i=1; i<=k; ++i) {\n\t\tfor(int i=1; i<=n; ++i)f[i]=0;\n\t\tsolve(0,n,1,n);//qwq\n\t\tfor(int i=1; i<=n; ++i)g[i]=f[i];\n\t}\n\tprintf(\"%d\\n\",g[n]);\n\treturn 0;\n}\n\n\n```\n\n可是我们并不满意于这个$ACcode$,难道就没有很好看的复杂度吗？比如去掉这个k\n\n于是做法呼之欲出，在满足决策单调性的前提下，我们可以安心使用wqs二分把k这一维变成$logV$,而这道题的V和n同阶,所以可以得到$O(logn)$严格小于k的复杂度~~AC也证明了他的正确性~~\n\n但不如人意的是，我们的转移变成了同层之间也可以的。。。所以就要用一个cdq分治来维护转移。。。\n\n这样复杂度变成$O(nlog^3n)$，虽然严格来讲没有上个复杂度优秀,但是我们可以疯狂加强,把k开到和n同阶并且五万然后hh了\n\ncode：\n\n```cpp\n\n#include<bits/stdc++.h>\nconst int MAXN=1e5+7;\nusing namespace std;\nint n,k,a[MAXN],f[MAXN],g[MAXN];\nint buc[MAXN];\nint lx,rx,res,ex;\n\ninline int getw(int p,int q) {\n\twhile(rx<q) {\n\t\t++rx;\n\t\tif(!buc[a[rx]])res++;\n\t\tbuc[a[rx]]++;\n\t}\n\twhile(rx>q) {\n\t\tbuc[a[rx]]--;\n\t\tif(!buc[a[rx]])res--;\n\t\t--rx;\n\t}\n\twhile(lx>p) {\n\t\t--lx;\n\t\tif(!buc[a[lx]])res++;\n\t\tbuc[a[lx]]++;\n\t}\n\twhile(lx<p) {\n\t\tbuc[a[lx]]--;\n\t\tif(!buc[a[lx]])res--;\n\t\t++lx;\n\t}\n\treturn res;\n}\n\n//use L,R update l,r\ninline void cdq(int L,int R,int l,int r) {\n\tint mid=(l+r)>>1;\n\tint maxx=-1e9,pos=-1;\n\tfor(int i=L; i<=R; ++i) {\n\t\tif(i+1>mid)break;\n\t\tif(f[i]+getw(i+1,mid)+ex>maxx) {\n\t\t\tmaxx=f[i]+getw(i+1,mid)+ex;\n\t\t\tpos=i;\n\t\t}\n\t}\n\tif(maxx>f[mid]) {\n\t\tf[mid]=maxx;\n\t\tg[mid]=g[pos]+1;\n\t}\n\tif(l<mid)cdq(L,pos,l,mid-1);\n\tif(r>mid)cdq(pos,R,mid+1,r);\n}\n\ninline void solve(int l,int r) {\n\tif(l==r)return ;\n\tint mid=(l+r)>>1;\n\tsolve(l,mid);\n\tcdq(l,mid,mid+1,r);\n\tsolve(mid+1,r);\n}\n\ninline int chk() {\n\tfor(int i=0; i<=n; ++i)f[i]=g[i]=0;\n\tsolve(0,n);\n\treturn g[n]<=k;\n}\n\nint main() {\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1; i<=n; ++i) {\n\t\tscanf(\"%d\",&a[i]);\n\t}\n\tlx=1,rx=0;\n\tint tmpl=-n,tmpr=n,ans=0;\n\twhile(tmpl<=tmpr) {\n\t\tex=(tmpl+tmpr)>>1;\n\t\tif(chk()) {\n\t\t\tans=f[n]-k*ex;\n\t\t\ttmpl=ex+1;\n\t\t} else {\n\t\t\ttmpr=ex-1;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/udpovez1"
+  },
+  {
+   "lid": "6pw151ms",
+   "title": "CF833B 题解",
+   "category": 2,
+   "time": 1780708342,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 688417,
+    "name": "Karieciation"
+   },
+   "content": "# 题目大意\n\n把一个长为 $n$ 的数组分成 $m$ 段，一个段的贡献为这个段去重后段的长度，总贡献为这 $m$ 个段的贡献和，求总贡献的最大值。\n\n# 思路\n考虑状态 $f_{i,~j,~l}$，表示以前 $i$ 个位置已经分成了 $j$ 段，剩下的 $\\left(i,~l\\right]$ 这个区间单独成一段时的贡献。特别的，当 $i=l$ 时，没有剩余区间。\n\n思考一下如何转移。\n\n先考虑转移 $l$ 这一维，因为对于所有 $f_{i,~j,~l}~\\left[i<l\\right]$ 的状态，都是由 $f_{i,~j,~l-1}~\\left[i<l\\right]$ 的状态转移而来的。\n\n设 $pre_l$ 表示第 $l$ 个位置上的数上一次出现的位置，特别的，如果在前面没有出现，认为 $pre_l$ 为 $0$。\n\n观察发现当 $i\\ge pre_l$ 时，区间 $\\left(i,~l\\right]$ 一定会比区间 $\\left(i,~l-1\\right]$ 贡献多一，反之贡献相同。\n\n于是写出式子：\n\n当 $j\\le i\\le pre_l$ 时，$f_{i,~j,~l}=f_{i,~j,~l-1}$。\n\n当 $\\max(j,~pre_l)\\le i\\le l-1$ 时，$f_{i,~j,~l}=f_{i,~j,~l-1}+1$。\n\n::::info[为什么截止到 $l-1$]\n因为第 $l$ 个位置的状态还是空的，接下来我们就要对于 $f_{l,~j,~l}$ 进行转移。\n::::\n\n---\n考虑用线段树去实现 $f$ 的转移，并重写一下状态。\n\n发现这个 $l$ 很多余，因为每次转移只需要用到上一次的状态，而且每次转移 $i,~j$ 均一样，所以可以直接删掉这一维。\n\n暂且继续保留 $l$ 这个参量，把状态写成 $f_{j,~i}$，方便线段树进行批量修改。\n::::info[为什么要保留 $l$]\n为了方便理解转移过程，也能使思路尽可能更清晰更完整，并且能很好的反映“当前状态”这个概念。\n::::\n单独考虑转移 $f_{j,~l}$ 这一维，对 $j$ 进行一个简单的分讨。\n\n1. 当 $j=1$ 时，显然求区间 $\\left[1,~l\\right]$ 的贡献，直接在线根据 $\\left[1,~l-1\\right]$ 的贡献计算就行。\n2. 当 $j>1$ 时，显然 $f_{j,~l}=\\max_{x=j-1}^{l-1}{f_{j-1,~x}}$。这才是这个状态最优雅之处，以及这样设计状态的终极原因，至于 $\\max$，把线段树写成求区间 $\\max$ 的线段树就好了。\n\n答案显然为 $f_{m,~n}$。\n\n时间复杂度 $\\Theta(nm\\log n)$，空间复杂度 $\\Theta(nm)$。\n\n# 代码\n::::success[代码]\n```cpp\n#include <cstdio>\n#include <cstdint>\n#define ui uint16_t\n#define u32 uint32_t\n#define N 35002\n#define K 52\n#define L rt<<1\n#define R rt<<1|1\n#define tr tree[rt]\n#define trl tree[L]\n#define trr tree[R]\n#define iL inline\nnamespace FastIO {\ntemplate<typename T> iL void read(T& x) {\n\tx=0;\n\tchar ch=getchar();\n\twhile(ch<'0' || ch>'9') ch=getchar();\n\twhile(ch>='0'&&ch<='9') x=(x<<3)+(x<<1)+(ch&15), ch=getchar();\n}\ntemplate<typename T, typename... Args> iL void read(T& x, Args&... args) {\n\tread(x);\n\tread(args...);\n}\ntemplate<typename T> iL void write(T x) {\n\tui a[9], t=0;\n\twhile(x) a[++t]=x%10, x/=10;\n\twhile(t) putchar(a[t--]|48);\n}\n}\nusing namespace FastIO;\nnamespace M_K_W_ {\nui max(const ui a, const ui b) { return a>b ? a : b; }\nui min(const ui a, const ui b) { return a<b ? a : b; }\nui n, m, a[N], pre[N], cnt;\nstruct Segment_TREE {\n\tstruct node { ui l, r, val, lazy; } tree[N<<2];\n\tiL void pushup(const u32 rt) { tr.val=max(trl.val, trr.val); }\n\tiL void down(const u32 rt, const ui v) { tr.val+=v, tr.lazy+=v; }\n\tiL void spread(const u32 rt) {\n\t\tif(tr.lazy) {\n\t\t\tdown(L, tr.lazy);\n\t\t\tdown(R, tr.lazy);\n\t\t\ttr.lazy=0;\n\t\t}\n\t}\n\tiL void build(const u32 rt, const ui l, const ui r) {\n\t\ttr.l=l, tr.r=r;\n\t\tif(l==r) return ;\n\t\tconst ui mid=l+r>>1;\n\t\tbuild(L, l, mid); build(R, mid+1, r);\n\t}\n\tiL void update(const u32 rt, const ui l, const ui r, const ui v) {\n\t\tif(tr.l>=l&&tr.r<=r) {\n\t\t\tdown(rt, v);\n\t\t\treturn ;\n\t\t} spread(rt); const ui mid=tr.l+tr.r>>1;\n\t\tif(l<=mid) update(L, l, r, v);\n\t\tif(r>mid) update(R, l, r, v);\n\t\tpushup(rt);\n\t}\n\tiL ui query(const u32 rt, const ui l, const ui r) {\n\t\tif(tr.l>=l&&tr.r<=r) return tr.val;\n\t\tspread(rt); const ui mid=tr.l+tr.r>>1;\n\t\tif(r<=mid) return query(L, l, r);\n\t\tif(l>mid) return query(R, l, r);\n\t\treturn max(query(L, l, r), query(R, l, r));\n\t}\n} f[K];\niL void solve() {\n\tread(n, m);\n\tfor(ui i=1; i<=n; pre[i++]=0)\n\t\tread(a[i]);\n\tfor(ui i=1; i<=m; ++i)\n\t\tf[i].build(1, i, n);\n\tfor(ui i=1; i<=n; ++i) {\n\t\tconst ui MW=min(i, m), MKW=min(i-1, m);\n\t\tfor(ui j=1; j<=MKW; ++j)\n\t\t\tf[j].update(1, max(pre[a[i]], j), i-1, 1);\n\t\tif(!pre[a[i]]) ++cnt; \n\t\tf[1].update(1, i, i, cnt);\n\t\tpre[a[i]]=i;\n\t\tfor(ui j=2; j<=MW; ++j)\n\t\t\tf[j].update(1, i, i, f[j-1].query(1, j-1, i-1));\n\t}\n\twrite(f[m].query(1, n, n));\n}\n}\nint main() {\n\tM_K_W_ :: solve();\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6pw151ms"
+  },
+  {
+   "lid": "4sfk9ypx",
+   "title": "CF833B The Bakery-题解报告",
+   "category": 2,
+   "time": 1648898850,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 364122,
+    "name": "BigJoker"
+   },
+   "content": "# Preface\n\n数据结构优化 DP 好题。\n\n调了很久。。。\n\n# Solution\n\n* 考虑暴力 DP\n\n不难想到 $f_{i,j}$ 表示前 $i$ 个数分为 $j$ 段的最大价值。\n\n那么不难推出：\n\n$f_{i,j}\\gets \\max_{k=0}^{i-1} f_{k,j-1}+p(k+1,i)$\n\n然后复杂度就 $\\Theta(n^2k)$。\n\n虽然说 $p$ 可以优化掉，但是复杂度仍然不允许。\n\n* 考虑优化\n\n发现这个题的一些特点。\n\n方程的 $j$ 只跟 $j-1$ 有关系，这让我们不难想到可以利用一个数据结构实现查询上一层的最大值。\n\n但是问题在于 $p$ 函数不方便使用。\n\n但是我们可以考虑转换一下。\n\n我们设位置为 $i$，表示的数为 $a_i$。\n\n上一个是 $a_i$ 的数是 $pre_{a_i}$\n\n那么 $a_i$ 的贡献就只有 $[pre_{a_i}+1,i]$ 这些位置上的数有贡献。\n\n那么不难想到利用线段树进行区间修改操作和查询最大值的操作。\n\n复杂度为 $\\Theta(nk\\log n)$\n\n注意到一些细节。\n\n考虑 DP 的定义，不要把区间给加错了。\n\n还需要注意到实时进行，不然答案可能会存在问题。\n\n# Code\n\n```cpp\n#include<bits/stdc++.h>\n#define re register\n#define il inline\nusing namespace std;\nconst int N=35005;\nconst int M=55;\nint n,m;\nint a[N];\nint dp[N][M],pre[N],id[N];\nint vis[N],p[N];\nstruct Segment_Tree{\n\tstruct node{\n\t\tint l,r,val,add;\n\t}t[4*N];\n\tvoid pushdown(int p){\n\t\tif(t[p].add){\n\t\t\tint l=p<<1,r=p<<1|1;\n\t\t\tt[l].val+=t[p].add;\n\t\t\tt[r].val+=t[p].add;\n\t\t\tt[l].add+=t[p].add;\n\t\t\tt[r].add+=t[p].add;\n\t\t\tt[p].add=0;\n\t\t}\n\t}\n\tvoid clear(int i,int p,int l,int r){\n\t\tt[p].l=l,t[p].r=r;\n\t\tif(l==r){\n\t\t\tt[p].val=dp[l][i];\n\t\t\treturn ;\n\t\t}\n\t\tint mid=l+r>>1;\n\t\tclear(i,p<<1,l,mid);\n\t\tclear(i,p<<1|1,mid+1,r);\n\t\tt[p].val=max(t[p<<1].val,t[p<<1|1].val);\n\t}\n\tvoid update(int p,int l,int r,int x){\n\t\tif(t[p].l>=l && t[p].r<=r){\n\t\t\tt[p].add+=x,t[p].val+=x;\n\t\t\treturn ;\n\t\t}\n\t\tpushdown(p);\n\t\tint mid=t[p].l+t[p].r>>1;\n\t\tif(l<=mid) update(p<<1,l,r,x);\n\t\tif(r>mid) update(p<<1|1,l,r,x);\n\t\tt[p].val=max(t[p<<1].val,t[p<<1|1].val);\n\t}\n\tint ask(int p,int l,int r){\n\t\tif(t[p].l>=l && t[p].r<=r) return t[p].val;\n\t\tpushdown(p);\n\t\tint mid=t[p].l+t[p].r>>1,res=0;\n\t\tif(l<=mid) res=ask(p<<1,l,r);\n\t\tif(r>mid) res=max(res,ask(p<<1|1,l,r));\n\t\treturn res;\n\t}\n}tr[M];\nint main(){\n\tscanf(\"%d %d\",&n,&m);\n\tfor(int i=1;i<=n;i++) scanf(\"%d\",&a[i]),pre[i]=id[a[i]],id[a[i]]=i;\n\tfor(int i=1;i<=n;i++){\n\t\tdp[i][1]=dp[i-1][1];\n\t\tif(!vis[a[i]]) vis[a[i]]=1,dp[i][1]++;\n\t}\n\tfor(int j=2;j<=m;j++){\n\t\ttr[j-1].clear(j-1,1,0,n);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\ttr[j-1].update(1,pre[i],i-1,1);\n\t\t\tdp[i][j]=tr[j-1].ask(1,0,i-1);\n\t\t}\n\t}\n\tprintf(\"%d\",dp[n][m]);\n\treturn 0;\t\t\t\t\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4sfk9ypx"
+  },
+  {
+   "lid": "urehoee0",
+   "title": "CF833B The Bakery",
+   "category": 2,
+   "time": 1575956679,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 73992,
+    "name": "resftlmuttmotw"
+   },
+   "content": "此题可用决策单调性来做\n\n证明 略\n\n### 引入\n\n[决策单调性($My blog$)](https://www.luogu.com.cn/blog/cqj/jue-ce-dan-diao-xing-you-hua-dp-fen-zhi-you-hua-jue-ce-dan-diao-xing)\n\n### 思路\n\n于是此题便可先用分治优化决策单调性\n\n\n时间 $O(n^2*k)$ $101 tests$ 中 只能过前$9$个 $9pts$ ?\n```cpp\n#include <map>\n#include <string>\n#include <cstdio>\n#include <string>\n#include <cstdlib>\n#include <iostream>\n#include <algorithm>\nusing namespace std;\n#define reg register int\n#define isdigit(x) ('0' <= x&&x <= '9')\ntemplate<typename T>\ninline T Read(T Type)\n{\n\tT x = 0,f = 1;\n\tchar a = getchar();\n\twhile(!isdigit(a)) {if(a == '-') f = -1;a = getchar();}\n\twhile(isdigit(a)) {x = (x << 1) + (x << 3) + (a ^ '0');a = getchar();}\n\treturn x * f;\n}\nconst int MAXN = 35010,inf = MAXN;\nint a[MAXN],dp[MAXN][55];\nbool vis[MAXN];\ninline int cost(int l,int r)\n{\n\tint res = 0;\n\tfor(reg i = l;i <= r;i++)\n\t{\n\t\tif(!vis[a[i]]) res++;\n\t\tvis[a[i]] = 1;\n\t}\n\tfor(reg i = 1;i <= r;i++) vis[a[i]] = 0;\t\n\treturn res;\n}\ninline void dfs(int k,int l,int r,int opl,int opr)\n{\n\tif(l > r) return;\n\tint mid = l + r >> 1,maxl = -inf,id;\n\tfor(reg i = opl;i <= min(opr,mid);i++)\n\t{\n\t\tint cur = dp[i - 1][k - 1] + cost(i,mid);\n\t\tif(cur > maxl) maxl = cur,id = i;\n\t}\n\tdp[mid][k] = maxl;\n\tdfs(k,l,mid - 1,opl,id);\n\tdfs(k,mid + 1,r,id,opr);\n}\nint main()\n{\n\tint n = Read(1),k = Read(1);\n\tfor(reg i = 1;i <= n;i++)\n\t\ta[i] = Read(1);\n\tfor(reg i = 1;i <= k;i++) dfs(i,1,n,1,n);\n\tprintf(\"%d\\n\",dp[n][k]);\n\treturn 0;\n}\n```\n\n考虑优化 \n\n观察代码 发现$cost$(查询区间不同数个数)就有一层$n$\n\n考虑降成$O(1)$ 但预处理是$O(n^2)$\n\n于是只能降成$O(log_2^n)$\n\n从我们学习的数据结构中寻找\n\n发现主席树恰好可以胜任\n\n用主席树$A$掉这道题\n\n[SP3267 DQUERY - D-query](https://www.luogu.com.cn/problem/SP3267)\n\n再粘过来就行了\n\n然而我这道题写的莫队 现在又写了一遍主席树 233\n\n### $Code$\n\n时间复杂度 $O(n*log_2^n*k)$\n\n```cpp\n#include <map>\n#include <string>\n#include <cstdio>\n#include <string>\n#include <cstdlib>\n#include <iostream>\n#include <algorithm>\nusing namespace std;\n#define reg register int\n#define isdigit(x) ('0' <= x&&x <= '9')\ntemplate<typename T>\ninline T Read(T Type)\n{\n\tT x = 0,f = 1;\n\tchar a = getchar();\n\twhile(!isdigit(a)) {if(a == '-') f = -1;a = getchar();}\n\twhile(isdigit(a)) {x = (x << 1) + (x << 3) + (a ^ '0');a = getchar();}\n\treturn x * f;\n}\nconst int MAXN = 35010,inf = MAXN;\nint a[MAXN],dp[MAXN][55],n,k;\nnamespace segment_tree\n{\n\tstruct node\n\t{\n\t\tint l,r,val;\n\t}tree[MAXN * 40];\n\tmap<int,int> vis;\n\tint cnt,root[MAXN];\n\tinline int update(int k,int l,int r,int pos,int v)\n\t{\n\t    tree[++cnt] = tree[k],tree[cnt].val += v;\n\t    k = cnt;\n\t    if(l == r) return k;\n\t    int mid = l + r >> 1;\n\t    if(pos <= mid) tree[k].l = update(tree[k].l,l,mid,pos,v);\n\t    else tree[k].r = update(tree[k].r,mid + 1,r,pos,v);\n\t    return k;\n\t}\n\tinline int query(int k,int pos,int l,int r)\n\t{\n\t    if(l >= pos) return tree[k].val;\n\t    int mid = l + r >> 1;\n\t    if(pos <= mid) return query(tree[k].l,pos,l,mid) + tree[tree[k].r].val;\n\t    return query(tree[k].r,pos,mid + 1,r);\n\t}\n\tinline void init()\n\t{\n\t\tn = Read(1),k = Read(1);\n\t\troot[0] = tree[0].l = tree[0].r = tree[0].val = 0;\n\t\tfor(reg i = 1;i <= n;i++)\n\t\t{\n\t\t\tint x = Read(1);\n\t\t\tif(!vis[x]) root[i] = update(root[i - 1],1,n,i,1);\n\t\t\telse {\n\t\t\t\tint k = update(root[i - 1],1,n,vis[x],-1);\n\t\t\t\troot[i] = update(k,1,n,i,1);\n\t\t\t}\n\t\t\tvis[x] = i;\n\t\t}\n\t}\n}\nusing namespace segment_tree;\ninline int cost(int l,int r) {return query(root[r],l,1,n);}\ninline void dfs(int k,int l,int r,int opl,int opr)\n{\n\tif(l > r) return;\n\tint mid = l + r >> 1,maxl = -inf,id;\n\tfor(reg i = opl;i <= min(opr,mid);i++)\n\t{\n\t\tint cur = dp[i - 1][k - 1] + cost(i,mid);\n\t\tif(cur > maxl) maxl = cur,id = i;\n\t}\n\tdp[mid][k] = maxl;\n\tdfs(k,l,mid - 1,opl,id);\n\tdfs(k,mid + 1,r,id,opr);\n}\nint main()\n{\n\tinit();\n\tfor(reg i = 1;i <= k;i++) dfs(i,1,n,1,n);\n\tprintf(\"%d\\n\",dp[n][k]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/urehoee0"
+  },
+  {
+   "lid": "opi21ecb",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1572315116,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 38576,
+    "name": "Jμdge"
+   },
+   "content": "1 A 了\n\n原因竟是做了类似的题： [ hdu 双倍不完全经验](http://acm.hdu.edu.cn/showproblem.php?pid=6070)\n\n做法极其类似，只不过一个是二分一个是 dp\n\n大概考虑一下这个数据范围，一看就是 nk 要的，然后 nk 之后好像还蛮富足（否则 n 就 1e5 了），那么大胆猜测还有个 log ，那么估计就是个 $n ~k\\log n  $ 的线段树优化 dp 了，事实上证明确实是这样\n\n然后难点就是考虑一段中出现的**不同的**数的个数\n\n这个可以对于每个点 i 记一下上次出现的位置  $p[i]$ ，然后线段树区间覆盖的时候覆盖  $p[i]$ ~ $i-1$ 就好了\n\n其次都是小细节\n\n# Code\n\n大常数 Judge\n\n```\n//by Judge (zlw ak ioi)\n#pragma GCC optimize(\"Ofast\")\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#define Rg register\n#define fp(i,a,b) for(Rg int i=(a),I=(b)+1;i<I;++i)\n#define fd(i,a,b) for(Rg int i=(a),I=(b)-1;i>I;--i)\n#define db double\nusing namespace std;\nconst int M=1e5+3;\ntypedef int arr[M];\n#ifndef Judge\n#define getchar() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\n#endif\nchar buf[1<<21],*p1=buf,*p2=buf;\ntemplate<class T>inline T Max(T a,T b){return a>b?a:b;}\ninline int read(){ int x=0,f=1; char c=getchar();\n\tfor(;!isdigit(c);c=getchar()) if(c=='-') f=-1;\n\tfor(;isdigit(c);c=getchar()) x=x*10+c-'0'; return x*f;\n} int n,k; arr a,p,f,las;\nnamespace SegT{ int t[M<<2],tag[M<<2];\n#define ls k<<1\n#define rs k<<1|1\n#define len (r-l+1)\n#define lson ls,l,mid\n#define rson rs,mid+1,r\n\tinline void Add(int k,int v){ tag[k]+=v,t[k]+=v; }\n\tinline void Psd(int k){ if(!tag[k]) return ;\n\t\tAdd(ls,tag[k]),Add(rs,tag[k]),tag[k]=0;\n\t}\n\tvoid Bud(int k,int l,int r){ tag[k]=0;\n\t\tif(l==r) return t[k]=f[l],void(); int mid=(l+r)>>1;\n\t\tBud(lson),Bud(rson),t[k]=Max(t[ls],t[rs]);\n\t}\n\tvoid Upd(int k,int l,int r,int L,int R){\n\t\tif(L<=l&&r<=R) return Add(k,1),void();\n\t\tif(l>R||L>r) return ; int mid=(l+r)>>1; Psd(k);\n\t\tUpd(lson,L,R),Upd(rson,L,R),t[k]=Max(t[ls],t[rs]);\n\t}\n\tint Que(int k,int l,int r,int R){ int mid=(l+r)>>1;\n\t\tif(l>R) return 0; if(r<=R) return t[k];\n\t\treturn Psd(k),Max(Que(lson,R),Que(rson,R));\n\t}\n} using namespace SegT;\nint main(){ n=read(),k=read(); fp(i,1,n) las[i]=0;\n\tfp(i,1,n) a[i]=read(),p[i]=las[a[i]],\n\t\tf[i]=f[i-1]+!las[a[i]],las[a[i]]=i;\n\tfp(i,2,k){ Bud(1,1,n);\n\t\tfp(j,1,n) Upd(1,1,n,p[j],j-1),f[j]=Que(1,1,n,j);\n\t} return !printf(\"%d\\n\",f[n]);\n}\n```\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/opi21ecb"
+  },
+  {
+   "lid": "3y17vbqi",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1570152278,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 107377,
+    "name": "lx_zjk"
+   },
+   "content": "这道题采用了线段树优化动态规划的方法\n\n```\nf[i][j] = max(f[l][j - 1] + cnt[l + 1][j]);\n```\n\n暴力显然过不了 考虑优化\n\n线段树 可以优化\n\n扫一遍当前数组 $pre$表示$a[i]$个数可以影响到的数的第一个 也就是前面第一个相同的数的后面\n\n那么第$i$个数只能对$pre[i], i$产生影响\n\n那么线段树就是负责这样一个操作\n\n当前线段数$t[p].dat$维护$f[i - 1][l - 1]$前面$i - 1$个分段到了第i个数\n\n然后修改之后取$max$即可\n\n# code\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int INF = 2139062143;\n\n#define DEBUG(x) std::cerr << #x << ' = ' << x << std::endl\n\ninline ll read() {\n    ll f = 1, x = 0;char ch;\n    do {ch = getchar();if (ch == '-')f = -1;} while (ch > '9' || ch < '0');\n    do {x = x * 10 + ch - '0';ch = getchar();} while (ch >= '0' && ch <= '9');\n    return f * x;\n}\n\nconst int MAX_N = 35000 + 5;\n\nconst int MAX_K = 50 + 5;\n\nint n, k, a[MAX_N], pre[MAX_N], pos[MAX_N], f[MAX_K][MAX_N];\n\nstruct segment_tree {\n\tint l, r, dat, tag;\n} t[MAX_N << 2];\n\n#define ls(p) (p << 1)\n#define rs(p) (p << 1 | 1)\n\nvoid build (int p, int l, int r, int now) {\n\tt[p].l = l; t[p].r = r;\n\tif (l == r) {\n\t\tt[p].dat = f[now][l - 1];\n\t\treturn; \n\t}\n\tint mid = (l + r) >> 1;\n\tbuild (ls(p), l, mid, now);\n\tbuild (rs(p), mid + 1, r, now);\n\tt[p].dat = max(t[ls(p)].dat, t[rs(p)].dat);\n}\n\nvoid push_down (int p) {\n\tif (t[p].tag == 0) return;\n\tt[ls(p)].dat += t[p].tag;\n\tt[rs(p)].dat += t[p].tag;\n\tt[ls(p)].tag += t[p].tag;\n\tt[rs(p)].tag += t[p].tag;\n\tt[p].tag = 0;\n}\n\nvoid change (int p, int l, int r, int v) {\n\tif (l <= t[p].l && t[p].r <= r) {\n\t\tt[p].dat += v;\n\t\tt[p].tag += v;\n\t\treturn ;\n\t}\n\tpush_down(p);\n\tint mid = (t[p].l + t[p].r) >> 1;\n\tif (l <= mid)\n\t\tchange (ls(p), l, r, v);\n\tif (r > mid)\n\t\tchange (rs(p), l, r, v);\n\tt[p].dat = max(t[ls(p)].dat, t[rs(p)].dat);\n}\n\ninline int query (int p, int l, int r) {\n\tif (l <= t[p].l && t[p].r <= r)\n\t\treturn t[p].dat;\n\tpush_down(p);\n\tint mid = (t[p].l + t[p].r) >> 1;\n\tint ans = 0;\n\tif (l <= mid)\n\t\tans = query (ls(p), l, r);\n\tif (r > mid)\n\t\tans = max(ans, query(rs(p), l, r));\n\treturn ans;\n}\n\nint main() {\n\tn = read(); k = read();\n\tfor (int i = 1; i <= n; i ++ ) {\n\t\tint t = read();\n\t\tpre[i] = pos[t] + 1, pos[t] = i;\n\t}\n\tfor (int i = 1; i <= k; i ++ ) {\n\t\tmemset (t, 0, sizeof(t));\n\t\tbuild (1, 1, n, i - 1);\t\n\t\tfor (int j = 1; j <= n; j ++ ) {\n\t\t\tchange (1, pre[j], j, 1);\n\t\t\tf[i][j] = query (1, 1, j);\n\t\t}\n\t}\n\tprintf(\"%d\\n\", f[k][n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3y17vbqi"
+  },
+  {
+   "lid": "5x98hm1c",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1572509191,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 103029,
+    "name": "James_Brady"
+   },
+   "content": "考虑dp\n\n定义$dp[i][j]$为前$i$项分成$j$个区间的最大价值和\n\n方程就为：$dp[i][j]=max(dp[l][j-1]+val(l+1,i))$\n\n$val(l+1,i)$为$[l+1,i]$这个区间中不同数的个数\n\n来慢慢看，先枚举$i$，$j$，再枚举$l$，再求$val(l+1,i)$，时间复杂度为$O(n^{3}k)$，会超时。\n\n我们尝试优化，\n\n我们可以把l倒着枚举，这样就可以边更新答案边统计$val(l+1,i)$。\n\n代码是这个亚子：\n```cpp\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=min(i,k);j++)\n\t\t{\n\t\t\ttot=1;\n\t\t\tmemset(vis,0,sizeof(vis));\n\t\t\tvis[a[i]]=1;\n\t\t\tfor(int l=i-1;l>=1;l--)\n\t\t\t{\n\t\t\t\tdp[i][j]=max(dp[i][j],dp[l][j-1]+tot);\n\t\t\t\tif(!vis[a[l]])\n\t\t\t\ttot++;\n\t\t\t\tvis[a[l]]=1;\n\t\t\t}\n\t\t\tdp[i][j]=max(dp[i][j],dp[0][j-1]+tot);\n\t\t}\n\t}\n```\n\n优化到了$O(n^{2}k)$，但还是会超时。\n\n继续优化，\n\n我们发现，我们枚举的这个$l$是一段连续的区间，我们想到了什么？线段树！\n\n我们把每次求出的$dp[i][j]$丢到一棵线段树上，就可以$O(log_{2}n)$地查询了。岂不美哉？\n\n那么问题又来了，$val(l+1,i)$怎么求呢？\n\n我们记录$a[i]$上一次出现的位置$pos[i]$，则$a[i]$对$[pos[i]+1,i-1]$的$val$值都有贡献1，区间加即可，问题解决。\n\n时间复杂度$O(nklog_{2}n)$\n\ncode：\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<queue>\n#include<cstring>\n#define ll long long\n#define lson id<<1,l,m\n#define rson id<<1|1,m+1,r\nusing namespace std;\nint dp[50010][60],n,k,a[50010],pos[50010],tot;\nint t[60][200010],lzy[60][200010];//对于每个j都开一个线段树\nvoid pushup(int num,int id)\n{\n\tt[num][id]=max(t[num][id<<1],t[num][id<<1|1]);\n}\nvoid pushdown(int num,int id)\n{\n\tif(lzy[num][id]!=0)\n\t{\n\t\tlzy[num][id<<1]+=lzy[num][id];\n\t\tlzy[num][id<<1|1]+=lzy[num][id];\n\t\tt[num][id<<1]+=lzy[num][id];\n\t\tt[num][id<<1|1]+=lzy[num][id];\n\t\tlzy[num][id]=0;\n\t}\n}\nvoid update(int num,int id,int l,int r,int x,int y,int p)\n{\n\tif(x<=l&&r<=y)\n\t{\n\t\tt[num][id]+=p;\n\t\tlzy[num][id]+=p;\n\t\treturn;\n\t}\n\tpushdown(num,id);\n\tint m=(l+r)>>1;\n\tif(x<=m)\n\tupdate(num,lson,x,y,p);\n\tif(y>m)\n\tupdate(num,rson,x,y,p);\n\tpushup(num,id);\n}\nint query(int num,int id,int l,int r,int x,int y)\n{\n\tif(x<=l&&r<=y)\n\treturn t[num][id];\n\tpushdown(num,id);\n\tint m=(l+r)>>1,ans=0;\n\tif(x<=m)\n\tans=max(ans,query(num,lson,x,y));\n\tif(y>m)\n\tans=max(ans,query(num,rson,x,y));\n\treturn ans;\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\tscanf(\"%d\",&a[i]);\n\tfor(int i=1;i<=k;i++)\n\tupdate(0,1,0,n,i,i,-0x3f3f3f3f);//dp[0][1]~dp[0][k]不存在，赋为-inf\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=0;j<=min(i,k);j++)\n\t\tupdate(j,1,0,n,pos[a[i]],i-1,1);\n\t\tpos[a[i]]=i;//更新位置\n\t\tfor(int j=1;j<=min(i,k);j++)\n\t\t{\n\t\t\tdp[i][j]=query(j-1,1,0,n,0,i-1);//转移\n\t\t\tupdate(j,1,0,n,i,i,dp[i][j]);\n\t\t}\n\t}\n\tprintf(\"%d\",dp[n][k]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5x98hm1c"
+  },
+  {
+   "lid": "vpl0pif9",
+   "title": "CF833B The Bakery",
+   "category": 2,
+   "time": 1644828991,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/Coros-Trusds/p/15894491.html)\n\n# 题目大意\n\n将一个长度为 $n$ 的序列分为 $m$ 段，使得总价值最大。\n\n一段区间的价值表示为区间内不同数字的个数。\n\n# 题目分析\n\n先不看数据范围，考虑朴素 $\\rm dp$：\n\n令 $dp[i][j]$ 表示前 $j$ 个数被分成了 $i$ 段的最大总价值，当前状态显然由分和不分区分开，即状态转移方程为 $dp[i][j]=\\max\\{dp[i-1][k]+val(k+1,j)\\}(1\\le k\\lt j)$。\n\n时间复杂度 $\\mathcal{O}(n^3k)$，显然 $\\verb!T!$ 飞。\n\n可以用线段树维护最大值，存储 $dp[i-1][j]$，然后依次考虑每个点的贡献，显然是对区间 $[last[i]+1,i]$ 做贡献 $1$，$last[i]$ 表示序列中上一个值为 $a[i]$ 的数的位置。至于为什么会对这段区间产生贡献，可以看出来如果一个值在区间中出现了很多次，那这些重复的数都不会产生贡献了。优化后时间复杂度为 $\\mathcal{O}(nk\\log n)$。\n\n# 代码\n\n```cpp\n//2022/2/13\n//2022/2/14\n#define _CRT_SECURE_NO_WARNINGS\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <algorithm>\n#define enter() putchar(10)\n#define debug(c,que) cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) cout << arr[i] << w;\n#define speed_up() cin.tie(0),cout.tie(0)\n#define endl \"\\n\"\n#define mst(a,k) memset(a,k,sizeof(a))\n#define Abs(x) ((x) > 0 ? (x) : (-x))\n#define GET(x) ((x) < 0 ? (x) + mod : (x))\n#define MOD(x) \\\n\t((GET(x) >= mod) ? GET(x) - mod : GET(x))\nnamespace Newstd {\n\tchar buf[1 << 21],*p1 = buf,*p2 = buf;\n\tinline int getc() {\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++;\n\t}\n\tinline int read() {\n\t\tint ret = 0,f = 0;char ch = getc();\n\t\twhile (!isdigit(ch)) {\n\t\t\tif(ch == '-') f = 1;\n\t\t\tch = getc();\n\t\t}\n\t\twhile (isdigit(ch)) {\n\t\t\tret = (ret << 3) + (ret << 1) + ch - 48;\n\t\t\tch = getc();\n\t\t}\n\t\treturn f ? -ret : ret;\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\nusing namespace std;\n\nconst int ma1 = 3.5e4 + 5,ma2 = 55;\nint a[ma1],pre[ma1],lst[ma1],dp[ma2][ma1];\n//dp[i][j]:前 j 个数分成 i 段的最大价值和\nint n,m;\n\nstruct Segment_Tree {\n\tstruct Node {\n\t\tint l,r;\n\t\tint tag,Max;\n\t} node[ma1 << 2];\n\t#define lson (p << 1)\n\t#define rson (p << 1 | 1)\n\tinline void pushup(int p) {\n\t\tnode[p].Max = max(node[lson].Max,node[rson].Max);\n\t}\n\tinline void build(int p,int l,int r,int k) {\n\t\tnode[p].l = l,node[p].r = r,node[p].tag = 0,node[p].Max = 0;\n\t\tif (l == r) {\n\t\t\tnode[p].Max = dp[k][l];\n\t\t\treturn;\n\t\t}\n\t\tint mid = l + r >> 1;\n\t\tbuild(lson,l,mid,k),build(rson,mid + 1,r,k);\n\t\tpushup(p);\n\t}\n\tinline void pushdown(int p) {\n\t\tif (node[p].tag) {\n\t\t\tnode[lson].tag += node[p].tag,node[rson].tag += node[p].tag;\n\t\t\tnode[lson].Max += node[p].tag,node[rson].Max += node[p].tag;\n\t\t\tnode[p].tag = 0;\n\t\t}\n\t}\n\tinline void update(int x,int y,int p,int k) {\n\t\tif (x <= node[p].l && node[p].r <= y) {\n\t\t\tnode[p].tag += k,node[p].Max += k;\n\t\t\treturn;\n\t\t}\n\t\tpushdown(p);\n\t\tint mid = node[p].l + node[p].r >> 1;\n\t\tif (x <= mid) update(x,y,lson,k);\n\t\tif (y > mid) update(x,y,rson,k);\n\t\tpushup(p);\n\t}\n\tinline int query(int x,int y,int p) {\n\t\tif (x <= node[p].l && node[p].r <= y) {\n\t\t\treturn node[p].Max;\n\t\t}\n\t\tpushdown(p);\n\t\tint mid = node[p].l + node[p].r >> 1,res = 0;\n\t\tif (x <= mid) res = max(res,query(x,y,lson));\n\t\tif (y > mid) res = max(res,query(x,y,rson));\n\t\treturn res;\n\t}\n\t#undef lson\n\t#undef rson\n} seg;\nint main(void) {\n#ifndef ONLINE_JUDGE\n\tfreopen(\"in.txt\",\"r\",stdin);\n#endif\n\tn = read(),m = read();\n\tfor (register int i = 1;i <= n; ++ i) a[i] = read();\n\tfor (register int i = 1;i <= n; ++ i) {\n\t\tlst[i] = pre[a[i]];\n\t\tpre[a[i]] = i;\n\t}\n\tfor (register int i = 1;i <= m; ++ i) {\n\t\tseg.build(1,0,n - 1,i - 1);\n\t\tfor (register int j = 1;j <= n; ++ j) {\n\t\t\tseg.update(lst[j] + 1,j,1,1);\n\t\t\tdp[i][j] = seg.query(1,j,1);\n\t\t}\n\t}\n\tprintf(\"%d\\n\",dp[m][n]);\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vpl0pif9"
+  },
+  {
+   "lid": "zya9wnh7",
+   "title": "CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1605251492,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 220285,
+    "name": "Saber_Master"
+   },
+   "content": "[CF833B The Bakery](https://www.luogu.com.cn/problem/CF833B)\n\n#### 线段树优化dp\n\n首先如果面对小数据范围，我们不难推出$kn^2dp$，即扫描$k$轮.我们若要求$f[i][j]$,则从$i$出发往前扫一遍，每次遇到没遇见过的数则$cnt$加上$1$,所以$f[i][j]=max{f[k][j-1]+cnt}$\n\n我们发现每次$O(n)$扫一遍求$cnt$数组浪费大量时间，于是想办法优化.\n\n设$g(i, j)$表示从$i$到$j$中不同的数字个数.我们固定住$j$，那么$num[j]$只对上一次出现位置的下一位置到$j$这里有贡献。所以维护一个$last$数组，$last[x]$表示$x$这个数字上次出现的位置.\n\n接下来利用线段树维护，我们维护$k$轮，由于$k$很小，所以我们有很大的操作空间.每次新开一轮的时候重构线段树，第$k$轮将上面$l$位置的值表示为$f[l-1][k]$方便转移,每次扫描$f[i][k]$时，将线段树上$[last[i]+1, k]$的部分加上$1$.于是我们只需要线段树区间加,区间查询最大值即可.\n\n$O(kn \\log n)$\n\n核心代码\n\n```cpp\nconst ll N=3.5e4+5;\n\nll n, k;\nll f[N][51];\nll pos[N], last[N];\nll num[N];\nstruct segment{\n\tll dat[N<<2], lazy[N<<2];\n\t\n\tinline void build(ll p, ll l, ll r, ll now){\n\t\tif (l==r) return (void) (dat[p]=f[l-1][now]);\n\t\tll mid=l+r>>1;\n\t\tbuild(p<<1, l, mid, now); \n\t\tbuild(p<<1|1, mid+1, r, now);\n\t\tdat[p]=max(dat[p<<1], dat[p<<1|1]);\n\t}\n\t\n\tinline void pushup(ll p, ll val){\n\t\tdat[p]+=val; lazy[p]+=val;\n\t}\n\t\n\tinline void pushdown(ll p, ll l, ll r){\n\t\tif (!lazy[p] || l==r) return;\n\t\tpushup(p<<1, lazy[p]); pushup(p<<1|1, lazy[p]);\n\t\treturn (void)(lazy[p]=0);\n\t}\n\t\n\tinline void update(ll p, ll l, ll r, ll u, ll v, ll val){\n\t\tpushdown(p, l, r);\n\t\tif (u<=l && r<=v) return pushup(p, val);\n\t\tll mid=l+r>>1;\n\t\tif (u<=mid) update(p<<1, l, mid, u, v, val);\n\t\tif (v>mid) update(p<<1|1, mid+1, r, u, v, val);\n\t\tdat[p]=max(dat[p<<1], dat[p<<1|1]);\n\t}\n\t\n\tinline ll query(ll p, ll l, ll r, ll u, ll v){\n\t\tpushdown(p, l, r);\n\t\tif (u<=l && r<=v) return dat[p];\n\t\tll mid=l+r>>1, res=0;\n\t\tif (u<=mid) chkmax(res, query(p<<1, l, mid, u, v));\n\t\tif (v>mid) chkmax(res, query(p<<1|1, mid+1, r, u, v));\n\t\treturn res;\n\t}\n}tree[51];\n\nint main(){\n\tread(n); read(k);\n\tfor (R ll i=1; i<=n; i++){\n\t\tread(num[i]);\n\t\tlast[i]=pos[num[i]];\n\t\tpos[num[i]]=i;\n\t}\n\t\n\tfor (R ll i=1; i<=k; i++){\n\t\ttree[i].build(1, 1, n, i-1);\n\t\tfor (R ll j=1; j<=n; j++){\n\t\t\ttree[i].update(1, 1, n, last[j]+1, j, 1);\n\t\t\tf[j][i]=tree[i].query(1, 1, n, 1, j);\n\t\t}\n\t}\n\twriteln(f[n][k]);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zya9wnh7"
+  },
+  {
+   "lid": "ripg8n8k",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1605249443,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 103023,
+    "name": "Cylete"
+   },
+   "content": "首先朴素的暴力DP比较显然\n\n$f[i][j] = max\\{f[k][j - 1] + val(k + 1, i)\\}$\n\n其中$f[i][j]$表示将前$i$个分为$j$段的最大价值，$val(i, j)$表示将$i$到$j$分为一段时这一段的价值\n\n那么显然$j - 1 <= k <= i - 1$（至少分为$j - 1$段， 至多$i$为一段）\n\n如果暴力上的话复杂度是$O(kn^2)$\n\n首先$O(nk)$是无法优化的，毕竟数组都有$nk$了\n\n我们考虑如果优化计算$val(i,j)$\n\n考虑一个数字对答案的贡献\n\n**显然只有在$[pre[a[i]] + 1, i]$分段时$a[i]$才会对这里的答案有贡献**\n\n其中$pre[a[i]]$表示$a[i]$上一次出现的位置\n\n所以我们就可以用线段树优化求$max$\n\n对于每个$f[i][j]$，先建树，权值为$f[i][j - 1]$\n\n对于每一个$i$，$O(log_2n)$加上它对答案的贡献$val$，然后求$max(j - 1, i)$(很多题解直接求$[1, i]$其实也是对的，这题随着分的段数越多答案是不减的，实测都可以通过）\n\n```cpp\n#define int long long\n#define mid ((l+r)>>1)\n#define lson (o<<1)\n#define rson (o<<1|1)\n#define R register\n\nconst int N = 35555;\n\nint n, k;\nint f[N][55], pos[N], pre[N];\nint tree[N << 2], lazy[N << 2];\n\ninline void pushup(int o)\n{\n\ttree[o] = max(tree[lson], tree[rson]);\n}\n\ninline void pushdown(int o)\n{\n\tif(!lazy[o]) return;\n\ttree[lson] += lazy[o];\n\ttree[rson] += lazy[o];\n\tlazy[lson] += lazy[o];\n\tlazy[rson] += lazy[o];\n\tlazy[o] = 0;\n}\n\ninline void build(int o, int l, int r, int now)\n{\n\tlazy[o] = 0;//记得每次清0！！\n\tif(l == r)\n\t{\n\t\ttree[o] = f[l - 1][now - 1];//在上一个k的基础上建树 \n\t\treturn;\n\t}\n\tbuild(lson, l, mid, now);\n\tbuild(rson, mid + 1, r, now);\n\tpushup(o);\n}\n\ninline void add(int o, int l, int r, int ql, int qr, int val)\n{\n\tif(ql <= l && r <= qr)\n\t{\n\t\ttree[o] += val;\n\t\tlazy[o] += val;\n\t\treturn;\n\t}\n\tpushdown(o);\n\tif(ql <= mid) add(lson, l, mid, ql, qr, val);\n\tif(qr > mid) add(rson, mid + 1, r, ql, qr, val);\n\tpushup(o);\n}\n\ninline int query(int o, int l, int r, int ql, int qr)\n{\n\tif(ql <= l && r <= qr) return tree[o];\n\tpushdown(o);\n\tint res = 0;\n\tif(ql <= mid) res = max(res, query(lson, l, mid, ql, qr));\n\tif(qr > mid) res = max(res, query(rson, mid + 1, r, ql, qr));\n\treturn res;\n}\n\nsigned main()\n{\n\tread(n); read(k);\n\tfor(R int i = 1, x; i <= n; i++)\n\t{\n\t\tread(x);\n\t\tpre[i] = pos[x] + 1;\n\t\tpos[x] = i;\n\t}\n\tfor(R int j = 1; j <= k; j++)\n\t{\n\t\tbuild(1, 1, n, j);\n\t\tfor(R int i = 1; i <= n; i++)\n\t\t{\n\t\t\tadd(1, 1, n, pre[i], i, 1);\n\t\t\tif(j - 1 <= i) f[i][j] = query(1, 1, n, j - 1, i);//[1, i]也是对的 \n\t\t}\n\t}\n\twriteln(f[n][k]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ripg8n8k"
+  },
+  {
+   "lid": "26d8ua9e",
+   "title": "[CF833B]The Bakery",
+   "category": 2,
+   "time": 1575342046,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123809,
+    "name": "crashed"
+   },
+   "content": "# 题目\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[点这里](https://www.luogu.com.cn/problem/CF833B)看题目。  \n# 分析\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;一个非常暴力的$O(kn^2)$的$dp$很好想：  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$f(i,j)$：前$j$个数分成$i$段的最大权值和。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;转移：\n$$f(i,j)=\\max_{i-1\\le k<j}\\{f(i-1,k)+w(k+1,j)\\}$$  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$w(i,j)$表示$[i,j]$的权值，也就是$[i,j]$中不重复的数的数量。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;显然是$T$的。考虑优化。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;不难发现本题的难点在于求出$w$。不过，根据主席树求区间不重复数的数量的方法（不知道的可以先去百度），我们也可以不用主席树，用线段树在扫一遍的过程中动态更新出$w$的值。   \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;考虑当前扫到了$a_i$，上一次出现$a_i$的位置是$lst(a_i)$。那么之后对于所有$<i$的转移点，它们的$w$中都会统计上$a_i$。而之前$<lst(a_i)$实际上已经计算过一次$a_i$了，所以还要减掉一次。这样的区间操作可以用线段树。所以直接用线段树维护每一个转移点上的对应的转移值，最后查询最大值就可以了。时间是$O(knlog_2n)$。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;~~学了决策单调性的优化，但是还是不会用才这样写的......~~\n# 代码\n```cpp\n#include <cmath>\n#include <cstdio>\n\n#define isLeaf( a ) ( segTree[a].l == segTree[a].r ) \n\nconst int INF = 0x3f3f3f3f, MAXN = 35005, MAXK = 55;\n\ntemplate<typename _T>\nvoid read( _T &x )\n{\n\tx = 0; char s = getchar();int f = 1;\n\twhile( s < '0' || '9' < s ) { f = 1; if( s == '-' ) f = -1; s = getchar(); }\n\twhile( '0' <= s && s <= '9' ) { x = ( x << 3 ) + ( x << 1 ) + s - '0', s = getchar(); }\n\tx *= f;\n}\n\ntemplate<typename _T>\nvoid write( _T x )\n{\n\tif( x < 0 ) { putchar( '-' ), x = -x; }\n\tif( 9 < x ) { write( x / 10 ); }\n\tputchar( x % 10 + '0' );\n}\n\ntemplate<typename _T>\n_T MIN( const _T a, const _T b )\n{\n\treturn a < b ? a : b;\n}\n\ntemplate<typename _T>\n_T MAX( const _T a, const _T b )\n{\n\treturn a > b ? a : b;\n}\n\nstruct segmentTreeNode\n{\n\tint l, r;\n\tint mx, tag;\n}segTree[MAXN << 2];\n\nint f[MAXK][MAXN];\nint a[MAXN], lst[MAXN];\nint N, K, siz;\n\nvoid upt( const int now ) { segTree[now].mx = MAX( segTree[now << 1].mx, segTree[now << 1 | 1].mx ); }\n\nvoid build( const int k, const int now, const int left, const int right )\n{\n\tsegTree[now].l = left, segTree[now].r = right, segTree[now].tag = 0;\n\tif( isLeaf( now ) ) { segTree[now].mx = f[k - 1][left]; return; }\n\tint mid = left + right >> 1;\n\tbuild( k, now << 1, left, mid ), build( k, now << 1 | 1, mid + 1, right );\n\tupt( now );\n}\n\nvoid add( const int now, const int val ) \n{\n\tsegTree[now].tag += val, segTree[now].mx += val;\n}\n\nvoid normalize( const int now )\n{\n\tif( ! segTree[now].tag ) return ;\n\tadd( now << 1, segTree[now].tag ), add( now << 1 | 1, segTree[now].tag );\n\tsegTree[now].tag = 0;\n}\n\nvoid update( const int now, const int segL, const int segR, const int val )\n{\n\tif( segR < segTree[now].l || segTree[now].r < segL ) return ;\n\tif( segL <= segTree[now].l && segTree[now].r <= segR ) { add( now, val ); return ; }\n\tif( isLeaf( now ) ) return ; normalize( now );\n\tupdate( now << 1, segL, segR, val ), update( now << 1 | 1, segL, segR, val );\n\tupt( now );\n}\n\nint query( const int now, const int segL, const int segR )\n{\n\tif( segR < segTree[now].l || segTree[now].r < segL ) return -INF;\n\tif( segL <= segTree[now].l && segTree[now].r <= segR ) return segTree[now].mx;\n\tif( isLeaf( now ) ) return -INF; normalize( now );\n\tint val = query( now << 1, segL, segR );\n\treturn MAX( val, query( now << 1 | 1, segL, segR ) );\n}\n\nint main()\n{\n\tread( N ), read( K );\n\tfor( int i = 1 ; i <= N ; i ++ ) read( a[i] );\n\tfor( int i = 1 ; i <= N ; i ++ ) f[0][i] = -INF;\n\tfor( int j = 1 ; j <= K ; j ++ )\n\t{\n\t\tfor( int i = 1 ; i <= N ; i ++ ) lst[i] = -1;\n\t\tbuild( j, 1, 0, N - 1 );\n\t\tfor( int i = 1 ; i <= N ; i ++ )\n\t\t{\n\t\t\tif( ~ lst[a[i]] ) update( 1, 0, lst[a[i]] - 1, -1 );\n\t\t\tupdate( 1, 0, i - 1, 1 ), lst[a[i]] = i;\n\t\t\tif( i >= j ) f[j][i] = query( 1, j - 1, i - 1 );\n\t\t\telse f[j][i] = -INF;\n\t\t}\n\t}\n\twrite( f[K][N] ), putchar( '\\n' );\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/26d8ua9e"
+  },
+  {
+   "lid": "uou97e82",
+   "title": "题解 CF833B 【The Bakery】",
+   "category": 2,
+   "time": 1544543601,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 13117,
+    "name": "Ouaoan"
+   },
+   "content": "题目：[The Bakery](https://www.luogu.org/problemnew/show/CF833B)\n\n[kevin_yu的题解](https://www.luogu.org/blog/105496/solution-cf833b)\n\n之前没有好好听@kevin_yu讲题，做了一晚上……\n\n这篇题解主要是对kevin_yu的补充以及代码注释的扩充，可能有助于大家的理解。\n\n\n\n#### 思路：\n---\n##### part 1.dp\n一个很容易想到的$O(n^2k)$算法——\n\n令$f[i][j]$表示前i的位置划分j次的价值。\n\n转移方程：\n\n$f[i][j]=max \\ (f[k][j-1]+cnt[k][i] )$\n\n其中，k是一个中间值，代表划分枚举的位置。\n\n然后，我们知道这样做一定会超时，所以我们需要优化。\n\n---\n##### part 2.线段树\n\n我们选择优化转移，也就是说省去中间值k的枚举。\n\n再看我们的转移方程，可以发现，我们取得是$f[k][j-1]+cnt[k][i]$这一段的最大值。\n\n对于这种类型的取max的dp的优化，可以选择 单调队列优化 / nlogn数据结构优化。\n\n如果使用单调队列，我们可以处理出$\\ max\\ {f[k][j-1]}$，但是$cnt[k][i]$这种数据却无法操作。\n\n所以考虑数据结构，也就是动态区间最值的最简单工具——线段树。\n\n令pre[i]表示上一次出现与i同颜色的蛋糕的位置。\n\n假设我们在pre[i]和i之间取分割点k，那么末点在区间$[k,i]$间都是可以拥有col[i]的，而$[\\ pre[i] , k)$这一段一定是没有col[i]的。\n\n这样看，我们每次在线段树上更新$[pre[i],i]$，查询$[1,i]$就可以处理cnt的问题了。\n\n而f[k][j-1]只需要在建树时加上就好。\n\n具体实现见代码及注释——\n\n---\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define maxn 35000\n#define maxm 50\n#define read(x) scanf(\"%d\",&x)\n\n#define lson (o*2)\n#define rson (o*2+1)\n#define mid (L+(R-L)/2)\n\nint n,m;\t\nint f[maxn+5][maxm+5];\t//f[i][j]：前i的位置划分j次的价值 \n\nint pre[maxn+5];\t//上一次出现与i同颜色的蛋糕的位置\nmap<int,int> mp;\t//用来更新pre \n\n//线段树部分 \n\nint a[maxn*10+5];\t//线段树 \nint lzy[maxn*10+5];\t//lazy tag\n\nvoid push_up(int o) {\t//通过子节点更新父节点的值 \n\ta[o]=max(a[lson],a[rson]);\n}\n\nvoid make_tree(int o,int L,int R,int row) {\t//建树\n\ta[o]=lzy[o]=0; \n\tif(L==R) {\n\t\ta[o]=f[L-1][row-1];\n\t\treturn ;\n\t}\n\tmake_tree(lson,L,mid,row),make_tree(rson,mid+1,R,row);\n\tpush_up(o);\n}\n\nvoid push_down(int o) {\t//下传lazy tag \n\ta[lson]+=lzy[o],a[rson]+=lzy[o];\n\tlzy[lson]+=lzy[o],lzy[rson]+=lzy[o];\n\tlzy[o]=0;\n}\n\nint P,Q;\t//修改及查询的区间 \n\nvoid update(int o,int L,int R) {\t//更新 \n\tif(L>Q||R<P) return ;\n\tif(L>=P&&R<=Q) {\n\t\tlzy[o]++;\n\t\ta[o]++;\n\t\treturn ;\n\t}\n\tpush_down(o);\n\tupdate(lson,L,mid),update(rson,mid+1,R);\n\tpush_up(o);\n}\n\nint query(int o,int L,int R) {\t//查询 \n\tif(L>Q||R<P) return 0;\n\tif(L>=P&&R<=Q) {\n\t\treturn a[o];\n\t}\n\tpush_down(o);\n\treturn max(query(lson,L,mid),query(rson,mid+1,R));\n}\n\nint main() {\n\tread(n),read(m);\n\tfor(int i=1;i<=n;i++) {\n\t\tint x;\n\t\tread(x);\n\t\tif(mp.count(x)) pre[i]=mp[x]+1;\n\t\telse pre[i]=1;\n\t\tmp[x]=i;\n\t}\n\tfor(int j=1;j<=m;j++) {\n\t\tmake_tree(1,1,n,j);\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tP=pre[i],Q=i;\n\t\t\tupdate(1,1,n);\n\t\t\tP=1,Q=i;\n\t\t\tf[i][j]=query(1,1,n);\n\t\t}\n\t}\n\t\n\tprintf(\"%d\",f[n][m]);\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uou97e82"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF833B",
+ "fetched_at": "2026-12-30T15:40:31+08:00",
+ "source": "luogu.com.cn"
+}

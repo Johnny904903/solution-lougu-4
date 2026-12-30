@@ -1,6 +1,6 @@
 # AT_abc338_f [ABC338F] Negative Traveling Salesman
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：动态规划 DP, 状态合并
 - 提供者：洛谷
 - 时间限制：6000 ms

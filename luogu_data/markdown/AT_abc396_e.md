@@ -1,6 +1,6 @@
 # AT_abc396_e [ABC396E] Min of Restricted Sum
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：图论建模, 连通块, 位运算
 - 提供者：洛谷
 - 时间限制：3000 ms

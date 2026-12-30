@@ -1,0 +1,140 @@
+{
+ "pid": "UVA817",
+ "type": "UVA",
+ "name": "数字表达式 According to Bartjens",
+ "difficulty": 6,
+ "difficultyName": "省选/NOI−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 229,
+ "totalAccepted": 62,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2100100=\n77=\n=",
+   "Problem 1\n2100-100=\n2*100*10+0=\n2*100*10-0=\nProblem 2\nIMPOSSIBLE"
+  ]
+ ],
+ "content": {
+  "name": "数字表达式 According to Bartjens",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=10&page=show_problem&problem=758\n\n[PDF](https://uva.onlinejudge.org/external/8/p817.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA817/b3db392b4125362d324fe476a3fe5c1402f36381.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA817/1ca0298eef8b18f477b72701e47be63d03559daa.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA817/81a82503dc48ae4fbc46673a3804992d49b2cdb9.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8tfel6uj",
+   "title": "题解：UVA817 数字表达式 According to Bartjens",
+   "category": 2,
+   "time": 1719738537,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 631926,
+    "name": "__delta_epsilon__"
+   },
+   "content": "### 题外话\n\n第一篇紫题题解！\n\n### 题目大意\n\n给定一个整数，在其中插入 `+` 或 `-` 或 `*` 形成一个算式。若计算结果为 $2000$ 则将其输出，需要满足算式中每个数都没有前导 $0$。\n\n### 思路分析\n\nDFS 枚举所有可能的结果。分别计算并判断后输出结果。\n\n先来处理计算部分，假设现在给定一个算式 $s$，我们需要求出其计算结果。\n\n由于 $s$ 中只包含 $+,-,\\times$ 三种运算，而且没有括号，所以有一种简单的实现。\n\n先将算式中第一个数压入栈中，接着判断符号，若符号为 `*`，则弹出栈顶，并压入栈顶元素和下一个数的乘积，若符号为 `+`，则直接压入下一个数，若符号为 `-`，则压入下一个数的相反数，最后把栈中元素全部求和即可。\n\n比如说我们要计算 $3-2\\times8+3$。\n\n先往栈中压入 $3$。栈：$3$。\n\n再压入 $-2$。栈：$3,-2$。\n\n弹出 $-2$ 并压入 $(-2)\\times8$。栈：$3,-16$。\n\n压入 $3$。栈：$3,-16,3$。\n\n答案为 $3-16+3=-10$。\n\n实现上，我认为逐字符读入太烦了，所以我们使用 `stringstream`。\n\n简单介绍一下用法：\n\n定义一个 stringstream。\n\n```\nstringstream ss;\n```\n\n向 stringstream 中输入、输出。\n\n```\nss << ...;\nss >> ...;\n```\n\n我们向 stringstream 中输入一个 string 类型的字符串，再输出到一个 int 类型的变量中，就可以取出该字符串第一个出现的整型。\n\n所以这一部分代码：\n\n```cpp\nint calc(string s) {\n\tstack<int> num;\n\tstringstream ss;\n\tint x; char op;\n\tss << s;\n\tss >> x;\n\tnum.push(x);\n\twhile(ss >> op >> x) {\n\t\tif(op == '*') {\n\t\t\tint y = num.top();\n\t\t\tnum.pop();\n\t\t\tnum.push(x * y);\n\t\t}\n\t\telse if (op == '-')\n\t\t\tnum.push(-x);\n\t\telse\n\t\t\tnum.push(x);\n\t}\n\twhile(num.size() != 1) {\n\t\tint y = num.top();\n\t\tnum.pop();\n\t\tx = num.top();\n\t\tnum.pop();\n\t\tnum.push(x + y);\n\t}\n\treturn num.top();\n}\n```\n\n接着来实现 DFS 部分。\n\n我们用 `dfs(string tmp, int x)` 表示当前从字符串中已经取到第 $x$ 个字符，拼成的算式为 $tmp$。\n\n当 $x=|s|-1$ 的时候需要计算 $tmp$ 的结果并输出，退出函数。\n\n其他情况下，无论当前算式是什么，显然可以往 $tmp$ 后拼接运算符和后面的数字。主要问题在于，什么时候需要判断下一个字符能够直接拼接到算式上？\n\n分类讨论，如果 $tmp$ 末尾是一个非零数字，那么肯定可以将下一个字符直接拼接在 $tmp$ 后。如果 $tmp$ 末尾是 $0$，看它前面是不是已经有其他的数字了，如果有，就说明还可以添加数字（即这个 $0$ 不是前导 $0$），如果没有，就说明这是一个前导 $0$，后面必须加符号。\n\n代码如下：\n\n```\nvoid dfs(string tmp, int x) {\n\tif(x == str.size() - 1) {\n\t\tif (calc(tmp) == 2000) {\n\t\t\tcout << \"  \" << tmp << \"=\" << endl;\n\t\t\tflag = true;\n\t\t}\n\t\treturn ;\n\t}\n\tdfs(tmp + '+' + str[x], x + 1);\n\tdfs(tmp + '-' + str[x], x + 1);\n\tdfs(tmp + '*' + str[x], x + 1);\n\tif(tmp[tmp.size() - 1] == '0' && isdigit(tmp[tmp.size() - 2]) || tmp[tmp.size() - 1] != '0')\n\t\tdfs(tmp + str[x], x + 1);\n}\n```\n\n[完整代码](https://www.luogu.com/paste/976mao9m)。\n\n坑点：\n\n- 输出时除了形如 `Problem *` 的行以外均要加上两个空格。\n- 特判 `2000=`，此时应当输出 `IMPOSSIBLE`。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8tfel6uj"
+  },
+  {
+   "lid": "vw0w16hg",
+   "title": "题解 UVA817 【数字表达式 According to Bartjens】",
+   "category": 2,
+   "time": 1583728052,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87259,
+    "name": "Snowlanuck"
+   },
+   "content": "题目地址:https://www.luogu.com.cn/problem/UVA817\n\n本萌新的第一道紫题AC\n\n直接暴力dfs即可,每个数之间都可以加或者不加运算符,由于最多只会给9个数,那么最多的运算次数也就是262144次,属于可接受范围内\n\n主要的难点不在于dfs上,而在于计算上.也就是对表达式进行求值,我也没学过关于表达式求值的高端操作,就按自己想的写了\n\n以及对于前导0的判断很重要,我前几次WA都栽在这了,还有2000=这样的结果是不允许的,一定要插入过符号\n\n还有格式问题,答案前需要多加两个空格(Problem x前不用)\n\n参考代码:\n\n```cpp\n#define _CRT_SECURE_NO_WARNINGS\n#include<bits/stdc++.h>\nusing namespace std;\n\nstring line; bool AKIOI = false;\nconst char oper[] = { '+','-','*',' ' }; //+ - * 或者 不插入\nchar val[20];//存插入的符号\n\nbool GetSum(int step, string &out)\n{//这里没用栈进行求值\n\tvector<int> Nums; vector<char> opers; out.clear();\n\tint start = 0, Num = 0;\n\tint length = (int)line.length() - 1;\n\tfor (int i = 0; i < length; i++)\n\t{\n\t\tif (val[i] == ' ') { continue; }\n\t\tNum = 0;\n\t\tfor (int j = start; j <= i; j++)\n\t\t{\n\t\t\tif (start < i && line[start] == '0') { return false; } //判断是否以0为开头\n\t\t\tNum = Num * 10 + (line[j] - '0');\n\t\t}\n\t\tNums.push_back(Num); opers.push_back(val[i]);\n\t\tstart = i + 1;\n\t}\n\tNum = 0;\n\tfor (int i = start; i < length; i++)\n\t{\n\t\tif (start < length - 1 && line[start] == '0') { return false; } //判断是否以0为开头\n\t\tNum = Num * 10 + (line[i] - '0');\n\t}\n\tNums.push_back(Num);\n\n\tfor (size_t i = 0; i < opers.size(); i++)\n\t{\n\t\tout += to_string(Nums[i]); out += opers[i];\n\t}\n\tout += to_string(Nums[Nums.size() - 1]);\n\tout += '=';\n\tif (out == \"2000=\") { return false; }\n\t//计算乘法\n\tfor (size_t i = 0; i < opers.size(); i++)\n\t{\n\t\tif (opers[i] != '*') { continue; }\n\t\topers.erase(opers.begin() + i);\n\t\tNums[i] *= Nums[i + 1]; Nums.erase(Nums.begin() + i + 1);\n\t\ti--;\n\t}\n\t//计算加减法\n\tfor (size_t i = 0; i < opers.size(); i++)\n\t{\n\t\tif (opers[i] == '+') { Nums[0] += Nums[i + 1]; }\n\t\telse { Nums[0] -= Nums[i + 1]; }\n\t\tNums.erase(Nums.begin() + i + 1);\n\t\topers.erase(opers.begin() + i);\n\t\ti--;\n\t}\n\treturn (Nums[0] == 2000);\n}\nvector<string> Res;\nvoid dfs(int step)\n{\n\tif (step == (int)line.length() - 2)\n\t{//计算结果\n\t\tval[step] = ' '; string out;\n\t\tif (GetSum(step, out))\n\t\t{\n\t\t\tAKIOI = true;\n\t\t\tRes.push_back(out);\n\t\t}\n\t\treturn;\n\t}\n\tfor (int i = 0; i < 4; i++)\n\t{\n\t\tval[step] = oper[i];\n\t\tdfs(step + 1);\n\t}\n}\n\nint main()\n{\n\tint cnt = 0;\n\twhile (getline(cin, line))\n\t{\n\t\tif (line.empty()) { continue; } if (line[0] == '=') { break; } AKIOI = false;\n\t\tprintf(\"Problem %d\\n\", ++cnt); Res.clear();\n\t\tmemset(val, 0, sizeof(val));\n\t\tdfs(0);\n\t\tif (!AKIOI) { cout << \"  IMPOSSIBLE\" << endl; continue; }\n\t\tsort(Res.begin(), Res.end());\n\t\tfor (size_t i = 0; i < Res.size(); i++)\n\t\t\tcout << \"  \" << Res[i] << endl;\n\t}\n\n\treturn 0;\n}\n```\n\n以及,如果你测试过udebug上的数据没问题却WA的话,极大可能是因为前导0判断不对\n\n下面给出个人测试出的超强数据 基本上一个测试案例就能知道哪里错了\n\n[测试数据](https://www.luogu.com.cn/paste/3psk02hf)\n\n更多的自用数据\n\ninput\n```\n789456123=\n487955546=\n321564999=\n665432116=\n99553621=\n485135698=\n9999992000=\n\n```\n\n自行对拍\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vw0w16hg"
+  },
+  {
+   "lid": "r5xa72z8",
+   "title": "题解 UVA817 【数字表达式 According to Bartjens】",
+   "category": 2,
+   "time": 1587785142,
+   "upvote": 1,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 195331,
+    "name": "Mine_King"
+   },
+   "content": "首先这题翻译和样例有点问题，下面是本人整理的题面：\n\n## 题目描述：\n\n某教授出了一些题，但是打印机坏了，只打印了数字和等号。已知这些算式最终的结果都是$2000$，问这个式子可能长什么样。  \n**注意：像`2000=`这样的是不算的。而且不能有前导0。**\n\n## 输入格式：\n\n**输入包含多组数据。**  \n每组数据输入一个字符串，由$1$~$9$个数字加一个等号组成。输入以一个等号结束。\n\n## 输出格式：\n\n对于第i组数据，先输出`Problem i`，然后换行。每个可行的方案占一行，前面缩进两格，若没有可行的方案则输出`IMPOSSIBLE`，也要缩进两格。输出顺序按字典序来，也就是`'*'`,`'+'`,`'-'`,`''`。\n\n## 输入输出样例样例：\n\ninput:\n```\n2100100=\n77=\n=\n```\noutput:\n```cpp\nProblem 1\n  2*100*10+0=\n  2*100*10-0=\n  2100-100=\nProblem 2\n  IMPOSSIBLE\n```\n\n上面就是本人整理的题目描述。\n\n然后来讲这题的做法。其实很明显，这题可以dfs（看上面的数据范围）。然后重点就是求这个式子的值。怎么求呢？首先，我们在dfs时可以把每个数都先算好而不是在求值的时候再算。然后求值时就只要遇到乘号时先算就OK了。  \n这样可能不容易理解，那么就看代码注释吧。\n\n```cpp\n#include<cstdio>\n#include<string>\n#include<iostream>\n#include<cstdlib>\nusing namespace std;\nconst char ch[3]={'*','+','-'};\nstring s;\nint k,num[10];//k记录有几个数，num记录每个数\nchar c[10];//ci表示第i个数前的符号\nbool flag;//flag=true表示有可行方案，否则为无可行方案\nvoid print()//输出\n{\n\tflag=true;//如果输出了就是有可行方案了\n\tprintf(\"  %d\",num[1]);//记得多输出两个空格\n\tfor(int i=2;i<=k;i++) printf(\"%c%d\",c[i],num[i]);//输出\n\tprintf(\"=\\n\");//输出等号并回车\n\treturn ;\n}\nbool check()//计算值是否等于2000\n{\n    int i=1,sum=num[1];//记录初值\n    for(int j=2;c[j]=='*';j++) sum*=num[j],i++;//处理最开始就是*的情况，并更新当前所在的位置\n    i++;//手算一下可以发现还要加一\n    while(i<=k)\n    {\n        if(c[i+1]=='*')//下一个是*，那么就先把他们算出来再处理\n        {\n            int ans=num[i];//记录初值\n            int j=i+1;\n            for(;c[j]=='*';j++) ans*=num[j];//会有连乘，所以只要当前是*就继续做\n            if(c[i]=='+') sum+=ans;\n            else sum-=ans;\n            //处理\n            i=j;//更改i\n            continue;\n        }\n        if(c[i]=='+') sum+=num[i];\n        else sum-=num[i];\n        //没有*就直接处理num[i]就行了\n        i++;//更改i\n    }\n    if(sum==2000) return true;\n    return false;\n    //是2000就是true，否则为false\n}\nvoid dfs(int x)//dfs枚举\n{\n\tif(x==s.length())//枚举完了\n\t{\n\t\tif(check()) print();//可行就输出\n\t\treturn ;\n\t}\n\tfor(int i=0;i<3;i++)//枚举三种符号\n\t{\n\t\tk++;//既然添加符号那么就说明要加一个数\n\t\tc[k]=ch[i];//记录\n\t\tnum[k]=s[x-1]-48;//记录值\n\t\tdfs(x+1);//\n\t\tk--;//回溯\n\t}\n\tif(num[k]==0) return ;//当前这个是0，说明前一个数是0，如果这时再不加符号就会出现前导0\n\tnum[k]=num[k]*10+(s[x-1]-48);//更改这个数的值\n\tdfs(x+1);\n\tnum[k]/=10;//回溯\n\treturn ;\n}\nint main()\n{\n\tfor(int i=1;cin>>s&&s!=\"=\";i++)\n\t{\n\t\tprintf(\"Problem %d\\n\",i);\n\t\tif(s==\"2000=\")//特判一下\n\t\t{\n\t\t\tprintf(\"  IMPOSSIBLE\\n\");\n\t\t\tcontinue;\n\t\t}\n\t\tk=1;\n\t\tnum[1]=s[0]-48;\n        //记录初始值为第一个数字\n\t\tflag=false;//初始化\n\t\tdfs(2);//从第二个数字开始\n\t\tif(!flag) printf(\"  IMPOSSIBLE\\n\");//这里也要输出两个空格哦\n\t}\n\treturn 0;\n}\n```\n[安利博客~](https://www.luogu.com.cn/blog/195331/)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r5xa72z8"
+  },
+  {
+   "lid": "fnmszzut",
+   "title": "题解：UVA817 数字表达式 According to Bartjens",
+   "category": 2,
+   "time": 1721273444,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 761125,
+    "name": "RainRecall"
+   },
+   "content": "简单搜索题，直接在原数中间插符号就行了，因为数最多只有 $9$ 位，所以跑的很快。\n\n然后关于前导 $0$ 的处理，我的写法在搜索内不好处理，所以我采用了神奇的方法：在表达式求值内处理。\n\n具体来说，因为我的表达式求值是用递归写的，所以如果遇到了不合法的数，我们直接返回一个奇怪的值，这样算一算算成 $2000$ 的概率很小（类似于哈希），然后就能过啦。\n\n**注意本题截至发题解时样例是错的，正确的输出应该是：**\n\n```\nProblem 1\n  2*100*10+0=\n  2*100*10-0=\n  2100-100=\nProblem 2\n  IMPOSSIBLE\n```\n\n\n\n\n\n另外记得特判 `2000=` 这种情况。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstring s,ans[10005];\nint l,t,p;\nint calc(string q,int l,int r){\n\tint cheng=0,jia=0,c1=0,j1=0;\n\tfor(int i=l;i<=r;++i){\n\t\tif(q[i]=='*')cheng=1,c1=i;\n\t\tif(q[i]=='+')jia=1,j1=i;\n\t\tif(q[i]=='-')jia=2,j1=i;\n\t}\n\tif(jia==1)return calc(q,l,j1-1)+calc(q,j1+1,r);\n\telse if(jia==2)return calc(q,l,j1-1)-calc(q,j1+1,r);\n\telse if(cheng)return calc(q,l,c1-1)*calc(q,c1+1,r);\n\telse{\n\t\tif(q[l]=='0'&&l!=r)return 114514;\n\t\tint sum=0;\n\t\tfor(int i=l;i<=r;++i)sum=sum*10+q[i]-'0';\n\t\treturn sum;\n\t}\n}\nvoid dfs(string q,int x){\n\tif(x==l){\n\t\tint ql=q.size();\n\t\tif(calc(q,0,ql-1)==2000)ans[++t]=q;\n\t\treturn;\n\t}\n\tdfs(q+s[x],x+1); \n\tif(x+1!=l){\n\t\tdfs(q+s[x]+'+',x+1);\n\t\tdfs(q+s[x]+'-',x+1);\n\t\tdfs(q+s[x]+'*',x+1);\n\t}\n}\nbool cmp(string a,string b){\n\tif(a.size()!=b.size())return a.size()<b.size();\n\treturn a<b;\n}\nint main(){\n\twhile(cin>>s){\n\t\t++p;if(s==\"=\")break;\n\t\tcout<<\"Problem \"<<p<<'\\n';\n\t\tif(s==\"2000=\"){\n\t\t\tcout<<\"  IMPOSSIBLE\\n\";continue;\n\t\t}\n\t\tt=0;\n\t\tl=s.size();\n\t\ts[l-1]='\\0';--l;\n\t\tdfs(\"\",0);\n\t\tsort(ans+1,ans+t+1);\n\t\tfor(int i=1;i<=t;++i)cout<<\"  \"<<ans[i]<<\"=\\n\";\n\t\tif(!t)cout<<\"  IMPOSSIBLE\\n\";\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fnmszzut"
+  },
+  {
+   "lid": "jeshctpf",
+   "title": "数字表达式 According to Bartjens",
+   "category": 2,
+   "time": 1698221170,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 965558,
+    "name": "U•ェ•*U"
+   },
+   "content": "[我的原文地址（转载请标明！）](https://lsm2024.blog.csdn.net/article/details/134836897)\n\n本题只知道至少添加一个符号，所以我们需要依次枚举添加一个、两个、三个一直到 $n-2$ 个（$n$ 为表达式的长度），然后使用 `DFS` 尝试在每个位置放置符号，放置的时候需要注意不能出现含有前导零的数字，保证不出现前导零有两种方案：\n\n*   枚举所有位置，在最后进行检查的时候判断出现在计算符号之后的数字以 $0$ 开头但是位数大于 $1$；\n*    在搜索的过程中进行判断，假定搜索到位置 $pos$ 如果当前位置是 $0$ 那么当前位置的后面只能放置非数字符号；\n\n如何计算表达式的值？可以使用**逆波兰表达式**，具体的使用两个栈，一个用来保存数字，一个用来保存符号，符号站里面的符号的优先级要保证递增：\n\n*    遇到数字则直接加入数字栈；\n*    遇到符号的时候，检查符号与符号栈栈顶的符号的优先级，如果栈顶的符号优先级较高或相等，那么则应该弹出栈顶的符号进行一次计算，直到符号栈为空，或者栈顶的符号优先级较低，再将当前的符号入栈；\n*    最后弹出符号栈里面的所有符号依次进行计算。\n\n#### Code:\n```cpp\n#include <bits/stdc++.h>\n\nconst int NaN = 0x3f3f3f3f;\nconst int OPERATOR_NUM = 3;\n\nusing namespace std;\n\nint maxDepth, caseID;\nstring expression, now;\nchar ope[] = \"*+-\";\nvector<string> ans;\n\n// 比较两个运算符的优先级\nint cmp(char op1, char op2)\n{\n    if (op1 == op2) { return 0; }\n    if (op1 == '*') { return 1; }\n    if (op2 == '*') { return -1; }\n    return 0;\n}\n\n// 计算两个数的和、差或者积\nint calculate(int lhs, char ope, int rhs)\n{\n    if (ope == '+') { return lhs + rhs; }\n    if (ope == '-') { return lhs - rhs; }\n    return lhs * rhs;\n}\n\nbool check()\n{\n    int num = NaN, lhs = 0, rhs = 0;\n    stack<int> number;\n    stack<char> ops;\n    for (int i = 0; i < now.length() - 1; i++) {\n        if (isdigit(now[i])) {\n            if (num == NaN) { num = 0; }\n            num = num * 10 + now[i] - '0';\n        } else {\n            number.push(num);\n            while (!ops.empty() && cmp(ops.top(), now[i]) >= 0) {\n                rhs = number.top(); number.pop();\n                lhs = number.top(); number.pop();\n                number.push(calculate(lhs, ops.top(), rhs));\n                ops.pop();\n            }\n            ops.push(now[i]);\n            num = NaN;\n        }\n    }\n    if (num != NaN) { number.push(num); }\n    while (!ops.empty()) {\n        rhs = number.top(); number.pop();\n        lhs = number.top(); number.pop();\n        num = calculate(lhs, ops.top(), rhs); ops.pop();\n        number.push(num);\n    }\n    return number.top() == 2000;\n}\n\nvoid dfs(int nowDepth, int pos)\n{\n    if (nowDepth == maxDepth) {\n        int tempLen = now.length();\n        int increment = expression.length() - pos;\n        now.append(expression.substr(pos, increment));\n        if (check()) { ans.push_back(now); }\n        now.erase(tempLen, increment);\n        return;\n    }\n    if (maxDepth - nowDepth > expression.length() - 2 - pos) { return; }\n    for (int i = pos; i < expression.length() - 2; i++) {\n    \t// 这里是保证最后一个数字不含有前导零\n        if (nowDepth == maxDepth - 1 && expression[i + 1] == '0' && expression[i + 2] != '=') { continue; }\n        for (int j = 0; j < OPERATOR_NUM; j++) {\n            int tempLen = now.length();\n            int increment = i - pos + 1 + 1;\n            now.append(expression.substr(pos, i - pos + 1));\n            now.push_back(ope[j]);\n            dfs(nowDepth + 1, i + 1);\n            now.erase(tempLen, increment);\n        }\n        // 这里保证当前数字不含前导零，当前数字如果是以0开头那么不能继续进行拼接\n        if (expression[pos] == '0') { break; }\n    }\n}\n\nint main()\n{\n    while (cin >> expression) {\n        ans.resize(0);\n        now = \"\";\n        if (expression[0] == '=') { break; }\n        for (maxDepth = 1; maxDepth < expression.length() - 1; maxDepth++) { dfs(0, 0); }\n        caseID++;\n        cout << \"Problem \" << caseID << endl;\n        sort(ans.begin(), ans.end());\n        for (auto str : ans) { cout << \"  \" << str << endl; }\n        if (ans.size() == 0) { cout << \"  IMPOSSIBLE\" << endl; }\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jeshctpf"
+  },
+  {
+   "lid": "zf5ovrsm",
+   "title": "递归下降法表达式求值+指数型枚举+排坑",
+   "category": 2,
+   "time": 1617128557,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 257523,
+    "name": "CYMario"
+   },
+   "content": "### 递归下降求中缀表达式\n\n最先需要的技能是**中缀表达式求值**，一般来说我们可以用**栈+运算符优先级**解决，但是这里为了表达式求值的**可扩展性**，介绍一种**在编译原理中常用的“递归下降法”。**\n\n具体来说，就是分析语法成分之后，进行分解，列成巴科斯范式（BNF），然后就可以写递归子程序，**进行自顶向下分析。**\n\n具体来说，如果最外层我们定为表达式，具体可以分成以下几个成分：\n\n- 表达式(Expr)\n- 项(Term)\n- 因子(Factor)\n- 整数(number)\n- 非负整数(unsigned)\n- 非零数字(non-zero digit)\n- 数字(digit)\n\nBNF的具体语法详见百度百科，此处不做详细介绍，那么列举出来之后就是\n\n```\n<expr> ::= [+|-] <term> {<+|-> <term>} \n<term> ::= <factor> {<*|/> <factor>}\n<factor> ::= '(' <expr> ')' | <number>\n<number> ::= [+|-] <unsigned>\n<unsigned> ::= <non-zero digit> {<digit>} | '0'\n<digit> ::= '0' | '1' | ... | '9'\n<non-zero digit> ::= '1' | ... | '9'\n```\n\n本代码当中，还包括了和乘除同级的二元运算符 **取模(%)** 更高优先级的二元运算符 **乘方(^)** ，并列出对应的BNF，各位可以进行尝试。\n\n```c++\n#define set_error(x) if(x) get_error()\n#define expr_assert() if(occur_error) return 0\nstruct value_expression {\n\tstatic const int maxn = 1010;\n\tchar expr[maxn];\n\tbool occur_error;\n\tint global_index, len;\n\t//由于乘方导致的新优先级引入, 需要多写一层，另外需要注意连续乘方的优先级问题\n\tll parse_expr();\n\tll parse_term();\n\tll parse_factor_2();\n\tll parse_factor();\n\tll parse_number();\n\n\n\tinline void init(const char* input) {\n\t\tmemset(expr, 0, sizeof(expr));\n\t\tglobal_index = 0;\n\t\tstrcpy(expr, input);\n\t\tlen = strlen(expr);\n\t\toccur_error = false;\n\t}\n\n\tinline char cur_char() {\n\t\treturn expr[global_index];\n\t}\n\n\tinline bool is_op_1() {\n\t\treturn cur_char() == '+' || cur_char() == '-';\n\t}\n\n\tinline bool is_op_2() {\n\t\treturn cur_char() == '*' || cur_char() == '/' || cur_char() == '%';\n\t}\n\n\tinline bool is_op_3() {\n\t\treturn cur_char() == '^';\n\t}\n\n\tinline void next() {\n\t\t++global_index;\n\t}\n\n\tinline void get_error() {\n\t\toccur_error = true;\n\t}\n\n\t//parse结束用的\n\tinline bool is_error() {\n\t\treturn occur_error || global_index < len;\n\t}\n\t\n}solver;\n\nll fast_pow(ll a, ll b) {\n\tll ret = 1;\n\twhile (b) {\n\t\tif (b & 1) ret *= a;\n\t\ta *= a;\n\t\tb >>= 1;\n\t}\n\treturn ret;\n}\n\nll value_expression::parse_expr() {\n\texpr_assert();\n\tll num1 = 0, num2 = 0;\n\tchar op = cur_char();\n\tif (op == '-') next(), num1 = -1ll * parse_term();\n\telse num1 = 1ll * parse_term();\n\texpr_assert();\n\twhile (is_op_1()) {\n\t\top = cur_char();\n\t\tnext();\n\t\tnum2 = parse_term();\n\t\texpr_assert();\n\t\tswitch (op) {\n\t\tcase '+': num1 = num1 + num2; break;\n\t\tcase '-': num1 = num1 - num2; break;\n\t\tdefault: break;\n\t\t}\n\t}\n\texpr_assert();\n\treturn num1;\n}\n\nll value_expression::parse_term() {\n\tll num1 = 0, num2 = 0;\n\tchar op = 0;\n\tnum1 = parse_factor_2();\n\texpr_assert();\n\twhile (is_op_2()) {\n\t\top = cur_char();\n\t\tnext();\n\t\tnum2 = parse_factor_2();\n\t\texpr_assert();\n\t\tswitch (op) {\n\t\tcase '*': num1 = num1 * num2; break;\n\t\tcase '/': num1 = num1 / num2; break;\n\t\tcase '%': num1 = num1 % num2; break;\n\t\tdefault: break;\n\t\t}\n\t}\n\treturn num1;\n}\n\nll value_expression::parse_factor_2() {\n\tll num1 = 0, num2 = 0;\n\tchar op = 0;\n\tnum1 = parse_factor();\n\texpr_assert();\n\tif (is_op_3()) next(), num2 = parse_factor_2(), num1 = fast_pow(num1, num2);\n\texpr_assert();\n\treturn num1;\n}\n\nll value_expression::parse_factor() {\n\tll ret = 0;\n\tif (cur_char() == '(') {\n\t\tnext();//skip '('\n\t\tret = parse_expr();\n\t\texpr_assert();\n\t\tnext();//skip ')'\n\t}\n\telse ret = parse_number();\n\texpr_assert();\n\treturn ret;\n}\n\nll value_expression::parse_number() {\n\tll ret = 0, f = 1, num_size = 0;\n\tif (cur_char() == '-') next(), f = -1;\n\telse if (cur_char() == '+') next();\n\tchar head = cur_char();\n\twhile (isdigit(cur_char())) {\n\t\tret = (ret << 3) + (ret << 1) + (ll)(cur_char() ^ '0');\n\t\t++num_size;\n\t\tnext();\n\t}\n\tset_error(num_size > 1 && head == '0');\n\texpr_assert();\n\treturn ret * f;\n}\n```\n\n### 指数型枚举(变形)\n\n具体的模板见ACWing OJ : https://www.acwing.com/problem/content/94/\n\n虽然可以dfs做全排列，但是可以用另一种方法避免爆栈。\n\n出现的数字个数是 $ n $ ,则总共插入的方式为 $ 4^{n-1} - 1 $ 种(因为去掉了什么都不插入的情况，正好把特殊情况的特判给省去了)\n\n那么直接将这些情况转换为4进制的数字，分出这n-1个空的状态:\n\n- 0表示不插入\n- 1表示插入`+`\n- 2表示插入`-`\n- 3表示插入`*`\n\n由此，可以得到这样的代码\n```c++\nchar input[1010];\nstring temp;\nint occur[10];\nint n;\nchar trans(int x) {\n\tchar ret = '\\0';\n\tswitch (x){\n\tcase 1: ret = '+'; break;\n\tcase 2: ret = '-'; break;\n\tdefault:ret = '*';break;\n\t}\n\treturn ret;\n}\nvoid get_status(ll status) {\n\tmemset(occur, 0, sizeof(occur));\n\tint cur = status;\n\tfor (int i = 0; i < n - 1; ++i) {\n\t\toccur[i] = cur % 4;\n\t\tcur -= occur[i], cur /= 4;\n\t}\n}\n```\n```c++\n...\n//at main\nll max_status = fast_pow(4ll, 1ll * (n - 1)) - 1;\nfor (ll i = 1; i <= max_status; ++i) {\n\tget_status(i);\n\ttemp = \"\";\n\tfor (int j = 0; j < n - 1; ++j) {\n\t\ttemp.push_back(input[j]);\n\t\tif (occur[j]) temp.push_back(trans(occur[j]));\n\t}\n\ttemp.push_back(input[n - 1]);\n\tsolver.init(temp.c_str());\n\t...\n}\n...\n\n```\n### 输出格式排坑\n洛谷渲染的输出格式有问题\n\n无论是无解还是有解，**在Problem之后的每一行，都要输出2个空格**\n\n因为本题采用`special judge`，任意顺序输出即可，**所以直接用map去重，按字典序输出即可。**\n\n### 完整代码\n\n```c++\n#include<stdio.h>\n#include<ctype.h>\n#include<string>\n#include<string.h>\n#include<stdlib.h>\n#include<set>\nusing namespace std;\ntypedef long long ll;\nconst ll target = 2000;\n/*\nRecursive Descent\n\n<expr> ::= ['+'|'-'] <term> {<'+'|'-'> <term>}\n<term> ::= <factor2> {<'*'|'/'|'%'> <factor2>}\n<factor2> ::= <factor> [ <'^'> <factor2>]\n<factor> ::= <expr> | '(' <expr> ')' | <number>\n<number> ::= ['+'|'-'] <unsigned>\n<unsigned> ::= <non-zero digit> {<digit>} | '0'\n<digit> ::= '0' | '1' | ... | '9'\n<non-zero digit> ::= '1' | ... | '9'\n*/\n#define set_error(x) if(x) get_error()\n#define expr_assert() if(occur_error) return 0\nstruct value_expression {\n\tstatic const int maxn = 1010;\n\tchar expr[maxn];\n\tbool occur_error;\n\tint global_index, len;\n\t//由于乘方导致的新优先级引入, 需要多写一层，另外需要注意连续乘方的优先级问题\n\tll parse_expr();\n\tll parse_term();\n\tll parse_factor_2();\n\tll parse_factor();\n\tll parse_number();\n\n\n\tinline void init(const char* input) {\n\t\tmemset(expr, 0, sizeof(expr));\n\t\tglobal_index = 0;\n\t\tstrcpy(expr, input);\n\t\tlen = strlen(expr);\n\t\toccur_error = false;\n\t}\n\n\tinline char cur_char() {\n\t\treturn expr[global_index];\n\t}\n\n\tinline bool is_op_1() {\n\t\treturn cur_char() == '+' || cur_char() == '-';\n\t}\n\n\tinline bool is_op_2() {\n\t\treturn cur_char() == '*' || cur_char() == '/' || cur_char() == '%';\n\t}\n\n\tinline bool is_op_3() {\n\t\treturn cur_char() == '^';\n\t}\n\n\tinline void next() {\n\t\t++global_index;\n\t}\n\n\tinline void get_error() {\n\t\toccur_error = true;\n\t}\n\n\t//parse结束用的\n\tinline bool is_error() {\n\t\treturn occur_error || global_index < len;\n\t}\n\t\n}solver;\n\nll fast_pow(ll a, ll b) {\n\tll ret = 1;\n\twhile (b) {\n\t\tif (b & 1) ret *= a;\n\t\ta *= a;\n\t\tb >>= 1;\n\t}\n\treturn ret;\n}\n\nll value_expression::parse_expr() {\n\texpr_assert();\n\tll num1 = 0, num2 = 0;\n\tchar op = cur_char();\n\tif (op == '-') next(), num1 = -1ll * parse_term();\n\telse num1 = 1ll * parse_term();\n\texpr_assert();\n\twhile (is_op_1()) {\n\t\top = cur_char();\n\t\tnext();\n\t\tnum2 = parse_term();\n\t\texpr_assert();\n\t\tswitch (op) {\n\t\tcase '+': num1 = num1 + num2; break;\n\t\tcase '-': num1 = num1 - num2; break;\n\t\tdefault: break;\n\t\t}\n\t}\n\texpr_assert();\n\treturn num1;\n}\n\nll value_expression::parse_term() {\n\tll num1 = 0, num2 = 0;\n\tchar op = 0;\n\tnum1 = parse_factor_2();\n\texpr_assert();\n\twhile (is_op_2()) {\n\t\top = cur_char();\n\t\tnext();\n\t\tnum2 = parse_factor_2();\n\t\texpr_assert();\n\t\tswitch (op) {\n\t\tcase '*': num1 = num1 * num2; break;\n\t\tcase '/': num1 = num1 / num2; break;\n\t\tcase '%': num1 = num1 % num2; break;\n\t\tdefault: break;\n\t\t}\n\t}\n\treturn num1;\n}\n\nll value_expression::parse_factor_2() {\n\tll num1 = 0, num2 = 0;\n\tchar op = 0;\n\tnum1 = parse_factor();\n\texpr_assert();\n\tif (is_op_3()) next(), num2 = parse_factor_2(), num1 = fast_pow(num1, num2);\n\texpr_assert();\n\treturn num1;\n}\n\nll value_expression::parse_factor() {\n\tll ret = 0;\n\tif (cur_char() == '(') {\n\t\tnext();//skip '('\n\t\tret = parse_expr();\n\t\texpr_assert();\n\t\tnext();//skip ')'\n\t}\n\telse ret = parse_number();\n\texpr_assert();\n\treturn ret;\n}\n\nll value_expression::parse_number() {\n\tll ret = 0, f = 1, num_size = 0;\n\tif (cur_char() == '-') next(), f = -1;\n\telse if (cur_char() == '+') next();\n\tchar head = cur_char();\n\twhile (isdigit(cur_char())) {\n\t\tret = (ret << 3) + (ret << 1) + (ll)(cur_char() ^ '0');\n\t\t++num_size;\n\t\tnext();\n\t}\n\tset_error(num_size > 1 && head == '0');\n\texpr_assert();\n\treturn ret * f;\n}\n//#undef set_error(x)\n//#undef expr_assert()\n\nchar input[1010];\nstring temp;\nint occur[10];\nint n;\nchar trans(int x) {\n\tchar ret = '\\0';\n\tswitch (x){\n\tcase 1: ret = '+'; break;\n\tcase 2: ret = '-'; break;\n\tdefault:ret = '*';break;\n\t}\n\treturn ret;\n}\nvoid get_status(ll status) {\n\tmemset(occur, 0, sizeof(occur));\n\tint cur = status;\n\tfor (int i = 0; i < n - 1; ++i) {\n\t\toccur[i] = cur % 4;\n\t\tcur -= occur[i], cur /= 4;\n\t}\n}\nint T;\nset<string> ans;\nint main() {\n\twhile (scanf(\"%s\", input) != EOF) {\n\t\tif (!strcmp(input, \"=\")) break;\n\t\tn = strlen(input) - 1;\n\t\tans.clear();\n\t\tll max_status = fast_pow(4ll, 1ll * (n - 1)) - 1;\n\t\tfor (ll i = 1; i <= max_status; ++i) {\n\t\t\tget_status(i);\n\t\t\ttemp = \"\";\n\t\t\tfor (int j = 0; j < n - 1; ++j) {\n\t\t\t\ttemp.push_back(input[j]);\n\t\t\t\tif (occur[j]) temp.push_back(trans(occur[j]));\n\t\t\t}\n\t\t\ttemp.push_back(input[n - 1]);\n\t\t\tsolver.init(temp.c_str());\n\t\t\tll res = solver.parse_expr();\n\t\t\tif (!solver.is_error() && res == target) temp.push_back('='), ans.insert(temp);\n\t\t}\n\t\tprintf(\"Problem %d\\n\", ++T);\n\t\tif (!ans.empty())\n\t\t\tfor (set<string>::iterator it = ans.begin(); it != ans.end(); ++it)\n\t\t\t\tputchar(' '), putchar(' '), puts(it->c_str());\n\t\telse puts(\"  IMPOSSIBLE\");\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zf5ovrsm"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA817",
+ "fetched_at": "2026-12-30T16:00:37+08:00",
+ "source": "luogu.com.cn"
+}

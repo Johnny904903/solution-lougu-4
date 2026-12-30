@@ -1,0 +1,200 @@
+{
+ "pid": "UVA11400",
+ "type": "UVA",
+ "name": "照明系统设计 Lighting System Design",
+ "difficulty": 5,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  111,
+  113,
+  254,
+  444
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "枚举",
+  "排序",
+  "前缀和",
+  "线性 DP"
+ ],
+ "totalSubmit": 1991,
+ "totalAccepted": 733,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   8000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3\n100 500 10 20\n120 600 8 16\n220 400 7 18\n0",
+   "778"
+  ]
+ ],
+ "content": {
+  "name": "照明系统设计 Lighting System Design",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=26&page=show_problem&problem=2395\n\n[PDF](https://uva.onlinejudge.org/external/114/p11400.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11400/c3748d15cb3e3882e349c0c2e200acb240ab8b00.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11400/8c7751c33d777f27b23c671b600389469282fc9b.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11400/115c28d58e6ba75439c2c7bd1d61178f8efff609.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "nxqovaua",
+   "title": "题解 UVA11400 【照明系统设计 Lighting System Design】",
+   "category": 2,
+   "time": 1566047401,
+   "upvote": 16,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 36078,
+    "name": "uhgariej"
+   },
+   "content": "状态的定义：按额定电压排序后,dp[i]:表示前i个物品,以第i个物品结尾的最小费用\n\n状态的转移：dp[i]这个状态由dp[j]转移而来，其中j+1到i的物品都被替换成第i个物品。\n\n时间复杂度：O(N^2)\n\n---\n\n看了一些题解，好像都没说为什么\"j+1到i的物品都被替换成第i个物品\"这样做是合理的。\n\n当然我也想了一个下午才明白了，下面大致说一下：\n\n假设排序后物品序号如下：1，... ，i，i+1，i+2，...\n\n假如我们在更新这个方程\n\ndp[i+2] = std::min(dp[i+2], dp[i-1] + {i~i+2都被替换成第i+2个物品的花销})\n\n此时一个直观的疑问是：问什么i,i+1,i+2都被替换成i+2这个物品，难道不可以只是第i个物品被替换成i+2这个物品，而第i+1个物品保持原样即不被i+2这个物品替换。\n\n大家可以想象下，第i个物品和第i+2个物品很昂贵，而第i+1个物品很便宜。如下面这组数据：\n\n//额定电压，电压源，每个灯泡的费用，数量\n\n第i个物品：10,300,100,100\n\n第i+1个物品：100,１,1,1\n\n第i+2个物品：200,300,100,100\n\n这样的话i,i+1,i+2都被替换成i+2,此时要：300+(100)*(100+1+100)\n\n而i, i+2都被替换成i+2,而i+1保持不变，此时要：300+ 100*(100+100) + 1+1x1\n\n此时发现后一种比前一种还要便宜，是不是我们将连续的一段如i,i+1,i+2都替换成i+2是错误的呢？\n\n其实不是\n\n大家接着思考一下，我们在更新dp[i+2]的时候，是不是dp[i+1]已经被更新过了，在更新dp[i+1]的时候已经把第i个物品替换成i+1这个物品了\n\n此时虽然dp[i+2]从 {dp[i-1]这个状态 + 将i到i+2都替换成i+2这个物品}转移过来不是最优的，但是dp[i+2]也可以从dp[i+1]这个状态转移过来呀。\n\n---\n\n所以dp[i]在状态转移的时候，将连续的一段都替换成第i个物品是合理的，它不会丢失最优解。\n\n\n```cpp\n//\n// created by **** on 2019-08-17\n//\n\n#include <bits/stdc++.h>\n\nconst int maxn = 1e3 + 10;\nint n;\n// 按额定电压排序后,dp[i]:表示前i个物品,以第i个物品结尾的最小费用\n// 因为前i个物品中,排序后第i个物品的额定电压最大，所以它是不能被其他物品替换的，所以第i个物品\n// 一定是结尾，这里只是显示的定义出来。\nint dp[maxn],sum_[maxn];\n\nstruct node{\n    // 额定电压,电压源,费用,数量\n    int voltage_rating;\n    int voltage_source;\n    int cost;\n    int number;\n    // 额定电压从小到大排序\n    const bool operator< (const node& rhs) const{\n        return voltage_rating < rhs.voltage_rating;\n    }\n}A[maxn];\n\nint main(){\n    while(scanf(\"%d\",&n) && n){\n        memset(sum_, 0, sizeof sum_);\n        memset(dp, 0x3f3f3f, sizeof dp);\n        dp[0] = 0;\n        for(int i=1;i<=n;++i){\n            scanf(\"%d %d %d %d\",&A[i].voltage_rating, &A[i].voltage_source, &A[i].cost, &A[i].number);\n        }\n\n        // 排序以及前缀和\n        std::sort(A+1,A+1+n);\n        for(int i=1;i<=n;++i){\n            sum_[i] = sum_[i-1] + A[i].number;\n        }\n        // dp过程\n        for(int i=1;i<=n;++i){\n            for(int j=0;j<i;++j){\n                dp[i] = std::min(dp[i], dp[j] + (sum_[i]-sum_[j])*A[i].cost + A[i].voltage_source);\n            }\n        }\n        printf(\"%d\\n\",dp[n]);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nxqovaua"
+  },
+  {
+   "lid": "x1kxkaxv",
+   "title": "题解 UVA11400 【照明系统设计 Lighting System Design】",
+   "category": 2,
+   "time": 1555835771,
+   "upvote": 10,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 74624,
+    "name": "安静学习"
+   },
+   "content": "我看了一圈，似乎都只是说一下怎么做的，没有说为什么的，我觉得一个算法的正确性的证明还是很重要的，我来提一下吧。\n\n首先一个灯泡要不然换，要不然不换，如果只换一部分，就会多处一个电源的费用。\n\n将电压大到小排序，然后初步计算一下开销，然后d数组表示前i个灯泡的最少开销，因为一个灯泡要不然换，要不然就不换，所以每次考虑第j个灯泡换的时候，如果j换了可以减少开销，那么j+1，j+2等换了也可以减少开销。所以会用一个前缀和记录前i个灯泡总数量，这样就可以在O(n^2)中完成。\n\n最佳的开销根据状态定义，自然就是d[n]\n\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <cstdio>\nusing namespace std;\nconst int maxn = 1000 + 10;\nint n;\n\nint d[maxn], s[maxn];\nstruct Node{\n    int v, k, c, l;\n    bool operator < (const Node &a){\n        return v < a.v;\n    }\n}elc[maxn];\n\nint main(){\n    while(cin >> n && n){\n        for(int i = 1; i <= n; i++){\n            scanf(\"%d%d%d%d\", &elc[i].v, &elc[i].k, &elc[i].c, &elc[i].l);\n        }\n        sort(elc + 1, elc + n + 1);\n        d[1] = elc[1].k + elc[1].c * elc[1].l;\n        s[1] = elc[1].l;\n        for(int i = 2; i <= n; i++){\n            d[i] = d[i - 1] + (elc[i].k + elc[i].c * elc[i].l);\n            s[i] = s[i - 1] + elc[i].l;\n        }\n        d[0] = 0;\n        s[0] = 0;\n        for(int i = 1; i <= n; i++){\n            for(int j = 0; j < i; j++){\n                d[i] = min(d[i], d[j] + (s[i] - s[j]) * elc[i].c + elc[i].k);\n            }\n        }\n        printf(\"%d\\n\", d[n]);\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x1kxkaxv"
+  },
+  {
+   "lid": "x0i124al",
+   "title": "题解-UVa11400 Lighting System Design",
+   "category": 2,
+   "time": 1531811907,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 19729,
+    "name": "xiaohuang"
+   },
+   "content": "### 题意描述：\n\n一共有n种灯泡可供选择，不同种类的灯泡必须用不同的电源，没每种灯泡的花费不相同，求最小花费。\n\n### 分析：\n\n先把灯泡按照电压从小到大排序。\n\n设sum[i]为前i种灯泡的总数量（即L值之和），d[i]为灯泡1～i的最小花费，\n\n动态转移方程就是d[i]=min(d[j]+(sum[i]-sum[j])*c[i]+k[i])；\n\n答案就是d[n]。\n### AC代码：\n```cpp\n#include<bits/stdc++.h>//万能头文件 \nusing namespace std;\nint n,i,v[1005],k[1005],c[1005],l[1005],sum[1005],dp[1005];\nvoid qsort(int left,int right)//排序 \n{\n\tint i,j,mid,t;\n\ti=left;\n\tj=right;\n\tmid=v[(left+right)/2];\n\twhile (i<=j)\n\t{\n\t\twhile (v[i]<mid) i++;\n\t\twhile (v[j]>mid) j--;\n\t\tif (i<=j)\n\t\t{\n\t\t\tt=v[i]; v[i]=v[j]; v[j]=t;//把所有值都交换 \n\t\t\tt=k[i]; k[i]=k[j]; k[j]=t;\n\t\t\tt=c[i]; c[i]=c[j]; c[j]=t;\n\t\t\tt=l[i]; l[i]=l[j]; l[j]=t;\n\t\t\ti++; j--;\n\t\t}\n\t}\n\tif (left<j) qsort(left,j);\n\tif (i<right) qsort(i,right);\n}\nint main()\n{\n\twhile (true)\n\t{\n\t\tscanf(\"%d\",&n);\n\t\tif (n==0) return 0;\n\t\tfor (int i=1; i<=n; i++)\n\t\t\tscanf(\"%d%d%d%d\",&v[i],&k[i],&c[i],&l[i]);//读入数据 \n\t\tqsort(1,n);\n\t\tfor (int i=1; i<=n; i++)\n\t\t\tsum[i]=sum[i-1]+l[i];//求前缀和\n\t\tmemset(dp,0x3f3f3f,sizeof(dp));//初始化\n\t\tdp[0]=0; \n\t\tfor (int i=1; i<=n; i++)\n\t\t\tfor (int j=0; j<=i-1; j++)\n\t\t\t\tdp[i]=min(dp[i],dp[j]+(sum[i]-sum[j])*c[i]+k[i]);//dp方程 \n\t\tprintf(\"%d\\n\",dp[n]);//输出答案dp[n] \n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x0i124al"
+  },
+  {
+   "lid": "gepiatmy",
+   "title": "UVa 11400 Lighting System Design",
+   "category": 2,
+   "time": 1688775832,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 333388,
+    "name": "metaphysis"
+   },
+   "content": "本题是一道动态规划题目。\n\n题目允许使用具有更高适配电压的灯泡来替换较低适配电压的灯泡，直觉就是先将灯泡按照适配电压的高低递增排列，然后进行选择。\n\n显然，电压最高的灯泡必须选择，因为没有其他灯泡可以代替它们。那么对于不是最高电压的灯泡，可以选，也可以不选，如果不选，可以使用更高电压的灯泡来替换。\n\n令（按照灯泡适配电压从低到高的顺序）排序后第 $i$ 类灯泡的适配电源的价格为 $K[i]$，单个灯泡的价格为 $C[i]$，所需要的数量为 $L[i]$，为了便于讨论和表示，令 $SL[i]$ 为排序后前 $i$ 类灯泡所需数量的总和。\n\n由于第 $n$ 类灯泡必须选择，对于第 $1$、$2$、…、$n-1$ 类灯泡，可以选择或者不选，假定在第 $1$、$2$、…、$n-1$ 类灯泡中，最后一次选择的是第 $i$ 类灯泡，那么对于第 $i+1$、…、$n-1$ 类灯泡来说，只能使用第 $n$ 类灯泡进行代替，如果令 $dp[i]$ 表示前 $i$ 类灯泡中最后选择第 $i$ 类灯泡时的最小费用，那么前 $n$ 类灯泡的最小费用 $dp[n]$ 为：\n\n$$dp[n] = \\min \\{dp[i]+K[n]+(L[i+1]+ \\dots +L[n-1]+L[n]) \\times C[n]\\}$$\n\n亦即：\n\n$$dp[n]=\\min \\{dp[i]+K[n]+(SL[n]-SL[i]) \\times C[n]\\}$$\n\n而 $dp[i]$ 的求解与 $dp[n]$ 是类似的，属于重复的子问题，因此可以使用动态规划中的备忘技巧（将递归中已解决子问题的结果使用表格予以记录，当再次遇到此子问题时，直接查表获得结果），使用递归予以解决。\n\n---\n\n参考代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nstruct lamp {\n    int V, K, C, L;\n    bool operator<(const lamp &l) const { return V < l.V; }\n} lamps[1010];\nint sum[1010], dp[1010];\nint dfs(int n) {\n    if (n == 0) return 0;\n    if (~dp[n]) return dp[n];\n    int r = sum[n] * lamps[n].C;\n    for (int j = 1; j < n; j++) r = min(r, dfs(j) + (sum[n] - sum[j]) * lamps[n].C);\n    return dp[n] = r + lamps[n].K;\n}\nint main(int argc, char *argv[]) {\n    cin.tie(0), cout.tie(0), ios::sync_with_stdio(false);\n    int n;\n    while (cin >> n, n) {\n        for (int i = 1; i <= n; i++)\n            cin >> lamps[i].V >> lamps[i].K >> lamps[i].C >> lamps[i].L;\n        sort(lamps + 1, lamps + n + 1);\n        sum[0] = 0;\n        for (int i = 1; i <= n; i++) sum[i] = sum[i - 1] + lamps[i].L;\n        memset(dp, -1, sizeof dp);\n        cout << dfs(n) << '\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gepiatmy"
+  },
+  {
+   "lid": "34whcb5j",
+   "title": "UVA11400 照明系统设计 Lighting System Design 题解",
+   "category": 2,
+   "time": 1691854739,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 513054,
+    "name": "CRTL_xzh2009"
+   },
+   "content": "~~这有蓝吗~~\n\n显然的线性 DP。\n\n1. 先把所有数据按照电压值进行排序。\n\n2. 设置数组 $dp$，令 $dp[i]$ 表示 $1 \\sim i$ 的最小总价。\n\n3. 转移方程：`dp[i]=min(dp[i], dp[j]+(sum[i]-sum[j])*p[i].c+p[i].k);`\n\n其中，$sum[i]-sum[j]$ 表示从 $j+1$ 到 $i$ 的总数，$c_{i}$ 表示 $i$ 的单价，$k_{i}$ 表示电源 $i$ 的价格。\n\n表示前 $j$ 个用 $dp[j]$，从 $j+1$ 到 $i$ 换成 $i$ 号电源。\n\n\n```cpp\n#include <cstdio>\n#include <algorithm>\nusing namespace std;\nconst int N=132005;\nstruct Lamps{\n\tint v, k, c, l;\n}p[N];\nbool cmp(Lamps a, Lamps b){\n\treturn a.v < b.v;\n}\nint main(){\n\tint n;\n    while(1)\n    {\n\t\tscanf(\"%d\", &n);\n\t\tif(n==0) exit(0);//遇到0退出 \n\t\tfor (int i=1; i<=n; i++)//读入 \n\t\t\tscanf(\"%d %d %d %d\", &p[i].v, &p[i].k, &p[i].c, &p[i].l);\n\t\tsort(p+1, p+1+n, cmp);\n\t\tint sum[N]={0}, dp[N]={0};//不怕空间的我！ \n\t\tfor (int i=1; i<=n; i++)\n\t\t\tsum[i]=sum[i-1]+p[i].l;\n\t\tfor (int i=1; i<=n; i++){\n\t\t\tdp[i]=1<<30;\n\t\t\tfor (int j=0; j<=i; j++)\n\t\t\t\tdp[i]=min(dp[i], dp[j]+(sum[i]-sum[j])*p[i].c+p[i].k);\n\t\t}\n\t\tprintf(\"%d\\n\", dp[n]);\n    }\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/34whcb5j"
+  },
+  {
+   "lid": "r825ln07",
+   "title": "UVA11400 照明系统设计 Lighting System Design 题解",
+   "category": 2,
+   "time": 1659951746,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 663517,
+    "name": "Jeremiahy"
+   },
+   "content": "## 分析\n\n首先可以得到一个结论：每种电压的灯泡要么全换，要么全不换。因为如果只换部分灯泡，如 $v=100$ 有两个灯泡，把其中一个换成 $v=200$ 的，另一个不变，则 $v=100$ 和 $v=200$ 两种电源都需要，不划算（若一个都不换则只需要 $v=100$ 一种电源）。\n\n先把灯泡按照电压从小到大排序。设 $s_i$ 为前 $i$ 种灯泡的总数量（即 $l$ 值之和），$d_i$ 为灯泡 $1$ 到 $i$ 的最小开销，则状态转移方程如下：\n\n$$d_i=\\min \\{d_j+(s_i-s_j)\\times c_i+k_i\\}$$\n\n表示前 $j$ 个先用最优方案买，然后第 $j+1$ 到 $i$ 个都用第 $i$ 号的电源。\n\n最终答案为 $d_n$。\n\n#### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n, dp[1005], s[1005];\nstruct node{\n    int v, k, c, l;//电压，电源花费，每个灯的费用，所需数量\n    const bool operator< (const node& rhs) const{\n        return v < rhs.v;//按电压排序\n    }\n}a[1005];\nsigned main(){\n    while(cin >> n && n){\n        memset(s, 0, sizeof(s));//初始化\n        memset(dp, 0x3f3f3f3f, sizeof(dp));\n        dp[0] = 0;\n        for (register int i = 1; i <= n; i++)\n            cin >> a[i].v >> a[i].k >> a[i].c >> a[i].l;\n        sort(a + 1, a + 1 + n);//排序\n        for (register int i = 1; i <= n; i++)//计算s[i](L值前缀和)\n            s[i] = s[i - 1] + a[i].l;\n        for (register int i = 1; i <= n; i++)\n            for (register int j = 0; j < i; j++)\n                dp[i] = min(dp[i], dp[j] + (s[i] - s[j]) * a[i].c + a[i].k);//状态转移\n       \tcout << dp[n] << '\\n';\n    }\n    return 0;\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r825ln07"
+  },
+  {
+   "lid": "1pz896ia",
+   "title": "题解 UVA11400 【Lighting System Design】",
+   "category": 2,
+   "time": 1534955428,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 93315,
+    "name": "liability"
+   },
+   "content": "开始刷紫书的题；\n\n首先题意，参见紫书，{\n\n  你的任务是设计一个照明系统，一共有n（n<=1000)种灯泡可供选择,不同种类的灯泡必须用不同的电源，同一种灯泡则可以用一个，输入为一个n，以下n行，每行四个数值，代表电压V，电源费用K，每个灯泡费用C，所需灯泡数量L。n=0为结束标志。\n  \n  为了省钱，你可以把一些灯泡换成电压更高的以节省电源的钱，但不能换成更低的，请你计算出最优方案的费用。\n  \n  }\n  \n  题意应该很清晰了吧，就是将一些灯泡换成电压更高的灯泡并且灯泡总数量不变，注意哪个L是指需要多少灯泡而不是只有多少灯泡。\n  \n  首先明确一个结论，一种灯泡要么全换要么全不换，因为如果只换部分的话会多花一个电源的钱。\n  \n  由此，**d[i]=min(d[i],d[j]+(s[i]-s[j])*c[i]+k[i])**\n  s代表前i个灯泡所需总数。\n    \n```\n#include<bits/stdc++.h>\nusing namespace std;\nstruct lamp {\n    int v,k,c,l;\n    bool operator < (const lamp & a) const {\n        return v<a.v;\n    }\n} a[1005];\nint n,s[1005],dp[1005];\nint main() {\n    while(cin>>n,n) {\n        for(int i=1;i<=n;i++) cin>>a[i].v>>a[i].k>>a[i].c>>a[i].l;\n        sort(a+1,a+1+n);//一定要先排序再求和，这个我调了好久才发现\n        for(int i=1;i<=n;i++) s[i]=s[i-1]+a[i].l;\n        memset(dp,0x3f,sizeof(dp));\n        dp[0]=0;\n        for(int i=1;i<=n;i++) {\n            for(int j=0;j<i;j++) {\n                dp[i]=min(dp[i],dp[j]+(s[i]-s[j])*a[i].c+a[i].k);\n            }\n        }\n        cout<<dp[n]<<endl;\n    }\n    return 0;\n}\n    \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1pz896ia"
+  },
+  {
+   "lid": "pa6ghlq8",
+   "title": "题解 UVA11400 【Lighting System Design】",
+   "category": 2,
+   "time": 1531985671,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 110420,
+    "name": "Weakest_Konjac"
+   },
+   "content": "题目简述：\n 给定n种灯泡的电压，电源费，每个灯泡的花费和需求量，用电压大的灯泡换小的灯泡，求最小花费\n\n思路：首先排序，然后计算前i个灯泡总需求值，最后递推\n```pascal\nvar a,b,c,d,f:array[0..1000] of longint;\n       n,i,j:longint;\nprocedure sort(l,r:longint);//电压升序排列\nvar i,j,x,y:longint;\nbegin\n i:=l;j:=r;\n x:=a[(l+r) div 2];\n repeat\n  while a[i]<x do inc(i);\n  while x<a[j] do dec(j);\n  if not(i>j) then\n    begin\n     y:=a[i];a[i]:=a[j];a[j]:=y;\n     y:=b[i];b[i]:=b[j];b[j]:=y;\n     y:=c[i];c[i]:=c[j];c[j]:=y;\n     y:=d[i];d[i]:=d[j];d[j]:=y;\n     inc(i);j:=j-1;\n    end;\n until i>j;\nif l<j then sort(l,j);\nif i<r then sort(i,r);\nend;\nfunction min(x,y:longint):longint;\nbegin\nif x<y then exit(x); exit(y);\nend;\nbegin\n read(n);\n while n<>0 do//判断是否输入零\n  begin\n   for i:=1 to n do readln(a[i],b[i],c[i],d[i]);\n    sort(1,n);\n   for i:=1 to n do d[i]:=d[i-1]+d[i];//计算前缀和\n   f[0]:=0;\n    for i:=1 to n do\n    begin\n     f[i]:=maxlongint;//定义初始值\n     for j:=0 to i do\n      f[i]:=min(f[i],f[j]+(d[i]-d[j])*c[i]+b[i]);//递推\n    end;\n    writeln(f[n]);//输出\n     readln(n);\n  end;\nend.\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pa6ghlq8"
+  },
+  {
+   "lid": "ga2ymeht",
+   "title": "题解 UVA11462【Lighting System Design】",
+   "category": 2,
+   "time": 1527744407,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 72336,
+    "name": "ZHRRRRRR"
+   },
+   "content": "这道题题目翻译有点问题...(或者是我理解能力比较弱）\n\n**大概意思就是说可以把低伏的灯泡换成高伏的，但最后的方案中所有的灯泡种类都要买其对应的电源。\n数据中就是把120的16个和100的20个全部换成220的还要再买18个220的和一个220的电源得到最少花费（不信的话可以自己算算）**\n\n然后就是一个弱鸡dp。\n先将灯泡从小到大或从大到小排序（节约时间复杂度）\n对于任何一种灯泡k，需在枚举电压比他大的灯泡p比较两个量的大小：k的数量*k的价值和p的价值*k的数量（p的价值*k的数量+p的电源价格，视是否购买过电源而定）\n\n具体dp方程见代码：\n\n```cpp\n//GSY Please don't copy my code.\n//  Created by Henry Zhang on 2018/5/30\n//  Copyright © 2018年 Henry Zhang. All rights reserved.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint res=0,temp,use;\nstruct Light{\n    int v,k,c,l,s;\n}l[1001];\n\nbool cmp(Light a,Light b){\n    return a.v>b.v;\n}\n\nint main()\n{\n    int n;\n    cin >> n;\n    for(int i=1;i<=n;i++)\n        cin >> l[i].v >> l[i].k >> l[i].c >> l[i].l;\n    sort(l+1,l+1+n,cmp);\n    res+=l[1].l*l[1].c+l[1].k;\n    l[1].s=1;\n    for(int i=2;i<=n;i++){\n        temp=l[i].c*l[i].l+l[i].k,use=i;\n        for(int j=1;j<=i;j++){//dp方程\n            if(l[j].s==1) temp=min(temp,l[j].c*l[i].l),use=0;\n            if(l[j].s==0&&temp>l[j].c*l[i].l+l[j].k) temp=l[j].c*l[i].l+l[j].k,use=j;\n        }\n        res+=temp;l[use].s=1;\n    }\n    cout << res << endl;\n}\n//  Created by Henry Zhang on 2018/5/30\n//  Copyright © 2018年 Henry Zhang. All rights \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ga2ymeht"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11400",
+ "fetched_at": "2026-12-30T15:44:27+08:00",
+ "source": "luogu.com.cn"
+}

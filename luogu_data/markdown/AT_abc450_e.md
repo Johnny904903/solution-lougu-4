@@ -1,6 +1,6 @@
 # AT_abc450_e [ABC450E] Fibonacci String
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：递归, 前缀和, Fibonacci 数列
 - 提供者：洛谷
 - 时间限制：2000 ms

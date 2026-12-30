@@ -1,6 +1,6 @@
 # AT_abc294_g [ABC294G] Distance Queries on a Tree
 
-- 难度：提高+/省选−（difficulty=4）
+- 难度：普及+/提高（difficulty=4）
 - 标签：树链剖分
 - 提供者：洛谷
 - 时间限制：4000 ms
