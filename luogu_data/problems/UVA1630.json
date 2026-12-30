@@ -1,0 +1,226 @@
+{
+ "pid": "UVA1630",
+ "type": "UVA",
+ "name": "串折叠 Folding",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  2,
+  3
+ ],
+ "tagNames": [
+  "字符串",
+  "动态规划 DP"
+ ],
+ "totalSubmit": 1863,
+ "totalAccepted": 609,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "AAAAAAAAAABABABCCD\nNEERCYESYESYESNEERCYESYESYES",
+   "9(A)3(AB)CCD\n2(NEERC3(YES))"
+  ]
+ ],
+ "content": {
+  "name": "串折叠 Folding",
+  "background": "",
+  "description": "折叠由大写字母组成的长度为 $n$（$1\\leqslant n\\leqslant100$）的一个字符串，使得其成为一个尽量短的字符串，例如 `AAAAAA` 变成 `6(A)`。\n\n这个折叠是可以嵌套的，例如 `NEEEEERYESYESYESNEEEEERYESYESYES` 会变成 `2(N5(E)R3(YES))`。\n\n多解时可以输出任意解。\n\nTranslated by @_UKE自动机_",
+  "formatI": "**输入有多组数据**。\n\n输入若干行，第 $i$ 行有一个仅由大写字母组成的，长度小于等于 $100$ 的字符串。",
+  "formatO": "对于每组输入，输出折叠后的字符串。\n\n多解时可以输出任意解。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "acz4s6mu",
+   "title": "UVA1630题解",
+   "category": 2,
+   "time": 1636295644,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 203214,
+    "name": "HUNGRY123"
+   },
+   "content": "**1.贪心？**  \n\n显然 $\\tt aa$ 时候折叠为 $\\tt 2(a)$，比原串长，故贪心一定不对。\n\n**2.动态规划** \n\n数据范围是 $n$ 小于等于 $100$，考虑时间复杂度为 $O(n^3)\\sim O(n^4)$ 。\n\n这时容易想到区间 dp，事实上这种关于字符串折叠的题，绝大多数都是区间 dp 。\n\n那么考虑一般的思路：\n1. 枚举每一段。 \n2. 枚举断点。 \n3. 考虑是否能够折叠进行转移。\n```cpp\nbool check(int l,int r,int len){//len是循环节的长度\n\tfor(int i=l;i+len<=r;i++){\n\t\tif(ch[i]!=ch[i+len]) return false;\n\t}\n\treturn true;\n}\n```\n\n\n开始推式子：\n\n若没有折叠，则有 `dp[l][r]=min(dp[l][i]+dp[i+1][r]);`。\n\n然后发现折叠由三部分组成： \n\n1. 前面的数：长度就是这个数的位数。\n```cpp\nint ws(int n){\n\tint ans=0;\n\twhile(n) ans++,n/=10;\n\treturn ans; \n}\n```\n2. 括号：长度就是 $2$。 \n\n3. 中间的字符串：字符串总长度与前面数字的商。 \n\n然后就有了这一堆 dp 转移方程:\n```cpp\nfor(int len=1;len<=a;len++){\n\tfor(int l=1;l+len-1<=a;l++){\n\t\tint r=l+len-1;\n\t\tdp[l][r]=len;\n\t\tfor(int i=l;i<=r;i++){\n\t\t\tif(dp[l][r]>dp[l][i]+dp[i+1][r]){\n\t\t\t\tk[l][r]=0;\n\t\t\t\tdp[l][r]=dp[l][i]+dp[i+1][r];\n\t\t\t\tcut[l][r]=i+1;\n\t\t\t}\n\t\t\tint llen=i-l+1;\n\t\t\tfor(int ys=1;ys<=sqrt(llen);ys++){\n\t\t\t\tif(llen%ys) continue;\n\t\t\t\tif(check(l,i,ys)){//如果可以转移的话 \n\t\t\t\t\tif(dp[l][r]>ws(llen/ys)+2+dp[l][l+ys-1]+dp[i+1][r]){\n\t\t\t\t\t\tk[l][r]=llen/ys,cut[l][r]=l+llen/ys;\n\t\t\t\t\t\tdp[l][r]=ws(llen/ys)+2+dp[l][l+ys-1]+dp[i+1][r];\n\t\t\t\t\t}\n\t\t\t\t} \n\t\t\t\tif(check(l,i,llen/ys)){//加上这个就可以在根号时间内完成转移 \n\t\t\t\t\tif(dp[l][r]>ws(ys)+2+dp[l][l+llen/ys-1]+dp[i+1][r]){\n\t\t\t\t\t\tk[l][r]=ys,cut[l][r]=l+llen/ys;\n\t\t\t\t\t\tdp[l][r]=ws(ys)+2+dp[l][l+llen/ys-1]+dp[i+1][r];\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\t\t\n}\n```\n于是，[[SCOI2003]字符串折叠](https://www.luogu.com.cn/problem/P4302),这道题就能过掉了。 \n\n本题还要输出答案，考虑递归输出。 \n\n记录每个 `dp[l][r]` 转移点，如果它的前面是有倍数的话再记录这个倍数。 \n\n搜到一个串 $l\\sim r$ 时，先考虑这个字符串是否有折叠，若有折叠先搜索折叠的，然后再对剩余串进行操作。 \n\n具体看代码：\n```cpp\nvoid dfs(int l,int r){\n\tif(k[l][r]){//如果有一个倍数 \n\t\tcout<<k[l][r]<<\"(\";//先输出倍数和一半括号 \n\t\tint rr=l+(r-l+1)/k[l][r]-1;\n\t\tdfs(l,rr);//只用递归它的循环节 \n\t\tcout<<\")\";//输出另外一半括号 \n\t\treturn ;\n\t}\n\tif(!k[l][r]&&!cut[l][r]){//既没有断点又没有倍数，要直接输出 \n\t\tfor(int i=l;i<=r;i++) cout<<ch[i];\n\t\treturn ;\n\t}\n\tdfs(l,cut[l][r]-1);//其他一半一半继续 \n\tdfs(cut[l][r],r);\n\treturn ;\n}\n```\n这样这道题就做完了。 \n\n\n还是再粘贴一下完整代码吧。（有函数后置的吗来报个道哈哈哈哈哈哈哈哈哈哈哈）\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nchar ch[110];\nint dp[110][110],a,b,k[110][110],cut[110][110];\nbool check(int l,int r,int len);\nint ws(int n);\nvoid dfs(int l,int r);\nint main(){\n\n\twhile(scanf(\"%s\",ch+1)!=EOF){\n\t\ta=strlen(ch+1);\n\t\tmemset(dp,0,sizeof(dp));\n\t\tmemset(k,0,sizeof(k));\n\t\tmemset(cut,0,sizeof(cut));\n\t\tfor(int len=1;len<=a;len++){\n\t\t\tfor(int l=1;l+len-1<=a;l++){\n\t\t\t\tint r=l+len-1;\n\t\t\t\tdp[l][r]=len;\n\t\t\t\tfor(int i=l;i<=r;i++){\n\t\t\t\t\tif(dp[l][r]>dp[l][i]+dp[i+1][r]){\n\t\t\t\t\t\tk[l][r]=0;\n\t\t\t\t\t\tdp[l][r]=dp[l][i]+dp[i+1][r];\n\t\t\t\t\t\tcut[l][r]=i+1;\n\t\t\t\t\t}\n\t\t\t\t\tint llen=i-l+1;\n\t\t\t\t\tfor(int ys=1;ys<=sqrt(llen);ys++){\n\t\t\t\t\t\tif(llen%ys) continue;\n\t\t\t\t\t\tif(check(l,i,ys)){\n\t\t\t\t\t\t\tif(dp[l][r]>ws(llen/ys)+2+dp[l][l+ys-1]+dp[i+1][r]){\n\t\t\t\t\t\t\t\tk[l][r]=llen/ys,cut[l][r]=l+llen/ys;\n\t\t\t\t\t\t\t\tdp[l][r]=ws(llen/ys)+2+dp[l][l+ys-1]+dp[i+1][r];\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} \n\t\t\t\t\t\tif(check(l,i,llen/ys)){\n\t\t\t\t\t\t\tif(dp[l][r]>ws(ys)+2+dp[l][l+llen/ys-1]+dp[i+1][r]){\n\t\t\t\t\t\t\t\tk[l][r]=ys,cut[l][r]=l+llen/ys;\n\t\t\t\t\t\t\t\tdp[l][r]=ws(ys)+2+dp[l][l+llen/ys-1]+dp[i+1][r];\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tdfs(1,a);\n\t\tputchar('\\n');\n\t}\n\treturn 0;\n}\nbool check(int l,int r,int len){\n\tfor(int i=l;i+len<=r;i++){\n\t\tif(ch[i]!=ch[i+len]) return false;\n\t}\n\treturn true;\n}\nint ws(int n){\n\tint ans=0;\n\twhile(n) ans++,n/=10;\n\treturn ans; \n}\nvoid dfs(int l,int r){\n\tif(k[l][r]){//如果有一个倍数 \n\t\tcout<<k[l][r]<<\"(\";//先输出倍数和一半括号 \n\t\tint rr=l+(r-l+1)/k[l][r]-1;\n\t\tdfs(l,rr);//只用递归它的循环节 \n\t\tcout<<\")\";//输出另外一半括号 \n\t\treturn ;\n\t}\n\tif(!k[l][r]&&!cut[l][r]){//既没有断点又没有倍数，要直接输出 \n\t\tfor(int i=l;i<=r;i++) cout<<ch[i];\n\t\treturn ;\n\t}\n\tdfs(l,cut[l][r]-1);//其他一半一半继续 \n\tdfs(cut[l][r],r);\n\treturn ;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/acz4s6mu"
+  },
+  {
+   "lid": "rqyzu0ct",
+   "title": "【题解】UVA1630 串折叠 Folding",
+   "category": 2,
+   "time": 1658976697,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 183603,
+    "name": "SUNCHAOYI"
+   },
+   "content": "本题是 [P4302 [SCOI2003]字符串折叠](https://www.luogu.com.cn/problem/P4302) 的强化版。\n\n不难看出这是一个区间 dp，令 `dp[i][j]` 表示区间 $[l,r]$ 的最小长度。考虑两种操作：\n\n- 合并两个小区间后变为一个大区间\n\n- 将某个区间进行折叠\n\n第一个操作，显然就是区间 dp 的套路方法，即：\n\n```cpp\nfor (int k = l;k < r;++k)\n    dp[l][r] = min (dp[l][r],dp[l][k] + dp[k + 1][r]);\n```\n\n第二个操作，对于一个 $[l,r]$ 的字符串，若要被折叠成长度为 $k$ 的字符串，在执行的时候需要满足 $1 \\le k \\le r - l + 1$ 且 $k \\mid r - l +1$ 且 $\\forall i \\in [l,r - k]\\ str[i] = str[i + k]$。符合要求，则可以转移 `dp[l][r] = min (dp[l][r],2 + calc ((r - l + 1) / k) + dp[l][l + k - 1])`。其中的 $2$ 即两个括号的长度，`calc (x)` 计算的是重复次数表示成字符串时的位数，`dp[l][l + k - 1]` 即循环节。\n\n在得到最小长度后，由于需要输出合法的方案，所以我们在此基础上还要记录一些断点的信息，从而进行搜索。用两个数组分别记录第一和第二种的操作的断点，第一种操作记录断点的编号，第二种操作记录循环节的长度。由于一个区间的处理只进行一种操作，所以在标记时要把另外一种操作的断点设为 $0$。\n\n在递归时，对于一个区间若两种断点均不存在，则直接输出这段区间；若是第一种操作的断点 $k$，则分别递归区间 $[l,k]$ 和 $[k + 1,r]$；若是第二种，则先输出左括号和重复的次数，递归循环节的区间，在输出右括号即可。\n\n完整代码如下：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <cstring>\n#define init(x,y) memset (x,y,sizeof (x))\n#define ll long long\n#define ull unsigned long long\n#define INF 0x3f3f3f3f\nusing namespace std;\nconst int MAX = 105;\nconst int MOD = 1e9 + 7;\nchar str[MAX];\nint n,dp[MAX][MAX],cut[MAX][MAX],fold[MAX][MAX];\nvoid check (int l,int r,int k);\nint calc (int num);\nvoid dfs (int l,int r);\nint main ()\n{\n\t//freopen (\".in\",\"r\",stdin);\n\t//freopen (\".out\",\"w\",stdout);\n\twhile (scanf (\"%s\",str + 1) != EOF)\n\t{\n\t\tn = strlen (str + 1);\n\t\tinit (dp,INF);init (cut,0);init (fold,0);//多测清空！\n\t\tfor (int i = 1;i <= n;++i) dp[1][i] = i,dp[i][i] = 1;//初始化\n\t\tfor (int i = 1;i <= n;++i)\n\t\t{\n\t\t\tfor (int l = 1;l <= n;++l)\n\t\t\t{\t\n\t\t\t\tint r = i + l;\n\t\t\t\tif (r > n) break;\n\t\t\t\tfor (int k = 1;k <= (r - l + 1) / 2;++k) check (l,r,k);\n\t\t\t\tfor (int k = l;k < r;++k)\n\t\t\t\t{\n\t\t\t\t\tif (dp[l][k] + dp[k + 1][r] < dp[l][r])//区间合并\n\t\t\t\t\t{\n\t\t\t\t\t\tdp[l][r] = dp[l][k] + dp[k + 1][r];\n\t\t\t\t\t\tcut[l][r] = k;\n\t\t\t\t\t\tfold[l][r] = 0;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t//printf (\"%d\\n\",dp[1][n]);// 最小操作次数\n\t\tdfs (1,n);\n\t\tputs (\"\");\n\t} \n\treturn 0;\n}\nvoid check (int l,int r,int k)\n{\n\tif ((r - l + 1) % k) return ;\n\tfor (int i = l;i <= r - k;++i)\n\t\tif (str[i] != str[i + k]) return ;//不合法\n\tint s = 2 + calc ((r - l + 1) / k) + dp[l][l + k - 1];\n\tif (s < dp[l][r])\n\t{\n\t\tdp[l][r] = s;\n\t\tcut[l][r] = 0;\n\t\tfold[l][r] = k;//循环次数的记录\n\t}\n}\nint calc (int num)\n{\n\tint cnt = 0;\n\twhile (num) num /= 10,++cnt;\n\treturn cnt;\n}\nvoid dfs (int l,int r)\n{\n\tif (!cut[l][r] && !fold[l][r]) for (int i = l;i <= r;++i) printf (\"%c\",str[i]);//直接输出即可\n\telse if (cut[l][r]) dfs (l,cut[l][r]),dfs (cut[l][r] + 1,r);//分别递归两个区间\n\telse\n\t{\n\t\tprintf (\"%d(\",(r - l + 1) / fold[l][r]);\n\t\tdfs (l,l + fold[l][r] - 1);//继续递归循环节\n\t\tprintf (\")\");\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rqyzu0ct"
+  },
+  {
+   "lid": "f2th6r47",
+   "title": "UVA 1630 题解",
+   "category": 2,
+   "time": 1663326202,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 311721,
+    "name": "YCSluogu"
+   },
+   "content": "## UVA 1630 题解\n\n### 前言\n\n不知道有多少人和我一样是从紫书上刷过来看到这道题的。\n\n第一眼：这不就是[P4302](https://www.luogu.com.cn/problem/P4302)吗！！！高高兴兴领上双倍经验……\n\n啧……好像和……那道……有那么亿点点不同？要输出方案？！还要记录转移、字符串重复的数量、记录各种乱七八糟的东西最后再来一个深搜来输出方案……看了看题解一个个近百行的代码……烦死了QAQ ~~我恨记录方案~~\n\n### 分析\n\n好吧其实是我们的惯性思维把这道题给想复杂了，其实没必要记录状态转移的。即使是我那种空行不要钱的码风都可以在50行就可以把题写出来。\n\n如果有一定的区间DP的经验，其实可以很快分析出状态设计 $f_{l,r}$ 表示字符串 $str[l...r]$ 按照题意压缩后的字符串最短长度。对于状态 $f_{l, r}$，可以得到最简单的一个转移方程：$f_{l, r} = \\underset{l \\le k \\le r}{min}\\{ f_{l, k} + f_{k + 1, r} \\}$。~~可是如果你没有压缩那转移的就是一个空气啊喂！~~ 至于压缩的转移，那就更简单了，只需要枚举子串 $str[l...k](l \\le k \\le r)$，然后暴力判断是否可以通过重复这个子串来得到 $str[l...r]$ 就可以了。\n\n以上分析其实都很容易得到并且在 [P4302的题解区](https://www.luogu.com.cn/problem/solution/P4302) 有更详细的讨论。但是很多人到这一步的想法就是：记录状态转移。这样会让代码特别难看而且特别长。其实我们只需要更改一下状态 $f_{l, r}$ 从 `压缩后的字符串最短长度` 更改为 `压缩后最短的字符串`。这样在状态转移时就顺便把方案给记下来了、不需要额外记录状态转移。\n\n### 代码\n\n``` cpp\n#include <bits/stdc++.h>\n\nusing std::cin;\nusing std::cout;\nusing std::endl;\n\nstd::string str;\nconst int kMaxN = 120;\n\nstd::string ans[kMaxN][kMaxN];\n\nbool check(int l, int r, int len) {\n  if ((r - l + 1) % len) return false;\n  for (int i = l; i <= r; i++) {\n    if (str[i] != str[(i - l) % len + l]) return false;\n  }\n  return true;\n}\n\nvoid solve() {\n  int n = str.size();\n  str = '#' + str;\n  for (int len = 1; len <= n; len++) {\n    for (int l = 1, r = len; r <= n; l++, r++) {\n      ans[l][r] = str.substr(l, len);\n      for (int k = l; k < r; k++) {\n        int len = k - l + 1;\n        // 判断左右两个字符串凭借后是否会梗短\n        if (ans[l][k].size() + ans[k + 1][r].size() < ans[l][r].size()) {\n          ans[l][r] = ans[l][k] + ans[k + 1][r];\n        }\n        // 判断是否可以压缩\n        if (check(l, r, len)) {\n          int word = (r - l + 1) / len;\n          std::string temp = std::to_string(word) + \"(\" + ans[l][k] + \")\";\n          if (temp.size() < ans[l][r].size()) {\n            ans[l][r] = temp;\n          }\n        }\n      }\n    }\n  }\n  cout << ans[1][n] << endl;\n}\n\nint main() {\n  std::ios::sync_with_stdio(false);\n  cin.tie(0), cout.tie(0);\n  while (cin >> str) { solve(); }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f2th6r47"
+  },
+  {
+   "lid": "sz5emcis",
+   "title": "题解 UVA1630 【Folding】",
+   "category": 2,
+   "time": 1536915836,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 63019,
+    "name": "星星之火"
+   },
+   "content": "这是DP，怎么转移请参考字符串折叠这题\n\n当然这题的区别是要输出折叠之后的结果\n\n经过本校Rye_Catcher大佬深入浅出的讲解，我们知道可以用string类型完美地解决这道题目\n\n具体操作就是DP转移的时候对每一个状态再记录当前的字符串，用stringstream把数字转化成字符串，直接“加”起来就好\n\n```cpp\n#include<algorithm>\n#include<cstring>\n#include<cstdio>\n#include<iostream>\n#include<sstream>\nusing namespace std;\n\nconst int N=100+15;\nstring s;\nint n;\nint f[N][N];\nstring q[N][N];\nint check(int l,int m,int r)\n{\n\tint len2=r-l+1,len1=m-l+1;\n\tif (len2%len1) return -1;\n\tint x=len2/len1;\n\tfor (int i=1;i<=x;i++)\n\t{\n\t\tint tt=l+(i-1)*len1;\n\t\tfor (int j=0;j<len1;j++)\n\t\t{\n\t\t\tif (s[l+j-1]!=s[tt+j-1]) return -1;\n\t\t}\n\t}\n\treturn x;\n}\nint main()\n{\n\twhile (cin>>s)\n\t{\n\tmemset(f,0x3f3f,sizeof(f));\n\t\n\tn=s.size();\n\tfor (int i=1;i<=n;i++) \n\t{\n\t\tf[i][i]=1;\n\t\tq[i][i]=s[i-1];\n\t}\n\tfor (int len=2;len<=n;len++)\n\t\tfor (int l=1;l<=n-len+1;l++)\n\t\t{\n\t\t\tint r=l+len-1;\n\t\t\tf[l][r]=len;\n\t\t\tq[l][r]=s.substr(l-1,len);\n\t\t\t//printf(\"%d %d \",l,r);\n\t\t\t//cout<<q[l][r]<<endl;\n\t\t\tfor (int k=l;k<r;k++)\n\t\t\t{\n\t\t\t\t//f[l][r]=min(f[l][r],f[l][k]+f[k+1][r]);\n\t\t\t\tif (f[l][k]+f[k+1][r]<f[l][r])\n\t\t\t\t{\n\t\t\t\t\tf[l][r]=f[l][k]+f[k+1][r];\n\t\t\t\t\tq[l][r]=q[l][k]+q[k+1][r];\n\t\t\t\t}\n\t\t\t\tint x=check(l,k,r);\n\t\t\t\tif (x!=-1)\n\t\t\t\t{\n\t\t\t\t\tint y=x,cnt=0;\n\t\t\t\t\twhile (y) y/=10,cnt++;\n\t\t\t\t\tif (cnt+2+f[l][k]<f[l][r])\n\t\t\t\t\t{\n\t\t\t\t\t\tf[l][r]=cnt+2+f[l][k];\n\t\t\t\t\t\tstringstream op;\n\t\t\t\t\t\top<<x;\n\t\t\t\t\t\tstring pp;\n\t\t\t\t\t\top>>pp;\n\t\t\t\t\t\tq[l][r]=pp+'('+q[l][k]+')'; \n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t//printf(\"%d\\n\",f[1][n]);\n\tcout<<q[1][n]<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sz5emcis"
+  },
+  {
+   "lid": "7rvxxzjh",
+   "title": "【New题解】UVA1630 串折叠 Folding",
+   "category": 2,
+   "time": 1634567486,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 307603,
+    "name": "_cmh"
+   },
+   "content": "[原题传送门](https://www.luogu.com.cn/problem/UVA1630)\n\n[双倍经验（比这题简单）](https://www.luogu.com.cn/problem/P4302)\n\n## $\\texttt{Description}$\n\n折叠由大写字母组成的长度为 $n$ 的一个字符串，使得其成为一个尽量短的字符串，例如 `AAAAAA` 变成 `6(A)`。\n\n这个折叠是可以嵌套的，例如 `NEEEEERYESYESYESNEEEEERYESYESYES` 会变成 `2(N5(E)R3(YES))`。\n\n## $\\texttt{Solution}$\n\n看到字符串的**区间**压缩，易想到 **区间 DP**。\n\n我们设 $dp_{i,j}$ 为字符串的 $i\\sim j$ 折叠后的长度，$ans_{i,j}$ 用来记录答案（`string` 类型）。\n\n初始化，将 $dp_{i,i}$ 赋值为 $1$，$ans_{i,i}$ 为 $s_i$。\n\n容易写出 区间 DP 的基本状态转移方程：\n\n$$dp_{i,j}=\\min\\left(dp_{i,j},dp_{i,k}+dp_{k+1,j}\\right)$$\n\n$ans_{i,j}$ 跟随 $dp$ 数组进行更新。\n\n然后我们来处理压缩的问题。\n\n首先写一个函数 `check`，判断该区间是否能够被折叠。令该区间长度为 $d$ ，折叠部分的长度为 $len$，判断数字长度的函数为 `num` ，则可以写出状态转移方程 2：\n\n$$dp_{i,j}=\\min\\left(dp_{i,j},dp_{i,k}+num(d\\div len)+2\\right)$$\n\n其中 `+2` 是加上两个括号的长度。\n\n注意更新 $ans$ 的时候，将 $d\\div len$ 通过 `stringstream` 转化成字符串放入答案中。\n\n最后输出 $ans_{1,n}$ 即为答案。\n\n## $\\texttt{Code}$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=110;\nint dp[N][N];\nstring ans[N][N];\nbool judge(string s,int l,int r,int mod){\n\tfor(int i=l;i<=r;i++)\n\t\tif(s[l+(i-l)%mod]!=s[i])\n\t\t\treturn false;\n\treturn true;\n}\nvoid real_main(string s){\n\ts=' '+s;\n\tint n=s.length()-1;\n\tmemset(dp,0x3f,sizeof(dp));\n\tfor(int i=1;i<=n;i++){\n\t\tdp[i][i]=1; \n\t\tans[i][i]=s[i];\n\t}\n\tfor(int d=1;d<=n;d++)\n\t\tfor(int i=1;i<=n-d+1;i++){\n\t\t\tint j=i+d-1;\n\t\t\tdp[i][j]=d;\n\t\t\tans[i][j]=s.substr(i,d);\n\t\t\tfor(int k=i;k<j;k++){\n\t\t\t\tint now=dp[i][k]+2+(d/(k-i+1)==100?3:(d/(k-i+1)>=10?2:1));\n\t\t\t\tif(judge(s,i,j,k-i+1)&&d%(k-i+1)==0&&now<dp[i][j]){\n\t\t\t\t\tdp[i][j]=now;\n\t\t\t\t\tint zh=d/(k-i+1);\n\t\t\t\t\tstringstream stm;\n\t\t\t\t\tstm<<zh;\n\t\t\t\t\tstring zhh;\n\t\t\t\t\tstm>>zhh;\n\t\t\t\t\tans[i][j]=zhh+'('+ans[i][k]+')';\n\t\t\t\t}\n\t\t\t\tif(dp[i][k]+dp[k+1][j]<dp[i][j]){\n\t\t\t\t\tdp[i][j]=dp[i][k]+dp[k+1][j];\n\t\t\t\t\tans[i][j]=ans[i][k]+ans[k+1][j];\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tcout<<ans[1][n]<<endl;\n} \nint main(){\n\tstring s;\n\twhile(cin>>s)\n\t\treal_main(s);\n    return 0;\n}\n```\n\n感谢观看。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7rvxxzjh"
+  },
+  {
+   "lid": "1tmta7af",
+   "title": "题解 UVA1630 【串折叠 Folding】",
+   "category": 2,
+   "time": 1597915534,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "TLDR: 区间 DP\n\n定义 $f(l,r)$ 为区间 $[l,r]$ 内字符串 $s$ 的最佳折叠。定义 $R(l,r)$ 为 $[l, r]$ 区间内最短的循环节长度。\n\n这里可以直接按照最短的循环节计算，因为即使选择更长的循环节来减少前面的数字也一定不会让结果更优。\n\n转移如下\n\n$$\nf(l,r)=\\min^{r}_{k=l}\\{f(l, k)+f(k+1,r), R(l,r)+\\texttt{( } + f(l, l +R(l,r)-1)+\\texttt{)}\\}\n$$\n\n实现时，选用迭代式 DP 更容易。可以直接把字符串存到 DP 数组里面去。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\n#define pb push_back\n#define mp make_pair\n#define y1 y114514\n#define elif else if\n#define VPII vector <PII>\n#define y2 y1919810\ntypedef pair <int, int> PII;\ntypedef vector <int> VI;\n//#define int long long\n#define all(x) x.begin(),  x.end()\n#define lsh(i) (1 << (i))\n#define lshll(i) (1LL << (i))\n#define repn(i, n) for (int i = 1; i <= (int)n; i++)\n#define rep(i, n) for (int i = 0; i < (int)n; i++)\n#define range(i, s, t)  for (int i = s; i <= (int)t; i++)\n#define il inline\n#define RESET(x) memset((x), 0, sizeof(x))\n\n\nconst int INF = 0x3f3f3f3f;\nconst long double EPS = 1e-6;\nstring s;\nLL qread() {\n    char c = getchar();\n    int neg = 1;\n    LL val = 0;\n    while (c != '-' && !isdigit(c)) c = getchar();\n    if (c == '-') {\n        c = getchar(); \n        neg = -1;\n    }\n    while (isdigit(c)) {\n        val = (val << 3) + (val << 1) + c - '0';\n        c = getchar();\n    }\n    return neg * val;\n}\nint getRepl(int l, int r) {\n    int len = r - l + 1;\n    int ans = 0;\n    repn(repl, len / 2) {\n        if (len % repl) continue;   \n        bool good = true;\n        range(i, l, r - repl) {\n            if (s[i] != s[i + repl]) {\n                good = false;\n                break;\n            }\n        }\n        if (good) {\n            ans = repl;\n            break;\n        }\n    }\n\n    return ans;\n}\nint getLength(int x) {\n    int res = 0;\n    while (x) {\n        x /= 10;\n        res++;\n    }\n    return res;\n}\nstring dp[102][102];\nvoid DP(int l, int r) {\n    int bestk = -1, best = INF;\n    for (int k = l; k < r; k++)\n        if (best > dp[l][k].size() + dp[k + 1][r].size()) {\n            best = dp[l][k].size() + dp[k + 1][r].size();\n            bestk = k;\n        }\n    int k = bestk;\n    dp[l][r] = dp[l][k] + dp[k + 1][r];\n    int repl = getRepl(l, r);\n    if (repl) {\n        stringstream ss;\n        string tmp; string tnum;\n        ss << (r - l + 1) / repl;\n        ss >> tnum;\n        tmp = tnum + \"(\" + dp[l][l + repl - 1] + \")\";\n        if (best > tmp.length()) dp[l][r] = tmp; \n    }\n}\nvoid solve() {\n    rep(i, 101) rep(j, 101) dp[i][j].clear();\n    int n = s.length();\n    rep(i, n) dp[i][i] = s[i];\n//    for (int l = 0; l < n; l++)\n    for (int l = n - 2; l >= 0; l--)\n        for (int r = l + 1; r < n; r++)\n            DP(l, r);\n    cout << dp[0][n - 1] << endl;\n}\nsigned main() {\n    while (cin >> s && s.length()) \n        solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1tmta7af"
+  },
+  {
+   "lid": "2jowtw4t",
+   "title": "UVA1630题解",
+   "category": 2,
+   "time": 1658978344,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 284123,
+    "name": "__Remake__"
+   },
+   "content": "蒟蒻的第一篇题解 OvO\n\n定义 $dp_x$ 表示字符串 $x$ 能够被压缩到的最短长度， $len(x)$ 表示 $x$ 的长度， $g_x$ 表示字符串 $x$ 被压缩到最短长度时的压缩方案。\n\n对于 $x$ ，我们可以进行以下两种操作：\n+ 直接将 $x$ 压缩。\n+ 将 $x$ 分成两份分别操作后合并。\n\n对于操作一，假设 $x$ 可以被压缩成 $x'$ ，则 $dp_x = \\min(dp_x,dp_{x'})$ ， $g_x = g_{x'}(dp_{x'} < dp_x)$\n\n对于操作二，将 $x$ 从中间断开，分成两个子串 $x_1$ 和 $x_2$ ，则 $dp_x = \\min(dp_x,dp_{x_1} + dp_{x_2})$ ， $g_x = g_{x_1} + g_{x_2}(dp_{x_1} + dp_{x_2} < dp_x)$\n\n同时，对于任意一个 $x$ ，对它不进行任何操作一定是合法的（但不一定最优），所以我们可以对 $dp_x$ 赋初值 $len(x)$ ，对 $g_x$ 赋初值 $x$ 。\n\n最后用 $map$ 存 $dp_x$ 和 $g_x$ ，用记搜实现即可。\n\n关于实现的一些细节：\n+ 如果字符串 $x$ 以 $l$ 为循环节循环，令 $x_i$ 表示 $x$ 中第 $i$ 个字符，则有 $x_i = x_{i\\ mod\\ l}$ ，所以扫一遍 $x$ 并判断 $x_i = x_{i\\ mod\\ l}$ 是否都成立即可判断 $x$ 是否以 $l$ 为循环节循环。\n+ 压缩后的 $x'$ 是一个形如 $N(...)$ 的字符串，$N$有可能是两位及以上的数，需要注意一下。\n\n最后给出代码。\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <string>\n#include <iostream>\n#include <map>\n\n#define INF 0x3f3f3f3f\n#define min(a, b) ((a) < (b) ? (a) : (b))\n\nusing namespace std;\n\nstring s, ans;\n\nmap <string, int> dp;\n\nmap <string, string> g;\n\ninline bool checker(string pd, int loop) {\n\tint lg = pd.size();\n\tif(lg % loop != 0 || loop == lg)\n\t\treturn false;\n\tfor(int i = 0; i < lg; i++)\n\t\tif(pd[i] != pd[i % loop]) {\n\t\t\treturn false;\n\t\t}\n\treturn true;\n}\n\ninline string getn(int x) {\n\tstring ret;\n\tint tmp[4] = {0, 0, 0, 0};\n\tint cnt = 0;\n\twhile(x > 0) {\n\t\ttmp[++cnt] = x % 10;\n\t\tx /= 10;\n\t}\n\tfor(int i = cnt; i >= 1; i--)\n\t\tret += char(tmp[i] + '0');\n\treturn ret;\n}\n\nvoid dfs(string x) {\n\tif(dp[x] != 0)\n\t\treturn ;\n\tint lg = x.size();\n\tdp[x] = lg;\n\tg[x] = x;\n\tif(lg == 1)\n\t\treturn ;\n\tfor(int i = 1; i * i <= lg; i++) {\n\t\tint lgt1 = i, lgt2 = lg / i;\n\t\tif(lg % i != 0)\n\t\t\tcontinue;\n\t\tif(checker(x, lgt1)) {\n\t\t\tint nt = lg / lgt1;\n\t\t\tstring nxt;\n\t\t\tnxt += getn(nt);\n\t\t\tnxt += '(';\n\t\t\tnxt += x.substr(0, lgt1);\n\t\t\tnxt += ')';\n\t\t\tdfs(nxt);\n\t\t\tif(dp[nxt] < dp[x])\n\t\t\t\tg[x] = g[nxt];\n\t\t\tdp[x] = min(dp[x], dp[nxt]);\n\t\t}\n\t\tif(checker(x, lgt2)) {\n\t\t\tint nt = lg / lgt2;\n\t\t\tstring nxt;\n\t\t\tnxt += getn(nt);\n\t\t\tnxt += '(';\n\t\t\tnxt += x.substr(0, lgt2);\n\t\t\tnxt += ')';\n\t\t\tdfs(nxt);\n\t\t\tif(dp[nxt] < dp[x])\n\t\t\t\tg[x] = g[nxt];\n\t\t\tdp[x] = min(dp[x], dp[nxt]);\n\t\t}\n\t}\n\tfor(int i = 0; i < lg - 1; i++) {\n\t\tstring lft = x.substr(0, i + 1);\n\t\tstring rgt = x.substr(i + 1, lg - i - 1);\n\t\tdfs(lft); dfs(rgt);\n\t\tif(dp[x] > dp[lft] + dp[rgt])\n\t\t\tg[x] = g[lft] + g[rgt];\n\t\tdp[x] = min(dp[x], dp[lft] + dp[rgt]);\n\t}\n\treturn ;\n}\n\nint main() {\n\twhile(cin >> s) {\n\t\tdfs(s);\n\t\tcout << g[s] << endl;\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2jowtw4t"
+  },
+  {
+   "lid": "4mynv2fg",
+   "title": "【题解】UVA1630",
+   "category": 2,
+   "time": 1651652422,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "\n\n[题目传送门](https://www.luogu.com.cn/problem/UVA1630)\n\n[可能更好的阅读体验](https://chenyu-w.github.io/2022/05/04/UVA1630%20Folding/)\n\n## 前言\n\n[双倍经验](https://www.luogu.com.cn/problem/P4302)\n\n### 前置芝士\n\n区间DP\n\n## 分析\n\n这是一道 DP 输出方案的题目，遇到这种题目不要慌，DP 输出方案大致分为两个步骤: 1.找答案 2. 记录步骤。\n\n题目要求我们求字符串的最短折叠，那我们不妨把字符串的最短折叠长度求出来。\n\n我们用 $f[l][r]$ 表示字符串 $[l, r]$ 这一段最短折叠的长度，用 $num[i]$ 表示数字 $i$ 的长度(如 $num[10]=2$ )，然后我们可以得出方程。\n\n1. 如果我们不折叠，那么我们有 $f[l][r] = \\min(f[l][r] + f[l][k] + f[k + 1][r]) (l \\le k <r)$ \n2. 如果我们折叠，我们设折叠的一段为 $[l, k]$ , 然后我们判断一下 $[l, r]$ 能否由 $[l,k]$ 折叠得到，如果可以，我们有 $f[l][r] = \\min(f[l][r], f[l][k] +num[(r - l +1) / (r - k +1)] + 2)$ 最后加的 $2$  表示一对括号的长度。\n\n因为我们要输出方案，所以我们在 DP 的过程中记录一下取到 $f[l][r]$ 最小值的中转点 $k$，并用 $p[l][r]$ 表示，并用 $fold[l][r]$ 表示 $[l, r]$ 是否折叠。\n\n然后我们递归输出最短折叠，用 `print(l, r)` 来输出 $[l, r]$ 的最短折叠，下面我们来分类讨论一下。\n\n1. 如果 `l == r` 那么我们直接输出 $a[l]$ ( $a$ 表示原字符串)\n2. 如果 `fold[l][r] == 0` 那么说明这一段没有折叠，直接执行 `print(l, p[l][r])` 和 `print(p[l][r] + 1, r)`\n3. 如果 `fold[l][r] == 1` 那么说明这一段有折叠，我们先把左括号和折叠次数打出来，然后把折叠的一段输出出来，也就是 `print(l, p[l][r])`, 最后再把右括号打印出来。\n\n注意我们是多组数据，所以在输出完毕后要加一个换行符。\n\n## 代码\n\n```c++\n#include <bits/stdc++.h>\n\nusing namespace std;\nconst int N = 110;\nchar a[N];\nint num[N];\nint f[N][N];\nint p[N][N];\nbool fold[N][N];\n\ninline bool check(int l, int r, int len) // 判断 [l,r] 能否折成每段 len 个字符\n{\n    for (int i = l; i <= r - len; i++)\n        if (a[i] != a[i + len]) return false;\n    return true;\n}\n\ninline void print(int l, int r)\n{\n    if (l == r)\n    {\n        putchar(a[l]);\n        return;\n    }\n    if (!fold[l][r])\n    {\n        print(l, p[l][r]);\n        print(p[l][r] + 1, r);\n        return;\n    }\n    else\n    {\n        printf(\"%d(\", (r - l + 1) / (p[l][r] - l + 1));\n        print(l, p[l][r]);\n        putchar(')');\n        return;\n    }\n}\n\nint main()\n{\n    for (int i = 1; i <= 100; i++)\n        num[i] = num[i / 10] + 1; // 预处理num[i]\n    while (cin >> a + 1)\n    {\n        int n = strlen(a + 1);\n        memset(f, 0x3f, sizeof f);\n        memset(p, 0, sizeof p);\n        memset(fold, 0, sizeof fold);\n        for (int i = 1; i <= n; i++)\n            f[i][i] = 1;\n        for (int len = 2; len <= n; len++)\n            for (int l = 1; l + len - 1 <= n; l++)\n            {\n                int r = l + len - 1;\n                for (int k = l; k < r; k++)\n                {\n                    if (f[l][r] > f[l][k] + f[k + 1][r])\n                    {\n                        f[l][r] = f[l][k] + f[k + 1][r];\n                        p[l][r] = k;\n                    }\n                }\n                for (int k = l; k < r; k++)\n                {\n                    int a = k - l + 1;\n                    if (len % a) continue;\n                    if (check(l, r, a) && f[l][r] > f[l][k] + num[len / a] + 2)\n                    {\n                        f[l][r] = f[l][k] + num[len / a] + 2;\n                        fold[l][r] = true;\n                        p[l][r] = k;\n                    }\n                }\n            }\n        print(1, n);\n        puts(\"\");\n    }\n    return 0;\n}\n```\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4mynv2fg"
+  },
+  {
+   "lid": "xbv9n99e",
+   "title": "题解 UVA1630 【串折叠 Folding】",
+   "category": 2,
+   "time": 1606652995,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 277863,
+    "name": "BzhH"
+   },
+   "content": "看完题目和数据范围，很容易想到这是一道区间DP，即设$f[i][j]$表示合并字符串第$i$位到第$j$位过后的最小长度,那么该如何转移这个状态?\n\n首先讲一下我最开始的思路:用一个数组$minn[i][j]$把每一个状态得到的字符串分别存起来,然后在暴力枚举区间判断是否相等,但是这种做法会非常麻烦,并且还会超时,因为我们存的是每一个状态的字符串,不好判断两个区间的循环节是否相等,所以明显不行,那么就再考虑用一个数组$m[i][j]$把每一种状态的循环节也存下来同时用一个数组$cir[i][j]$把每个循环节前的系数存下来,这样就可以省去一层判断循环节是否相等的循环.\n\n那么就可以得出状态转移方程\n$\\begin{cases}f_{i,j}=\\min(f_{i,k}+2+fws(cir_{i,k})),l \\le k < r,m_{i,k}=m_{k+1,r}\\\\f_{i,j}=\\min(f_{i,k}+f_{k+1,r}),l\\le k<r,m_{i,k}\\ne m_{k+1,r}\\end{cases}$\n\n这里的$fws$表示求一个数的位数,得出状态转移方程,但这个题要我们输出序列,其实就是$minn$,这个数组可以同$f$一起更新,其余细节代码里将给出注释\n\n代码如下\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<map>\nusing namespace std;\n\nint f[205][205];\nstring m[205][205];\nstring minn[205][205];\nint cir[205][205];\n\nint fws(int a)//得出a的位数\n{\n\tif(a == 1)\n\t\treturn 0;\n    int res = 0;\n    while(a)\n    {\n        res++;\n        a /= 10;\n    }\n    return res;\n}\n\nstring cov(int n)//将一个数变为字符串\n{\n\tstring res = \"\";\n\tif(n == 1)\n\t\treturn res;\n\twhile(n)\n\t{\n\t\tres += n % 10 + '0';\n\t\tn /= 10;\n\t}\n\treverse(res.begin(), res.end());\n\treturn res + \"(\";\n}\n\nvoid work(int l,int k,int r)\n{\n\tif(m[l][k] == m[k + 1][r])//判断循环节是否相等\n    {\t\n        int num = fws(cir1[l][k] + cir[k + 1][r]);//得出新的循环次数的位数\n\t\tm[l][r] = m[l][k];//更新循环节\n\t\tcir[l][r] = cir[l][k] + cir[k + 1][r];//更新循环次数\n\t\tif(num + 2 + m[l][k].length() < f[l][r])//转移状态\n\t\t{\n\t        f[l][r] = num + 2 + m[l][k].length();  \n\t\t\tminn[l][r] = cov(cir[l][r]) + m[l][r] + (cir[l][r] == 1 ? \"\" : \")\");//更新序列,如果循环次数为一,那么就不用加括号.\n\t\t}\n    }\n\tstring temp = minn[l][k] + minn[k + 1][r];//另一种情况\n\tif(temp.length() < m[l][r].length() || m[l][r] == \"\")\n\t{\n\t\tm[l][r] = temp;\n\t\tcir1[l][r] = 1;\n\t}//直接合并得到的循环节更优\n    if(temp.length() < f[l][r])//转移状态\n    {         \n\t\tf[l][r] = temp.length();\n\t\tminn[l][r] = temp;\n    }    \n}\n\nint main()\n{\n\tstring s;\n\twhile(cin >> s)\n\t{\n\t\tfor(int i = 0; i <= 100; i++)\n\t\t\tm[i].clear(), minn[i].clear();\n\t\tmemset(cir1, 0, sizeof(cir1));\n\t\tmemset(f, 0x3f, sizeof(f));\n\t\tint n = s.length();\n\t    for (int i = 1; i <= n;i++)\n\t    {\n\t        f[i][i] = 1;\n\t        minn[i][i] = s[i - 1];\n\t        m[i][i] = s[i - 1];\n\t        cir[i][i] = 1;\n\t    }//以上为初始化\n\t    for (int len = 2; len <= n;len++)\n\t    {\n\t        for (int l = 1; l <= n - len + 1;l++)\n\t        {\n\t            int r = l + len - 1;\n\t            for (int k = l; k < r; k++)\n\t                work(l, k, r);//枚举区间左端点,右端点以及分割点\n\t        }\n\t    }\n\t    cout << minn[1][n] << endl;\t//输出答案\t\n\t}\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xbv9n99e"
+  },
+  {
+   "lid": "u1n301ei",
+   "title": "UVA1630 串折叠 Folding",
+   "category": 2,
+   "time": 1639142239,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "# 题目大意\n\n折叠由大写字母组成的长度为 $n$（$1\\leqslant n\\leqslant100$）的一个字符串，使得其成为一个尽量短的字符串，例如 `AAAAAA` 变成 `6(A)`。\n\n这个折叠是可以嵌套的，例如 `NEEEEERYESYESYESNEEEEERYESYESYES` 会变成 `2(N5(E)R3(YES))`。\n\n多解时可以输出任意解。\n\n# 题目分析\n\n先来考虑一下该题的简单版：[$\\texttt{\\color{black}字符串折叠}$](https://www.luogu.com.cn/problem/P4302)（双倍经验\n\n令 $dp[l][r]$ 表示区间 $l\\sim r$ 内折叠后的长度。\n\n显然的，我们枚举断点 $k(l\\le k\\lt r)$，有 \n\n$$dp[l][r]=\\min(dp[l][r],dp[l][k]+dp[k+1][r])$$\n\n然后考虑折叠。\n\n判断折叠的函数：\n\n```cpp\ninline bool mat(int l,int r,int len)\n{\n\tfor(register int i=l;i<=r;i++)\n\t{\n\t\tif(str[i]!=str[(i-l)%len+l])\n\t\t{\n\t\t\treturn false;\n\t\t}\n\t}\n\t\n\treturn true;\n} \n```\n-----\n\n折叠由三部分组成：\n\n+ 前面的数字。\n\n这里就是这个数的位数，因此我们可以先预处理出 $0\\sim 100$ 的位数。\n\n具体地，令 $tmp[i]$ 表示 $i$ 的位数。\n\n+ 括号，长度为 $2$。\n\n+ 里面的字符串。\n\n再次枚举断点 $k(l\\le k\\lt r)$。\n\n此时，长度为 $dp[l][r]=\\min(dp[l][r],dp[l][k]+2+tmp[len/(k-l+1))$。\n\n并且应当满足 $len$ 为 $k-l+1$ 的倍数，且 `mat(l,r,k-l+1)==true`。\n\n最后答案就是 $dp[1][n]$。\n\n------\n本题要求输出方案，于是用 $ans[i][j]$ 记录答案，$\\verb!DP!$ 时转移即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u1n301ei"
+  },
+  {
+   "lid": "4vxpiqpo",
+   "title": "题解 UVA1630 【串折叠 Folding】",
+   "category": 2,
+   "time": 1600426719,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 253946,
+    "name": "UCanHexAKing"
+   },
+   "content": "## 题意\n\n定义：$n(str)$表示$n$个$str$相连接构成的字符串，其中$n\\in Z^+$，$str$是一个字符串。当$n=1$，应该直接写成$str$。\n\n给定一个字符串，要求用上面的方法最短地表示这个字符串，求这个最短长度和表示方法。原字符串长度$\\le 100$。\n\n## 分析\n\n首先发现这个字符串好短，考虑区间DP~~明明就是因为教练把这道题放在了区间DP练习题~~。\n\n不会的可以先看一看经典题：[石子合并](https://www.luogu.com.cn/problem/P1880)。\n\n这里不再介绍区间DP~~套路~~框架，只介绍如何转移和输出。\n\n### 转移\n\n$dp_{i,j}$表示表示从$i$到$j$的子串所需要的最短长度。\n\n1. 直接从中间分开，分别表示两边。$dp_{i,j} = \\min {dp_{i,k}+dp_{k+1,j}}, i \\le k < j$。\n\n2. 进行折叠。枚举折叠长度$k|(j-i+1)$，判断是否能够折叠，如果能够折叠，$dp_{i,j}$还需要和$o_{\\frac{(j-i+1)}{k}}+dp_{i,i+k-1}+2$取$\\min$,其中$o$表示位数。\n\n**注意：**$dp_{i,i+k-1}$不能写成$k$，不然会 WA （我就死在这里。。。）\n\n这里感谢 metaphysis 的 hack 数据：\n\n`UUUUUUUGLUUUUUUUGLZ`\n\n正确输出：`2(7(U)GL)Z`\n\n### 输出\n\n定义递归输出函数`output_string(i,j)`表示从$i$到$j$的子串最短的折叠。\n\nDP 时记录前缀$pre$，如果使用第一种方式转移$pre_{i,j}=k$，否则$pre_{i,j}=-k$。\n\n对于`output_string(i,j)`:\n\n若$pre_{i,j}>0$，返回`output_string(l, pre[l][r]) + output_string(pre[l][r] + 1, r)`。\n\n否则返回`tostring(-(r - l + 1) / pre[l][r]) + \"(\" + output_string(l, l - pre[l][r] - 1) + \")\"`\n\n（这里使用C++语法）\n\n`tostring`是什么意思呢？`tostring(x)`表示把整形$x$转成字符串（C++需要，说不定某一些别的语言不需要）。\n\n我们可以运用语言特性：`streamstring`大法！\n\n不会的请自行 bdfs。\n\n这里放上C++代码：\n\n```cpp\nstring tostring(int x) {\n    stringstream st;\n    st << x;\n    string res;\n    st >> res;\n    return res;\n}\n```\n\n## 解答\n\n放上代码：\n\n```cpp\n#include <iostream>\n#include <sstream>\n#include <cstring>\n\nusing namespace std;\n\nconst int N = 105;\nstring s;\nint dp[N][N], pre[N][N], o[N], n;\n\nstring tostring(int x) {\n    stringstream st;\n    st << x;\n    string res;\n    st >> res;\n    return res;\n}\n\nstring output_string(int l, int r) {\n    if (l > r)\n        return \"\";\n    if (l == r)\n        return s.substr(l, 1);\n    if (pre[l][r] < 0)\n        return tostring(-(r - l + 1) / pre[l][r]) + \"(\" + output_string(l, l - pre[l][r] - 1) + \")\";\n    return output_string(l, pre[l][r]) + output_string(pre[l][r] + 1, r);\n}\n\nbool canfold(int l, int r, int x) {\n    for (int i = l + x; i <= r; i += x)\n        if (s.substr(l, x) != s.substr(i, x))\n            return false;\n    return true;\n}\n\nvoid DP() {\n    memset(dp, 0x3f, sizeof(dp));\n    for (int i = 1; i <= n; i++) dp[i][i] = 1;\n    for (int len = 2; len <= n; len++)\n        for (int i = 1; i + len - 1 <= n; i++) {\n            int j = i + len - 1;\n            for (int k = i; k < j; k++)\n                if (dp[i][k] + dp[k + 1][j] < dp[i][j])\n                    dp[i][j] = dp[i][k] + dp[k + 1][j], pre[i][j] = k;\n            for (int k = 1; k <= len; k++) {\n                if (len % k)\n                    continue;\n                if (canfold(i, j, k) && 2 + dp[i][i + k - 1] + o[len / k] < dp[i][j])\n                    dp[i][j] = 2 + dp[i][i + k - 1] + o[len / k], pre[i][j] = -k;\n            }\n        }\n}\n\nint main() {\n    for (int i = 0; i <= 100; i++) {\n        if (i < 10) o[i] = 1;\n        else if (i < 100) o[i] = 2;\n        else o[i] = 3;\n    }\n    while (cin >> s) {\n        n = s.size();\n        s = ' ' + s;\n        DP();\n        cout << output_string(1, n) << endl;\n    }\n    return 0;\n}\n```\n\n#### The End\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4vxpiqpo"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1630",
+ "fetched_at": "2026-12-30T13:51:25+08:00",
+ "source": "luogu.com.cn"
+}

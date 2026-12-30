@@ -1,0 +1,92 @@
+{
+ "pid": "UVA12128",
+ "type": "UVA",
+ "name": "Escape from Enemy Territory",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 179,
+ "totalAccepted": 35,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2\n1 2 2\n0 0 1 1\n0 1\n2 5 6\n0 0 4 0\n2 1\n2 3",
+   "1 2\n2 14"
+  ]
+ ],
+ "content": {
+  "name": "Escape from Enemy Territory",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=243&page=show_problem&problem=3280\n\n[PDF](https://uva.onlinejudge.org/external/121/p12128.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12128/e803d40bea737fc812408ce51ca54135971de238.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12128/d044e6ca6192dde78fd5923af466099b263b2c32.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12128/4539ff99dc620103f1dba360020e27f56ff3000f.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8cwi87wb",
+   "title": "UVA12128 Escape from Enemy Territory 题解",
+   "category": 2,
+   "time": 1702304877,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 564728,
+    "name": "chanmao"
+   },
+   "content": "[题面](https://www.luogu.com.cn/problem/UVA12128)\n\n# 题目大意\n\n在一张 $X \\times Y$ 的图中，有 $N$ 个敌人的基地。求一条从 $(x_1, y_1)$ 出发到达 $(x_2, y_2)$ 的路径，使路径上的点距离敌人的基地的距离尽可能远。在保证距离敌人的基地距离最远的情况下，使路线最短。\n\n使用曼哈顿距离计算距离，从一个点只能水平或垂直移动到相邻的四个点。\n\n$1 \\le N \\le 10000, 0 \\le X, Y \\le 1000$。当一个点 $(x, y)$ 满足 $0 \\le x < X, 0 \\le y < Y$，那么这个点在图的范围内。这里需要注意 $x < X$ 而不是 $x \\le X$（$y$ 同理）。\n\n# 分析\n\n这题题解里大佬都用了二分的做法，本蒟蒻懒得写\n\n首先用 BFS 预处理出图上每一个点到最近的敌人的基地的距离；其他题解在这一步上十分详细，不详细描述。\n\n接下来是关键：\n\n将 BFS 中的**队列**换成**升序排列的优先队列**，然后按照 BFS 的步骤，将起点加入优先队列，搜索，直到终点从队列中出队时，停止搜索。搜索过程中，维护一个变量 `minn`，表示从起点到终点**必须经过**的距离敌人基地的最近距离；每个节点（设为 `v`）**出队**时，`minn = min(minn, dis[v])`。\n\n显而易见，结束搜索后，`minn` 的值就是距离敌方基地的最远距离；不存在任何路线能从起点到达终点，而路径上经过的所有点的距离敌方基地的距离都大于 `minn`。\n\n从图上去除**到敌人基地距离小于 `minn` 的点**，并进行 BFS，即可得到最终结果。\n\n附代码：\n\n```cpp\n#include <iostream>\n#include <string.h> \n#include <queue>\nusing namespace std;\n\nint dx[] = { 0, 0, 1, -1 };\nint dy[] = { 1, -1, 0, 0 };\n\nstruct XY {\n\tint x, y;\n\tXY() {}\n\tXY(int x, int y) {\n\t\tthis->x = x;\n\t\tthis->y = y;\n\t}\n};\n\nXY ene[10005];\nint X, Y, n;\n\nbool vis[1005][1005];\nint dis[1005][1005];\nint dd[1005][1005];\n\nint x1, y1, x2, y2;\n\nstruct cmp {\n\tinline bool operator () (XY l, XY r) {\n\t\treturn dis[l.x][l.y] < dis[r.x][r.y];\n\t}\n};\n\n\nvoid solve() {\n\t\n\tqueue<XY> q1;\n\t// 每次搜索到终点直接结束搜索，由于多测，将优先队列开在函数内部，防止出错 \n\tpriority_queue<XY, vector<XY>, cmp> q2;\n\tqueue<XY> q3;\n\t\n\tmemset(vis, 0, sizeof(vis));\n\tmemset(dis, 0, sizeof(dis));\n\t\n\tcin >> n >> X >> Y;\n\tcin >> x1 >> y1 >> x2 >> y2;\n\tfor (int i = 1; i <= n; i++) {\n\t\tint x, y;\n\t\tcin >> x >> y;\n\t\tene[i] = XY(x, y);\n\t\tq1.push(XY(x, y));\n\t\tdis[x][y] = 0;\n\t\tvis[x][y] = 1;\n\t}\n\t\n\t// 第一次 BFS \n\twhile (!q1.empty()) {\n\t\tXY now = q1.front();\n\t\tq1.pop();\n\t\tint x = now.x, y = now.y;\n\t\tfor (int i = 0; i < 4; i++) {\n\t\t\tint nx = x + dx[i];\n\t\t\tint ny = y + dy[i];\n\t\t\t\n\t\t\tif (nx < 0 || ny < 0 || nx >= X || ny >= Y)continue;\n\t\t\tif (vis[nx][ny]) continue;\n\t\t\t\n\t\t\tvis[nx][ny] = 1;\n\t\t\tdis[nx][ny] = dis[x][y] + 1;\n\t\t\tq1.push(XY(nx, ny));\n\t\t}\n\t}\n\t\n\t// 第二次 BFS \n\t\n\tmemset(vis, 0, sizeof(vis));\n\t\n\tq2.push(XY(x1, y1));\n\tvis[x1][y1] = 1;\n\t\n\tint minn = 0x3f3f3f3f;\n\t\n\twhile (!q2.empty()) {\n\t\tXY now = q2.top();\n\t\tq2.pop();\n\t\tint x = now.x, y = now.y;\n\t\tminn = min(minn, dis[x][y]);\n\t\tif (x == x2 && y == y2) {\n\t\t\tbreak;\n\t\t}\n\t\tfor (int i = 0; i < 4; i++) {\n\t\t\tint nx = x + dx[i];\n\t\t\tint ny = y + dy[i];\n\t\t\t\n\t\t\tif (nx < 0 || ny < 0 || nx >= X || ny >= Y)continue;\n\t\t\tif (vis[nx][ny]) continue;\n\t\t\t\n\t\t\tvis[nx][ny] = 1;\n\t\t\tq2.push(XY(nx, ny));\n\t\t}\n\t}\n\t\n\t// 第三次 BFS \n\t\n\tmemset(vis, 0, sizeof(vis));\n\t\n\tq3.push(XY(x1, y1));\n\tvis[x1][y1] = 1;\n\tdd[x1][y1] = 0;\n\t\n\twhile (!q3.empty()) {\n\t\tXY now = q3.front();\n\t\tq3.pop();\n\t\tint x = now.x, y = now.y;\n\t\t\n\t\tif (x == x2 && y == y2) {\n\t\t\tcout << minn << \" \" << dd[x][y] << endl;\n\t\t\tbreak;\n\t\t}\n\t\t\n\t\tfor (int i = 0; i < 4; i++) {\n\t\t\tint nx = x + dx[i];\n\t\t\tint ny = y + dy[i];\n\t\t\t\n\t\t\tif (nx < 0 || ny < 0 || nx >= X || ny >= Y)continue;\n\t\t\tif (dis[nx][ny] < minn) continue;\n\t\t\tif (vis[nx][ny]) continue;\n\t\t\t\n\t\t\tvis[nx][ny] = 1;\n\t\t\tdd[nx][ny] = dd[x][y] + 1;\n\t\t\tq3.push(XY(nx, ny));\n\t\t}\n\t}\n}\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie();\n\tcout.tie();\n\tint t;\n\tcin >> t;\n\tfor (int i = 1; i <= t; i++) {\n\t\tsolve();\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8cwi87wb"
+  },
+  {
+   "lid": "z3m47nkx",
+   "title": "UVA12128 の题解",
+   "category": 2,
+   "time": 1694779424,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 818165,
+    "name": "aaron0919"
+   },
+   "content": "# [UVA12128](https://www.luogu.com.cn/problem/UVA12128)\n\n### 题目大意\n\n#### 机翻：\n\n即使任务已经结束了。因此，他们决定走那条能让他们走得最远的路。\n\n尽可能远离敌人的基地。\n\n他们为这次任务做好了充分的准备，有一张详细的地图，上面标出了所有已知的区域。\n\n敌人的基地，他们现在的位置和集合点。为简单起见，我们将该映射视为\n整数坐标 $(x, y)$ 的矩形网格，其中 $0 \\leq x < X, 0 \\leq y < Y$。此外，我们在这个网格上用水平和垂直的台阶近似移动，所以我们使用曼哈顿距离：\n\n$$Dist ((x_1, y_1), (x_2, y_2)) = |x_2-x_1|+|y_2-y_1|$$\n\n突击队员只能垂直和水平移动每一步的方向。\n\n你能帮他们找到最好的路线吗？当然，如果有多条路线保持。。。\n\n为了保证到敌方基地的最小距离，突击队员想要走最短的路线。\n\n所以。此外，他们不想从地图上去掉一条路线，因为这可能会让他们陷入未知的境地，危险的区域，但你不必担心地图上未知的敌人基地。\n\n~~_fanyidezhenhao_~~\n\n### 理性分析\n\n我们可以预先预处理出所有点的哈弗曼顿距离，然后用一个 bfs 求出距离，在用二分查找答案。\n\n不过我的方法显得很臃肿，代码长度也有些小多。\n\n### code\n\n[AC 记录](https://vjudge.net/solution/45568525/pw98IGbUfS8MIZ00eKCm)\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 1145 + 14;\n\nint n, m, cnt;\nint sx, sy, ex, ey;\n\nstruct Node\n{\n\tint x, y, len;\n\tNode(int _x = 0, int _y = 0, int _len = 0) : x(_x), y(_y), len(_len) {};\n};\n\nqueue<Node> q;\nbool vis[N][N];\nint length[N][N];\n\nint dx[4] = {1, 0, -1, 0};\nint dy[4] = {0, -1, 0, 1};\n\nvoid init_length()\n{\n\twhile (!q.empty())\n\t{\n\t\tNode a = q.front();\n\t\tq.pop();\n\t\tint x = a.x;\n\t\tint y = a.y;\n\t\tfor (int i = 0; i < 4; i++)\n\t\t{\n\t\t\tint _x = x + dx[i];\n\t\t\tint _y = y + dy[i];\n\t\t\tif (length[_x][_y] == -1)\n\t\t\t{\n\t\t\t\tlength[_x][_y] = a.len + 1;\n\t\t\t\tq.push(Node(_x, _y, a.len + 1));\n\t\t\t}\n\t\t}\n\t}\n}\n\nint judge(int len) \t// 给定一个距离敌人，判断这个距离能不能到达终点。\n{\t\t\t\t\t// 不能的话返回 -1 否则为长度。 \n\tif (length[sx][sy] < len || length[ex][ey] < len)\n\t{\n\t\treturn -1; \n\t}\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tfor (int j = 1; j <= m; j++)\n\t\t{\n\t\t\tvis[i][j] = 0;\n\t\t}\n\t}\n\t\n//\tq.clear();\n\twhile (!q.empty())\n\t{\n\t\tq.pop();\n\t}\n\t\n\tif (sx == ex && sy == ey)\n\t{\n\t\treturn 0;\n\t}\n\t\n\tvis[sx][sy] = 1;\n\tq.push(Node(sx, sy, 0));\n\twhile (!q.empty())\n\t{\n\t\tNode top = q.front();\n\t\tq.pop();\n\t\tfor (int i = 0; i < 4; i++)\n\t\t{\n\t\t\tint x = top.x + dx[i];\n\t\t\tint y = top.y + dy[i];\n\t\t\tif (x == ex && y == ey)\n\t\t\t{\n\t\t\t\treturn top.len + 1;\n\t\t\t}\n\t\t\telse if (x >= 1 && x <= n && y >= 1 && y <= m && !vis[x][y])\n\t\t\t{\n\t\t\t\tvis[x][y] = 1;\n\t\t\t\tif (length[x][y] >= len)\n\t\t\t\t{\n\t\t\t\t\tq.push(Node(x, y, top.len + 1));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn -1;\n}\n\nvoid output()\n{\n\tint l = 1;\n\tint r = n + m;\n\tint mid, dis;\n\t\n\twhile (l <= r)\n\t{\n\t\tmid = (l + r) >> 1;\n\t\tdis = judge(mid);\n\t\tif (dis == -1)\n\t\t{\n\t\t\tr = mid - 1;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tl = mid + 1;\n\t\t}\n\t}\n\tprintf(\"%d %d\\n\", r, judge(r));\n}\n\nint main()\n{\n\tint T;\n\tscanf(\"%d\", &T);\n\twhile (T--)\n\t{\n\t\tscanf(\"%d%d%d%d%d%d%d\", &cnt, &n, &m, &sx, &sy, &ex, &ey);\n\t\tsx++, sy++, ex++, ey++;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t{\n\t\t\tfor (int j = 1; j <= m; j++)\n\t\t\t{\n\t\t\t\tvis[i][j] = 0;\n\t\t\t\tlength[i][j] = -1;\n\t\t\t}\n\t\t}\n//\t\tq.clear();\n\t\twhile (!q.empty())\n\t\t{\n\t\t\tq.pop();\n\t\t}\n\t\tfor (int i = 1; i <= cnt; i++)\n\t\t{\n\t\t\tint x, y;\n\t\t\tscanf(\"%d%d\", &x, &y);\n\t\t\tx++, y++;\n\t\t\tlength[x][y] = 0;\n\t\t\tvis[x][y] = 1;\n\t\t\tq.push(Node(x, y, 0));\n\t\t}\n\t\tinit_length();\n\t\toutput();\n\t}\n\t\n\treturn 0;\n}\n```\n\n### 注意事项\n\n以后大家不要像我一样直接把机翻放在文章里，否则标点符号和公式会让你审核不过三四次。（望这次能过",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z3m47nkx"
+  },
+  {
+   "lid": "wxxakv9e",
+   "title": "题解 UVA12128 【Escape from Enemy Territory】",
+   "category": 2,
+   "time": 1532058368,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 67896,
+    "name": "#SUSPENDED#"
+   },
+   "content": "显然，答案满足单调性，因此，我们可以使用二分查找。\n通过预处理求出所以点的最短距离，之后每次bfs一次就可以了。\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int dx[]={-1,0,0,1},dy[]={0,-1,1,0};\nconst int N=10005;\nconst int XY=1005;\nint t,n,x,y,sx,sy,ex,ey,kx,ky,lb,ub,mid,ans1,ans2;\nint dis[XY][XY],dis2[XY][XY];\npair<pair<int,int>,int>a[N],k;\nqueue< pair<pair<int,int>,int> >q;\nbool check(int pjy)\n{\n\tif(dis[sx][sy]<pjy)\n\t\treturn false;\n\tif(dis[ex][ey]<pjy)\n\t\treturn false;\n\twhile(!q.empty())\n\t\tq.pop();\n\tmemset(dis2,0x3f3f3f3f,sizeof(dis2));\n\tq.push(make_pair(make_pair(sx,sy),0));\n\tdis2[sx][sy]=0;\n\twhile(!q.empty())\n\t{\n\t\tk=q.front();\n\t\tq.pop();\n\t\tif(k.first.first==ex&&k.first.second==ey)\n\t\t\treturn true;\n\t\tfor(int i=0;i<4;i++)\n\t\t{\n\t\t\tkx=k.first.first+dx[i];\n\t\t\tky=k.first.second+dy[i];\n\t\t\tif(kx<0||kx>=x||ky<0||ky>=y||dis[kx][ky]<pjy)\n\t\t\t\tcontinue;\n\t\t\tif(k.second+1<dis2[kx][ky])\n\t\t\t{\n\t\t\t\tdis2[kx][ky]=k.second+1;\n\t\t\t\tq.push(make_pair(make_pair(kx,ky),dis2[kx][ky]));\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\nint main()\n{\n\tscanf(\"%d\",&t);\n\twhile(t--)\n\t{\n\t\tmemset(dis,0x3f3f3f3f,sizeof(dis));\n\t\twhile(!q.empty())\n\t\t\tq.pop();\n\t\tscanf(\"%d%d%d\",&n,&x,&y);\n\t\tscanf(\"%d%d%d%d\",&sx,&sy,&ex,&ey);\n\t\tans1=0;\n\t\tans2=abs(sx-ex)+abs(sy-ey);\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tscanf(\"%d%d\",&a[i].first.first,&a[i].first.second);\n   \t\t\ta[i].second=0;\n\t\t\tdis[a[i].first.first][a[i].first.second]=0;\n\t\t\tq.push(a[i]);\n\t\t}\n\t\twhile(!q.empty())\n\t\t{\n\t\t\tk=q.front();\n\t\t\tq.pop();\n\t\t\tfor(int i=0;i<4;i++)\n\t\t\t{\n\t\t\t\tkx=k.first.first+dx[i];\n\t\t\t\tky=k.first.second+dy[i];\n\t\t\t\tif(kx<0||kx>=x||ky<0||ky>=y)\n\t\t\t\t\tcontinue;\n\t\t\t\tif(k.second+1<dis[kx][ky])\n\t\t\t\t{\n\t\t\t\t\tdis[kx][ky]=k.second+1;\n\t\t\t\t\tq.push(make_pair(make_pair(kx,ky),dis[kx][ky]));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tlb=0;\n\t\tub=0x3f3f3f3f;\n\t\twhile(lb<ub)\n\t\t{\n\t\t\tmid=(lb+ub)/2;\n\t\t\tif(!check(mid))\n\t\t\t\tub=mid;\n\t\t\telse\n\t\t\t{\n\t\t\t\tans1=max(ans1,mid);\n\t\t\t\tans2=dis2[ex][ey];\n\t\t\t\tlb=mid+1;\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d %d\\n\",ans1,ans2);\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wxxakv9e"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12128",
+ "fetched_at": "2026-12-30T13:50:51+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,66 @@
+{
+ "pid": "SP199",
+ "type": "SP",
+ "name": "EMPTY - Empty Cuboids",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  78,
+  254
+ ],
+ "tagNames": [
+  "离散化",
+  "前缀和"
+ ],
+ "totalSubmit": 8,
+ "totalAccepted": 2,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   7000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "1\r\n4\r\n3 3 300000\r\n2 200000 5\r\n90000 3 2000\r\n2 2 1000",
+   "1000000 200000 1000"
+  ]
+ ],
+ "content": {
+  "name": "EMPTY - Empty Cuboids",
+  "background": "",
+  "description": "我们称一个长方体为**“正则”**，如果它满足以下条件：\n\n- 其中一个顶点位于坐标原点 $(0, 0, 0)$。\n- 从该顶点出发的边沿着坐标轴的正向延伸。\n- 边长不超过 $10^6$。\n\n现有一个包含多个点的集合 **A**，其中每个点的坐标都是 $[1, 10^6]$ 范围内的整数。我们希望找到一个体积最大的正则长方体，使得该长方体的内部不包含集合 **A** 中的任何一个点（注意，这些点不能在长方体的边界上）。\n\n### 任务\n\n请编写一个程序来实现以下功能：\n\n- 从标准输入中获取集合 **A** 中各点的坐标。\n- 找到一个体积最大的正则长方体，保证该长方体的内部不包含集合 **A** 中的任何一个点。\n- 将结果输出到标准输出。",
+  "formatI": "第一行输入一个整数 $t \\leq 10$，表示测试用例的个数。接下来的每一个测试用例由以下部分组成：\n\n- 第一行包含一个非负整数 $n$（$n \\leq 5000$），表示集合 **A** 中点的数量。\n- 随后的 $n$ 行，每行包含三个由空格分隔的整数，分别表示集合 **A** 中某个点的 $X$、$Y$ 和 $Z$ 坐标。",
+  "formatO": "对于每个测试用例，输出三个整数，表示最大体积正则长方体的 $X$、$Y$ 和 $Z$ 坐标。如果存在多个满足条件的长方体，可以选择任意一个。所有坐标值均需为正整数。\n\n **本翻译由 AI 自动生成**",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kqcjlwya",
+   "title": "题解：SP199 EMPTY - Empty Cuboids",
+   "category": 2,
+   "time": 1753669067,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 516725,
+    "name": "cosf"
+   },
+   "content": "吐槽一下翻译，所求的长方体的面上是可以有点的。\n\n我们沿着 $z$ 轴往下看，则所有点都相当于在 $(x_i, y_i)$ 上写了一个数字 $z_i$。假设我们选定了长宽，则最大的高值显然是左下角内最小的数字。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/tf0a6sql.png)\n\n如图，当我们选定了棕红色为长宽时，最大的高就是红点当中的最小值。因为 $n$ 较小，所以可以离散化，然后就是一个二维前缀 $\\min$ 的形式，转移是简单的。\n\n注意边界情况需要特判，我们要统计的点数会比离散化之后的点数多一个。\n\n```cpp\n#include <algorithm>\n#include <iostream>\nusing namespace std;\n\n#define MAXN 5005\n\nusing ll = long long;\n\nll mp[MAXN][MAXN];\n\nll bx[MAXN], by[MAXN];\nint ix = 0, iy = 0;\n\nll x[MAXN], y[MAXN], z[MAXN];\n\nint n;\n\nvoid solve()\n{\n    cin >> n;\n    for (int i = 1; i <= n; i++)\n    {\n        cin >> x[i] >> y[i] >> z[i];\n        bx[i - 1] = x[i], by[i - 1] = y[i];\n    }\n    sort(bx, bx + n);\n    ix = unique(bx, bx + n) - bx;\n    bx[ix] = 1e6;\n    sort(by, by + n);\n    iy = unique(by, by + n) - by;\n    by[iy] = 1e6;\n    for (int i = 0; i <= ix; i++)\n    {\n        fill(mp[i], mp[i] + iy + 1, 1e6);\n    }\n    for (int i = 1; i <= n; i++)\n    {\n        x[i] = lower_bound(bx, bx + ix + 1, x[i]) - bx;\n        y[i] = lower_bound(by, by + iy + 1, y[i]) - by;\n        mp[x[i] + 1][y[i] + 1] = min(mp[x[i] + 1][y[i] + 1], z[i]);\n    }\n    ll res = 0, rx = 0, ry = 0, rz = 0;\n    for (int i = 0; i <= ix; i++)\n    {\n        for (int j = 0; j <= iy; j++)\n        {\n            if (i)\n            {\n                mp[i][j] = min(mp[i][j], mp[i - 1][j]);\n            }\n            if (j)\n            {\n                mp[i][j] = min(mp[i][j], mp[i][j - 1]);\n            }\n            ll s = mp[i][j] * bx[i] * by[j];\n            if (res < s)\n            {\n                res = s;\n                rx = bx[i], ry = by[j], rz = mp[i][j];\n            }\n        }\n    }\n    cout << rx << ' ' << ry << ' ' << rz << endl;\n}\n\nint main()\n{\n    int t;\n    cin >> t;\n    while (t--)\n    {\n        solve();\n    }\n    return 0;\n}\n```\n\n---\n\n~~建议评绿。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kqcjlwya"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP199",
+ "fetched_at": "2026-12-30T13:48:57+08:00",
+ "source": "luogu.com.cn"
+}

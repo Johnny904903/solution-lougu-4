@@ -1,0 +1,156 @@
+{
+ "pid": "CF472D",
+ "type": "CF",
+ "name": "Design Tutorial: Inverse the Problem",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 2498,
+ "totalAccepted": 609,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n0 2 7\n2 0 9\n7 9 0\n",
+   "YES\n"
+  ],
+  [
+   "3\n1 2 7\n2 0 9\n7 9 0\n",
+   "NO\n"
+  ],
+  [
+   "3\n0 2 2\n7 0 9\n7 9 0\n",
+   "NO\n"
+  ],
+  [
+   "3\n0 1 1\n1 0 1\n1 1 0\n",
+   "NO\n"
+  ],
+  [
+   "2\n0 0\n0 0\n",
+   "NO\n"
+  ]
+ ],
+ "content": {
+  "name": "Design Tutorial: Inverse the Problem",
+  "background": null,
+  "description": "有一种简单的方法可以从一个旧题目中获得一个新题目，叫做“反向题目”：我们给出原题的输出，然后要求构造一个输入，使得原题的解法能够产生我们给定的输出。Topcoder Open 2014 Round 2C 的难题 InverseRMQ 就是一个很好的例子。\n\n现在让我们用这种方式创造一个新题目。我们将使用这样一道题目：给定一棵树，请计算任意两点间的距离。没错，这很简单，但它的反向版本要难一些：你现在给定一个 $n \\times n$ 的距离矩阵，判断它是否是某棵加权树（所有权值都必须为正整数）的距离矩阵。",
+  "formatI": "第一行包含一个整数 $n$（$1 ≤ n ≤ 2000$）——图中的点数。\n\n接下来的 $n$ 行，每行包含 $n$ 个整数 $d_{i,j}$（$0 ≤ d_{i,j} ≤ 10^9$），表示节点 $i$ 到节点 $j$ 的距离。",
+  "formatO": "如果存在这样的树，输出 \"YES\"；否则输出 \"NO\"。",
+  "hint": "有一种简单的方法可以从一个旧题目中获得一个新题目，叫做“反向题目”：我们给出原题的输出，然后要求构造一个输入，使得原题的解法能够产生我们给定的输出。Topcoder Open 2014 Round 2C 的难题 InverseRMQ 就是一个很好的例子。\n\n现在让我们用这种方式创造一个新题目。我们将使用这样一道题目：给定一棵树，请计算任意两点间的距离。没错，这很简单，但它的反向版本要难一些：你现在给定一个 $n \\times n$ 的距离矩阵，判断它是否是某棵加权树（所有权值都必须为正整数）的距离矩阵。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "m7e33g72",
+   "title": "CF472D 题解",
+   "category": 2,
+   "time": 1689471877,
+   "upvote": 11,
+   "replyCount": 12,
+   "favorCount": 0,
+   "author": {
+    "uid": 552610,
+    "name": "__Shine__"
+   },
+   "content": "## 题目大意\n\n给出一棵节点为 $n$ 的带权树。计算它两两点对之间的距离很容易。现在给出“两两点对之间的距离”，问是否对应一棵树？\n\n### 数据范围\n\n$n \\leqslant 2000$\n\n### 输入\n\n第一行：一个 $n$。\n\n第二至 $n-1$ 行：$n$ 个两两点对之间的距离。\n\n### 输出\n\n只有一行，输出 `YES` 或 `NO`。\n\n## 具体思路\n按照题目给出的两点之间的距离建图。\n\n\n显然，如果这 $n$ 个点可以构成一棵树，那么这棵树是一定是该图的最小生成树。\n\n\n由于此图是稠密图（接近完全图），kruskal 算法时间复杂度约为 $O(m\\log_2m)$（$m$ 指边数，$n$ 指点数），prim 的时间复杂度是 $O(n^2)$，在完全图中，$m$ 约为 $n^2$。则 kruskal 算法时间复杂度约为 $O(n^2\\log_2{n^2})$，比 prim 算法慢些，但在本题中也可卡过。\n\n我们用 prim 算法求出最小生成树。 在此过程中，记录下每条加入到最小生成树中的边。\n\n最后根据这些边来遍历这个树，求出树中每两点之间的距离，验证各点间的距离和输入数据是否一致。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int INF = 2147483647;//极大值\nconst int maxn = 2010;\nint mp[maxn][maxn], dis[maxn], vis[maxn], lst[maxn], Head[maxn];\nint n, tot;\nstruct Node { // 保存最小生成树\n\tint nxt, to, val;\n} edge[maxn*2];//因为这里是无向图，要乘2\nvoid add(int u, int v, int w) {//链式前向星加边\n\tedge[tot].nxt = Head[u];\n\tedge[tot].to = v;\n\tedge[tot].val = w;\n\tHead[u] = tot;\n\t++tot;\n}\nvoid prim() {//prim算法\n\tfor(int i=1; i<=n; ++i)//初始化\n\t\tdis[i] = INF;\n\tfor(int i=2; i<=n; ++i) {\n\t\tdis[i] = mp[1][i];\n\t\tlst[i] = 1;\n\t}\n\tdis[1] = 0;\n\tvis[1]=1;\n\tfor(int i=1; i<n; ++i) {\n\t\tint x=0, Min = INF;\n\t\tfor(int j=1; j<=n; ++j) {\n\t\t\tif(!vis[j] && (dis[j] < Min)) {\n\t\t\t\tMin = dis[j];\n\t\t\t\tx = j;\n\t\t\t}\n\t\t}\n\t\tif(!x) break;\n\t\tvis[x] = 1;\n\t\tadd(x, lst[x], dis[x]);\n\t\tadd(lst[x], x, dis[x]);\n\t\tfor(int j=1; j<=n; ++j) {\n\t\t\tif(!vis[j] && (dis[j] > mp[x][j])) {\n\t\t\t\tdis[j] = mp[x][j];\n\t\t\t\tlst[j] = x; // lst[j] 记录了 dis[j] 的由来，也就是dis[j] 这条边的对点\n\t\t\t}\n\t\t}\n\t}\n}\nvoid dfs(int x, int fx) {//dfs搜索图\n\tfor(int i=Head[x]; i!=-1; i=edge[i].nxt) {\n\t\tint y = edge[i].to;\n\t\tint z = edge[i].val;\n\t\tif(y == fx) continue;\n\t\tdis[y] = dis[x] + z;\n\t\tdfs(y, x);\n\t}\n}\nint main() {\n\tmemset(Head, -1, sizeof(Head));//初始化\n\tscanf(\"%d\", &n);\n\tfor(int i=1; i<=n; ++i) {\n\t\tfor(int j=1; j<=n; ++j) {\n\t\t\tscanf(\"%d\", &mp[i][j]);\n\t\t\tif(i!=j && mp[i][j]==0) {\n\t\t\t\tprintf(\"NO\\n\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tif(i==j && mp[i][j]!=0) {\n\t\t\t\tprintf(\"NO\\n\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tprim();\n\tfor(int i=1; i<=n; ++i) { // 以 i 为根\n\t\tdis[i] = 0;\n\t\tdfs(i, 0); // 求树中所有的点到 根 的距离\n\t\tfor(int j=1; j<=n; ++j) {\n\t\t\tif(dis[j] != mp[i][j]) {\n\t\t\t\tprintf(\"NO\\n\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"YES\\n\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m7e33g72"
+  },
+  {
+   "lid": "o60kxbo1",
+   "title": "题解 CF472D 【Design Tutorial: Inverse the Problem】",
+   "category": 2,
+   "time": 1571888938,
+   "upvote": 10,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 266651,
+    "name": "灵茶山艾府"
+   },
+   "content": "最近做的一道十分有趣的题目。\n\n官方题解是用最小生成树 + 遍历验证来做的，但实际上完全不需要这些知识，只需要了解树的基本定义就可以 AC，且时间复杂度为 $O(n^2)$。\n\n首先初步判断矩阵是否合法：矩阵是对称矩阵且主对角线上的数都为0，其余数为正数。\n\n接下来，围绕节点 $1$，用矩阵的第一行来逐渐构造这棵树。\n\n观察发现，第一行最小的正数一定是树的一条边，设 $d_{1,v}$ 为该最小值。\n\n同时我们用一个数组 $vs$ 记录找到的合法节点，当前数组元素为 $\\{1,v\\}$\n\n然后观察第二小的正数 $d_{1,w}$，用反证法易得节点 $w$ 必与 $vs$ 中的某个节点相邻，记该节点为 $x$。\n\n对于 $vs$ 中的所有非 $1$ 节点 $x$，寻找使 $d_{1,x} + d_{x,w} = d_{1,w}$ 成立的最小 $d_{x,w}$（若未找到则 $x$ 为 $1$）。\n\n若对于 $vs$ 中的所有节点 $v_i$，都有 $d_{v_i,x} + d_{x,w} = d_{v_i,w}$ 成立，则可以断定节点 $x$ 是新的合法节点，将其加入 $vs$ 中。若某个 $v_i$ 使等式不成立，则该矩阵不合法。\n\n重复此过程直到能生成这棵树，则该矩阵合法。\n\n代码如下：（Golang）\n\n```go\npackage main\n\nimport (\n\t\"bufio\"\n\t. \"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"sort\"\n)\n\nfunc solve(reader io.Reader, writer io.Writer) {\n\tin := bufio.NewScanner(reader)\n\tin.Split(bufio.ScanWords)\n\tout := bufio.NewWriter(writer)\n\tdefer out.Flush()\n\treadInt := func() (res int) {\n\t\tin.Scan()\n\t\tfor _, b := range in.Bytes() {\n\t\t\tres = res*10 + int(b-'0')\n\t\t}\n\t\treturn\n\t}\n\n\tn := readInt()\n\td := make([][]int, n)\n\tfor i := range d {\n\t\td[i] = make([]int, n)\n\t\tfor j := range d[i] {\n\t\t\td[i][j] = readInt()\n\t\t\tif (i == j) == (d[i][j] != 0) {\n\t\t\t\tFprint(out, \"NO\")\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n\tfor i := range d {\n\t\tfor j := i + 1; j < n; j++ {\n\t\t\tif d[i][j] != d[j][i] {\n\t\t\t\tFprint(out, \"NO\")\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n\tif n <= 2 {\n\t\tFprint(out, \"YES\")\n\t\treturn\n\t}\n\n\ttype pair struct{ d, idx int }\n\tps := make([]pair, n)\n\tfor i, dis := range d[0] {\n\t\tps[i] = pair{dis, i}\n\t}\n\tsort.Slice(ps, func(i, j int) bool { return ps[i].d < ps[j].d })\n\tchecked := make([]int, 2, n)\n\tchecked[1] = ps[1].idx\n\tfor i := 2; i < n; i++ {\n\t\tdis, newIdx := ps[i].d, ps[i].idx\n\t\toldIdx := 0\n\t\tminD2 := int(2e9)\n\t\tfor _, idx := range checked[1:] {\n\t\t\td2 := d[idx][newIdx]\n\t\t\tif d[0][idx]+d2 == dis && d2 < minD2 {\n\t\t\t\toldIdx = idx\n\t\t\t\tminD2 = d2\n\t\t\t}\n\t\t}\n\t\tfor _, idx := range checked {\n\t\t\tif d[idx][oldIdx]+d[oldIdx][newIdx] != d[idx][newIdx] {\n\t\t\t\tFprint(out, \"NO\")\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t\tchecked = append(checked, newIdx)\n\t}\n\tFprint(out, \"YES\")\n}\n\nfunc main() {\n\tsolve(os.Stdin, os.Stdout)\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o60kxbo1"
+  },
+  {
+   "lid": "22mh0zex",
+   "title": "CF472D题解",
+   "category": 2,
+   "time": 1665057411,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 359751,
+    "name": "Ave_1_Oblivionis"
+   },
+   "content": "## 原题\n\n[CF472D Design Tutorial: Inverse the Problem](https://www.luogu.com.cn/problem/CF472D)\n\n---\n\n## 思路概述\n\n### 题意分析\n\n给定一个 $n$ 点无向图的两两点对之间距离，即经过最短路算法后的邻接矩阵，要求判断原图是否为一个树。\n\n### 思路简述\n\n首先回到最短路算法最为关键的松弛操作，以 $n$ 点图中的 Floyd-Warshall 算法为例，其核心部分的操作可以表达为：\n\n$$dis_{i,j}=\\min\\{dis_{i,k}+dis_{k,j}\\},1≤k≤n\\text{且}k≠i,j$$\n\n由此可知，对于最短路算法后的一个邻接矩阵，其中任意没有连边的两点的距离必然是通过借助其他点进行松弛操作得到。\n\n又根据树的特殊性质可知，若原图为树形结构，则其中存在连边的两点在最短路操作中不会被松弛，即对于最后的邻接矩阵中的每个点而言，与其距离最小的点必然是与其有连边点。因此，本题的突破口即为邻接矩阵中距离最小的点对。\n\n由于是讨论距离最小的点对，则可以引入最小生成树（此处笔者选择用比较顺手的 Kruskal）。把邻接矩阵中所有点的距离都看作边，即得到一个完全图。开一个空图来保存加入的边，用于复原原图（下文称其为复原图）。然后把图中所有边升序排序后，每次选取最小的边判定两端点是否联通，若联通图，就在复原图中加上该边，然后重复以上操作，直到整个图完全连通。\n\n最后通过最短路算法在复原图中验证树形结构的存在性。若最短路得到的结果与给出的邻接矩阵不符，则说明原图必然存在环，不满足树形结构的条件。\n\n---\n\n## 算法实现\n\n### 关于邻接矩阵读入\n\n由样例可见，本题读入的邻接矩阵存在十万甚至九万条奇葩数据，包括但不限于自己到自己距离为 $1$ 的点和权值为 $0$ 的边。\n\n因此，在读入时就要注意处理这些数据对算法的干扰。\n\n### 关于验证\n\n最短路可以跑加堆优化的 Dijkstra。\n\n但是考虑到本题相当一部分数据是可以形成树的，所以可以考虑直接 DFS，在树上的时间复杂度比跑其他最短路算法更快，而且实现更简单。\n\n---\n\n## AC code\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstdlib>\n#include<algorithm>\n#include<cmath>\n#include<cstring>\n#include<queue>\n#include<set>\n#include<ctime>\n#define RI register int\n#define RB register bool\nusing namespace std;\nconst int maxn=2e3+10;\ntypedef struct\n{\n\tint pre,dep;\n}node;\ntypedef struct\n{\n\tint u,v,w;\n}side;\ntypedef struct\n{\n\tint u,w,nex;\n}graph;\nnode e[maxn];\nside s[maxn*maxn];\ngraph g[maxn*maxn];\nint n,m,cnt,rec;\nint fir[maxn],gph[maxn][maxn];\nbool jdg=1;\nbool v[maxn];\ninline bool cmp(side x,side y);\ninline void init(int lim);\ninline int find(int x);\ninline void merge(int x,int y);\ninline void add(int x,int y,int w);\ninline void dfs(int st,int x,int sp);\nint main()\n{\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin >> n;init(n);\n\tfor(RI i=1,x;i<=n;++i)\n\t\tfor(RI j=1;j<=n;++j)\n\t\t{\n\t\t\tcin >> x;gph[i][j]=x;\n\t\t\tif(i!=j && x) s[++m]=(side){i,j,x};\n\t\t}\n\tsort(s+1,s+m+1,cmp);\n\tfor(RI i=1;i<=m;++i)\n\t\tif(find(s[i].u)!=find(s[i].v))\n\t\t{\n\t\t\tadd(s[i].u,s[i].v,s[i].w);\n\t\t\tmerge(s[i].u,s[i].v);\n\t\t}\n\tfor(RI i=1;i<=n;++i)\n\t{\n\t\tmemset(v,0,sizeof(v));rec=0;\n\t\tdfs(i,i,0);\n\t}\t\n\tif(jdg && rec==n) puts(\"YES\");\n\telse puts(\"NO\");\n\treturn 0;\n}\ninline bool cmp(side x,side y)\n{\n\treturn x.w<y.w;\n}\ninline void init(int lim)\n{\n\tfor(RI i=1;i<=lim;++i) e[i]=(node){i,1};\n\treturn;\n}\ninline int find(int x)\n{\n\treturn (e[x].pre==x)?x:(e[x].pre=find(e[x].pre));\n}\ninline void merge(int x,int y)\n{\n\tRI fx=find(x),fy=find(y);\n\tif(e[fx].dep<=e[fy].dep) e[fx].pre=fy;\n\telse e[fy].pre=fx;\n\tif(e[fx].dep==e[fy].dep && fx!=fy) ++e[fy].dep;\n\treturn;\n}\ninline void dfs(int st,int x,int sp)\n{\n\tif(!v[x])\n\t{\n\t\tv[x]=1;++rec;\n\t\tif(sp!=gph[st][x]) jdg=0;\n\t\tfor(RI i=fir[x];i;i=g[i].nex)\n\t\t\tdfs(st,g[i].u,sp+g[i].w);\t\n\t}\n\treturn;\n}\ninline void add(int x,int y,int w)\n{\n\tg[++cnt]=(graph){y,w,fir[x]};fir[x]=cnt;\n\tg[++cnt]=(graph){x,w,fir[y]};fir[y]=cnt;\n\treturn;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/22mh0zex"
+  },
+  {
+   "lid": "719gjbtr",
+   "title": "CF472D 的题解",
+   "category": 2,
+   "time": 1673498362,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 494699,
+    "name": "Whispering_H"
+   },
+   "content": "## 题目大意\n\n还算是比较清楚，贴个题面吧。\n\n[点这里](https://www.luogu.com.cn/problem/CF472D)\n\n\n## 题目分析\n\n一道好题。\n\n一眼看上去，就是个 LCA，而本蒟蒻不太会 LCA，只好用了 prim 算法。\n\n首先读入，边读入边判断是否满足要求。如果 $i, j$ 不相同且 $a_{i,j}$ 是 $0$，说明无效，直接输出 NO，当然，如果 $i, j$ 相同且 $a_{i,j}$ 不是 $0$，说明也无效，直接输出 NO，后面用 prim 进行处理即可。\n\n代码中的 $e_i$ 存邻接表，$dis_i$ 存从起点到 $i$ 的距离，$vis_i$ 存是否经过了点 $i$，$a_i$ 是邻接表。\n\n当然不能直接套模板，而需要在模板上进行一些修改，具体见代码吧。\n\n------------\n\n代码比较长，请不要介意：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nstruct edge\n{\n\tint nxt, to, value;\n}e[8005];\nint h[4005], dis[4005], last[4005];\nbool vis[4005];\nint a[4005][4005];\nint n, m, cnt = 0, ans = 0;\ninline void add(int a, int b, int c)\n{\n\te[++cnt].to = b;\n\te[cnt].value = c;\n\te[cnt].nxt = h[a];\n\th[a] = cnt;\n}\ninline void prim()\n{\n\tfor(int i = 0; i <= n; i++) dis[i] = 2147483647;\n\tdis[1] = 0;\n\tint tot = 0;\n\twhile(1)\n\t{\n\t\tint u = 0;\n\t\tfor(int i = 1; i <= n; i++)\n\t\t\tif(!vis[i] && dis[i] < dis[u])\n\t\t\t\tu = i;\n\t\tif(u == 0) break;\n\t\tvis[u] = 1;\n\t\tif(u != 1)\n\t\t{\n\t\t\tadd(u, last[u], dis[u]);\n\t\t\tadd(last[u], u, dis[u]);\n\t\t}\n\t\tfor(int i = 1; i <= n; i++)\n\t\t{\n\t\t\tif(vis[i]) continue;\n\t\t\tif(dis[i] > a[u][i])\n\t\t\t{\n\t\t\t\tdis[i] = a[u][i];\n\t\t\t\tlast[i] = u;\n\t\t\t}\n\t\t}\n\t}\n}\ninline void dfs(int u, int f)\n{\n\tfor(int i = h[u]; i; i = e[i].nxt)\n\t{\n\t\tint v = e[i].to;\n\t\tif(v == f) continue;\n\t\tdis[v] = dis[u] + e[i].value;\n\t\tdfs(v, u);\n\t}\n}\ninline int read()\n{\n\tint x = 0, f = 1;\n\tchar ch = getchar();\n\twhile(ch < '0' || ch > '9')\n\t{\n\t\tif(ch == '-') f = -1;\n\t\tch = getchar();\n\t}\n\twhile(ch >= '0' && ch <= '9')\n\t{\n\t\tx = (x << 1) + (x << 3) + (ch ^ 48);\n\t\tch = getchar();\n\t}\n\treturn x * f;\n}\nint main()\n{\n\tn = read();\n\tfor(int i = 1; i <= n; i++)\n\t\tfor(int j = 1; j <= n; j++)\n\t\t{\n\t\t\ta[i][j] = read();\n\t\t\tif(i != j && a[i][j] == 0)\n\t\t\t{\n\t\t\t\tprintf(\"NO\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tif(i == j && a[i][j] != 0)\n\t\t\t{\n\t\t\t\tprintf(\"NO\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\tprim();\n\tfor(int i = 1; i <= n; i++)\n\t{\n\t\tdis[i] = 0;\n\t\tdfs(i, 0);\n\t\tfor(int j = 1; j <= n; j++)\n\t\t\tif(dis[j] != a[i][j])\n\t\t\t{\n\t\t\t\tprintf(\"NO\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t}\n\tprintf(\"YES\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/719gjbtr"
+  },
+  {
+   "lid": "bhzs8zdq",
+   "title": "CF472D",
+   "category": 2,
+   "time": 1651907370,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 120947,
+    "name": "Purslane"
+   },
+   "content": "## Solution\n\n题解背景 : 期中考完了 , 期中考完了 .\n\n题目给了一个类似邻接矩阵的东西 , 那么可以建图 ( 当然没必要真就搞出来 ) .\n\n考虑从小往大枚举边 . 新加入一条边的时候 , 如果这两个点已经联通 , 这时不能加 , 因为这样就会出现环 , 不是树了 ; 如果未联通 , **那么这条边一定要加** , 不然肯定要走边权比他大的边 , 但又不给搞负的边权 , 那不就寄了吗 .\n\n这不就是 $\\text{Kruscal}$ 的过程吗  ? \n\n所求的树一定得是这个图的 MST 欸 ! 那么把 MST 跑出来 .\n\n跑出 MST 之后 , 依次检验两两间的距离是否合法 .\n\n复杂度 : $\\text{O(n} ^ \\text{2} \\text{log n})$ . 能过 .\n\n似乎 CF 的爬虫挂了 ?\n\n[code](https://codeforces.com/contest/472/submission/156166703) .",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bhzs8zdq"
+  },
+  {
+   "lid": "hqd6kiyn",
+   "title": "题解 CF472D 【Design Tutorial: Inverse the Problem】",
+   "category": 2,
+   "time": 1601300607,
+   "upvote": 4,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 76156,
+    "name": "henrytb"
+   },
+   "content": "这道题挺好玩的。\n\n先按照题目建一个以“树上两点之间距离”为边权的图，然后跑一遍最小生成树。\n\n由于这张以“树上两点之间距离”为边权的图对应的树（不是刚刚求的生成树）上两个点之间只有一条路径，于是，我们可以枚举生成树上任意两个点看看这两个点在生成树上的距离和它们两个点在以“树上两点之间距离”图（就是题目给的那个邻接矩阵）上面之间的边权一不一样。如果不一样的话就不能对应一棵树。\n\n可以暴力或者 `LCA` 做。\n\n注意特判！\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a);i<=(b);++i)\n#define per(i,a,b) for(int i=(a);i>=(b);--i)\nusing namespace std;\nconst int N=2000005;\nint n,m;\nint mp[2005][2005];\nstruct edge{\n\tint u,v,w;\n}e[N];\nint fa[2005];\nint dis[2005][2005];\nint find(int x) {return fa[x]==x?fa[x]:fa[x]=find(fa[x]);}\nbool cmp(edge a,edge b) {\n\treturn a.w<b.w;\n}\nint target[4005],pre[4005],last[2005],w[4005],tot=0;\nvoid add(int u,int v,int ww) {\n\ttarget[++tot]=v;\n\tpre[tot]=last[u];\n\tlast[u]=tot;\n\tw[tot]=ww;\n}\nbool used[N];\nvoid dfs(int u,int fa,int fir) {\n\tfor(int ptr=last[u];ptr;ptr=pre[ptr]) {\n\t\tif(target[ptr]!=fa) {\n\t\t\tdis[fir][target[ptr]]=dis[fir][u]+w[ptr];\n\t\t\tdfs(target[ptr],u,fir);\n\t\t}\n\t}\n}\nint main() {\n\tscanf(\"%d\",&n);\n\tbool flg=1;\n\trep(i,1,n) rep(j,1,n) {\n\t\tint w;\n\t\tscanf(\"%d\",&w);\n\t\tif(w!=0) flg=0;\n\t\tif(i<j) e[++m].u=i,e[m].v=j,e[m].w=w,mp[i][j]=mp[j][i]=w;\n\t\telse if(i==j){\n\t\t\tif(w!=0) {puts(\"NO\");return 0;}\n\t\t}\n\t\telse {\n\t\t\tif(mp[i][j]!=w) {puts(\"NO\");return 0;}\n\t\t}\n\t}\n\tif(flg&&n!=1) {puts(\"NO\");return 0;}\n\trep(i,1,n) fa[i]=i;\n\tsort(e+1,e+m+1,cmp);\n\trep(i,1,m) {\n\t\tint u=find(e[i].u),v=find(e[i].v);\n\t\tif(u!=v) {\n\t\t\tadd(e[i].u,e[i].v,e[i].w);\n\t\t\tadd(e[i].v,e[i].u,e[i].w);\n\t\t\tfa[u]=v;\n\t\t\tused[i]=1;\n\t\t}\n\t}\n\trep(i,1,n) dfs(i,0,i);\n\trep(i,1,m) if(!used[i]) {\n\t\tint u=e[i].u,v=e[i].v;\n\t\tif(dis[u][v]!=e[i].w) {puts(\"NO\");return 0;}\n\t}\n\tputs(\"YES\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hqd6kiyn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF472D",
+ "fetched_at": "2026-12-30T13:45:15+08:00",
+ "source": "luogu.com.cn"
+}

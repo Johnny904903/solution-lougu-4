@@ -1,0 +1,300 @@
+{
+ "pid": "CF1822F",
+ "type": "CF",
+ "name": "Gardening Friends",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 468,
+ "totalAccepted": 184,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n3 2 3\n2 1\n3 1\n5 4 1\n2 1\n4 2\n5 4\n3 4\n6 5 3\n4 1\n6 1\n2 6\n5 1\n3 2\n10 6 4\n1 3\n1 9\n9 7\n7 6\n6 4\n9 2\n2 8\n8 5\n5 10",
+   "2\n12\n17\n32"
+  ]
+ ],
+ "content": {
+  "name": "Gardening Friends",
+  "background": "",
+  "description": "#### 题意翻译\n有一棵有 $n$ 个节点的树，根节点为节点 $1$，每条边的权值为 $k$。现在可以进行挪根操作，每次耗费 $c$ 价值，将树的根转移到与原来根结点相邻的点上。\n\n定义这棵树的价值为根节点到子节点的最远距离 $a$ 与挪根耗费总价值 $b$ 之差（可能不会挪根）。求这棵树经过挪根操作后的最大价值",
+  "formatI": "第一行一个正整数 $t$（$1\\le t\\le10^4$）为数据组数。\n\n每组数据的第一行包括整数 $n$，$k$，$c$（$2\\le n\\le2\\cdot10^5$，$1\\le k,c\\le10^9$），分别为节点数、边权和操作耗费价值。\n\n接下来 $n-1$ 行每行描述一条边，节点为 $u_i,v_i$（$ 1\\le u_i,v_i\\le n$）。",
+  "formatO": "一行一个正整数表示最大价值。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jgjwkbf5",
+   "title": "CF1822F Gardening Friends 题解",
+   "category": 2,
+   "time": 1686968200,
+   "upvote": 10,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 699852,
+    "name": "bzzltl"
+   },
+   "content": "提供一种思路不同，码量比较小的代码。\n\n由题目可以想到：\n\n>结点的深度即为挪根次数。\n\n>根结点到子结点的最远距离中的子结点一定是这个根结点的树的直径的两个最长结点之一。\n\n因此这个题目和树的深度和树的直径的两个点有关。\n\n那么，我们很容易就想到用 $3$ 个搜索找根的深度和树直径的两个最长结点，有没有办法只搜索一遍即可得到答案呢？\n\n定义： $max_1$ 为 $u$ 的一个包含子结点 $v_1$ 的最长链中结点的个数，$max_2$ 为 $u$ 的一个包含子结点 $v_2$ 的非严格次长链的长度，$dep$ 为 $u$ 结点的深度。\n\n对于一个结点 $u$，假设最长链的两个端点都在它的子树里面，则此时答案是 $max_1 \\times k+\\max \\left\\{ 0,max_2 \\times (k-c)-dep \\times c \\right\\}$。\n\n\n答案可以看作在 $u$ 结点为根的子树中，最长链的长度乘以边的权值，次长链乘以边的权值再减去把根从 $u$ 挪到次长链的底端的花费，这两者之和再减去把根从 $1$ 号结点挪到 $u$ 号结点的花费。\n\n若 $k>c$ 则挪根只要能让根结点到子结点的最远距离增加就可以更新答案，所以直接挪到次大链底端即可。\n\n注意：\n\n1.直接 `define int long long` 会导致 MLE。\n\n2.`ans` 需要在每一个结点都要更新而不是只更新结点 $1$ 就够了，下面这个数据会卡掉只更新结点 $1$ 的。\n\n输入：\n\n```\n1\n6 4 1\n5 1\n3 5\n4 3\n2 5\n6 2\n```\n\n输出：\n```\n13\n```\n![](https://pic.imgdb.cn/item/648cfd8e1ddac507cc621a78.jpg)\n\t\n代码如下：\n\t\n```\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=2e5+6;\n\ninline int read()\n{\n\tint x=0,y=1;char c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-') y=-y;c=getchar();}\n\twhile(c>='0'&&c<='9'){x=x*10+(c^'0');c=getchar();}\n\treturn x*y;\n}\n\nint n,k,c,cnt,head[N];\nll ans;\nstruct node{\n\tint v,nex;\n}t[N<<1];\n\nvoid add(int u,int v)\n{\n\tt[++cnt]=(node){v,head[u]};\n\thead[u]=cnt;\n\tt[++cnt]=(node){u,head[v]};\n\thead[v]=cnt;\n}\n\nint dfs(int u,int fa,int dep)\n{\n\tint mx1=0,mx2=0;\n\tfor(int i=head[u];i;i=t[i].nex)\n\t{\n\t\tint v=t[i].v;\n\t\tif(v==fa) continue;\n\t\tint d=dfs(v,u,dep+1)+1;\n\t\tif(d>mx1) mx2=mx1,mx1=d;\n\t\telse mx2=max(mx2,d);\n\t}\n\tans=max(ans,1ll*mx1*k+max(0ll,1ll*mx2*(k-c)-1ll*dep*c));\n\treturn mx1;\n}\n\nvoid solve()\n{\n\tn=read(),k=read(),c=read();\n\tans=0;cnt=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\thead[i]=0;\n\t\tt[i].v=0,t[i].nex=0;\n\t\tt[i+n].v=0,t[i+n].nex=0;\n\t}\n\tfor(int i=1;i<n;i++) add(read(),read());\n\tdfs(1,-1,0);\n\tprintf(\"%lld\\n\",ans);\n}\n\nsigned main()\n{\n\tint T=read();\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jgjwkbf5"
+  },
+  {
+   "lid": "8xv5zkjb",
+   "title": "CF1822F Gardening Friends 题解",
+   "category": 2,
+   "time": 1689777163,
+   "upvote": 9,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 678965,
+    "name": "SegTree"
+   },
+   "content": "### 题意\n\n一颗 $n$ 个节点的树，根为 $1$，边的长度为 $k$，将根移动一条边的代价为 $c$。对于节点 $x$，记 $f(x)$ 为 $x$ 为树根时树的深度，$g(x)$ 为将原来的树根移到 $x$ 的代价。求 $\\max f(x)-g(x)$。\n\n### 题解\n移根代价显然好算，只需要对于每个节点求出以该结点为根时的最深深度。记 $x$ 的父亲为 $y$。下面讨论哪些地方会对 $x$ 的答案造成贡献。\n\n+ 除去以 $y$ 为根的子树，将根移到 $x$ 后的深度（图中红色部分）。\n\n+ $y$ 的非 $x$ 儿子的子树内的深度（图中蓝色部分）。\n\n+ $x$ 为根的子树（图中绿色部分）。\n\n需要求后两者，只需要先对于每个结点求出子树最深深度和儿子结点中的最深和次深的结点编号和深度即可。（记录次深是因为需要考虑 $x$ 恰好是子树最深的结点，此时需考虑次深。）而结点的第一种贡献本质就是父亲的第一种贡献和该结点的第二种贡献合并。于是这道题就做完了，时间和空间复杂度均为 $\\mathcal{O}(n)$。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/lyj19vhb.png)\n\n[提交记录。](https://codeforces.com/contest/1822/submission/214498335)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8xv5zkjb"
+  },
+  {
+   "lid": "95dzkenb",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1766753055,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 936388,
+    "name": "Suin_tryin"
+   },
+   "content": "首先不难看出 $k>c$ 时，把根挪到叶子结点上，一定是优的。\n\n记录两个值：$dep_u$ 表示 $u$ 节点的深度，$mxdep_u$ 表示 $u$ 节点子树的最大深度。\n\n比如当前一个节点 $u$，前面更新过的最大深度 $mxdep_u$，我们现在搜到的是子节点 $v$，它的子树中最大深度是 $mxdep_v$，它们构成了子树内当前最长的链。然后讨论是 $mxdep_u$ 对应的节点当根还是 $mxdep_v$ 对应的节点当根，更新答案。$v$ 这边结束了，就更新 $mxdep_u$，继续搜下一个子节点。\n\n```cpp\nans = max(ans, (mxdep[v] + mxdep[u] - 2 * dep[u]) * k - (mxdep[v] - 1) * c);\nans = max(ans, (mxdep[v] + mxdep[u] - 2 * dep[u]) * k - (mxdep[u] - 1) * c);\n```\n还有一种情况就是不挪根，直接用深度计算即可。\n\n理解不了可以看下图：\n![](https://cdn.luogu.com.cn/upload/image_hosting/7qtt3yn3.png)\n\n::::success[代码如下]\n```cpp\n#include<iostream>\n#include<vector>\nusing namespace std;\nint t, n, k, c;\nlong long ans;\nvector<int> g[200010];\nlong long dep[200010], mxdep[200010];\nvoid dfs(int u, int fa) {\n\tdep[u] = dep[fa] + 1;\n\tans = max(ans, (dep[u] - 1) * k);\n\tmxdep[u] = dep[u];\n\tfor(auto v : g[u]) {\n\t\tif(v == fa) continue;\n\t\tdfs(v, u);\n\t\tans = max(ans, (mxdep[v] + mxdep[u] - 2 * dep[u]) * k - (mxdep[v] - 1) * c);\n\t\tans = max(ans, (mxdep[v] + mxdep[u] - 2 * dep[u]) * k - (mxdep[u] - 1) * c);\n\t\tmxdep[u] = max(mxdep[v], mxdep[u]);\n\t}\n}\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\tcin >> t;\n\twhile(t --) {\n\t\tans = 0;\n\t\tcin >> n >> k >> c;\n\t\tfor(int i = 1; i <= n; i ++) dep[i] = mxdep[i] = 0, g[i].clear();\n\t\tfor(int i = 1; i < n; i ++) {\n\t\t\tint u, v; cin >> u >> v;\n\t\t\tg[u].push_back(v);\n\t\t\tg[v].push_back(u);\n\t\t}\n\t\tdfs(1, 0);\n\t\tcout << ans << '\\n';\n\t}\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/95dzkenb"
+  },
+  {
+   "lid": "y08gpkra",
+   "title": "CF1822F Gardening Friends 题解",
+   "category": 2,
+   "time": 1690865457,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 583186,
+    "name": "2c_s"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF1822F)\n\n## 思路\n\n可以把本题抽象为类似于求树的直径的问题。\n\n最远距离挪点的耗费就是这棵树的直径（每条边的权值**都是** $1$，直径上的权值和**乘 $k$** 就是挪点的耗费）。\n\n挪根的最大花费是每个节点都挪到每个编号比自己小的节点的位置，再**乘 $c$**。这样挪根的花费是 $1$ 号节点距离当前节点长的之差（可以理解为一种前缀和）。\n\n读入数据后跑**三遍 dfs**（将当前 dfs 的节点记为 $i$）。\n\n- **第一遍**：从根节点 $1$ 开始搜索，找这棵树上最“偏僻”的节点（距离 $1$ **最远**的节点），记为 $A$。在寻找过程中记录每个点距离 $1$ 的长度，记为 ``dis[i]``。\n\n- **第二遍**：从 $A$ 开始搜索，找这棵树上距离 $A$ **最远**的节点，记为 $B$。在寻找过程中记录每个点距离 $A$ 的长度，记为 ``disA[i]``。\n\n- **第三遍**：从 $B$ 开始搜索，找这棵树上所有节点距离 $B$ 的长度，记为 ``disB[i]``。\n\n跑完三遍 dfs 后，从 $1$ 到 $n$ 循环，将当前循环到的节点记为 $i$。每次循环时找 $i$ 到 $A$ **或**（不能挪两次）到 $B$ 的最大值乘 $k$，再减去 $c$ 乘当前节点到根节点的距离差最大的值，记为 ``ans``。最后输出 ``ans`` 即可。\n\n上文的核心代码：``ans=max(ans,max(disA[i],disB[i])*k-c*(dis[i]-dis[1]));``\n\n## 注意事项\n\n- 数据范围可能达到 $2\\times10^{14}$，记得开 long long。\n\n- 有多组测试数据，记得清空。\n\n- 可能会访问到第 $n+1$ 个节点，所以要**先 dfs，后清空**（这样下一组就不会访问到上一组测试数据跑完后没清空的节点）。\n\n这里不放代码了，根据上面的思路一步步写即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y08gpkra"
+  },
+  {
+   "lid": "1jxdyd66",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1745569594,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 854987,
+    "name": "__Deng_Rui_Song__"
+   },
+   "content": "# presafe\n\n很简单，~~看了题解就会了，建议降红~~。\n\n# problem\n\n[题目传送门](/problem/CF1822F)\n\n简述题意：给你一棵有根树，根节点一开始为 $1$，每次可以花费 $c$ 的代价，让根节点移动一次，可以使用无限次，整棵树的价值为 $k$ 倍树的深度再加上移动的代价，求最大价值。\n\n# solution\n\n有一个显而易见的思路：把根节点固定在直径的两端。\n\n但这个方法是错误的，样例就能 hack 你，怎么办呢？\n\n我们将原树最深的点称为特殊点，考虑一棵树：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/c8r51eeq.png)\n\n显而易见，在最优策略下，新树的直径两端必有一点是特殊点，~~证明当作业~~。 \n\n不证明那是不可能的，因为每个点离自己最远的点必是直径两端的某个点，而特殊点是直径的两个点（有种求直径的方法叫 $2$ 遍 dfs），证毕。\n\n那么接下来就很好做了，我们枚举根节点的位置，然后直接算价值即可。\n\n# code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint t, n, k, c, p, dep[200005], dis[200005];\nvector<int> g[200005];\nvoid get_dep(int x, int fa) {\n  dep[x] = dep[fa] + 1;\n  if (dep[x] > dep[p]) p = x;\n  for (int i = 0; i < g[x].size(); i++) {\n    int nxt = g[x][i];\n    if (nxt == fa) continue;\n    get_dep(nxt, x);\n  }\n}\nvoid dfs(int x, int fa) {\n  dis[x] = dis[fa] + 1;\n  if (dis[x] > dis[p]) p = x;\n  for (int i = 0; i < g[x].size(); i++) {\n    int nxt = g[x][i];\n    if (nxt == fa) continue;\n    dfs(nxt, x);\n  }\n}\nvoid solve() {\n  cin >> n >> k >> c;\n  for (int i = 1, x, y; i < n; i++) {\n    cin >> x >> y;\n    g[x].push_back(y);\n    g[y].push_back(x);\n  }\n  p = 0;\n  get_dep(1, 0);// 求出深度最大的结点和每个结点的深度\n  int ans = 0;\n  dfs(p, 0);// 求出最深点到其它点的距离\n  for (int i = 1; i <= n; i++){\n    ans = max(ans, dis[i] * k - c * dep[i]);\n    g[i].clear();\n  }// 算价值+清空\n  cout << ans << '\\n';\n}\nsigned main() {\n  dep[0] = dis[0] = -1;\n  for (cin >> t; t--; solve())\n    ;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1jxdyd66"
+  },
+  {
+   "lid": "u4cxswh7",
+   "title": "CF1822F题解",
+   "category": 2,
+   "time": 1684364944,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 479807,
+    "name": "ShenTianYi_"
+   },
+   "content": "~~看了一圈，我的代码内存是最小的，来发篇题解~~\n\n# 第一部分：分析推导\n\n### 题目大意\n\n有一棵有 $n$ 个节点的树，根节点为节点 $1$，每条边的权值为 $k$。现在可以进行挪根操作，每次耗费 $c$ 价值，将树的根转移到与原来根结点相邻的点上。\n\n令 $a$ 为树的深度（根节点深度为 $1$，下同），$b$ 为挪根消耗的价值，则卖出该树可得利润为 $ak-b$。\n\n现在给定一棵树，可以对它进行任意次挪根操作，求可以获得的最大利润。\n\n### 分析推导\n\n首先，我们考虑：每次挪根操作最多只能将树的深度增加 $1$，也就是将树的利润增加 $k$，而挪根的消耗则要增加 $c$。假如 $k \\le c$，那么无论怎么挪根，树的利润都不会增加。这个时候，我们就不需要挪根了，直接输出结论即可。\n\n接下来我们考虑 $k > c$ 的情况。如果不考虑挪根消耗的价值，那么最终树的深度肯定就是树的直径的长度。但因为挪根可能会消耗价值，所以我们还需要知道将根节点移到任何一个节点耗费的价值，以及将任何一个节点当作根节点时树的深度。\n\n容易证明，树上任何一个节点到其他所有节点中，距离最长的那个节点一定是树的直径的两个端点之一。\n\n因此，我们需要知道以下三个量：\n\n- 每个点的深度；\n\n- 每个点到树的直径的第一个端点的距离；\n\n- 每个点到树的直径的第二个端点的距离。\n\n现在，这个问题就转变成了：怎么求出树的直径的两个端点？\n\n我们可以先以根节点为起点进行一次 bfs，得到所有节点距离根节点的距离（即结点的深度），根据我们上面得到的结论，深度最大的节点一定是树的直径的两个端点之一，不妨令它为第一个端点；\n\n以刚才搜索到的第一个端点为起点，进行第二次 bfs，得到所有节点距离第一个端点的距离，由树的直径的定义可知，距第一个端点最远的节点就是树的直径的第二个端点，该距离就是树的直径的长度；\n\n以第二个端点为起点，进行第三次 bfs，得到所有节点距离第二个端点的距离。这样，刚才要求的三个量就都求完了。\n\n我们设第 $i$ 个节点的深度是 $d_{1,i}$，到树的直径的第一个端点的距离是 $d_{2,i}$，到树的直径的第二个端点的距离是 $d_{3,i}$。那么，如果以这个节点作为根节点，此时树的深度就是 $\\max\\{d_{2,i},\\:d_{3,i}\\}$，将根节点挪到该节点所花费的价值就是 $c\\:\\times\\:d_{1,i}$。因此，此时树的利润就是 $k\\:\\times\\:\\max\\{d_{2,i},\\:d_{3,i}\\}\\:-\\:c\\:\\times\\:d_{1,i}$，而答案就是 $\\max\\{k\\:\\times\\:\\max\\{d_{2,i},\\:d_{3,i}\\}\\:-\\:c\\:\\times\\:d_{1,i}\\}\\;(1 \\le i \\le n)$。\n\n# 第二部分：代码\n\n公式都推导完了，代码就呼之欲出了。有能力的同学们可以自己写，不参考下面的代码。最终的结果记得开 `long long`。\n\n```cpp\n#include<bits/stdc++.h>\n#define N 200005\nusing namespace std;\nint to[2*N],nxt[2*N];\t\t\t\t\t//链式前向星建图，无向图大小要开两倍\nint n,m,k,c,ecnt=0,head[N];\nvoid add_edge(int from,int to_){\n\tecnt++;\n\tto[ecnt]=to_;\n\tnxt[ecnt]=head[from];\n\thead[from]=ecnt;\n}\nvoid add_double_edge(int a,int b){\t\t//无向图\n\tadd_edge(a,b);\n\tadd_edge(b,a);\n}\nvoid check(){\n\tint x,y,v,w1,w2,w3,dis1=0,dis2=0,dis3=0,d1[N]={},d2[N]={},d3[N]={};\n\t\t\t\t\t\t\t\t\t\t//d1, d2, d3意义如上；\n\t\t\t\t\t\t\t\t\t\t//dis1, dis2, dis3分别是d1, d2, d3的最大值\n\tbool v1[N]={1},v2[N]={1},v3[N]={1};\n\t\t\t\t\t\t\t\t\t\t//bfs 的 visit 数组不能忘\n\tcin>>n>>k>>c;\n\tmemset(head,-1,sizeof(head));\n\tmemset(nxt,-1,8*n);\t\t\t\t\t//链式前向星的初始化\n\tfor(int i=1;i<n;i++){\n\t\tcin>>x>>y;\n\t\tadd_double_edge(x,y);\n\t}\n\tqueue<int>q1,q2,q3;\t\t\t\t\t//三次 bfs\n\tq1.push(1);\n\tv1[1]=1;\n\twhile(!q1.empty()){\n\t\tint p=q1.front();\n\t\tq1.pop();\n\t\tfor(int i=head[p];i>0;i=nxt[i]){\n\t\t\tif(!v1[to[i]]){\n\t\t\t\tq1.push(to[i]);\n\t\t\t\tv1[to[i]]=1;\n\t\t\t\td1[to[i]]=d1[p]+1;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=2;i<=n;i++){\n\t\tif(d1[i]>dis1){\n\t\t\tw1=i;\n\t\t\tdis1=d1[w1];\n\t\t}\n\t}\n\t\t\t\t\t\t\t\t\t\t//第一次 bfs 结束，d1, dis1 求解完毕\n\tif(k<=c){\n\t\tcout<<1ll*k*dis1<<endl;\t\t\t//如果 k <= c 直接输出结果\n\t}\n\telse{\t\t\t\t\t\t\t\t//继续进行后两次 bfs\n\t\tq2.push(w1);\n\t\tv2[w1]=1;\n\t\twhile(!q2.empty()){\n\t\t\tint p=q2.front();\n\t\t\tq2.pop();\n\t\t\tfor(int i=head[p];i>0;i=nxt[i]){\n\t\t\t\tif(!v2[to[i]]){\n\t\t\t\t\tq2.push(to[i]);\n\t\t\t\t\tv2[to[i]]=1;\n\t\t\t\t\td2[to[i]]=d2[p]+1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(d2[i]>dis2){\n\t\t\t\tw2=i;\n\t\t\t\tdis2=d2[w2];\n\t\t\t}\n\t\t}\n\t\t\t\t\t\t\t\t\t\t//第二次 bfs 结束，d2, dis2 求解完毕\n\t\t\t\t\t\t\t\t\t\t//dis2 即为树的直径的长度\n\t\tq3.push(w2);\n\t\tv3[w2]=1;\n\t\twhile(!q3.empty()){\n\t\t\tint p=q3.front();\n\t\t\tq3.pop();\n\t\t\tfor(int i=head[p];i>0;i=nxt[i]){\n\t\t\t\tif(!v3[to[i]]){\n\t\t\t\t\tq3.push(to[i]);\n\t\t\t\t\tv3[to[i]]=1;\n\t\t\t\t\td3[to[i]]=d3[p]+1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(d3[i]>dis3){\n\t\t\t\tw3=i;\n\t\t\t\tdis3=d3[w3];\n\t\t\t}\n\t\t}\n\t\t\t\t\t\t\t\t\t\t//第三次 bfs 结束，d3, dis3 求解完毕\n\t\tlong long ans=0;\t\t\t\t//ans 记得开 long long\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tint dis;\n\t\t\tif(d2[i]>d3[i]){\n\t\t\t\tdis=d2[i];\n\t\t\t}\n\t\t\telse{\n\t\t\t\tdis=d3[i];\n\t\t\t}\t\t\t\t\t\t\t//dis = max{d2[i], d3[i]}\n\t\t\tans=max(ans,1ll*k*dis-1ll*c*d1[i]);\n\t\t\t\t\t\t\t\t\t\t//套公式\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n}\nint main(){\t\t\t\t\t\t\t\t//常规主函数不多说\n\tint t;\n\tcin>>t;\n\twhile(t--){\n\t\tcheck();\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u4cxswh7"
+  },
+  {
+   "lid": "xc0sq7s9",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1781657639,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1804375,
+    "name": "__Cyrene"
+   },
+   "content": "一个显然的性质是，**换根以后离当前根节点最远的点必定也是换根前离当前根节点最远的点**。因为根据树直径的性质，这个点必定是直径端点之一，因此不管从哪里出发，能走到的最远地方，一定是直径两端点中更远的那个。\n\n另一个显然的性质是，**当 $k \\leq c$ 时，换根是没有意义的**，因为换根以后的代价必定不增。\n\n因此做法就很显然了。先一遍 DFS 找出距离节点 $1$ 最远的点以及它到 $1$ 的距离，再以它为根进行一遍 DFS，枚举每个点 $x$ 换到根产生的贡献 $dp_x$。设节点 $x$ 到节点 $1$ 的距离为 $f_x$，到距离节点 $1$ 最远的点的距离为 $g_x$，可以得出状态转移方程式：\n$$dp_x = g_x - \\frac{f_x}{k} \\times c$$\n\n最后答案显然为 $\\max\\limits_{1 \\le i \\le n} dp_i$。\n\n另外清空的时候别用`memset`，会炸。\n```cpp\n#include<bits/stdc++.h>\n#define LoveCyrene ios :: sync_with_stdio(false), cin.tie(nullptr), cout.tie(nullptr)\n#define int long long int\nusing namespace std;;\nconstexpr int N = 2e5 + 1789;\n\nvector<int> tree[N];\n\nvoid add_edge(int u, int v) { tree[u].push_back(v), tree[v].push_back(u); }\n\nint dis1[N], dis2[N], dp[N];\n\nvoid clean(int n){\n\tfill(dis1, dis1 + n + 1, 0);\n\tfill(dis2, dis2 + n + 1, 0);\n\tfor (int i = 1; i <= n; i++) tree[i].clear();\n}\n\nvoid dfs1(int u, int f, int k){\n\tif(f) dis1[u] = dis1[f] + k;\n\tfor (int v : tree[u]) if(v != f) dfs1(v, u, k);\n}\n\nvoid dfs2(int u, int f, int k, int c){\n\tif(f) dis2[u] = dis2[f] + k;\n\tdp[u] = dis2[u] - dis1[u] / k * c;\n\tfor (int v : tree[u]) {\n\t\tif(v == f) continue;\n\t\tdfs2(v, u, k, c);\n\t}\n}\n\nsigned main(){\n\tLoveCyrene;\n\tint T; cin >> T; while(T--){ \n\t\tint n, k, c; cin >> n >> k >> c;\n\t\tclean(n);\n\t\tfor (int i = 1, u, v; i < n; i++) cin >> u >> v, add_edge(u, v);\n\t\tdis1[1] = 0;\n\t\tdfs1(1, 0, k);\n\t\tint mxd = 0, mxo;\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tif(dis1[i] > mxd) mxd = dis1[i], mxo = i;\n\t\t}\n\t\tif(k <= c) { cout << mxd << '\\n'; continue; }\n\t\tdfs2(mxo, 0, k, c);\n\t\tmxd = 0;\n\t\tfor (int i = 1; i <= n; i++) mxd = max(mxd, dp[i]);\n\t\tcout << mxd << '\\n';\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xc0sq7s9"
+  },
+  {
+   "lid": "ytais1hs",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1744289921,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1277793,
+    "name": "__Groyhj__QwQ"
+   },
+   "content": "## [CF1822F Gardening Friends](https://www.luogu.com.cn/problem/CF1822F) 题解\n### 1. 思路分析\n先通过第一次 DFS 计算出每个节点到原根的距离 $b1$。\n\n再通过第二、三次 DFS 求出树的直径：\n   - 第二次DFS：从任意点出发找到最远端点 $u$，并记录每个节点到 $u$ 的距离 $b2$。\n   - 第三次DFS：从`u`出发找到另一最远端点 $v$，并记录每个节点到 $v$ 的距离 $tmp$，$b2_i=max(b2_i,tmp_i)$。\n\n最后枚举所有节点，对每个节点计算价值 $k*b2_i - c*b1_i$，取其中最大值。\n\n**注意：记得开 `long long`。**\n### 2. AC 代码\n[AC 记录](https://codeforces.com/problemset/submission/1822/314879502)。  \n时间复杂度：$O(n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nvector<int> vi[2000005];\nll a[200005],b1[200005],b2[200005],h,maxx;\nvoid dfs(int x,int y){\n\tfor(int i=0;i<vi[x].size();i++){\n\t\tint u=vi[x][i];\n\t\tif(u==y) continue;\n\t\ta[u]=a[x]+1;\n\t\tif(a[u]>maxx) h=u,maxx=a[u];\n\t\tdfs(u,x);\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint t;\n\tcin>>t;\n\twhile(t--){\n\t\tint n,k,c;\n\t\tcin>>n>>k>>c;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tvector<int>().swap(vi[i]);\n\t\t}\n\t\tfor(int i=1;i<n;i++){\n\t\t\tint x,y;\n\t\t\tcin>>x>>y;\n\t\t\tvi[x].push_back(y);\n\t\t\tvi[y].push_back(x);\n\t\t}\n\t\ta[1]=0;\n\t\tmaxx=0;\n\t\tdfs(1,0);\n\t\tfor(int i=1;i<=n;i++) b1[i]=a[i];\n\t\tmaxx=0;\n\t\ta[h]=0;\n\t\tdfs(h,0);\n\t\tfor(int i=1;i<=n;i++) b2[i]=a[i];\n\t\tmaxx=0;\n\t\ta[h]=0;\n\t\tdfs(h,0);\n\t\tfor(int i=1;i<=n;i++) b2[i]=max(b2[i],a[i]);\n\t\tll ans=0;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tans=max(ans,b2[i]*k-c*b1[i]);\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ytais1hs"
+  },
+  {
+   "lid": "pacz7y8l",
+   "title": "CF1822F Gardening Friends 题解",
+   "category": 2,
+   "time": 1697214996,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 574886,
+    "name": "Shimotsuki"
+   },
+   "content": "首先挪根代价非常好算，设 $dep_i$ 为以 $1$ 为根的树（即操作前的原树）中点 $i$ 的深度（初始化 $dep_1=0$），因为挪根是往当前根的相邻节点挪的，所以根节点挪到 $i$ 的最小挪根代价是 $dep_i \\times c$。\n\n接下来考虑求出原树中深度最深的节点 $x$，设 $V$ 为根节点 $1$ 到 点 $x$ 经过的链上除点 $1$ 之外的点的集合，可以发现挪根到点 $i(i \\notin V)$ 形成的树中深度最深的点也是点 $x$。证明：当以点 $i(i \\notin V)$ 为根时，$V$ 中的所有点全部深度增大，并且与其他深度会增大的点的增大值相同，而点 $x$ 在原树中深度最大，所以得证；当以点 $i(i \\in V)$ 为根时，设 $dis(u,v)$ 为点 $u$ 到点 $v$ 的距离（$1 \\le u,v \\le n$），则 $dis(i,x) \\le dis(1,x)$，且挪根代价增大，所以不符合该结论。\n\n而以点 $i(i \\in V)$ 为根时，可以考虑把根从点 $1$ 移到原树深度为 $dep_i$ 的点 $j(j \\notin V)$，设 $y$ 为以根为点 $i$ 的树中的深度最深的点 $y$，可从树上前缀和的性质得 $dis(i,y) \\le dis(j,x)$，且挪根代价相等，故无需考虑把根移动到点 $i$。\n\n最后枚举所有以点 $i(i \\notin V)$ 的树的代价，即 $dis(i,x)-dep_i \\times c$，取最大值即为答案。时间复杂度 $O(n \\log n)$。\n\n注意多测清空。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pacz7y8l"
+  },
+  {
+   "lid": "t1ng2zp2",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1768029495,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1441887,
+    "name": "ljs2026"
+   },
+   "content": "# 思路\n根节点到最远叶子节点的距离可以将其理解为找树的直径的第一步，所以那个最远叶子节点一定是树的直径的一个端点，距离就是当前根节点到直径两个端点中的大的那个值。至于挪动距离就是当前的根节点和初始根节点的距离。观察数据范围可知这里可以枚举每一个节点做根节点（只不过要预处理一下上面说的三个距离，搜索三遍即可）。\n\n# 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long T,n,k,c,s1,s2,d[200005],cnt,ans=INT_MIN,q[200005],q1[200005],q2[200005];\n//s1和s2是两个直径的端点\n//q存每个点到原始根节点距离，q1存每个点到s1距离，q2存个点到s2距离\nvector<long long> s[200005];\nvoid dfs(long long a){\n\tq[a]=cnt;\n\tfor(int i=0;i<s[a].size();i++){\n\t\tif(d[s[a][i]]!=0)continue;\n\t\td[s[a][i]]++;\n\t\tcnt++;\n\t\tdfs(s[a][i]);\n\t\tcnt--;\n\t}\n\tif(cnt>ans){\n\t\tans=cnt;\n\t\ts1=a;\n\t} \n}\nvoid dfs1(long long a){\n\tq1[a]=cnt;\n\tfor(int i=0;i<s[a].size();i++){\n\t\tif(d[s[a][i]]!=0)continue;\n\t\td[s[a][i]]++;\n\t\tcnt++;\n\t\tdfs1(s[a][i]);\n\t\tcnt--;\n\t}\t\n\tif(cnt>ans){\n\t\tans=cnt;\n\t\ts2=a;\n\t}\n}\nvoid dfs2(long long a){\n\tq2[a]=cnt;\n\tfor(int i=0;i<s[a].size();i++){\n\t\tif(d[s[a][i]]!=0)continue;\n\t\td[s[a][i]]++;\n\t\tcnt++;\n\t\tdfs2(s[a][i]);\n\t\tcnt--;\n\t}\t\n}\nint main(){\n\tios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\tcin>>T;\n\twhile(T!=0){\n\t\tT--;\n\t\ts1=0,s2=0,cnt=0,ans=INT_MIN;\n\t\tcin>>n>>k>>c;\n\t\tmemset(d,0,sizeof(d));\n\t\td[1]++;\n\t\tfor(long long i=1;i<=n;i++)\n\t\t\ts[i].clear();\n\t\tfor(long long i=1;i<n;i++){\n\t\t\tlong long u,v;\n\t\t\tcin>>u>>v;\n\t\t\ts[u].push_back(v);\n\t\t\ts[v].push_back(u);\n\t\t}\n\t\tdfs(1);\n\t\tcnt=0,ans=INT_MIN;\n\t\tmemset(d,0,sizeof(d));\n\t\td[s1]++;\n\t\tdfs1(s1);\n\t\tcnt=0;\n\t\tmemset(d,0,sizeof(d));\n\t\td[s2]++;\n\t\tdfs2(s2);\n\t\tans=INT_MIN;\n\t\tfor(long long i=1;i<=n;i++){\n\t\t\tcnt=max(q1[i],q2[i])*k-(q[i]*c);\n\t\t\tans=max(ans,cnt);\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t1ng2zp2"
+  },
+  {
+   "lid": "be466hrl",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1755760622,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 729895,
+    "name": "Meickol"
+   },
+   "content": "对于根从 $u$ 移到 $v$，耗费的价值为：$u$ 到 $v$ 的简单路径中经过的边数 $\\times c$。 \n\n故用 $dist_u$ 记录结点 $u$ 到原根（即结点 $1$）的距离。\n\n那么考虑对于每个结点作为根时，根节点到子节点的最远距离怎么确定？树的直径即可。\n\n```cpp\n#define rep(x,y,z) for(int x=y;x<=z;x++)\ntypedef long long LL;\nconst int N=2e5+5;\nint n,k,c;\nvector<int> E[N];\nint dist[N]; // dist[i]表示点i到原根(结点1)的距离\nvoid dfs(int u,int father,int distance){\n\tdist[u]=distance;\n\tfor(auto v:E[u]){\n\t\tif(v==father) continue;\n\t\tdfs(v,u,distance+1);\n\t}\n}\nint d1[N],d2[N],up[N],p1[N];\nint dfs_d(int u,int father){\n\tfor(auto v:E[u]){\n\t\tif(v==father) continue;\n\t\tint d=dfs_d(v,u)+1;\n\t\tif(d>d1[u]) d2[u]=d1[u],d1[u]=d,p1[u]=v;\n\t\telse if(d>d2[u]) d2[u]=d;\n\t}\n\treturn d1[u];\n}\nvoid dfs_u(int u,int father){\n\tfor(auto v:E[u]){\n\t\tif(v==father) continue;\n\t\tif(v==p1[u]) up[v]=max(up[u],d2[u])+1;\n\t\telse up[v]=max(up[u],d1[u])+1;\n\t\tdfs_u(v,u);\n\t}\n}\nvoid solve(){\n\tcin>>n>>k>>c;\n\trep(i,1,n){ // clear\n\t\tE[i].clear();\n\t\tdist[i]=0;\n\t\td1[i]=0;\n\t\td2[i]=0;\n\t\tup[i]=0;\n\t}\n\trep(i,1,n-1){\n\t\tint a,b;\n\t\tcin>>a>>b;\n\t\tE[a].push_back(b);\n\t\tE[b].push_back(a);\n\t}\n\tdfs(1,-1,0);\n\tdfs_d(1,-1);\n\tdfs_u(1,-1);\n\tLL ans=0;\n\trep(i,1,n) ans=max(ans,1LL*max(d1[i],up[i])*k-1LL*dist[i]*c);\n\tcout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/be466hrl"
+  },
+  {
+   "lid": "iimkqqsp",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1743572302,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1007305,
+    "name": "Terry_RE"
+   },
+   "content": "# CF1822F 题解\n## 题意\n给出一个有 $n$ 个节点的有根树，并且根为 1 号节点。每一条边的边权都为 $k$，你可以不断挪移根的位置，每一次挪移的代价为 $c$。输出根到离根节点最远的叶节点的路径长度与挪移的代价的最大值的差即可。\n## 思路\n我们设 $d_i$ 为 节点 $i$ 的深度，$d2_i$ 为节点 $i$ 的最大次深度，$step$ 为挪移次数。\n- 首先我们考虑一下暴力的做法。很容易想到对每一个节点都进行一次树形 dp，求出最大值即可。但这样做的时间复杂度为 $O(n^2)$ 会 TLE。\n- 其次我们考虑如何优化，回顾以下树的性质，我们发现距每个点最远的点一定是树的直径的两个端点之一。于是，我们可以进行三次 dfs 求出树的直径的两个端点以及 $d_i$。计算取出最大值就是答案了。这样做的时间复杂度是 $O(n)$。但还能进一步优化吗？\n- 我们进一步分析题目发现，一个顶点跟距离它最远的顶点要么是它的子孙，要么经过它的父节点（~~废话~~）。如果是它的子孙，那么当此节点为根节点时，它的最大值为 $d_i \\times k - step \\times c$。那么如果最长距离经过父节点呢？我们可以分析一下，如果最长距离经过父节点，那么不就意味着 $k-c>0$ 吗（读者可以自行思考一下）。我们可以构造一下 dp 思路，即 $dp_i$ 表示以 $i$ 节点为根时的最大值，构建转移方程 $dp_i = d_i \\times k - step \\times c + \\max\\{0,d2_i \\times (k-c)\\}$ 读者可以思考一下怎么得出的(~~其实是懒得写了~~)。满足后无效性。其中 $dp_i$ 的值可以在搜索中直接与 $ans$ 比较。所以我们只维护节点的最大深度和最大次深度就可以了。\n## code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;//因为没开long long wa了四次(bushi)。 \nconst int N = 1e6;\nll n, w, c;\nvector<int> G[N];\nll dp1[N], dp2[N];\n//ll dp3[N];\nll ans; \n\nvoid init(){\n\tfor(int i = 1; i <= n; i++)\n\tG[i].clear();\n}\n\nvoid dfs1(int u, int k, int step){\n\tint maxx = 0, maxy = 0, maxz = 0;\n\t\n\tfor(int v : G[u])\n\tif(v ^ k){\n\t\tdfs1(v, u, step+1);\n\t\tif(maxx < dp1[v] + 1)maxy = maxx, maxx = dp1[v] + 1;\n\t\telse if(maxy < dp1[v] + 1)maxy = dp1[v] + 1;\n\t}\n\tdp1[u] = maxx;\n\tdp2[u] = maxy;\n\t\n\tans = max(ans, (ll)(dp1[u] * w  - step * c + max(0ll, dp2[u] * (w-c))));\n\t\n\treturn ;\n}\n\n\nvoid Sol(){\n\tcin >> n >> w >> c;\n\t\n\tinit();\n\t\n\tfor(int u, v, i = 1; i < n; i++){\n\t\tcin >> u >> v;\n\t\t\n\t\tG[u].emplace_back(v);\n\t\tG[v].emplace_back(u);\n\t}\n\t\n\tans = 0;\n\t\n\tdfs1(1, 0, 0);\n\t\n\tcout << ans << \"\\n\";\n\t\n\treturn ;\n}\n\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\t\n\tint t;\n\tcin >> t;\n\t\n\twhile(t--){\n\t\tSol();\n\t}\n\t\n    return 0v0;\n}\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iimkqqsp"
+  },
+  {
+   "lid": "pf1s2y70",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1724839244,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 947042,
+    "name": "wangkelin123"
+   },
+   "content": "这题的题目我就不解释了，~~自己看去~~。关键是题面已经写得够明白了，字数也不能再缩减了。\n\n## 解法\n### 1.开数组\n关注到 $n\\leq2\\times10^5$，所以肯定要用 vector 数组动态分配内存（这也是**树**题目常用的类型）。\n### 2.清空数组\n考虑到输入含有多组数据，所以每次循环开始前要清空一次数组。但 vector 数组只需 $O(n)$ 的时间复杂度就可以了。\n\n方法很多，我知道以下几种（当然建立在循环内）：\n\n`e[i].clear();` `vector v;swap(e[i],v);`或`vector<int>().swap(v[i]);`等等。\n\n\n输入我就不讲了，直接读入双向边。因为虽然题目中的树是有根树，但题目只说读入一条边，没说谁是孩子谁是父亲。\n\n实际上因为可以挪根，所以**也不需要知道谁是孩子谁是父亲**。\n### 3.第一遍 dfs\n这一遍 dfs 是为了实现挪根操作。也就是如果以当前节点为根需要挪几次，实际上就是求深度，完毕后用数组存起来，最后用。\n### 4.第二、三遍 dfs\n这两遍 dfs 当然是为了求最远距离，所以和第一遍用的 dfs 是一样的。\n\n首先找到第一遍 dfs 跑下来的数组中最深的编号。可以循环查找一遍，也可以用函数 max_element。记住，最后要减去数组，这样得到的才会是编号。\n\n接着以最深的节点为根，跑一遍 dfs，先记录一次根到每个节点的距离。但因为这题可以挪根且第一遍 dfs 不一定是最佳答案，所以得再由最深节点为根跑一遍。\n\n最后，将两次的 dfs 答案的每个节点深度取个 max。\n### 5.求答案\n求答案还得再循环一遍。其实就是价值减去对应的挪根操作的代价的最大值。输出就行了。\n\n总时间复杂度：$O(∑n)=2\\times10^5$。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll N=2e5+5;//n等于 2*10^5 !!!\nll T,n,k,c,dep[N],dis[N],w[N];\nvector<int>v[N];\nvoid dfs(int u,int fa){\n\tfor(auto s:v[u]){\n\t\tif(s!=fa){\n\t\t\tdep[s]=dep[u]+1;//求长度\n\t\t\tdfs(s,u);\n\t\t}\n\t}\n}\nint main(){\n\tcin>>T;\n\twhile(T--){\n\t\tcin>>n>>k>>c;\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tvector<int>().swap(v[i]);\n\t\tfor(int i=1;i<n;i++){\n\t\t\tint a,b;\n\t\t\tcin>>a>>b;\n\t\t\tv[a].push_back(b);\n\t\t\tv[b].push_back(a);\n\t\t}\n\t\tdep[1]=0;\n\t\tdfs(1,0);\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tdis[i]=dep[i];\n\t\tint x=max_element(dep+1,dep+n+1)-dep;//最大值的位置（减去dep才会得到地址）\n\t\tdep[x]=0;\n\t\tdfs(x,0);\n\t\tfor(int i=1;i<=n;i++)w[i]=dep[i];//第一次更新\n\t\tint y=max_element(dep+1,dep+n+1)-dep;\n\t\tdep[y]=0;\n\t\tdfs(y,0);\n\t\tfor(int i=1;i<=n;i++)w[i]=max(w[i],dep[i]);//第二次更新\n\t\tll ans=0;\n\t\tfor(int i=1;i<=n;i++)//答案取最大值\n\t\t\tans=max(ans,k*w[i]-c*dis[i]);\n        //三次 dfs 结束！\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pf1s2y70"
+  },
+  {
+   "lid": "4mpxuo8x",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1717040244,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1147171,
+    "name": "Kqixyurol"
+   },
+   "content": "### 思路：\n- 这道题其实就是**求树的直径。**\n- 直径的性质：\n1. **距离任意一个点最远的点一定是直径的一个端点。**\n- 所以我们可以用 2 次 dfs 求出直径的两个端点，然后求出每个点到这两个端点的距离，其中一个肯定是最大距离。\n- 代价的话我们可以从 1 出发 dfs，**遍历所有点**。\n- 定义 $dis$ 是指每个点的最大距离，$ans$ 是最后的答案。\n- 答案就是：$\\max(ans,dis \\times k-c)$。\n### 代码：\n```\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n\nconst int N = 200010;\nvector<int> v[N];\nint T;\nint n, k, c;\nint d[N], d1[N];\nint b[N];\nint L, R, ans;\n\nvoid A(int x, int fa) {\n\tfor (auto i : v[x]) {\n\t\tif (i == fa){\n\t\t\tcontinue;\n\t\t}\n\t\tb[i] = b[x] + 1;\n\t\tA(i, x);\n\t}\n}\n\nvoid B(int x, int fa) {\n\tfor (auto i : v[x]) {\n\t\tif (i == fa){\n\t\t\tcontinue;\n\t\t}\n\t\td[i] = d[x] + 1;\n\t\tif (d[i] > d[L]) {\n\t\t\tL = i;\n\t\t}\n\t\tB(i, x);\n\t}\n}\n\nvoid C(int x, int fa) {\n\tfor (auto i : v[x]) {\n\t\tif (i == fa){\n\t\t\tcontinue;\n\t\t}\n\t\td1[i] = d1[x] + 1;\n\t\tif (d1[i] > d1[R]) {\n\t\t\tR = i;\n\t\t}\n\t\tC(i, x);\n\t}\n}\n\nsigned main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> T;\n\twhile (T--) {\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tv[i].clear();\n\t\t\td[i] = 0;\n\t\t}\n\t\tcin >> n >> k >> c;\n\t\tfor (int i = 1, x, y; i < n; i++) {\n\t\t\tcin >> x >> y;\n\t\t\tv[x].push_back(y);\n\t\t\tv[y].push_back(x);\n\t\t}\n\t\tb[1] = 0;\n\t\tA(1, 0);\n\t\td[1] = 0;\n\t\tB(1, 0);\n\t\td1[L] = 0;\n\t\tC(L, 0);\n\t\td[R] = 0;\n\t\tB(R, 0);\n\t\tans=-0x3f3f3f3f;\n\t\tfor (int i = 1; i <= n; i++) {\n\t\t\tans = max(max(d[i], d1[i]) * k - b[i] * c, ans);\n\t\t}\n\t\tcout << ans << \"\\n\";\n\t}\n}/**/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4mpxuo8x"
+  },
+  {
+   "lid": "5pl7qtip",
+   "title": "[题解]CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1702464788,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 552495,
+    "name": "FireRain"
+   },
+   "content": "# 思路\n\n发现我们只需要将所有点变为根的答案求出取 $\\max$ 即可。\n\n于是我们发现一个深度为 $d$ 的点，它换到根所需的代价是 $dc$。其中 $i$ 的深度表示 $i$ 到根节点所经过的最小边数。\n\n其次，对于一个点为根时最远点是在当前树的形态下，深度最大的节点，于是我们用线段树维护 $d$ 数组即可。（可以发现当根由 $u$ 变为 $v$ 时，所有在 $v$ 子树的节点深度减 $1$，其余节点加 $1$）\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\n#define re register\n#define int long long\n\nusing namespace std;\n\nconst int N = 2e5 + 10,M = 4e5 + 10,inf = 1e9 + 10;\nint n,k,c;\nint num,id[N],pid[N],sz[N],d[N],dp[N];\nint idx,h[N],ne[M],e[M];\n\ninline int read(){\n    int r = 0,w = 1;\n    char c = getchar();\n    while (c < '0' || c > '9'){\n        if (c == '-') w = -1;\n        c = getchar();\n    }\n    while (c >= '0' && c <= '9'){\n        r = (r << 3) + (r << 1) + (c ^ 48);\n        c = getchar();\n    }\n    return r * w;\n}\n\nstruct seg{\n    #define ls(u) (u << 1)\n    #define rs(u) (u << 1 | 1)\n\n    struct node{\n        int l,r;\n        int Max,tag;\n    }tr[N << 2];\n\n    inline void calc(int u,int k){\n        tr[u].Max += k;\n        tr[u].tag += k;\n    }\n\n    inline void pushup(int u){\n        tr[u].Max = max(tr[ls(u)].Max,tr[rs(u)].Max);\n    }\n\n    inline void pushdown(int u){\n        if (tr[u].tag){\n            calc(ls(u),tr[u].tag);\n            calc(rs(u),tr[u].tag);\n            tr[u].tag = 0;\n        }\n    }\n\n    inline void build(int u,int l,int r){\n        tr[u] = {l,r,-inf,0};\n        if (l == r){\n            tr[u].Max = d[pid[l]];\n            return;\n        }\n        int mid = l + r >> 1;\n        build(ls(u),l,mid);\n        build(rs(u),mid + 1,r);\n        pushup(u);\n    }\n\n    inline void modify(int u,int l,int r,int k){\n        if (l <= tr[u].l && tr[u].r <= r){\n            calc(u,k);\n            return;\n        }\n        pushdown(u);\n        int mid = tr[u].l + tr[u].r >> 1;\n        if (l <= mid) modify(ls(u),l,r,k);\n        if (r > mid) modify(rs(u),l,r,k);\n        pushup(u);\n    }\n\n    inline int query(int u,int l,int r){\n        if (l <= tr[u].l && tr[u].r <= r) return tr[u].Max;\n        pushdown(u);\n        int res = -inf;\n        int mid = tr[u].l + tr[u].r >> 1;\n        if (l <= mid) res = max(res,query(ls(u),l,r));\n        if (r > mid) res = max(res,query(rs(u),l,r));\n        return res;\n    }\n\n    #undef ls\n    #undef rs\n}T;\n\ninline void add(int a,int b){\n    ne[idx] = h[a];\n    e[idx] = b;\n    h[a] = idx++;\n}\n\ninline void calc(int u){\n    dp[u] = k * (T.query(1,1,n) - 1) - (d[u] - 1) * c;\n}\n\ninline void dfs1(int u,int fa){\n    num++;\n    sz[u] = 1;\n    id[u] = num;\n    pid[num] = u;\n    d[u] = d[fa] + 1;\n    for (re int i = h[u];~i;i = ne[i]){\n        int j = e[i];\n        if (j == fa) continue;\n        dfs1(j,u);\n        sz[u] += sz[j];\n    }\n}\n\ninline void dfs2(int u,int fa){\n    calc(u);\n    for (re int i = h[u];~i;i = ne[i]){\n        int j = e[i];\n        if (j == fa) continue;\n        T.modify(1,1,n,1);\n        T.modify(1,id[j],id[j] + sz[j] - 1,-2);\n        dfs2(j,u);\n        T.modify(1,1,n,-1);\n        T.modify(1,id[j],id[j] + sz[j] - 1,2);\n    }\n}\n\ninline void solve(){\n    int ans = -inf;\n    idx = num = 0;\n    n = read();\n    k = read();\n    c = read();\n    for (re int i = 1;i <= n;i++) h[i] = -1;\n    for (re int i = 1;i < n;i++){\n        int a,b;\n        a = read();\n        b = read();\n        add(a,b);\n        add(b,a);\n    }\n    dfs1(1,0);\n    T.build(1,1,n);\n    dfs2(1,0);\n    for (re int i = 1;i <= n;i++) ans = max(ans,dp[i]);\n    printf(\"%lld\\n\",ans);\n}\n\nsigned main(){\n    int T;\n    T = read();\n    while (T--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5pl7qtip"
+  },
+  {
+   "lid": "v2acmt6b",
+   "title": "题解：CF1822F Gardening Friends",
+   "category": 2,
+   "time": 1788784804,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1392748,
+    "name": "CLC114514"
+   },
+   "content": "# 题解：CF1822F Gardening Friends  \n\n虚高（？  \n\n模拟赛 T1，切了。  \n\n0 秒猜出结论题。\n\n# 思考   \n## 题目大意   \n\n一棵树有 $n$ 个点，初始根为 $1$ 号点，每条边长度均为 $k$。  \n\n进行若干次操作（也可以不进行），每次花费 $c$ 的代价将根挪到相邻点上。  \n\n - 点 $r$ 表示根节点；\n - 记 $\\mathbin{\\operatorname{dis}}(r,  i)$ 为“根到 $i$ 号点的最短距离”，要乘上边长 $k$；\n - 记 $\\mathbin{\\operatorname{cost}}(i)$ 为“将根按上述方法挪动到 $i$ 号点的代价”，要乘上单次代价 $c$；\n - $\\max ^ {i = 1} _ n (\\mathbin{\\operatorname{dis}}(r,  i) - \\mathbin{\\operatorname{cost}}(i))$ 表示挪动操作的总价值。\n\n尽可能的使总价值最大，求最大总价值。\n\n## 思路历程  \n\n先尝试暴力，直接预处理最长路再依次枚举求解，这里不细说了，对于本题毫无意义。\n\n看上去似乎是很难的样子，我们尝试拆解问题。  \n\n题目要求的两数之差，实际上就是让我们使“根到子节点的最远距离”最大，使“挪动代价”最小。\n\n注意到了“根到子节点的最远距离”要最大，但因为根是可以挪动的，所以，我们需要找到一个点，使它与所有点的距离最大。  \n\n这样做，可以使得当根挪动到任意一个点时的方案都最优。  \n\n> 距离任意一个点最远的点一定是树的直径的一个端点。\n\n那这不就是树的直径端点定义吗？\n\n# 解决    \n## 正确思路  \n\n在得出了我们要求树的直径后，问题就变得简单多了。  \n\n很容易发现挪动代价即为当前点的深度 $\\times c$，结束。  \n\n于是乎，程序就该这么执行：  \n\n首先，一遍深搜求出第 $i \\in [1, n]$ 个点的深度 $dep_i$，方便之后求解。  \n\n接下来，三遍深搜求树的直径两端点，流程如下：  \n\n - 第一遍 dfs，以 $1$ 号点为根，求出离 $1$ 号点最远的点 $l$；\n - 第二遍 dfs，以 $l$ 号点为根，求出离 $l$ 号点最远的点 $r$；\n - 第三遍 dfs，以 $r$ 号点为根，更新离 $r$ 号点最远的点 $l$。\n\n最终树的直径两端点为 $l$ 与 $r$。  \n\n同时，我们记 $\\mathbin{\\operatorname{dis1}}(i) $ 表示 $i$ 号点至 $l$ 号点的距离，记 $\\mathbin{\\operatorname{dis2}}(i) $ 表示 $i$ 号点至 $r$ 号点的距离。\n\n最后，遍历每个节点，求 $\\max ^ {i = 1} _ n (\\max(\\mathbin{\\operatorname{dis1}}(i), \\mathbin{\\operatorname{dis2}}(i)) \\times k - dep_i \\times c$ 即为答案。  \n\n不要忘记多测清空。  \n\n不要忘记多轮 dfs 之间修改初始值。\n\n## CODE  \n::::success[AC Code]\n```cpp\n#include<bits/stdc++.h>\n//#include<windows.h>\n//#include<mmsystem.h>\n#define int long long\n#define ULL unsigned long long\n#define double long double\n#define PII pair<int, int>\n#define PQ priority_queue\n#define LLinf 0x3f3f3f3f3f3f3f3f\n#define eps 1e-9\n//#define inverse_of_times_2_and_mod_998244353 499122177\nusing namespace std;\ninline int read() {\n    int x = 0, f = 1;\n    char ch = getchar();\n    while(ch > 57 || ch < 48) {\n        if(ch == 45) {\n        \tf = -1;\n\t\t}\n        ch = getchar();\n    }\n    while(ch >= 48 && ch <= 57) {\n        x = (x << 1) + (x << 3) + (ch ^ 48);\n        ch = getchar();\n    }\n    return x * f;\n}\nvector<int> g[200005];\nint dis1[200005], dis2[200005];\nint dep[200005];\nint T;\nint n, k, c;\nint u, v;\nint l, r;\nint ans;\nvoid dfs1(int x, int fa) {\n    dep[x] = dep[fa] + 1;\n\tfor(auto to : g[x]) {\n\t\tif(to != fa){\n\t\t\tdfs1(to, x);\n\t\t}\n\t}\n\treturn ;\n}\nvoid dfs2(int x, int fa) {\n\tfor(auto to : g[x]) {\n\t\tif(to != fa){\n\t        dis1[to] = dis1[x] + 1;\n\t\t    if(dis1[to] > dis1[l]) {\n\t\t\t\tl = to;\n\t\t\t}\n\t\t\tdfs2(to, x);\n\t\t}\n\t}\n\treturn ;\n}\nvoid dfs3(int x, int fa) {\n\tfor(auto to : g[x]) {\n\t\tif(to != fa){\n\t        dis2[to] = dis2[x] + 1;\n\t\t    if(dis2[to] > dis2[l]) {\n\t\t\t\tr = to;\n\t\t\t}\n\t\t\tdfs3(to, x);\n\t\t}\n\t}\n\treturn ;\n}\nsigned main(){\n//\tfreopen(\"garden.in\", \"r\", stdin);\n//\tfreopen(\"garden.out\", \"w\", stdout);\n\tT = read();\n\twhile(T --) {\n\t\tmemset(dis1, 0, sizeof(dis1));\n        dep[0] = -1;\n\t\tfor(int i = 1; i <= n; i ++) {\n\t\t\tg[i].clear();\n\t\t}\n\t\tans = -LLinf;\n\t\tn = read();\n\t\tk = read();\n\t\tc = read();\n\t\tfor(int i = 1; i < n; i ++) {\n\t\t\tu = read();\n\t\t\tv = read();\n\t\t\tg[u].push_back(v);\n\t\t\tg[v].push_back(u);\n\t\t}\n\t\tdfs1(1, 0);\n\t\tdis1[1] = 0;\n\t\tdfs2(1, 0);\n\t\tdis2[l] = 0;\n\t\tdfs3(l, 0);\n\t\tdis1[r] = 0;\n\t\tdfs2(r, 0);\n\t\tfor(int i = 1; i <= n; i ++) {\n\t\t\tans = max(max(dis1[i], dis2[i]) * k - dep[i] * c, ans);\n\t\t}\n\t\tcout << ans << endl;\n        // cout << ' ' << l << ' ' << r << endl;\n        // for(int i = 1; i <= n; i ++) {\n        //     cout << dep[i] << ' ';\n        // }\n        // cout << endl;\n\t}\n\treturn 0;\n}\n//TODO\n//I AKed IOI !!!",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v2acmt6b"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1822F",
+ "fetched_at": "2026-12-30T13:39:26+08:00",
+ "source": "luogu.com.cn"
+}

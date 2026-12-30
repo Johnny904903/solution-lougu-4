@@ -1,0 +1,296 @@
+{
+ "pid": "AT_abc364_f",
+ "type": "AT",
+ "name": "[ABC364F] Range Connect MST",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  166
+ ],
+ "tagNames": [
+  "生成树"
+ ],
+ "totalSubmit": 389,
+ "totalAccepted": 273,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "4 3\r\n1 2 2\r\n1 3 4\r\n2 4 5",
+   "22"
+  ],
+  [
+   "6 2\r\n1 2 10\r\n4 6 10",
+   "-1"
+  ],
+  [
+   "200000 4\r\n1 200000 1000000000\r\n1 200000 998244353\r\n1 200000 999999999\r\n1 200000 999999999",
+   "199651870599998"
+  ]
+ ],
+ "content": {
+  "name": "[ABC364F] Range Connect MST",
+  "background": null,
+  "description": "有一个包含 $N+Q$ 个顶点的图，顶点编号为 $1, 2, \\ldots, N+Q$。初始时图中没有任何边。\n\n对于该图，依次进行 $i=1,2,\\ldots,Q$ 的如下操作：\n\n- 对于每个满足 $L_i \\leq j \\leq R_i$ 的整数 $j$，在顶点 $N+i$ 与顶点 $j$ 之间添加一条无向边，边的代价为 $C_i$。\n\n所有操作结束后，请判断该图是否连通。如果连通，请求出该图的最小生成树的总代价。\n\n其中，最小生成树指的是所有顶点连通且边权和最小的生成树。",
+  "formatI": "输入按以下格式从标准输入读入。\n\n> $N$ $Q$  \n> $L_1$ $R_1$ $C_1$  \n> $L_2$ $R_2$ $C_2$  \n> $\\vdots$  \n> $L_Q$ $R_Q$ $C_Q$",
+  "formatO": "如果图是连通的，输出最小生成树的总代价。否则输出 $-1$。",
+  "hint": "### 限制条件\n\n- $1 \\leq N, Q \\leq 2 \\times 10^5$\n- $1 \\leq L_i \\leq R_i \\leq N$\n- $1 \\leq C_i \\leq 10^9$\n- 所有输入的值均为整数\n\n### 样例解释 1\n\n以下这些边构成了一个最小生成树：\n\n- 顶点 $1$ 与 $5$ 之间的代价为 $2$ 的边\n- 顶点 $2$ 与 $5$ 之间的代价为 $2$ 的边\n- 顶点 $1$ 与 $6$ 之间的代价为 $4$ 的边\n- 顶点 $3$ 与 $6$ 之间的代价为 $4$ 的边\n- 顶点 $3$ 与 $7$ 之间的代价为 $5$ 的边\n- 顶点 $4$ 与 $7$ 之间的代价为 $5$ 的边\n\n$2+2+4+4+5+5=22$，因此输出 $22$。\n\n### 样例解释 2\n\n该图是不连通的。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8j0s5yxk",
+   "title": "AT_abc364_f 题解",
+   "category": 2,
+   "time": 1722307666,
+   "upvote": 11,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 761125,
+    "name": "RainRecall"
+   },
+   "content": "不要什么题都用线段树啊喂！\n\n______\n\n我们遇到这种求 MST 的题目，首先考虑模拟 kruscal 算法求 MST 的过程，然后优化求解，所以我们有这样一个思路：\n\n1. 将 $q$ 组边按照 $c_i$ 排序。\n\n2. 按照顺序遍历 $q$ 组边，能连就连，累计答案。\n\n3. 判断是否联通，输出答案。\n\n看上去是对的，只是这会使你 TLE，所以考虑优化算法，看到这种连通性的判断，我们想到了并查集，于是有了新的算法思路：\n\n1. 将 $q$ 组边按照 $c_i$ 排序。\n\n2. 按照顺序遍历 $q$ 组边，枚举 $[l_i,r_i]$ 区间里所有未连边的点所在的集合，累计答案，并把它们合并到一个集合里。\n\n3. 判断是否都在一个集合里，如果是输出答案，否则输出 $-1$。\n\n因为每个集合连边一次就会被合并，所以总时间复杂度为 $O(n\\log n)$，这里视 $n,q$ 同阶。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define ti tuple<int,int,int>\n#define int long long\n#define N 200005\nusing namespace std;\nint n,q,f[N],l,r,c,ans;\nti a[N];\nint Find(int x){\n\treturn f[x]==x?x:f[x]=Find(f[x]);\n}\nsigned main(){\n\tcin>>n>>q;\n\tfor(int i=1;i<=n;++i)f[i]=i;\n\tfor(int i=1;i<=q;++i){\n\t\tcin>>l>>r>>c;a[i]=ti{c,l,r};\n\t}\n\tsort(a+1,a+q+1);\n\tfor(int i=1;i<=q;++i){\n\t\tint w=get<0>(a[i]),l=get<1>(a[i]),r=get<2>(a[i]);\n\t\tans+=w;\n\t\twhile(Find(l)!=Find(r))ans+=w,f[Find(l)]=Find(l)+1;\n\t}\n\tif(Find(1)==Find(n))cout<<ans;\n\telse cout<<-1;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8j0s5yxk"
+  },
+  {
+   "lid": "tlh4glz5",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722473669,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 984018,
+    "name": "_Acheron_"
+   },
+   "content": "**真的看不出哪里有错别字，微调了一些语言，望通过**\n## 题意\n\n给出一张有 $n+q$ 个点的无向加权图。一开始，图上没有边。接下来对于每个 $i\\in[1,q]$ 给出 $l_i,r_i$ 和 $c_i$，表示对于所有 $j\\in[l_i,r_i]$ 添加一条 $j$ 连向 $i+n$ 的边权为 $c_i$ 的边，最后求原图的最小生成树，或报告不连通。\n\n## 思路\n先考虑 Kruskal。把每一组边按照边权从小到大排序，然后按顺序加边。容易发现，在任意时刻，对于所有编号在 $n$ 内的点形成的联通块编号是连续的。而且当考虑到第 $i$ 组边时，所有有节点在 $[l_i,r_i]$ 内的联通块都会向 $i+n$ 连刚好一条边。所以我们只要统计 $[l_i,r_i]$ 内有多少个联通块就行了。对于区间问题，可以考虑线段树。考虑用线段树维护每个点目前所属联通块的编号，并记下每个连通块的左端点和右端点。然后每次遍历 $[l_i,r_i]$ 内的所有联通块，并把它们合并，区间修改它们的联通块编号和左右端点。假设区间内共有 $cnt$ 个联通块，那第 $i$ 组就会选 $cnt$ 条边，给答案加上 $cnt\\times c_i$ 即可。\n\n## code\n赛时代码，很多地方写的很唐，仅供参考。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define ls (k<<1)\n#define rs (k<<1|1)\nusing namespace std;\nconst int N=2e5+5;\nint n,q,sum,ans,num;\nstruct edge{\n\tint l,r,c;\n}d[N];\nstruct node{\n\tint l,r,bel,lp,rp,tag[3];\n}t[N<<2];\nbool cmp(edge x,edge y){\n\treturn x.c<y.c;\n}\nvoid build(int k,int l,int r){\n\tt[k].l=l;\n\tt[k].r=r;\n\tif(l==r){\n\t\tt[k].bel=t[k].lp=t[k].rp=l;\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tbuild(ls,l,mid);\n\tbuild(rs,mid+1,r);\n}\nvoid push_down(int k){\n\tif(t[k].tag[0]){\n\t\tt[ls].bel=t[ls].tag[0]=t[k].tag[0];\n\t\tt[rs].bel=t[rs].tag[0]=t[k].tag[0];\n\t\tt[k].tag[0]=0;\n\t}\n\tif(t[k].tag[1]){\n\t\tt[ls].lp=t[ls].tag[1]=t[k].tag[1];\n\t\tt[rs].lp=t[rs].tag[1]=t[k].tag[1];\n\t\tt[k].tag[1]=0;\n\t}\n\tif(t[k].tag[2]){\n\t\tt[ls].rp=t[ls].tag[2]=t[k].tag[2];\n\t\tt[rs].rp=t[rs].tag[2]=t[k].tag[2];\n\t\tt[k].tag[2]=0;\n\t}\n}\nvoid modify_bel(int k,int l,int r,int x){\n\tif(r<t[k].l||t[k].r<l) return;\n\tif(l<=t[k].l&&t[k].r<=r){\n\t\tt[k].bel=t[k].tag[0]=x;\n\t\treturn;\n\t}\n\tpush_down(k);\n\tmodify_bel(ls,l,r,x);\n\tmodify_bel(rs,l,r,x);\n}\nvoid modify_lp(int k,int l,int r,int x){\n\tif(r<t[k].l||t[k].r<l) return;\n\tif(l<=t[k].l&&t[k].r<=r){\n\t\tt[k].lp=t[k].tag[1]=x;\n\t\treturn;\n\t}\n\tpush_down(k);\n\tmodify_lp(ls,l,r,x);\n\tmodify_lp(rs,l,r,x);\n}\nvoid modify_rp(int k,int l,int r,int x){\n\tif(r<t[k].l||t[k].r<l) return;\n\tif(l<=t[k].l&&t[k].r<=r){\n\t\tt[k].rp=t[k].tag[2]=x;\n\t\treturn;\n\t}\n\tpush_down(k);\n\tmodify_rp(ls,l,r,x);\n\tmodify_rp(rs,l,r,x);\n}\nint query_bel(int k,int x){\n\tif(x<t[k].l||t[k].r<x) return 0;\n\tif(t[k].l==t[k].r) return t[k].bel;\n\tpush_down(k);\n\treturn query_bel(ls,x)+query_bel(rs,x);\n}\nint query_lp(int k,int x){\n\tif(x<t[k].l||t[k].r<x) return 0;\n\tif(t[k].l==t[k].r) return t[k].lp;\n\tpush_down(k);\n\treturn query_lp(ls,x)+query_lp(rs,x);\n}\nint query_rp(int k,int x){\n\tif(x<t[k].l||t[k].r<x) return 0;\n\tif(t[k].l==t[k].r) return t[k].rp;\n\tpush_down(k);\n\treturn query_rp(ls,x)+query_rp(rs,x);\n}\nsigned main(){\n\tscanf(\"%lld%lld\",&n,&q);\n\tfor(int i=1;i<=q;i++) scanf(\"%lld%lld%lld\",&d[i].l,&d[i].r,&d[i].c);\n\tsort(d+1,d+q+1,cmp);\n\tbuild(1,1,n);\n\tfor(int i=1;i<=q;i++){\n\t\tsum=0;\n\t\tint L=query_lp(1,d[i].l),R,id=query_bel(1,i);\n\t\tfor(int j=L;j<=d[i].r;j=R+1){\n\t\t\tsum++;\n\t\t\tR=query_rp(1,j);\n\t\t}\n\t\tmodify_bel(1,L,R,id);\n\t\tmodify_lp(1,L,R,L);\n\t\tmodify_rp(1,L,R,R);\n\t\tans+=sum*d[i].c;\n\t\tnum+=sum;\n\t}\n\tif(num!=n+q-1) printf(\"-1\");\n\telse printf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tlh4glz5"
+  },
+  {
+   "lid": "ly4po9rp",
+   "title": "ABC364F - Range Connect MST 题解",
+   "category": 2,
+   "time": 1722176811,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 470769,
+    "name": "DengStar"
+   },
+   "content": "[在博客园中查看](https://www.cnblogs.com/dengstar/p/18329016) | [题目链接](https://atcoder.jp/contests/abc364/tasks/abc364_f)\n\n看到要求最小生成树，首先想到 Kruskal。先回忆一下 Kruskal 的流程：\n\n1. 将所有边按边权从小到大排序。\n2. 依次遍历所有边。对于每条边，如果它连接的两点不在同一连通块中，则把这条边加入 MST。\n\n对于本题来说，难点在于第二步：边数最多可以达到 $NQ$，不可能真的遍历每条边。然而，我们真的必须遍历每条边吗？\n\n首先，编号大于 $N$ 的节点是不重要的，下面我们只关心编号小于 $N$ 的节点。注意到题目中加边的形式：每次加边都会将 $[L_i, R_i]$ 中的点练成一个连通块。也就是说，如果任意的两点 $A$，$B$ 联通，那么所有满足 $A \\le x \\le B$ 的点 $x$ 都和 $A$，$B$ 在同一连通块中。\n\n以样例 1 为例，用不同颜色代表不同连通块：\n\n初始时，所有节点互不连通。\n$$\n{\\Huge{\\color{red}\\Box}{\\color{green}{\\Box}}{\\color{blue}\\Box}{\\color{brown}{\\Box}}}\n$$\n第一次操作，把 $1$，$2$ 号节点连通：\n$$\n{\\Huge[{\\color{green}{\\Box\\Box}}]{\\color{blue}\\Box}{\\color{brown}{\\Box}}}\n$$\n第二次操作，把 $1$，$2$，$3$ 号节点**所在的连通块**连通：\n$$\n{\\Huge[{\\color{blue}{\\Box\\Box\\Box}}]{\\color{brown}{\\Box}}}\n$$\n第三次操作，把 $2$，$3$，$4$ 号节点所在的连通块连通：\n$$\n{\\Huge{\\color{brown}\\Box}[{\\color{brown}\\Box\\Box\\Box}]}\n$$\n于是可以想到，把边权排序后，对于每次加边操作，从 $L_i$ 开始，不断跳到当前点所在连通块最右边的（即编号最大）节点（不妨称这个节点的编号为 $x$），然后在 $x$ 和 $x+1$ 之间连边，直到跳出加边的区间。每次加边的时候，统计一下答案即可。（可以根据上面的图示理解。）以及，别忘了每次操作时，我们还要从编号大于 $N$ 的节点向编号小于 $N$ 的节点连一条边（否则不连通），统计答案时记得加上。\n\n连通性显然可以用并查集维护。为了方便快速找到当前连通块最右边的节点，可以直接用最右边的节点作为这个连通块的代表元，这需要在 `merge` 的时候注意一下参数的顺序（详见代码）。\n\n[参考代码]()\n\nPS：[ABC352E](https://atcoder.jp/contests/abc352/tasks/abc352_e) 也是一道相似的用 Kruskal 求最小生成树的题，可以去尝试一下。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ly4po9rp"
+  },
+  {
+   "lid": "apsn8q2s",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1731667669,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1226952,
+    "name": "Cosine_Func"
+   },
+   "content": "比较板子的 MST 经典题。\n\n考虑贪心，以 $c$ 为关键字对各操作排序，然后枚举区间内所有未连边的点所属的集合，计入答案并合并。时间复杂度 $O(Q\\times\\log Q +N)$。\n\n[参考代码](https://atcoder.jp/contests/abc364/submissions/59784312)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/apsn8q2s"
+  },
+  {
+   "lid": "n5f8voqz",
+   "title": "AT_abc364_f [ABC364F] Range Connect MST 题解",
+   "category": 2,
+   "time": 1739528383,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1254229,
+    "name": "fzark"
+   },
+   "content": "看了一圈题解都是并查集、颜色段合并，还有线段树的做法，这里介绍一个优先队列和集合差分的做法，并且这里推导出的结论可以省去并查集（因为是第一次自己想出集合差分的做法，所以会讲的非常详细！）。\n\n## 题意\n[原题链接](https://www.luogu.com.cn/problem/AT_abc364_f)。\n\n给定一个 $n + q$ 个顶点的图，初始时每个顶点都没有边，现在给定 $q$ 个操作，每个操作 $q_j$ 包含 $L,R$，含义为：对于每个 $L \\le i \\le R$ 的节点，连接 $i$ 和 $n+j$。求完成所以操作后的最小生成树。\n\n## 思路\n首先观察操作，可以发现操作的节点是一段区间。所以可以理解为对 $[l,r]$ 区间进行添加一个数。如果我们暴力在线添加，显然会超时。这里考虑**集合差分**，即对于一次操作，我们维护一个差分集合，每个集合存储操作的 $id$。然后最后再用一个前缀集合跑一次前缀即可（对于正确性，下面有证明）。\n\n考虑到某个区间会有多个叠加的边权，如何才能选出最小边权呢？很明显，我们可以用一个优先队列维护前缀集合即可。并且为了保证时间复杂度，对于我们采取**懒更新**，即对于当前点，当前缀集合跑完之后我们再进行更新。\n\n现在考虑单个点 $x$ 的策略（稍后给出这些策略的证明），设想一下有很多点连接了 $x$，那么对于这些点，必然有如下分类：\n\n- 这些点是之前没有遇到过的。\n- 这些点是之前遇到过的。\n\n对于情况 $1$，我们采取的策略是：直接将这些点的边最小生成树中。\n\n对于情况 $2$，我们采取的策略是：选取一条代价最小的边进行连接（用我们维护的优先队列去取）。\n\n当跑完差分的时候，判断加的边是否小于 $n+q-1$，如果不是，则不能构成最小生成树，显然无解。否则我们输出总代价即可。现在给出证明。\n\n## 证明\n\n- 这里集合差分的正确性怎么保证呢？\n\n可以观察到很重要的一点，即：对于每一个操作，都具有**唯一性**，所以我们可以利用这个唯一性，结合异或运算的性质（当出现偶数次的时候，进行抵消）。所以这里的集合差分的逆运算为：**当再次遇到一个相同 $id$ 的时候，则视为一段区间结束**，满足可差分性，得证。\n\n- 这两个策略的正确性怎么证明呢？\n\n首先对于策略 $1$。考虑任何一个点（这里钦定的点都属于点集 $q$），它并入连通块的代价明显是它的边权。一个很显然的结论是：它一定是在某一时刻，用它的出边中**至少一条边**进行连接连通块。在策略 $1$，中。我们对于这些点，选择在第一次遇见的时刻就将**这条边**并入生成树中，并且保证后续不会对**这条边**进行重复计算。情况 $1$ 的策略得证。\n\n最后对于策略 $2$。考虑属于点集 $n$ 中的点，这些点的特征是：只会被属于点集 $q$ 的点进行连边。考虑这些点中的任意一点 $x$。当 $x$ 进行了策略 $1$ 的操作后，形成了一个连通块。但是，对于那些之前已经出现过的连接它的边，很明显它需要选择一条最小代价的边，将当前所属连通块并入到之前的连通块。然后将这一情况可以推广到通用情况，得证。\n\n*证毕。*\n\n## 代码\n\n```python\nimport heapq\n\ndef solve():\n    n, q = map(int, input().split())\n    # 重点：维护一个集合差分\n    diff = [set() for i in range(n + 2)]\n    hs = [0] * (q + 1)\n    g = []\n    for i in range(q):\n        l, r, c = map(int, input().split())\n        g.append([l, r, c, i])\n        hs[i] = c\n        # 因为id是唯一的，其逆运算类似于异或的性质。因为该逆运算满足可差分性，所以可以差分\n        diff[l].add(i)\n        diff[r + 1].add(i)\n    # cnt 是连边计数\n    ans = cnt = 0\n    h = []\n    # 前缀集合\n    pre = set()\n    vis = set()\n    for i in range(len(diff)):\n        # 对于某个点，还需要维护一个懒加入的集合，用来找没加入新点之前的最优边权\n        lazy = set()\n        for j in diff[i]:\n            # 集合差分逆运算\n            if j in pre:\n                pre.remove(j)\n            else:\n                pre.add(j)\n                if j not in vis:\n                    lazy.add(j)\n        # 懒删除：当堆顶的元素不在前缀集合中，很明显需要丢弃\n        while h and h[0][1] not in pre: heapq.heappop(h)\n        last_batter = -1\n        # 找出没加入之前的最小代价边\n        if h :last_batter = h[0][1]\n        # 懒加入\n        while lazy:\n            cur = lazy.pop()\n            heapq.heappush(h,[hs[cur],cur])\n            vis.add(cur)\n            ans += hs[cur]\n            cnt += 1\n        if h and last_batter != -1:\n            # 需要连一条边到之前的连通块\n            ans += hs[last_batter]\n            cnt += 1\n    if cnt < n + q - 1:return -1\n    return ans\n\nprint(solve())\n```\n## 时间复杂度\n\n$O(n \\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n5f8voqz"
+  },
+  {
+   "lid": "5rr878ga",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722863186,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 777701,
+    "name": "2022liaojianxiang"
+   },
+   "content": "图中的操作是对多个区间连边到一个全新的点，而这些全新的点都是不同的。那么我们挖掘一下性质，可以发现如果对于两个区间的重复部分，都会连向两个不同的点。那么这就会使得两个不同的点可能重复连边，我们思考如何优化这个过程。\n\n我们可以先对所连区间的权值排序作克鲁斯卡尔算法。我们发现对于区间的重复部分，我们只需要在前面的区间上找出任意一个点连向新的那个不同的点即可，这样我们就既可以保证时间复杂度（连边的数量不超过 $n+q$ 条），也可以满足最小生成树的性质。\n\n那么我们就对于每个区间当作一团（也可以等同于记录在并查集中），记录一下这个团中的最后一个位置，然后每次取出当前团的最后一个位置进行连边并更新即可。\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst long long N=2000009;\nlong long fa[N],n,q,ans=0;\nstruct node{long long l,r,c;}a[N];\nbool cmp(node x,node y){return x.c<y.c;}\nlong long getfa(long long x)\n{\n\tif(fa[x]==x) return fa[x];\n\treturn fa[x]=getfa(fa[x]);\n}\nint main()\n{\n\tscanf(\"%lld%lld\",&n,&q);\n\tfor(long long i=1;i<=q;i++)\n\t\tscanf(\"%lld%lld%lld\",&a[i].l,&a[i].r,&a[i].c);\n\tsort(a+1,a+q+1,cmp);\n\tfor(long long i=1;i<=q+n;i++) fa[i]=i;\n\tfor(long long i=1;i<=q;i++)\n\t\tfor(long long j=a[i].l+q;j<=a[i].r+q;j=getfa(j)+1)\n\t\t\tfa[getfa(i)]=getfa(j),ans=ans+a[i].c;\n\tfor(long long i=q+1;i<=q+n;i++)\n\t\tif(getfa(i)!=q+n)\n\t\t\treturn !printf(\"-1\");\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5rr878ga"
+  },
+  {
+   "lid": "p60azlte",
+   "title": "ABC364F 题解",
+   "category": 2,
+   "time": 1722787413,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 333675,
+    "name": "Hadtsti"
+   },
+   "content": "### 题意简述\n\n$n+q$ 个节点，给出 $q$ 个条件表示编号为 $n+1,n+2,\\cdots,n+q$ 的节点分别向编号在 $1\\sim n$ 中的一段区间内的节点连有一条无向有权边，求这个图的最小生成树。\n\n$1\\le n,q\\le 2\\times 10^5$。\n\n### 题目分析\n\n裸的解题方式就是暴力连边建图跑 Kruskal，复杂度 $O(nq\\log (nq))$，显然会 T。\n\n考虑优化此过程。我们分析 Kruskal 在此题的图中到底干了什么。由于每个条件中连的边边权相等，在 Kruskal 过程中也是连续处理的，故我们将条件按边权排序再按顺序处理。Kruskal 过程用并查集维护，判断一条边的两个节点原本是否连通，对于本题就是对每个条件数一下区间中的点原先来自于多少个不同的连通块，把这个个数乘上边权加到答案里就好了。\n\n为了维护这一过程，我们可以使用颜色段均摊的思想。对每个条件将区间内原有的小区间扫一遍统计答案，再把它们合并即可。实现细节看代码。\n\n分析一下复杂度。每个条件至多增加 $2$ 个小区间，再加上 set 的 $\\log$，若视 $n,q$ 同级，则总复杂度为 $O(q\\log q)$。\n\n### 代码实现\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,q,fa[200010];\nlong long ans;\nstruct ED\n{\n\tint x,l,r;\n\tfriend bool operator <(ED a,ED b)\n\t{\n\t\treturn a.x<b.x;\n\t}\n}a[200010];\nstruct node\n{\n\tint l,r,v;\n\tfriend bool operator <(node a,node b)\n\t{\n\t\treturn a.l<b.l;\n\t}\n};\nset<node>S;\nauto split(int x)\n{\n\tif(x>n)\n\t\treturn S.end();\n\tauto it=--S.upper_bound(node{x,0,0});\n\tint l=it->l,r=it->r,v=it->v;\n\tif(l==x)\n\t\treturn it;\n\tS.erase(it);\n\tS.insert(node{l,x-1,v});\n\treturn S.insert(node{x,r,v}).first;\n}\nvoid assign(int l,int r,int v)\n{\n\tauto rit=split(r+1),lit=split(l);\n\tS.erase(lit,rit);\n\tS.insert(node{l,r,v});\n}\nint getf(int x)\n{\n\treturn x==fa[x]?x:fa[x]=getf(fa[x]);\n}\nint main()\n{\n\tscanf(\"%d%d\",&n,&q);\n\tS.insert({1,n,0});\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tfa[i]=i;\n\t\tscanf(\"%d%d%d\",&a[i].l,&a[i].r,&a[i].x);\n\t\tassign(a[i].l,a[i].r,a[i].x);\n\t}\n\tfor(auto i:S)\n\t\tif(!i.v)\n\t\t{\n\t\t\tprintf(\"-1\");\n\t\t\treturn 0;\n\t\t}\n\tS.clear();\n\tS.insert({1,n,0});\n\tsort(a+1,a+q+1);\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tauto rit=split(a[i].r+1),lit=split(a[i].l);\n\t\tfor(auto j=lit;j!=rit;j++)\n\t\t{\n\t\t\tif(j->v)\n\t\t\t{\n\t\t\t\tif(getf(i)!=getf(j->v))\n\t\t\t\t{\n\t\t\t\t\tans+=a[i].x;\n\t\t\t\t\tfa[getf(j->v)]=getf(i);\n\t\t\t\t}\n\t\t\t}\n\t\t\telse\n\t\t\t\tans+=1ll*(j->r-j->l+1)*a[i].x;\n\t\t}\n\t\tassign(a[i].l,a[i].r,i);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p60azlte"
+  },
+  {
+   "lid": "jiq2aiz7",
+   "title": "AT_abc364_f [ABC364F] Range Connect MST 题解",
+   "category": 2,
+   "time": 1722671401,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 416755,
+    "name": "luanyanjia"
+   },
+   "content": "区间连边先想到线段树优化建图，但显然的是这样建图求 MST 根本没法做。需要另想他法。\n\n前两天刚做了[弹跳](https://www.luogu.com.cn/problem/P5471)，此题并没有直接建图，而是**模拟**了 Dijkstra 来跑最短路。同理，此题我们也可以不直接建图，而是通过模拟 Kruskal 来求 MST。\n\n将边按照权值从小到大排序，注意到连完边后 $[l,r]$ 的每一个点都会进入到同一个连通块中，用 set 维护连通块（也就是珂朵莉树），这样连边就转化为了合并和 $[l,r]$ 有交的每一个连通块，假如第 $i$ 次将 $k$ 个连通块合并，那代价就是 $c_i \\times k$。\n\n原来 $n$ 个点分属于 $n$ 个连通块，最多合并 $n-1$ 次，时间复杂度 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define pii pair<int,int>\n#define mkp make_pair\nusing namespace std;\ninline void rd(){}\ntemplate<typename T,typename ...U>\ninline void rd(T &x,U &...args){\n\tchar ch=getchar();\n\tT f=1;x=0;\n    while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9')x=(x<<1)+(x<<3)+(ch^48),ch=getchar();\n\tx*=f;rd(args...);\n}\nconst int N=2e5+5;\nint n,m;\nstruct node{int l,r;long long c;}q[N];\nset<pii> s;\nlong long ans;\nsigned main(){\n\trd(n,m);\n\tfor(int i=1;i<=n;i++)s.insert({i,i});\n\tfor(int i=1;i<=m;i++)\n\t\trd(q[i].l,q[i].r,q[i].c);\n\tsort(q+1,q+m+1,[](node a,node b){return a.c<b.c;});\n\tfor(int i=1;i<=m;i++){\n\t\tauto st=--s.upper_bound({q[i].l,n}),ed=s.upper_bound({q[i].r,n});\n\t\tfor(auto it=st;it!=ed;it++)ans+=q[i].c;\n\t\tpii nw=mkp(st->first,prev(ed)->second);\n\t\ts.erase(st,ed);\n\t\ts.insert(nw);\n\t}\n\tif(s.size()>1)printf(\"-1\\n\");\n\telse printf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jiq2aiz7"
+  },
+  {
+   "lid": "h8a6wfvh",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1730461190,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1024004,
+    "name": "jhgfds_"
+   },
+   "content": "考虑模拟 Kruskal 的过程。\n\n首先按边权排序，然后把不连通的连上。\n\n观察一下，发现就是把这个区间内每个连通块中选一个点连向新加入的点，然后把这个区间合并成一个连通块。\n\n用 set 模拟这个过程即可。（具体细节见代码）\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint n,q;\nint l[200005],r[200005],c[200005],id[200005];\nint ans=0;\nbool cmp(int x,int y){\n    return c[x]<c[y];\n}\nstruct seg{\n    int l, r;\n};\nbool operator<(seg x,seg y){\n    return x.l<y.l;\n}\nset<seg>s;\nvoid slv(int l,int r,int c){\n    auto it=s.lower_bound({l,r});\n    if(it==s.end()||it->l>l)it--;\n    int l1=it->l;\n    auto itl=it,itr=itl;\n    while(it!=s.end()&&it->l<=r){\n        ans+=c;\n        itr=it;\n        it++;\n    }\n    int r1=itr->r;\n    itr++;\n    s.erase(itl,itr);\n    s.insert({l1,r1});\n\n}\nvoid slv(){\n    cin>>n>>q;\n    for(int i=1;i<=q;i++)cin>>l[i]>>r[i]>>c[i],id[i]=i;\n    sort(id+1,id+1+q,cmp);\n    for(int i=1;i<=n;i++)s.insert({i,i});\n    for(int i=1;i<=q;i++){\n        slv(l[id[i]],r[id[i]],c[id[i]]);\n    }\n    if(s.size()==1)\n    cout<<ans<<endl;\n    else cout<<-1<<endl;\n}\nsigned main(){\n    slv();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h8a6wfvh"
+  },
+  {
+   "lid": "gb51qpkv",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1723285827,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 705526,
+    "name": "liruixiong0101"
+   },
+   "content": "# at_abc364_f Range Connect MST\n题目链接：<https://atcoder.jp/contests/abc364/tasks/abc364_f>\n\n## 题意：\n有一个 $N+Q$ 个点的无向图，其中的点 $N+i$ 会与 $j$ 连边，其中 $l_i\\le j\\le r_i$ 且 $j$ 为整数。求这个无向图的最小生成树。（$N,Q\\le 2\\times 10^5$）\n\n## 思路：\n考虑 kruskal 是如何求最小生成树，首先将边按照边权从小到大排序，然后遍历每一条边，若该边的两个端点不在一个连通块中就在最小生成树中加上这条边。考虑本题，本题应该先遍历 $Q$ 点集的点，然后遍历 $[l_i,r_i]$，然后判断该不该加这条边，显然这样做会超时。我们可以发现任意两个区间最多相交一格，考虑建立 $N$ 点集的并查集，每次遍历区间的时候可以将 `j++` 替换为 `j = find(j)`，在循环内加上 `merge(j,j+1)`，这样就可以跳过一部分，时间复杂度为 $O(N+Q)$。（但是要注意一些细节，比如：$j$ 和 $j+1$ 合并时要判断 $j+1$ 是否小于等于 $n$）\n\n## 代码：\n<https://atcoder.jp/contests/abc364/submissions/56435514>",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gb51qpkv"
+  },
+  {
+   "lid": "1lzr0bn6",
+   "title": "二十分钟对一个老登而言可能还是有点短。",
+   "category": 2,
+   "time": 1722150158,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 456724,
+    "name": "2020kanade"
+   },
+   "content": "由于 $Q$ 个额外点的存在，每个区间都需要至少选出一个点满足这个点已经在其他区间被选中。按这个思路手玩一下，发现这东西其实就是颜色段合并。因此，当且仅当所有给出的区间不能合并为一个颜色段时，本题无解。\n\n考虑加入一个新的颜色段，如果它和其他的颜色段有重叠，在图的连通性意义上，重叠部分只需要由这个区间的额外点向这个部分的任意一点连边即可保证此时当前颜色段的连通性的合并。\n\n因此，我们可以贪心地将所有区间按照代价从小到大排序并加入，每加入一个区间时，将其作为一个颜色段，合并所有与其相交的颜色段，其代价分为两部分：若一个点不属于任意颜色段，对应直接连接区间额外点和这个点之间的边，这样的点必须全部都连上；否则，对于已经存在的一个颜色段，选择其中任意一点进行连边即可。\n\n使用 ```std::set``` 维护颜色段与其合并即可，具体实现见代码。\n\n\n```cpp\n//written by Amekawa_kanade\n#include<bits/stdc++.h>\nusing namespace std;\nvoid syncoff()//fuck you sync\n{\n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n}\n#define endl '\\n'\nconst int N=5e5+11;\nusing ll=long long;\nusing i128=__int128;\nusing ld=long double;\nconst ll JT=998244353;\nconst ll GEH=1e9+7;\nconst ll ZLH=1e9+9;\nint t,n,k,m,q;\nstruct stt\n{\n\tint lp,rp;ll cost;\n\tbool operator <(const stt& a) const\n\t{\n\t\treturn cost<a.cost;\n\t} \n};\nstruct node\n{\n\tll l,r;\n\tnode(ll l,ll r):l(l),r(r) {}\n\tbool operator <(const node& a) const\n\t{\n\t\treturn l<a.l;\n\t} \n};\nset<node> qaq;\nusing sit=set<node>::iterator;\nll assign(ll l,ll r,ll cost)\n{\n\tll cnt=cost*(r-l+1);\n\tll pl=l,pr=r;\n    sit lit=qaq.lower_bound(node(l,0)),lit2=lit,lp=qaq.end();\n    if(lit!=qaq.begin()) --lit2;\n    if(lit2!=lit&&(l<=(*lit2).r)) lp=lit2;\n    else if(lit!=qaq.end()&&(*lit).l<=r) lp=lit;\n    sit rit=qaq.upper_bound(node(r,0)),rp=qaq.end();\n    if(rit!=qaq.begin()) --rit;\n    if(rit!=qaq.end()&&(*rit).r>=l) rp=rit;\n    sit rlim=rp;if(rlim!=qaq.end()) ++rlim;\n    if(lp==qaq.end())\n    {\n    \tqaq.insert(node(pl,pr));\n\t}\n\telse\n\t{\n\t\tfor(auto it=lp;it!=rlim;++it)\n\t    {\n\t        cnt-=(min(1ll*r,(*it).r)-max(1ll*l,(*it).l)+1ll)*cost;\n\t        cnt+=cost;\n\t        pl=min(pl,(*it).l),pr=max(pr,(*it).r);\n\t    }\n\t    qaq.erase(lp,rlim);\n\t    qaq.insert(node(pl,pr));\n\t}\n\treturn cnt;\n}\nstt atk[N];\nvoid solve()\n{\n\tcin>>n>>m;\n\tfor(int i=1;i<=m;++i) cin>>atk[i].lp>>atk[i].rp>>atk[i].cost;\n\tsort(atk+1,atk+m+1);ll ans=0;\n\tfor(int i=1;i<=m;++i) ans+=assign(atk[i].lp,atk[i].rp,atk[i].cost);\n\tif(qaq.size()>1) ans=-1;\n\tif((*qaq.begin()).r-(*qaq.begin()).l+1<n) ans=-1;\n\tcout<<ans<<endl;\n}\nint main()\n{\n \tt=1;\n    //cin>>t;\n    while(t--) solve();\n    return 0;\n}\n\n```\n\n时间复杂度 $\\Theta(Q\\log Q)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1lzr0bn6"
+  },
+  {
+   "lid": "qe0avtgw",
+   "title": "[ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722781885,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 920769,
+    "name": "IronMen"
+   },
+   "content": "[洛谷链接](https://www.luogu.com.cn/problem/AT_abc364_f)\n\n[AtCoder链接](https://atcoder.jp/contests/abc364/tasks/abc364_f)\n\n---\n## 题目\n有一个图，它有 $N+Q$ 个顶点，编号为 $1,2, \\ldots ,N+Q$。最初，该图没有边。\n\n对于这个图，请依次对 $i=1,2, \\ldots ,Q$ 执行以下操作：\n- 对于每个满足 $L_i \\le j \\le R_i$ 的整数 $j$，在顶点 $N+i$ 和 $j$ 之间添加一条代价为 $C_i$ 的无向边。\n\n完成所有操作后，确定图形是否相连。如果相连，求该图的最小生成树的代价。\n\n最小生成树是成本尽可能小的生成树，生成树的成本是生成树所用边的成本之和。\n\n---\n## 思路\n考虑是否构成连通块，即这 $q$ 个线段是否构成一个大线段。再考虑最小生成树怎么求，即考虑前 $n$ 个点该和哪个操作点 $(n+i)$ 连边。\n\n我们从代价小的操作开始，给 $L_i \\le j \\le R_i$ 中的每个点合并成一个连通块，每合并一次的代价是 $C_i$。最后看是否是同一个连通块即可。\n\n连通块利用并查集维护，合并时总是以编号大的点为根，这样在上述从左到右合并时每次都从还未连通的点开始遍历即可。\n\n---\n### 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int maxn = 2e5 + 5, mod = 1e9 + 7;\nint fa[200010], rmax[200010], n, q, now, nxt;\nlong long ans;\n\nstruct node\n{\n\tint l, r, c;\n} a[200010];\n\nbool cmp(node p, node q)\n{\n\treturn p.c < q.c;\n}\n\nint find(int x)\n{\n\tif (fa[x] == x)\n\t\treturn x;\n\treturn fa[x] = find(fa[x]);\n}\n\nvoid merge(int x, int y)\n{\n\tint fx = find(x), fy = find(y);\n\tif (fx != fy)\n\t{\n\t\tfa[fx] = fy;\n\t\trmax[fy] = max(rmax[fx], rmax[fy]);\n\t}\n}\n\nint main()\n{\n\tscanf(\"%d %d\", &n, &q);\n\tfor (int i = 1; i <= n; i ++ )\n\t\tfa[i] = rmax[i] = i;\n\tfor (int i = 1; i <= q; i ++ )\n\t\tscanf(\"%d %d %d\", &a[i].l, &a[i].r, &a[i].c);\n\tsort(a + 1, a + 1 + q, cmp);\n\tfor (int i = 1; i <= q; i ++ )\n\t{\n\t\tnow = a[i].l;\n\t\twhile (1)\n\t\t{\n\t\t\tans += 1ll * a[i].c;\n\t\t\tnxt = rmax[find(now)] + 1;\n\t\t\tif (nxt > a[i].r)\n\t\t\t\tbreak;\n\t\t\telse\n\t\t\t{\n\t\t\t\tmerge(now, nxt);\n\t\t\t\tnow = nxt;\n\t\t\t}\n\t\t}\n\t}\n\tif (rmax[find(1)] != n)\n\t\tputs(\"-1\");\n\telse\n\t\tcout << ans << '\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qe0avtgw"
+  },
+  {
+   "lid": "uxgix8i6",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722512547,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 752549,
+    "name": "__O_v_O__"
+   },
+   "content": "根据克鲁斯卡尔算法的思想，我们先把所有的 $c$ 从小到大排序，再依次处理每一次加边。\n\n因为 $c$ 是从小到大的，所以每一次加边一定是能加就加。也就是说，从小到大枚举 $c$ 时，如果当前一条边两个端点不在一个连通块里，这条边一定在最小生成树里。\n\n下面，难点来到了加边。如果我们对于 $l$ 到 $r$ 中的每个点都判断一次，一定会超时。我们需要优化。\n\n考虑一个性质：如果一个点在之前被某个点连过，且存在一个点，满足它和这个点和当前点都连了边，则这个点在之后一定不会被连边。\n\n所以，我们维护一个并查集，如果当前点被连了边，则把它的父亲设为下一个点。当对于区间 $[l,r]$ 加点时，从 $l$ 到 $r$ 枚举每个点，如果没被加过边则加边，再跳到当前点 `find` 的结果。\n\n为什么这样复杂度正确？因为每个点最多会被加两次，后面就直接跳过了，复杂度是总点数。\n\n**AC code:**\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nstruct A{int l,r,c;}qr[200001];\nint n,q,fa[200005],an;\nint fi(int x){return fa[x]==x?x:fa[x]=fi(fa[x]);}\nsigned main(){\n\tios::sync_with_stdio(0),cin>>n>>q;\n\tfor(int i=1;i<=n+1;i++)fa[i]=i;\n\tfor(int i=1;i<=q;i++)\n\t\tcin>>qr[i].l>>qr[i].r>>qr[i].c;\n\tsort(qr+1,qr+q+1,[](A x,A y){return x.c<y.c;});\n\tfor(int i=1;i<=q;i++){\n\t\tfor(int j=qr[i].l;j<=qr[i].r;++j){\n\t\t\tan+=qr[i].c,j=fi(j);\n\t\t\tif(j+1<=qr[i].r)fa[j]=j+1;\n\t\t}\n\t}for(int i=1;i<=n;i++)\n\t\tif(fi(i)!=n){cout<<-1;return 0;}\n\tcout<<an;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uxgix8i6"
+  },
+  {
+   "lid": "qealoqne",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722498474,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 732379,
+    "name": "Heldivis"
+   },
+   "content": "## [ABC364F] Range Connect MST\n\n仿照 Kruskal 重构树的加边方式，同样按权值排序加边。\n\n同时使用并查集维护某个点最靠右的、和自己联通的点 $nxt_i$，每次加边的区间，根据最小生成树的定义可知，最有方案是使得整个区间联通，即 $nxt_l \\ge r$。\n\n注意即使不加边，第 $N+i$ 个点也要花费 $C_i$ 的代价与前 $N$ 个点联通。\n\n细节看代码：\n\n```cpp\nn = read(), q = read();\nfor (int i = 1; i <= n; i++) fa[i] = i;\nfor (int i = 1; i <= q; i++)\n  a[i].l = read(), a[i].r = read(), a[i].c = read();\nsort(a + 1, a + 1 + q, [](Edge x, Edge y) { return x.c < y.c; });\nfor (int i = 1; i <= q; i++) {\n  res += a[i].c;\n  while (Get(a[i].l) < a[i].r) {\n    res += a[i].c;\n    Merge(a[i].l, Get(a[i].l) + 1);\n    a[i].l = fa[a[i].l];\n  }\n}\nprintf(\"%lld\", Get(1) == n ? res : -1);\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qealoqne"
+  },
+  {
+   "lid": "p26vmjm5",
+   "title": "题解：AT_abc364_f [ABC364F] Range Connect MST",
+   "category": 2,
+   "time": 1722771347,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1147171,
+    "name": "Kqixyurol"
+   },
+   "content": "### 思路：\n- 首先先写一遍 kruscal 算法求 MST。\n1. 按照 $c_i$ 从小到大排序。\n2. 若不在第 $i$ 个点不在最小生成树中，则联通。\n\n**但是这样做会 TLE**。\n- 考虑优化。\n- 找到 $[L_i,R_i]$ 中的每个点，判断是否不在同一个集合内，若不在就放入新的集合中。顺便统计答案。\n- 最后判断是否所有元素的祖宗节点是 $n$，不是就是 -1。\n### code：\n```\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int Max=2e5+10;\nint n,q;\nstruct node {\n\tint l;\n\tint r;\n\tint c;\n} a[Max];\nbool cmp(node a,node b){\n\treturn a.c<b.c;\n}\nbool vis[Max];\nint fa[Max];\nint get_fa(int x){\n\tif(x==fa[x]){\n\t\treturn x;\n\t}\n\treturn fa[x]=get_fa(fa[x]);\n}\nint res;\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n//\tfreopen(\".in\",\"r\",stdin);\n//\tfreopen(\".out\",\"w\",stdout);\n\tcin>>n>>q;\n\tfor(int i=1;i<=q;i++){\n\t\tcin>>a[i].l>>a[i].r>>a[i].c;\n\t}\n\tsort(a+1,a+q+1,cmp);\n\tfor(int i=1;i<=n;i++){\n\t\tfa[i]=i;\n\t}\n\tfor(int i=1;i<=q;i++){\n\t\tint cnt=1;\n\t\tfor(int j=a[i].l;j<=a[i].r;){\n\t\t\tint r=get_fa(j);\n\t\t\tif(r>=a[i].r){\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tfa[r]=get_fa(r+1);\n\t\t\tcnt++;\n\t\t\tj=r+1;\n\t\t}\n\t\tres+=cnt*a[i].c;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(get_fa(i)!=n){\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t}\n\tcout<<res;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p26vmjm5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc364_f",
+ "fetched_at": "2026-12-30T13:27:59+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,430 @@
+{
+ "pid": "AT_abc444_e",
+ "type": "AT",
+ "name": "[ABC444E] Sparse Range",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  45,
+  53,
+  345,
+  504
+ ],
+ "tagNames": [
+  "二分",
+  "树状数组",
+  "双指针 two-pointer",
+  "STL"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5 3\r\n3 1 4 1 5",
+   "8"
+  ],
+  [
+   "9 1\r\n1 2 3 4 5 6 7 8 9",
+   "45"
+  ],
+  [
+   "6 1000000000\r\n123456789 234567891 987654321 321987654 1000000000 1",
+   "6"
+  ]
+ ],
+ "content": {
+  "name": "[ABC444E] Sparse Range",
+  "background": null,
+  "description": "给你一个长度为 $N$ 的整数序列 $A_1,\\dots,A_N$ 和一个正整数 $D$。\n\n求满足以下两个条件的整数对 $(L,R)$ 的个数：\n\n- $1 \\leq L \\leq R \\leq N$。\n- $A_L,A_{L+1},\\dots,A_R$ 中任意两个元素的差至少为 $D$。\n    - 即对任意 $L \\leq i < j \\leq R$ 的整数对 $(i,j)$ 都满足 $|A_i-A_j|\\geq D$。",
+  "formatI": "输入内容由标准输入法提供，格式如下\n\n>$N$ $D$  \n$A_1$ $\\dots$ $A_N$",
+  "formatO": "输出答案。",
+  "hint": "#### 样例解释 #1\n$(1,1),(2,2),(3,3),(4,4),(5,5),(2,3),(3,4),(4,5)$ 八对满足条件。\n#### 数据范围\n- $2\\leq N \\leq 4\\times 10^5$\n- $1 \\leq A_i \\leq 10^9$\n- $1 \\leq D \\leq 10^9$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 23,
+ "solutions_fetched": 23,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "t0fjn9da",
+   "title": "AT_abc444_e 题解",
+   "category": 2,
+   "time": 1770704298,
+   "upvote": 30,
+   "replyCount": 11,
+   "favorCount": 0,
+   "author": {
+    "uid": 814130,
+    "name": "Moya_Rao"
+   },
+   "content": "双指针大法好，耶。\n\n---\n\n注意到若区间 $[l,r]$ 满足条件，那么区间 $[l+1,r],[l,r-1]$ 肯定也满足条件；若区间 $[l,r]$ 不满足条件，那么区间 $[l-1,r],[l,r+1]$ 肯定也不满足条件。这种单调性质启发我们用双指针解决问题。\n\n升序枚举右端点 $r$ 并考虑将其插入区间，找到第一个满足条件的左端点 $l$。双指针，不断让 $l$ 向 $r$ 靠近，只要现在的区间情况插入 $r$ 无法合法，就删除 $l$ 并让 $l \\gets l+1$。最终得到第一个能使 $r$ 合法的 $l$ 后跳出循环，针对这个 $r$ 累加 $r-l+1$ 种左端点，即多了 $r-l+1$ 种不同的区间。\n\n思路没毛病，但是有一个问题，如何判断当前的区间情况插入 $r$ 是不合法的呢？可以用 `set` 维护，但是数列中可能有重复元素，因此改用 `multiset`。只要在 `multiset` 内第一个不大于 $a_r$ 的值 $val_0 > a_r-D$，或者第一个不小于 $a_r$ 的值 $val_1 < a_r + D$，当前的状态对于新增下标 $r$ 就肯定不合法。\n\n判断的时候，因为总是要处理边界情况，做两次二分有些麻烦还容易出错，这里提供一种另外的方案：你只需要判断 `multiset` 内第一个不小于 $a_r - D +1$ 的值 $val_2$ 与 $a_r + D - 1$ 的大小关系——即，若 $val_2 > a_r + D - 1$，那么 $r$ 合法，否则不合法。这样可以使代码看起来更简洁。\n\n于是这道题就结束啦。噢对了，记得要开 `long long` 喔！\n\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\n#define UInt unsigned int\n#define ULL unsigned long long\n#define LD long double\n#define pii pair<int,int>\n#define pLL pair<LL,LL>\n#define pDD pair<LD,LD>\n#define fr first\n#define se second\n#define pb push_back\n#define isr insert\nusing namespace std;\nconst int N = 4e5+5;\nLL n,D,a[N],Ans;\nmultiset<LL> st;\nLL read(){\n    LL su=0,pp=1;char ch=getchar();\n    while(ch<'0'||ch>'9'){if(ch=='-')pp=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9'){su=su*10+ch-'0';ch=getchar();}\n    return su*pp;\n}\n\nint main(){\n    n=read(),D=read();\n    for(int i=1;i<=n;i++)a[i]=read();\n    for(int l=1,r=1;r<=n;r++){\n        while(!st.empty()){\n            auto it=st.lower_bound(a[r]-D+1);\n            if(it==st.end()||(*it)>a[r]+D-1)break;\n            st.erase(st.find(a[l]));l++;\n        }st.insert(a[r]),Ans+=r-l+1;\n    }cout<<Ans<<\"\\n\";\n    return 0;\n}\n```\n\n如果本篇题解对你有帮助的话，麻烦你点一个小小的赞，真是太感谢啦！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t0fjn9da"
+  },
+  {
+   "lid": "3aknnfbp",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770702723,
+   "upvote": 20,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 2055026,
+    "name": "Sonetto37"
+   },
+   "content": "## 分析性质\n\n1. 我们发现 $l$ 从后往前枚举 $r$ 是单调不递增的，所以我们可以进行双指针。\n2. 我们发现满足题目条件的充要条件是任意两个 $[a_i-d+1,a_i+d-1]$ 区间是不相交的，其中 $i$ 在区间 $[l,r]$ 中，所以我们可以使用线段树进行维护。\n\n## 其他问题\n\n记得离散化。\n\n## Code\n\n所以代码如下：\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int N = 4e5+10;\nconst int inf = 2e9;\n\nint n, a[N], d;\nint b[N], c[N];\nint p[N], q[N];\n\nint sum[4*N];\n\nvoid doChange(int k, int l, int r, int x, int dx) {\n\tif (r < x || x < l) return ;\n\tif (l == r) {\n\t\tsum[k] += dx;\n\t\treturn ;\n\t}\n\tint mid = (l + r) >> 1;\n\tdoChange(k*2, l, mid, x, dx);\n\tdoChange(k*2+1, mid+1, r, x, dx);\n\tsum[k] = sum[k*2]+sum[k*2+1];\n}\n\nint doQuery(int k, int l, int r, int x, int y) {\n\tif (r < x || y < l) return 0;\n\tif (x <= l && r <= y) return sum[k];\n\tint mid = (l + r) >> 1;\n\treturn doQuery(k*2, l, mid, x, y) + doQuery(k*2+1, mid+1, r, x, y);\n}\n\nsigned main() {\n\tcin >> n >> d;\n\tfor (int i = 1;i<= n;i++) {\n\t\tcin >> a[i], b[i] = a[i];\n\t}\n\tsort(b+1, b+n+1);\n  // 进行离散化\n\tint m = unique(b+1, b+n+1)-b-1;\n\tfor (int i = 1;i<= n;i++) {\n\t\tc[i] = lower_bound(b+1, b+m+1, a[i])-b;\n\t} \n\tfor (int i = 1;i<= n;i++) {\n\t\tint l = a[i]-d+1, r = a[i]+d-1;\n\t\tl = lower_bound(b+1, b+m+1, l)-b, r = upper_bound(b+1, b+m+1, r)-b-1;\n\t\tif (r < l) r = l;\n\t\tp[i] = l, q[i] = r;\n\t}\n\tint ans = 0;\n\tint l = n, r = n;\n\twhile (l >= 1) {\n\t\twhile (r - 1 >= l && doQuery(1, 1, n, p[l], q[l]) >= 1) { // 判断不合法\n\t\t\tdoChange(1, 1, n, c[r], -1);\n\t\t\tr--;\n\t\t}\n\t\tdoChange(1, 1, n, c[l], 1);\n\t\tans += (r-l+1);\n\t\tl--;\n\t}\n\tcout << ans << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3aknnfbp"
+  },
+  {
+   "lid": "yrv91o66",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770686303,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 981592,
+    "name": "Damon77"
+   },
+   "content": "# 题目大意\n\n有一个由 $n$ 个数组成的序列，每一项为 $a_i$，问有多少个连续区间满足其中任意两项的差都大于等于 $D$。\n\n# 解题思路\n\n:::info[满足条件区间的性质]\n如果一个区间满足条件，那么这个区间包含的区间也一定满足条件。\n\n这启示我们用双指针或者二分解决，右端点每次向右后，使得区间左端点最小，用加法省去枚举左端点。\n:::\n\n:::info[扩展区间的条件]\n观察到如果原本的区间满足条件，那么当前新加入的 $a_i$ 只要满足与原本区间的前驱和后继之差大于等于 $D$，就能直接扩展。\n\n这是因为如果 $a_i$ 与原本区间里的前去后继之差一定是最小的，如果最小的差都大于等于 $D$，其他更大的差也一定满足。\n:::\n\n:::info[无法扩展]\n这种情况就需要右移左端点，直到可以扩展为止，因为区间左端点是连续的，所以不会出现漏下区间的情况。\n:::\n\n:::info[维护能否扩展区间]\n只需要找到一个可以查找一个数的前驱后继的数据结构即可。\n\n~~这不就是平衡树吗~~，可以用 mulitset、set、平衡树、线段树等权值数据结构解决。\n\n我用的平衡树，但是平衡树码量太大，可以使用 pbds 中的平衡树。\n\n注意 pbds 中的平衡树会自动去重，所以需要使用类似加密的操作。\n\n具体使用方法可以看[这篇文章](https://www.luogu.com.cn/article/fy2h5lpz)，里面有详细讲解。\n:::\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\n//extc++.h导入pbds平衡树\nusing namespace std;\nusing namespace __gnu_pbds;\n#define ll long long\n#define ls p<<1\n#define rs p<<1|1\n#define pb push_back\n\nconst ll N=4e5+10;\nconst ll M=2e3+10;\nconst ll inf=1e12;\nconst ll mod=1e9+7;\n\ninline ll lowbit(ll x){\n    return x&(-x);\n}\ntree<ll,null_type,less<ll>,rb_tree_tag,tree_order_statistics_node_update> tr;\nll n,d;\nll a[N];\ninline ll jia(ll x,ll y){\n    return (x<<20)+y;\n}\ninline ll jie(ll x){\n    return (x>>20);\n}\ninline bool check(ll od,ll x,ll y){//判断当前能否需要继续右移左端点来保证扩展可行\n    if(tr.size()==1) return 0;\n    if(od==1){\n        if(jie(*tr.find_by_order(od))-a[y+1]>=d){\n            return 0;\n        }\n        else return 1;\n    }\n    else if(od==tr.size()){\n        if(-jie(*tr.find_by_order(od-2))+a[y+1]>=d){\n            return 0;\n        }\n        else{\n            return 1;\n        }\n    }\n    else{\n        if(jie(*tr.find_by_order(od))-a[y+1]>=d&&-jie(*tr.find_by_order(od-2))+a[y+1]>=d){\n            return 0;\n        }\n        else{\n            return 1;\n        }\n    }\n}\nint main(){\n    //ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n    cin>>n>>d;\n    for(int i=1;i<=n;i++){\n        cin>>a[i];\n    }\n    ll x=1,y=0;\n    ll ans=0;\n    while(1){\n        if(y==n){\n            break;\n        }\n        tr.insert(jia(a[y+1],y+1));//扩展右端点\n        ll od=tr.order_of_key(jia(a[y+1],y+1))+1;\n        while(check(od,x,y)){//右移左端点直到满足条件。\n            tr.erase(jia(a[x],x));\n            x++;\n            od=tr.order_of_key(jia(a[y+1],y+1))+1;\n            \n        }\n        \n        y++;\n        ans+=(y-x+1);//加上所有可能的左端点对答案产生的贡献\n    }\n    cout<<ans<<\"\\n\";\n    return 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yrv91o66"
+  },
+  {
+   "lid": "dv415lwk",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range / [SNOW] - 35",
+   "category": 2,
+   "time": 1770688999,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754021,
+    "name": "fish_love_cat"
+   },
+   "content": "考察你是不是数据结构学傻了。\n\n---\n\n对于每一个 $L$ 都有一个最大的 $R$ 且合法性在 $L$ 右侧具有单调性。\n\n然后显然又注意到对于每一个 $L$ 其对应的 $R$ 也具有单调性。\n\n这启示我们双指针扫一遍过去，用 `set` 判断是否满足条件。\n\n端点确定了合法的对也可以算了，于是 $O(n\\log n)$ 做完了。\n\n```cpp\n#include<bits/stdc++.h>\n#define lowbit(x) x&(-x)\n#define mod 998244353\n#define int long long\nusing namespace std;\nint a[400005];\nvoid solve(){\n    int n,d;\n    cin>>n>>d;\n    for(int i=1;i<=n;i++)\n    cin>>a[i];\n    int ans=0;\n    multiset<int>st;\n    for(int l=1,r=0;l<=n;){\n        while(r<n){\n            bool chk=0;\n            auto t=st.lower_bound(a[r+1]);\n            if(t!=st.end()&&abs(*t-a[r+1])<d)break;\n            if(t!=st.begin()){\n                t--;\n                if(abs(*t-a[r+1])<d)break;\n            }\n            r++;\n            st.insert(a[r]);\n        }\n        ans+=r-l+1;\n        auto t=st.lower_bound(a[l]);\n        st.erase(t);\n        l++;\n    }\n    cout<<ans;\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0),cout.tie(0);\n    int t=1;\n    // cin>>t;\n    while(t--)solve();\n    return 0;\n}\n//「没关系，反正我也闲著没事。而且——」\n\n//「……？」\n\n//「我也没有冷漠到听了那种故事，还能坐视不管。」\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dv415lwk"
+  },
+  {
+   "lid": "nj6cmc3q",
+   "title": "AT_abc444_e题解",
+   "category": 2,
+   "time": 1770475238,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 945494,
+    "name": "wujiawei36"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_abc444_e)\n\n#### 题意简述\n\n求出有多少个子区间，其中任意两个数的差的绝对值都不小于 $D$。\n\n#### 思路\n\n注意到当区间 $[L,R]$ 满足条件，则区间 $[L+1,R]$ 与区间 $[L,R-1]$ 均满足条件，符合双指针的性质。\n\n因此考虑使用双指针维护区间，set 维护差值绝对值是否不小于 $D$。\n\n#### Code\n\n:::success[Code]\n```cpp\n#include<bits/stdc++.h>\n#define pii pair<int,int>\n#define allof(o) (o).begin(),(o).end()\n#define lowbit(x) ((x)&(-(x)))\nusing namespace std;\nlong long ans=0;\nint a[400005];\nset<int> s;\nint n,d;\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n>>d;\n\tfor(int i=1;i<=n;i++)cin>>a[i];\n\tfor(int l=1,r=0;l<=n;l++)\n\t{\n\t\twhile(r<n)\n\t\t{\n\t\t\tif(s.empty())s.insert(a[++r]);\n\t\t\telse\n\t\t\t{\n\t\t\t\tint flag=1;\n\t\t\t\tauto p2=s.lower_bound(a[r+1]);\n\t\t\t\tif(p2!=s.end()&&*p2-a[r+1]<d)\n\t\t\t\t\tflag=0;\n\t\t\t\tif(p2!=s.begin())\n\t\t\t\t{\n\t\t\t\t\tif(a[r+1]-(*--p2)<d)\n\t\t\t\t\t\tflag=0;\n\t\t\t\t}\n\t\t\t\tif(flag)s.insert(a[++r]);\n\t\t\t\telse break;\n\t\t\t}\n\t\t}\n\t\tans+=r-l+1;\n\t\ts.erase(a[l]);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nj6cmc3q"
+  },
+  {
+   "lid": "vttd226c",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770682102,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1837536,
+    "name": "angsaide"
+   },
+   "content": "# E 题题解\n\n题面：给定长度为 $N$ 的数组 $A$ 和正整数 $D$,统计满足以下条件的区间 $[L,R]$ 的数量。\n\n1. $1 \\le L \\le R \\le N$。\n2. 区间内任意两个元素差值 $\\ge d$。\n\n思路：注意到 $N \\le 4 \\times 10^5$，暴力枚举 $O(n^2)$ 显然超时，考虑优化。因为是找区间，所以采用双指针。如果一个区间合法，那么记该区间的左端点为 $l$ 和右端点为 $r$。则有区间 $[l',r],l' \\ge l$ 也为合法区间,区间 $[l,r]$ 的答案贡献为 $r-l+1$。\n\n但是，我们发现了一个困难的问题，对于一个新添加 $a_k$，我们怎么去调整指针使得我们的区间再次合法呢？**不难发现**，记新区间 $[l,k]$ 中的 $a_k$ 的前驱为 $pre_k$，后继为 $nex_k$。若 $|a_k-pre_k| \\ge d$ 且 $|a_k-nex_k| \\ge d$，则该区间就合法了。这时，问题就被转化成求 $a_k$ 的前驱和后继，当然方法有很多，比如 set 自带的 lower_bound 和 prev，再比如 splay 或 treap 等。~~不过后者显然是大炮打蚊子~~。\n\n对于左端点 $l$，我们求 $a_r$ 的前驱和后继，如果两者对 $a_r$ 作差均 $\\ge d$，我们就停止操作，将答案加上 $l-r+1$，并插入 $a_r$。**否则**，我们删除 $a_l$，让左端点 $l$ 向右移一位，重复上面操作，直至符合条件。\n\n如下是**调整左端点 $l$ 使区间再次合法**的代码，也是最重要的部分。\n\n```cpp\nwhile(l<=r&&!s.empty()) \n\t\t{\n            auto it=s.lower_bound(a[r]);\n            bool ok=true;\n            if(it!=s.end()&&*it-a[r]<d) ok=false;\n            if(it!=s.begin()&&a[r]-*prev(it)<d) ok=false;\n            if(ok) break;\n            s.erase(a[l]);\n            l++;\n        }\n```\n\nAC 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint n,d,l,a[500000];\nll ans;\nset<int> s;\nint main() {\n\n    cin>>n>>d;\n    for(int i=1;i<=n;i++) \n\t{\n        cin>>a[i];\n    }\n    ans=0;\n    l=1;\n    for(int r=1;r<=n;r++) \n\t{\n        while(l<=r&&!s.empty()) \n\t\t{\n            auto it=s.lower_bound(a[r]);\n            bool ok=true;\n            if(it!=s.end()&&*it-a[r]<d) ok=false;\n            if(it!=s.begin()&&a[r]-*prev(it)<d) ok=false;\n            if(ok) break;\n            s.erase(a[l]);\n            l++;\n        }\n        s.insert(a[r]);\n        ans+=r-l+1;\n    }\n    cout<<ans<<endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vttd226c"
+  },
+  {
+   "lid": "n4maja08",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770680267,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1268457,
+    "name": "recloud"
+   },
+   "content": "六发罚时，燃尽了。\n\n## 题意：\n\n给出一个序列，和一个常数 $D$。\n\n计数有多少点对 $(L,R)$ 满足：\\\n$\\forall (l,r)\\in[L,R],|A_l-A_r|\\ge D$。\n\n## 转化：\n\n固定左端点，考虑右端点最远可以选到哪里。\n\n如果从右向左依次维护最远，发现右边界要么是第一个与自己矛盾的数，要么是包含了一段矛盾的区间。\n\n由于从左向右，所以当我们遇见一个矛盾的区间右端点时，一定会将其覆盖完。\n\n所以维护向右最近矛盾点与最小矛盾区间右端点即可。\n\n## 代码：\n\n写的很丑陋，只想到权值线段树了。\n\n```\n/*\n雲璃猫猫が好きです\nすべての生命よ,歌のように輝いています\n截剣式、斬、断、破です!\n*/\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\n#define int long long\n#define INF 1e18\n#define lb long double\n#define rep(i,l,r,k) for(int i=(l);i<=(r);i+=(k))\n#define dep(i,r,l,k) for(int i=(r);i>=(l);i-=(k))\n#define tep(ch,cr) for(auto ch:cr)\n#define mk make_pair\n#define me(a,b) memset(a,b,sizeof(a))\n#define pb push_back\n#define pr putchar\n#define fi first\n#define se second\n#define wl while\n#define debug puts(\"____________________________________________________________________________\")\n#define ce continue\n#define bk break\n#define sr sort\nusing namespace std;\nrandom_device rd;\nunsigned int seed=rd();\nmt19937 Rand(seed);\ntypedef pair<int,int> pii;\nconst int M=4e5+110,mod=1e9+7,Mod=998244353;\n__gnu_pbds::gp_hash_table<string,int>ml;\ninline int read(){int sum=0,k=1;char c=getchar();\n\twhile(c>'9'||c<'0'){if(c=='-')k=-1;c=getchar();\n\t}while(c>='0'&&c<='9'){sum=sum*10+c-48;c=getchar();\n\t}return sum*k;                                                                                                                                                                                                                   \n}inline void wr(int x){if(x<0) putchar('-'),x=-x;\n\tif(x>9) wr(x/10);return void(putchar(x%10+'0'));}\n\nint n,d,a[M],cnt;\nstruct Node{\n\tint l,r;\n\tint lz,rz;\n\tint sum,pos;\n}t[M*40];\ninline void upt(int id,int pos,int val){\n\t//动态开点\n\tif(t[id].l==t[id].r) return t[id].pos=pos,void();\n\tint Mid=(t[id].l+t[id].r)>>1;\n\tif(Mid>=val){\n\t\tif(!t[id].lz){\n\t\t\t//新建结点\n\t\t\tt[id].lz=++cnt;\n\t\t\tt[cnt].l=t[id].l;\n\t\t\tt[cnt].r=Mid;\n\t\t\tt[cnt].pos=INF;\n\t\t}\n\t\tupt(t[id].lz,pos,val);\n\t}else{\n\t\tif(!t[id].rz){\n\t\t\t//新建结点\n\t\t\tt[id].rz=++cnt;\n\t\t\tt[cnt].l=Mid+1;\n\t\t\tt[cnt].r=t[id].r;\n\t\t\tt[cnt].pos=INF;\n\t\t}\n\t\tupt(t[id].rz,pos,val);\n\t}\n\tt[id].pos=INF;\n\tif(t[id].lz) t[id].pos=min(t[t[id].lz].pos,t[id].pos);\n\tif(t[id].rz) t[id].pos=min(t[t[id].rz].pos,t[id].pos);\n}\ninline int ask(int id,int l,int r){\n\t//查询值域范围内最小的pos,即是离自己最近的矛盾点\n\tif(r<t[id].l||t[id].r<l) return INF;\n\tif(t[id].pos==INF) return INF;\n\tif(t[id].l>=l&&t[id].r<=r) return t[id].pos;\n\tint Mid=(t[id].l+t[id].r)>>1,res=INF;\n\tif(Mid>=l&&t[id].lz) res=min(res,ask(t[id].lz,l,r));\n\tif(Mid<r&&t[id].rz) res=min(res,ask(t[id].rz,l,r));\n\treturn res;\n}\nint mi=INF,ans;\ninline void work(){\n\tans=n=read();d=read();\n\trep(i,1,n,1) a[i]=read();\n\t//初始化\n\tt[++cnt].l=1,t[cnt].r=(int)1e9;t[1].pos=INF;\n\tdep(i,n,1,1){\n\t\t//矛盾点的范围\n\t\tint L=a[i]-d+1,R=a[i]+d-1;\n\t\t//最近的位置\n\t\tint p1=ask(1,L,R);\n\t\t//比较\n\t\tint lim=min(mi,p1)-1;\n\t\tlim=min(lim,n);\n\t\tif(lim>=i) ans+=lim-i;   \n\t\tmi=min(mi,p1);\n\t\t//最近右端点\n\t\tupt(1,i,a[i]);\n\t}\n\twr(ans),pr(10);\n}\ninline void test(int T){wl(T--) work();}\n\nsigned main(){\n\ttest(1);\n\treturn 0;\n}\n/*\n\n*/\n```\n\n## 坑点\n\n每个数自己和自己也算点对，因为找不到第二个点与它差值为 $D$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n4maja08"
+  },
+  {
+   "lid": "ifulwv9t",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1754803799,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1435010,
+    "name": "mystic_clouds"
+   },
+   "content": "不难发现：**对于固定的右边界 $r$，存在最小的左边界 $l$，使得区间 $[l,r]$ 满足条件。**\n\n只需用滑动窗口维护以 $r$ 为右边界的最大合法区间 $[l,r]$ 即可。\n:::success[AC Code]\n```cpp line-numbers\n#include<bits/stdc++.h>\n#define ull unsigned long long\n#define ll long long\nusing namespace std;\nll n,d,ans,a[400010];\nmultiset<ll>s;\nclass cla\n{\n\n};\nstruct str\n{\n\n};\nnamespace funtion\n{\n\tvoid FSIO()\n\t{\n\t\tios::sync_with_stdio(0);\n\t\tcin.tie(0);\n\t\tcout.tie(0);\n\t\treturn;\n\t}\n\tvoid input()\n\t{\n\t\tcin>>n>>d;\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tcin>>a[i];\n\t\t}\n\t}\n\tvoid solve()\n\t{\n\t\tll l=1;//左边界 \n\t\tfor(ll r=1;r<=n;r++)//枚举右边界 \n\t\t{\n\t\t\ts.insert(a[r]);\n\t\t\tauto it=s.find(a[r]);\n\t\t\tbool flag=0;\n\t\t\tif(it!=s.begin())\n\t\t\t{\n\t\t\t\tauto k=it;\n\t\t\t\tk--;\n\t\t\t\tif(a[r]-*k<d)//冲突\n\t\t\t\t{\n\t\t\t\t\tflag=1;\n\t\t\t\t}\n\t\t\t}\n\t\t\tauto g=it;\n\t\t\tg++;\n\t\t\tif(g!=s.end()&&*g-a[r]<d)//冲突\n\t\t\t{\n\t\t\t\tflag=1;\n\t\t\t}\n\t\t\twhile(flag)//调整区间 \n\t\t\t{\n\t\t\t\ts.erase(s.find(a[l]));\n\t\t\t\tl++;\n\t\t\t\tit=s.find(a[r]);//重新检查\n\t\t\t\tflag=0;\n\t\t\t\tif(it!=s.begin())\n\t\t\t\t{\n\t\t\t\t\tauto k=it;\n\t\t\t\t\tk--;\n\t\t\t\t\tif(a[r]-*k<d)\n\t\t\t\t\t{\n\t\t\t\t\t\tflag=1;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tg=it;\n\t\t\t\t++g;\n\t\t\t\tif(g!=s.end()&&*g-a[r]<d)\n\t\t\t\t{\n\t\t\t\t\tflag=1;\n\t\t\t\t}\n\t\t\t}\n\t\t\tans+=r-l+1;//累加\n\t\t}\n\t\tcout<<ans;\n\t}\n};\nusing namespace funtion;\nint main()\n{\n\tFSIO();\n\tinput();\n\tsolve();\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ifulwv9t"
+  },
+  {
+   "lid": "toh4jw0n",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770476022,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1360328,
+    "name": "tuntunQwQ"
+   },
+   "content": "考虑枚举区间的左端点 $l$。\n\n对于一个 $l$，若区间 $[l,x]$ 不满足要求，则合法的 $r$ 一定都小于 $x$，所以对于一个 $l$，满足条件的 $r$ 一定是从 $l$ 到某个位置的连续一段。\n\n设对于一个 $l$，最大的合法的 $r$ 是 $r'$，则对于 $l+1$，其最大的合法的 $r$ 一定不小于 $r'$，因为 $[l,r']$ 合法，$[l+1,r']$ 就相当于在一个合法的区间里删去了一个数，必然同样合法。\n\n那么我们就可以双指针求一个 $l$ 的最大的合法的 $r$。\n\n建立一个 set 维护当前合法区间内的所有数，每次尝试加入 $a_r$ 时查询 set 里它的前驱和后继，若合法就插入进来，否则将 $r-l$ 累计入答案，再删除 $a_l$，移动 $l$ 指针。\n\n代码如下，可供参考：\n\n```cpp\n#include<bits/stdc++.h> \n#define int long long\nusing namespace std;\nconst int N=4e5+10;\nint n,d,a[N],r=1,ans;\nset<int> st;\nsigned main(){\n    cin>>n>>d;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    for(int l=1;l<=n;l++){\n    \twhile(r<=n){\n\t    \tif(!st.empty()){\n\t    \t\tauto it=st.lower_bound(a[r]);\n\t    \t\tint rx=2e9+7,lx=-2e9-7;\n\t    \t\tif(it!=st.end())rx=*it;\n\t    \t\tif(it!=st.begin()){it--;lx=*it;}\n\t    \t\tif(a[r]-lx<d||rx-a[r]<d)break;\n\t\t\t}\t\n\t\t\tst.insert(a[r]);\n\t\t\tr++;\n\t\t}\n    \tans+=r-l;\n    \tst.erase(a[l]);\n\t}\n\tcout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/toh4jw0n"
+  },
+  {
+   "lid": "lvr2a94f",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770690101,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1527546,
+    "name": "recogni_tion"
+   },
+   "content": "~~建议评蓝，因为用了平衡树。~~\n\n我们注意到一个关键性质：如果 $l$ 到 $r$ 区间满足条件，则 $l+1$ 到 $r$ 区间一定满足条件。\n\n证明容易，因为实际上一个区间是否满足条件可以转成该区间从小到大排序后相邻两个数的差的最小值是否大于等于 $D$，这不难理解；干掉一个数后，每两数间的间距一定要么不变，要么变大，最小值不可能下降，也就一定符合条件。\n\n于是我们可以双指针，每次向右移动左指针，直到合法；此时两指针间的距离就是新出现的合法区间个数（右端点为 $r$，左端点为区间中任意一处，一定不重不漏）。那么问题就变成了判断该区间是否合法（实际上判断的是如果加入右端点的值，原来的区间是否还合法）。\n\n单个点是合法的，毋庸置疑。我们发现能使其不合法的一定是距离其最近的点与它的值的差。也就是最小的大于等于它的以及最大的小于等于它的数。那么我们就需要维护一个数据结构，要求可重，能插入一个数，删除一个数，求一个数的前驱与后继。你会发现这些操作都属于[普通平衡树](https://www.luogu.com.cn/problem/P3369)的操作，所以平衡树可以完成，所以这个题的做法一定是……multiset 啦，不然勒。\n\n所以用 multiset 维护这一切即可。\n\n:::warning[注意]{open}\n1. 有可能会出现集合中没有比该值小的或比该值大的，为避免一些奇妙的越界访问，需要往 multiset 里加入一个极大值和一个极小值作为守门员。\n2. multiset 直接删会把所有值相同的都删掉！要删记得先找再删！具体看代码（我估计大部分人都知道了）。\n3. 在左指针右移时先不要把右指针对应的数加进去，不然它会找到自己，然后永远不合法。\n:::\n\n[代码](https://www.luogu.me/paste/zc1qe10t)\n\n时间复杂度 $\\mathcal O(n \\log n)$，不难分析。\n\n如果你不会 multiset，可以看[这](https://blog.csdn.net/sodacoco/article/details/84798621)现学。\n\n最后，萌新第一次写，求过。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lvr2a94f"
+  },
+  {
+   "lid": "3ot35xld",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770682132,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 681229,
+    "name": "Your_Name"
+   },
+   "content": "### 题解\n给大家推荐一个无脑的方法。\n\n每个位置记录他左边最靠近他的，不满足（差小于 $D$）的位置，这个直接线段树在线做完。\n\n然后，我们记刚刚求出来的东西为 $pos_i$，那么当我们确定一个右端点时，只要找到最左边的 $L$ 满足 $\\forall i \\in [L,R]$ 满足 $pos_i<L$。那么左端点是 $[L,R]$ 的所有区间就是满足条件的，直接加上即可。这一步可以用二分加线段树双 $\\log$ 求出。\n\n### AC_Code\n```cpp\n/*\n\n01010101  01010  10101     010101  01010101  0      1        1\n1           1     0    0  1         1           1       0   0\n01010101    0     10101     010101  01010101  0        1 1\n1            1     01         1         1         1          0    \n0              0     1 01     0         0         0         1\n1          10101  0  0101 101010  1         1010101   0\n\n*/\n\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int N=4e5+10,lim=2e9;\n\nint n,m,rt,a[N],pre[N];\n\nstruct Segment_tree{\n    \n    #define ls(x) tr[x].son[0]\n    #define rs(x) tr[x].son[1]\n    #define maxn(x) tr[x].maxn\n\n    int tot;\n\n    struct node{\n        int son[2],maxn;\n    }tr[N*100];\n\n    inline void renew(){\n        for(int i(1);i<=n;++i){\n            ls(i)=rs(i)=maxn(i)=0;\n        }\n    }\n\n    inline int create(){\n        return ++tot;\n    }\n\n    inline void pushup(int p){\n        maxn(p)=max(maxn(ls(p)),maxn(rs(p)));\n    }\n\n    inline void modify(int &p,int pl,int pr,int pos,int k){\n        if(!p){\n            p=create();\n        }\n        if(pl==pr){\n            maxn(p)=k;\n            return;\n        }\n        int mid=pl+pr>>1;\n        if(pos<=mid){\n            modify(ls(p),pl,mid,pos,k);\n        }\n        else{\n            modify(rs(p),mid+1,pr,pos,k);\n        }\n        pushup(p);\n    }\n\n    inline int query(int p,int pl,int pr,int l,int r){\n        if((l<=pl&&r>=pr)||maxn(p)==0){\n            return maxn(p);\n        }\n        int mid=pl+pr>>1;\n        if(r<=mid){\n            return query(ls(p),pl,mid,l,r);\n        }\n        if(l>mid){\n            return query(rs(p),mid+1,pr,l,r);\n        }\n        return max(query(ls(p),pl,mid,l,r),query(rs(p),mid+1,pr,l,r));\n    }\n\n    #undef ls\n    #undef rs\n    #undef maxn\n\n}seg;\n\ninline void sol(){\n    int ans=0;\n    cin>>n>>m;\n    seg.renew();\n    for(int i(1);i<=n;++i){\n        cin>>a[i];\n        pre[i]=seg.query(rt,-lim,lim,a[i]-m+1,a[i]+m-1);\n        seg.modify(rt,-lim,lim,a[i],i);\n    }\n    seg.renew();\n    rt=0;\n    for(int i(1);i<=n;++i){\n        seg.modify(rt,1,n,i,pre[i]);\n    }\n    for(int i(1);i<=n;++i){\n        int l=1,r=i,s=i;\n        while(l<=r){\n            int mid=l+r>>1;\n            if(seg.query(rt,1,n,mid,i)<mid){\n                s=mid;\n                r=mid-1;\n            }\n            else{\n                l=mid+1;\n            }\n        }\n        ans+=i-s+1;\n    }\n    cout<<ans;\n    return;\n}\n\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n    sol();\n    return 0;\n}\n```\n\n_完结撒花。_",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3ot35xld"
+  },
+  {
+   "lid": "ysqchsmy",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770520862,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 527300,
+    "name": "W_C_B_H"
+   },
+   "content": "不难发现如果一个区间合法，那么它的所有子区间都合法，故可以使用双指针对于每个右端点 $r$ 求出能使 $[l,r]$ 合法的最小 $l$，则以 $r$ 为右端点的合法区间数量即为 $r-l+1$。由于可能有重复数字，故需要使用 `multiset` 维护当前区间内的数字。\n\n具体地，初始时令 $l=1$，并从 $1$ 到 $n$ 枚举 $r$，每次将 $A_r$ 插入 `multiset` 中。显然若插入 $A_r$ 前合法但插入 $A_r$ 后变为不合法，那么一定有一个除了 $A_r$ 之外的元素 $A_i$ 使得 $|A_i-A_r|<D$（即 $A_r$ 一定“参与了破坏合法性”），所以插入后只需检查：\n\n- `multiset` 内与 $A_r$ 相等的元素数量是否大于 $1$，若大于 $1$ 则显然不合法；\n- `multiset` 内小于 $A_r$ 的最大元素与 $A_r$ 的差距；\n- `multiset` 内大于 $A_r$ 的最小元素与 $A_r$ 的差距。\n\n若不合法，则将 $A_l$ 从 `multiset` 中删去，并将 $l$ 加一，重复直到区间 $[l,r]$ 合法为止（同样只需检查“$A_r$ 周围的数”）。然后将答案加上 $r-l+1$。\n\n[Submission](https://atcoder.jp/contests/abc444/submissions/73120266) & Code：\n\n```cpp line-numbers\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int inf=0x3f3f3f3f, N=400005;\nint n,d,a[N],ans=0;\nmultiset<int>s;\nint query(int x)\n{\n    if(s.count(x)>1)\n    {\n        return 0;\n    }\n    int ret=inf;\n    auto it=s.lower_bound(x);\n    if(next(it)!=s.end())\n    {\n        ret=min(ret,*next(it)-x);\n    }\n    if(it!=s.begin())\n    {\n        ret=min(ret,x-*prev(it));\n    }\n    return ret;\n}\nsigned main()\n{\n    cin>>n>>d;\n    for(int i=1;i<=n;i++)\n    {\n        cin>>a[i];\n    }\n    for(int l=1,r=1;r<=n;r++)\n    {\n        s.insert(a[r]);\n        while(query(a[r])<d)\n        {\n            s.erase(s.lower_bound(a[l++]));\n        }\n        ans+=r-l+1;\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ysqchsmy"
+  },
+  {
+   "lid": "07pi0p8e",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770704495,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1643834,
+    "name": "Small_Label_First"
+   },
+   "content": "~~赛事 C 读错题了，导致 E 没看……~~\n\n一看是 $1$ 到 $n$ 的区间，寻找合法区间 $(i,j)$ 的个数，考虑双指针维护单调队列（建议使用 set ）。\n\n当我们要插入元素 $a_i$ 时，若存在 $j$，使得 $l\\le j\\le i,a_i-d+1\\le a_j \\le a_i+d-1$，则删除队首元素，即 `l++`，重复操作直至不满足条件。最后向队尾加入 $a_i$，每次答案累加单调队列的元素个数即可。\n\n::::success[code]\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nlong long n, d, a[400005], o = 1, da;\nset<long long> st;\nint main(){\n\tscanf(\"%lld %lld\", &n, &d);\n\tfor(int i = 1;i<=n;i++){\n\t\tscanf(\"%lld\", &a[i]);\n\t}\n\tfor(int i = 1;i<=n;i++){\n\t\twhile(1){\n\t\t\tset<long long>::iterator it = st.lower_bound(a[i] - d + 1);\n\t\t\tif(it!=st.end()&&*it<=a[i] + d - 1){\n\t\t\t\tst.erase(a[o++]);\n\t\t\t}else{\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tst.insert(a[i]);\n\t\tda += st.size();\n\t}\n\tprintf(\"%lld\", da);\n\treturn 0;\n}\n```\n::::\n不开____ ____见祖宗。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/07pi0p8e"
+  },
+  {
+   "lid": "rgvh9hs6",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770695396,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1164409,
+    "name": "long__long"
+   },
+   "content": "萌新第一次打 ABC，来写个题解。\n\n注意到如果一个区间满足条件，另一个区间被这个区间包含，那么它一定满足条件；一个区间不满足条件，另一个区间包含它，那么它一定不满足条件。因此我们就可以用双指针。\n\n然后我们其实就需要维护一个支持插入、删除、查询前驱和后继的数据结构，那当然是~~平衡树~~ set！\n\n然后就做完了。注意我们不需要 multiset，因为有元素相同时肯定是不满足条件的。\n\n下面是代码（注意要开 long long）：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define N 400010\n#define int long long\nint n,d,a[N],ans;\nset<int>se,fse;\nsigned main(){\n    ios::sync_with_stdio(0);cin.tie(0);\n    cin>>n>>d;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    int j=1;\n    se.insert(4e18);\n    fse.insert(4e18);\n    for(int i=1;i<=n;i++){\n    \twhile(*se.lower_bound(a[j])>=a[j]+d&&*fse.lower_bound(-a[j])>=-a[j]+d&&j<=n){\n    \t\tse.insert(a[j]);\n    \t\tfse.insert(-a[j]);\n    \t\tj++;\n  \t\t}\n  \t\tans+=j-i;\n  \t\tse.erase(a[i]);\n  \t\tfse.erase(-a[i]);\n  \t}\n  \tcout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rgvh9hs6"
+  },
+  {
+   "lid": "elto4pyr",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770681252,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1517090,
+    "name": "DrDuck"
+   },
+   "content": "双指针。\n\n枚举左指针 $l$，确定右指针 $r$，使得 $[l,r]$ 是极长的合法序列（即满足 $l \\le i < j \\le r$ 的任意整数对 $(i,j)$ 有 $|A_i - A_j| \\ge D$）。可以发现随着 $l$ 的增大，$r$ 单调不降，因此可以双指针。问题转化为判定 $[l,r]$ 是否合法。\n\n我们可以开一个 multiset，然后每次右移右指针时先把 $A_r$ 插入，然后查询 $A_r$ 的前驱和后继判一下差的绝对值是否 $\\ge D$，如果是那么就合法，反之不合法，再从 multiset 里删去它。每次右移左指针是从 multiset 里删去 $A_l$ 即可。\n\n时间复杂度 $O(n \\log n)$。\n::::success[CODE]\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define void inline void\nusing namespace std;\nconst int maxn = 4e+5 + 5;\nint n, d, ans;\nint a[maxn];\nmultiset<int> st;\ninline bool check(int x) {\n    if (st.count(x)) return 0;\n    auto it = st.insert(x);\n    if (it != st.begin()) {\n        auto it2 = it;\n        it2--;\n        if (abs(*it2 - x) < d) {\n            st.erase(x);\n            return 0;\n        }\n    }\n    auto it3 = it;\n    it3++;\n    if (it3 == st.end()) return 1;\n    if (abs(*it3 - x) < d) {\n        st.erase(x);\n        return 0;\n    }\n    return 1;\n}\nsigned main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    cin >> n >> d;\n    for (int i = 1; i <= n; i++) cin >> a[i];\n    int r = 0;\n    for (int l = 1; l <= n; l++) {\n        while (r < n && check(a[r + 1])) {\n            r++;\n        }\n        ans += r - l + 1;\n        st.erase(a[l]);\n    }\n    cout << ans;\n    return 0;\n}\n```\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/elto4pyr"
+  },
+  {
+   "lid": "cal171yp",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770680915,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 844860,
+    "name": "CommandSR"
+   },
+   "content": "## Solution\n\n对于合法区间 $[l,r]$ 发现 $r$ 右移时还要使区间合法，$l$ 也应该不断右移，考虑双指针。\n\n这里用 `multiset` 维护这个序列。具体地，对于每一个 $r$，找出其前驱和后继。如果 $r$ 和其前驱或后继差的绝对值小于 $D$ 就一直右移 $l$，直到合法。右移 $l$ 的同时删去原来的 $l$ 对应的元素。\n\n注意不存在前驱和后继，和集合为空的情况特判。\n\n## Code\n\n```cpp\n// Code By CommandSR (uid 844860)\nconst int N = 4e5 + 5;\nint n, d, a[N];\nvoid mian() {\n\tcin >> n >> d;\n\tF(i, 1, n) {\n\t\tcin >> a[i];\n\t}\n\tmultiset<int> s;\n\tint ans = 0;\n\tfor (int l = 1, r = 1; r <= n; ++r) {\n\t\tbool flag = 1;\n\t\tif (!s.empty()) {\n\t\t\tauto it = s.lower_bound(a[r]);\n\t\t\tif (it != s.begin()) {\n\t\t\t\tauto pp = prev(it);\n\t\t\t\tif (a[r] - *pp < d) flag = 0;\n\t\t\t}\n\t\t\tif (it != s.end()) {\n\t\t\t\tif (*it - a[r] < d) flag = 0; \n\t\t\t}\n\t\t}\n\t\twhile (!flag) {\n\t\t\ts.erase(s.find(a[l])), ++l;\n\t\t\tif (s.empty()) {\n\t\t\t\tflag = 1;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tauto it = s.lower_bound(a[r]);\n\t\t\tflag = 1;\n\t\t\tif (it != s.begin()) {\n\t\t\t\tauto pp = prev(it);\n\t\t\t\tif (a[r] - *pp < d) flag = 0;\n\t\t\t}\n\t\t\tif (it != s.end()) {\n\t\t\t\tif (*it - a[r] < d) flag = 0; \n\t\t\t}\n\t\t}\n\t\ts.insert(a[r]);\n\t\tans += (r-l+1);\n\t} \n\tcout << ans << '\\n';\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cal171yp"
+  },
+  {
+   "lid": "i5vl2hz5",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770690555,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 906854,
+    "name": "NaPF6"
+   },
+   "content": "显然地，如果一个区间满足条件，那么它的子区间也一定满足条件。那么我们就可以用双指针来做。\n\n具体地，我们用一个 set 来维护当前区间里的数。当要添加新的数时，我们在 set 里查找它的前驱和后继，也就是和它相差最小的两个数，如果差值都 $\\ge D$，就将它加到 set 里面。删除就直接用 erase 函数。\n\n:::info[Code]\n```cpp line-numbers\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst int N=4e5+5;\nint n,a[N],d;ll ans;\nset<int> s;\nint pre(int x){\n\tauto it=s.lower_bound(x);\n\treturn it==s.begin()?0:*(--it);\n}\nint nxt(int x){\n\tauto it=s.upper_bound(x);\n\treturn it==s.end()?0:*it;\n}\nbool check(int x){\n\tint Pre=pre(x),Nxt=nxt(x);\n\tif(s.find(x)!=s.end())return 0;\n\tif(Pre&&x-Pre<d)return 0;\n\tif(Nxt&&Nxt-x<d)return 0;\n\treturn 1;\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n>>d;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t}\n\tfor(int l=1,r=1;l<=n;l++){\n\t\twhile(r<=n&&check(a[r])){\n\t\t\ts.insert(a[r]);\n\t\t\tr++;\n\t\t}\n\t\tans+=r-l;\n\t\ts.erase(a[l]);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i5vl2hz5"
+  },
+  {
+   "lid": "limwb6xk",
+   "title": "题解：AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770640166,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1495223,
+    "name": "fan_xiaoyi"
+   },
+   "content": "# AT_abc444_e [ABC444E] Sparse Range\n## 思路\n题目要求求出满足对于所有的 $1\\le l\\le r\\le n$ 所构成的区间，能使得区间中所有数之间的差值都大于 $D$ 的 $(l,r)$ 对数总和。  \n注意到对于每个区间，这个要求都比它的子区间更难达到。  \n所以对于每一个 $r$，若 $l_1<l_2\\le r$，则若 $(l_1,r)$ 满足要求，它的子区间 $(l_2,r)$ 显然一定也满足要求。  \n而若要从 $l_2$ 推到 $l_1$，则需要所有 $l_1$ 和 $l_2$ 中间的数之间满足要求，且这些数都与 $l_2$ 到 $r$ 中间的数满足要求。  \n考虑使用双指针。  \n从大到小枚举 $l$，全局变量 $r$，每当有一个新的 $l$，就二分找现在小于等于它的最大的数和大于等于它的最小的数，如果差值小于 $D$，就将 $r$ 减一，然后再判断，直到满足为止，然后从 $l$ 到现在的新 $r$ 之间的所有区间全都满足，不从 $l$ 出发的前面统计过了，所以直接加上 $r-l+1$ 就行了。  \n由于每个 $r$ 都只会被枚举一次，所以可以通过。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define fir first\n#define sec second \n#define int long long\n#define pii pair<int,int>\n#define fep(i,s,e) for(int i=s;i<e;i++)\n#define pef(i,s,e) for(int i=s;i>e;i--)\n#define rep(i,s,e) for(int i=s;i<=e;i++)\n#define per(i,s,e) for(int i=s;i>=e;i--)\nnamespace FastIO{\n\ttemplate<typename T>inline void read(T &x){\n\t\tx=0;int f=1;char c=getchar();\n\t\tfor(;!isdigit(c);c=getchar())if(c=='-')f=-1;\n\t\tfor(;isdigit(c);c=getchar())x=(x<<1)+(x<<3)+(c^48);x*=f;\n\t}\n\ttemplate<typename T,typename...Args>\n    inline void read(T &x,Args&...args){\n        read(x);\n        read(args...);\n    }\n\ttemplate<typename T>void print(T x){\n\t\tif(x<0)x=-x,putchar('-');\n\t\tif(x>9)print(x/10);\n\t\tputchar((x%10)^48);\n\t}\n}\nusing namespace std;\nusing namespace FastIO;\nconst int N=4e5+7;\nconst int inf=1e18;\nint n,d,ans,a[N];\nmap<int,int>mp;\nsigned main(){\n\tread(n,d);\n\trep(i,1,n)read(a[i]);\n\tint r=n;mp[inf]=1;mp[-inf]=1;\n\tper(l,n,1){\n\t\twhile(1){\n\t\t\tauto it=mp.lower_bound(a[l]);\n\t\t\tint upr=(*it).fir;\n\t\t\tint lwr=(*(--it)).fir;\n\t\t\tif((a[l]-lwr>=d||lwr==-inf)&&(upr-a[l]>=d||upr==inf))break;\n\t\t\telse{\n\t\t\t\tmp[a[r]]--;\n\t\t\t\tif(mp[a[r]]==0)mp.erase(a[r]);\n\t\t\t\tr--;\n\t\t\t}\n\t\t}\n\t\tmp[a[l]]++;\n\t\tans+=(r-l+1);\n\t}\n\tprint(ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/limwb6xk"
+  },
+  {
+   "lid": "0qig8xtb",
+   "title": "AT_abc444_e",
+   "category": 2,
+   "time": 1770508584,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 717476,
+    "name": "Modest_xi"
+   },
+   "content": "## 做法\n考虑类似双指针的思路，从小到大枚举左端点。然后维护右端点。因为当 $(l,r)$ 是一对合法点对，$\\forall l\\le l'\\le r'\\le r,(l',r')$ 也是一对合法点对。\n\n那么对于一个 $l$，它可以继承 $l-1$ 的 $r$。并再尽可能的向后延伸，找到最大的可以满足的 $r$。\n\n每次判断 $r+1$ 是否可行，只需要用```multiset```维护当前 $l,r$ 区间的所有元素；二分找到第一个大于等于它和第一个小于等于它的数，然后判断两者是否都满足与 $a_{r+1}$ 的差值大于等于 $D$ 即可。\n\n## 赛时代码\n::::success[Accepted code]\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=4e5+10;\nint n,d,a[N],ans=0;\nmultiset<int>p;\nbool check(int x)\n{\n\tauto mid=p.lower_bound(x);\n\tauto midd=p.lower_bound(x-d+1);\n\tif(mid!=p.end() && abs(*mid-x)<d)return false;\n\tif(midd!=p.end() && abs(*midd-x)<d)return false;\n\treturn true;\n}\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin>>n>>d;\n\tfor(int i=1;i<=n;i++)cin>>a[i];\n\tint r=0;\n\tfor(int l=1;l<=n;l++)\n\t{\n\t\tif(r<l)\n\t\t{\n\t\t\tr=l;\n\t\t\tp.clear();\n\t\t\tp.insert(a[l]);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(l!=1)p.erase(p.find(a[l-1]));\n\t\t}\n\t\twhile(r<n && check(a[r+1]))\n\t\t{\n\t\t\tr++;\n\t\t\tp.insert(a[r]);\n\t\t}\n//\t\tcout<<l<<\" \"<<r<<\"\\n\";\n\t\tans+=(r-l+1);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0qig8xtb"
+  },
+  {
+   "lid": "rt1769xb",
+   "title": "[ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770473038,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 684354,
+    "name": "EasonCyx"
+   },
+   "content": "# 题解\n[题目传送门](https://www.luogu.com.cn/problem/AT_abc444_e)\n## 思路\n滑动窗口，先固定左端点。对于当前窗口建一个 set，每次加入新元素时，在这个 set 中二分查找，如果这个新元素的前驱和后继与该元素的差的绝对值 $\\ge d$，则可以加入新元素，否则结束。  \n设在固定左端点为 $l$ 之后，右端点最远可以到达 $r$，此时答案增加 $r-l+1$。  \n很明显左端点为 $l+1$，右端点为 $r$ 的区间也一定满足条件，于是继续让右端点向右移动到最大的 $R$。  \n则左端点为 $l+1$，右端点为 $l+1$ 到 $R$ 的区间均满足条件。  \n将 $l$ 赋值为 $l+1$，将 $r$ 赋值为 $R$，继续上述操作，就能得到答案。  \n当然，左端点向右移时，不要忘记把左端点对应的数在 set 中删去。\n## AC Code\n``` cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\ninline int read()\n{\n\tint x = 0,p = 1;\n\tchar c = getchar();\n\twhile(c > '9' || c < '0')\tp = c == '-' ? -1 : 1,c = getchar();\n\twhile(c >= '0' && c <= '9')\tx = (x << 1) + (x << 3) + (c ^ 48),c = getchar();\n\treturn p * x;\n}\ntemplate<typename _Tp> inline void _write(_Tp x) { if(x > 9) _write(x / 10); putchar(x % 10 | 48); }\ntemplate<typename _Tp> inline void write(_Tp x) { if(x < 0) putchar('-'),x = -x; _write(x); }\ntemplate<typename _Tp> inline void writeln(_Tp x) { write(x); puts(\"\"); }\nconst int N = 4e5 + 10;\nint n,d,a[N];\n#define pii pair<int,int>\nsigned main()\n{\n\tn = read(); d = read();\n\tfor(int i = 1;i <= n;i++)\ta[i] = read();\n\tset<pii> s;\n    int L = 1,R = 1,ans = 0;\n    while(L <= n)\n\t{\n        while(R <= n)\n\t\t{\n            int x = a[R];\n            auto it = s.lower_bound({x,0});\n            bool flag = false;\n            int id = n + 1;\n            if(it != s.begin())\n\t\t\t{\n                auto pre = prev(it);\n                if(x - pre->first < d)\n\t\t\t\t{\n                    flag = true;\n                    id = min(id,pre->second);\n                }\n            }\n            if(it != s.end())\n\t\t\t{\n                if(it->first - x < d)\n\t\t\t\t{\n                    flag = true;\n                    id = min(id,it->second);\n                }\n            }\n            if(flag)\tbreak;\n            s.insert({x,R});\n            R++;\n        }\n        if(R <= n)\n\t\t{\n            int id = n + 1,x = a[R];\n            auto it = s.lower_bound({x,0});\n            if(it != s.begin())\n\t\t\t{\n                auto pit = prev(it);\n                if(x - pit->first < d)\tid = min(id,pit->second);\n            }\n            if(it != s.end())\n\t\t\t{\n                if(it->first - x < d)\tid = min(id,it->second);\n            }\n            int i = id;\n            int len = i - L + 1;\n            ans += len * R - (i + L) * len / 2;\n            for(int j = L;j <= i;j++)\ts.erase({a[j],j});\n            L = i + 1;\n        }\n\t\telse\n\t\t{\n            int len = n - L + 1;\n            ans += len * (len + 1) / 2;\n            break;\n        }\n    }\n    writeln(ans);\n    return 0;\n}\n```\n[Atcoder提交记录](https://atcoder.jp/contests/abc444/submissions/73088132)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rt1769xb"
+  },
+  {
+   "lid": "ge0ijm1k",
+   "title": "【题解】AT_abc444_e [ABC444E] Sparse Range",
+   "category": 2,
+   "time": 1770686617,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1029900,
+    "name": "YuYuanPQ"
+   },
+   "content": "先来讲讲 [赛时的垃圾做法](https://atcoder.jp/contests/abc444/submissions/73109530)：枚举 $i$，二分 $j$，$\\text{check}$ 的时候暴力用 `multiset` 维护，`insert` 元素，然后遍历一遍判断。\n\n当然是 T 了的，但是可以从上面优化出下面的正解（是官解）。\\\n思考什么会比较耗时：\\\n显然，遍历 `insert` 和判断是最耗时的。\\\n而且，为什么每次循环都要重新插入啊？？...\n\n注意到，每次 $i$ 都是递增的，而最靠后的满足要求的二元组 $(i,j)$ 的 $j$ 显然也是递增的。\\\n也就是说，后面的 $i$，完全可以利用前面的信息来节省时间。\\\n于是我们就可以用一个类似滑动窗口的东西，$\\mathcal{O}(n)$ 维护插入（每个数都只用插入一次）。\n\n考虑怎么 `check`。\\\n上面的做法太暴力了。\\\n每次插入，我们考虑新数而不是整个序列。\\\n对于一个新插入的数，在 `multiset` 里寻找和它最接近的 $2$ 个数，看看差是否都 $\\geq D$。\n> 如果最接近的（差最小的）数都满足条件，那么差值更大的数显然也满足条件。\n\n注意，刚开始时 `multiset` 里没有元素，需要先插入极小值和极大值（避免 `lower_bound` 出问题）。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n\ntypedef int IT;\ntypedef long long LL;\ntypedef __int128 int128;\ntypedef double DB;\ntypedef long double LDB;\n\n#define pb push_back\n#define fst first\n#define sec second\n#define psh push\n#define mkp make_pair\n#define PII pair<IT,IT>\n#define PLI pair<LL,IT>\n#define lowbit(x) ((x)&(-x))\n\nusing namespace std;\n\nconst int N=4e5+10,V=1e9;\nconst int INF=1e9+10;\n\nint n,D;\nint a[N];\n\nmultiset<int>st;\n\nLL ans;\n\nint main(){\n    scanf(\"%d %d\",&n,&D);\n    for(int i=1;i<=n;i++) scanf(\"%d\",&a[i]);\n\n    int t=1;\n    st.insert(1-INF),st.insert(V+INF);\n    for(int i=1;i<=n;i++){\n        while(t<=n){\n            auto it=st.lower_bound(a[t]);\n            if(1ll*(*it)-a[t]<D) break;\n            it--;\n            if(1ll*a[t]-(*it)<D) break;\n            st.insert(a[t]);\n            t++;\n        }\n        ans+=(t-i);// (t-1-i+1);\n        st.erase(st.find(a[i]));\n    }\n    \n    printf(\"%lld\\n\",ans);\n    return 0;\n}\n```\n\n[Link](https://atcoder.jp/contests/abc444/submissions/73172633)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ge0ijm1k"
+  },
+  {
+   "lid": "xfol5vfu",
+   "title": "【双指针、权值树状数组】ABC444E",
+   "category": 2,
+   "time": 1770468607,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 158879,
+    "name": "WanderOvO"
+   },
+   "content": "# 【双指针、权值树状数组】ABC444E\n\n[原题链接](https://atcoder.jp/contests/abc444/tasks/abc444_e)\n\n## 简要题意\n\n给定一个长度为 $N$ 的序列 $A$ 和一个正整数 $D$。\n\n求满足以下条件的整数对 $(L, R)$ 的数量：\n\n- $1 \\leq L \\leq R \\leq N$\n- 区间 $[L, R]$ 内任意两个不同的元素 $A_i, A_j$ 的差的绝对值都至少为 $D$，即 $|A_i - A_j| \\geq D$。\n\n## 思路\n\n对于一个固定的右端点 $R$，如果左端点 $L$ 满足条件，那么当 $L$ 增大时，区间变为 $[L+1, R]$，其包含的元素更少，约束更宽松，显然也一定满足条件。这种**单调性**启发我们使用双指针来解决。\n\n我们维护一个窗口 $[L, R]$。每次右移 $R$ 时，我们需要检查新加入的元素 $A_R$ 是否与当前窗口内的已有元素冲突。\n\n- **冲突条件**：窗口中存在某个数 $x$，使得 $|A_R - x| < D$。\n- **等价转换**：窗口中存在某个数 $x \\in [A_R - D + 1, A_R + D - 1]$。\n\n如果存在冲突，我们就不断向右移动左指针 $L$，并在权值工具中移除 $A_L$，直到窗口内不再有落在上述区间内的数。\n\n由于 $A_i$ 的值域高达 $10^9$，我们无法直接开数组维护。需要使用**权值树状数组配合离散化**：\n\n- 需要离散化的值包括：所有的 $A_i$、查询边界 $A_i - D + 1$ 以及 $A_i + D - 1$。\n- 树状数组记录当前窗口内每个数值出现的次数，即可快速判断窗口内是否存在冲突元素。\n\n对于每一个固定的 $R$，在调整完 $L$ 后，以 $R$ 为右端点的合法区间共有 $(R - L + 1)$ 个。累加这些贡献即为最终答案。\n\n时间复杂度：离散化排序 $O(N \\log N)$，双指针过程中每个元素进出树状数组各一次，复杂度为 $O(N \\log N)$。总复杂度 $O(N \\log N)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long LL;\ntypedef unsigned long long ULL;\ntypedef pair<int, int> PII;\n\nstruct FenwickTree {\n    int size;\n    vector<int> tree;\n\n    FenwickTree(int n) : size(n), tree(n + 1, 0) {}\n\n    void update(int i, int x) {\n        for (; i <= size; i += i & -i) {\n            tree[i] += x;\n        }\n    }\n\n    int query(int i) {\n        int sum = 0;\n        for (; i > 0; i -= i & -i) {\n            sum += tree[i];\n        }\n        return sum;\n    }\n\n    int query(int l, int r) {\n        if (l > r) return 0;\n        return query(r) - query(l - 1);\n    }\n};\n\nvoid solve() {\n    int n;\n    LL d;\n    cin >> n >> d;  \n\n    vector<LL> a(n + 1);\n    vector<LL> b;\n    for (int i = 1; i <= n; i++) {\n        cin >> a[i];\n        b.push_back(a[i]);\n        b.push_back(a[i] - d + 1);\n        b.push_back(a[i] + d - 1);\n    }\n\n    sort(b.begin(), b.end());\n    b.erase(unique(b.begin(), b.end()), b.end());\n\n    auto get_id = [&](LL val) {\n        return lower_bound(b.begin(), b.end(), val) - b.begin() + 1;\n    };\n\n    FenwickTree fen(b.size());\n    LL ans = 0;\n    int l = 1;\n\n    for (int r = 1; r <= n; r++) {\n        int cur_val_id = get_id(a[r]);\n        int lo = get_id(a[r] - d + 1);\n        int hi = get_id(a[r] + d - 1);\n\n        while (fen.query(lo, hi) > 0) {\n            fen.update(get_id(a[l]), -1);\n            l++;\n        }\n\n        fen.update(cur_val_id, 1);\n        ans += (r - l + 1);\n    }\n\n    cout << ans << endl;\n}\n\nint main() {\n    #ifdef LOCAL_TEST\n    freopen(\"in.txt\", \"r\", stdin);\n    freopen(\"out.txt\", \"w\", stdout);\n    #endif\n\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n\n    int T = 1;\n    // cin >> T; \n    while (T--) {\n        solve();\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xfol5vfu"
+  },
+  {
+   "lid": "y4i30hqb",
+   "title": "ABC444 E题解",
+   "category": 2,
+   "time": 1770471086,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1058825,
+    "name": "jianglai0119"
+   },
+   "content": "由简入难。\n\n从暴力开始想起。\n\n:::info[简单想法]{open}\n\n### 想法一\n\n枚举区间的左端点和右端点，然后在这区间中枚举任意两个，判断是否可行。\n\n理论时间复杂度 $O(n^4)$。\n\n### 想法二\n\n> 可以发现，如果排序后的区间相邻两项的差 $\\ge D$，那么这个区间就一定可行。\n\n枚举左端点和右端点，然后复制数组后排序判断。\n\n理论时间复杂度 $O(n^3\\log n)$。\n\n### 想法三\n\n如果我们把枚举右端点和排序一起做就好了。\n\n第一办法：插入排序，  \n理论时间复杂度 $O(n^3)$。\n\n第二办法：**STL 集合 multiset**，  \n理论时间复杂度 $O(n^3\\log n)$。\n\n### 想法四\n\n> 如果原本的区间是可行的，那么如果再加入一个数 $x$ 可行，  \n> 则原本区间 $\\le x$ 中的最大值 $l$ 满足 $x-l\\ge D$，  \n> 且原本区间 $\\ge x$ 中的最小值 $r$ 满足 $r-x\\ge D$，  \n> 反之就不可行。\n\n使用 multiset 维护。  \n理论时间复杂度 $O(n^2\\log n)$。\n:::\n### 正解思路\n\n> **如果一个大的区间可行，那么它包含的一个小区间一定可行。**\n>\n\n假如我们枚举到了 $[l,r)$，发现加上 $r$ 不可行，那么我们实际可以继续枚举 $[l+1,r)$。  \n\n用想法四的方法。\n\n时间复杂度 $O(n\\log n)$。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nmultiset<int> S;\nint n,d,ans,a[400005];\nint read(){\n\tint ret=0;bool f=1;char c=getchar();\n\twhile(!isdigit(c)){if(c=='-')f=!f;c=getchar();}\n\twhile(isdigit(c))ret=ret*10+(c&15),c=getchar();\n\treturn f?ret:-ret;\n}\nsigned main(){\n\tn=read(),d=read();\n\tfor(int i=1;i<=n;i++)a[i]=read();\n\tint l=1,r=1;\n\tfor(;l<=n;l++){\n\t\tif(S.empty())S.insert(a[l]),r++;//枚举到[l,l)，添加 l\n\t\twhile(r<=n){//[l,r)\n\t\t\tif(a[r]<*S.begin()){//比最小值小\n\t\t\t\tif(*S.begin()-a[r]<d)break;//与最小值差太小\n\t\t\t}else if(a[r]>*S.rbegin()){//比最大值大\n\t\t\t\tif(a[r]-*S.rbegin()<d)break;//与最大值差太小\n\t\t\t}else{\n\t\t\t\tint up=*S.lower_bound(a[r]),dn=*--S.upper_bound(a[r]);\n                //up ☞ 大于等于当前的最小值，dn ☞ 小于等于当前的最大值\n\t\t\t\tif(up-a[r]<d||a[r]-dn<d)break;\n\t\t\t}\n\t\t\tS.insert(a[r]);\n\t\t\tr++;\n\t\t}\n\t\tans+=r-l;//(r-1)-l+1\n\t\tS.erase(S.find(a[l]));\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y4i30hqb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc444_e",
+ "fetched_at": "2026-12-30T13:29:11+08:00",
+ "source": "luogu.com.cn"
+}

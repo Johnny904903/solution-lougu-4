@@ -1,0 +1,184 @@
+{
+ "pid": "AT_abc246_f",
+ "type": "AT",
+ "name": "[ABC246F] typewriter",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  259
+ ],
+ "tagNames": [
+  "容斥原理"
+ ],
+ "totalSubmit": 193,
+ "totalAccepted": 144,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "2 2\r\nab\r\nac",
+   "7"
+  ],
+  [
+   "4 3\r\nabcdefg\r\nhijklmnop\r\nqrstuv\r\nwxyz",
+   "1352"
+  ],
+  [
+   "5 1000000000\r\nabc\r\nacde\r\ncefg\r\nabcfh\r\ndghi",
+   "346462871"
+  ]
+ ],
+ "content": {
+  "name": "[ABC246F] typewriter",
+  "background": null,
+  "description": "有一个由 $N$ 层组成的打字机。从上到下，第 $i$ 层的按键可以输入字符串 $S_i$ 中包含的字符。\n\n现在你要用这个键盘按照以下规则输入一个字符串：\n\n- 首先，选择一个整数 $1 \\leq k \\leq N$。\n- 然后，从空字符串开始，只能使用第 $k$ 层的按键，输入恰好 $L$ 个字符组成一个字符串。\n\n请问，按照上述规则可以输入多少种长度为 $L$ 的字符串？由于答案可能非常大，请输出答案对 $998244353$ 取模的结果。",
+  "formatI": "输入以如下格式从标准输入给出。\n\n> $N$ $L$ $S_1$ $S_2$ $\\dots$ $S_N$",
+  "formatO": "请输出答案。",
+  "hint": "## 限制条件\n\n- $N, L$ 为整数。\n- $1 \\leq N \\leq 18$。\n- $1 \\leq L \\leq 10^9$。\n- $S_i$ 是 `abcdefghijklmnopqrstuvwxyz` 的（不一定连续的）非空子序列。\n\n## 样例解释 1\n\n可以输入的字符串有 `aa`、`ab`、`ac`、`ba`、`bb`、`ca`、`cc`，共 $7$ 种。\n\n## 样例解释 3\n\n请输出答案对 $998244353$ 取模的结果。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "i2imxn96",
+   "title": "题解：AT_abc246_f [ABC246F] typewriter",
+   "category": 2,
+   "time": 1750546583,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 3,
+   "author": {
+    "uid": 1761509,
+    "name": "sky_cyh"
+   },
+   "content": "首先，考虑单个字符串对答案的贡献，设字符串 $S$ 中不同字符的数量为 $len_S$，由于要打出的字符串共有 $L$ 个字符，每个字符有 $ len_S$ 种选法，所以说字符串 $S$ 对答案的贡献就是 ${len_S}^L$。\n\n然而，直接将所有单个字符串的贡献加起来是不对的，因为，不同字符串的字符可能有重复，贡献被算了多次。\n\n举个例子，假设 $L=2$，有两个字符串，第一个有一个字符，第二个有两个字符，且这两个字符串有一个字符相同，这个字符所能表示的字符串数量是 $1^2$,答案就是 $1^2+2^2-1^2$。\n\n所以，如果只有两个字符串，答案就为 ${len_{S_1}}^L+{len_{S_2}}^L-{len_{S_1\\cap S_2}}^L$，推广到 $n$ 个字符串答案也是一样。\n\n$ans=\\sum -1^{cnt}\\times {len_{S_1\\cap S_2\\cap S_3\\cap\\cdots}}^L$\n\n其中 $cnt$ 表示所枚举的字符集的个数。\n\n直接用容斥原理完成即可。\n\n现在来考虑字符串中字符集合如何表示，我们可以用一个二进制数来表示这个字符串的字符集合，这样求两个字符串的交集就将这两个字符串的字符集合做按位与即可。\n\n用状态压缩枚举子集，检查每个字符串有没有被枚举到，若被枚举了（对应的二进制位有数），就将交集与它做按位与，最后求出被选字符串的共有字符数量 $sum$，也就是交集中 $1$ 的个数，计算贡献为 $sum^L$。若选了偶数个，减去这次产生的贡献，否则加上贡献。最后输出答案即可。\n\n注意，做减法之后要加上模数再取模！\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long mod=998244353;\nint n;\nlong long l,ans,mask[28];\nstring s[28];\nlong long qpow(long long x,int y) {\n\tlong long res=1;\n\twhile(y) {\n\t\tif(y&1) res=res*x%mod;\n\t\tx=x*x%mod;\n\t\ty/=2;\n\t}\n\treturn res;\n}\nint main() {\n    cin>>n>>l;\n    for(int i=0;i<n;i++) {\n        cin>>s[i];\n        int len=s[i].size();\n        for(int j=0; j<len; j++) {\n            mask[i]|=1<<(s[i][j]-'a');\n        }\n    }\n    for(long long m=1; m<(1<<n); m++) {\n        long long mask_now=(1<<26)-1,f=-1;\n        for(int i=0; i<n; i++) {\n            if(m&(1<<i)) {\n                mask_now&=mask[i];\n                f=-f;\n            }\n        }\n        long long sum=qpow(__builtin_popcountll(mask_now),l);\n        ans=(ans+f*sum+mod)%mod;\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i2imxn96"
+  },
+  {
+   "lid": "cqgg4tus",
+   "title": "AT_abc246_f 题解",
+   "category": 2,
+   "time": 1685594280,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 749636,
+    "name": "Zhao_daodao"
+   },
+   "content": "## $\\mathcal{Description}$\n存在 $n$ 个字符集，任选一个字符集，从中组出长度为 $l$ 的字符串。\n\n求最多得到多少种不同的字符串。\n## $\\mathcal{Solution}$\n考虑容斥。\n### 两个字符串\n对于两个字符串 $S_{1}$ 和 $S_{2}$：$ans=\\left|S_{1}\\right|^{l}+\\left|S_{2}\\right|^{l}-\\left|S_{1}\\cap S_{2}\\right|^{l}$。\n### 推广结论\n显然这个结论具有普遍性，将结论推广。\n\n$ans=\\sum_{T\\in N}^{}(-1)^{|T|}\\times\\left|S_{1}\\cap S_{2}\\cap\\dots\\cap S_{|T|}\\right|^L$。\n### 然后\n这个题就做完了。用 **状态压缩** 去枚举子集。\n\n枚举每一个字母，看他是否存在于所有子集中包含的字符串。\n## $\\mathcal{code}$\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,l,len,a[20],ans,sum,mod=998244353;\nstring stt;\nint qpow(int x,int y)\n{\n\tint ret=1;\n\twhile(y){\n\t\tif(y&1)\n\t\t\tret=ret*x%mod;\n\t\tx=x*x%mod;\n\t\ty/=2;\n\t}\n\treturn ret;\n}\nsigned main()\n{\n\tcin>>n>>l;\n\tfor(int i=1;i<=n;i++){\n\t\tcin >> stt;\n\t\tint tt=stt.size();\n\t\tfor(int j=0;j<tt;j++)a[i]|=(1<<(stt[j]-'a'));\n\t}\n\tfor(int h=1;h<(1<<n);h++)\n\t{\n\t\tint now=(1<<27)-1;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(h&(1<<(i-1)))\n\t\t\t\tnow&=a[i];\n\t\t}\n\t\tsum=qpow(__builtin_popcount(now),l);\n\t\tif(__builtin_popcount(h)&1)\n\t\t\tans=(ans+sum)%mod;\n\t\telse\n\t\t\tans=(ans-sum+mod)%mod;\n\t}\n\tcout<<ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cqgg4tus"
+  },
+  {
+   "lid": "o9wyegcf",
+   "title": "ABC246F 题解",
+   "category": 2,
+   "time": 1679702148,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 749743,
+    "name": "e4fsrc2e4fsrc2"
+   },
+   "content": "## [typewriter](https://www.luogu.com.cn/problem/AT_abc246_f)\n## 思路分析\n这个题的容斥比较明显，如果只有两个字符串，则明显答案为：由第一个字符集组出的字符串数量+由第二个字符集组出的字符串数量-两个字符集都能组出的字符串数量。用数学语言表示就是 ${\\lvert s1 \\rvert}^L+{\\lvert s2 \\rvert}^L-{\\lvert s1 \\cap s2 \\rvert}^L$。\n\n那么推广到 $N$ 个字符集，答案也是类似的：\n\n$\\sum -1^{count{s}} \\times {\\lvert s1 \\cap s2 \\cap ...\\rvert}^L$\n\n其中 $counts$ 表示 $s$ 中字符集的个数，$\\lvert s1 \\cap s2 \\cap ...\\rvert$  表示 $s$ 中所有的字符集的并集。\n\n这道题的字符集的个数 $N \\leq 18$，所以可以考虑使用状态压缩去枚举子集，令全集为 $2^{n-1}-1$，对于每个状态，二进制第 $i$ 位为 $1$ 表示选择第 $i$ 个字符集，在枚举的时候 ```__builtin_popcount()``` 计算,状态中 $1$ 的个数，奇数加，偶数减。\n\n然后对于每一个字符串，因为都是小写字母，字符比较少，也可以用一个 $26$ 位的二进制数去表示一个字符串中是否存在对应的字母。显然把需要的字符串的状态都按位与，则可以得到共有的字母。\n\n几个字符串交集的元素个数就是它们共有的字母在长度 $L$ 上随意放置产生的串的个数，也就是 $cnt^L$（$cnt$ 为共有字母的个数），这个共有的字母个数也可以用 ```__builtin_popcount() ``` 得到。\n## AC Code\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define R register int\nusing namespace std;\nconst int N=19,mod=998244353;\nint n;ll l,a[N],fac[N],inv[N],ans;\nstring s;\nll qpow(ll a,int b){\n\tll res=1;\n\twhile(b){\n\t\tif(b&1)res=res*a%mod;\n\t\ta=a*a%mod,b>>=1;\n\t}\n\treturn res;\n}\nvoid init(){\n\tfac[0]=inv[0]=1;\n\tfor(R i=1; i<N; i++)\n\t\tfac[i]=fac[i-1]*i%mod,inv[i]=inv[i-1]*qpow(i,mod-2);\n}\nint f(int x){return __builtin_popcount(x);}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n>>l;init();\n\tfor(R i=1; i<=n; i++){\n\t\tcin>>s;\n\t\tfor(R j=0; j<s.size(); j++)\n\t\t\ta[i]|=(1<<s[j]-'a');\n\t}\n\tfor(R i=1; i<(1<<n); i++){\n\t\tR x=i,cnt=1,cn=f(i);ll y=(1<<26)-1;\n\t\twhile(x){\n\t\t\tif(x&1)y&=a[cnt];\n\t\t\tx>>=1,cnt++;\n\t\t}\n\t\tif(cn&1)ans=(ans+qpow(f(y),l))%mod;\n\t\telse ans=(ans-qpow(f(y),l)+mod)%mod;\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o9wyegcf"
+  },
+  {
+   "lid": "tewrva7z",
+   "title": "题解：AT_abc246_f [ABC246F] typewriter",
+   "category": 2,
+   "time": 1763187627,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1428495,
+    "name": "KMYC"
+   },
+   "content": "不能对每一个字符串统计然后方案数，因为会有重复情况，这种情况肯定考虑容斥，我们发现 $n$ 很小，$O(2^n)$ 做法可以通过，用状态压缩去枚举字符串集合，我们只可以使用在所有字符串都出现过的字母来拼凑长度为 $L$ 的字符串，快速幂计算。\n\n```\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=998244353;\nint qpow(int base,int index){\n\tint ret=1;\n\twhile(index){\n\t\tif(index&1) ret*=base,ret%=mod;\n\t\tbase*=base,base%=mod,index/=2;\n\t}\n\treturn ret;\n}\nconst int N=20;\nint n,l,ans;\nstring s[N];\nbool used[N][30];\nsigned main(){\n\tcin>>n>>l;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>s[i];\n\t\tfor(int j=0;j<s[i].size();j++)\n\t\t\tused[i][s[i][j]-'a']=true;\n\t}\n\tbool flag[30];\n\tfor(int p=1;p<(1<<n);p++){\n\t\tint cnt=0,num=0;\n\t\tfor(int i=0;i<26;i++) flag[i]=true;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(p&(1<<i-1)){\n\t\t\t\tnum++;\n\t\t\t\tfor(int j=0;j<26;j++) flag[j]&=used[i][j];\n\t\t\t}\n\t\t}\n\t\tfor(int i=0;i<26;i++) cnt+=flag[i];\n\t\tans+=qpow(-1,(num&1)+1)*qpow(cnt,l);\n\t\tans=(ans%mod+mod)%mod;\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tewrva7z"
+  },
+  {
+   "lid": "ma3uc5ll",
+   "title": "题解：AT_abc246_f [ABC246F] typewriter",
+   "category": 2,
+   "time": 1759578600,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1569314,
+    "name": "lx2009"
+   },
+   "content": "一眼题,直接容斥就好了。\n\n做 dfs 表示选那些数，选偶数个数就把它从答案里减掉，选奇数的就加上，中间用 set 维护两两交集，字符集大小为 $V$ 则构成的字符串有 $V^L$ 种，快速幂即可，这题就这么做完了。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define mod 998244353\nint n,l; \nint qpow(int x,int t){\n\tint res=1;\n\twhile(t){\n\t\tif(t&1)res*=x,res%=mod;\n\t\tx*=x; x%=mod; t>>=1;\n\t}\n\treturn res;\n} \nstring s[21];\nint ans=0; \nset<int>ss[21];\nvoid dfs(int x,set<char>p,int sum){\n\tif(x==n+1){\n\t\tif(sum==0)return;\n\t\tint sz=p.size();\n\t\tint u=qpow(sz,l);\n\t\tif(sum%2==0)ans-=u,ans%=mod;\n\t\telse ans+=u,ans%=mod; \n\t\treturn;\n\t} \n\tdfs(x+1,p,sum);\n\tqueue<char>q;\n\tfor(char xx:p){\n\t\tif(ss[x].find(xx)==ss[x].end())q.push(xx);\n\t}\n\twhile(!q.empty())p.erase(q.front()),q.pop();\n\tdfs(x+1,p,sum+1);\n}\nsigned main(){\n\tscanf(\"%lld%lld\",&n,&l);\n\tfor(int i=1;i<=n;i++)cin >> s[i];\n\tfor(int i=1;i<=n;i++){\n\t\tint el=s[i].size();\n\t\tfor(int j=0;j<el;j++){\n\t\t\tss[i].insert(s[i][j]);\n\t\t}\n\t}\n\tset<char>C; \n\tfor(char r='a';r<='z';r++)C.insert(r);\n\tdfs(1,C,0);\n\tans%=mod; if(ans<0)ans+=mod;\n\tprintf(\"%lld\\n\",ans);\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ma3uc5ll"
+  },
+  {
+   "lid": "5vu4wp3r",
+   "title": "[ABC246F] typewriter 题解",
+   "category": 2,
+   "time": 1679650419,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 722253,
+    "name": "cppcppcpp3"
+   },
+   "content": "### Problem\n\n给定 $n$ 个字符串，字符集为小写字母。可以任意选择一个字符串，用其所包含的字符组成字符串（字符可以重复），求可以组成的长度为 $l$ 的不同字符串的数量。\n\n### Solution\n\n容斥。\n\n枚举用 $i$ 个给出的字符串，将它们的交集 $T$ 作为组出的字符串的字符库。则可以组出 $ \\lvert T \\rvert ^{l}$ 个满足条件的字符串。由容斥可知，当 $i$ 为奇数时，答案减去组成的字符串数量；反之加上。\n\n同时，为了方便，对每个给出的字符串进行状态压缩。对于每一个 $i$，搜索即可。\n\n### Code\n\n代码里的 $k$ 是题面中的 $l$。\n\n```cpp\n#include<bits/stdc++.h>\n#define il inline\n#define int long long\n#define S ((1<<n)-1)\nusing namespace std;\nconst int P=998244353;\n\nil int wrd(){\n\tint x=0,f=1; char c=getchar();\n\twhile(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n\twhile(isdigit(c)) x=x*10+c-48,c=getchar();\n\treturn x*f;\n}\n\nint n,k,ans,state[26];\n\nint popcnt(int x){\n\tint cnt=0;\n\twhile(x) cnt++,x&=(x-1);\n\treturn cnt;\n}\n\nil int qpow(int a,int b){\n\tint ans=1;\n\twhile(b){\n\t\tif(b&1) (ans*=a)%=P;\n\t\t(a*=a)%=P,b>>=1; \n\t}\n\treturn ans;\n}\n\nint u[20];\n\nvoid dfs(int x,int l){\n\tif(x>l){\n\t\tint v=(1<<26)-1;\n\t\tfor(int i=1;i<=l;++i) v&=state[u[i]];\n\t\t\n\t\tint p=popcnt(v);\n\t\tif(l&1) ans=(ans+qpow(p,k))%P; //统计答案。\n\t\telse ans=(ans+P-qpow(p,k))%P;\n\t\treturn;\n\t}\n\tfor(int i=u[x-1]+1;n-i>=l-x;++i){\n\t\tu[x]=i,dfs(x+1,l);\n\t}\n}\n\nmain(){\n\tn=wrd(),k=wrd();\n\tfor(int i=1;i<=n;++i){\n\t\tstring s; cin >> s;\n\t\tint l=s.size();\n\t\tfor(int j=0;j<l;++j) state[i]|=(1<<(s[j]-'a')); //状态压缩。\n\t}\n\t\n\tfor(int i=1;i<=n;++i) dfs(1,i); //用i个字符串的交集作为字符库。\n\t\n\treturn printf(\"%lld\",ans),0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5vu4wp3r"
+  },
+  {
+   "lid": "0ujphgov",
+   "title": "ABC246F题解",
+   "category": 2,
+   "time": 1673397999,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 222865,
+    "name": "StеlІаwіnD"
+   },
+   "content": "[没说更好的阅读体验](https://www.cnblogs.com/1358id/p/16435920.html)\n\n有 $N$ 个字符集，可以任选一个字符集，从中任意组出一个长度为 $L$ 的字符串。问能得到多少种不同的字符串。\n如两个字符集为 $\\tt{ab}$ 和 $\\tt{ac}$ 可以组成 $\\tt{aa},\\tt{ab},\\tt{ac},\\tt{ba},\\tt{ca},\\tt{bb},\\tt{cc}$ 共 $7$ 个不同的字符串。\n\n$N\\leq18,L\\leq10^9$\n\n-----\n容斥。\n\n如果只有两个字符串，则明显答案为：由第一个字符集组出的字符串数量+由第二个字符集组出的字符串数量-两个字符集都能组出的字符串数量。\n\n用数学语言表示就是 $|S_1|^L+|S_2|^L-|S_1\\cap S_2|^L$。\n\n那么推广到 $N$ 个字符集，也是类似的。答案就是 \n$$\\sum_{S\\in N} -1^{\\operatorname{count}\\{S\\}}\\times |S_1\\cap S_2\\cap\\ldots|^L$$\n\n其中 $\\operatorname{count}\\{S\\}$ 表示 $S$ 中字符集的个数，$|S_1\\cap S_2\\cap\\ldots|$ 表示 $S$ 中所有字符串的并集。\n那这样这个题就做完了。用状态压缩去枚举子集。做交集的时候我只需要知道有几个字符，而不需要知道是哪些字符，所以我枚举每一个字母，看他是否存在于所有子集中包含的字符串即可。\n\n[Code](https://paste.ubuntu.com/p/xTP8WwHwSc/)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ujphgov"
+  },
+  {
+   "lid": "oux16wai",
+   "title": "ABC246F typewriter 题解",
+   "category": 2,
+   "time": 1666340616,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 362938,
+    "name": "Tsawke"
+   },
+   "content": "# [ABC246F typewriter](luogu.com.cn/problem/AT_abc246_f) Solution\n\n[TOC]\n\n## [更好的阅读体验戳此进入](http://blog.monkey-hyx.tech?t=ABC246F)\n\n## 题面\n\n给定 $ n $ 个字符串，字符集为小写字母，可以任意选择一个字符串，作为字符库，然后（可多次选择同一字符）任意组成长度为 $ l $ 的字符串，求一共能形成多少种长度为 $ l $ 的字符串。\n\n## Solution\n\n容斥较为显然，显然最终答案也就是，用任意一个字符集形成的字符串减去任意两个的加上任意三个...于是我们考虑令全集为 $ S = 2^n - 1 $ 然后对其进行枚举子集，二进制第 $ i $ 位为 $ 1 $ 或 $ 0 $ 代表是否考虑这个数，所以枚举的时候直接 `__builtin_popcount()` 算一下个数，奇数代表加，反之减。然后对于每一个字符串，因为字符集较小，也用一个 `int` 的二进制表示是否存在对应的字符，然后把需要的字符串都与起来，设数量为 $ \\xi $，则此次运算的字符集大小则为 $ \\xi $，所以此次答案为 $ \\xi^l $，加减考虑好即可。\n\n## Code\n\n```cpp\n#define _USE_MATH_DEFINES\n#include <bits/extc++.h>\n\n#define PI M_PI\n#define E M_E\n#define npt nullptr\n#define SON i->to\n#define OPNEW void* operator new(size_t)\n#define ROPNEW(arr) void* Edge::operator new(size_t){static Edge* P = arr; return P++;}\n\nusing namespace std;\nusing namespace __gnu_pbds;\n\nmt19937 rnd(random_device{}());\nint rndd(int l, int r){return rnd() % (r - l + 1) + l;}\nbool rnddd(int x){return rndd(1, 100) <= x;}\n\ntypedef unsigned int uint;\ntypedef unsigned long long unll;\ntypedef long long ll;\ntypedef long double ld;\n\n#define MOD 998244353\n\ntemplate<typename T = int>\ninline T read(void);\n\nint N, L;\nint str[20];\nint readStr(void){\n    int ret(0);\n    char c = getchar();\n    while(!islower(c))c = getchar();\n    vector < int > val;\n    while(islower(c)){\n        ret |= 1 << (c - 'a');\n        c = getchar();\n    }return ret;\n}\nll qpow(ll a, ll b){\n    ll ret(1), mul(a);\n    while(b){\n        if(b & 1)ret = ret * mul % MOD;\n        b >>= 1;\n        mul = mul * mul % MOD;\n    }return ret;\n}\n\nint main(){\n    N = read(), L = read();\n    ll ans(0);\n    for(int i = 1; i <= N; ++i)str[i] = readStr();\n    // for(int i = 1; i <= N; ++i)\n    //     cout << bitset < 32 > (str[i]) << endl;\n    int Smx = (1 << N) - 1;\n    // cout << \"Smx\" << bitset < 32 > (Smx) << endl;\n    for(int S = Smx; S; S = (S - 1) & Smx){\n        // cout << \"S:\" << bitset < 32 > (S) << endl;\n        int cnt = __builtin_popcount(S);\n        int tot((1 << 26) - 1);\n        for(int i = 0; i <= N - 1; ++i)\n            if((1 << i) & S)tot &= str[i + 1];\n        // cout << \"tot:\" << bitset < 32 > (tot) << endl;\n        ans = (ans + qpow(__builtin_popcount(tot), L) * ((cnt & 1) ? 1 : -1) + MOD) % MOD;\n    }\n    printf(\"%lld\\n\", ans);\n    fprintf(stderr, \"Time: %.6lf\\n\", (double)clock() / CLOCKS_PER_SEC);\n    return 0;\n}\n\ntemplate<typename T>\ninline T read(void){\n    T ret(0);\n    short flag(1);\n    char c = getchar();\n    while(c != '-' && !isdigit(c))c = getchar();\n    if(c == '-')flag = -1, c = getchar();\n    while(isdigit(c)){\n        ret *= 10;\n        ret += int(c - '0');\n        c = getchar();\n    }\n    ret *= flag;\n    return ret;\n}\n```\n\n## UPD\n\nupdate-2022_10_21 初稿",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oux16wai"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc246_f",
+ "fetched_at": "2026-12-30T13:26:40+08:00",
+ "source": "luogu.com.cn"
+}

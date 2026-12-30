@@ -1,0 +1,192 @@
+{
+ "pid": "CF863E",
+ "type": "CF",
+ "name": "Turn Off The TV",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  78,
+  290
+ ],
+ "tagNames": [
+  "线段树",
+  "离散化",
+  "ST 表"
+ ],
+ "totalSubmit": 419,
+ "totalAccepted": 175,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 3\n4 6\n1 7\n",
+   "1\n"
+  ],
+  [
+   "2\n0 10\n0 10\n",
+   "1\n"
+  ],
+  [
+   "3\n1 2\n3 4\n6 8\n",
+   "-1\n"
+  ],
+  [
+   "3\n1 2\n2 3\n3 4\n",
+   "2\n"
+  ]
+ ],
+ "content": {
+  "name": "Turn Off The TV",
+  "background": "",
+  "description": "Luba 有 $n$ 台电视，并且她知道每台电视的工作时间是从 $l$ 到 $r$。现在 Luba 想要关掉一些电视，使得播放电视节目的时间点不少于关掉这些电视之前。请你帮助 Luba，告诉她可以关闭哪些电视，若任何一台都不能关闭，输出 `-1`。",
+  "formatI": "第一行一个整数 $n$（$1\\le n\\le 200000$），表示电视台的数量。\n\n接下来 $n$ 行每行两个整数 $l_i,r_i$（$0\\leq l_i \\leq  r_i\\leq 10 ^ 9$），表示第 $i$ 台电视工作的时间。",
+  "formatO": "若不能关闭任何一台电视，输出 `-1`，否则，输出任何一台可以关闭的电视的编号（编号在 $1\\sim n$ 之间）。\n\n感谢 @[凌幽](/user/36080) 提供的翻译。\n\nfixed by 月。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "o66xhpnh",
+   "title": "CF863E",
+   "category": 2,
+   "time": 1658755976,
+   "upvote": 8,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "~~数据结构？不存在的！~~\n\n这里事 $O(n)$ 的做法呢。\n\n考虑一个线段，把它映射到一个数轴上，我们需要做的就是统计哪一个线段会被某些线段的并集覆盖掉。\n\n那么也就是说，如果我们将所有线段 $[l,r]$ 都 $+1$，这样之后如果某个线段 $[l,r]$ 事里面的数全都是 $\\ge 2$ 的，那么这个线段就合法了。\n\n这个 …… 可以用动态开点权值线段树乱杀，也可以离散化之后用树状数组来维护。\n\n但是难道就一定要数据结构么？\n\n当然不是，我们看到这个区间它实际上事静态的，没有修改操作，并且询问事在线段给出之后，区间加，单点查询，想到了什么？\n\n是不是差分？\n\n对于线段 $[l,r]$ ，在 $f_l$ 处 $+1$，在 $f_{r+1}$ 处 $-1$，然后就可以了。\n\n当然要记得离散化。\n\n但是我们有一个很坑的点，就是 ……\n\n```cpp\n3\n3 10 \n1 5\n9 11\n```\n\n$[3,10]$ 中间有一段没被覆盖掉，但是！它居然被算进了贡献，这就错掉了。\n\n所以我们在离散化的时候，要注意把要离散化的数值全部加上一，然后再扔到离散化的数组里面。\n\n然后我们这时候要查询的即为 $[l,r]$ 区间是否全都 $\\ge 2$，这个操作很好维护，就记录 $l_r$ 表示 $r$ 为左端点，向右延伸，伸到哪里事最大的一段且他们当中数值 $\\ge 2$，注意特判 $l=r$ 的情况，以及数组要开大。\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\nusing namespace std;\nconst int INF=1e6+5;\nint n,l[INF],r[INF],cnt[INF],d[INF],ll[INF];\nsigned main()\n{\n\tios::sync_with_stdio(false);\n\tcin>>n;\n\tfor (int i=1;i<=n;i++) {\n\t\tcin>>l[i]>>r[i];\n\t\tcnt[++cnt[0]]=l[i];\n\t\tcnt[++cnt[0]]=r[i];\n\t}\n\tsort(cnt+1,cnt+1+cnt[0]);\n\tint res=unique(cnt+1,cnt+1+cnt[0])-cnt-1;\n\tfor (int i=2;i<=cnt[0];i++)\n\t\tif (cnt[i]!=cnt[i-1]) cnt[++res]=cnt[i-1]+1;\n\tsort(cnt+1,cnt+1+res);\n\tres=unique(cnt+1,cnt+1+res)-cnt-1;\n\tfor (int i=1;i<=n;i++) {\n\t\tl[i]=lower_bound(cnt+1,cnt+1+res,l[i])-cnt;\n\t\tr[i]=lower_bound(cnt+1,cnt+1+res,r[i])-cnt;\n\t\td[l[i]]++;d[r[i]+1]--;\n\t}\n\tfor (int i=1;i<=res;i++) {\n\t\td[i]+=d[i-1];\n//\t\tcout<<d[i]<<\" \"<<ll[i-1]<<\" ?\\n\";\n\t\tif (d[i]>=2 && d[i-1]>=2) ll[i]=ll[i-1];\n\t\telse ll[i]=i;\n\t}\n//\tcout<<d[r[3]]<<\" ???\\n\";\n\tfor (int i=1;i<=n;i++) {\n\t\tif (ll[r[i]]<=l[i]) {\n\t\t\tif (l[i]==r[i] && d[l[i]]<2) continue;\n\t\t\tcout<<i<<\"\\n\";\n\t\t\treturn 0;\n\t\t}\n\t}\n\tcout<<\"-1\\n\";\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o66xhpnh"
+  },
+  {
+   "lid": "qudpumlk",
+   "title": "CF863E Turn Off The TV",
+   "category": 2,
+   "time": 1682164672,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 662295,
+    "name": "Flanksy"
+   },
+   "content": "### 离散化\n\n------------\n\n给出 $n$ 条线段 $[l_i,r_i]$，对于每一条线段 $x$ 判断除 $x$ 以外线段的并是否等于原有 $n$ 条线段的并。\n\n离散给出线段的左右端点，使用差分统计每个位置被覆盖的次数。对每个线段询问其包含的所有位置被覆盖次数的最小值。最小值大于等于 $2$ 说明这条线段可被删除，输出线段编号，使用 ST 表解决静态区间最小值问题。\n\n令输入的线段左端点为 $l_i$，右端点为 $r_i$，离散后左端点为 $ld_i$，右端点为 $rd_i$。**在离散化时加入所有 $r_i+1$ 的值才能正确统计区间最小值**，因为差分操作的影响必须在真实位置 $r_i+1$ 处结束。对离散后序列差分时如果不加入 $r_i+1$，差分的实际生效范围将是 $[ld_i,rd_{i+1}-1]$，映射回数轴很可能不为 $[l_i,r_i]$ 从而导致错误。\n\n时间复杂度 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,cnt,l[200001],r[200001],p[600001],lo[600001],s[23][600005];\ninline int min(int x,int y){return x<y ? x:y;}\nint query(int l,int r){\n    int o=lo[r-l+1];\n    return min(s[o][l],s[o][r-(1<<o)+1]);\n}\nint main(){\n    scanf(\"%d\",&n);\n    for(int i=1;i<=n;i++){\n        scanf(\"%d%d\",&l[i],&r[i]);\n        p[++cnt]=l[i],p[++cnt]=r[i];\n        p[++cnt]=r[i]+1;\n    }\n    sort(p+1,p+cnt+1);\n    cnt=unique(p+1,p+cnt+1)-p-1;\n    for(int i=1;i<=n;i++){\n        l[i]=lower_bound(p+1,p+cnt+1,l[i])-p;\n        r[i]=lower_bound(p+1,p+cnt+1,r[i])-p;\n        s[0][l[i]]++,s[0][r[i]+1]--;\n    }\n    for(int i=1;i<=cnt;i++) s[0][i]+=s[0][i-1];\n    for(int i=1;1<<i<=cnt;i++)\n        for(int j=1;j+(1<<i)-1<=cnt;j++)\n            s[i][j]=min(s[i-1][j],s[i-1][j+(1<<i-1)]);\n    for(int i=2;i<=cnt;i++) lo[i]=lo[i>>1]+1;\n    for(int i=1;i<=n;i++) if(query(l[i],r[i])>=2)\n        return printf(\"%d\\n\",i),0;\n    puts(\"-1\");\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qudpumlk"
+  },
+  {
+   "lid": "mvlwns5q",
+   "title": "CF863E Turn Off The TV 题解",
+   "category": 2,
+   "time": 1647064216,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 344354,
+    "name": "yanghanyv"
+   },
+   "content": "## 题意\n给出若干条线段，询问一条线段是否能被其他线段的组合完全覆盖。\n\n## 解法\n\n### 一、线段树\n如果擅长数据结构题，肯定一眼就看出这是个线段树模板题。  \n具体思路是用线段树维护区间内被覆盖次数的最小值，对每条线段依次进行询问，当询问结果为 $1$ 时，就找到了答案。  \n时间复杂度 $\\Theta(n\\log{n})$ 。\n\n### 二、扫描线\n线段树毕竟太麻烦了，我们考虑换一种思路。  \n可以发现只需考虑线段的两个端点的覆盖次数，于是把一条线段拆分为两个端点，这种思路在很多题中都可以用，比如[P7913 [CSP-S 2021] 廊桥分配](https://www.luogu.com.cn/problem/P7913)。  \n于是，我们对端点坐标排序，然后用扫描线扫一遍。在扫的同时用 set 维护一下能够扫到的线段。当 set 的大小为 $1$ 时，就找到了答案。  \n时间复杂度 $\\Theta(n\\log{n})$ 。\n\n## 代码\n这里附上扫描线解法的代码。\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+5;\nint n,l,r;\nbool vis[N];\nset<int> S;\nstruct node{\n\tint x,id,t;\n\tbool operator < (const node &node1) const{\n\t\treturn x<node1.x;\n\t}\n}p[2*N];\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%d%d\",&l,&r);\n\t\tp[2*i-1].x=l;\n\t\tp[2*i-1].t=1;\n\t\tp[2*i].x=r+1;//这个+1是一个关键，相当于取[l,r+1)\n\t\tp[2*i].t=-1;\n\t\tp[2*i-1].id=p[2*i].id=i;\n\t}\n\tsort(p+1,p+2*n+1);//按端点坐标排序\n\tfor(int i=1;i<=2*n;i++){\n\t\tif(p[i].t==1){\n\t\t\tS.insert(p[i].id);//加入线段\n\t\t}else{\n\t\t\tS.erase(p[i].id);//删除线段\n\t\t}\n\t\tif(p[i+1].x!=p[i].x){\n\t\t\tif(S.size()==1){\n\t\t\t\tvis[*S.begin()]=1;//判断是否为答案\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(!vis[i]){\n\t\t\tprintf(\"%d\",i);\n\t\t\texit(0);\n\t\t}\n\t}\n\tprintf(\"-1\");\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mvlwns5q"
+  },
+  {
+   "lid": "dq7a5znb",
+   "title": "题解 CF863E 【Turn Off The TV】",
+   "category": 2,
+   "time": 1581168570,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 36957,
+    "name": "RainFestival"
+   },
+   "content": "~~抢题解一血~~\n\n对于我们这道题目\n\n设$val_i$为第$i$时刻有多少台电视机工作\n\n对于每一台电视机\n\n我们将$val_x,x\\in[l,r]$通通$+1$\n\n最后一遍找，对于每个$i$,如果$\\min\\limits_{k=l_i}^{r_i} val_k\\ge2$,即第$i$台电视的控制区间都有电视可以替代，那么答案就是$i$\n\n如果找完了还没有找到一个满足条件的$i$,那么没有一台电视可以关掉\n\n我们用动态开点线段树实现\n\n代码如下：\n\n```cpp\n#include<cstdio>\n#include<algorithm>\n#define sz 1000000020\n#include<cstdlib>\nstruct node\n{\n\tint ls,rs,val,tag;\n};\nnode a[10000005];\nint n,l[200005],r[200005],cnt=1;\nvoid pushup(int k){a[k].val=std::min(a[a[k].ls].val,a[a[k].rs].val);}\nvoid tg(int k,int l,int r,int v){a[k].val=a[k].val+v;a[k].tag=a[k].tag+v;}\nvoid pushdown(int k,int l,int r)\n{\n\tif (!a[k].tag) return;\n\tint mid=(l+r)/2;\n\ttg(a[k].ls,l,mid,a[k].tag);\n\ttg(a[k].rs,mid+1,r,a[k].tag);\n\ta[k].tag=0;\n}\nvoid add(int k,int l,int r,int x,int y,int v)\n{\n\tif (x<=l&&r<=y)\n\t{\n\t\ttg(k,l,r,v);\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tif (!a[k].ls&&!a[k].rs) a[k].ls=++cnt,a[k].rs=++cnt;\n\tpushdown(k,l,r);\n\tif (x<=mid) add(a[k].ls,l,mid,x,y,v);\n\tif (mid<y) add(a[k].rs,mid+1,r,x,y,v);\n\tpushup(k);\n}\nint query(int k,int l,int r,int x,int y)\n{\n   \tif (x<=l&&r<=y) return a[k].val;\n\tint mid=(l+r)/2,ans=2000000000;\n\tif (!a[k].ls&&!a[k].rs) a[k].ls=++cnt,a[k].rs=++cnt;\n\tpushdown(k,l,r);\n\tif (x<=mid) ans=std::min(ans,query(a[k].ls,l,mid,x,y));\n\tif (mid<y) ans=std::min(ans,query(a[k].rs,mid+1,r,x,y));\n\treturn ans;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor (int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d%d\",&l[i],&r[i]);\n\t\tadd(1,1,sz,l[i]+1,r[i]+1,1);\n\t}\n\tfor (int i=1;i<=n;i++)\n\t\tif (query(1,1,sz,l[i]+1,r[i]+1)>=2)\n\t    {\n\t\t\tprintf(\"%d\\n\",i);\n\t\t\treturn 0; \n\t\t}\n\tputs(\"-1\");\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dq7a5znb"
+  },
+  {
+   "lid": "0r3g2ufd",
+   "title": "题解：CF863E Turn Off The TV",
+   "category": 2,
+   "time": 1726226973,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1254235,
+    "name": "Priestess_SLG"
+   },
+   "content": "先对值域离散化，然后建树记录每一个点被区间覆盖的次数。\n\n枚举每一个区间，若这个区间中每一个点都被至少覆盖了两次那么这个区间就合法。考虑先差分+前缀和求出每一个点被覆盖的次数，然后用线段树维护区间最小值即可。时间复杂度为 $O(n\\log n)$。\n\n[代码](https://codeforces.com/contest/863/submission/280974547)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0r3g2ufd"
+  },
+  {
+   "lid": "byr9l0yf",
+   "title": "题解：CF863E Turn Off The TV",
+   "category": 2,
+   "time": 1711680107,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 598275,
+    "name": "_lgh_"
+   },
+   "content": "**[CF863E](https://www.luogu.com.cn/problem/CF863E)**\n\n\n*2000.\n\n提供一个除了离散化之外线性的做法。\n\n首先考虑一个段能被覆盖的充要条件是这个段每个位置被覆盖次数都 $\\ge 2$，这个东西差分一下就能维护。\n\n但是发现值域太大了，需要离散化。\n\n考虑每次修改改的是 $a_l,a_{r+1}$，所以注意离散化的时候需要把 $l,r,r+1$ 都加入数组，因为这样才能保证差分不出错。\n\n代码：\n\n```cpp\n//class ST...\n\nvoid solve() {\n    int n; rd(n);\n    vi lsh; vector<pii>a(n+1);\n    for(int i=1; i<=n; i++) rd(a[i].fst,a[i].sec),lsh.pb(a[i].fst),lsh.pb(a[i].sec),lsh.pb(a[i].sec+1);\n    sort(all(lsh)),unique(all(lsh));\n    for(int i=1; i<=n; i++)\n        a[i].fst=lower_bound(all(lsh),a[i].fst)-lsh.begin(),\n        a[i].sec=lower_bound(all(lsh),a[i].sec)-lsh.begin();\n    vi sum(lsh.size()+1,0);\n    debug(a);\n    for(int i=1; i<=n; i++) sum[a[i].fst]++,sum[a[i].sec+1]--;\n    for(int i=1; i<sum.size(); i++) sum[i]+=sum[i-1];\n    debug(sum);\n    assert(*min_element(all(sum))>=0);\n    ST s(sum);\n    for(int i=1; i<=n; i++)\n        if(s.get(a[i].fst,a[i].sec)>=2) {\n            cout<<i<<endl; return;\n        }\n    cout<<\"-1\"<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/byr9l0yf"
+  },
+  {
+   "lid": "k9x601yi",
+   "title": "[Solution] CF863E",
+   "category": 2,
+   "time": 1706711869,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 677440,
+    "name": "ifffer_2137"
+   },
+   "content": "## 题意\n给定 $n$ 条线段，输出任意一条被其他线段完全覆盖的线段，无解输出 $-1$。\n## 解法\n看到线段覆盖，很自然地想到按右端点升序排序。\n\n考虑一条线段被覆盖的条件。两种情况：一种是完全被覆盖在另一条线段内，这显然是 naive 的；另一种是在已排序的情况下，由前一条线段和后面所有线段当中左端点最小的线段共同覆盖，即 $\\min_{j=i+1}^{n}l_{j}\\le r_{i-1}+1$，其中 $\\min_{j=i+1}^{n}l_{j}$ 这个东西我们显然可以用数据结构来优化，我比较懒所以就写了一棵线段树，实际上不带修线段树是没必要的。最终时间复杂度 ${O}(n\\log_{2}{n})$，可以通过此题。\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define inf 0x7fffffff\ninline int read(){\n    char ch=getchar();int x=0,w=1;\n    while(ch<'0'||ch>'9'){if(ch=='-')w=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9')x=(x<<1)+(x<<3)+ch-48,ch=getchar();return w==1?x:-x;\n}\ninline void write(int x){\n    if(x<0)x=-x,putchar('-');\n    if(x<10){putchar(48+x);return;}\n    write(x/10),putchar((x+10)%10+48);\n}\nconst int maxn=2e5+5;\nint n;\nstruct seg{\n\tint id,l,r;\n\tbool operator < (const seg &x) const{\n\t\treturn r==x.r?l>x.l:r<x.r;\n\t}\n}a[maxn];\nstruct Segment_Tree{//线段树\n\tint minv[maxn*4];\n\tvoid build(int o,int l,int r){\n\t\tif(l==r){\n\t\t\tminv[o]=a[l].l;\n\t\t\treturn;\n\t\t}\n\t\tint m=(l+r)/2;\n\t\tbuild(o*2,l,m);\n\t\tbuild(o*2+1,m+1,r);\n\t\tminv[o]=min(minv[o*2],minv[o*2+1]);\n\t}\n\tint query(int o,int l,int r,int x,int y){\n\t\tif(x<=l&&r<=y){\n\t\t\treturn minv[o];\n\t\t}\n\t\tint m=(l+r)/2,mn=inf;\n\t\tif(x<=m) mn=min(mn,query(o*2,l,m,x,y));\n\t\tif(y>m) mn=min(mn,query(o*2+1,m+1,r,x,y));\n\t\treturn mn;\n\t}\n}tr;\nsigned main(){\n\tcin.tie(0),cout.tie(0);\n\tn=read();\n\tfor(int i=1;i<=n;i++){\n\t\ta[i].id=i;\n\t\ta[i].l=read(),a[i].r=read();\n\t}\n\tsort(a+1,a+n+1);\n\ttr.build(1,1,n);\n\ta[0].r=-1;\n\tfor(int i=1;i<=n;i++){\n\t\tint x=max(a[i].l,a[i-1].r+1);//两种情况合到一起了\n\t\tint y=tr.query(1,1,n,i+1,n);\n\t\tif(y<=x){\n\t\t\twrite(a[i].id);\n\t\t\tputchar(10);\n\t\t\treturn 0;\n\t\t}\n\t}\n\tputs(\"-1\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k9x601yi"
+  },
+  {
+   "lid": "pz933bw2",
+   "title": "CF863E",
+   "category": 2,
+   "time": 1698406779,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 750240,
+    "name": "LiQXing"
+   },
+   "content": "## [Turn Off The TV](https://www.luogu.com.cn/problem/CF863E)\n\n>题意：给定 $n$ 个区间，判断是否有一个区间能够被其他区间完全覆盖。\n\n我们可以转化一下，加入一个区间等价于把这个区间整体加一，询问这个区间能否够被其他区间完全覆盖理解为查询这个区间的最小值是否大于等于 $2$。\n\n那么就是一个简单的线段树区间加，区间最小值，由于范围比较大，需要动态开点。\n\n```cpp\n\nstruct node{\n\tint ls,rs,minl,tag;\n}tr[N<<5];\nint n,m,cnt=1;//一定要赋值成1\ninline void push_up(int k){\n\ttr[k].minl=min(tr[tr[k].ls].minl,tr[tr[k].rs].minl);\n}\ninline void push_down(int k,int l,int r){\n    if(tr[k].tag){\n        if(!tr[k].ls)tr[k].ls=++cnt;\n        if(!tr[k].rs)tr[k].rs=++cnt;\n        tr[tr[k].ls].tag+=tr[k].tag;\n       \ttr[tr[k].rs].tag+=tr[k].tag;\n        int mid=(l+r)>>1;\n        tr[tr[k].ls].minl+=tr[k].tag;\n        tr[tr[k].rs].minl+=tr[k].tag;\n        tr[k].tag=0;\n    }\n}\ninline void change(int &k,int l,int r,int x,int y,int val){\n\tif(!k)k=++cnt;\n\tif(x<=l&&r<=y) {\n        tr[k].tag+=val;\n\t\ttr[k].minl+=val;\n        return;\n    }\n    int mid=(l+r)>>1;\n    push_down(k,l,r);\n    if(x<=mid)change(tr[k].ls,l,mid,x,y,val);\n    if(y>mid)change(tr[k].rs,mid+1,r,x,y,val);\n    push_up(k);\n}\ninline int ask(int k,int l,int r,int x,int y){\n    if(!k)return 0;\n    if(x<=l&&y>=r)return tr[k].minl;\n    push_down(k,l,r);\n    int mid=(l+r)>>1,res=inf;\n    if(x<=mid)res=min(res,ask(tr[k].ls,l,mid,x,y));\n    if(y>mid)res=min(res,ask(tr[k].rs,mid+1,r,x,y));\n    return res;\n}\nint L[N],R[N];\nsigned main(){\n\tn=read();\n    int l,r;\n    up(i,1,n){\n        L[i]=read();R[i]=read();\n        int tmp=1;\n        change(tmp,0,mod,L[i],R[i],1);\n    }\n    up(i,1,n){\n        int tmp=1;\n        int t=ask(tmp,0,mod,L[i],R[i]);\n        if(t>=2){\n            cout<<i;\n            return 0;\n        }\n    }\n    cout<<-1;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pz933bw2"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF863E",
+ "fetched_at": "2026-12-30T13:47:47+08:00",
+ "source": "luogu.com.cn"
+}

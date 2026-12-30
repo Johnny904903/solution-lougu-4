@@ -1,0 +1,200 @@
+{
+ "pid": "AT_abc221_e",
+ "type": "AT",
+ "name": "[ABC221E] LEQ",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 309,
+ "totalAccepted": 180,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n1 2 1",
+   "3"
+  ],
+  [
+   "3\r\n1 2 2",
+   "4"
+  ],
+  [
+   "3\r\n3 2 1",
+   "0"
+  ],
+  [
+   "10\r\n198495780 28463047 859606611 212983738 946249513 789612890 782044670 700201033 367981604 302538501",
+   "830"
+  ]
+ ],
+ "content": {
+  "name": "[ABC221E] LEQ",
+  "background": null,
+  "description": "给定一个长度为 $N$ 的整数序列 $A = (A_1, A_2, \\dots, A_N)$。\n\n请你计算 $A$ 的所有长度不少于 $2$ 的（不一定连续的）子序列 $A' = (A'_1, A'_2, \\ldots, A'_k)$ 中，满足以下条件的子序列的个数：\n\n- $A'_1 \\leq A'_k$\n\n由于答案可能非常大，请输出对 $998244353$ 取模的结果。\n\n注意，即使两个子序列作为序列内容相同，只要它们选取的下标不同，也视为不同的子序列。",
+  "formatI": "输入以以下格式从标准输入给出：\n\n> $N$ $A_1$ $A_2$ $\\ldots$ $A_N$",
+  "formatO": "请输出所有长度不少于 $2$ 的子序列中，满足 $A'_1 \\leq A'_k$ 的子序列个数，对 $998244353$ 取模后的结果。",
+  "hint": "## 限制条件\n\n- $2 \\leq N \\leq 3 \\times 10^5$\n- $1 \\leq A_i \\leq 10^9$\n- 输入均为整数\n\n## 样例解释 1\n\n$A = (1,2,1)$ 的所有长度不少于 $2$ 的子序列有 $(1,2)$、$(1,1)$、$(2,1)$、$(1,2,1)$ 共 $4$ 种。其中满足条件的有 $(1,2)$、$(1,1)$、$(1,2,1)$ 共 $3$ 种。\n\n## 样例解释 2\n\n即使作为序列内容相同，只要选取的下标不同，也视为不同的子序列。在本样例中，满足条件的子序列有 $(1,2)$、$(1,2)$、$(2,2)$、$(1,2,2)$ 共 $4$ 种。\n\n## 样例解释 3\n\n也有可能不存在满足条件的子序列。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "h0ktouc8",
+   "title": "[ABC221E] LEQ 题解",
+   "category": 2,
+   "time": 1681802979,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 399150,
+    "name": "Shunpower"
+   },
+   "content": "## 思路\n\n考虑任意一对 $(i,j)$ 满足 $a_i\\leqslant a_j$，明显的，下标在 $[i+1,j-1]$ 中的元素可以随便选，反正最终都会为答案做出贡献。因此，对于这样一对 $(i,j)$，对答案的贡献为 $2^{j-i-1}$。\n\n考虑枚举 $j$，则前面有许多个下标 $i$ 可以满足 $a_i\\leqslant a_j$。不妨令所有满足条件的下标 $i$ 构成的集合为 $S$，则对于这个 $j$，答案可以转化：\n\n$$\n\\begin{aligned}\n\\sum\\limits_{i\\in S} 2^{j-i-1}&=2^j\\times \\sum\\limits_{i\\in S} 2^{-i-1}\\\\\n&=2^j\\times\\sum\\limits_{i\\in S} (\\frac{1}{2})^{i+1}\\\\\n&=2^j\\times\\sum\\limits_{i\\in S} \\frac{1}{2^{i+1}}\n\\end{aligned}\n$$\n\n在 $\\bmod M$ 的情况下，我们需要使用乘法逆元，因此原来的答案继续变为：\n\n$$\n\\begin{aligned}\n2^j\\times\\sum\\limits_{i\\in S} \\frac{1}{2^{i+1}}=2^j\\times\\sum\\limits_{i\\in S} \\text{inv}(2^{i+1})\n\\end{aligned}\n$$\n\n注意到右边的和式需要我们对所有满足 $a_i\\leqslant a_j$ 的 $i$ 的 $\\text{inv}(2^{i+1})$ 取和。不妨离散化后权值线段树，并且动态加入逆元。注意加入必须是单点加的形式而不是覆盖原位置上的数，因为可能有多个 $a_i$ 相等。\n\n## 代码\n\n```\nint n;\nint a[N],tot;\nconst int V=3e5;\nmap <int,int> p;\nset <int> s;\nint ans;\n#define mid (l+r>>1)\nstruct Segment_Tree{\n\tint sum[N<<2];\n\tvoid pushup(int p){\n\t\tsum[p]=sum[p<<1]+sum[p<<1|1];\n\t\tsum[p]%=M;\n\t}\n\tvoid insert(int p,int l,int r,int d,int x){\n\t\tif(l==r){\n\t\t\tsum[p]+=x%M;\n\t\t\tsum[p]%=M;\n\t\t\treturn;\n\t\t}\n\t\tif(d<=mid){\n\t\t\tinsert(p<<1,l,mid,d,x);\n\t\t}\n\t\telse{\n\t\t\tinsert(p<<1|1,mid+1,r,d,x);\n\t\t}\n\t\tpushup(p);\n\t}\n\tint query(int p,int l,int r,int ml,int mr){\n\t\tif(ml>mr){\n\t\t\treturn 0;\n\t\t}\n\t\tif(ml<=l&&r<=mr){\n\t\t\treturn sum[p];\n\t\t}\n\t\tint ans=0;\n\t\tif(ml<=mid){\n\t\t\tans+=query(p<<1,l,mid,ml,mr);\n\t\t}\n\t\tif(mid<mr){\n\t\t\tans+=query(p<<1|1,mid+1,r,ml,mr);\n\t\t}\n\t\treturn ans%M;\n\t}\n} T;//普通线段树，包括单点加和区间查询\n#undef mid\nll qpow(ll b,ll p,ll k){\n\tif(!p){\n\t\treturn 1;\n\t}\n\tll d=qpow(b,p>>1,k);\n\tif(p&1){\n\t\treturn d*d%k*b%k;\n\t}\n\telse{\n\t\treturn d*d%k;\n\t}\n}\nll inv(ll x){\n\treturn qpow(x,M-2,M);//费马小定理\n}\nsigned main(){\n#ifdef Griffin\n\tfreopen(\"hack.txt\",\"r\",stdin);\n\tfreopen(\"out.txt\",\"w\",stdout);\n#endif\n\tcin>>n;\n\tfr1(i,1,n){\n\t\tcin>>a[i];\n\t\ts.insert(a[i]);\n\t}\n\tfor(auto d:s){\n\t\tif(!p.count(d)){\n\t\t\ttot++;\n\t\t\tp[d]=tot;\n\t\t}\n\t}\n\tfr1(i,1,n){\n\t\ta[i]=p[a[i]];\n\t}//离散化\n\tfr1(i,1,n){\n\t\tll d=qpow(2,i,M);\n\t\tll g=T.query(1,1,V,1,a[i]);//逆元和\n\t\tans+=d*g%M;//加上此位置贡献的答案\n\t\tans%=M;\n\t\tT.insert(1,1,V,a[i],qpow(inv(2),i+1,M));//动态加入\n\t}\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```\n\n[AC 记录](https://www.luogu.com.cn/record/108351120)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h0ktouc8"
+  },
+  {
+   "lid": "5h2s1gve",
+   "title": "E - LEQ",
+   "category": 2,
+   "time": 1705071005,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 748509,
+    "name": "2huk"
+   },
+   "content": "> 给定一个长度为 $n$ 的序列 $a_1 \\dots a_n$。问有多少个长度大于 $1$ 的子序列满足子序列的首项小于等于末项。\n\n最暴力的肯定是 $\\mathcal O(2^n)$。\n\n稍微好点的，我们可以枚举子序列的首项 $a_i$ 和末项 $a_j$，当然首先需要满足 $i < j$ 且 $a_i \\le a_j$。那么 $[i + 1, j - 1]$ 内的元素肯定是任意选，也就是说有 $2^{j - i - 1}$ 种方案。也就是说答案为：\n$$\n\\sum_{i = 1}^{n - 1} \\sum _{j = i + 1}^n [a_i \\le a_j] \\times 2^{j - i - 1}\n$$\n这是 $\\mathcal O(n^2)$ 的（不计快速幂）。\n\n然后发现 $i < j$ 且 $a_i \\le a_j$ 就是顺序对，然后我们尝试把上面那个式子改成可以树状数组优化的形式。\n$$\n\\begin{aligned} \\sum_{i = 1}^{n - 1} \\sum _{j = i + 1}^n [a_i \\le a_j] \\times 2^{j - i - 1} &= \\sum_{i = 1}^{n - 1} \\sum _{j = i + 1}^n [a_i \\le a_j] \\times 2^{j - 1} \\times 2^{-i} \\\\ &= \\sum_{i = 1}^{n - 1} \\left( 2^{-i} \\times \\sum _{j = i + 1}^n [a_i \\le a_j] \\times 2^{j - 1}\\right)\\end{aligned}\n$$\n\n\n这个东西就很好维护了。维护权值树状数组。用 $T_x = \\sum_{a_i = x} 2^{i - 1}$，然后每次求 $\\sum_{1 \\le k \\le a_j} T_k$ 即可。\n\n这个东西用到了求后缀和和单点修改，树状数组即可。\n\n[代码](https://atcoder.jp/contests/abc221/submissions/49237822)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5h2s1gve"
+  },
+  {
+   "lid": "9lvn0svh",
+   "title": "题解：AT_abc221_e [ABC221E] LEQ",
+   "category": 2,
+   "time": 1724068057,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 822439,
+    "name": "lhz2022"
+   },
+   "content": "根据题意，不难想到使用归并排序。\n\n根据题意，因为序列只要求一首一尾的数量关系，假设所有首为 $i$，尾为 $j$ 的序列的贡献为 $v$，易得\n\n$v=2^{j-i-1}$。\n\n也就是说，我们要求的 ans 可以表达成\n\n $ans= \\sum_{i=1}^{n-1}{ \\sum_{j=i+1}^{n}{[a[i]\\leq a[j]] \\times2^{j-i-1}}}$。\n\n这里的 $[a[i]\\leq a[j]] \\times2^{j-i-1}$ 是顺序对，只需稍微改改代码即可。\n\n\n 如果考虑这一组数列\n $[1,2,7,8,5,6,3,4]$，\n \n假设已经到了这一步（只算这一步的贡献）\n$[1,2,7,8][3,4,5,6]$，\n\n那么对于位于后面一半的 $3$，我们可以得出它此次的贡献为前面一半所有小于 $3$ 的数字，即：\n\n$2^{5-1-1}+2^{5-2-1}$。\n\n提取公因式，得\n\n$2^{5}\\times2^{-1}\\times(2^{-1}+2^{-2}+2^{-3})$。\n\n显然，这个5指的是计算此次贡献的元素 $3$ 下标，且后面的都是 $x^{满足条件下标的相反数}$ 的和，并且对于 $5$ 后面的几个数字，它的贡献也只是把  $2^{5}$ 变成了 $2^{6}$，并且在后面增加了几项而已（如果有）。\n\n只需要把这坨东西累加到 ans 上就并输出就可以了。\n\n于是通过将归并排序的模板适当修改，就可以~~轻松~~的写出这坨AC代码。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define N 300007\n#define M 998244353\n#define int long long\nint ans;\nint n,qj[N];\npair<int,int> b[N],a[N];\nint ksm(int a,int b){\n\tint sum=1;\n\ta=a%M;\n\twhile(b>0){\n\t\tif (b%2==1)\tsum=(sum*a)%M;\n\t\tb/=2;\n\t\ta=(a*a)%M;\n\t}\n\treturn sum;\n}\nvoid msort(int l,int r){\n\tif(l==r) return;\n\tint mid=(l+r)>>1;\n\tmsort(l,mid),msort(mid+1,r);//递归 下面的讨论是计算两个不同的区间贡献的，这两个区间的贡献在下面已经算完了\n\tqj[r+1]=0;\n\tfor(int i=r;i>=l;--i){\n\t\tqj[i]=(qj[i+1]+ksm(2,a[i].second))%M;\n\t}//预处理\n\tint i=l,j=mid+1,k=l;\n\twhile(i<=mid&&j<=r){\n\t\tif(a[i]<=a[j]){ //pair 类型的比较是基于第一关键字优先的\n\t\t\tans=(ans+(qj[j]*ksm(ksm(2,a[i].second+1),M-2))%M)%M;\n\t\t\tb[k++]=a[i++];\n\t\t} \n\t\telse {\n\t\t\tb[k++]=a[j++];\n\t\t}\n\t}\n\twhile(i<=mid){\n\t\tb[k++]=a[i++];\n\t}\n\twhile(j<=r){\n\t\tb[k++]=a[j++];\n\t}\n\tfor(int u=l;u<=r;++u){\n\t\ta[u]=b[u];\n\t}\n}\nsigned main(){\n\tscanf(\"%lld\",&n);\n\tfor(int i=1,u;i<=n;++i){\n\t\tscanf(\"%lld\",&u);\n\t\ta[i]={u,i};//记录这个元素的原始下标\n\t}\n\tmsort(1,n);\n\tprintf(\"%lld\",ans);\n}\n```\n\n[AC记录](https://www.luogu.com.cn/record/175435377)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9lvn0svh"
+  },
+  {
+   "lid": "dopsq2rq",
+   "title": "题解：AT_abc221_e [ABC221E] LEQ",
+   "category": 2,
+   "time": 1711097227,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1251532,
+    "name": "apiad"
+   },
+   "content": "我们只需要关心子区间的左端点和右端点怎么选，然后中间的随便选。\n\n所以我们可以得到答案为 $\\sum_{i=1}^{n-1} \\sum_{j-i}^{n} [a_i \\le a_j] \\times 2^{i-j-1}$。$ [a_i \\le a_j] $ 代表的是一个布尔值，可以理解为如果 $a_i \\le a_j$ 才需要加上 $2^{i-j-1}$。\n\n直接求这个式子的时间复杂度是 $O(n^2 \\log n)$。（因为快速幂时间复杂度是 $\\log n$，当然你可以直接位移，就是 $O(1)$，但时间复杂度依然是 $O(n^2)$ 及以上。还是需要优化。）\n\n我们对这个式子进行一些转换：\n\n$\\sum_{i=1}^{n-1} \\sum_{j=i+1}^{n} [a_i \\le a_j] \\times 2^{i-j-1} $ \n\n$= \\sum_{i=1}^{n-1} (\\sum_{j=i+1}^{n} 2^{-i-1} \\times [a_i \\le a_j] \\times 2^{j})$\n\n$= \\sum_{i=1}^{n-1} ( 2^{-i-1} \\times  \\sum_{j=i+1}^{n} [a_i \\le a_j] \\times 2^{j})$\n\n然后对于 $\\sum_{j=i+1}^{n} [a_i \\le a_j] \\times 2^{j}$ 我们可以直接用数据结构来维护，这里用的是树状数组。\n\n[link](https://atcoder.jp/contests/abc221/submissions/51471326)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dopsq2rq"
+  },
+  {
+   "lid": "7ax0bz0o",
+   "title": "ABC221E 题解",
+   "category": 2,
+   "time": 1670082367,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 406941,
+    "name": "Register_int"
+   },
+   "content": "首先，当选定 $A_i,A_j$ 为 $A_1',A_k'$ 后，中间的数就可以不用管了，选或不选都可以。所以，枚举所有满足 $A_i\\leA_j$ 的点对 $(i,j)$，累加贡献 $2^{j-i-1}$ 即可。这样我们就得到了一个 $O(n^2\\log n)$ 的算法。  \n然而复杂度优秀到爆炸，而原问题又类似于二维数点，容易想到离散化树状数组。对于二次幂的累加，设 $ans_j$ 为 $A'_k=A_j$ 时的答案，我们可以这样统计：\n$$\n\\begin{aligned}\nans_j&=\\sum_{A_i\\le A_j}2^{j-i-1}\\\\\n&=\\sum_{A_i\\le A_j}2^{j-1}\\times2^{-i}\\\\\n&=2^{j-1}\\sum_{A_i\\le A_j}\\times\\left(\\dfrac 12\\right)^i\\\\\n\\end{aligned}\n$$\n这样就将求和分成了分别只关于 $i,j$ 的项的成绩，每次在树状数组上添加 $\\left(\\dfrac 12\\right)^i$ 即可。时间复杂度 $O(n\\log n)$。\n# AC 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int MAXN = 3e5 + 10;\nconst int mod = 998244353;\nconst int inv2 = mod + 1 >> 1;\n\ninline \nll qpow(ll b, ll p) {\n\tll res = 1;\n\twhile (p) {\n\t\tif (p & 1) res = res * b % mod;\n\t\tb = b * b % mod, p >>= 1;\n\t}\n\treturn res;\n}\n\nint n, tot;\n\nll a[MAXN], b[MAXN], c[MAXN];\n\ninline \nint lowbit(int k) {\n\treturn k & -k;\n}\n\ninline \nvoid add(int k, ll x) {\n\tfor (int i = k; i <= n; i += lowbit(i)) c[i] = (c[i] + x) % mod;\n}\n\ninline \nll query(int k) {\n\tll res = 0;\n\tfor (int i = k; i; i -= lowbit(i)) res = (res + c[i]) % mod;\n\treturn res;\n}\n\nll ans;\n\nint main() {\n\tscanf(\"%d\", &n);\n\tfor (int i = 1; i <= n; i++) scanf(\"%lld\", &a[i]), b[i] = a[i];\n\tsort(b + 1, b + n + 1), tot = unique(b + 1, b + n + 1) - b - 1;\n\tfor (int i = 1; i <= n; i++) a[i] = lower_bound(b + 1, b + tot + 1, a[i]) - b;\n\tfor (int i = 1; i <= n; i++) ans = (ans + qpow(2, i - 1) * query(a[i]) % mod) % mod, add(a[i], qpow(inv2, i));\n\tprintf(\"%lld\", ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7ax0bz0o"
+  },
+  {
+   "lid": "lq1wl7e9",
+   "title": "[ABC221E] LEQ 题解",
+   "category": 2,
+   "time": 1711168180,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 689810,
+    "name": "2020luke"
+   },
+   "content": "# [[ABC221E] LEQ](https://www.luogu.com.cn/problem/AT_abc221_e) 题解\n\n## 思路解析\n\n很有思维量的一道题。首先根据题目要求发现，新求的子序列只跟子序列的头尾有关，而在确定头尾之后中间的元素选或不选没有任何关系。也就是确定新子序列的头尾下标分别为 $i,j$，那么以当前头尾的可行子序列个数就是 $2^{j-i-1}=2^j \\div 2^{i+1}$ 种可能。\n\n接下来我们思考，根据题目要求，上方的 $i,j$ 一定有 $a_i \\le a_j$，于是我们要做的其实就是找固定 $j$，有多少个 $i$ 使得 $i<j,a_i \\le a_j$，也就是个二维偏序。但事实上不需要那么复杂，假设有 $i_1,i_2,\\dots,i_k$ 都满足题目的条件，那么以 $j$ 结尾的子序列的个数就是 $2^j \\div 2^{i_1+1}+2^j \\div 2^{i_2+1}+\\dots+2^j \\div 2^{i_k+1}=2^j \\div (2^{i_1+1}+2^{i_2+1}+\\dots+2^{i_k+1})$。\n\n那么接下来就很轻松了，由于上方的 $i,j$ 一定有 $a_i \\le a_j$，所以我们可以用一个 $rk_i$ 存下 $a_i$ 的排名，设 $v_{rk_i}=2^{i+1}$，然后求 $\\sum_{k=1}^{rk_j-1}v_k$，这样我们就可以求得满足 $a_i \\le a_j$ 的条件所有的 $i$ 对答案的贡献，还要继续考虑 $i<j$ 这个条件。我们其实可以不先处理出来 $v$ 的值，而是在 $j \\to j+1$ 时处理 $v_j$ 的值，这样就能保证所有 $v$ 当中有值的 $v_{rk_i}$ 都有 $i<j$。由于 $v$ 需要满足单点修改和区间求和的操作，所以需要使用树状数组优化。\n\n注意：由于有取模和乘方，所以需要使用逆元和快速幂求解。\n\n时间复杂度：需要遍历每个下标，都需要一次区间查询和单点修改，复杂度为 $O(n \\log n)$。\n\n## code\n\n```cpp\n//ABC211E\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst int N = 3e5 + 10;\nconst ll mod = 998244353;\nint n, m;\nll a[N], c[N], b[N];\nmap<ll, int> rk;\n\nll ksm(ll a, ll b, ll p) {\n\tll ans = 1;\n\twhile(b) {\n\t\tif(b & 1) {\n\t\t\tans = ans * a % p;\n\t\t}\n\t\ta = a * a % p;\n\t\tb >>= 1;\n\t}\n\treturn ans;\n}\nll niyuan(ll a, ll p) {\n\treturn ksm(a, p - 2, p);\n}\n\nvoid add(ll x, ll y) {\n\tfor(; x <= n; x += (x & -x)) {\n\t\tc[x] = (c[x] + y) % mod;\n\t}\n}\nll ask(ll x) {\n\tll sum = 0;\n\tfor(; x > 0; x -= (x & -x)) {\n\t\tsum = (sum + c[x]) % mod;\n\t}\n\treturn sum;\n}\n\nint main() {\n\tcin >> n;\n\tfor(int i = 1; i <= n; i++) {\n\t\tcin >> a[i];\n\t\tb[i] = a[i];\n\t}\n\tsort(b + 1, b + n + 1);\n\tfor(int i = 1; i <= n; i++) {\n\t\trk[b[i]] = i;\n\t}\n\tll ans = 0;\n\tfor(int i = 1; i <= n; i++) {\n\t\tans = (ans + (ksm(2, i, mod) * ask(rk[a[i]])) % mod) % mod;\n\t\tadd(rk[a[i]], ksm(niyuan(2, mod), i + 1, mod));\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lq1wl7e9"
+  },
+  {
+   "lid": "dwrkuxwe",
+   "title": "ABC221E 解题报告",
+   "category": 2,
+   "time": 1710939460,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1109143,
+    "name": "Dream_Empty"
+   },
+   "content": "## 分析\n\n有点像 dp，但不多。\n\n肯定第 $i$ 个数的贡献就是 $\\sum_{j=1}^{i-1}2^{i-j-1}$ 其中 $a_j \\le a_i$。根据同底数幂的除法，实际上后面那个幂就是 $2^{i-1}/2^{j}$，总和也就是 $\\sum_{j=1}^{i-1} 2^{i-1} \\times 2^{-j}$。提取公因数一下，我们发现其实就是要求 $\\sum_{j=1}^{i-1} 2^{-j}$，这样就转化成了处理一下符合条件的 $2^{j-1}$ 的和。\n\n考虑离散化+树状数组，用离散化给这些数字标个顺序，然后按公式求和。因为有离散化，我们把 $b_i$ 表示 $a_i$ 离散化之后的位置，所以查询的时候直接查询 $b_i$ 而不是查询 $a_i$，这就保证了查询时第 $b_i$ 个数前面的数都是比它小的，满足条件；而更新的时候有树状数组的性质肯定保证只会更新比 $b_i$ 大的数，也就是剩下部分的权值和。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nconst int mod = 998244353;\nint n, ans;\nint a[300005], b[300005], c[1000005];\n\nint ksm(int a, int b){\n    int res = 1;\n    while (b){\n        if (b & 1) res = res * a % mod;\n        a = a * a % mod;\n        b >>= 1;\n    }\n    return res;\n}\n\nint lowbit(int x){\n    return x & (-x);\n}\n\nint query(int x){\n    int res = 0;\n    while (x){\n        res = (res + c[x]) % mod;\n        x -= lowbit(x);\n    }\n    return res;\n}\n\nint update(int x, int k){\n    int res = 0;\n    while (x <= n){\n        c[x] += k;\n        x += lowbit(x);\n    }\n    return res;\n}\n\nsigned main(){\n    cin >> n;\n    for (int i = 1; i <= n; i++) cin >> a[i], b[i] = a[i];\n    sort(b + 1, b + n + 1);\n    int m = unique(b + 1, b + n + 1) - b - 1;\n    for (int i = 1; i <= n; i++) a[i] = lower_bound(b + 1, b + m + 1, a[i]) - b;//离散化\n    for (int i = 1; i <= n; i++){\n        ans = (ans + ksm(2, i - 1) * query(a[i]) % mod) % mod;//求之前的总和+提取公因式\n        update(a[i], ksm(ksm(2, mod - 2), i));//往后更新a[i]之后的和\n    }\n    cout << ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dwrkuxwe"
+  },
+  {
+   "lid": "d65hl1b3",
+   "title": "AT_abc221_e [ABC221E] LEQ 题解",
+   "category": 2,
+   "time": 1694272087,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 513054,
+    "name": "CRTL_xzh2009"
+   },
+   "content": "假设子序列的尾元素在原序列的位置为 $j$，如果 $i(i<j)$ 位置满足 $A_i \\le A_j$，那么，$[i,j]$ 的合法子序列个数为 $2^{j-i-1}$，因为一定选 $i$ 和 $j$，中间有 $j-i-1$ 个数，子集个数就为 $2^{j-i-1}$。那么我们遍历每个位置，当成 $j$，找 $[1,j-1]$ 中有多少 $i$ 满足 $A_i \\le A_j$，每个 $i$ 的贡献为 $\\dfrac{2^{j-1}}{2^i}$。每次找区间元素符合条件的个数，单点修改，用线段树即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline long long read(){\n    long long x=0,f=1;char c=getchar();\n    while(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n    while(isdigit(c)){x=x*10+c-'0';c=getchar();}\n    return x*f;\n}\ninline void write(long long x){\n    if(x==0){putchar('0');return;}\n    long long len=0,k1=x,c[10005];\n    if(k1<0)k1=-k1,putchar('-');\n    while(k1)c[len++]=k1%10+'0',k1/=10;\n    while(len--)putchar(c[len]);\n}\nconst long long MOD=998244353;\nlong long a[1000005],b[1000005],c[1000005],n;\nlong long lowbit(long long x){\n\treturn x&-x;\n}\nlong long qpow(long long a,long long b){\n\tlong long res=1;\n\twhile(b){\n\t\tif(b&1){\n\t\t\tres=res*a%MOD;\n\t\t}\n\t\ta=a*a%MOD;\n\t\tb=b>>1;\n    }\n\treturn res%MOD;\n}\nvoid add(long long x,long long k){\n\tfor(long long i=x;i<=n;i+=lowbit(i)){\n\t\tc[i]+=k;\n\t}\n}\nlong long ask(long long x){\n\tlong long ans=0;\n\tfor(long long i=x;i!=0;i-=lowbit(i)){\n\t\tans=(ans+c[i])%MOD;\n\t}\n\treturn ans;\n} \nvector<long long > v;\nint main(){\n\t//freopen(\"seq.in\",\"r\",stdin);\n\t//freopen(\"seq.out\",\"w\",stdout);\n\tn=read();\n\tfor(long long i=1;i<=n;i++){\n\t\ta[i]=read(); v.push_back(a[i]);\n\t} \n\tsort(v.begin(),v.end());\n\tv.erase(unique(v.begin(),v.end()),v.end());\n\tlong long size=v.size();\n\tfor(long long i=1;i<=n;i++){\n\t\ta[i]=lower_bound(v.begin(),v.end(),a[i])-v.begin()+1;\n\t}\n\tlong long ans=0;\n\tfor(long long i=1;i<=n;i++){\n\t\tans=(ans+(qpow(2,i-1)*ask(a[i]))%MOD)%MOD;\n\t\tadd(a[i],qpow(qpow(2,MOD-2),i));\n\t} cout<<ans;\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d65hl1b3"
+  },
+  {
+   "lid": "o11h468o",
+   "title": "ABC211 E LEQ",
+   "category": 2,
+   "time": 1718867493,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 995971,
+    "name": "#SUSPENDED#"
+   },
+   "content": "## 思路\n\n首先因为只需要考虑相对大小关系，所以先将序列离散化。\n\n因为只需要考虑第一个元素和最后一个元素，因此对于每对 $(i, j)， i \\le j，a_i \\le a_j$ 中间的任何元素都可选可不选，因此会有 $2^{j - i - 1}$ 的贡献。\n\n把 $i$ 和 $j$ 分开，贡献变为 $\\frac {2^{j - 1}}{2_i}$ 然后用权值树状数组对于 $a_j$ 维护 $2^{j - 1}$ 的后缀和乘 $2_i$ 的逆元即可。\n\n[$\\texttt{Code}$](https://atcoder.jp/contests/abc221/submissions/54733240)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o11h468o"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc221_e",
+ "fetched_at": "2026-12-30T13:26:24+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,172 @@
+{
+ "pid": "SP13980",
+ "type": "SP",
+ "name": "SUDOGOB - Sudoku goblin",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 286,
+ "totalAccepted": 77,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   10000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\n3 0 6 0 0 2 5 0 0\n0 0 0 0 3 8 0 0 0\n7 0 8 0 1 6 0 9 0\n0 0 7 0 0 3 8 6 0\n8 2 0 0 7 0 0 4 5\n0 6 3 1 0 0 9 0 0\n0 7 0 3 5 0 6 0 2\n0 0 0 8 2 0 0 0 0\n0 0 2 9 0 0 7 0 4\n\n3 0 6 0 0 2 5 0 3\n0 0 0 0 3 8 0 0 0\n7 0 8 0 1 6 0 9 0\n0 0 7 0 0 3 8 6 0\n8 2 0 0 7 0 0 4 5\n0 6 3 1 0 0 9 0 0\n0 7 0 3 5 0 6 0 2\n0 0 0 8 2 0 0 0 0\n0 0 2 9 0 0 7 0 4\n\n3 0 6 0 0 2 0 0 0\n0 0 0 0 3 8 0 0 0\n7 0 8 0 1 6 0 9 0\n0 0 7 0 0 3 8 6 0\n8 2 0 0 7 0 0 4 5\n0 6 3 1 0 0 9 0 0\n0 7 0 3 5 0 6 0 2\n0 0 0 8 2 0 0 0 0\n0 0 2 9 0 0 7 0 4",
+   "1\n3 1 6 4 9 2 5 7 8 \n2 9 5 7 3 8 4 1 6 \n7 4 8 5 1 6 2 9 3 \n9 5 7 2 4 3 8 6 1 \n8 2 1 6 7 9 3 4 5 \n4 6 3 1 8 5 9 2 7 \n1 7 9 3 5 4 6 8 2 \n6 3 4 8 2 7 1 5 9 \n5 8 2 9 6 1 7 3 4 \n0\n2"
+  ]
+ ],
+ "content": {
+  "name": "SUDOGOB - Sudoku goblin",
+  "background": null,
+  "description": "# 题目大意\n给定一个 $9 \\times 9$ 的数独，输出可填的方案数。\n\n如果有唯一解，输出唯一解的方案。",
+  "formatI": "给定一个 $T$，接下来有 $T$ 组数据，每组9列，为一个 $9 \\times 9$ 的数独。每组数据由一个空行隔开。",
+  "formatO": "一共 $T$ 组答案，每组第一行是方案数，如果是唯一解下方 $9$ 列输出方案。每组答案没有空行间隔。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "vz09sy7t",
+   "title": "题解：SP13980 SUDOGOB - Sudoku goblin",
+   "category": 2,
+   "time": 1742970051,
+   "upvote": 10,
+   "replyCount": 12,
+   "favorCount": 0,
+   "author": {
+    "uid": 911054,
+    "name": "SClan_Official"
+   },
+   "content": "一道 DLX 题目，但是显然地这个蒟蒻不会 DLX。所以考虑纯粹的暴力。\n\n考虑优化。\n\n首先是经典的优化。我们使用回溯解决这道题目。使用三个数组，每个大小为 $9$（更多也行），分别表示行、列、宫（即 $3 \\times 3$ 方阵）中有没有出现过 $1 \\sim 9$。\n\n具体地，我们使用二进制。对应位为 $1$ 表示出现了某个数字，反之亦然。\n\n考虑进阶优化。显然我们可以先考虑限制比较多，即可能填入的数字数量比较小的空。\n\n具体地，我们假设这个空现在没有填数字（如果有，那么显然只能是 $1$ 种）。\n\n则它会受到行、列和宫的限制。则我们把代表对应行、列、宫的限制数组做二进制按位或运算即可得到总限制，再取反再求二进制中 $1$ 的个数即可得到可能填入的数字数量。\n\n具体地：\n\n```cpp\n#include <queue>\n#include <utility>\n#include <cstdio>\n#include <algorithm>\n\nusing namespace std;\n\nunsigned countbit(unsigned x) noexcept\n{\n\tunsigned cnt = 0;\n\twhile (x)\n\t{\n\t\tcnt++;\n\t\tx -= (x & -x);\n\t}\n\treturn cnt;\n}\n\nint a[15][15];\nint b[15][15];\nint maxn = -1;\n// 我就不用 bitset，你打我噻，你打我噻~\nunsigned row[15], col[15], hou[15];\nconstexpr int grow(int x, int y) noexcept { return x; }\n// int krow(int x, int y) { return y - 1; }\nconstexpr int gcol(int x, int y) noexcept { return y; }\n// int kcol(int x, int y) { return x - 1; }\nconstexpr int ghou(int x, int y) noexcept { return (x - 1) / 3 * 3 + (y - 1) / 3 + 1; }\n// int khou(int x, int y) { return (x - 1) % 3 * 3 + (y - 1) % 3; }\nconstexpr int rval(int x, int y) noexcept { return min(min(x, 10 - x), min(y, 10 - y)) + 5; }\n\n// 自由度\nint vval(int x, int y) noexcept { return a[x][y] ? 100 : countbit(~((row[grow(x, y)]) | (col[gcol(x, y)]) | (hou[ghou(x, y)]))); }\n\npair<int, int> calc()\n{\n\tint minn = 1000, x, y;\n\tfor (int i = 1; i <= 9; i++)\n\t{\n\t\tfor (int j = 1; j <= 9; j++)\n\t\t{\n\t\t\tif (vval(i, j) < minn)\n\t\t\t{\n\t\t\t\tminn = vval(i, j);\n\t\t\t\tx = i;\n\t\t\t\ty = j;\n\t\t\t}\n\t\t}\n\t}\n\treturn { x, y };\n}\n\nint dfs()\n{\n\tint x, y;\n\tauto res = calc();\n\tx = res.first;\n\ty = res.second;\n\tif (a[x][y])\n\t{\n\t\tcopy(&a[0][0], &a[14][15], &b[0][0]);\n\t\treturn 1;\n\t}\n\tint sum = 0;\n\tfor (int i = 9; i >= 1; i--)\n\t{\n\t\tif (row[grow(x, y)] & (1u << (i - 1))) continue;\n\t\tif (col[gcol(x, y)] & (1u << (i - 1))) continue;\n\t\tif (hou[ghou(x, y)] & (1u << (i - 1))) continue;\n\n\t\trow[grow(x, y)] |= (1u << (i - 1));\n\t\tcol[gcol(x, y)] |= (1u << (i - 1));\n\t\thou[ghou(x, y)] |= (1u << (i - 1));\n\n\t\ta[x][y] = i;\n\t\tsum += dfs();\n\t\ta[x][y] = 0;\n\t\trow[grow(x, y)] &= ~(1u << (i - 1));\n\t\tcol[gcol(x, y)] &= ~(1u << (i - 1));\n\t\thou[ghou(x, y)] &= ~(1u << (i - 1));\n\t}\n\treturn sum;\n}\n\nint main()\n{\n\tint t;\n\tscanf(\"%d\", &t);\n\twhile (t--)\n\t{\n\t\tfill(a[0] + 0, a[14] + 15, 0);\n\t\tfill(row, row + 15, 0);\n\t\tfill(col, col + 15, 0);\n\t\tfill(hou, hou + 15, 0);\n\t\tbool flag = false;\n\t\tfor (int i = 1; i <= 9; i++)\n\t\t{\n\t\t\tfor (int j = 1; j <= 9; j++)\n\t\t\t{\n\t\t\t\tscanf(\"%d\", a[i] + j);\n\t\t\t\tif (a[i][j])\n\t\t\t\t{\n\t\t\t\t\tif (row[grow(i, j)] & (1 << (a[i][j] - 1))) flag = true;\n\t\t\t\t\tif (col[gcol(i, j)] & (1 << (a[i][j] - 1))) flag = true;\n\t\t\t\t\tif (hou[ghou(i, j)] & (1 << (a[i][j] - 1))) flag = true;\n\t\t\t\t\trow[grow(i, j)] |= (1u << (a[i][j] - 1));\n\t\t\t\t\tcol[gcol(i, j)] |= (1u << (a[i][j] - 1));\n\t\t\t\t\thou[ghou(i, j)] |= (1u << (a[i][j] - 1));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif (flag) goto ee;\n\t\tint d;\n\t\tprintf(\"%d\\n\", d = dfs());\n\t\tif (d == 1)\n\t\t{\n\t\t\tfor (int i = 1; i <= 9; i++)\n\t\t\t{\n\t\t\t\tfor (int j = 1; j <= 9; j++)\n\t\t\t\t{\n\t\t\t\t\tprintf(\"%d%c\", b[i][j], \" \\n\"[j == 9]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tcontinue;\n\tee:\n\t\tprintf(\"0\\n\");\n\t}\n\treturn 0;\n}\n```\n\n习题：P1784 数独、P1074 靶形数独。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vz09sy7t"
+  },
+  {
+   "lid": "kwdk6d40",
+   "title": "SP13980 SUDOGOB-Sudoku Goblin题解",
+   "category": 2,
+   "time": 1627191502,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 224417,
+    "name": "_AKIOI_"
+   },
+   "content": "~~最近在意林上做数独，想用程序写一下~~\n\n## 题目大意\n每组数据给一个$9 * 9$的数独， 输出它的解的数量，如果只有一组解，再输出该解。\n\n## 题目分析及思路\n\n数独有一种DLX的算法（我不会）。我只会暴搜怎么办？那就暴搜呗。\n\n本题只需要暴搜知识 + 一~~亿~~点小剪枝即可。\n\n本题可以采用的剪枝：位运算状压，玄学剪枝。\n\n位运算状压：\n\n以一个二进制数的各个数位上的0/1来代表一个数字的未取/已取（算常数优化吧）\n\n## 玄学剪枝：**重点！**\n根据出题人的做题习惯，应该都是正着搜的，于是出数据时把空格尽量往前放，这样会使一开始的分支很多。但如果从后面开始的话，分支就很少。所以。。。。。。（懂得都懂）\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint hang[10],lie[10],gong[10];//状压 行，列，宫（本蒟蒻英语不好，只能用拼音）\nint ans;\nint fg(int x,int y)//寻找在哪一宫\n{\n\tif (1<=x&&x<=3&&1<=y&&y<=3) return 1;\n\tif (1<=x&&x<=3&&4<=y&&y<=6) return 2;\n\tif (1<=x&&x<=3&&7<=y&&y<=9) return 3;\n\t\n\tif (4<=x&&x<=6&&1<=y&&y<=3) return 4;\n\tif (4<=x&&x<=6&&4<=y&&y<=6) return 5;\n\tif (4<=x&&x<=6&&7<=y&&y<=9) return 6;\n\t\n\tif (7<=x&&x<=9&&1<=y&&y<=3) return 7;\n\tif (7<=x&&x<=9&&4<=y&&y<=6) return 8;\n\tif (7<=x&&x<=9&&7<=y&&y<=9) return 9;\n}\nint a[10][10];\nint fans[10][10];//只有一解时的数独答案\nvoid dfs(int x,int y)//暴搜\n{\n\tif (x==1&&y==0)//到达边界\n\t{\n\t\tans++;\n\t\tif (ans==1) memcpy(fans,a,sizeof(a));\n\t\treturn;\n\t}\n\tif (y==0) {dfs(x-1,9);return;}//搜完了一行了\n\tif (a[x][y]!=0) {dfs(x,y-1);return;}//该地方不用填\n\tint w=hang[x]|lie[y]|gong[fg(x,y)];//三个数或，得到的就是该点的状态\n\tfor (int i=1;i<=9;i++)\n\tif (((w>>i)&1)==0)\n\t{\n\t\ta[x][y]=i;\n\t\thang[x]|=1<<i;\n\t\tlie[y]|=1<<i;\n\t\tgong[fg(x,y)]|=1<<i;\n\t\tdfs(x,y-1);//下一个\n\t\ta[x][y]=0;\n\t\thang[x]^=1<<i;\n\t\tlie[y]^=1<<i;\n\t\tgong[fg(x,y)]^=1<<i;//回溯\n\t}\n}\nvoid solve()\n{\n\tans=0;\n\tfor (int i=1;i<=9;i++) hang[i]=lie[i]=gong[i]=0;//初始化\n\tfor (int i=1;i<=9;i++)\n\t{\n\t\tfor (int j=1;j<=9;j++)\n\t\t{\n\t\t\tscanf(\"%d\",&a[i][j]);\n\t\t\thang[i]|=1<<a[i][j];\n\t\t\tlie[j]|=1<<a[i][j];\n\t\t\tgong[fg(i,j)]|=1<<a[i][j];\n\t\t}\n\t}\n\tdfs(9,9);\n\tprintf(\"%d\\n\",ans);\n\tif (ans==1)\n\t{\n\t\tfor (int i=1;i<=9;i++)\n\t\t{\n\t\t\tfor (int j=1;j<=9;j++) printf(\"%d \",fans[i][j]);\n\t\t\tputs(\"\");\n\t\t}\n\t}\n}\nint main()\n{\n\tint T;cin>>T;\n\twhile (T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kwdk6d40"
+  },
+  {
+   "lid": "zypxdisz",
+   "title": "题解SP13980 【SUDOGOB - Sudoku goblin】",
+   "category": 2,
+   "time": 1626427943,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 126871,
+    "name": "yzh_Error404"
+   },
+   "content": "~~看到数独，我啪的一下就点进来了，很快啊~~\n\n作为一名合格的蒟蒻，我当然不会什么DLX之类的高级算法，但我们凭借着出题人优秀的时空限制，我们可以用DFS乱搞一下。\n\n很明显的想法是：DFS出所有的空，尝试填出数独。\n\n但玩过数独的都知道，先填空少的行或列，可以有效的减少递归次数，因为填过的数可以给后面要填的数带来更多的限制。\n\n代码中的变量解释：\n\n$hang_{i,j}$ $/$ $lie_{i,j}$ $/$ $gong_{i,j}$ 表示在第$i$行 / 列 / 宫中$j$是否存在\n\n$kong_{i}$表示在第$i$行中空的数量\n\n$sd$ 为数独，$osd$ 为最后一个填成功的数独\n\n其他思路在代码注释里\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n;\nbool hang[11][11],lie[11][11],gong[11][11];\nint osd[11][11];\nint sd[11][11];//如上\nint ans=0;//记录填出数独的数量\ninline int whgo(int x,int y)//判断（x，y）在哪一宫\n{\n\tif(x<=3&&y<=3)return 1;\n\telse if(x<=3&&y<=6)return 2;\n\telse if(x<=3&&y<=9)return 3;\n\telse if(x<=6&&y<=3)return 4;\n\telse if(x<=6&&y<=6)return 5;\n\telse if(x<=6&&y<=9)return 6;\n\telse if(x<=9&&y<=3)return 7;\n\telse if(x<=9&&y<=6)return 8;\n\telse return 9;\n}\nstruct node\n{\n\tint num,no;\n}kong[9];//如上，no是用来记录原来是哪一行的\ninline bool cmp(node a,node b)\n{\n\treturn a.num<b.num;\n}\ninline void clear()//初始化\n{\n\tmemset(sd,-1,sizeof(sd));\n\tmemset(hang,false,sizeof(hang));\n\tmemset(lie,false,sizeof(lie));\n\tmemset(gong,false,sizeof(gong));\n\tans=0;\n}\ninline bool check(int x,int y,int k)//检查（x，y)处是否能放k\n{\n\tif(hang[x][k]==true)return false;//行中有重复\n\tif(lie[y][k]==true)return false;//列中有重复\n\tif(gong[whgo(x,y)][k]==true)return false;//宫中有重复\n\treturn true;\n} \ninline void dfs(int x,int y,int han)//到了第x行第y列，处于空第han少的行 \n{\n\tif(han==10&&y==1)//已经填好了一个数独\n\t{\n\t\tans++;//累加个数\n\t\tfor(register int i=1;i<=9;i++)\n\t\t\tfor(register int j=1;j<=9;j++)\n\t\t\t\tosd[i][j]=sd[i][j];//记录数独具体填法\n\t\treturn;\n\t}\n\tif(sd[x][y]!=0)//不是空，跳过\n\t{\n\t\tif(y==9)//处于这一行的末尾，需要跳到下一行\n\t\t{\n\t\t\tdfs(kong[han+1].no,1,han+1);\n\t\t\treturn;\n\t\t}\n\t\telse//不在末尾则直接右移\n\t\t{\n\t\t\tdfs(kong[han].no,y+1,han);\n\t\t\treturn;\n\t\t}\n\t}\n\tfor(register int i=1;i<=9;i++)//遍历这个空可以填的数\n\t{\n\t\tif(check(x,y,i)==true)//确定可以填i\n\t\t{\n\t\t\tsd[x][y]=i;\n\t\t\thang[x][i]=true;\n\t\t\tlie[y][i]=true;\n\t\t\tgong[whgo(x,y)][i]=true;//标记在（x，y）处填过i\n\t\t\tif(y==9)dfs(kong[han+1].no,1,han+1);\n\t\t\telse dfs(kong[han].no,y+1,han);//如上\n\t\t\tsd[x][y]=0;\n\t\t\thang[x][i]=false;\n\t\t\tlie[y][i]=false;\n\t\t\tgong[whgo(x,y)][i]=false;//回溯\n\t\t}\n\t}\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\twhile(n--)\n\t{\n\t\tclear();//记得清空数组\n\t\tfor(register int i=1;i<=9;i++)\n\t\t\tkong[i].no=i,kong[i].num=9;\n\t\tfor(register int i=1;i<=9;i++)\n\t\t\tfor(register int j=1;j<=9;j++)\n\t\t\t{\n\t\t\t\tscanf(\"%d\",&sd[i][j]);\n\t\t\t\tif(sd[i][j]!=0)\n\t\t\t\t{\n\t\t\t\t\thang[i][sd[i][j]]=1;\n\t\t\t\t\tlie[j][sd[i][j]]=1;\n\t\t\t\t\tgong[whgo(i,j)][sd[i][j]]=1;\n\t\t\t\t\tkong[i].num--;\n\t\t\t\t}\n\t\t\t}\n\t\tsort(kong+1,kong+10,cmp);//按空数从小到大排序\n\t\tdfs(kong[1].no,1,1);\n\t\tprintf(\"%d\\n\",ans);\n\t\tif(ans==1)//按题目要求输出具体填法\n\t\t{\n\t\t\tfor(register int i=1;i<=9;i++)\n\t\t\t{\n\t\t\t\tfor(register int j=1;j<=9;j++)\n\t\t\t\t\tprintf(\"%d \",osd[i][j]);\n\t\t\t\tputs(\"\");\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zypxdisz"
+  },
+  {
+   "lid": "32h4bh7i",
+   "title": "SP13980 SUDOGOB - Sudoku goblin题解",
+   "category": 2,
+   "time": 1642999239,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 320933,
+    "name": "JiaY19"
+   },
+   "content": "一道显然的 $\\text{DLX}$ 模板题。\n\n$\\text{DLX}$ 板子，应该都会，这里注重讲一下如何建模。\n\n### 建模\n\n首先考虑一个数独，需要满足的条件。\n\n- 每一行都需要不同。\n\n- 每一列都需要不同。\n\n- 每一个宫格都需要不同。\n\n- 八十一个格子都不能为 $0$ 。\n\n注意最后一个情况，这是最容易遗漏的一个情况。\n\n根据 $\\text{DLX}$ 性质，我们不妨将每一种情况设为每一行，而每一个限制设为每一列，就建出了模型。\n\n#### 考虑每一种情况\n\n我们让 $a_{i,j}$ 为第 $i$ 行，第 $j$ 列上的数。\n\n- 当 $a_{i,j}$ 为 $0$ 时。\n\n那么这个位置九个数都有可能被填，那么就都需要加上去。\n\n- 当 $a_{i,j}$ 不为 $0$ 时。\n\n那么这个位置就只有唯一的解法。\n\n#### 考虑每一种限制\n\n对于之前的情况，我们需要在不同的列中，根据限制加点。\n\n由于有四个限制，我们可以加四个点。\n\n代码大致如下：\n\n```cpp\nadd(((i - 1) * 9 + j - 1) * 9 + k , 81 * 0 + (i - 1) * 9 + j);\nadd(((i - 1) * 9 + j - 1) * 9 + k , 81 * 1 + (i - 1) * 9 + k);\nadd(((i - 1) * 9 + j - 1) * 9 + k , 81 * 2 + (j - 1) * 9 + k);\nadd(((i - 1) * 9 + j - 1) * 9 + k , 81 * 3 + ((i - 1) / 3 * 3 + (j - 1) / 3) * 9 + k);\n\n```\n\n其余的就可以直接写板子了。\n\n### Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int maxn = 5000;\n\nint n , m , t , sum , cnt , tot , a[15][15];\nint l[maxn] , r[maxn] , u[maxn] , d[maxn] , h[maxn] , qx[maxn] , qy[maxn] , vy[maxn] , ans[maxn];\n\n\ninline int read()\n{\n    int s = 0 , f = 1; char ch;\n    while(!isdigit(ch = getchar())) if(ch == '-') f = -1;\n    while(isdigit(ch)) s = s * 10 + ch - '0' , ch = getchar();\n    return s * f;\n}\n\ninline void init()\n{\n    memset(l , 0 , sizeof(l));\n    memset(r , 0 , sizeof(r));\n    memset(d , 0 , sizeof(d));\n    memset(u , 0 , sizeof(u));\n    memset(h , -1 , sizeof(h));\n    for(int i = 0;i <= m;i++)\n    {\n        l[i] = i - 1 , r[i] = i + 1;\n        d[i] = u[i] = i;\n    }\n    tot = 0 , cnt = m + 1 , l[0] = m , r[m] = 0;\n    memset(vy , 0 , sizeof(vy));\n    memset(qx , 0 , sizeof(qx));\n    memset(qy , 0 , sizeof(qy));\n    memset(ans , 0 , sizeof(ans));\n}\n\ninline void add(int x , int y)\n{\n    qx[cnt] = x , qy[cnt] = y , vy[y]++;\n    u[cnt] = y , d[cnt] = d[y] , u[d[y]] = cnt , d[y] = cnt;\n    if(h[x] < 0) h[x] = l[cnt] = r[cnt] = cnt;\n    else r[cnt] = h[x] , l[cnt] = l[h[x]] , l[h[x]] = r[l[h[x]]] = cnt;\n    cnt++;\n}\n\ninline void remove(int p)\n{\n    l[r[p]] = l[p] , r[l[p]] = r[p];\n    for(int i = d[p];i != p;i = d[i])\n        for(int j = r[i];j != i;j = r[j])\n        {\n            vy[qy[j]]--;\n            u[d[j]] = u[j] , d[u[j]] = d[j];\n        }\n    return;\n}\n\ninline void resume(int p)\n{\n    for(int i = u[p];i != p;i = u[i])\n        for(int j = l[i];j != i;j = l[j])\n        {\n            vy[qy[j]]++;\n            u[d[j]] = d[u[j]] = j;\n        }\n    l[r[p]] = r[l[p]] = p;\n    return;\n}\n\ninline void dfs()\n{\n    if(!r[0])\n    {\n        sum++;\n        for(int i = 1;i <= tot;i++)\n            a[(ans[i] - 1) / 81 + 1][(ans[i] - 1) / 9 % 9 + 1] = (ans[i] - 1) % 9 + 1;\n    }\n    int p = r[0];\n    for(int i = r[0];i;i = r[i])\n        if(vy[p] > vy[i]) p = i;\n    remove(p);\n    for(int i = d[p];i != p;i = d[i])\n    {\n        ans[++tot] = qx[i];\n        for(int j = r[i];j != i;j = r[j]) remove(qy[j]);\n        dfs();\n        for(int j = l[i];j != i;j = l[j]) resume(qy[j]);\n        tot--;\n    }\n    resume(p);\n}\n\nint main()\n{\n    // freopen(\"1.in\" , \"r\" , stdin);\n    t = read() , n = 729 , m = 324;\n    while(t--)\n    {\n        sum = 0 , init();\n        for(int i = 1;i <= 9;i++)\n        {\n            for(int j = 1;j <= 9;j++)\n            {\n                a[i][j] = read();\n                for(int k = 1;k <= 9;k++)\n                {\n                    if(!a[i][j] || a[i][j] == k)\n                    {\n                        add(((i - 1) * 9 + j - 1) * 9 + k , 81 * 0 + (i - 1) * 9 + j);\n                        add(((i - 1) * 9 + j - 1) * 9 + k , 81 * 1 + (i - 1) * 9 + k);\n                        add(((i - 1) * 9 + j - 1) * 9 + k , 81 * 2 + (j - 1) * 9 + k);\n                        add(((i - 1) * 9 + j - 1) * 9 + k , 81 * 3 + ((i - 1) / 3 * 3 + (j - 1) / 3) * 9 + k);\n                    }\n                }\n            }\n        }\n        dfs();\n        cout << sum << endl;\n        if(sum == 1)\n        {\n            for(int i = 1;i <= 9;i++)\n            {\n                for(int j = 1;j <= 9;j++)\n                    cout << a[i][j] << \" \";\n                cout << endl;\n            }\n        }\n    }\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/32h4bh7i"
+  },
+  {
+   "lid": "8wzlt1ju",
+   "title": "【题解】SP13980 SUDOGOB - Sudoku goblin【DLX/DFS】",
+   "category": 2,
+   "time": 1611822503,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 390034,
+    "name": "DYan_Hyaena"
+   },
+   "content": "蒟蒻第一次发这种题解（有点激动）~~（虽然我认为这道题的难度岂止是徒有其表，简直是徒有其表）~~\n\n\n先看题目：[PORTAL](https://www.luogu.com.cn/problem/SP13980)\n\n\n\n题目内容是给你 $n$ 个 $9*9$ 的矩阵，求出每一个矩阵的解的数量。如果有唯一的解法，将解出的矩阵输出。\n\n```cpp\n\"注意：这一道题的样例有些问题，应该是搬运工搬题的时候把回车\n（C++里面输出回车可以为\\n）搞掉了。\n实际输入的时候把\\n改为回车就行了\"\n```\n\n这一道题有两个解法，一道是通过 DLX 算法，另一个是 DFS （别笑，真的可以）\n\n(update:更新了$LaTeX$)\n\n## Dancing Line X \n\n不熟悉的朋友可以去看一下DLX算法的介绍（by OI wiki）：[Portal](https://oi-wiki.org/search/dlx/)\n\nDLX的模板题：[Portal](https://www.luogu.com.cn/problem/P4929)\n\n这一道题实质上建模和一般数独题的思路简直是 **一模一样！** 我们只需要把数独套上DLX的框架就可以愉快的求解了。对于如何利用DLX解数独，可以去比如 [P1784](https://www.luogu.com.cn/problem/P1784) 的题解查看，各位大佬们讲的很详细了。\n\n因为是 $9*9$ 的数独，根据数独的要求，我们就可以把它转化为 \n\n$\\large 729$  行（ ⑨ 个 行， ⑨ 个列，⑨ 个⑨宫格上面都需要有数字）\n\n$\\large 324$  列（ 每个状态需要使用 $9 * 9 = 81$ 个列，共 4 个任务，分别对应数独的 4 个要求）\n\n$\\large 2916$   个 “1”（$729$ 行 $*$ $4$ 个任务） 的精确覆盖问题。\n\n同时，由于是我们需要把所有的可行的解的个数求出来，所以在搜索的时候显然下一层的搜索语句 \n\n```cpp\nif(dance(depth + 1))\n``` \n\n\n后面不能贸然的加上一个 `return true` ；最后我们加上一个计数器记录找到的解的个数就行了\n\n顺便注意一下每次 DLX 之前都需要重新维护一下数据，就可以大功告成了\n\n这里是代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\nusing namespace std;\nconst int maxx = 3e5;\nint idx,first[maxx],size[maxx];\nint n,m,g[15][15],up[maxx],down[maxx],lef[maxx],rgt[maxx],row[maxx],col[maxx],anses[maxx];\nint anscnt;\ninline void build(int n,int m)\n{\n\tfor(int i = 0; i <= m; i++)\n\t{\n\t\tlef[i] = i-1, rgt[i] = i+1;\n\t\tup[i] = down[i] = i;\n\t}\n\trgt[m] = 0, lef[0] = idx = m;\n\tmemset(first,0,sizeof(first));\n\tmemset(size,0,sizeof(size));\n\treturn;\n}\n\n\ninline void insert(int r, int c)\n{\n\tcol[++idx] = c, row[idx] = r;\n\tsize[c]++;\n\tup[idx] = c;\n\tdown[idx] = down[c];\n\tup[down[c]] = idx, down[c] = idx;\n\tif(!first[r])\n\t{\n\t\tfirst[r] = rgt[idx] = lef[idx] = idx;\n\t}\n\telse\n\t{\n\t\trgt[idx] = first[r];\n\t\tlef[idx] = lef[first[r]];\n\t\trgt[lef[first[r]]] = idx;\n\t\tlef[first[r]] = idx;\n\t}\n\treturn;\n}\n\ninline void remove(int c)\n{\n\tlef[rgt[c]] = lef[c], rgt[lef[c]] = rgt[c];\n\tfor(int i = down[c]; i != c; i = down[i])\n\t\tfor(int j = rgt[i]; j != i; j =rgt[j])\n\t\t{\n\t\t\tup[down[j]] = up[j];\n\t\t\tdown[up[j]] = down[j];\n\t\t\tsize[col[j]]--;\n\t\t}\n}\ninline void recover(int c)\n{\n\tfor(int i = up[c]; i != c; i = up[i])\n\t\tfor(int j = lef[i]; j != i; j = lef[j])\n\t\t{\n\t\t\tup[down[j]] = j;\n\t\t\tdown[up[j]] = j;\n\t\t\tsize[col[j]]++;\n\t\t}\n\tlef[rgt[c]] = c, rgt[lef[c]] = c;\n}\n\n\ninline bool dance(int depth)\n{\n\tif(!rgt[0])\n\t{\n\t\tanscnt++;\n\t\tfor(int i = 1; i < depth; i++)\n        {\n            int x=(anses[i] - 1) / 9 / 9 + 1;\n\t\t\tint y=(anses[i] - 1) /9 % 9 + 1;\n\t\t\tint z=(anses[i] - 1) % 9 + 1;\n            g[x][y] = z;\n        }\n        return true;\n\t}\n\tint c = rgt[0];\n\tfor(int i = rgt[0]; i != 0; i = rgt[i])\n\t\tif(size[i] < size[c]) c = i;//优先从比较少的列开始 \n\tremove(c);\n\tfor(int i = down[c]; i != c; i = down[i])\n\t{\n\t\tanses[depth] = row[i];\n\t\tfor(int j = rgt[i]; j != i; j = rgt[j]) remove(col[j]);\n\t\tif(dance(depth + 1));\n\t\tfor(int j = lef[i]; j != i; j = lef[j]) recover(col[j]);\n\t}\n\trecover(c);\n\treturn false;\n}\n//以上为DLX的实现\n\nint main()\n{\n\tint p;\n\tcin >> p;\n\twhile(p--)\n\t{\n\t\tanscnt = 0;\n\t\tfor(int i = 0; i < maxx; i++)\n\t\t{\n\t\t\tfirst[i] = row[i] = col[i] = up[i] = down[i] = lef[i] = rgt[i] = anses[i] = size[i] = 0;\n\t\t}\n\t\tbuild(729,324);\n\t\tmemset(g,0,sizeof(g)); //以上为每次求解数独前都需要的维护数据，不然只能解出第一个数独  \n     \n\t\tfor(int i = 1; i <= 9; i++)for(int j = 1; j <= 9; j++)\n\t\t{\n\t\t\tcin >> g[i][j];\n\t\t\tfor(int val = 1; val<= 9; val++)\n\t\t\t{\n\t\t\t\tif(g[i][j] != val && g[i][j]) continue;\n\t            int mr = ((i-1)*9+(j-1)) * 9 + val;\n\t            int tsk1 = (i-1) * 9 + (j-1) + 1;\n\t\t\t\tint tsk2 = 81 + (i-1) * 9 + val;\n\t\t\t\tint tsk3 = 81 * 3 + (j-1) * 9 + val;\n\t\t\t\tint tsk4 = 81 * 2 + (((i-1)/3) * 3 + ((j-1)/3)) * 9 + val;\n\t            insert(mr,tsk1);\n\t            insert(mr,tsk2);\n\t            insert(mr,tsk3);\n\t            insert(mr,tsk4);\n\t\t\t}\n\t\t}\n\t\tdance(1);\n\t\tcout << anscnt << endl;\n\t\tif(anscnt==1)\n\t\tfor(int i = 1; i <= 9; i++) \n\t\t{\n\t\t\tfor(int j = 1; j <= 9; j++)\n\t\t\t\tcout << g[i][j] << ' ';\n\t\t\tcout << endl;\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n\n## DFS\n\n什么？这题也能DFS？\n\n真的可以，我同机房的hxd就用了DFS写出来了（真的）\n\n首先让我们看一下题目要求\n\n时间要求：**10.0s**  空间要求：**1.46GB**\n\n我的天老爷！这空间，这时间，岂止是大，简直是大！出题人白给了我们瞎胡闹的机会！\n\n我们直接用DFS将图遍历一遍，每找到一次可行的解我们的答案就可以 +1，不可以的解我们就退回来，这道题也可以愉快地的解了~~\n\n以下code来自 @_Miyuki 的博客\n\n（已获得本人的同意）\n\n[【SP13980 SUDOGOB - Sudoku goblin】【DFS】](https://www.luogu.com.cn/blog/0214Miyuki/sp13980-sudogob-sudoku-goblindfs)\n\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define itn signed\n#define mian main\nusing namespace std ;\ninline int read()\n{\n    int x = 0 , f = 1 ; char ch = getchar() ;\n    while(!isdigit(ch)) {if(ch == '-') f = -1 ; ch = getchar() ;}\n    while(isdigit(ch)) {x = (x << 1) + (x << 3) + ch-48 ; ch = getchar() ;}\n    return f * x ;\n}\n\nint n , g[15][15] , ans , q[15][15] ;   // q 是当 ans == 1 时用来装 g 的\nbool h[15][15] , l[15][15] , p[15][15] ;  //分别表示行，列，格子\n\nvoid dfs(int x , int y)\n{\n    if(g[x][y] != 0)\n    {\n        if(x == 9 && y == 9)\n        {\n            ans ++ ;\n            for(int i = 1 ; i <= 9 ; ++ i)\n                for(int j = 1 ; j <= 9 ; ++ j)\n                    q[i][j] = g[i][j] ;\n        }\n        if(y == 9) dfs(x + 1 , 1) ;\n        else dfs(x , y + 1) ;\n    }\n    int a = ceil(x / 3.0) * 3 + (ceil(y / 3.0) - 3) ;\n    if(g[x][y] == 0)\n    {\n        for(int i = 1 ; i <= 9 ; ++ i)\n        {\n            if(!h[x][i] && !l[y][i] && !p[a][i])\n            {\n                g[x][y] = i ;\n                h[x][i] = true ; l[y][i] = true ; p[a][i] = true ;\n                if(x == 9 && y == 9)\n                {\n                    ans ++ ;\n                    for(int i = 1 ; i <= 9 ; ++ i)\n                        for(int j = 1 ; j <= 9 ; ++ j)\n                            q[i][j] = g[i][j] ;\n                }\n                if(y == 9) dfs(x + 1 , 1) ;\n                else dfs(x , y + 1) ;\n                g[x][y] = 0 ;\n                h[x][i] = false ; l[y][i] = false ; p[a][i] = false ;\n            }\n        }\n    }\n}\n\nitn mian()\n{\n    n = read() ;\n    for(int k = 1 ; k <= n ; ++ k)\n    {\n        ans = 0 ;\n        memset(h , false , sizeof(h)) ;\n        memset(l , false , sizeof(l)) ;\n        memset(p , false , sizeof(p)) ;\n        for(int i = 1 ; i <= 9 ; ++ i)\n            for(int j = 1 ; j <= 9 ; ++ j)\n            {\n                int a = ceil(i / 3.0) * 3 + (ceil(j / 3.0) - 3) ;\n                g[i][j] = read() ;\n                h[i][g[i][j]] = true ; l[j][g[i][j]] = true ; p[a][g[i][j]] = true ;\n            }\n        dfs(1 , 1) ;\n        printf(\"%lld\\n\" , ans) ;\n        if(ans == 1)\n            for(int i = 1 ; i <= 9 ; ++ i)\n            {\n                for(int j = 1 ; j <= 9 ; ++ j)\n                    printf(\"%lld \" , q[i][j]) ;\n                printf(\"\\n\") ;\n            }\n    }\n    return 0 ;\n}\n```\n\n\n大功告成！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8wzlt1ju"
+  },
+  {
+   "lid": "qpbqzkke",
+   "title": "SP13980 SUDOGOB - Sudoku goblin题解",
+   "category": 2,
+   "time": 1672925573,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 824865,
+    "name": "lraM416"
+   },
+   "content": "## 关于这题：\n\n### - 正解应该为 DLX ，不适用于蒟蒻。\n\n### - 时限 $10s$ ,有点离谱。\n\n\n------------\n\n\n这篇题解应该适用于大范围人群，思路为 DFS 。\n\n了解数独的人可以跳过本段：\n\n数独由九行九列九宫组成，其中每行每列每宫都有 $1$ 到 $9$ 的不重复数字组成。我们可以利用数独 “不重复” 的特性来解决这道题。\n\n### 解法：\n\n-  主函数：对于每个已经有的数直接在该行该列该宫中标记。\n\n- DFS ：从坐标 $1,1$ 搜到 $9,9$ 每次对搜的数在行列宫中标记，时间管够。\n\n宫的表示方法比行列略微麻烦一点，规律： 宫 = $\\dfrac{x-1}{3}$ $\\times 3 + \\dfrac{y-1}{3}+1$。\n\n$x$ 表示行数。\n\n$y$ 表示列数。\n\n\n\n------------\n\n## 代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint t,a[10][10],h[10][10],l[10][10],i,j,fz[10][10],b,s,k[10][10];\nvoid sc()\n{\n   for(int i=1;i<=9;i++){\n      for(int j=1;j<=9;j++)\n         k[i][j]=a[i][j];//复制数组。\n   }\n} \nvoid dfs(int x,int y)\n{\n   if(a[x][y]){//若已经有数了。\n      if(x==9&&y==9)s++,sc();//搜索结束。\n      else if(y==9)dfs(x+1,1);//一行结束，搜索下一行。\n      else dfs(x,y+1);//继续在本行搜索。\n      return;\n   }\n   int i;\n   for(i=1;i<=9;i++){// 枚举。\n      if(!(h[x][i])&&!(l[y][i])&&!(fz[(x-1)/3*3+(y-1)/3+1][i]))//若在行列宫中都没出现。\n      {\n         h[x][i]=l[y][i]=fz[(x-1)/3*3+(y-1)/3+1][i]=1;//打上标记。\n         a[x][y]=i;//赋值。\n         if(x==9&&y==9)s++,sc();//搜索结束。\n         else if(y==9)dfs(x+1,1);//于上面类似。\n         else dfs(x,y+1);\n         a[x][y]=0;//回溯。\n         h[x][i]=l[y][i]=fz[(x-1)/3*3+(y-1)/3+1][i]=0;//回溯。\n      }\n   }\n}\nint main()\n{\n   cin>>t;\n   while(t--){//多组数据。\n      s=0;\n      memset(h,0,sizeof h);\n      memset(l,0,sizeof l);\n      memset(a,0,sizeof a);\n      memset(fz,0,sizeof fz);//多测要清零。\n      for(i=1;i<=9;i++)\n         for(j=1;j<=9;j++){\n               cin>>b;\n               if(b)h[i][b]=l[j][b]=fz[(i-1)/3*3+(j-1)/3+1][b]=1;//若有数就打上标记。\n               a[i][j]=b;\n            }\n      dfs(1,1);//开始搜索。\n      cout<<s;\n      puts(\"\");\n      if(s==1){//如果只有一个方法，输出方阵。\n         for(i=1;i<=9;i++)\n         {\n            for(j=1;j<=9;j++) \n               cout<<k[i][j]<<' ';\n            puts(\"\");\n         }\n      }\n   }\n   return 0;//完结撒花！\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qpbqzkke"
+  },
+  {
+   "lid": "7sslmrhh",
+   "title": "SP13980",
+   "category": 2,
+   "time": 1644505106,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 559502,
+    "name": "TsH_GD"
+   },
+   "content": "#### 建议\n\n做题之前，最好先做[P1784](https://www.luogu.com.cn/problem/P1784)。\n\n两个题思路大体相同（DFS）。\n\n---\n\n### 题意：\n\n给定 $n$ 个 $9×9$ 的九宫格数独，对于每个数独，求出每个数独的解的数量，如果只有一个解，输出数独的唯一解。\n\n---\n\n## 思路\n\n*  使用DFS\n\n\t由于计算机无法一次性得出正确答案，所以需要反复填入。\n    \n   所以，由于DFS可以回溯的特性，这道题就迎刃而解了。\n\n\t**每个数可回溯重填，填到最后正确，解的数量增加**。\n\n* 使用二维数组进行模拟\n\n\t用二维数组模拟一个 $9×9$ 的宫格。\n    \n* 由于数据较大，数组需要开`long long`。\n\n* 由于需要判断行列是否重复，所以定义两个数组，在行/列填充数字后，进行标记。\n\n* 求宫的序号（最重要）\n\t\n   在判断宫内数字是否重复时，使用数学中判断数独所在宫的序号【公式】，将每一个填入。\n\n\t若设行数为 $a$，列数为 $b$。\n    \n   则有公式为： `（a-1）/3*3+(b-1)/3+1`。\n    \n---\n\n### code\n\n```\n#include<iostream>\n#include<cstring>\n#define maxn 15\n#define gc getchar()\nusing namespace std;\nint mp[maxn][maxn],dx[maxn][maxn];\nint dy[maxn][maxn],dc[maxn][maxn],dt[maxn][maxn];\nint n,ans;\ninline int read(){//快读 \n    int x=0; bool sgn=0; char s=gc;\n    while(!isdigit(s))sgn|=s=='-',s=gc;\n    while(isdigit(s))x=(x<<1)+(x<<3)+(s-'0'),s=gc;\n    return sgn?-x:x;\n}\ninline void dfs(int x,int y){\n\tif(mp[x][y]){\n\t\tif(x==9&&y==9){\n\t\t\tans++;\n\t\t    for(int i=1;i<=9;i++){\n\t\t        for(int j=1;j<=9;j++){\n\t\t            dt[i][j]=mp[i][j];\t\t            \t\t\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(y==9){\n\t\t\tdfs(x+1,1);\n\t\t}\n\t\telse{\n\t\t\tdfs(x,y+1);\n\t\t}\n\t}\n\telse{\n\t\tfor(int i=1;i<=9;i++){\n\t\t\tif(!dx[x][i]&&!dy[y][i]&&!dc[(x-1)/3*3+(y-1)/3+1][i]){\n\t\t\t\tdx[x][i]=dy[y][i]=dc[(x-1)/3*3+(y-1)/3+1][i]=1;\n\t\t\t\tmp[x][y]=i;\n\t\t\t\tif(x==9&&y==9){\n\t\t\t\t\tans++;\n\t\t            for(int i=1;i<=9;i++){\n\t\t            \tfor(int j=1;j<=9;j++){\n\t\t                    dt[i][j]=mp[i][j];\t\t            \t\t\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tif(y==9){\n\t\t\t\t\tdfs(x+1,1);\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tdfs(x,y+1);\n\t\t\t\t}\n\t\t\t\tmp[x][y]=dx[x][i]=dy[y][i]=dc[(x-1)/3*3+(y-1)/3+1][i]=0;\t\t\t\t\n\t\t\t}\n\t\t}\n\t}\n}\nint main(){\n\tn=read();\n\twhile(n--){\n\t\tmemset(dy,0,sizeof(dy));\n\t\tmemset(dx,0,sizeof(dx));\n\t\tmemset(dc,0,sizeof(dc));\n\t\tans=0;\n\t\tfor(int i=1;i<=9;i++){\n\t\t\tfor(int j=1;j<=9;j++){\n\t\t\t\tmp[i][j]=read();\n\t\t\t\tdx[i][mp[i][j]]=dy[j][mp[i][j]]=dc[(i-1)/3*3+(j-1)/3+1][mp[i][j]]=1;\n\t\t\t}\n\t\t}\n\t\tdfs(1,1);\n\t\tprintf(\"%d\\n\",ans); \n\t\tif(ans==1){\n\t\t\tfor(int i=1;i<=9;i++){\n\t\t\t\tfor(int j=1;j<=9;j++){\n\t\t\t\t\tprintf(\"%d \",dt[i][j]);\n\t\t\t\t}\n\t\t\t\tprintf(\"\\n\");\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7sslmrhh"
+  },
+  {
+   "lid": "20a4lxla",
+   "title": "SP13980 题解",
+   "category": 2,
+   "time": 1643107245,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 486799,
+    "name": "BlackPanda"
+   },
+   "content": "### [题目传送门](https://www.luogu.com.cn/problem/SP13980)\n\n------------\n### 题意：\n给定 $n$ 个 $9×9$ 的九宫格数独，对于每个数独，求出每个数独的解的数量，如果只有一个解，输出数独的唯一解。\n\n------------\n### 思路：\n\n- SP13980 这道题可以用 DFS 深度优先搜索来做，因为深搜可以进行回溯，如果一个数填错可以倒回来重新填，如果填到最后全部正确，解的数量增加。\n\n- 在判断行列是否重复时，我们可以定义两个 $bool$ 标记数组，当该行/列填充数字时，就进行标记。\n\n- 在判断宫内数字是否重复时，我们可以用数学中判断数独所在宫的序号的方法，逐个数字填充标记即可（公式见下）。\n\n- 在数独中求一个宫的序号，可以用以下公式求解：\n\n\t我们先假设行数为 $x$，列数为 $y$。则：\n    \n\t```所在宫序号=（x-1）/3*3+(y-1)/3+1 ```\n   \n\n------------\n\n（注： 这道题和[P1784 数独](https://www.luogu.com.cn/problem/P1784)的思路完全一样，都可以用 DFS 来做。）\n\n------------\n### code：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nbool mp[15][15];\nint vx[15][15];\nbool vy[15][15],vc[15][15],vt[15][15];//表示每行，每列，每个格子\nlong long n,cnt;\n\nvoid dfs(int x,int y){\n\tif(mp[x][y]){\t//已经访问过\n\t\tif(x==9&&y==9){\t//填写完成\n\t\t\tcnt++;\n            for(int i=1;i<=9;i++)\n                for(int j=1;j<=9;j++)\n                    vt[i][j]=mp[i][j];\n\t\t}\n\t\tif(y==9)\tdfs(x+1,1);\n\t\telse\tdfs(x,y+1);\n\t}\n\telse{\t//if（!mp[x][y]）\n\t\tfor(int i=1;i<=9;i++){\n\t\t\tif(!vx[x][i]&&!vy[y][i]&&!vc[(x-1)/3*3+(y-1)/3+1][i]){\t//这个格子还未填写过\n\t\t\t\tvx[x][i]=1;\n\t\t\t\tvy[y][i]=1;\n\t\t\t\tvc[(x-1)/3*3+(y-1)/3+1][i]=1;\n\t\t\t\tmp[x][y]=i;\n\t\t\t\tif(x==9&&y==9){\t\n\t\t\t\t\tcnt++;\n\t\t            for(int i=1;i<=9;i++)\n\t\t                for(int j=1;j<=9;j++)\n\t\t                    vt[i][j]=mp[i][j];\n\t\t\t\t}\n\t\t\t\tif(y==9)\tdfs(x+1,1);\t//继续递归填下一个\n\t\t\t\telse\tdfs(x,y+1);\n\t\t\t\tmp[x][y]=0;\t//回溯\n\t\t\t\tvx[x][i]=0;\n\t\t\t\tvy[y][i]=0;\n\t\t\t\tvc[(x-1)/3*3+(y-1)/3+1][i]=0;\t\t\t\t\n\t\t\t}\n\t\t}\n\t}\n}\nint main(){\n\tcin>>n;\n\twhile(n--){\n\t\tmemset(vy,0,sizeof(vy));\n\t\tmemset(vx,0,sizeof(vx));\n\t\tmemset(vc,0,sizeof(vc));\n\t\tcnt=0;\n\t\tfor(int i=1;i<=9;i++){\n\t\t\tfor(int j=1;j<=9;j++){\n\t\t\t\tcin>>mp[i][j];\n\t\t\t\tvx[i][mp[i][j]]=1;\n\t\t\t\tvy[j][mp[i][j]]=1;\n\t\t\t\tvc[(i-1)/3*3+(j-1)/3+1][mp[i][j]]=1;\n\t\t\t}\n\t\t}\n\t\tdfs(1,1);\n\t\tcout<<cnt<<endl;\n\t\tif(cnt==1){\n\t\t\tfor(int i=1;i<=9;i++){\n\t\t\t\tfor(int j=1;j<=9;j++)\n\t\t\t\t\tcout<<vt[i][j]<<\" \";\n\t\t\t\tcout<<endl;\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/20a4lxla"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP13980",
+ "fetched_at": "2026-12-30T13:48:48+08:00",
+ "source": "luogu.com.cn"
+}

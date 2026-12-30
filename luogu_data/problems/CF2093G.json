@@ -1,0 +1,210 @@
+{
+ "pid": "CF2093G",
+ "type": "CF",
+ "name": "Shorten the Array",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  300
+ ],
+ "tagNames": [
+  "贪心",
+  "字典树 Trie"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "6\n5 0\n1 2 3 4 5\n5 7\n1 2 3 4 5\n5 8\n1 2 3 4 5\n5 7\n3 5 1 4 2\n5 3\n3 5 1 4 2\n6 71\n26 56 12 45 60 27",
+   "1\n2\n-1\n4\n2\n-1"
+  ]
+ ],
+ "content": {
+  "name": "Shorten the Array",
+  "background": "",
+  "description": "一个长度为 $m$ 的数组 $b$ 的美观度定义为所有可能数对 $1 \\le i \\le j \\le m$ 中 $b_i \\oplus b_j$ 的最大值，其中 $x \\oplus y$ 表示数字 $x$ 和 $y$ 的[按位异或](https://en.wikipedia.org/wiki/Bitwise_operation#XOR)。我们将数组 $b$ 的美观度记为 $f(b)$。\n\n如果一个数组 $b$ 满足 $f(b) \\ge k$，则称该数组是美观的。\n\n最近，Kostya 从商店购买了一个长度为 $n$ 的数组 $a$。他认为这个数组太长了，因此计划从中截取一个美观的子数组。也就是说，他需要选择两个数字 $l$ 和 $r$（$1 \\le l \\le r \\le n$），使得子数组 $a_{l \\dots r}$ 是美观的。这样的子数组的长度为 $r - l + 1$。整个数组 $a$ 也被视为一个子数组（此时 $l = 1$ 且 $r = n$）。\n\n你的任务是找出数组 $a$ 中最短美观子数组的长度。如果不存在美观的子数组，则输出 $-1$。",
+  "formatI": "第一行包含测试用例的数量 $t$（$1 \\le t \\le 10^4$）。\n\n接下来是 $t$ 个由两行组成的测试块：\n\n每个测试块的第一行包含两个整数 $n$ 和 $k$（$1 \\le n \\le 2 \\cdot 10^5$，$0 \\le k \\le 10^9$）。\n\n每个测试块的第二行包含数组 $a$，由 $n$ 个整数组成（$0 \\le a_i \\le 10^9$）。\n\n保证所有测试用例的 $n$ 之和不超过 $2 \\cdot 10^5$。\n",
+  "formatO": "对于每个测试用例，输出一个整数——满足 $f(a_{l \\dots r}) \\ge k$ 的最短子数组 $(l, r)$ 的长度。如果不存在这样的子数组，则输出 $-1$。\n",
+  "hint": "翻译由 DeepSeek V3 完成",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ae1aujlw",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1744246367,
+   "upvote": 10,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 470769,
+    "name": "DengStar"
+   },
+   "content": "套路性地想到用 01-Trie 维护二进制数来解决这类问题。具体而言有两种方法：\n\n## 方法 I\n\n这是官方题解的做法。\n\n寻找两个整数，使得它们的异或和最大，这是经典问题。但在本题中，我们不需要异或和最大，而只需要不小于某个阈值 $k$。把 $\\ge k$ 这个条件看作：存在某个位置 $i$，使得 $x \\oplus y$ 和 $k$ 从最高位到第 $i + 1$ 位都相同，而 $x \\oplus y$ 的第 $i$ 位大于 $k$ 的第 $i$ 位（显然 $k$ 的第 $i$ 位只能为 $0$）；或者 $x \\oplus y = k$。\n\n因此我们可以枚举 $i$ 来计算答案。具体而言，在 Trie 上维护每个节点的子树中元素编号的最大值。查询答案时，从高位到低位枚举 $i$，沿着 $x \\oplus k$ 的路径走。如果 $k$ 的第 $i$ 位为 $0$，那么尝试更新答案。\n\n记 $w = \\max a_{i}$，时间复杂度 $O(n \\log w)$。[AC 记录](https://codeforces.com/contest/2093/submission/314818569)\n\n```cpp\nint query(int x) {\n    int u = 1, res = -1;\n    for(int i = w; i >= 0; i--) {\n        int x_bit = (x >> i) & 1;\n        int k_bit = (k >> i) & 1;\n        if(k_bit == 1) {\n            if(!t[u][x_bit ^ 1]) {\n                return res;\n            }\n            u = t[u][x_bit ^ 1];\n        } else {\n            if(t[u][x_bit ^ 1]) {\n                res = max(res, mx[t[u][x_bit ^ 1]]);\n            }\n            if(!t[u][x_bit]) {\n                return res;\n            }\n            u = t[u][x_bit];\n        }\n    }\n    res = max(res, mx[u]);\n    return res;\n}\n```\n\n## 方法 II\n\n这是 jiangly 的双指针做法。\n\n为了方便，称满足 $a_i \\oplus a_j \\ge k$ 的二元组 $(i, j)$ 为“好的”。\n\n逐个在 Trie 上加入 $a_i$，同时维护一个指针 $j$，初始为 $1$。在 Trie 上查询使得 $a_i \\oplus y$ 最大的 $y$，如果 $a_i \\oplus y \\ge k$，则说明 $[j, i]$ 区间中有一个好的对，因此答案至多为 $i - j + 1$。然后在 Trie 上**删除** $a_j$，令 $j$ 右移一位，继续查询。重复这个过程直到 $j = i$ 或 $[j, i]$ 区间内不存在好的对为止。\n\n```cpp\nfor(int i = 1, j = 1; i <= n; i++) {\n    while(j <= i && tr.query(a[i]) >= k) {\n        ans = min(ans, i - j + 1);\n        tr.add(a[j], -1);\n        j++;\n    }\n    tr.add(a[i], 1);\n}\n```\n\n为什么这是正确的？如果 $(j, i)$ 是一个好的对，则答案至多为 $i - j + 1$。当 $i \\gets i + 1$ 时，$[1, j]$ 中的元素到 $i$ 的距离都不小于 $i - j + 1$ 了，可以直接忽略。因此我们删除 $a_j$ 是正确的。\n\n由于每个元素都被加入 Trie 一次，从 Trie 上删除至多一次，因此时间复杂度也是 $O(n \\log w)$。[AC 记录](https://codeforces.com/contest/2093/submission/314760485)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ae1aujlw"
+  },
+  {
+   "lid": "g2pikvbh",
+   "title": "CF2093G 题解",
+   "category": 2,
+   "time": 1744387407,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 565265,
+    "name": "I_will_AKIOI"
+   },
+   "content": "发现最优区间的两个端点的异或值肯定 $\\ge k$，否则就可以通过缩小这个区间使答案更优。\n\n因此我们从大到小枚举区间右端点 $r$，找到一个最大的 $l$，使得 $a_l\\oplus a_r\\ge k$。\n\n我们知道求数组中两两异或最大值可以使用 01trie 维护。这个题也是一样，在枚举 $r$ 的过程中把 $a_r$ 加入到 01trie 中然后查询 $a_r$ 和谁异或 $\\ge k$。\n\n接着考虑如何查询。仿照求两两异或最大值的例子，我们从高位到低位枚举二进制位，记录当前异或结果 $res$，当前找到的最大的 $l$ 为 $maxx$。下文相同的一位定义为和 $a_r$ 二进制下第 $i$ 位相同，相反的一位反之。\n\n+ 第 $i$ 位为叶子，直接返回答案。\n\n+ 否则有地方可以走，我们首选和 $a_r$ 第 $i$ 位相反的。\n\n  + 如果 $res+2^i<k$，那么走相反的一位肯定不劣。\n \n  + 但是如果 $res+2^i\\ge k$，那么我们可以选择走相反的一位，使得 $res\\ge k$，满足要求。也可以选择走相同的一位，看看接下来有没有机会让答案更小。那么记录一下 $pos_{rt}$ 表示字典树以 $rt$ 为根的子树内被加入的数在 $a$ 数组中下标最大值。让 $maxx$ 和相反的一位的子树内的答案取 $\\max$。接着走相同的一位尝试更小的答案。\n\n+ 没有相反的儿子，只能走相同的。那么直接走就可以，对答案没有影响。\n \n```cpp\n#include<bits/stdc++.h>\n#define N 200005\n#define M 30\n#pragma GCC optimize(\"O3\")\nusing namespace std;\nint n,m,ans,a[N];\nstruct Trie\n{\n\tint t[N*M][2],pos[N*M],cnt;\n\tvoid clear()\n\t{\n\t\tfor(int i=1;i<=cnt;i++) t[i][0]=t[i][1]=pos[i]=0;\n\t\tcnt=1;\n\t\treturn;\n\t}\n\tvoid insert(int x,int y)//插入一个数，数值为 x，下标为 y\n\t{\n\t\tint rt=1;\n\t\tfor(int i=M;i>=0;i--)\n\t\t{\n\t\t\tbool now=(x&(1<<i));\n\t\t\tif(!t[rt][now]) t[rt][now]=++cnt;\n\t\t\trt=t[rt][now];\n\t\t\tpos[rt]=max(pos[rt],y);//子树内下标最大值\n\t\t}\n\t\treturn;\n\t}\n\tint query(int x)//返回满足 a[l]^a[r]>=k 的最大的 l\n\t{\n\t\tint rt=1,res=0,maxx=-1;\n\t\tfor(int i=M;i>=0;i--)\n\t\t{\n\t\t\tbool now=(x&(1<<i));\n\t\t\tif(t[rt][now^1])//可以走相反的一位\n\t\t\t{\n\t\t\t\tif((res+(1<<i))>=m) maxx=max(maxx,pos[t[rt][now^1]]),rt=t[rt][now];//能找到答案，走相同的一位\n\t\t\t\telse rt=t[rt][now^1],res+=(1<<i);//不能达到要求，走相同的一位\n\t\t\t}\n\t\t\telse if(t[rt][now]) rt=t[rt][now];//走不了相反的\n\t\t\telse break;//叶子结点\n\t\t}\n\t\treturn maxx;\n\t}\n}t;\nvoid solve()\n{\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++) cin>>a[i];\n\tif(m==0) {cout<<1<<\"\\n\";return;}//特判\n\tans=1e9;\n\tt.clear();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tt.insert(a[i],i);\n\t\tint res=t.query(a[i]);\n\t\tif(res!=-1) ans=min(ans,i-res+1);\n\t}\n\tif(ans==1e9) cout<<-1<<\"\\n\";\n\telse cout<<ans<<\"\\n\";\n\treturn;\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tint t;\n\tcin>>t;\n\twhile(t--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g2pikvbh"
+  },
+  {
+   "lid": "a0wv3yc0",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1744710335,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 450233,
+    "name": "IGpig"
+   },
+   "content": "## CF2093G\n\n### Solution\n\n参考了上面大佬的做法。\n\n看到子串，想到双指针。因为求任意两个数异或的最大值是字典数的基本操作，比如[这道题](https://loj.ac/p/10050)就是一个 01 字典树的例子。\n\n考虑做法：\n\n- 每次把一个 $a_i$ 加入字典树。\n- 记录一个左端点 $j$，每次加入时如果存在一个 $x$ 使 $(a_i \\bigoplus x)$ 就把 $j$ 往右移，并且删掉 $a_j$。\n- 在移动的过程中记录 $ans=\\min(i-j+1)$。\n\n可以发现如果 $a_j=x$ 后删掉 $a_j$ 就不能往前移了，而在删掉 $a_j$ 之后即使还有符合的也已经大于 $ans$，可以不要考虑。\n\n\n\n### Code\n\n~~~cpp\n#include<bits/stdc++.h>\nusing namespace std;\nusing LL=long long;\nLL n,t,k,a[500005],ans;\nstruct trie{\n\tLL num=1,tr[5000005][2],cnt[5000005];\n\tinline LL node(){\n\t\tLL x=++num;\n\t\ttr[x][1]=tr[x][0]=cnt[x]=0;\n\t\treturn x;\n\t}\n\tLL query(LL x){\n\t\tLL loc=1,res=0;\n\t\tfor(int i=32;i>=0;i--){\n\t\t\tLL p=(x>>i)&1;\n\t\t\tif(cnt[tr[loc][p^1]]){\n\t\t\t\tp=p^1;\n\t\t\t}\n\t\t\tloc=tr[loc][p];\n\t\t\tres|=((p)<<i);\n\t\t}\n\t\treturn res^x;\n\t}\n\tvoid add(LL x){\n\t\tLL loc= 1;\n        for(int i = 32; i >= 0; i--) {\n            LL p = (x >> i) & 1;\n            if(!tr[loc][p]) {\n                tr[loc][p] = node();\n            }\n            loc = tr[loc][p];\n            cnt[loc]+=1;\n        }\n\t}\n\tvoid del(LL x){\n\t\tLL loc= 1;\n        for(int i = 32; i >= 0; i--) {\n            LL p = (x >> i) & 1;\n            if(!tr[loc][p]) {\n                tr[loc][p] = node();\n            }\n            loc = tr[loc][p];\n            cnt[loc]-=1;\n        }\n\t}\n}tree;\nint main(){\n\tcin>>t;\n\twhile(t--){\n\t\tans=1e12;\n\t\tcin>>n>>k;\n\t\tfor(int i=1;i<=n;i++) cin>>a[i];\n\t\tif(k==0){\n\t\t\tcout<<\"1\\n\";\n\t\t\tcontinue;\n\t\t}\n\t\t\n\t\ttree.num=0,tree.node();\n\t\tfor(int i=1,j=1;i<=n;i++){\n\t\t\twhile(i>=j&&tree.query(a[i])>=k){\n\t\t\t\tans=min(ans,LL(i-j+1));\n\t\t\t\ttree.del(a[j++]);\n\t\t\t}\n\t\t\ttree.add(a[i]);\n\t\t}\n\t\tcout<<(ans<=n ? ans : -1)<<endl;\n\t}\n\treturn 0;\n}\n\n\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a0wv3yc0"
+  },
+  {
+   "lid": "o1oa0rol",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1757511117,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1145280,
+    "name": "Trent900"
+   },
+   "content": "# CF2093G\n将题目转化为：找每一对**对应的数异或值**不小于 $k$ 的下标（可以相同）中，距离最近的那一对。\n\n由于涉及到位运算以及比较，可以考虑使用 01trie 维护每一个节点的子树上最大（最靠后）的下标。\n### 查询时\n若 $k$ 的当前位为 $1$，那么必须强制选择异或上 $a_i$ 当前位结果为 $1$ 的分岔。若 $k$ 当前位为 $0$，那么肯定要走异或上 $a_i$ 当前位结果为 $0$ 的分岔，但是不要忘记同时用另一边的值更新答案。\n- 如果成功走到底，那么用底部的值再次更新答案。\n## 代码\n关于 trie 在多测中如何快速初始化，感谢[这些大佬](https://www.luogu.com.cn/discuss/1150502)。\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nconst int N = 2e5 + 7;\n\nint n, k;\n\nstruct trie{\n    int nxt[N * 40][2], cnt, mx[N * 40];\n    void init(){\n        cnt = 0;\n        nxt[0][0] = nxt[0][1] = mx[0] = 0;\n    }\n    int nn(){\n        int x = ++ cnt;\n        nxt[x][0] = nxt[x][1] = mx[x] = 0;\n        return x;\n    }\n    void insert(int x, int idx){\n        int pos = 0;\n        for(int s = 30; s >= 0; s --){\n            int ws = ((x >> s) & 1);\n            if(nxt[pos][ws] == 0) nxt[pos][ws] = nn();\n            pos = nxt[pos][ws];\n            mx[pos] = max(mx[pos], idx);\n        }\n    }\n    int qur(int x){\n        int pos = 0, res = -11451419;\n        for(int s = 30; s >= 0; s --){\n            int wx = ((x >> s) & 1);\n            int wk = ((k >> s) & 1);\n            int ns = (wx ^ 1);\n            if(wk){\n                if(nxt[pos][ns] == 0) return res;\n                pos = nxt[pos][ns];\n            }\n            else{\n                if(nxt[pos][ns]) res = max(res, mx[nxt[pos][ns]]);\n                if(nxt[pos][wx] == 0) return res;\n                pos = nxt[pos][wx];\n            }\n        }\n        return max(res, mx[pos]);\n    }\n} sq;\n\nvoid solve(){\n    int ans = 1145141919;\n    cin >> n >> k;\n    vector<int> a(n + 1);\n    sq.init();\n    for(int i = 1; i <= n; i ++){\n        cin >> a[i];\n    }\n    for(int i = 1; i <= n; i ++){\n        sq.insert(a[i], i);\n        ans = min(ans, i - sq.qur(a[i]) + 1);\n    }\n    if(ans >= 1e6) cout << \"-1\\n\";\n    else cout << ans << \"\\n\";\n}\n\nint main(){\n\n    int t; cin >> t;\n    while(t --){\n        solve();\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o1oa0rol"
+  },
+  {
+   "lid": "tce7ehg8",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1753363141,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 701767,
+    "name": "_little_duck_"
+   },
+   "content": "# Shorten the Array 题解\n## 题意\n一个长度为 $m$ 的数组 $b$ 的美观度定义为所有可能数对 $1 \\le i \\le j \\le m$ 中 $b_i \\oplus b_j$ 的最大值，其中 $x \\oplus y$ 表示数字 $x$ 和 $y$ 的按位异或。我们将数组 $b$ 的美观度记为 $f(b)$。现在给定一个长度为 $n$ 的数组 $a$ 和非负整数 $k$。问满足 $f(a_{l \\dots r}) \\ge k$ 的最短子数组 $[l, r]$ 的长度。如果不存在这样的子数组，则输出 `−1`。\n## 思路\n对于每个输入，如果 $k$ 为 $0$，则输出 $1$；否则使用双指针加 01-trie 维护范围内元素。当右指针扩张时，将元素插入 01-trie 中；当左指针收缩时，统计最大异或和是否大于等于 $k$，如果这样，就记录指针间隔长度，最后将元素移除一份。\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N = 6e6 + 10;\nint n, k, a[N];\n\nstruct trie{\n  int nxt[N][3], cnt = 1, f[N];\n  void init(){\n    for(int i = 0; i <= cnt + 1; i++){\n      f[i] = nxt[i][0] = nxt[i][1] = 0;\n    }\n    cnt = 1;\n  }\n  void insert(int x, int v){\n    int u = 0;\n    for(int i = 30; i >= 0; i--){\n      int c = ((x >> i) & 1);\n      if(!nxt[u][c]) nxt[u][c] = ++cnt;\n      u = nxt[u][c];\n      f[u] += v;\n    }\n  }\n  int query(int x){\n    int sum = 0, u = 0;\n    for(int i = 30; i >= 0; i--){\n      int c = ((x >> i) & 1);\n      if(nxt[u][c ^ 1] && f[nxt[u][c ^ 1]]){\n        sum |= (1 << i);\n        u = nxt[u][c ^ 1];\n      }\n      else if(f[nxt[u][c]]){\n        u = nxt[u][c];\n      }\n    }\n    return sum;\n  }\n}t;\n\nvoid solve(){\n  t.init();\n  cin >> n >> k;\n  for(int i = 1; i <= n; i++){\n    cin >> a[i];\n  }\n  if(k == 0){\n    cout << 1 << \"\\n\";\n    return ;\n  }\n  int ans = INT_MAX;\n  for(int i = 1, j = 1; i <= n && j <= n; j++){\n    t.insert(a[j], 1);\n    while(i < j && t.query(a[j]) >= k){\n      ans = min(ans, j - i + 1);\n      t.insert(a[i], -1);\n      i++;\n    }\n  }\n  cout << (ans == INT_MAX ? -1 : ans) << \"\\n\";\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  int T;\n  cin >> T;\n  while(T--){\n    solve();\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tce7ehg8"
+  },
+  {
+   "lid": "2wjdi8op",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1745492595,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 905636,
+    "name": "_xguagua_Firefly_"
+   },
+   "content": "### 分析\n\n可持久化做法（对于一道绿题是不是太过了）。\n\n我们先来证明一下单调性，只要一个数组满足给定的条件，那包含这个数组的数组一定满足，因为你加了数还是可以选满足条件的那一对。\n\n所以我们可以枚举每个 $b _ {i}$ 作为右端点，然后二分左端点，使得左端点是满足条件的端点中最靠近右端点的。\n\n我们需要求区间异或最大值，那直接上可持久化字典树，时间复杂度 $\\Omicron(n \\log n \\log V)$，$V$ 表示值域大小，反正能过。\n\n### Code\n\n```cpp\n#include <bits/extc++.h>\n#define int long long\nusing namespace std;\n\nconstexpr int MAXN = 2e5 + 5,U = 30;\nstruct ARIS\n{\n    int ch[2];\n    int val;\n}tree[MAXN * 60];\n#define son(rt,v) tree[rt].ch[v]\nint cnt,root[MAXN];\ninline int newNode()\n{\n    ++cnt;\n    son(cnt,0) = son(cnt,1) = tree[cnt].val = 0;\n    return cnt;\n}\ninline void insert(int rt,int o,int val)\n{\n    for(int i = U;i >= 0;i--)\n    {\n        tree[rt].val = tree[o].val + 1;\n        if((val >> i) & 1)\n        {\n            if(!son(rt,1))\n                son(rt,1) = newNode();\n            son(rt,0) = son(o,0);\n            rt = son(rt,1),o = son(o,1);\n        }\n        else\n        {\n            if(!son(rt,0))\n                son(rt,0) = newNode();\n            son(rt,1) = son(o,1);\n            rt = son(rt,0),o = son(o,0);\n        }\n    }\n    tree[rt].val = tree[o].val + 1;\n}\ninline int query(int u,int v,int val)\n{\n    int res = 0;\n    for(int i = U;i >= 0;i--)\n    {\n        bool t = (val >> i) & 1;\n        if(tree[son(v,!t)].val - tree[son(u,!t)].val)\n        {\n            res |= 1 << i;\n            v = son(v,!t),u = son(u,!t);\n        }\n        else\n            v = son(v,t),u = son(u,t);\n    }\n    return res;\n}\n\nint T;\nint n,k,a[MAXN];\ninline void Solve()\n{\n    cnt = 0;\n    cin >> n >> k;\n    for(int i = 1;i <= n;i++)\n    {\n        cin >> a[i];\n        root[i] = newNode();\n        insert(root[i],root[i - 1],a[i]);\n    }\n    int ans = 0x3f3f3f3f3f3f3f3f;\n    for(int i = 1;i <= n;i++)\n    {\n        int l = 1,r = i,mid;\n        while(l <= r)\n        {\n            mid = (l + r) >> 1;\n            if(query(root[mid - 1],root[i],a[i]) >= k)\n                l = mid + 1;\n            else\n                r = mid - 1;\n        }\n        if(l - 1)\n            ans = min(ans,i - l + 2);\n    }\n    cout << ((ans == 0x3f3f3f3f3f3f3f3f) ? -1 : ans) << \"\\n\";\n}\nsigned main()\n{\n    ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n    cin >> T;\n    while(T--)\n       Solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2wjdi8op"
+  },
+  {
+   "lid": "frgz63qg",
+   "title": "CodeForces - 2093G",
+   "category": 2,
+   "time": 1753362196,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 702221,
+    "name": "Chthohepta"
+   },
+   "content": "# CodeForces - 2093G Shorten the Array\n\n## 题意\n\n定义长度为 $m$ 的数组 $b$ 的\"美丽值\"为所有可能数对\n $1 \\le i \\le j \\le n$ 中 $\\max(b_i \\oplus b_j)$ 的值。我们将数组 $b$ 的美丽值记为 $f(b)$。\n\n当满足 $f(b) \\ge k$ 条件时，我们称数组 $b$ 是美丽的。\n\n每次从 $a$ 中截出 $l$ 到 $r$ 的子数组，找出数组 $a$ 中最短的美丽子数组长度。如果不存在美丽子数组，则输出 $-1$。\n\n## 思路\n\n对于这种区间问题，我们可以用双指针，固定左端点，移动右端点。\n\n当 $\\left[l, r\\right]$ 满足要求时，$\\left[l, r + 1\\right]，\\left[l, r + 2\\right] \\cdots \\left[l, n\\right]$ 一定满足要求，所以我们找出每个 $l$ 的最小的 $r$，统计答案。\n\n可以用字典树查找最小值。\n\n## 代码\n\n~~~Cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\nll read(){ ll x = 0, f = 1; char ch = getchar(); while(ch < '0' || ch > '9'){ if(ch == '-'){ f = -1; } ch = getchar(); } while(ch >= '0' && ch <= '9'){ x = x * 10 + ch - '0', ch = getchar(); } return x * f; }\nvoid write(ll x) { if(x < 0){ putchar('-'), x = -x; } if(x > 9){ write(x / 10); } putchar(x % 10 + '0'); }\n\nconst int N = 2e5 + 3;\nint q, n, k;\nint a[N], ans;\n\nint t[N * 31][2], tc;\nint c[N * 31];\n\nvoid change(int x, int s){\n    int p = 0;\n    for(int i = 31; i >= 0; i --){\n        int w = (x >> i) & 1;\n        if(!t[p][w]) t[p][w] = ++ tc;\n        p = t[p][w];\n        c[p] += s;\n    }\n}\n\nint Find(int x){\n    int p = 0, ans = 0;\n    for(int i = 31; i >= 0; i --){\n        int w = (x >> i) & 1;\n        if(!t[p][w ^ 1] || !c[t[p][w ^ 1]]) p = t[p][w];\n        else p = t[p][w ^ 1], ans |= (1 << i);\n    }\n    return ans;\n}\n\nint main(){\n\n    q = read();\n    while(q --){\n        for(int i = 0; i <= tc; i ++){\n            t[i][0] = t[i][1] = c[i] = 0;\n        }\n        tc = 0;\n\n        ans = 1e9;\n        n = read(), k = read();\n        for(int i = 1; i <= n; i ++){\n            a[i] = read();\n        }\n\n        for(int l = 1, r = 0; l <= n; l ++){\n            while(r < l){\n                r ++;\n                change(a[r], 1);\n            }\n            while(Find(a[r]) < k && r < n){\n                r ++;\n                change(a[r], 1);\n            }\n\n            if(Find(a[r]) < k) continue;\n\n            ans = min(ans, r - l + 1);\n            change(a[l], -1);\n        }\n\n        if(ans == 1e9) cout << \"-1\\n\";\n        else write(ans), putchar('\\n');\n    }\n\n    return 0;\n}\n\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/frgz63qg"
+  },
+  {
+   "lid": "z2pjnzp0",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1753357863,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1070026,
+    "name": "yuhong056"
+   },
+   "content": "# 题解：CF2093G Shorten the Array\n## 题意\n给定数组 $A$，设 $f(l, r)$ 为 $\\max\\limits_{l \\le i \\le j \\le r} A_i \\oplus A_j$，其中 $\\oplus$ 为按位异或运算。\n\n找到一个长度最小的连续子数组 $A_l, A_{l + 1}, \\dots, A_r$，使其满足 $f(l, r) \\ge k$。\n## 思路\n首先很明显，如果最终答案为 $(l, r)$，那么必然满足 $A_r \\oplus A_l \\ge k$。因为，如果他扩大，就不会是长度最小的了。\n\n而且，这题有一个单调性，若 $l$ 固定，则 $r$ 越大，就越可能满足要求。\n\n同理，若 $r$ 固定，可以得出，$l$ 越大，就越不可能满足要求。\n\n因此，我们可以使用类似双指针的写法，枚举 $r$，找到最后一个满足条件的地方，统计答案。\n\n但是，我们知道了 $l, r$，怎么判断是否满足要求呢？\n\n很明显，这是一个求区间异或最值的问题，可以使用 01 字典树解决。\n\n详细介绍请见 [oiwiki](https://oi-wiki.org/string/trie/#%E7%BB%B4%E6%8A%A4%E5%BC%82%E6%88%96%E5%92%8C)。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int MAXN = 1e5 + 15;\n\nint a[MAXN];\n\nstruct Trie_01{\n  int nxt[MAXN << 6][2];\n  int cnt[MAXN << 6];\n  int tot;\n  void init() {\n    tot = 0;\n  }\n  void insert(int s) {\n    int r = 0;\n    for(int i = 31; ~i; i--) {\n      int x = (s >> i & 1);\n      if(!nxt[r][x])nxt[r][x] = ++tot;\n      r = nxt[r][x];\n      cnt[r]++;\n    }\n  }\n  void del(int s) {\n    int r = 0;\n    for(int i = 31; ~i; i--) {\n      int x = (s >> i & 1);\n      r = nxt[r][x];\n      cnt[r]--;\n    }\n  }\n  int ask(int s){\n    int r = 0, ans = 0;\n    for(int i = 31; ~i; i--) {\n      int x = (s >> i & 1);\n      if(nxt[r][x ^ 1] && cnt[nxt[r][x ^ 1]] > 0) {\n        ans += 1 << i;\n        r = nxt[r][x ^ 1];\n      }else{\n        r = nxt[r][x];\n      }\n    }\n    return ans;\n  }\n}T;\n\nvoid solve() {\n  T.init();\n  int n, k;\n  cin >> n >> k;\n  int ans = n + 1;\n  for(int i = 1; i <= n; i++) {\n    cin >> a[i];\n  }\n  bool ok = 0;\n  int l = 1, r = 1;\n  for(; r <= n; r++) {\n    T.insert(a[r]);\n    int ls = 0;\n    for(; l <= r && T.ask(a[r]) >= k; l++) {\n      ls = T.ask(a[r]);\n      T.del(a[l]);\n    }\n    if(ls >= k){\n      ans = min(ans, r - l + 2);\n    }\n  }\n  for(int i = 0; i <= T.tot; i++) {\n    T.cnt[i] = 0;\n    T.nxt[i][0] = T.nxt[i][1] = 0;\n  }\n  cout << (ans == n + 1 ? -1 : ans) << '\\n';\n\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0);\n  int t;\n  for(cin >> t; t--; solve());\n  return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z2pjnzp0"
+  },
+  {
+   "lid": "y4tn3ipk",
+   "title": "CF2093G 题解",
+   "category": 2,
+   "time": 1753357480,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1307139,
+    "name": "xrz_like_genshin"
+   },
+   "content": "# CF2093G 题解\n## [题面简述](https://www.luogu.com.cn/problem/CF2093G)\n请求出一个子数组使得其中包含两个数异或起来大于等于 $k$，输出满足要求的子数组的最小长度。\n\n## 思路\n\n如果一个子数组满足条件，那将他的左端点向左移动，或是将他的右端点向右移动，那也一定满足条件，因为当中一定包含两个数异或起来大于等于 $k$。转而可以知道，答案中异或起来大于等于 $k$ 的两个数一定是左端点和右端点。所以，思路就出来了。枚举一个右端点，假设其是两个数中的一个数。对于一个现在合法的子数组，我们可以不断尝试将其的左端点向右移动，直至其中两个数异或起来的最大值小于 $k$ 为止。最后再移动右端点。  \n现在的问题变为了怎么快速判断一段区间内所有数异或右端点这个数时最大的结果。明显可以用 01Trie 进行维护。贪心的按位考虑，只要有一个数与右端点这个数这一位不同，那就肯定会走向那个数，否则，就向另外相同的走。而对于删除和插入操作，我们还需记录当前字典树上的一个节点在区间中的出现次数，如果不为 0，才能向这个点走。\n\n### 时间复杂度\n定义 $K$ 为数组中最大的数。  \n则时间复杂度为 $O(n \\log K)$。\n\n## 代码\n\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 2e5 + 1;\n\nint t, n, k, a[N];\n\nstruct Trie{\n  int tot, nex[N * 32][2], cnt[N * 32];\n\n  void Init(int n){\n    tot = 1;\n    fill(&nex[0][0], &nex[n * 32][1] + 1, 0);\n    fill(&cnt[0], &cnt[n * 32] + 1, 0);\n  }\n\n  void Insert(int x){\n    int rt = 0;\n    for(int i = 31; i >= 0; --i){\n      int b = (x >> i & 1);\n      if(!nex[rt][b]){\n        nex[rt][b] = ++tot;\n      }\n      cnt[rt]++;\n      rt = nex[rt][b];\n    }\n    cnt[rt]++;\n  }\n\n  void Erase(int x){\n    int rt = 0;\n    for(int i = 31; i >= 0; --i){\n      int b = (x >> i & 1);\n      cnt[rt]--;\n      rt = nex[rt][b];\n    }\n    cnt[rt]--;\n  }\n\n  int Query(int x){\n    int rt = 0, res = 0;\n    for(int i = 31; i >= 0; --i){\n      int b = (x >> i & 1);\n      if(nex[rt][b ^ 1] && cnt[nex[rt][b ^ 1]]){\n        res += (1 << i);\n        rt = nex[rt][b ^ 1];\n      }else{\n        rt = nex[rt][b];\n      }\n    }\n    return res;\n  }\n}T;\n\nvoid Solve(){\n  cin >> n >> k;\n  for(int i = 1; i <= n; ++i){\n    cin >> a[i];\n  }\n  T.Init(n);\n  int ans = INT_MAX;\n  T.Insert(a[1]);\n  for(int i = 1, j = 1; i <= n; ++i){\n    int flag = T.Query(a[i]) >= k;\n    for(; j <= i && T.Query(a[i]) >= k; ++j){\n      T.Erase(a[j]);\n    }\n    if(flag){\n      ans = min(ans, i - j + 2);\n    }\n    T.Insert(a[i + 1]);\n  }\n  cout << (ans == INT_MAX ? -1 : ans)  << '\\n';\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0);\n  cin >> t;\n  while(t--){\n    Solve();\n  }\n  return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y4tn3ipk"
+  },
+  {
+   "lid": "h0f98msj",
+   "title": "题解：CF2093G Shorten the Array",
+   "category": 2,
+   "time": 1744278010,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1024004,
+    "name": "jhgfds_"
+   },
+   "content": "注意到这个题其实是让你找最近的 $i,j$ 使 $a_i\\oplus a_j\\ge k$。\n\n使用类似扫描线的做法，从左往右扫，每次把当前数 $x$ 插到 trie 中，查询最大的 $i$ 使得 $a_i\\oplus x\\ge k$。\n\n可以这样找：\n\n按位从大到小考虑，如果 $k$ 这位是 $0$，那么把与 $x$ 当前位不同的子树记入答案，然后前往 $x$ 当前位相同的子树。\n\n否则前往与 $x$ 当前位不同的子树。\n\n如果可以找到一个位置 $i$ 使得 $a_i\\oplus x=k$，那么把 $i$ 也记入答案。\n\n复杂度 $O(n\\log a_i)$。\n\ncode：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\ntemplate<typename T>\ninline void read(T &x){x=0;char c=getchar();bool neg=0;while(!isdigit(c)){if(c=='-')neg=1;c=getchar();}while(isdigit(c))x=(x<<1)+(x<<3)+(c^48),c=getchar();if(neg)x=-x;}\n#define read2(a,b) read(a),read(b)\n#define read3(a,b,c) read2(a,b),read(c)\n#define read4(a,b,c,d) read3(a,b,c),read(d)\n#define read5(a,b,c,d,e) read4(a,b,c,d),read(e)\n#define read6(a,b,c,d,e,f) read5(a,b,c,d,e),read(f)\nint n,k,a[200005];\nint ch[200005<<5][2],mx[200005<<5],tot;\nvoid pu(int p){\n    mx[p]=max(mx[ch[p][0]],mx[ch[p][1]]);\n}\nvoid ins(int x,int v){\n    int p=0;\n    for(int i=29;i>=0;i--){\n        mx[p]=max(mx[p],v);\n        if(!ch[p][x>>i&1])ch[p][x>>i&1]=++tot;\n        p=ch[p][x>>i&1];\n    }\n    mx[p]=v;\n}\nint qu(int x,int k){\n    int p=0,res=-2e9;;\n    for(int i=29;i>=0;i--){\n        if(k>>i&1){\n            if(!ch[p][(x>>i&1)^1])return res;\n            p=ch[p][(x>>i&1)^1];\n        }\n        else{\n            if(ch[p][(x>>i&1)^1])res=max(res,mx[ch[p][(x>>i&1)^1]]);\n            if(!ch[p][x>>i&1])return res;\n            p=ch[p][x>>i&1];\n        }\n    }\n    res=max(res,mx[p]);\n    return res;\n}\nvoid slv(){\n    for(int i=0;i<=tot;i++)ch[i][0]=ch[i][1]=0,mx[i]=-2e9;\n    tot=0;\n    read2(n,k);\n    for(int i=1;i<=n;i++)read(a[i]);\n    int ans=2e9;\n    for(int i=1;i<=n;i++){\n        ins(a[i],i);\n        ans=min(ans,i-qu(a[i],k)+1);\n    }\n    cout<<(ans==2e9?-1:ans)<<endl;\n    return;\n}\nsigned main(){\n    int T;read(T);while(T--)\n    slv();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h0f98msj"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2093G",
+ "fetched_at": "2026-12-30T13:42:02+08:00",
+ "source": "luogu.com.cn"
+}

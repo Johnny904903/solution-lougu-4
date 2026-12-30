@@ -1,0 +1,260 @@
+{
+ "pid": "CF1914F",
+ "type": "CF",
+ "name": "Programming Competition",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  7,
+  152
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "贪心",
+  "树形 DP"
+ ],
+ "totalSubmit": 270,
+ "totalAccepted": 165,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\n4\n1 2 1\n2\n1\n5\n5 5 5 1\n7\n1 2 1 1 3 3\n7\n1 1 3 2 2 4\n7\n1 2 1 1 1 3",
+   "1\n0\n1\n3\n3\n3"
+  ]
+ ],
+ "content": {
+  "name": "Programming Competition",
+  "background": null,
+  "description": "BerSoft 是 Berland 最大的 IT 公司。公司共有 $n$ 名员工，编号从 $1$ 到 $n$。\n\n第 $1$ 号员工是公司的负责人，他没有上级。每个其他员工 $i$ 都有且只有一位直属上级 $p_i$。\n\n如果满足以下任一条件，则称员工 $x$ 是员工 $y$ 的上级（可以是直接或间接的）：\n\n- 员工 $x$ 是员工 $y$ 的直属上级；\n- 员工 $x$ 是员工 $y$ 的直属上级的上级。\n\nBerSoft 的组织结构保证公司负责人是所有员工的上级。\n\n即将举办一场编程比赛，需要组建两人一组的队伍。然而，如果队伍中的一名员工是另一名员工的上级，他们会感到不自在。因此，组队时要求两人之间不存在上级与下级关系。注意，每位员工最多只能参加一个队伍。\n\n你的任务是计算在上述规则下，最多可以组建多少支队伍。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试用例的数量。\n\n每个测试用例的第一行包含一个整数 $n$（$2 \\le n \\le 2 \\cdot 10^5$），表示员工人数。\n\n第二行包含 $n-1$ 个整数 $p_2, p_3, \\dots, p_n$（$1 \\le p_i \\le n$），其中 $p_i$ 表示第 $i$ 号员工的直属上级编号。\n\n所有测试用例中 $n$ 的总和不超过 $2 \\cdot 10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数，表示在上述规则下最多可以组建的队伍数。",
+  "hint": "在第一个测试用例中，可以组建队伍 $(3, 4)$。\n\n在第二个测试用例中，无法组队，因为只有两名员工且一人为另一人的上级。\n\n在第三个测试用例中，可以组建队伍 $(2, 3)$。\n\n在第四个测试用例中，可以组建队伍 $(2, 4)$、$(3, 5)$ 和 $(6, 7)$。\n\n在第五个测试用例中，可以组建队伍 $(2, 3)$、$(6, 4)$ 和 $(5, 7)$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4msum748",
+   "title": "CF1914F Programming Competition题解",
+   "category": 2,
+   "time": 1703217939,
+   "upvote": 16,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 553296,
+    "name": "cpchenpi"
+   },
+   "content": "使用树形 DP，$dp_i$ 表示以 $i$ 为根节点的子树的答案。\n\n考虑如何计算 $dp_u$：根节点不能与任何节点匹配，因此只要考虑子树之间和子树内部的匹配，匹配数的上界是 $\\lfloor \\dfrac{sz_u - 1} {2}\\rfloor $。\n\n若所有子树的大小均不超过它们总大小 $sz_u - 1$ 的一半，根据经典的结论可知，匹配数能够达到上界。\n\n否则，记大小最大的子树是 $v$，由调整法可知，存在一种最优方案使所有子树之间的匹配，存在于 $v$ 和其它子树之间。那么我们只需优先在 $v$ 的子树内部匹配，之后将剩余节点与其它子树匹配。答案即为 $\\min(\\lfloor \\dfrac{sz_u - 1} {2}\\rfloor, dp_v + (sz_u - 1 - sz_v))$。\n\n通过代码：\n\n``` cpp\n#include <bits/stdc++.h>\nusing namespace std;\nusing i64 = int64_t;\n\n#define int i64\nvoid solve() {\n    int n;\n    cin >> n;\n    vector<vector<int>> sons(n + 1);\n    vector<int> sz(n + 1), ans(n + 1);\n    for (int i = 2; i <= n; i++) {\n        int p;\n        cin >> p;\n        sons[p].push_back(i);\n    }\n    function<void(int)> dfs = [&](int u) {\n        sz[u] = 1;\n        int mxi = 0;\n        for (int v : sons[u]) {\n            dfs(v);\n            sz[u] += sz[v];\n            if (sz[v] > sz[mxi]) { mxi = v; }\n        }\n        if (sz[mxi] > (sz[u] - 1) / 2) {\n            ans[u] = min((sz[u] - 1) / 2, ans[mxi] + (sz[u] - 1 - sz[mxi]));\n        } else {\n            ans[u] = (sz[u] - 1) / 2;\n        }\n    };\n    dfs(1);\n    cout << ans[1] << \"\\n\";\n}\n#undef int\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t = 1;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4msum748"
+  },
+  {
+   "lid": "xo7co1r6",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1727067107,
+   "upvote": 9,
+   "replyCount": 3,
+   "favorCount": 1,
+   "author": {
+    "uid": 437722,
+    "name": "—_—_—_"
+   },
+   "content": "考虑贪心。\n\n这里可以发现一个比较明显的性质:\n- 在你选择一个点后，跟他处于同一层的点是肯定可以与他匹配的\n- 进一步考虑。对于某一层来说，如果在它下面的层里存在点不能被匹配，那这些点一定构成一条直链。而在这层内只会有一个点（也就是这条直链的父节点）不能参与与下面点的匹配。由于我们要求最大点对数量，所以我们希望每次往下一层传的节点尽可能少。\n\n于是贪心的思路就完成了：\n我们先用 dfs 求出每层内的节点数量，然后 $deep$ 从大到小遍历，把传上来的节点与当前层节点数减一取 $\\min$，这些点是可以匹配的。将这部分节点加到 $ans$，再将本层内的节点进行匹配，如果匹配后多出来一个点，就将其传到下一层。\n\n虽然说着很复杂，但实际上写起来比较简单，代码也比较容易看懂：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=2e5+5;\nvector<int> sons[maxn];\nint mx,dep[maxn];\nvoid dfs(int x,int deep)\n{\n    dep[deep]++;\n    mx=max(mx,deep);\n    int len=sons[x].size()-1;\n    for(int i=0;i<=len;i++)\n    {\n        dfs(sons[x][i],deep+1);\n    }\n}\nvoid solve()\n{\n    int n;\n    scanf(\"%d\",&n);\n    for(int i=1;i<=n;i++) sons[i].clear(),dep[i]=0;\n    for(int i=2;i<=n;i++)\n    {\n        int p;\n        scanf(\"%d\",&p);\n        sons[p].push_back(i);\n    }\n    mx=-1;\n    dfs(1,1);\n    int ans=0,els=0;\n    for(int i=mx;i>0;i--)\n    {\n        int tmp=min(els,dep[i]-1); \n        ans+=tmp;                       //将匹配好的点对加入答案 \n        els-=tmp;\n        dep[i]-=tmp;\n        ans+=dep[i]/2;\n        if(dep[i]&1)\n        {\n            els++;                      //如果有剩余出来节点就传到下一层 \n        }\n    }\n    printf(\"%d\\n\",ans);\n}\nint main()\n{\n    int t;\n    scanf(\"%d\",&t);\n    while(t--)\n    {\n        solve();\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xo7co1r6"
+  },
+  {
+   "lid": "l5olvy3k",
+   "title": "CF1914F Programming Competition 题解",
+   "category": 2,
+   "time": 1703330587,
+   "upvote": 8,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 531746,
+    "name": "Composite_Function"
+   },
+   "content": "给出了一个较为抽象的贪心。\n\n------------\n\n由于要求 $(u,v)$ 中 $u$ 和 $v$ 必须不互为祖先，容易想到贪心只要选两个叶子节点就行了。因为如果 $(u,v)$ 不互为祖先，那么选一个 $u$ 的子节点 $u_0$，$(u_0, v)$ 满足条件且更优。但是具体叶子该怎么选呢？\n\n会发现，取两个深度最大的节点时，能保证这颗树剩下的节点中深度尽量平衡，也就是能构成祖先的 $(u,v)$ 会更少，故贪心可以那么做。\n\n------------\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N = 2e5 + 10;\nint T, n, f[N], dep[N], in[N];\nvector<int> to[N];\nvoid dfs(int u, int depth)\n{\n\tdep[u] = depth;\n\tfor (int v : to[u]) dfs(v, depth + 1);\n}\nsigned main()\n{\n\tcin >> T;\n\twhile (T--) {\n\t\tcin >> n;\n\t\tfor (int i = 2; i <= n; ++i) {\n\t\t\tcin >> f[i];\n\t\t\tto[f[i]].push_back(i);\n\t\t\t++in[f[i]];\n\t\t}\n\t\tdfs(1, 1);\n\t\tpriority_queue<pair<int, int> > q;\n\t\tfor (int i = 1; i <= n; ++i)\n\t\t\tif (in[i] == 0) q.push(make_pair(dep[i], i));\n\t\tint ans = 0;\n\t\twhile (q.size() >= 2) {\n\t\t\tauto [depx, x] = q.top(); q.pop();\n\t\t\tauto [depy, y] = q.top(); q.pop();\n\t\t\tif (--in[f[x]] == 0 && dep[f[x]] != 1) q.push(make_pair(dep[f[x]], f[x]));\n\t\t\tif (--in[f[y]] == 0 && dep[f[y]] != 1) q.push(make_pair(dep[f[y]], f[y]));\n\t\t\t++ans;\n\t\t}\n\t\tcout << ans << endl;\n\t\tfor (int i = 1; i <= n; ++i) {\n\t\t\tin[i] = 0;\n\t\t\tvector<int> ().swap(to[i]);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l5olvy3k"
+  },
+  {
+   "lid": "u1vw3wz5",
+   "title": "CF1914F Programming Competition",
+   "category": 2,
+   "time": 1703042655,
+   "upvote": 7,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 469312,
+    "name": "int_R"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/int-R/p/CF1914F.html)\n\n[原题链接](https://www.luogu.com.cn/problem/CF1914F)\n\n感觉有点类似 [agc034e Complete Compress](https://www.luogu.com.cn/problem/AT_agc034_e)，但那题比这个难得多。\n\n定义 $f_x$ 为以 $x$ 为根的子树中，尽可能组队后最多剩下多少人，$siz_x$ 为子树大小。\n\n记 $y\\in son(x)$ 中 $f_y$ 最大的点为 $hson_x$。\n\n当 $\\sum\\limits_{y\\in son(x),y\\not=hson_x} siz_y < f_{hson_x}$ 时，说明即使其他子树中的人都来跟 $hson_x$ 子树中的点配对，也无法配对完，还是会剩下 $f_{hson_x}-\\sum\\limits_{y\\in son(x),y\\not=hson_x} siz_y$ 即 $f_{hson_x}-(siz_x-1-siz_{hson_x})$ 个人。\n\n否则就是尽可能可以配对完，那么这时会剩下 $(siz_x-1)\\bmod 2$ 个人。证明考虑每次选出所有剩余 $f_y$ 中最大的两个，一起 $-1$，这样就相当于最后只会剩 $0\\sim 1$ 个 $1$，就等于 $siz_x-1$ 的奇偶性。\n\n最后要使 $f_x$ 加上 $x$ 自己。综上\n\n$f_x=\\begin{cases} f_{hson_x}-(siz_x-1-siz_{hson_x})+1 & f_hson_x>(siz_x-1-siz_{hson_x}) \\\\ (siz_x-1)\\bmod 2 +1 & f_hson_x\\leq (siz_x-1-siz_{hson_x}) \\end{cases}$\n\n答案为 $\\dfrac{n-f_{root}}{2}$。\n\n```cpp\n#include<stdio.h>\n#include<iostream>\n#include<algorithm>\n#include<vector>\nusing namespace std;\nconst int MAXN=2e5+10;\nint t,n,fa[MAXN],siz[MAXN],f[MAXN],hson[MAXN];\nvector <int> v[MAXN];\nvoid dfs(int x)\n{\n    for(int y:v[x])\n    {\n        dfs(y),siz[x]+=siz[y];\n        if(f[y]>f[hson[x]]) hson[x]=y;\n    }\n    if(f[hson[x]]>siz[x]-siz[hson[x]])\n        f[x]=f[hson[x]]-(siz[x]-siz[hson[x]]);\n    else f[x]=(siz[x]&1);f[x]+=1,siz[x]+=1;return ;\n}\nint main()\n{\n#ifdef ONLINE_JUDGE\n    cin.tie(0),cout.tie(0);\n    ios::sync_with_stdio(0);\n#endif\n    cin>>t;\n    while(t--)\n    {\n        cin>>n;\n        for(int i=2;i<=n;++i)\n            cin>>fa[i],v[fa[i]].push_back(i);\n        dfs(1);cout<<(n-f[1])/2<<'\\n';\n        for(int i=1;i<=n;++i)\n            v[i].clear(),fa[i]=siz[i]=f[i]=hson[i]=0;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u1vw3wz5"
+  },
+  {
+   "lid": "o2d7htzn",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1759656005,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1187849,
+    "name": "FrankShix"
+   },
+   "content": "## Description\n给定一棵树，求不互为祖先的点对的最大个数。\n\n## Solution\n考虑树形 DP。\n\n设 $dp_u$ 表示根节点为 $u$ 的子树的答案。\n\n分类讨论：\\\n设根节点 $u$ 的重儿子为 $v$。\n\n- 当 $size_v \\le \\lfloor \\frac{size_u - 1}{2}\\rfloor$ 时。考虑一种构造使得答案最大：可以对这棵树计算 dfs 序，由同一棵子树内的 dfs 序连续，则可以构成若干段长度均不大于 $\\lfloor \\frac{size_u - 1}{2}\\rfloor$ 的序列。对于每一段序列里的任意节点，它的 dfs 序加上 $\\lfloor \\frac{size_u - 1}{2}\\rfloor$ 后的点一定与它不属于同一个序列。所以最大值为 $\\lfloor \\frac{size_u - 1}{2}\\rfloor$。\n\n- 当 $size_v > \\lfloor \\frac{size_u - 1}{2}\\rfloor$ 时：让 $v$ 以外的节点都和 $v$ 内未配对的节点两两配对。答案即为 $f_v + size_u - size_v - 1$。但是， $v$ 中的未配对的点不够与 $v$ 外的点进行配对，这时需要将 $v$ 中已配对的点拆开与外面的点进行配对。**但是**，这样可能算重，所以和上界 $$\\lfloor \\frac{size_u - 1}{2}\\rfloor$$ 比较，取小者。\n\n故得转移方程：\n$$\nf_u=\\left\\{\\begin{aligned}    &\\lfloor \\frac{size_u - 1}{2}\\rfloor & \\quad \\rm{if} \\quad size_v \\le \\lfloor \\frac{size_u - 1}{2}\\rfloor \\\\    &\\min(f_v + size_u - size_v - 1, \\lfloor \\frac{size_u - 1}{2}\\rfloor) & \\quad \\rm{if} \\quad size_v > \\lfloor \\frac{size_u - 1}{2}\\rfloor\\end{aligned}\\right.\n$$\n\n## Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nint t, n, siz[(int)2e5 + 5], f[(int)2e5 + 5];\nvector<int> vt[(int)2e5 + 5];\n\nvoid dfs(int u, int fa) {\n\tsiz[u] = 1;\n\tint z = 0;\n\tfor (int v : vt[u]) {\n\t\tif (v == fa)\n\t\t\tcontinue;\n\t\tdfs(v, u);\n\t\tsiz[u] += siz[v];\n\t\tif (siz[v] > siz[z]) \n\t\t\tz = v;\n\t}\n\tif (siz[z] > (siz[u]-1) / 2) \n\t\tf[u] = min(f[z] + siz[u] - siz[z] - 1, (siz[u] - 1) / 2);\n\telse \n\t\tf[u] = (siz[u] - 1) / 2;\n}\n\t\t\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\t\n\tcin >> t;\n\twhile (t--) {\n\t\tcin >> n;\n\t\tmemset(f, 0, sizeof(f));\n\t\tmemset(siz, 0, sizeof(siz));\n\t\tfor (int i = 1; i <= n; ++i)\n\t\t\tvt[i].clear();\n\t\t\n\t\tfor (int i = 2; i <= n; ++i) {\n\t\t\tint p;\n\t\t\tcin >> p;\n\t\t\tvt[p].push_back(i);\n\t\t}\n\t\tdfs(1, 0);\n\t\tcout << f[1] << '\\n';\n\t}\n\treturn 0;\n}\n```\n\n感谢 @zhengjingtian 的贡献！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o2d7htzn"
+  },
+  {
+   "lid": "cr1ksewq",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1757241572,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 754021,
+    "name": "fish_love_cat"
+   },
+   "content": "我超，[原](https://atcoder.jp/contests/arc205/tasks/arc205_d)。\n\nARC205 洛谷还没搬，题解就先发这题了。\n\n---\n\n把每个点子树大小算出来是容易的。\n\n首先根节点是用不了的，那么考虑其所有子节点，容易有如下分讨：\n\n+ 如果子节点中最大的一个其大小比其他所有子树加起来来的小，那么容易发现一定存在方法使得所有点两两配对。当然总点数奇数除外。\n+ 否则我们可以先把其他点扔进来配对，相当于对于这个最大的子树上 ban 掉若干个点，贡献可以直接算掉。此时就可以把问题缩小到子树上考虑，递归处理即可。\n\n贪心的想，要 ban 点的时候肯定优先 ban 大的子树内的点，容易发现以这个为基准进行分讨没有影响。\n\n因为实际构造中如果 ban 多了调整会让大小差距不超过 $1$ 的。所以是一样的。\n\n做完了啊，其实感性的发现构造方案是可以调整出来的就秒了吧。\n\n虽然但是我觉得构造这个方案好像非常困难 /lengh\n\n```cpp\n#include<bits/stdc++.h>\n#define mk make_pair\n#define pb push_back\n#define mod 998244353\n#define int long long\nusing namespace std;\nint read(){\n    int sum=0,fish=1;\n    char c=getchar();\n    while((c<'0'||c>'9')&&c!='-')c=getchar();\n    if(c=='-')fish=-1,c=getchar();\n    while(c>='0'&&c<='9')sum=sum*10+(c-'0'),c=getchar();\n    return sum*fish;\n}\nvoid print(int x){\n    if(x<0)putchar('-'),x=-x;\n    if(x<10)putchar(x+'0');\n    else print(x/10),putchar(x%10+'0');\n}\nvector<int>ve[500005];\nint siz[500005];\nvoid dfs(int x){\n    siz[x]=1;\n    for(int i=0;i<ve[x].size();i++)\n    dfs(ve[x][i]),siz[x]+=siz[ve[x][i]];\n}\nint ans;\nvoid ret(int x,int flc){\n    if(flc)flc--;\n    int sum=0,mx=0,id=0;\n    for(int i=0;i<ve[x].size();i++){\n        sum+=siz[ve[x][i]];\n        if(mx<siz[ve[x][i]])\n        mx=siz[ve[x][i]],id=ve[x][i];\n    }\n    if(sum-mx<mx-flc){\n        ans+=sum-mx;\n        flc+=sum-mx;\n        ret(id,flc);\n    }else ans+=(sum-flc)/2;\n}\nvoid solve(){\n    int n;\n    cin>>n;\n    ans=0;\n    for(int i=1;i<=n;i++)\n    ve[i].clear(),siz[i]=0;\n    for(int i=2;i<=n;i++){\n        int x;\n        cin>>x;\n        ve[x].push_back(i);\n    }\n    dfs(1);\n    ret(1,0);\n    cout<<ans<<'\\n';\n}\nsigned main(){\n    int t=1;\n    cin>>t;\n    while(t--)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cr1ksewq"
+  },
+  {
+   "lid": "ldd0gqq4",
+   "title": "CF1914F",
+   "category": 2,
+   "time": 1708825948,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 802557,
+    "name": "pyiming"
+   },
+   "content": "[原题传送门-Luogu](https://www.luogu.com.cn/problem/CF1914F)\n\n在树中找互不为祖先的点对的最大个数。\n\n不妨先考虑以 $i$ 为根的子树，其中的点对仅有两种：\n\n- 子树内的两点\n\n- 子树内的一点和子树外的一点\n\n显然，子树内的一点若要匹配子树外的节点，只需要匹配兄弟子树内的节点就可以满足不互为祖先。（若一个可匹配的节点不在该子树的兄弟子树内，则必然在该子树祖先的兄弟子树内）\n\n而子树内的两点显然对该子树外的点对无影响，即为无后效性。\n\n不妨将子树不断两两合并。\n\n合并时，可以贪心的将两个子树内的节点互相匹配（优先匹配未被匹配的），则最大的匹配节点数量为两个子树大小的较小值分别加两个子树的最大匹配节点数量。\n\n由于维护的时最大匹配节点数量，需要将其除以二并输出。\n\n附上代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\n\nll p[200001];\nvector<ll> son[200001];\nll s[200001],f[200001];\nvoid dfs(int i){\n\tfor(int j:son[i]){\n\t\tdfs(j);\n\t\tll t=min(s[i],s[j]);\n\t\tf[i]=min(t+f[i],s[i])+min(t+f[j],s[j]);\n\t\ts[i]+=s[j];\n\t}\n\ts[i]++;\n}\nint main(){\n\tint t;\n\tscanf(\"%d\",&t);\n\twhile(t--){\n\t\tll n;\n\t\tscanf(\"%lld\",&n);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tson[i].clear();\n\t\t}\n\t\tfor(int i=2;i<=n;i++){\n\t\t\tscanf(\"%lld\",&p[i]);\n\t\t\tson[p[i]].push_back(i);\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tf[i]=s[i]=0;\n\t\t}\n\t\tdfs(1);\n\t\tprintf(\"%lld\\n\",f[1]/2);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ldd0gqq4"
+  },
+  {
+   "lid": "35qnaq5x",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1787207742,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1066609,
+    "name": "Co_led"
+   },
+   "content": "# [CF1914F Programming Competition](https://www.luogu.com.cn/problem/CF1914F) 题解\n## 前言\n贪心还是太好用了你知道吗。\n\n**此题不算难以致思路可能有点短，有什么问题请评论。**\n## 题目大意\n每个其他员工 $i$ 都有且只有一位直属上级 $p_i$。\n\n如果满足以下任一条件，则称员工 $x$ 是员工 $y$ 的上级（可以是直接或间接的）：\n- 员工 $x$ 是员工 $y$ 的直属上级；\n- 员工 $x$ 是员工 $y$ 的直属上级的上级。\n\n问最多有多少对 $i,j$ 满足 $i$ 不是 $j$ 的上下级。\n## 解题思路\n### 01 树上思想\n我们发现将互为直属上下级的员工之间连一条边就会形成一棵以 $1$ 为根节点的树，然后考虑树上情况。\n### 02 贪心\n我们发现同级之间没有上下级关系，即深度一样即可配对。\n\n然后考虑深度不同的情况，只要不在当前链上的节点也都可配对，然后计算一下总配对数就完成了。\n## AC 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\nint t,n,dep[N],d[N],D,ans;\nvector<int> e[N];\nvoid dfs(int x,int fa) {\n\tdep[x]=dep[fa]+1;\n\td[dep[x]]++;\n\tD=max(D,dep[x]);\n\tfor(int y:e[x]) {\n\t\tif(y==fa) continue;\n\t\tdfs(y,x);\n\t}\n}\nsigned main() {\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>t;\n\twhile(t--) {\n\t\tans=0;\n\t\tmemset(d,0,sizeof(d));D=0;\n\t\tcin>>n; \n\t\tfor(int i=1;i<=n;i++) e[i].clear();\n\t\tfor(int i=2,x;i<=n;i++) {\n\t\t\tcin>>x;\n\t\t\te[x].push_back(i),e[i].push_back(x);\n\t\t}\n\t\tdfs(1,0);\n\t\tint sum=0;\n\t\tfor(int i=D;i>=2;i--) {\n\t\t\tif(d[i]>sum) ans+=sum,d[i]-=sum,sum=0;\n\t\t\telse if(sum>=d[i]) {\n\t\t\t\tans+=d[i]-1;\n\t\t\t\tsum-=d[i]-1;\n\t\t\t\td[i]=1;\n\t\t\t}\n\t\t\tint num=d[i]/2;\n\t\t\tsum+=d[i]-num*2;\n\t\t\tans+=num;\n\t\t}\n\t\tcout<<ans<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/35qnaq5x"
+  },
+  {
+   "lid": "aennckov",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1730860214,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 748687,
+    "name": "ZLCT"
+   },
+   "content": "# CF1914F Programming Competition\n## 题目翻译\n给定一棵树，求最多划分出多少点对 $(u,v)$ 使得互不为祖先，每个点只能包含在一个点对里。\n## solution\n这个题拿道题我们无法一下想到如何处理，所以不妨先自己找几棵树试一试。\\\n![](https://cdn.luogu.com.cn/upload/image_hosting/9qzahgaj.png)\\\n我们拿这棵树去考虑每棵子树都能最多划分多少（这样可以考虑一棵树相当于考虑很多树）。\\\n我们记录 $f_u$ 表示点 $u$ 子树能划分成多少点对。\n$$\nf_6=f_4=f_3=f_7=f_5=0\n$$\n$$\nf_2=1\n$$\n$$\nf_1=3\n$$\n我们发现子树结点个数 $\\le2$ 个的子树都无法划分出点对，我们思考这是为什么。\\\n我们思考一下会发现一个树的树根一定是所有点的祖先，所以假设一棵树的大小为 $siz_u$，那么我们最多构成 $\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$ 对点对。\\\n那么接下来我们如何确定我们的思考方向呢？\\\n这个时候就要抓住题目的重要信息：祖先。\\\n这代表着我们在点 $u$ 为根的子树中，只要两个点不是 $u$ 的同一个儿子，那就一定可以构成一个点对。\\\n这就启示我们要考虑从下往上更新。\\\n我们根据上面的思路，如果我们能使得两个点分别在 $u$ 的不同儿子那是最好的。\\\n这不难想到只要 $u$ 最大的儿子的大小 $\\le\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$，那我们就可以将这个儿子的每个点都和其他儿子的点连边，至于其他儿子 $v$ 由于都有 $siz_v\\le\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$，所以我们可以通过调整使得每个点都与其他不同儿子中的点连边，此时的答案也就是 $\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$。\\\n如果不是这种情况就说明最大的儿子比其他子树加起来还大，那我们肯定选择其余子树中的所有点都与这棵子树中的点连边。\\\n但是我们不要忽略子树 $v$ 内部本身就可以处理掉 $f_v\\times 2$ 的点。\\\n那么我们此时需要判断子树 $v$ 处理剩下的点数与其他子树的点数的关系。\n- $siz_v-2\\times f_v=f_{other}$：那我们正好剩余点一一对应，答案为 $\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$。\n- $siz_v-2\\times f_v<f_{other}$：此时我们可以把 $f_v$ 中的点对先自我匹配了，然后情况就转化为了最大子树大小 $\\le\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$ 的情况了，答案就是 $f_v+\\lfloor{\\frac{siz_u-1-2\\times f_v}{2}}\\rfloor=\\lfloor{\\frac{siz_u-1}{2}}\\rfloor$。\n- $siz_v-2\\times f_v>f_{other}$：此时我们最好的情况就是先 $v$ 子树内部消化掉 $f_v$ 对点，然后其余点都与其余子树中的点匹配，这样对于子树 $v$ 而言是能匹配点数最多的方案，对于其余子树的点也都匹配了，所以这肯定是最优方案，此时答案就为 $f_v+siz_{other}$。\n## code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+666;\nint read(){\n    int res=0,f=1;\n    char c=getchar();\n    while(c<'0'||c>'9'){\n        if(c=='-')f=-1;\n        c=getchar();\n    }\n    while(isdigit(c)){\n        res=10*res+c-'0';\n        c=getchar();\n    }\n    return res*f;\n}\nvoid write(int x){\n    if(x<0){\n        putchar('-');\n        x=-x;\n    }\n    if(x>9)write(x/10);\n    putchar(x%10+'0');\n}\nint n,f[N],siz[N],mst[N];\nvector<int>G[N];\nvoid clear(){\n    for(int i=1;i<=n;++i){\n        G[i].clear();\n    }\n    memset(f,0,sizeof(int)*(n+5));\n}\nvoid dfs(int u,int fa){\n    siz[u]=1;\n    mst[u]=0;\n    for(int v:G[u]){\n        dfs(v,u);\n        siz[u]+=siz[v];\n        if(siz[v]>siz[mst[u]])mst[u]=v;\n    }\n    if(siz[mst[u]]<=siz[u]/2){\n        f[u]=(siz[u]-1)/2;\n    }else{\n        if((siz[mst[u]]-f[mst[u]]*2)<=(siz[u]-siz[mst[u]]))f[u]=(siz[u]-1)/2;\n        else f[u]=f[mst[u]]+siz[u]-siz[mst[u]]-1;\n    }\n}\nvoid solve(){\n    clear();\n    n=read();\n    for(int i=2;i<=n;++i){\n        int fa=read();\n        G[fa].push_back(i);\n    }\n    dfs(1,1);\n    write(f[1]);\n    putchar('\\n');\n    return;\n}\nsigned main(){\n    int T=read();\n    while(T--)solve();\n    return 0;\n}\n/*\n 1 2\n 1 3\n 3 4\n 2 5\n 2 6\n 4 7\n */\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aennckov"
+  },
+  {
+   "lid": "55n4gnqp",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1790644195,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1636464,
+    "name": "my_dream666"
+   },
+   "content": "## 前言\n\n比较妙的题。\n\n[题目传送门](https://www.luogu.com.cn/problem/CF1914F)，[CF 题目传送门](https://codeforces.com/problemset/problem/1914/F)。\n\n## 做法\n\n直接 DP 的时间复杂度都比较高，必须挖掘性质。一棵子树内的根节点肯定不能配对。\n\n发现一棵子树 $x$ 最多能配对的上界为 $f_x=\\left\\lfloor\\frac{siz_x-1}{2}\\right\\rfloor$，考虑何时一定能取到上界。\n\n令 $x$ 的重儿子为 $y$，如果 $siz_y\\le\\left\\lfloor\\frac{siz_x-1}{2}\\right\\rfloor$，那么就可以取到上界。\n\n至于证明，考虑将子树任意分成二分图，采取 Hall 定理，发现左部分的任意子集 $S$，都能在右部分找到 $\\ge \\lvert S\\rvert$ 的集合使其一一配对。\n\n剩下 $siz_y\\le\\left\\lfloor\\frac{siz_x-1}{2}\\right\\rfloor$ 的情况，最优策略肯定是其他子树都与 $y$ 配对，并尽量与 $y$ 没利用的配对，再取 $y$ 自身的答案。即 $siz_x-1-siz_y+f_y$。注意需要对上界取 $\\min$。\n\n:::info[code]\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nconst int N=2e5+10;\n\nstruct bian\n{\n    int data;\n    int nex;\n}e[N];\nint head[N],cnt;\nint siz[N],son[N],f[N];\n\nvoid read(){}\n\ntemplate <typename T,typename ...Args>\nvoid read(T &x,Args &...args)\n{\n    x=0;\n    char ch=getchar();\n    while(ch<'0'||ch>'9') ch=getchar();\n    while(ch>='0'&&ch<='9')\n    {\n        x=x*10+ch-'0';\n        ch=getchar();\n    }\n    read(args...);\n}\n\ninline void add(int x,int y)\n{\n    e[++cnt].data=y;  e[cnt].nex=head[x];  head[x]=cnt;\n}\n\nvoid dfs(int x)\n{\n    siz[x]=1;  son[x]=0;\n    for(int i=head[x];i;i=e[i].nex)\n    {\n        dfs(e[i].data);\n        siz[x]+=siz[e[i].data];\n        if(siz[e[i].data]>siz[son[x]]) son[x]=e[i].data;\n    }\n    if(siz[son[x]]<=(siz[x]-1>>1)) f[x]=(siz[x]-1>>1);\n    else f[x]=min(f[son[x]]+siz[x]-1-siz[son[x]],(siz[x]-1)>>1);\n}\n\ninline void solve()\n{\n    int n,x,y;\n    read(n);  cnt=0;\n    for(int i=1;i<=n;i++) head[i]=0;\n    for(int i=2;i<=n;i++) read(x),add(x,i);\n    dfs(1);  printf(\"%d\\n\",f[1]);\n}\n\nint main()\n{\n    int t;\n    read(t);\n    while(t--) solve();\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/55n4gnqp"
+  },
+  {
+   "lid": "k5kj3b59",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1751357923,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 641163,
+    "name": "abensyl"
+   },
+   "content": "原题：[CF1914F Programming Competition](https://www.luogu.com.cn/problem/CF1914F)。\n\n退役半年回来再看，真的很佩服自己当时是怎么把这个题做出来的。\n\n## 思路\n\n考虑树形 dp，$dp_i$ 定义为以节点 $i$ 为子树不能按照题目要求配对的子节点个数，我们称之为未能在子树中消化掉的点数。\n\n显然，对于节点 $u$ 而言，它本身是其所有子树中节点的祖先节点，不能和任何一个节点配对。而我们可以贪心的考虑，使子节点的子树可以相互配对，换句话说，就是让那些子节点本身没有消化掉的节点，在子节点之间相互消化。\n\n不过，如果某个子节点 $v$ 的子树中，未配对节点数大于 $u$ 节点所有子树未配对节点的一半，那么就无法是的子节点相互消化，而超过一般的部分，就应到累积到节点 $u$ 的 dp 值中去。\n\n最终的答案，就是总结点数减去根节点的 dp 值再除以二。\n\n```cpp\nint p[M],sz[N],dep[N];\n// 自主消化、借别的子树消化\n// 贪心：从下往上依次消化\nint dp[M];\n// dp[i] - 以 i 为根的子树没被消化的节点个数\nvoid dfs1(int u,int fa) {\n\tdep[u]=dep[fa]+1,sz[u]=1;\n\tfor(int i=hd[u];i;i=eg[i].nx) {\n\t\tint to=eg[i].to;\n\t\tif(to==fa) continue;\n\t\tdfs1(to,u);\n\t\tsz[u]+=sz[to];\n\t}\n} // dfs1 统计每个节点的子树大小以便之后用\nvoid dfs2(int u,int fa) {\n\tint flag=1; dp[u]=1;\n\tfor(int i=hd[u];i;i=eg[i].nx) {\n\t\tint to=eg[i].to;\n\t\tif(to==fa) continue;\n\t\tdfs2(to,u);\n\t\tif(dp[to]>sz[u]-sz[to]-1)\n\t\t\tflag=0,\n\t\t\tdp[u]+=dp[to]-(sz[u]-1-sz[to]);\n\t} dp[u]+=flag*((sz[u]-1)%2);\n} // dfs2 算 dp 值\nvoid solve() {\n\tint n;\n\tcin>>n;\n\tfor(int i=1;i<=n;++i) dp[i]=0;\n\tinit(n);\n\trep(i,2,n)\n\t\tcin>>p[i],adeg(p[i],i),adeg(i,p[i]);\n\tdfs1(1,0), dfs2(1,0);\n\tcout<<(n-dp[1])/2<<'\\n';\n}\n```\n\n[我的 AC 记录](https://codeforces.com/contest/1914/submission/238025458)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k5kj3b59"
+  },
+  {
+   "lid": "8nuylk07",
+   "title": "题解：CF1914F Programming Competition",
+   "category": 2,
+   "time": 1789476532,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 803885,
+    "name": "NanakoCodamorTulip"
+   },
+   "content": "考虑最后是什么样的，显然是一根链条，贪心地考虑如何避免这个情况提早发生，可以每次选择两个深度最大的叶子进行匹配，这样能最好地平衡树的最长链高度。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+50;\nint t,n,p[N],dep[N],in[N];\nvector<int>g[N];\nstruct cmp{\n\tbool operator()(int x,int y){\n\t\treturn dep[x]<dep[y];\n\t}\n};\nvoid dfs(int u){\n\tdep[u]=dep[p[u]]+1;\n\tfor(auto v:g[u])dfs(v);\n}\nint main(){\n\tcin>>t;\n\twhile(t--){\n\t\tcin>>n;\n\t\tpriority_queue<int,vector<int>,cmp>q;\n\t\tfill(in+1,in+1+n,0);\n\t\tfill(g+1,g+1+n,vector<int>());\n\t\tfor(int i=2;i<=n;i++){\n\t\t\tcin>>p[i];\n\t\t\tg[p[i]].push_back(i);\n\t\t}\n\t\tdep[1]=1;dfs(1);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif((in[i]=g[i].size())==0)q.push(i);\n\t\t}\n\t\tint ans=0;\n\t\twhile(q.size()>1){\n\t\t\tint x=q.top();q.pop();\n\t\t\tint y=q.top();q.pop();\n\t\t\tif(--in[p[x]]==0)q.push(p[x]);\n\t\t\tif(--in[p[y]]==0)q.push(p[y]);\n\t\t\tans++;\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8nuylk07"
+  },
+  {
+   "lid": "qvc4dj0x",
+   "title": "CF1914F",
+   "category": 2,
+   "time": 1703075527,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 360547,
+    "name": "Sunny郭"
+   },
+   "content": "考虑 dp。\r\n\r\n设 $f_i$ 为 $i$ 的子树里匹配了多少对，$g_i$ 为 $i$ 的子树里还有多少个点没有匹配。\r\n\r\n考虑结合贪心的思想来 dp。\r\n\r\n从 1 开始树形 dp 每次加入一颗子树时，把当前已经加入过的点全部拿出来和新加入这颗匹配，匹配形态为 1 个点在已加入的点中，另一个点在新加入的子树中，那么匹配对数为 $\\min(2 \\times f_a+g_a,2 \\times f_b+g_b)$，即 $\\min$ 的加入过的点数和新加入的点数。贪心的先将之前未匹配过的点拿出来匹配，但是这样可能会伤及之前匹配过的点，于是把之前匹配过的对数也要重新算一下。\r\n\r\n```cpp\r\n#include<bits/stdc++.h>\r\nusing namespace std;\r\nconst int N = 2e5 + 7;\r\nint i, j, n, m, k, f[N], g[N];\r\nvector<int> v[N];\r\nvoid dfs(int a) {\r\n\tg[a] = f[a] = 0;\r\n\tfor(int b : v[a]) {\r\n\t\tdfs(b);\r\n\t\tint x = 2 * f[a] + g[a], y = 2 * f[b] + g[b];\r\n\t\tint z = min(x, y);//最大直接匹配对数\r\n\t\tif(z == x) {\r\n\t\t\tf[a] = (2 * f[b] + min(0, g[b] - z)/*加入前未匹配的点数-直接匹配的点数=要从匹配过的点对中取的点数*/) / 2 + z;//重新计算匹配过的对数\r\n\t\t\tg[a] = x + y - 2 * f[a];\r\n\t\t} else {\r\n\t\t\tf[a] = (2 * f[a] + min(0, g[a] - z)) / 2 + z;\r\n\t\t\tg[a] = x + y - 2 * f[a];\r\n\t\t}\r\n\t}\r\n\t++g[a];\r\n}\r\nvoid solve() {\r\n\tfor(i=1; i<=n; i++) v[i].clear();\r\n\tcin >> n;\r\n\tfor(i=2; i<=n; i++) cin >> k, v[k].push_back(i);\r\n\tdfs(1), cout << f[1] <<\"\\n\";\r\n}\r\nsigned main() {\r\n\tios::sync_with_stdio(false);\r\n\tcin.tie(0), cout.tie(0);\r\n\tint T; cin >> T;\r\n\twhile(T--) solve();\r\n\treturn 0;\r\n}\r\n?\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qvc4dj0x"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1914F",
+ "fetched_at": "2026-12-30T13:40:11+08:00",
+ "source": "luogu.com.cn"
+}

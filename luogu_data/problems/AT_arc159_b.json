@@ -1,0 +1,216 @@
+{
+ "pid": "AT_arc159_b",
+ "type": "AT",
+ "name": "[ARC159B] GCD Subtraction",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  72
+ ],
+ "tagNames": [
+  "数论"
+ ],
+ "totalSubmit": 589,
+ "totalAccepted": 240,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "15 9",
+   "2"
+  ],
+  [
+   "1 1",
+   "1"
+  ],
+  [
+   "12345678910 10987654321",
+   "36135"
+  ]
+ ],
+ "content": {
+  "name": "[ARC159B] GCD Subtraction",
+  "background": null,
+  "description": "有两个变量 $a, b$，初始时 $a = A, b = B$。\n\n高桥君决定在 $a, b$ 都大于等于 $1$ 的情况下，反复进行如下操作：\n\n- 取 $a$ 和 $b$ 的最大公约数为 $g$。然后，将 $a, b$ 分别替换为 $a-g, b-g$。\n\n操作会被执行多少次？",
+  "formatI": "输入以以下格式从标准输入读入。\n\n> $A$ $B$",
+  "formatO": "请输出答案。",
+  "hint": "### 限制条件\n\n- $1 \\leq A, B \\leq 10^{12}$\n- $A, B$ 是整数\n\n### 样例解释 1\n\n从 $a=15, b=9$ 的状态开始，操作如下进行：\n\n- 取 $g=3$。然后，$a, b$ 分别变为 $12(=15-3), 6(=9-3)$。\n- 取 $g=6$。然后，$a, b$ 分别变为 $6(=12-6), 0(=6-6)$。由于 $b$ 不再大于等于 $1$，操作在此结束。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "pddf2clp",
+   "title": "[ARC159B] GCD Subtraction 题解",
+   "category": 2,
+   "time": 1689475111,
+   "upvote": 8,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 519573,
+    "name": "Daniel_yao"
+   },
+   "content": "\n# 题目大意\n\n\n给出两个整数 $a,b$。当 $a, b$ 均为正数时，重复执行以下操作：\n\n- 令 $g = \\gcd(a,b)$。\n- $a \\to a-g,b \\to b-g$。\n\n问将会执行多少次操作？\n\n# 思路点拨\n\n考虑暴力的按照题意模拟，欣喜的发现竟然能过 `12345678910 10987654321` 这组样例，速速交了一发，T 飞了。\n\nhack 样例是 `1000000000 1000000001`，发现每一次操作的 $\\gcd$ 都是 $1$，所以每一次只会减 $1$。时间复杂度被卡到了 $O(ans)$，显然过不去。\n\n于是开始在暴力的基础上猛地优化：\n\n对于 $|a-b|=1$ 的情况，每一次操作的 $\\gcd$ 都是 $1$，则答案为 $\\min(a,b)$。（会减 $\\min(a,b)$ 次 $1$，故操作数为 $\\min(a,b)$）。\n\n对于 $a=b$ 的情况，$\\gcd(a,b)=a$，所以答案为 $1$。\n\n我们可以发现，时间复杂度的瓶颈在于 $a$ 与 $b$ 互质时，每次只会将 $a$ 和 $b$ 减 $1$。考虑将这些减 $1$ 操作合并。令 $x$ 表示 $a$ 与 $b$ 会减 $x$ 次 $1$，就有 $\\gcd(a-x,b-x)\\ne 1$，且最小化 $x$，我们又令 $d$ 为 $a-x$ 和 $b-x$  的公约数，则：\n\n$a-x \\equiv b-x\\pmod{d}$\n\n$a \\equiv b\\pmod{d}$\n\n$d \\mid a-b$\n\n于是枚举 $a-b$ 的因子（即 $a$，$b$ 的公约数 $d$），求出最小 $x$ 就行了。\n\n由于 $a-x \\equiv0\\pmod{d}$，所以 $x \\equiv a\\pmod{d}$，知道 $d$ 之后可以快速求 $x$。\n\n将减 $1$ 操作合并后，其他的正常跑就行。\n\n时间复杂度 $O(\\sqrt n \\log n)$。\n\n# 代码实现\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define H 19260817\n#define rint register int\n#define For(i,l,r) for(rint i=l;i<=r;++i)\n#define FOR(i,r,l) for(rint i=r;i>=l;--i)\n#define MOD 1000003\n#define mod 1000000007\n\nusing namespace std;\n\ninline int read() {\n  rint x=0,f=1;char ch=getchar();\n  while(ch<'0'||ch>'9'){if (ch=='-') f=-1;ch=getchar();}\n  while(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}\n  return x*f;\n}\n\nvoid print(int x){\n  if(x<0){putchar('-');x=-x;}\n  if(x>9){print(x/10);putchar(x%10+'0');}\n  else putchar(x+'0');\n  return;\n}\n\nint a, b, ans; \n\nvoid quick(int p) {\n  int x = b;\n  for (int i = 2; i * i <= p; i++) {\n    if(p % i == 0) {\n      if(a % i == b % i) x = min(x, a % i);\n      if(a % (p / i) == b % (p / i)) x = min(x, a % (p / i));\n    }\n  }\n  if(a % p == b % p) x = min(x, a % p);\n  a -= x, b -= x, ans += x;\n  return ;\n}\n\nsigned main() {\n  a = read(), b = read();\n  while(a && b) {\n    if(a < b) swap(a, b);\n    int gcd = __gcd(a, b);\n    a /= gcd, b /= gcd;\n    if(a == 0 || b == 0) break;\n    if(a == b) {ans++; break;}\n    if(a == b + 1) {ans += b; break;}\n    quick(a - b);\n  }\n  cout << ans << '\\n';\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pddf2clp"
+  },
+  {
+   "lid": "pr7exvil",
+   "title": "AT_arc159_b [ARC159B] GCD Subtraction 题解",
+   "category": 2,
+   "time": 1696655654,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1037502,
+    "name": "luxiaomao"
+   },
+   "content": "## 前言（~~废话~~）\n\n数学题 + 思维题，用来练练手还是不错的。\n\n~~我才不会告诉你我写了好久的证明呢。~~\n\n## 分析\n\n### 题意\n\n题意应该是非常好理解了，\n\n给出两个整数 $a$，$b$。当 $a$，$b$ 均为正数时，重复执行以下操作：\n\n- 令 $g = \\gcd(a,b)$。\n\n- $a \\to a-g$，$b \\to b-g$。\n\n问将会执行多少次操作？\n\n~~对没错我就是照抄题面因为没什么好解释的。~~\n\n### 模拟 $\\to$ 优化\n\n首先我想到的就是模拟，迅速敲出代码然后竟然能过样例的大数，可把蒟蒻高兴的。\n\n然而这是道绿题 QAQ。\n\n如果给一个数据类似于 `1000000000 999999999`，你就会发现，如果纯粹模拟的话每次只会减去 $1$ ，你将会收获 `TLE`。。。\n\n那么我们考虑如何快速地求出要减掉几个 $1$ ，然后一次性减掉即可。\n\n就上文所说的情况，有：\n\n$$\\gcd(a,b) = 1$$\n\n令 $x$ 为我们要求的次数（减掉多少个 $1$）：\n\n$$\\gcd(a-x,b-x) \\not= 1$$\n\n令 $c = \\gcd(a-x,b-x)$，则有：\n\n$$a-x \\equiv b-x \\pmod{c}$$\n\n$$a \\equiv b \\pmod{c}$$\n\n$$(a-b) \\bmod c = 0$$\n\n是不是有一点头绪了？（~~感觉没有~~），继续往下：\n\n$$\\because a-x \\equiv 0 \\pmod c $$\n\n$$x\\equiv a \\pmod c$$\n\n那么式子推到了这里，我们枚举 $c$（其实换个说法，就是 $a-b$ 的因子），然后就可以在极小的常数时间内推出 $x$。\n\n根据题意，减一减到 $\\gcd(a,b) \\not= 1$ 的时候也就不能减一了，换句话讲，我们求出来的 $x$ 必须是最小值，在枚举 $c$ 的时候记得刷新最小值就可以。\n\n## Code Time\n\n看高清附注释代码 QAQ。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nlong long a, b, ans; //看好数据范围，别忘了开 long long 喔。\n\nvoid fun(long long x) { //快速减去多个 1。\n    long long t = b;\n    for (long long i = 2; i * i <= x; i++) {\n        if(x % i == 0) {\n        if(a % i == b % i) t = min(t, a % i);\n        if(a % (x / i) == b % (x / i)) t = min(t, a % (x / i));\n        }\n    }\n    if(a % x == b % x) t = min(t, a % x);\n    a -= t, b -= t, ans += t;\n    return;\n}//一个月前敲的码，一两个变量名可能和数学推导中的不一样，见谅。\n\nint main() {\n    scanf(\"%lld%lld\",&a,&b);\n    while(a!=0 && b!=0) {\n        if(a < b) swap(a, b); //因为刚才推出来的式子会用到 a-b，所以保持 a>b 方便计算。\n        long long g = __gcd(a, b); //白嫖 c++ 帮忙写的 gcd 哈哈哈。\n        a /= g, b /= g;\n        if(a == 0 || b == 0)break;\n        if(a == b) //两数相等，直接减为 0，这里特判一下加快速度。\n        {\n            ans++; \n            break;\n        }\n        if(a == b + 1) //也是特判加速，如果 a=b+1 说明接下来必须要减 b 次1（有兴趣的同学可以简单证明一下）\n        {\n            ans += b;\n            break;\n        }\n        fun(a - b);//无法特判，上文数学推导所说的情况\n    }\n    printf(\"%lld\",ans);\n    return 0^_^0;//卖个萌QAQ\n}\n```\n\n自认为码风还算干净，如果大家有什么不懂的欢迎私信问我。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pr7exvil"
+  },
+  {
+   "lid": "x31btgkz",
+   "title": "[ARC159B] GCD Subtraction 题解",
+   "category": 2,
+   "time": 1683967726,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 501947,
+    "name": "DengDuck"
+   },
+   "content": "首先发现第一个规律，就是互质的两个数字 $a,b$ 问题 $(a,b)$ 的答案和 $(ad,bd)$ 的答案是一样的，当然 $d>0$，为什么呢？\n\n这是因为 $d$ 作为 $a,b$ 的 $\\gcd$ 值，后面的过程将一直有 $d|a,d|b$，可以将其看成一个基本单位。\n\n好了现在对于互质的 $a,b$，我们想象一下，在操作中第一个让其 $\\gcd$ 不为 $1$ 的 $\\gcd$ 为多少？我们设为 $p$。\n\n那么显然有：\n\n$$\na\\equiv b\\pmod p\n$$\n\n我们找到一个最小的 $p$ 即可。\n\n注意，这个 $p$ 总是为质数。\n\n于是我们可以加速这一过程，时间复杂度为 $\\mathcal O(n)$ 级别的。\n\n```cpp\n#include<bits/stdc++.h>\n#define LL long long\nusing namespace std;\nLL gcd(LL a,LL b)\n{\n\tif(!b)return a;\n\treturn gcd(b,a%b);\n} \nconst LL N=2e6;\nLL a,b,t,cnt,tot[N+5],f[N+5];\nint main()\n{\n\tfor(int i=2;i<=N;i++)\n\t{\n\t\tif(!f[i])\n\t\t{\n\t\t\ttot[++tot[0]]=i;\n\t\t}\n\t\tfor(int j=1;j<=tot[0]&&tot[j]*i<=N;j++)\n\t\t{\n\t\t\tf[tot[j]*i]=1;\n\t\t\tif(i%tot[j]==0)break; \n\t\t}\n\t}\n\tcin>>a>>b;\n\twhile(a>0&&b>0)\n\t{\n\t\tdo\n\t\t{\n\t\t\tt=gcd(a,b);\n\t\t\ta/=t,b/=t;\n\t\t}while(t!=1);\t\t\n\t\tif(a>b)swap(a,b);\n\t\tif(a+1==b)\n\t\t{\n\t\t\tcnt+=a;\n\t\t\tbreak;\n\t\t}\n\t\tif(a==1)\n\t\t{\n\t\t\tcnt++;\n\t\t\tbreak;\n\t\t}\n\t\tLL t=b-a;\n\t\tfor(int i=1;tot[i]*tot[i]<=b&&i<=tot[0];i++)\n\t\t{\t\t\t\n\t\t\tif(b%tot[i]==a%tot[i])\n\t\t\t{\n\t\t\t\tif(a%t>a%tot[i])t=tot[i];\n\t\t\t}\n\t\t}\n\t\tcnt+=a%t;\n\t\ta-=a%t,b-=b%t;\t\t\t\n\t}\n\tcout<<cnt<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x31btgkz"
+  },
+  {
+   "lid": "3dd79ugm",
+   "title": "ARC159B 题解",
+   "category": 2,
+   "time": 1681001646,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 637796,
+    "name": "Xy_top"
+   },
+   "content": "仅是优化了暴力然后过的，想看正解者可以跳过了。\n\n设 $i$，$j$ 的 $\\gcd$ 为 $k$，每次将 $i$，$j$ 都减去 $k$ 其实就相当于把 $i$，$j$ 除以 $k$ 后再减一，容易证明，这不会影响后续的操作和答案。\n\n当 $k>1$ 时，$i$，$j$ 每次都会至少除以 $2$，$\\log n$ 次就结束了。\n\n重点是 $k=1$ 时，$i$，$j$ 减了之后 $k>1$ 还行，要是不停地减一，不停地互素，$k=1$ 咋办？此时就需要优化这个方法。\n\n如果我们能找到一个数 $m$ 使得 $i\\equiv j(\\bmod$ $m)$，那么我们再减去某个数后就会使 $i$ 和 $j$ 能同时被 $m$ 整除了！当然，$m$ 一定大于 $1$。设 $i=k_1m+b_1$，$j=k_2m+b_1$，$b_1$ 一定要最小，这样才是减很多一之后第一个 $\\gcd$ 不为 $1$ 的。\n\n如何求得最小的 $b1$ 呢，$i$ 和 $j$ 可能和多个东西同余。不妨设 $i>j$，$i-j$ 得到 $k_1m-k_2m$ 也就是说 $i-j$ 也是 $m$ 的倍数，那么我们枚举 $i-j$ 的因数就可以 $\\sqrt{n}$ 处理这个了。\n\n$\\log_n$ 次操作结束，所以最终复杂度为 $O(\\sqrt{n}\\cdot\\log n)$。\n\n别忘记开 LL，我的某位同学因为 A 题没开吃了好几次罚时。\n\n冗长的 AC 代码：\n\n```cpp\n#include <iostream>\n#define int long long\nusing namespace std;\nlong long a, b, ans;\nlong long gcd (long long x, long long y) {\n\tif (y == 0) return x;\n\treturn gcd (y, x % y);\n}\nvoid fun (long long x) {\n\tlong long t = b;\n\tfor (int i = 2; i * i <= x; i ++) {\n\t\tif (x % i == 0) {\n\t\t\tif (a % i == b % i) t = min (t, a % i);\n\t\t\tif (a % (x / i) == b % (x / i) ) t = min (t, a % (x / i) );\n\t\t}\n\t}\n\tif (a % x == b % x) t = min (t, a % x);\n\ta -= t;\n\tb -= t;\n\tans += t;\n}\nsigned main () {\n\tcin >> a >> b;\n\twhile (a != 0 && b != 0) {\n\t\tif (a < b) swap (a, b);\n\t\tint t = gcd (a, b);\n\t\ta /= t; b /= t;\n\t\t-- a; -- b; ++ ans;\n\t\tif (a == 0 || b == 0) break;\n\t\tif (a - b == 1) {ans += b; break;}\n\t\tif (a == b) {++ ans; break;}\n\t\tfun (a - b);\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3dd79ugm"
+  },
+  {
+   "lid": "0s5wz2qq",
+   "title": "[ARC159B] GCD Subtraction",
+   "category": 2,
+   "time": 1681213456,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 338880,
+    "name": "__Aaaaaaaa"
+   },
+   "content": "题面翻译：给定两个整数 $A$ 和 $B$ ，都小于 $10^{12}$。  \n每次将 $A$ 和 $B$ 减去它们当前的最大公约数，求最少多少次后会使其中一个为 $0$。\n\n个人认为评级为绿。  \n我的思想比较暴力，有一个读者可以自证~~不难~~的结论：$A$ 和 $B$ 的最大公约数只会逐渐增大，不可能会变小。  \n然后又有一个读者可以自证~~不难~~的结论：每次可以在题面所给的操作后增加一个操作——将 $A$ 和 $B$ 同时除以 $(A,B)$，自然地，除了之后 $(A,B)$ 变成了 $1$。这样做可以保证最后的次数等同于题面所询问的次数。  \n于是我们就可以每次暴力维护和修改 $A-B$ 的所有约数（个数不会超过 $10^6$），然后暴力找最少 $A$ 和 $B$ 减去几次 $1$ 可以使得它们存在更大的最大公约数，每次除以之后 $A$ 和 $B$ 的差值至少会除以 $2$，这样操作的次数不会超过 $\\log_2 {d(A-B)}$ 次，$d(n)$ 表示 $n$ 的约数个数，于是复杂度最坏也就是 $O(d(n) \\log_2 {d(A-B)})$。  \n### Don't talk much:\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\ntypedef long long ll;\nconst ll INF=2e18;\nconst ll N=3e6+10;\nll gcd(ll a,ll b){\n\treturn b?gcd(b,a-a/b*b):a;\n}\nll p[N],a[N];\nll C;\nll f[N];\nbool st[N];\nll m,id;\nll ans;\nll A,B;\nvoid dfs(){\n\tif(A==0||B==0){\n\t\treturn;\n\t}\n\tif(A==A/B*B){\n\t\tans++;\n\t\treturn;\n\t}\n\tll x=1;\n\tll step=INF;\n\tfor(ll i=1;i<=m;i++){\n\t\tst[i]=1;\n\t\tif(f[i]==1)\n\t\t\tcontinue;\n\t\tif(A-A/f[i]*f[i]<step){\n\t\t\tstep=A%f[i];\n\t\t\tx=i;\n\t\t}\n\t}\n\tif(f[x]==1){\n\t\tans+=B;\n\t\treturn;\n\t}\n\tA-=step,B-=step;\n\tll g=gcd(A,B);\n\tA/=g,B/=g,C/=g;\n\tfor(ll i=1;i<=m;i++){\n\t\tif(C!=C/f[i]*f[i]){\n\t\t\tst[i]=0;\n\t\t}\n\t}\n\tll backup=m;\n\tm=0;\n\tfor(ll i=1;i<=backup;i++){\n\t\tif(st[i]){\n\t\t\tf[++m]=f[i];\n\t\t}\n\t}\n\tans+=step;\n\tdfs();\n}\nint main(){\n\tscanf(\"%lld%lld\",&A,&B);\n\tif(A<B)swap(A,B);\n\tC=A-B;\n\tfor(ll i=2;i<=C/i;i++){\n\t\tif(C==C/i*i){\n\t\t\tp[++id]=i;\n\t\t\twhile(C==C/i*i)\n\t\t\t\tC/=i,a[id]++;\n\t\t}\n\t}\n\tif(C>1)p[++id]=C,a[id]=1;\n\tf[m=1]=1;\n\tfor(ll i=1;i<=id;i++){\n\t\tll backup=m;\n\t\tll pk=1;\n\t\tfor(ll j=1;j<=a[i];j++){\n\t\t\tpk*=p[i];\n\t\t\tfor(ll k=1;k<=backup;k++)\n\t\t\t\tf[++m]=pk*f[k];\n\t\t}\n\t}\n\tC=A-B;\n\tdfs();\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0s5wz2qq"
+  },
+  {
+   "lid": "2antrc8h",
+   "title": "AT_arc159_b [ARC159B] GCD Subtraction 题解",
+   "category": 2,
+   "time": 1725262254,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 928972,
+    "name": "ny_Dacong"
+   },
+   "content": "# 思路\n\n这道题直接模拟会超时，因为**暴力的时间复杂度与答案挂钩**，如果答案很大就会超时。\n\n比如 `114514191981 1000000009` 这个数据的答案是 `250000003`，一个相当大的结果。这样跑下来时间直接起飞。而样例三 `12345678910 10987654321` 的答案是 `36135`，不算大，所以可以较快地得出结果。\n\n为什么暴力的时间复杂度与答案挂钩呢？我们来分析一下。\n\n设 $p = a \\div g,q = b \\div g$，因为 $g = \\gcd (a,b)$，所以 $p,q$ 均为整数且**互质**。\n\n当进行一次操作之后，$a,b$ 都同时减去了 $g$。也就是说 $a' = (p-1)g,b' = (q-1)g$，\n\n此时 $\\gcd (a',b')$ 便有了两种情况：如果 $p-1,q-1$ 仍然互质，那么 $\\gcd (a',b') = g$，否则等于 $g \\times \\gcd (p-1,q-1)$。\n\n假如此时是第一种情况，$g$ 不变，那么 $p,q$ 就会**再减一个** $1$。假如这种互质情况持续了很久，一共持续了 $x$ 次，那么这重复的 $x$ 次就会十分浪费，不如一次计算出 $x$，更省时。\n\n这也是为什么复杂度与答案相关。其原因就在于重复计算了多次相同的情况。\n\n所以当 $\\gcd (p,q) = 1$ 时，我们要找到一个**最小的** $x$ 使得 $\\gcd (p-x,q-x) \\not = 1$。\n\n怎么计算呢？我们设 $d = \\gcd (p-x,q-x)$，那么 $p-x \\equiv q-x \\pmod d$。\n\n继续推式子，得 $p \\equiv q \\pmod d$，也就是说 $|p-q| \\equiv 0 \\pmod d$。\n\n也就是说 $d$ 是 $|p-q|$ 的一个因数。因此枚举这个 $d$，就可以求出 $x$，然后记录最小的一个即可。\n\n>为什么要**最小的** $x$？\n>\n>是因为此时 $p-x,q-x$ 不再互质，那么 $\\gcd (a',b')$ 的值就会改变，那么此时需要用新的 $g$ 值来计算。如果用其他的 $x$ 值会产生错误的结果。\n\n# AC 代码\n\n这道题是我的考试题目，考场上思路已经八九不离十了，但是脑子太抽还是写挂了。\n\n感觉写数学题代码最需要脑子。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long a,b,ans = 0,Gcd,x;\nlong long findx(long long x,long long y){\n\tlong long Abs = abs(x-y),res = y;\n\tfor(long long i = 2; i <= Abs/i; i++){\n\t\tif(Abs%i == 0){\n\t\t\tif(a%i == b%i){\n\t\t\t\tres = min(res,a%i);\n\t\t\t}\n\t\t\tif(a%(Abs/i) == b%(Abs/i)){\n\t\t\t\tres = min(res,a%(Abs/i));\n\t\t\t}\n\t\t}\n\t}\n\tif(a%Abs == b%Abs){\n\t\tres = min(res,a%Abs);\n\t}\n\treturn res;\n}\nint main(){\n//\tfreopen(\"ggcd.in\",\"r\",stdin);\n//\tfreopen(\"ggcd.out\",\"w\",stdout);\n\tscanf(\"%lld%lld\",&a,&b);\n\twhile(a >= 1 && b >= 1){\n\t\tif(a < b){\n\t\t\tswap(a,b);\n\t\t}\n\t\tGcd = __gcd(a,b);\n\t\ta /= Gcd,b /= Gcd;\n\t\tif(!a || !b){\n\t\t\tbreak;\n\t\t}\n\t\tif(a == b){\n\t\t\tans++;\n\t\t\tbreak;\n\t\t}\n\t\tif(a == b+1){\n\t\t\tans += b;\n\t\t\tbreak;\n\t\t}\n\t\tx = findx(a,b);\n\t\tans += x,a -= x,b -= x;\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2antrc8h"
+  },
+  {
+   "lid": "ejy05aqt",
+   "title": "ARC159B题解",
+   "category": 2,
+   "time": 1681818015,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 532102,
+    "name": "FyFive"
+   },
+   "content": "> 题意:\n>\n>每次操作使得 $a \\rightarrow a- \\gcd(a,b)$，$b \\rightarrow b- >\\gcd(a,b)$，问能操作多少次。\n\n一开始打暴力跑样例特别快，以为暴力复杂度是对的，然后直接交暴力发现很快就开始 T 了，不信邪以为是常数问题，知道后来意识到复杂度是 $O(ans)$ 的，很是消愁。\n\n用来卡飞自己的 hack 是 ``100000000000 99999999999``，答案是 ``99999999999``。对于这一组数据，不难发现其实每次减的 $\\gcd(a,b)$ 均为同一个值，这让我们联想到，对于答案特别大的数据，必定有相当多个连续段，其中每一次减去的值都相同。\n\n那么不难想到，只需要计算出当前需要减多少次才能让 $a$ 和 $b$ 的 $\\gcd$ 发生变化，就可以通过此题了。\n\n记 $c$ 为 $|a-b|$，不难发现 $c$ 的值是始终不会变的。那么，在每一次操作前，使 $a$、$b$ 互质，也就是让 $a$、$b$ 的 $\\gcd$ 变成 $1$，就可以得到这样一个性质：\n- $a$ 和 $b$ 的 $\\gcd$ 变化的时候，就是 $\\gcd(b,c)$ 不为 $1$ 的时候。\n\n那么暴力看 $c$ 的约数就行了。\n\n#### Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nint a,b,c,g,ans;\nint bel[10005],top;\ninline void mins(int x)\n{\n    top=0;\n    for(int i=2;i*i<=x;++i) if(x%i==0) {bel[++top]=i; while(x%i==0) x/=i;}\n    if(x!=0) bel[++top]=x;\n}\nsigned main()\n{\n    cin>>a>>b; if(a<b) swap(a,b); c=a-b;\n    if(c==0)\n    {\n        cout<<1<<endl;\n        return 0;\n    }\n    while(a!=0&&b!=0)\n    {\n        g=__gcd(a,b);\n        a/=g; b/=g; c/=g;\n        if(c==1)\n        {\n            ans+=b;\n            b=0;\n        }\n        mins(c);\n        int mxs=0;\n        for(int i=1;i<=top;++i) mxs=max(mxs,(b/bel[i])*bel[i]);\n        ans+=b-mxs; a-=b-mxs; b=mxs;\n    }\n    cout<<ans<<endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ejy05aqt"
+  },
+  {
+   "lid": "pgf6k4ub",
+   "title": "AT_arc159_b [ARC159B] GCD Subtraction 题解",
+   "category": 2,
+   "time": 1681221797,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 288716,
+    "name": "lzqy_"
+   },
+   "content": "因为边界情况吃了 $8$ 发罚时。被送走了。\n\n\n设 $a=k_1g,b=k_2g$，那么单次操作后变成 $a=(k_1-1)g,b=(k_2-1)g$，而 $\\gcd(k_1-1,k_2-1)$ 不一定等于 $1$，所以 $g$ 是只增不减的。\n\n又因为每次增加做的是乘法，所以 $g$ 只有 $O(\\log n)$ 种取值。考虑一次性对于一个 $g$ 执行完所有操作。\n\n\n假设对于当前的 $g$ 将 $x$ 次操作，那么有 $\\gcd(k_1-i,k_2-i)=1(i<x)$ 且存在 $d$ 满足 $d|k_1-x,d|k_2-x$，即 $k_1\\bmod d=k_2 \\bmod d=x$。\n\n此时一个关键的观察是将 $k_1,k_2$ 作差后，结果就是 $d$ 的倍数了。所以直接 $O(\\sqrt n)$ 暴力枚举 $|k_1-k_2|$ 的差的因子，然后求出最小的 $x$ 即可。\n\n时间复杂度 $O(\\sqrt n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define il inline\nusing namespace std;\nconst int maxn=110;\nconst ll inf=1ll<<60;\nil ll read(){\n\tll x=0;\n\tchar c=getchar();\n\tfor(;!(c>='0'&&c<='9');c=getchar());\n\tfor(;c>='0'&&c<='9';c=getchar())\n\t\tx=(x<<1)+(x<<3)+c-'0';\n\treturn x;\n}\nll gcd(ll x,ll y){return y?gcd(y,x%y):x;}\nll calc(ll A,ll B){\n\tif(!A||!B) return 0;\n\tll tmp=gcd(A,B); A/=tmp,B/=tmp;\n\tif(A<=100||B<=100){\n\t\tll sum=0,tmp;\n\t\twhile(A>=1&&B>=1)\n\t\t\ttmp=gcd(A,B),A-=tmp,B-=tmp,sum++;\n\t\treturn sum;\n\t}\n\tif(abs(A-B)==1) return min(A,B);\n\tif(abs(A-B)==0) return 1;\n\tll x=abs(A-B),qx=sqrt(x),Mn=inf;\n\tfor(int i=1;i<=qx;i++)\n\t\tif(x%i==0){\n\t\t\tif(i>1) Mn=min(Mn,min(A,B)%i);\n\t\t\tif(x/i>1) Mn=min(Mn,min(A,B)%(x/i));\n\t\t}\n//\tprintf(\"!!!!%lld\\n\",Mn);\n\treturn calc(A-Mn,B-Mn)+Mn;\n}\nint main(){\n\tll A=read(),B=read();\n\tprintf(\"%lld\\n\",calc(A,B)); \n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pgf6k4ub"
+  },
+  {
+   "lid": "rqddw15r",
+   "title": "ARC159-problem B",
+   "category": 2,
+   "time": 1681007994,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 132424,
+    "name": "良心WA题人"
+   },
+   "content": "## 前言\n\n一开始看错题以为是除去 $\\gcd(a,b)$ 然后打暴力白吃罚时。挺难受的，不过题是真的好题。\n\n## 题意\n\n给定 $a,b$，每次操作将 $a$ 替换为 $a-\\gcd(a,b)$，$b$ 替换为 $b-\\gcd(a,b)$ ，问让 $a$ 和 $b$ 其中一个变为 $0$ 会操作多少次。\n\n## 思路\n\n因为 $\\gcd(a,b)=gcd(b,a-b)$，令 $t=|a-b|$，$g=gcd(a,b)$，则 $g\\mid t$。而一个很有用的性质是差是不变的。又因为 $g\\mid a-g,g\\mid b-g$，那么 $g$ 一定只增不减，所以 $g$ 的取值是少于 $d(t)$ 的。现在考虑在什么时候会发生变化，那么就是求最小的 $cnt$，使得 $p\\mid t$ 且 $p\\nmid g$，有 $cnt\\times g\\equiv a\\mod p$ 。这个可以用扩展欧几里得做。\n\n时间复杂度 $O(\\sqrt t\\log_2 a)$。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nll exgcd(ll a,ll b,ll&x,ll&y)\n{\n\tif(!b)\n\t{\n\t\tx=1,y=0;\n\t\treturn a;\n\t}\n\tll g=exgcd(b,a%b,y,x);\n\ty-=a/b*x;\n\treturn g;\n}\nll calc(ll a,ll b,ll p)\n{\n\tll x,y,g=exgcd(a,p,x,y);\n\tif(b%g)\n\t\treturn 1e18;\n\tx*=b/g;\n\tp/=g;\n\treturn (x%p+p)%p;\n}\nint main()\n{\n\tll a,b;\n\tscanf(\"%lld%lld\",&a,&b);\n\tll ans=0;\n\twhile(a>=1&&b>=1)\n\t{\n\t\tll t=abs(a-b),g=__gcd(a,b),cnt=min(a,b)/g;\n\t\tfor(ll i=1;1ll*i*i<=t;i++)\n\t\t\tif(!(t%i))\n\t\t\t{\n\t\t\t\tif(g%i)\n\t\t\t\t\tcnt=min(cnt,calc(g,a%i,i));\n\t\t\t\tif(g%(t/i))\n\t\t\t\t\tcnt=min(cnt,calc(g,a%(t/i),t/i));\n\t\t\t}\n\t\ta-=cnt*g,b-=cnt*g;\n\t\tans+=cnt;\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rqddw15r"
+  },
+  {
+   "lid": "7oid09db",
+   "title": "[ARC159B] GCD Subtraction",
+   "category": 2,
+   "time": 1690021098,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 767793,
+    "name": "_ZSR_"
+   },
+   "content": "### [[ARC159B] GCD Subtraction ](https://www.luogu.com.cn/problem/AT_arc159_b)\n\n假设 $a=k_1 \\times g,b=k_2 \\times g$，减完后 $a$ 变成 $(k_1-1) \\times g$，$b$ 变成 $(k_2-1) \\times g$，因为 $\\gcd(k_1-1,k_2-1)$ 可能不等于 $1$，所以 $g$ 是单调不降的。考虑一个最小的 $x$，使得 $\\gcd(k_1-x,k_2-x) \\neq 1$。如果我们可以找到这个 $x$，就可以对同一个 $g$ 执行完所有操作。\n\n根据 $x$ 的定义，存在一个 $d$ 使得 $d \\mid k_1-x,d \\mid k_2-x$，即 $d \\mid |k_1-k_2|$。所以可以枚举 $|k_1-k_2|$ 的所有因数，找到最小的 $x$ 即可。\n\n因为一个数的约数最多只有 $\\sqrt{n}$ 个，而 $g$ 最多只有 $\\log n$ 种取值，所以时间复杂度为 $O(\\sqrt{n} \\log n)$。\n\ncode\n```\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long \nint A,B;\nint gcd(int a,int b)\n{\n    return b?gcd(b,a%b):a;\n}\nint calc(int a,int b)\n{\n    if (!a||!b) return 0;\n    int g=gcd(a,b);\n    a/=g,b/=g;\n    if (abs(a-b)==1) return min(a,b);\n    if (abs(a-b)==0) return 1;\n    int x=abs(a-b),minn=0x3f3f3f3f;\n    for (int i=1;i*i<=x;++i)\n    {\n        if (x%i==0)\n        {\n            if (i>1) minn=min(minn,min(a,b)%i);\n            if (x/i>1) minn=min(minn,min(a,b)%(x/i));\n        }\n    }\n    return calc(a-minn,b-minn)+minn;\n}\nsigned main()\n{\n    scanf(\"%lld%lld\",&A,&B);\n    printf(\"%lld\\n\",calc(A,B));\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7oid09db"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc159_b",
+ "fetched_at": "2026-12-30T13:31:12+08:00",
+ "source": "luogu.com.cn"
+}

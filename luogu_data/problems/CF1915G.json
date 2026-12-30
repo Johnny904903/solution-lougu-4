@@ -1,0 +1,352 @@
+{
+ "pid": "CF1915G",
+ "type": "CF",
+ "name": "Bicycles",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  160
+ ],
+ "tagNames": [
+  "最短路"
+ ],
+ "totalSubmit": 563,
+ "totalAccepted": 282,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n5 5\n1 2 2\n3 2 1\n2 4 5\n2 5 7\n4 5 1\n5 2 1 3 3\n5 10\n1 2 5\n1 3 5\n1 4 4\n1 5 8\n2 3 6\n2 4 3\n2 5 2\n3 4 1\n3 5 8\n4 5 2\n7 2 8 4 1\n7 10\n3 2 8\n2 1 4\n2 5 7\n2 6 4\n7 1 2\n4 3 5\n6 4 2\n6 7 1\n6 7 4\n4 5 9\n7 6 5 4 3 2 1",
+   "19\n36\n14"
+  ]
+ ],
+ "content": {
+  "name": "Bicycles",
+  "background": "",
+  "description": "给定 $n$ 个城市和 $m$ 条连接两个城市 $u_i$ 和 $v_i$ 的双向道路，长度为 $w_i$。\n\n现在城市 $n$ 举办了一场派对，住在城市 $1$ 的 Slavic 想要去参加。在城市之间往返需要骑自行车，而 Slavic 没有自行车，所以他需要在这些城市里购买自行车以赶到城市 $n$。\n\n从 $1$ 到 $n$ 的每个城市 $j$ 里都有且仅有一辆自行车可供购买，每辆自行车的速度系数为 $s_j$。\n\n当 Slavic 骑上编号为 $j$ 的自行车后，他可以在任何时刻和任何地点通过一条道路 $i$，花费 $w_i\\times s_j$ 的时间。\n\n求 Slavic 骑车从城市 $1$ 赶到城市 $n$ 参加派对所需的最短时间。",
+  "formatI": "第一行包含一个整数 $ t\\,  (  1 \\leq t \\leq 100  )$，代表测试数据组数。\n\n每组数据的第一行包含两个整数 $n$ 和 $m$，代表城市的数量和道路的数量。\n\n接下来的 $m$ 行中，第 $i$ 行包含三个整数 $u_i$、$v_i$ 和 $w_i$，代表一条连接城市 $u_i$ 和 $v_i$，长度为 $w_i$ 的双向道路。\n\n每组数据的最后一行包含 $n$ 个整数 $ s_1, \\ldots, s_n $，代表在城市 $i$ 可供购买的自行车的速度系数。",
+  "formatO": "对于每组测试数据，输出一个整数，代表从城市 $1$ 到达城市 $n$ 所需的最短时间。",
+  "hint": "$ 2 \\leq n \\leq 1000 $，$ n - 1 \\leq m \\leq 1000$，$ 1 \\leq s_i \\leq 1000 $；\n\n$ 1 \\le u_i, v_i \\le n $ , $ u_i \\neq v_i $，$ 1 \\leq w_i \\leq 10^5$；\n\n所有测试数据的 $\\sum n$、$\\sum m$ 不超过 $1000$。\n\n保证存在方案能从城市 $1$ 到达城市 $n$。\n\nBy Misaka16172",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 19,
+ "solutions_fetched": 19,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "3jjjd675",
+   "title": "CF1915G题解",
+   "category": 2,
+   "time": 1703998421,
+   "upvote": 16,
+   "replyCount": 12,
+   "favorCount": 0,
+   "author": {
+    "uid": 248968,
+    "name": "wsx248"
+   },
+   "content": "不难看出是在图上求最短距离，考虑如何做。\n\n发现对到达的每一个点，都有两种可能性：\n\n1. 不修改速度，以原速度继续前进\n2. 修改速度为当前点上的速度，继续前进\n\n很显然，速度直接影响到未来的消耗时间，因此想到分层图，按速度分层，每到达一个点后根据是否换速度做两次松弛即可。\n\n注意开 `long long`，以及最后取值时是取 $dis_{n, a_i}$。\n\n```cpp\n#include<iostream>\n#include<cmath>\n#include<queue>\n#include<cstring>\nusing namespace std;\nconst int N = 1e3+5;\nstruct Edge{\n\tint to, nxt, w;\n}edge[N<<1];\nint h[N], cnt = 1;\nvoid add(int u, int v, int w)\n{\n\tedge[cnt] = {v, h[u], w};\n\th[u] = cnt++;\n}\n\nint n, m;\nint a[N];\nlong long dis[N][N];\nbool vis[N][N];\nstruct node{\n\tlong long dis;\n\tint u, speed;\n\tbool operator < (const node &b) const&\n\t{\n\t\treturn dis > b.dis;\n\t}\n};\nvoid dijkstra()\n{\n\tmemset(dis, 0x3f, sizeof dis);\n\tmemset(vis, 0, sizeof vis);\n\tpriority_queue<node> q;\n\tdis[1][a[1]] = 0;\n\tq.push({0, 1, a[1]});\n\t\n\twhile(q.size())\n\t{\n\t\tint t = q.top().u;\n\t\tint s = q.top().speed;\n\t\tq.pop();\n\t\t\n\t\tif(vis[t][s])\n\t\t\tcontinue;\n\t\tvis[t][s] = 1;\n\t\t\n\t\tfor(int i=h[t];i;i=edge[i].nxt)\n\t\t{\n\t\t\tint j = edge[i].to;\n\t\t\tint w = edge[i].w;\n\t\t\tlong long sp = w * 1ll * s;\n\t\t\tif(dis[j][s]>dis[t][s]+sp)\t//不换速度 \n\t\t\t{\n\t\t\t\tdis[j][s] = dis[t][s] + sp;\n\t\t\t\tq.push({dis[j][s], j, s});\n\t\t\t}\n\t\t\tif(dis[j][a[j]]>dis[t][s]+sp)\n\t\t\t{\n\t\t\t\tdis[j][a[j]] = dis[t][s] + sp;\n\t\t\t\tq.push({dis[j][a[j]], j, a[j]});\n\t\t\t}\n\t\t}\n\t}\n}\n\nint main()\n{\n\tint t;\n\tcin>>t;\n\twhile(t--)\n\t{\n\t\tcin>>n>>m;\n\t\tmemset(h, 0, sizeof h);\n\t\tcnt = 1;\t\t\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint u, v, w;\n\t\t\tcin>>u>>v>>w;\n\t\t\tadd(u, v, w);\n\t\t\tadd(v, u, w);\n\t\t}\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tcin>>a[i];\n\t\tdijkstra();\n\t\tlong long ans = 1e18;\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tans = min(ans, dis[n][a[i]]);\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3jjjd675"
+  },
+  {
+   "lid": "gmproa0u",
+   "title": "CF1915G题解",
+   "category": 2,
+   "time": 1707831191,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 745910,
+    "name": "20111019Yu"
+   },
+   "content": "### 思路\n\n读完题可以发现这就是一个经典的最短路，只需要将 $dis$ 和 $vis$ 数组的维度多加一维记录速度系数就可以了。\n\n在做松弛操作的时候只需要将 $i.w$ 换成 $i.w\\times t.u$。\n\n根据贪心可知，到达一个城市时，单车一定是取当前单车和本城市单车中更优的那一个。\n\n最后的答案便是 $\\min\\limits_{i=1}^{n} dis_{n,s_{i}}$\n\n于是在一顿瞎搞后代码就出来了。\n\n### code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nint t, x, y, z, a[1005], dis[1005][1005], n, m;\nstruct node{\n\tint u, v, w;\n\tbool operator < (const node &i) const{\n\t\treturn v > i.v;\n\t}\n};\\\\重载运算符\nvector<node> vec[1005];\nbool vis[1005][1005];\n\nvoid dijkstra(){\n\tpriority_queue<node> q;\n\tmemset(dis, 0x7f, sizeof(dis));\n\tmemset(vis, 0, sizeof(vis));\n\tdis[1][a[1]] = 0;\n\tq.push({1, 0, a[1]});\n\twhile(!q.empty()){\n\t\tnode t = q.top();\n\t\tq.pop();\n//\t\tcout << t.u << \" \" << t.v << \" \" << t.w << endl;\n\t\tif(vis[t.u][t.w]) continue;\n\t\tvis[t.u][t.w] = 1;\n\t\tfor( auto &i : vec[t.u] ){\n\t\t\tif(dis[i.u][min(t.w, a[i.u])] > dis[t.u][t.w] + i.v * t.w){\n\t\t\t\tdis[i.u][min(t.w, a[i.u])] = dis[t.u][t.w] + i.v * t.w;\n\t\t\t\tq.push({i.u, dis[i.u][min(t.w, a[i.u])], min(a[i.u], t.w)});\n\t\t\t}\\\\松弛操作\n\t\t}\n\t}\n}\n\nsigned main(){\n\tcin >> t;\n\twhile(t--){\n\t\tint ans = 1e18;\n\t\tfor( int i = 1; i <= n; i++ ) vec[i].clear();\\\\多测要清空\n\t\tcin >> n >> m;\n\t\twhile(m--){\n\t\t\tcin >> x >> y >> z;\n\t\t\tvec[x].push_back({y, z});\n\t\t\tvec[y].push_back({x, z});\n\t\t}\n\t\tfor( int i = 1; i <= n; i++ ) cin >> a[i];\n\t\tdijkstra();\n\t\tfor( int i = 1; i <= n; i++ ) ans = min(ans, dis[n][a[i]]);\n\t\tcout << ans << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gmproa0u"
+  },
+  {
+   "lid": "2iv1gj45",
+   "title": "Codeforces Round 918 (Div. 4) G - Bicycles 题解",
+   "category": 2,
+   "time": 1703990590,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 583610,
+    "name": "DrAlfred"
+   },
+   "content": "摘要：最短路，分层图，拆点\n\n[传送门：https://www.luogu.com.cn/problem/CF1915G](https://www.luogu.com.cn/problem/CF1915G)\n\n## 题意\n\n给定一个 $ n $ 个点（城市）， $ m $ 条边的无向联通图。每到一个城市可以买一辆自行车。第 $ i $ 个城市购买的自行车有一个慢度系数 $ s_i $。如果骑着这辆自行车通过边权为 $ w $ 的边，则需要 $ w \\times s_i $ 的时间。每到一个城市可以任意选择是否更换自行车。问从 $ 1 $ 号城市到第 $ n $ 号城市所要的最短时间。\n\n## 分析思路\n\n分层图板题。\n\n注意到数据范围比较小，考虑拆点。将第 $ i $ 个点根据当前自行车的慢度系数拆成 $ 1000n $ 个点，然后对于每条边，考虑是否换自行车，跑 `Dijkstra` 即可。\n\n时间复杂度 $O\\left(tm \\log kn \\right)$，其中 $k$ 为拆点带来的常数 $1000$，可以通过本题。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1010;\ntypedef long long ll;\nstruct Edge {\n    ll to, w;\n};\nstruct Node {\n    ll pos, w, s;\n    inline bool operator<(const Node &x) const {\n        return w > x.w;\n    }\n} last;\nvector<Edge> G[N];\npriority_queue<Node> heap;\nll t, n, m, u, v, w, s[N], dis[N][N], vis[N][N];\ninline ll Dijkstra(void) {\n    heap.push({1, 0, s[1]}), dis[1][s[1]] = 0;\n    while (!heap.empty()) {\n        last = heap.top(), heap.pop();\n        if (vis[last.pos][last.s]) {\n            continue;\n        }\n        vis[last.pos][last.s] = 1;\n        for (auto edge : G[last.pos]) {\n            const ll ns = last.s, u = edge.to;\n            if (dis[u][ns] > last.w + edge.w * ns) {\n                dis[u][ns] = last.w + edge.w * ns;\n                heap.push({u, dis[u][ns], ns});\n                heap.push({u, dis[u][ns], s[u]});\n            }\n        }\n    }\n    ll minn = LLONG_MAX;\n    for (int i = 1; i <= 1000; i++) {\n        minn = min(minn, dis[n][i]);\n    }\n    return minn;\n}\ninline void solve(void) {\n    cin >> n >> m;\n    memset(dis, 0x3f, sizeof(dis));\n    memset(vis, 0x00, sizeof(vis));\n    for (int i = 1; i <= n; i++) G[i].clear();\n    for (int i = 1; i <= m; i++) {\n        cin >> u >> v >> w;\n        G[u].push_back({v, w});\n        G[v].push_back({u, w});\n    }\n    for (int i = 1; i <= n; i++) {\n        cin >> s[i];\n    }\n    cout << Dijkstra() << '\\n';\n}\nint main(int argc, char const *argv[]) {\n    cin >> t;\n    while (t--) solve();\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2iv1gj45"
+  },
+  {
+   "lid": "1az1wici",
+   "title": "CF1915G Bicycles 题解",
+   "category": 2,
+   "time": 1707313491,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 705526,
+    "name": "liruixiong0101"
+   },
+   "content": "## P0 题意：\n给定一个图，图中的每一个点都有一辆慢度系数为 $s$ 的自行车，如果您开着慢度系数为 $s$ 的自行车行驶过边权为 $w$ 的边时，所需消耗的时间为 $w\\cdot s$ 请问从 $1$ 点出发，最快消耗多少的时间可以到达 $n$ 点。\n\n## P1 思路：\n我们发现其实在 $1$ 到 $n$ 的路径中，很多的时刻自己所骑的自行车的慢度系数都是相同的，就想到了乘法分配律将 $i$ 到 $j$ 所需要花费的时间写成 $s\\cdot D(i,j)$。看到 $n,m\\le 1000$，可以将每个点之间两两建边，考虑将每一个点都向其他点连一条长度为 $s\\cdot D(i,j)$ 的边（$D(i,j)$ 表示 $i$ 到 $j$ 的最短路径长度），建立一个新图，这样就可以直接在新图上跑单源最短路了。\n\n时间复杂度：$O(nm\\log n+n^2\\log n)$，空间复杂度：$O(n+m)$。\n\n## P2 代码：\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing LL = long long;\nusing Pli = pair<LL, int>;\n\nconst int kMaxN = 1005;\n\nint T, n, m, s[kMaxN];\nvector<Pli> g[2][kMaxN];\npriority_queue<Pli> q;\nLL dis[kMaxN];\nbool vis[kMaxN];\n\nvoid Dijkstra(vector<Pli> g[kMaxN], int s, int n) {\n  q = priority_queue<Pli>();\n  fill(dis + 1, dis + 1 + n, 1e18);\n  fill(vis + 1, vis + 1 + n, 0);\n  for (q.push({dis[s] = 0, s}); q.size();) {\n    int u = q.top().second;\n    q.pop();\n    if (vis[u]) continue;\n    vis[u] = 1;\n    for (Pli i : g[u]) {\n      int v = i.second;\n      LL w = i.first;\n      if (dis[v] > dis[u] + w) {\n        q.push({-(dis[v] = dis[u] + w), v});\n      }\n    }\n  }\n}\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0);\n  for (cin >> T; T; T--) {\n    cin >> n >> m;\n    for (int i = 1, u, v, w; i <= m; i++) {\n      cin >> u >> v >> w;\n      g[0][u].push_back({w, v});\n      g[0][v].push_back({w, u});\n    }\n    for (int i = 1; i <= n; i++) {\n      cin >> s[i], Dijkstra(g[0], i, n);\n      for (int j = 1; j <= n; j++) {\n        g[1][i].push_back({dis[j] * s[i], j});\n      }\n    }\n    Dijkstra(g[1], 1, n);\n    cout << dis[n] << '\\n';\n    for (int i = 1; i <= n; i++) {\n      g[0][i].clear(), g[1][i].clear();\n    }\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1az1wici"
+  },
+  {
+   "lid": "4li0putx",
+   "title": "CF1915G Bicycles 题解",
+   "category": 2,
+   "time": 1704526478,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 443675,
+    "name": "紊莫"
+   },
+   "content": "分层图最短路，容易想到按照速度分层。\n\n速度系数肯定是越小越好，在一般的最短路算法中加入速度系数这一栏，然后就是裸的最短路板子，可参考 P4779 【模板】单源最短路径（标准版）。\n\n\n代码如下，您需要注意的是多测要清空。\n\n```cpp\n// Problem: G. Bicycles\n// Contest: Codeforces - Codeforces Round 918 (Div. 4)\n// URL: https://codeforces.com/problemset/problem/1915/G\n// Memory Limit: 256 MB\n// Time Limit: 4000 ms\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n//@紊莫\n#include <bits/stdc++.h>\n#define int long long\n#define F(i,a,b) for(int i=(a);i<=(b);i++)\n#define dF(i,a,b) for(int i=(a);i>=(b);i--)\nusing namespace std;\ninline int read(){int x=0,f=1;char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}while(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}return x*f;}\ninline void write(int x){if(x<0)x = ~x + 1, putchar('-');if (x > 9) write(x / 10);putchar(x % 10 + '0');}\ninline void writeln(int x){write(x);putchar('\\n');}\ninline void writesp(int x){write(x);putchar(' ');}\ninline int lowbit(int x) {return x&(-x);}\ntypedef long long ll;\ntypedef pair<int,int> Pair;\nconst int N=1005,M=(N<<1),inf=1e18;\nint n,m,w[N],d[N][N],v[N][N],h[N];\n\nstruct node{\n\tint now,dis,car;\n\tbool operator <(node x)const{\n\t\treturn dis>x.dis;\n\t}\n};\nsigned main(){\n\tios_base::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tint T;cin>>T;\n\twhile(T--){\n\t\tcin>>n>>m;\n\t\tvector<Pair> G[N];\n\t\tF(i,1,m){\n\t\t\tint u,v;\n\t\t\tcin>>u>>v>>w[i];\n\t\t\tG[u].push_back({v,i});\n\t\t\tG[v].push_back({u,i});\n\t\t}\n\t\tint Mx=0;\n\t\tF(i,1,n) cin>>h[i],\n\t\t\tMx=max(Mx,h[i]);\n\t\t\n\t\tmemset(d,0x3f,sizeof d);\n\t\tmemset(v,0,sizeof v);\n\t\td[1][h[1]]=0;\n\t\tpriority_queue<node> q;\n\t\tq.push({1,0,h[1]});\n\t\twhile(q.size()){\n\t\t\tnode f=q.top(); q.pop();\n\t\t\tif(v[f.now][f.car]) continue;\n\t\t\tv[f.now][f.car] = 1;\n\t\t\tfor(auto x:G[f.now]){\n\t\t\t\tint ncar = min(f.car,h[x.first]);\n\t\t\t\tif(f.dis+f.car*w[x.second]<d[x.first][ncar]){\n\t\t\t\t\td[x.first][ncar]=f.dis+f.car*w[x.second];\n\t\t\t\t\tq.push({x.first,d[x.first][ncar],ncar});\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tint ans=inf;\n\t\tF(i,0,Mx) ans=min(ans,d[n][i]);\n\t\tcout<<ans<<'\\n';\n\t}\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4li0putx"
+  },
+  {
+   "lid": "bj5qttyv",
+   "title": "CF1915G 题解",
+   "category": 2,
+   "time": 1704115788,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 706523,
+    "name": "Yealin"
+   },
+   "content": "## Solution \n\n~~个人认为此题是在强套算法。~~\n\n拿到此题不难想到要最短路，以及一个显而易见的贪心：每次尽可能用最快的自行车。发现 $n,s_i \\leq 1000$，于是考虑在优先队列里放入三个值：当前的时间，当前所在的点，当前最快的自行车，然后就是正常的最短路了，时间复杂度 $O(nS\\log nS)$。\n\n```cpp\n#include<bits/stdc++.h> \n#define int long long \n#define x first \n#define y second \n#define debug() puts(\"-----\") \nusing namespace std; \ntypedef pair<int,int> pii; \nconst int N=1010; \nint n,m; \nint s[N]; \nbool st[N][N]; \nint dis[N][N]; \nint h[N],idx=0;  \nstruct Node{ \n\tint w; \n\tint to,ne; \n}tr[N<<1]; \nvoid add(int u,int v,int w){\n\ttr[idx].w=w,tr[idx].to=v,tr[idx].ne=h[u],h[u]=idx++; \n} \nvoid dij(){\n\tpriority_queue<pair<int,pii>> q; \n\tdis[1][s[1]]=0; q.push({0,{1,s[1]}}); \n\twhile(!q.empty()){\n\t\tint u=q.top().y.x,j=q.top().y.y; q.pop(); \n\t\tif(st[u][j]) continue; st[u][j]=true; \n\t\tfor(int i=h[u];i!=-1;i=tr[i].ne){\n\t\t\tint to=tr[i].to; \n//\t\t\tfor(int j=1;j<=1000;j++){\n\t\t\t\tint w=min(j,s[to]); \n\t\t\t\tif(dis[to][w]>dis[u][j]+j*tr[i].w){\n\t\t\t\t\tdis[to][w]=dis[u][j]+j*tr[i].w; \n\t\t\t\t\tq.push({-dis[to][w],{to,w}}); \n\t\t\t\t} \n//\t\t\t} \n\t\t}\n\t} int ans=1e18; \n\tfor(int i=1;i<=1000;i++) ans=min(ans,dis[n][i]); \n\tcout<<ans<<endl;  \n} \nvoid work(){ \n\tcin>>n>>m; idx=0; \n\tfor(int i=1;i<=n;i++){\n\t\th[i]=-1; \n\t\tfor(int j=1;j<=1000;j++) st[i][j]=false,dis[i][j]=1e18; \n\t} while(m--){ \n\t\tint u,v,w; \n\t\tcin>>u>>v>>w; \n\t\tadd(u,v,w),add(v,u,w); \n\t} for(int i=1;i<=n;i++) cin>>s[i]; \n\tdij(); \n} \nsigned main(){ \n\tint T; scanf(\"%lld\",&T); \n\twhile(T--) work(); return 0; \n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bj5qttyv"
+  },
+  {
+   "lid": "7zjd38qu",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1747456011,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1003179,
+    "name": "LRRabcd"
+   },
+   "content": "# $\\tt Solution$\n\n设 $dis_{i,s_j}$ 表示从 $1$ 到 $i$ 且此时速度为 $s_j$ 所需要的最短时间。然后就按正常的去跑 Dijkstra，在 Dijkstra 松弛的时候分两种情况：\n\n- 不换自行车，$dis_{v,speed}=dis_{u,speed}+w\\times speed$。\n- 换自行车，$dis_{v,s_v}=dis_{u,speed}+w\\times speed$。\n\n最后处理答案 $\\min^n_{i=1} dis_{n,s_i}$。\n\n# $\\tt Code$\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,m;\nstruct edge{\n\tint v,w;\n};\nvector<edge>G[1005];\nint s[1005];\nint dis[1005][1005];\nbool vis[1005][1005];\nstruct node{\n\tint dis,u,spd;\n\tbool operator<(const node&h)const{\n\t\treturn dis>h.dis;\n\t}\n};\nvoid Dijkstra(int st){\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=1000;j++){\n\t\t\tdis[i][j]=1e18;\n\t\t\tvis[i][j]=0;\n\t\t}\n\t}\n\tpriority_queue<node>q;\n\tdis[st][s[st]]=0;\n\tq.push({0,st,s[st]});\n\twhile(q.size()){\n\t\tint u=q.top().u;\n\t\tint spd=q.top().spd;\n\t\tq.pop();\n\t\tif(vis[u][spd]){\n\t\t\tcontinue;\n\t\t}\n\t\tvis[u][spd]=1;\n\t\tfor(auto i:G[u]){\n\t\t\tint v=i.v;\n\t\t\tint w=i.w*spd;\n\t\t\tif(dis[v][spd]>dis[u][spd]+w){\n\t\t\t\tdis[v][spd]=dis[u][spd]+w;\n\t\t\t\tq.push({dis[v][spd],v,spd});\n\t\t\t}\n\t\t\tif(dis[v][s[v]]>dis[u][spd]+w){\n\t\t\t\tdis[v][s[v]]=dis[u][spd]+w;\n\t\t\t\tq.push({dis[v][s[v]],v,s[v]});\n\t\t\t}\n\t\t}\n\t}\n\treturn;\n}\nvoid work(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++){\n\t\tG[i].clear();\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tint u,v,w;\n\t\tcin>>u>>v>>w;\n\t\tG[u].push_back({v,w});\n\t\tG[v].push_back({u,w});\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>s[i];\n\t}\n\tDijkstra(1);\n\tint Min=1e18;\n\tfor(int i=1;i<=n;i++){\n\t\tMin=min(Min,dis[n][s[i]]);\n\t}\n\tcout<<Min<<\"\\n\";\n\treturn;\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n\tint T;\n\tcin>>T;\n\twhile(T--){\n\t\twork();\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7zjd38qu"
+  },
+  {
+   "lid": "rtg1rr6g",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1720270461,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681941,
+    "name": "Mingzhou13"
+   },
+   "content": "今天在学最短路，于是我就切了道最短路板子……\n\n这个数据范围，只能用 dijkstra。\n\n我们用 $dis_{i,j}$ 表示在 $i$ 号城市骑 $j$ 系数的自行车最短路，用 $vis_{i,j}$ 表示在 $i$ 号城市骑 $j$ 系数的自行车路线是否出现过。\n\n我们用一些堆优化，把每次的序号、距离、系数放进堆里，就可以过这道题。\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\ntypedef long long ll;\nconst int N=1e3+20;\nint t,n,m,u,v;\nll dis[N][N],vis[N][N],w,s[N];\nstruct node{\n\tll pos,w,s;\n\tinline bool operator<(const node &other)const{\n        return w>other.w;\n    }\n};\npriority_queue<node> q;\nstruct edge{\n\tll to,w;\n};\nvector<edge> G[N];\ninline void init(){\n\tfor(int i=1;i<=n;i++) G[i].clear();\n\tmemset(vis,0,sizeof vis);\n\tmemset(dis,0x7f,sizeof dis);\n\tdis[1][s[1]]=0;\n\n}\ninline int dijkstra(){\n\tq.push({1,0,s[1]});\n\tdis[1][s[1]]= 0;\n    while (!q.empty()) {\n        node last=q.top();\n\t\tq.pop();\n        if (vis[last.pos][last.s])\n            continue;\n        vis[last.pos][last.s] = 1;\n        for (auto E:G[last.pos]) {\n            ll k=last.s,u=E.to;\n            if (dis[u][k]>(last.w)+ E.w * k) {\n                dis[u][k]=(last.w)+ E.w * k;\n                q.push({u,dis[u][k],k});\n                q.push({u,dis[u][k],s[u]});\n            }\n        }\n    }\n    ll mn=LLONG_MAX;\n    for(int i=1;i<=1000;i++)\n        mn=min(mn,dis[n][i]);\n    return mn;\n}\ninline void solve(){\n\tcin>>n>>m;\n\tinit();\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>u>>v>>w;\n\t\tG[u].push_back({v,w});\n\t\tG[v].push_back({u,w});\n\t}\n\tfor(int i=1;i<=n;i++) cin>>s[i];\n\tcout<<dijkstra()<<endl;\n}\n\nsigned main(){\n\tcin>>t;\n\twhile(t--) solve();\n\treturn 0;\n}\n\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rtg1rr6g"
+  },
+  {
+   "lid": "5t372la8",
+   "title": "Bicycles",
+   "category": 2,
+   "time": 1704012411,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 546301,
+    "name": "Great_Neck_South"
+   },
+   "content": "~~大概率是 2023 年的最后一篇题解~~\n\n分析：\n\n看到时间限制和数据范围，直接暴力 floyd 计算出最短路。\n\n然后考虑 dp。\n\n设 $dp_i$ 代表到第 $i$ 个点的最短时间。\n\n所以 $dp_i$ 可以从 $dp_j+dist_{j,i}×s_j$ 转移过来，其中 $1≤j≤n$。\n\n但是，我们发现转移方向不太好操作，于是考虑转化成图论模型：对于 $i$ 和 $j$ 两点，从 $j$ 到 $i$ 连一条有向边，边权为转移代价，然后跑最短路就行了。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int maxn=1010;\nint a[maxn];\nint dist[maxn][maxn];\nint dp[maxn];\nint n,m;\n\nvector<pair<int,int> > G[maxn];\n\nstruct node{\n\tint u;\n\tint d;\n\tbool operator <(const node &cmp) const{\n\t\treturn d>cmp.d;\n\t}\n};\n\nvoid dij(){\n\tpriority_queue<node> q;\n\tq.push((node){1,0});\n\tfor (int i=1;i<=n;i++) dp[i]=1e18;\n\tdp[1]=0;\n\t\n\twhile (!q.empty()){\n\t\tnode f=q.top(); q.pop();\n\t\tint u=f.u,d=f.d;\n\t\tif (d>dp[u]) continue;\n\t\t\n\t\tfor (int i=0;i<(int)G[u].size();i++){\n\t\t\tint v=G[u][i].first;\n\t\t\tif (dp[v]>dp[u]+G[u][i].second){\n\t\t\t\tdp[v]=dp[u]+G[u][i].second;\n\t\t\t\tq.push((node){v,dp[v]});\n\t\t\t}\n\t\t}\n\t}\n}\n\nsigned main(){\n\tint T;\n\tscanf(\"%lld\",&T);\n\twhile (T--){\n\t\tscanf(\"%lld%lld\",&n,&m);\n\t\tfor (int i=1;i<=n;i++) G[i].clear();\n\t\tfor (int i=1;i<=n;i++){\n\t\t\tfor (int j=1;j<=n;j++){\n\t\t\t\tif (i==j) dist[i][j]=0;\n\t\t\t\telse dist[i][j]=1e18;\n\t\t\t}\n\t\t}\n\t\tfor (int i=1;i<=m;i++){\n\t\t\tint u,v,w;\n\t\t\tscanf(\"%lld%lld%lld\",&u,&v,&w);\n\t\t\tdist[u][v]=min(dist[u][v],w);\n\t\t\tdist[v][u]=min(dist[v][u],w);\n\t\t}\n\t\t\n\t\tfor (int i=1;i<=n;i++) scanf(\"%lld\",&a[i]);\n\t\t\n\t\tfor (int k=1;k<=n;k++){\n\t\t\tfor (int i=1;i<=n;i++){\n\t\t\t\tfor (int j=1;j<=n;j++){\n\t\t\t\t\tdist[i][j]=min(dist[i][j],dist[i][k]+dist[k][j]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t\n\t\tfor (int i=1;i<=n;i++){\n\t\t\tfor (int j=i+1;j<=n;j++){\n\t\t\t\tG[i].push_back(make_pair(j,dist[i][j]*a[i]));\n\t\t\t\tG[j].push_back(make_pair(i,dist[i][j]*a[j]));\n\t\t\t}\n\t\t}\n\t\t\n\t\tdij();\n\t\tprintf(\"%lld\\n\",dp[n]);\n\t}\n\treturn 0;\n}\n\n/*\n1\n4 3\n1 2 1\n2 3 1\n1 4 100\n100 2 1 100*/\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5t372la8"
+  },
+  {
+   "lid": "4kogcyfc",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1721482661,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672281,
+    "name": "InversionShadow"
+   },
+   "content": "第一眼看到这道题，咦？这不是最短路板子吗？\n\n再看一眼，哦有一个 $s_i$，~~那没事了~~。\n\n这种题目你考虑在普通的最短路板子上修改，它多了一个 $s_i$，你的 `dis` 数组就多一维来存储当前的时间系数，同理 `vis` 也是，那么松弛操作的权值就变成了 `e[i].w * u.w`，就是当前的边权乘上时间系数。\n\n然后就是，要开 `long long`。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n\nusing namespace std;\n\nconst int N = 2100;\n\nint t, head[N], tot, s[N], dis[N][N];\nbool vis[N][N];\n\nstruct Node {\n\tint to, nxt, w;\n} e[N];\n\nstruct Edge {\n\tint u, v, w;\n\tconst bool operator < (const Edge &e) const {\n\t\treturn v > e.v;\n\t}\n};\n\npriority_queue<Edge> q;\n\nvoid add(int u, int v, int w) {\n\te[++tot] = {v, head[u], w};\n\thead[u] = tot;\n}\n\nvoid dijkstra() {\n\tmemset(dis, 63, sizeof(dis));\n\tmemset(vis, 0, sizeof(vis));\n\twhile (!q.empty()) q.pop();\n\tq.push({1, 0, s[1]}), dis[1][s[1]] = 0;\n\twhile (!q.empty()) {\n\t\tauto u = q.top(); q.pop();\n\t\tif (vis[u.u][u.w]) continue;\n\t\tvis[u.u][u.w] = 1;\n\t\tfor (int i = head[u.u]; i; i = e[i].nxt) {\n\t\t\tint v = e[i].to;\n\t\t\tif (dis[v][min(u.w, s[v])] > dis[u.u][u.w] + e[i].w * u.w) {\n\t\t\t\tdis[v][min(u.w, s[v])] = dis[u.u][u.w] + e[i].w * u.w, q.push({v, dis[v][min(u.w, s[v])], min(s[v], u.w)});\n\t\t\t}\n\t\t}\n\t}\n}\n\nvoid solve() {\n\tmemset(head, 0, sizeof(head));\n\tint n, m;\n\tcin >> n >> m, tot = 0;\n\twhile (m--) {\n\t\tint u, v, w; cin >> u >> v >> w;\n\t\tadd(u, v, w), add(v, u, w);\n\t}\n\tfor (int i = 1; i <= n; i++) cin >> s[i];\n//\tcout << \"----------\\n\";\n\tdijkstra();\n\tint ans = 1e18;\n\tfor (int i = 1; i <= n; i++) ans = min(ans, dis[n][s[i]]);\n\tcout << ans << '\\n';\n}\n\nsigned main() {\n\tcin >> t;\n\twhile (t--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4kogcyfc"
+  },
+  {
+   "lid": "l1mlhpek",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1712066915,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 939431,
+    "name": "szh_AK_all"
+   },
+   "content": "## 题意\n一共有 $n$ 个点，$m$ 条双向边，对于第 $i$ 个点可以让速度改变为 $s_i$，从而让经过道路的时间改变。求从点 $1$ 到 $n$ 的最短路。\n\n## 分析\n既然是求最短路，并且速度可以改变，很容易想到分层图。可以使用分层图的思想，在松弛操作里稍作改变。\n\n首先，由于需要确定在经过边时的速度，所以让最短路 $dis$ 数组增加一维，即第二维表示速度。再用类似于动态规划的方法在松弛操作里考虑速度变化时的情况，那么这题就成了分层图思想的板子了。\n\n## Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nvector<int>g[1005];\nvector<int>w[1005];\nint n, m;\nint s[1005];\n\nstruct node {\n\tint x, dis, su;\n\tnode(int aa, int bb, int cc) {\n\t\tx = aa;\n\t\tdis = bb;\n\t\tsu = cc;\n\t}\n\tfriend bool operator<(node l, node r) {\n\t\treturn l.dis > r.dis;\n\t}\n};\nint dis[1005][1005];\nint vis[1005][1005];\n\nvoid dij() {//求最短路\n\tmemset(dis, 0x3f, sizeof(dis));//注意初始化\n\tmemset(vis, 0, sizeof(vis));\n\tpriority_queue<node>q;\n\tdis[1][s[1]] = 0;\n\tq.push(node(1, 0, s[1]));\n\twhile (!q.empty()) {\n\t\tint x = q.top().x, su = q.top().su;\n\t\tq.pop();\n\t\tif (vis[x][su])\n\t\t\tcontinue;\n\t\tvis[x][su] = 1;\n\t\tfor (int i = 0; i < g[x].size(); i++) {\n\t\t\tint y = g[x][i];\n\t\t\tint ww = w[x][i];\n\t\t\tif (dis[y][su] > dis[x][su] + ww * su) {\n\t\t\t\tdis[y][su] = dis[x][su] + ww * su;\n\t\t\t\tq.push(node(y, dis[y][su], su));\n\t\t\t}\n\t\t\tif (dis[y][s[y]] > dis[x][su] + ww * su) {//第二维松弛操作\n\t\t\t\tdis[y][s[y]] = dis[x][su] + ww * su;\n\t\t\t\tq.push(node(y, dis[y][s[y]], s[y]));\n\t\t\t}\n\t\t}\n\t}\n}\n\nsigned main() {\n\tint t;\n\tcin >> t;\n\twhile (t--) {\n\t\tcin >> n >> m;\n\t\tfor (int i = 1; i <= m; i++) {\n\t\t\tint u, v, ww;\n\t\t\tcin >> u >> v >> ww;\n\t\t\tg[u].push_back(v);\n\t\t\tg[v].push_back(u);\n\t\t\tw[u].push_back(ww);\n\t\t\tw[v].push_back(ww);\n\t\t}\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tcin >> s[i];\n\t\tdij();\n\t\tint ans = 1000000000000000;//注意ans应该开的足够大\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tans = min(ans, dis[n][s[i]]), g[i].clear(), w[i].clear();//注意清空\n\t\tcout << ans << endl;\n\t}\n}\n                           \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l1mlhpek"
+  },
+  {
+   "lid": "9rnwdch1",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1710574774,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240457,
+    "name": "TruchyR"
+   },
+   "content": "看完题面，感觉不是很好做。  \n\n结果一看到数据范围就乐了。  \n\n考虑使用 Dijkstra 解决这一最短路问题：  \n\n设 $dis_{i,j}$ 为到达 $i$ 号点，骑着速度系数为 $j$ 的自行车的最小时间。  \n\n每次更新的时候，先骑上速度系数最小的自行车，再更新其他状态即可，其他与最短路模板无异。  \n\n代码中使用了三元组，最大点 80 毫秒左右，可以通过本题。\n\n```cpp\n#include<bits/stdc++.h>\n#define CKE if(CHECK)\n#define FRE if(FIL)\n#define int long long\n#define MX 1005\n#define MP make_pair\n#define GP pair<int,int>\n#define MT make_tuple\n#define GT tuple<int,int,int>\nusing namespace std;\nconst int CHECK=0,FIL=0;int read();\nint T,n,m,res,s[MX],dis[MX][MX];\npriority_queue<GT,vector<GT>,greater<GT> >q;\nvector<GP> v[MX];\nsigned main(){\n\tFRE freopen(\".in\",\"r\",stdin);\n\tFRE freopen(\".out\",\"w\",stdout);\n\tT=read();while(T--){\n\t\t//读入 &  初始化 \n\t\tn=read();m=read();\n\t\tfor(int i=1;i<=n;i++) v[i].clear();\n\t\twhile(m--){\n\t\t\tint a,b,w;\n\t\t\ta=read();b=read();w=read();\n\t\t\tv[a].push_back(MP(b,w));\n\t\t\tv[b].push_back(MP(a,w)); \n\t\t}\n\t\twhile(q.size()) q.pop();\n\t\tfor(int i=1;i<=n;i++) s[i]=read();\n\t\tmemset(dis,0x3f,sizeof(dis));dis[1][s[1]]=0;\n\t\tq.push(MT(0,1,s[1]));\n\t\t//Dijk \n\t\twhile(q.size()){\n\t\t\tGT tp=q.top();q.pop();\n\t\t\tint l=get<0>(tp),u=get<1>(tp),sp=get<2>(tp);\n\t\t\tif(dis[u][sp]<l) continue; sp=min(sp,s[u]); \n\t\t\tfor(auto i:v[u]){\n\t\t\t\tint t=i.first,lu=l+sp*i.second;\n\t\t\t\tif(lu<dis[t][sp]){\n\t\t\t\t\tdis[t][sp]=lu;\n\t\t\t\t\tq.push(MT(lu,t,sp));\n\t\t\t\t}\n\t\t\t}\n\t\t}res=1000000000000000000ll;\n\t\tfor(int i=1;i<=1000;i++) res=min(res,dis[n][i]);\n\t\tprintf(\"%lld\\n\",res);\n\t}\n\treturn 0;\n}\nint read(){\n\tint Ca=0;char Cr=' ';int Cf=1;\n\twhile(Cr<'0' || Cr>'9'){Cr=getchar();if(Cr=='-'){Cf=-1;}}\n\twhile(Cr>='0' && Cr<='9'){Ca=Ca*10+Cr-48;Cr=getchar();}\n\treturn Ca*Cf;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9rnwdch1"
+  },
+  {
+   "lid": "3vjcmt2y",
+   "title": "CF1915G 题解",
+   "category": 2,
+   "time": 1708929941,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 743373,
+    "name": "Vitamin_B"
+   },
+   "content": "# 思路\n这道题中，原本是最短路的板子题，但因为有 $s_i$ 的变化，所以我们不能直接普通使用最短路。然后你会发现 $n$ 和 $s_i$ 都很小，只有 $1000$，因此我们可以把 $d_i\\to d_{i,j}$，其中 $d_{i,j}$ 表示在第 $i$ 个点且当前速度为 $j$ 时最小的距离。然后 $s_i$ 的话肯定是贪心取，取一路过来速度最快的自行车就行。\n# 代码\n```cpp\n# include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef pair <int, int> pii;\nint t, n, m, a[1005], x, y, z;\nll d[1005][1005];\nvector <pii> v[1005];\nstruct node {\n\tll dis;\n\tint u, minx;\n\tbool operator < (const node& cmp) const {\n\t\treturn dis > cmp.dis;\n\t}\n} ;\npriority_queue <node> q;\nll dijkstra () {\n\tfor (int i = 1; i <= n; ++ i)\n\t\tmemset (d[i], 0x3f, sizeof d[i]);\n\td[1][a[1]] = 0;\n\tq.push ({0, 1, a[1]});\n\twhile (! q.empty ()) {\n\t\tconst node t = q.top ();\n\t\tq.pop ();\n\t\tconst int u = t.u, s = t.minx;\n\t\tif (t.dis > d[u][s])\n\t\t\tcontinue ;\n\t\tfor (pii i : v[u]) {\n\t\t\tconst int v = i.first, x = min (s, a[v]);\n\t\t\tif (t.dis + i.second * s < d[v][x])\n\t\t\t\tq.push ({d[v][x] = t.dis + i.second * s, v, x});\n\t\t}\n\t}\n\tll minx = 1e18;\n\tfor (int i = 0; i < 1003; ++ i)\n\t\tminx = min (minx, d[n][i]);\n\treturn minx;\n}\nint main () {\n\tios::sync_with_stdio (0);\n\tcin.tie (0);\n\tcout.tie (0);\n\tcin >> t;\n\twhile (t --) {\n\t\tcin >> n >> m;\n\t\tfor (int i = 1; i <= n; ++ i)\n\t\t\tv[i].clear ();\n\t\twhile (m --) {\n\t\t\tcin >> x >> y >> z;\n\t\t\tv[x].push_back ({y, z});\n\t\t\tv[y].push_back ({x, z});\n\t\t}\n\t\tfor (int i = 1; i <= n; ++ i)\n\t\t\tcin >> a[i];\n\t\tcout << dijkstra () << '\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3vjcmt2y"
+  },
+  {
+   "lid": "2buojz5i",
+   "title": "Bicycles 题解",
+   "category": 2,
+   "time": 1708590175,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 583186,
+    "name": "2c_s"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF1915G)\n\n## 思路\n\n最短路径问题，我们采用 dijkstra 算法进行计算。\n\n由于无法保证骑哪种自行车一定是最优解，且 $n$ 的范围为 $1\\le n\\le 1000$，足够开下二维数组，所以我们就可以用二维数组计算最短路。\n\n定义 ``dis[i][j]`` 为骑第 $j\\space(1\\le j\\le n)$ 辆自行车到 $i\\space (1\\le i\\le n)$ 点时候的最短路径。\n\n到第 $i$ 个点时有两种走法：\n\n- 如果不换车，那么第二维不变。如果上一个点编号为 $k\\space(1\\le k\\le n)$，则当前最短路 ``dis[i][j]`` 更新为 ``min(dis[i][j],dis[k][j]+k.w*s[j])``。\n\n- 如果换车，那么要用这个点的编号替换上面一种情况的 ``dis[i][j]`` 数组第二维。\n\n最后循环找到终点时骑每辆自行车的最短路最小值输出。\n\n- 有多组测试数据，记得清空变量、数组等。\n\n- 记得开 long long。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define pb push_back\n#define pli pair<ll,int>\n#define fi first\n#define se second\nusing namespace std;\ninline ll read(){//快读。\n\tll k=0,flag=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')flag=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9'){\n\t\tk=(k<<1)+(k<<3)+(c^48);\n\t\tc=getchar();\n\t}\n\treturn k*flag;\n}\nvoid print(ll x){//快写。\n    if(x<0){\n        putchar('-');\n        x=-x;\n    }\n    ll y=10,len=1;\n    while(y<=x){\n\t\ty=(y<<1)+(y<<3);\n        len++;\n    }\n    while(len--){\n        y/=10;\n        putchar(x/y+48);\n        x%=y;\n    }\n    return ;\n}\nconst int N=1010;\nint n,m;\nll s[N],dis[N][N];\nvector<pli>g[N];\nstruct node{\n    ll step;\n    int ty,x;\n    bool operator<(const node a)const{return step>a.step;}\n    //优先队列是大根堆，重载时要反着写才能变成小根堆。\n};priority_queue<node>q;\ninline void dij(){\n    memset(dis,0x7f,sizeof dis);\n    dis[1][1]=0;\n    q.push({0,1,1});\n    while(q.size()){\n        auto k=q.top();\n        q.pop();\n        for(auto i:g[k.x]){\n            if(dis[i.se][k.ty]>dis[k.x][k.ty]+s[k.ty]*i.fi){//不换车。\n                dis[i.se][k.ty]=dis[k.x][k.ty]+s[k.ty]*i.fi;\n                q.push({dis[i.se][k.ty],k.ty,i.se});\n            }\n            if(dis[i.se][i.se]>dis[k.x][k.ty]+s[k.ty]*i.fi){//换车。\n                dis[i.se][i.se]=dis[k.x][k.ty]+s[k.ty]*i.fi;\n                q.push({dis[i.se][i.se],i.se,i.se});\n            }\n        }\n    }\n    return ;\n}\ninline void solve(){\n    n=read(),m=read();\n    for(int i=1;i<=m;++i){\n        int u=read(),v=read();\n        ll w=read();\n        g[u].pb({w,v});\n        g[v].pb({w,u});\n    }\n    for(int i=1;i<=n;++i)s[i]=read();\n    dij();\n    ll ans=1e18;\n    for(int i=1;i<=n;++i)ans=min(ans,dis[n][i]);\n    print(ans);\n    puts(\"\");\n    for(int i=1;i<=n;++i)g[i].clear();\n    return ;\n}\nint main(){\n    int T=read();\n    while(T--)solve();\n\treturn 0;\n}\n```\n\n[AC 记录](https://www.luogu.com.cn/record/147988618)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2buojz5i"
+  },
+  {
+   "lid": "a38h5ifd",
+   "title": "分层图拆点例题：CF1915G",
+   "category": 2,
+   "time": 1705655894,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "## 题意简述\n给定图 $G$，在每个结点处有一辆自行车。骑着“减慢系数”为 $s$ 自行车通过边权为 $w$ 的边的花费是 $sw$，你可以利用手上有的任意一辆自行车，求从 $1$ 到 $n$ 的最小花费。\n\n## 算法\n本题可以运用**分层图最短路的拆点**求解。\n\n这个算法一般的使用情景是，经过某条边的花费是可以随我们的决策改变的。例如，在经典例题 [JLOI2011 飞行路线](https://www.luogu.com.cn/problem/P4568) 中，我们可以免费通过若干边。而在本题中，自行车的选择使得每次经过每条边时实际花费都不等于边权。\n\n拆点的要义在于，我们避免对究竟如何进行决策的讨论（如果这么讨论的话，就需要记录经过了哪些点，获取的最优自行车是什么，等等），而通过对图进行“拆点”的操作，我们就能使得最优决策自然地以在图上曾经经过的路径表示。\n\n具体地，我们将一个点 $u$ 拆做 $1000$ 个点 $u_i$，$u_i$ 的意义就是**当前在 $u$ 处，并且持有的最优自行车为减慢系数是 $i$** 的。这样，我们运行最短路算法时，就可以自动地做出最优决策了。\n\n相应地，在松弛操作时，我们需要做两次松弛，分别对应换/不换自行车。\n\n## 代码\n核心部分代码如下：\n```cpp\npriority_queue<Node> pq;\npq.push({1, 0, s[1]});\nmemset(dis, INF, sizeof(dis));\nmemset(vis, 0, sizeof(vis));\ndis[1][s[1]] = 0;\nwhile (!pq.empty()) {\n    auto [u, udis, us] = pq.top();\n    pq.pop();\n    if (vis[u][us]) continue;\n    vis[u][us] = true;\n    for (auto [v, w] : g[u]) {\n        if (dis[v][us] > udis + w * us) {\n            dis[v][us] = udis + w * us;\n            pq.push({v, dis[v][us], us});\n            pq.push({v, dis[v][us], s[v]});\n        }\n    }\n}\n```\n   ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a38h5ifd"
+  },
+  {
+   "lid": "wnjbq10j",
+   "title": "CF1915G Bicycles 题解",
+   "category": 2,
+   "time": 1704173866,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 542221,
+    "name": "KidA"
+   },
+   "content": "一眼最短路。\n\n容易发现每到一个点 $u$ 就会有两种决策：换速度系数与不换速度系数。\n\n于是定义状态 $dis_{u,p}$ 表示在点 $u$ 速度系数为 $p$ 时所需的最短时间。 \n\n跑一遍 dijkstra，\n\n对于每条边 $u \\to v$，分别对 $dis_{v,p}$ 与 $dis_{v,s_v}$ 进行两次松弛操作即可。\n\n答案显然为 $\\min_{i=1}^{n}\\{dis_{n,s_i}\\}$。\n\n[实现](https://www.luogu.com.cn/paste/y7o1liyi)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wnjbq10j"
+  },
+  {
+   "lid": "olwzrm9n",
+   "title": "CF1915G Bicycles 题解",
+   "category": 2,
+   "time": 1704092642,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1238611,
+    "name": "fzitb7912"
+   },
+   "content": "## 分析\n\n参照去年普及组 T4，很显然能发现就是一个暴力最短路。设 $dis_{i,j}$ 表示从 $1$ 走到 $i$ 且能得到的 $s$ 最小为 $j$ 时的最短路。那么答案就是 $\\min\\{dis_{n,i}|1 \\le i \\le V\\}$。\n\n考虑最短路转移。对于当前的 $dis_{u,j}$，走到 $v$ 的代价将会是 $w_{u \\to v} \\times j$。而在 $v$ 这个点可以买下一辆自行车，所以是之后的 $s$ 最小值为 $\\min(s_v,j)$。即有：$dis_{v,\\min(s_v,j)}=\\min(dis_{v,\\min(s_v,j)},dis_{u,j})$。\n\n复杂度 $O(nV\\log n)$\n\n## 代码\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define re register\n#define il inline\n#define PII pair<int,pair<int,int>>\n#define x first\n#define y second\n \nil int read(){\n\tint x=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();}\n\twhile(ch>='0'&&ch<='9') x=(x<<1)+(x<<3)+(ch^48),ch=getchar();\n\treturn x*f;\n}\nil void write(int x) {    \n    if(x<0) putchar('-'),x=-x;    \n    if(x>9) write(x/10);    \n    putchar(x%10+'0');    \n    return;    \n}\n \nconst int N=2005;\nint n,m,s[N];\nint ne[N],e[N],h[N],w[N],idx;\nint dis[N][N],vis[N][N];\n \nil void add(int a,int b,int c){ne[++idx]=h[a],e[idx]=b,w[idx]=c,h[a]=idx;}\nil void dij(){\n\tfor(re int i=1;i<=n;++i)for(re int j=1;j<=1001;++j) dis[i][j]=1e16,vis[i][j]=0;\n\tpriority_queue<PII,vector<PII>,greater<PII>> qu;\n\tqu.push({0,{s[1],1}}),dis[1][s[1]]=0;\n\twhile(!qu.empty()){\n\t\tPII now=qu.top();qu.pop();\n\t\tif(vis[now.y.y][now.y.x]) continue;\n\t\tvis[now.y.y][now.y.x]=1;\n\t\tfor(re int i=h[now.y.y];i;i=ne[i]){\n\t\t\tint j=e[i];if(dis[j][min(s[j],now.y.x)]>dis[now.y.y][now.y.x]+w[i]*now.y.x){\n\t\t\t\tdis[j][min(s[j],now.y.x)]=dis[now.y.y][now.y.x]+w[i]*now.y.x;\n\t\t\t\tqu.push({dis[j][min(s[j],now.y.x)],{min(s[j],now.y.x),j}});\n\t\t\t}\n\t\t}\n\t}\n\treturn ;\n}\n \nil void solve(){\n\tn=read(),m=read();idx=0;\n\tfor(re int i=1;i<=n;++i) h[i]=0;\n\tfor(re int i=1,a,b,c;i<=m;++i)\n\t\ta=read(),b=read(),c=read(),add(a,b,c),add(b,a,c);\n\tfor(re int i=1;i<=n;++i) s[i]=read();\n\tdij();int Min=1e18;\n\tfor(re int i=1;i<=1001;++i) Min=min(Min,dis[n][i]);\n\twrite(Min),puts(\"\");\n\treturn ;\n}\n \nsigned main(){\n\tint t=read();while(t--)\n\tsolve();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/olwzrm9n"
+  },
+  {
+   "lid": "l7d7pkrf",
+   "title": "CF1915G题解",
+   "category": 2,
+   "time": 1704004661,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681755,
+    "name": "CuteGirlGC"
+   },
+   "content": "~~QAQ赛后1min切掉的。~~\n\n## Solution\n\n考虑分层图和 $\\text{Dijkstra}$。\n\n对于每一个点，$dis_{i,j}$ 代表到了第 $i$ 个点，途径城市中的最小 $s_i$ 为 $j$。\n\n然后对于一个 $dis_{i, j}$，有一条边 $i \\overset{w} \\rightarrow v$，有 $dis_{v, \\min(j, s_v)} \\gets \\min(dis_{v, \\min(j, s_v)}, dis_{i, j} + j \\times w)$。\n\n起点是 $(1, s_1)$，答案是 $\\min \\limits _{i=1} ^{1000} dis_{n, i}$。\n\n## Code\n\n```cpp\n#include <iostream>\n#include <queue>\n\nusing namespace std;\nusing ll = long long;\nusing pii = pair<int, int>;\n\nconst int kMaxN = 1001;\n\nint t, n, m;\nvector<pii> g[kMaxN];\nstruct Node {\n  ll dis, s, to;\n  Node(ll to, ll s, ll dis) : dis(dis), s(s), to(to) {}\n  friend bool operator<(Node a, Node b) {\n    return a.dis > b.dis;\n  }\n};\n\nvoid Solve() {\n  cin >> n >> m;\n  for (int i = 1; i <= n; i++) {\n    g[i].clear();\n  }\n  for (int i = 1, u, v, w; i <= m; i++) {\n    cin >> u >> v >> w;\n    g[u].push_back({v, w}), g[v].push_back({u, w});\n  }\n\tll s[kMaxN];\n\tfor (int i = 1; i <= n; i++) {\n\t\tcin >> s[i];\n\t}\n\tpriority_queue<Node> q;\n\tll dis[kMaxN][kMaxN] = {};\n\tfor (int i = 1; i <= n; i++) {\n\t\tfor (int j = 1; j <= 1000; j++) {\n\t\t\tdis[i][j] = 1e18;\n\t\t}\n\t}\n\tbool f[kMaxN][kMaxN] = {};\n\tdis[1][s[1]] = 0;\n\tq.push(Node(1, s[1], 0));\n\twhile (!q.empty()) {\n\t\tll tx = q.top().to, ts = q.top().s;\n\t\tq.pop();\n\t\tif (f[tx][ts]) {\n\t\t\tcontinue;\n\t\t}\n\t\tf[tx][ts] = 1;\n\t\tfor (pii i : g[tx]) {\n\t\t\tif (dis[i.first][min(s[i.first], ts)] > dis[tx][ts] + i.second * ts) {\n\t\t\t\tdis[i.first][min(s[i.first], ts)] = dis[tx][ts] + i.second * ts;\n\t\t\t\tq.push(Node(i.first, min(s[i.first], ts), dis[i.first][min(s[i.first], ts)]));\n\t\t\t}\n\t\t}\n\t}\n\tll ans = 1e18;\n\tfor (int i = 1; i <= 1000; i++) {\n\t\tans = min(ans, dis[n][i]);\n\t}\n\tcout << ans << '\\n';\n}\n\nint main() {\n  for (cin >> t; t; t--) {\n\t\tSolve();\n  }\n  return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l7d7pkrf"
+  },
+  {
+   "lid": "51o03lwx",
+   "title": "题解：CF1915G Bicycles",
+   "category": 2,
+   "time": 1745742805,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 767155,
+    "name": "a_small_penguin"
+   },
+   "content": "### 思路：分层图最短路\n\n明显，在有多辆车的情况下，使用速度系数最小的车最优。\n\n但是，如果直接跑普通的最短路，样例会过不了。\n\n为什么？\n\n首先观察样例所建的图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/irdv2l3t.png)\n\n当从 $1$ 到 $2$ 时所花的时间是 $10$。如果直接跑最短路的话，路径是 $1 \\to 2 \\to 4 \\to 5$。总时间是 $2 \\times 5 + 2 \\times 5 + 2\\times 1 = 22$。\n\n但是，实际上路径为 $1 \\to 2 \\to 3 \\to 2 \\to 4 \\to 5$ 是会更优的，总时间是 $2 \\times 5 + 1 \\times 2 + 1 \\times 1 + 5 \\times 1 + 1\\times 1 = 19$。观察两个路径的区别，不难发现，在第二种中**虽然**重复走了两遍 $2 \\to 3$ **但**这换取了**速度系数更小**，使得**总时间更少**。\n\n所以我们对于每一个速度系数建一个层，跑一遍分层图最短路即可。**注意**能往下一层转移的，就不必再在同层转移了。\n\n对比：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/l6qiisef.png)\n\n对于答案，即为 $\\min^{1000}_{i = 1} d_{n,i}$。其中 $d_{i,j}$ 表示从 $1$ 到 $i$，且最小速度系数最小值为 $j$ 时的最短时间。\n\ncode：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\n#define inf 0x7fffffffffffffff\nint n, m;\n\nstruct V{\n\tint s;\n\tvector<array<int, 2> > e;\n\tlong long d[1009];\n\tbitset<1009> c;\n}v[1009];\n\npriority_queue<array<long long, 3>, vector<array<long long, 3> >, greater<array<long long, 3> > > p;\n\ninline void dij() {\n\tp.push({0, 1, v[1].s});\n\tv[1].d[v[1].s] = 0;\n\twhile(p.size()) {\n\t\tint u = p.top()[1];\n\t\tint k = p.top()[2];\n\t\tp.pop();\n\t\tif(v[u].c[k]) continue;\n\t\tv[u].c = 1;\n\n\t\tfor(auto to: v[u].e) {\n\t\t\tif(v[to[0]].d[min(k, v[to[0]].s)] > v[u].d[k] + to[1] * k) {\n\t\t\t\tv[to[0]].d[min(k, v[to[0]].s)] = v[u].d[k] + to[1] * k;\n\t\t\t\tp.push({v[to[0]].d[min(k, v[to[0]].s)], to[0], min(k, v[to[0]].s)});\n\t\t\t}\n\t\t}\n\t}\n}\n\ninline void sovel() {\n\tcin >> n >> m;\n\tfill(v + 1, v + n + 1, v[0]);\n\tfor(int i = 1, _u, _v, _w; i <= m; i++) {\n\t\tcin >> _u >> _v >> _w;\n\t\tv[_u].e.push_back({_v, _w});\n\t\tv[_v].e.push_back({_u, _w});\n\t}\n\tfor(int i = 1; i <= n; i++) {\n\t\tfill(v[i].d + 1, v[i].d + 1001, inf);\n\t\tcin >> v[i].s;\n\t}\n\tdij();\n\tlong long ans = inf;\n\tfor(int i = 1; i <= 1000; i++) {\n\t\tans = min(ans, v[n].d[i]);\n\t}\n\tcout << ans << \"\\n\";\n}\n\nint main() {\n\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\n\tint _T = 1;\n\tcin >> _T;\n\twhile(_T--) {\n\t\tsovel();\n\t}\n\n\treturn 0;\n\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/51o03lwx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1915G",
+ "fetched_at": "2026-12-30T13:40:12+08:00",
+ "source": "luogu.com.cn"
+}

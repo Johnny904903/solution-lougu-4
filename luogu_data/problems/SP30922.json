@@ -1,0 +1,87 @@
+{
+ "pid": "SP30922",
+ "type": "SP",
+ "name": "ADAVISIT - Ada and Plum",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 51,
+ "totalAccepted": 26,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "ADAVISIT - Ada and Plum",
+  "background": "",
+  "description": "给定一棵 $n$ 个点的树，沿着树上的边从结点 $1$ 移动至结点 $2$，再从结点 $2$ 移动至结点 $3$，以此类推直至移动到结点 $n$。\n\n求每个节点被经过了多少次（包括作为起点时）。",
+  "formatI": "共 $n$ 行。\n\n第一行一个正整数 $n$。\n\n接下来 $n - 1$ 行，每行两个整数 $u,v$，表示树上有一条边连接 $u, v$ 两结点。",
+  "formatO": "$n$ 行 $n$ 个整数，表示每个结点被经过了多少次。\n\n### 输入输出样例\n\n输入 \\#1\n```\n5\n1 2\n2 5\n2 4\n5 3\n\n```\n\n输出 \\#1\n```\n1\n4\n2\n2\n3\n\n```\n\n输入 \\#2\n```\n10\n1 3\n1 5\n5 2\n5 9\n9 7\n9 10\n6 2\n4 2\n8 4\n```\n\n输出 \\#2\n```\n3\n8\n2\n4\n8\n2\n2\n2\n4\n1\n```",
+  "hint": "$1 \\leq n \\leq 4 \\times 10^5$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7fflxtyd",
+   "title": "SP30922 题解",
+   "category": 2,
+   "time": 1704071717,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 586905,
+    "name": "Linge_Zzzz"
+   },
+   "content": "这是一个静态的树上路径统计问题，可以使用**树上差分**解决。\n\n树上任意两个点 $(x,y)$ 之间的路径是唯一的，所以我们考虑两个端点对这条路径的影响。我们可以把这条路径拆成两段，一段是 $(x,LCA_{x,y})$ ，另一段是 $(LCA_{x,y},y)$ ，对这两条路径做修改。\n\n我们设每个节点 $i$ 有点权 $f_i$ ，其子树的点权和为 $s_i$ ，对于 $(x,y)$ 的修改，我们直接给 $f_x$ 和 $f_y$ 增加 $1$ ，给 $f_{LCA_{x,y}}$ 和 $ f_{fa_{LCA_{x,y}}}$ 减去 $1$ ，它的意义就是：\n\n* 把从 $x$ 和从 $y$ 到根节点的路径的 $s_i$ 增加\n\n然而又由于，从 $LCA_{x,y}$ 开始，两条路径会并到一起，而从 $fa_{LCA_{x,y}}$ 开始，又不需要路径修改，所以：\n\n* 给 $LCA_{x,y}$ 和 $fa_{LCA_{x,y}}$ 到根节点的路径的 $s_i$ 减小\n\n最终使用 dfs 求出 $s_i$ ，即为答案。\n\n使用了树剖求 LCA ，效率较倍增 LCA 快了不少，未使用快读快写和卡常也到了最优解第五。理论上可以使用 Tarjan $O(n)$ 求出 LCA ，但是我太弱了不会写，感兴趣的可以写一下然后拿到最优解榜一 /bx/bx/bx\n\n# Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N=4e5+10;\nint n;\n\nstruct edge{\n\tint v,nxt;\n}e[N*2];\nint head[N],cnt=1;\nvoid add(int u,int v){\n\te[cnt].v=v;\n\te[cnt].nxt=head[u];\n\thead[u]=cnt++;\n}\n\nint dep[N],fa[N],son[N],siz[N];\nvoid dfs1(int u,int fat){\n\tfa[u]=fat;\n\tdep[u]=dep[fat]+1;\n\tsiz[u]=1;\n\tfor(int i=head[u];i;i=e[i].nxt){\n\t\tif(e[i].v!=fat){\n\t\t\tdfs1(e[i].v,u);\n\t\t\tsiz[u]+=siz[e[i].v];\n\t\t\tif(siz[son[u]]<siz[e[i].v])\n\t\t\t\tson[u]=e[i].v;\n\t\t}\n\t}\n}\n\nint top[N];\nvoid dfs2(int u,int topf){\n\ttop[u]=topf;\n\tif(son[u])dfs2(son[u],topf);\n\tfor(int i=head[u];i;i=e[i].nxt){\n\t\tif(!top[e[i].v])\n\t\t\tdfs2(e[i].v,e[i].v);\n\t}\n}\n\nint LCA(int x,int y){\n\twhile(top[x]!=top[y]){\n\t\tif(dep[top[x]]<dep[top[y]])swap(x,y);\n\t\tx=fa[top[x]];\n\t}\n\tif(dep[x]>dep[y])swap(x,y);\n\treturn x;\n}\n\nint f[N],s[N];\nvoid dfs(int u,int fa){\n\ts[u]=f[u];\n\tfor(int i=head[u];i;i=e[i].nxt){\n\t\tif(e[i].v!=fa){\n\t\t\tdfs(e[i].v,u);\n\t\t\ts[u]+=s[e[i].v];\n\t\t}\n\t}\n}\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tadd(u,v);add(v,u);\n\t}\n\tdfs1(1,0);\n\tdfs2(1,1);\n\tfor(int i=2;i<=n;i++){\n\t\tf[i-1]++;\n\t\tf[i]++;\n\t\tint lca=LCA(i,i-1);\n\t\tf[lca]--;\n\t\tf[fa[lca]]--;\n\t}\n\tdfs(1,0);\n\tfor(int i=1;i<=n;i++)cout<<s[i]<<'\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7fflxtyd"
+  },
+  {
+   "lid": "s800c2cc",
+   "title": "题解 SP30922【ADAVISIT - Ada and Plum 】",
+   "category": 2,
+   "time": 1699618213,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 126871,
+    "name": "yzh_Error404"
+   },
+   "content": "很显然的，我们可以使用树剖来完成题目中的链上加法，单点查询。\n\n树剖板子不做过多讲解。\n\n代码实现：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN=2e6+5;\nstruct node\n{\n    int to,nxt;\n}e[MAXN];\nint head[MAXN],cnt;\ninline void add(int x,int y)\n{\n    e[++cnt].to=y;\n    e[cnt].nxt=head[x];\n    head[x]=cnt;\n}\nint n;\nint siz[MAXN],dep[MAXN],hson[MAXN],fa[MAXN];\ninline void dfs1(int x,int f)\n{\n    fa[x]=f;\n    siz[x]=1;\n    dep[x]=dep[f]+1;\n    int maxson=-1;\n    for(register int i=head[x];i;i=e[i].nxt)\n    {\n        int y=e[i].to;\n        if(y==f)continue;\n        dfs1(y,x);\n        siz[x]+=siz[y];\n        if(siz[y]>maxson)\n        {\n            maxson=siz[y];\n            hson[x]=y;\n        }\n    }\n}\nint top[MAXN],id[MAXN],tim;\ninline void dfs2(int x,int ltop)\n{\n    id[x]=++tim;\n    top[x]=ltop;\n    if(!hson[x])return;\n    dfs2(hson[x],ltop);\n    for(register int i=head[x];i;i=e[i].nxt)\n    {\n        int y=e[i].to;\n        if(y==hson[x]||y==fa[x])continue;\n        dfs2(y,y);\n    }\n}\nint t[MAXN],tag[MAXN];\ninline void pushup(int p)\n{\n    t[p]=t[p<<1]+t[p<<1|1];\n}\ninline void addtag(int p,int l,int r,int k)\n{\n    tag[p]+=k;\n    t[p]+=(r-l+1)*k;\n}\ninline void pushdown(int p,int l,int r)\n{\n    if(tag[p])\n    {\n        int mid=(l+r)>>1;\n        addtag(p<<1,l,mid,tag[p]);\n        addtag(p<<1|1,mid+1,r,tag[p]);\n        tag[p]=0;\n    }\n}\ninline void change(int p,int l,int r,int a,int b,int k)\n{\n    if(r<a||l>b)return;\n    if(l>=a&&r<=b)return addtag(p,l,r,k),void();\n    int mid=(l+r)>>1;\n    pushdown(p,l,r);\n    change(p<<1,l,mid,a,b,k);\n    change(p<<1|1,mid+1,r,a,b,k);\n    pushup(p);\n}\ninline int ask(int p,int l,int r,int a,int b)\n{\n    if(r<a||l>b)return 0;\n    if(l>=a&&r<=b)return t[p];\n    int mid=(l+r)>>1;\n    pushdown(p,l,r);\n    return ask(p<<1,l,mid,a,b)+ask(p<<1|1,mid+1,r,a,b);\n}\ninline void change_ran(int x,int y)\n{\n    while(top[x]!=top[y])\n    {\n        if(dep[top[x]]<dep[top[y]])swap(x,y);\n        change(1,1,n,id[top[x]],id[x],1);\n        x=fa[top[x]];\n    }\n    if(dep[x]>dep[y])swap(x,y);\n    change(1,1,n,id[x],id[y],1);\n}\nint main()\n{\n    scanf(\"%d\",&n);\n    for(register int i=1;i<n;i++)\n    {\n        int x,y;\n        scanf(\"%d%d\",&x,&y);\n        add(x,y);\n        add(y,x);\n    }\n    dfs1(1,0);\n    dfs2(1,1);\n    for(register int i=2;i<=n;i++)change_ran(i-1,i);\n    for(register int i=1;i<=n;i++)printf(\"%d\\n\",ask(1,1,n,id[i],id[i]));\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s800c2cc"
+  },
+  {
+   "lid": "socwh8g9",
+   "title": "SP30922题解",
+   "category": 2,
+   "time": 1699621115,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 393037,
+    "name": "Code_AC"
+   },
+   "content": "维护树上每个点的经过次数，显然是树上差分板子。\n\n每次将两个位置的差分数组加一，并将两者 lca 及 lca 的父亲位置减一即可。\n\n代码简单，不做过多解释。\n\n时间复杂度 $\\Theta(n\\log n)$，比树剖快。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN=4e5+5;\n\nint n;\n\nstruct edge\n{\n    int to,nxt;\n}e[MAXN<<1];\n\nint head[MAXN],cnt;\n\ninline void add(int x,int y)\n{\n    e[++cnt].to=y;\n    e[cnt].nxt=head[x];\n    head[x]=cnt;\n    return;\n}\n\nint dep[MAXN],fa[MAXN],siz[MAXN],hson[MAXN];\n\ninline void dfs1(int x,int f)\n{\n    dep[x]=dep[f]+1;\n    siz[x]=1,fa[x]=f;\n    int maxson=-1;\n    for(int i=head[x];i;i=e[i].nxt)\n    {\n        int y=e[i].to;\n        if(y==f) continue;\n        dfs1(y,x);\n        siz[x]+=siz[y];\n        if(maxson<siz[y])\n        {\n            maxson=siz[y];\n            hson[x]=y;\n        }\n    }\n    return;\n}\n\nint top[MAXN];\n\ninline void dfs2(int x,int ltop)\n{\n    top[x]=ltop;\n    if(!hson[x]) return;\n    dfs2(hson[x],ltop);\n    for(int i=head[x];i;i=e[i].nxt)\n    {\n        int y=e[i].to;\n        if(y==fa[x] || y==hson[x]) continue;\n        dfs2(y,y);\n    }\n    return;\n}\n\ninline int LCA(int x,int y)\n{\n    while(top[x]!=top[y])\n    {\n        if(dep[top[x]]<dep[top[y]]) swap(x,y);\n        x=fa[top[x]];\n    }\n    if(dep[x]<dep[y]) return x;\n    return y;\n}\n\nint d[MAXN];\n\ninline void getans(int x,int f)\n{\n    for(int i=head[x];i;i=e[i].nxt)\n    {\n        int y=e[i].to;\n        if(y==f) continue;\n        getans(y,x);\n        d[x]+=d[y];\n    }\n    return;\n}\n\nint main()\n{\n    ios_base::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    cin>>n;\n    for(int i=1;i<n;i++)\n    {\n        int x,y; cin>>x>>y;\n        add(x,y),add(y,x);\n    }\n    dfs1(1,0),dfs2(1,1);\n    for(int i=1;i<n;i++)\n    {\n        int lca=LCA(i,i+1);\n        d[i]++,d[i+1]++;\n        d[lca]--,d[fa[lca]]--;\n    }\n    getans(1,0);\n    for(int i=1;i<=n;i++) printf(\"%d\\n\",d[i]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/socwh8g9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP30922",
+ "fetched_at": "2026-12-30T13:49:17+08:00",
+ "source": "luogu.com.cn"
+}

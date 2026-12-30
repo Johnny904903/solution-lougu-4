@@ -1,0 +1,80 @@
+{
+ "pid": "AT_arc146_b",
+ "type": "AT",
+ "name": "[ARC146B] Plus and AND",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 174,
+ "totalAccepted": 105,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   5000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "4 8 2\r\n1 2 4 8",
+   "10"
+  ],
+  [
+   "5 345 3\r\n111 192 421 390 229",
+   "461"
+  ]
+ ],
+ "content": {
+  "name": "[ARC146B] Plus and AND",
+  "background": null,
+  "description": "给定一个长度为 $N$ 的非负整数序列 $A=(A_1,A_2,\\dots,A_N)$。你可以进行不超过 $M$ 次如下操作（也可以一次都不进行）：\n\n- 选择一个满足 $1 \\leq i \\leq N$ 的整数 $i$，将 $A_i$ 增加 $1$。\n\n操作结束后，从 $A$ 中选择 $K$ 个元素。\n\n请你求出所选 $K$ 个元素的按位与（bitwise AND）的最大值。\n\n按位与（bitwise AND）运算的定义如下：  \n对于整数 $A,B$，$A$ 和 $B$ 的按位与 $A \\mathrm{AND} B$，其二进制表示中每一位 $2^k$（$k \\geq 0$）的数值为 $A$ 和 $B$ 的该位都为 $1$ 时为 $1$，否则为 $0$。\n\n例如，$3 \\mathrm{AND} 5 = 1$（二进制为 $011 \\mathrm{AND} 101 = 001$）。  \n一般地，$k$ 个整数 $p_1,p_2,\\dots,p_k$ 的按位与定义为 $(\\dots((p_1 \\mathrm{AND} p_2) \\mathrm{AND} p_3)\\dots\\mathrm{AND} p_k)$，并且可以证明与顺序无关。",
+  "formatI": "输入从标准输入中给出，格式如下：\n\n> $N$ $M$ $K$ $A_1$ $A_2$ $\\dots$ $A_N$",
+  "formatO": "输出答案。",
+  "hint": "### 限制条件\n\n- $1 \\leq K \\leq N \\leq 2 \\times 10^5$\n- $0 \\leq M < 2^{30}$\n- $0 \\leq A_i < 2^{30}$\n- 输入均为整数。\n\n### 样例解释 1\n\n可以按如下步骤使得选出的 $2$ 个元素的按位与达到 $10$：\n\n- 对 $A_3$ 进行 $6$ 次操作，使 $A_3=10$。\n- 对 $A_4$ 进行 $2$ 次操作，使 $A_4=10$。\n- 选择 $A_3,A_4$，这两个元素的按位与为 $10$。\n\n无法使选出的 $2$ 个元素的按位与达到 $11$ 或更大，因此答案为 $10$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "xbx74llz",
+   "title": "[ARC146B] Plus and AND 题解",
+   "category": 2,
+   "time": 1670642865,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 376161,
+    "name": "Phartial"
+   },
+   "content": "由于有式子 $2^n>\\sum_{i=0}^{n-1}2^i$，所以考虑按位贪心。\n\n假设当前正在考虑第 $i$ 位，那么把第 $j$ 个数的第 $i$ 位变成 $1$ 的代价为 $\\max(0,2^i-j\\bmod 2^{i+1})$。把所有数的代价算出来，取前 $k$ 小的代价，如果加起来不大于 $m$，那么把答案的第 $i$ 位设为 $1$ 肯定最优。把前 $k$ 小的数的贡献加到对应的数上，然后删掉所有第 $i$ 位为 $0$ 的数（因为这些数是不能被选择的），继续判断下一位即可。\n\n```cpp\n#include <algorithm>\n#include <iostream>\n\nusing namespace std;\nusing LL = long long;\n\nconst int kN = 2e5 + 1;\n\nint k, n, m, a[kN], b[kN], d[kN], ans, _a[kN];\n\nint main() {\n  ios_base::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  cin >> n >> m >> k;\n  for (int i = 1; i <= n; ++i) {\n    cin >> a[i];\n  }\n  for (int i = 31; i >= 0 && n >= k; --i) {\n    for (int j = 1; j <= n; ++j) {\n      d[j] = j;\n      b[j] = max(0LL, (1LL << i) - (a[j] & ((1LL << i + 1) - 1)));  // 计算代价\n    }\n    sort(d + 1, d + n + 1, [](int i, int j) { return b[i] < b[j]; });\n    LL s = 0;\n    for (int j = 1; j <= k; ++j) {  // 选代价前 k 小的数\n      s += b[d[j]];\n    }\n    if (s <= m) {                     // 如果可行\n      m -= s, ans |= 1 << i;          // 将答案的这一位设为 1\n      for (int j = 1; j <= k; ++j) {  // 修改对应的数\n        a[d[j]] += b[d[j]];\n      }\n      int _n = 0;\n      for (int j = 1; j <= n; ++j) {  // 删掉不能选的数\n        if (a[j] >> i & 1) {\n          _a[++_n] = a[j];\n        }\n      }\n      copy_n(_a + 1, n = _n, a + 1);\n    }\n  }\n  cout << ans;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xbx74llz"
+  },
+  {
+   "lid": "5h4vtrzf",
+   "title": "题解：AT_arc146_b [ARC146B] Plus and AND",
+   "category": 2,
+   "time": 1787215801,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 781761,
+    "name": "shaotianyu"
+   },
+   "content": "### 题意\n\n给定 $n$ 个数，允许 $m$ 次对某个数加 $1$ 的操作。最后要求选出 $k$ 个数，使它们按位与和最大。\n\n### 分析\n\n当 $k$ 个数按位与和的结果二进制表示的第 $i$ 位是 $1$ 时，就一定有这 $k$ 个数的二进制表示的第 $i$ 位都是 $1$。于是我们可以考虑构造答案的第 $i$ 位是 $0$ 还是 $1$。\n\n考虑到第 $i$ 位如果是 $1$，则会对答案产生 $2^i$ 的贡献。这个贡献是很大的，因为即使我们将 $0$ 到 $i-1$ 位全部设为 $1$，其贡献 $\\sum^{i-1}_{j=0} 2^j=2^i-1<2^i$，不如选择第 $i$ 位。所以如果第 $i$ 位能选，那就必选第 $i$ 位。\n\n于是我们枚举每一位，如果选了，那么我们会存在一个目标答案 $y$，那么对于每一个数 $x$，都需要通过消耗一定代价，使得 $y$ 中的所有 $1$，$x$ 中也有，即找到一个 $x' \\& y = y$。\n\n计算出代价后，选择前 $k$ 小的代价加起来即可，如果不超过 $m$，那么说明这个目标 $y$ 是可达的，此时更新答案。\n\n\n### 代码\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a);i<=(b);i++)\n#define per(i,a,b) for(int i=(a);i>=(b);i--)\n#define int long long\nusing namespace std;\nconst int N=2e5+10;\nint ans,n,m,k,a[N],b[N];\n\nint cost(int x,int y){\n\tint res=0;\n\tper(i,30,0){\n\t\tif((y>>i)&1){\n\t\t\tif(!((x>>i)&1)){\n\t\t\t\tint mod=1ll<<i;\n\t\t\t\tint need=mod-(x%mod);\n\t\t\t\tres+=need,x+=need;\n\t\t\t}\n\t\t}\n\t}\n\treturn res;\n}\n\nsigned main(){\n\tcin>>n>>m>>k;\n\trep(i,1,n) scanf(\"%lld\",&a[i]);\n\tper(j,30,0){\n\t\tint tot=0,target=ans|(1ll<<j);\n\t\trep(i,1,n) b[i]=cost(a[i],target);\n\t\tsort(b+1,b+n+1);\n\t\trep(i,1,k) tot+=b[i];\n\t\tif(tot<=m) ans=target;\n\t}\n\tcout<<ans;\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5h4vtrzf"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc146_b",
+ "fetched_at": "2026-12-30T13:31:04+08:00",
+ "source": "luogu.com.cn"
+}

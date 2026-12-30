@@ -1,0 +1,256 @@
+{
+ "pid": "CF696B",
+ "type": "CF",
+ "name": "Puzzles",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 490,
+ "totalAccepted": 377,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7\n1 2 1 1 4 4\n",
+   "1.0 4.0 5.0 3.5 4.5 5.0 5.0 \n"
+  ],
+  [
+   "12\n1 1 2 2 4 4 3 3 1 10 8\n",
+   "1.0 5.0 5.5 6.5 7.5 8.0 8.0 7.0 7.5 6.5 7.5 8.0 \n"
+  ]
+ ],
+ "content": {
+  "name": "Puzzles",
+  "background": null,
+  "description": "Barney 生活在 USC（Charzeh 联邦）。USC 有 $n$ 个城市，编号为 $1$ 到 $n$，以及 $n-1$ 条连接它们的道路。USC 的城市和道路组成了一棵有根树（Barney 不确定为什么要有根）。树的根是编号为 $1$ 的城市。因此，如果一个人从城市 $1$ 出发，只要沿着道路前进，就能到达任意一个城市。\n\nBarney 喜欢的女孩把他的心偷走了，他想去找她。他从树的根节点开始搜索（毕竟他是 Barney Stinson，不是 random guy），他采用了一种随机的深度优先遍历（DFS）在所有城市中搜索。该算法的伪代码如下：\n\n```plain\nlet starting_time be an array of length n\ncurrent_time = 0\ndfs(v):\n\tcurrent_time = current_time + 1\n\tstarting_time[v] = current_time\n\tshuffle children[v] randomly (each permutation with equal possibility)\n\t// children[v] is vector of children cities of city v\n\tfor u in children[v]:\n\t\tdfs(u)\n```\n\n如前所述，Barney 会从树的根节点开始他的旅程（即等价于调用 dfs(1)）。\n\n现在 Barney 需要收拾背包，他希望更好地了解即将到来的旅程：对于每个城市 $i$，Barney 想知道 starting\\_time\\[i\\] 的期望值。由于他是 Jon Snow 的朋友，一无所知，所以希望你帮助他解决这个问题。",
+  "formatI": "输入的第一行包含一个整数 $n$（$1 \\leq n \\leq 10^5$），表示 USC 的城市数量。\n\n第二行包含 $n-1$ 个整数 $p_2, p_3, ..., p_n$（$1 \\leq p_i < i$），其中 $p_i$ 表示城市 $i$ 在树中的父亲节点编号，意味着 USC 中在城市 $p_i$ 和 $i$ 之间存在道路。",
+  "formatO": "仅输出一行，包含 $n$ 个数字，其中第 $i$ 个数字表示 starting\\_time\\[i\\] 的期望值。\n\n对于每个城市，你的输出将被认为是正确的，当且仅当它的绝对或相对误差不超过 $10^{-6}$。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 13,
+ "solutions_fetched": 13,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "byjb3vac",
+   "title": "题解 CF696B Puzzles",
+   "category": 2,
+   "time": 1626412998,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 365107,
+    "name": "Terac"
+   },
+   "content": "[$\\texttt{Link}$](https://www.luogu.com.cn/problem/CF696B)    \n\n## 题意  \n\n给定一棵 $n$ 个节点的树，对它进行 DFS，每次 DFS 随机排列当前节点的所有儿子，求每个点的期望时间戳。  \n\n数据范围： $1\\le n\\le10^5$  \n\n## 做法  \n以下用 $f_x$ 表示点 $x$ 时间戳的期望值，$siz_x$ 表示点 $x$ 的子树大小。\n\n对于节点 $u$，显然他会继承其父节点 $fa$ 的时间戳为基础，再加上兄弟节点的贡献。  \n\n对于点 $u$ 的兄弟节点 $v$，先被搜概率是相等的，这个结论很显然，因为将 DFS 顺序反转后两种时间戳大小关系是一一对应的，所以点 $v$ 对点 $u$ 的贡献即为 $\\frac{siz_v}{2}$。又因为 $\\sum\\limits_{v\\in son(fa)}siz_v=siz_{fa}-siz_u-1$，所以对于点 $u$， $f_u=f_{fa}+\\frac{siz_{fa}-siz_u-1}{2}+1$。  \n\n然后树形 DP  即可。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1e5 + 10;\nint n, siz[N];\ndouble f[N];\nstruct edge {\n\tint to, nxt;\n} e[N];\nint head[N], cnt;\nvoid add(int u, int v) {\n\te[++cnt] = (edge){v, head[u]};\n\thead[u] = cnt;\n}\nvoid dfs1(int u) {\n\tsiz[u] = 1;\n\tfor(int i = head[u], v; i; i = e[i].nxt) {\n\t\tv = e[i].to;\n\t\tdfs1(v);\n\t\tsiz[u] += siz[v];\n\t}\n}\nvoid dfs2(int u, int fa) {\n\tif(fa) f[u] = f[fa] + (siz[fa] - siz[u] - 1) * 0.5 + 1;\n\tfor(int i = head[u], v; i; i = e[i].nxt) {\n\t\tv = e[i].to;\n\t\tdfs2(v, u);\n\t}\n}\nint main() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 2, u; i <= n; i++)\n\t\tscanf(\"%d\", &u), add(u, i);\n\tdfs1(1);\n\tf[1] = 1.;\n\tdfs2(1, 0);\n\tfor(int i = 1; i <= n; i++) printf(\"%.1lf \", f[i]);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/byjb3vac"
+  },
+  {
+   "lid": "lw1ayj41",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1655116328,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 371468,
+    "name": "daiarineko"
+   },
+   "content": "# 题解 - 10445 Puzzles\n\n## Link - 链接\n\n[Luogu RMJ CF696B](https://www.luogu.com.cn/problem/CF696B)  \n[CF 696B](http://codeforces.com/problemset/problem/696/B)\n\n## Description - 题目简述\n\n现有如下算法：\n\n```plain\nlet starting_time be an array of length n\ncurrent_time = 0\ndfs(v):\n    current_time = current_time + 1\n    starting_time[v] = current_time\n    shuffle children[v] randomly (each permutation with equal possibility)\n    // children[v] is vector of children cities of city v\n    for u in children[v]:\n        dfs(u)\ndfs(1)\n```\n\n即，从根节点开始，对于每个节点按随机顺序搜索子节点，请输出每个节点 u 的时间戳（`starting_time[u]`）的期望值。\n\n## Solution - 题解\n\n首先，设节点 u 的期望时间戳为 $dp_u$。\n\n一个节点的期望时间戳可以按如下方式计算：\n\n$dp_u = dp_{\\text{fa}_u} + 1 + \\text{something}$\n\n$dp_{\\text{fa}_u}$ 是来自于父亲节点的贡献，$1$ 是来自于 $u$ 本身的贡献，$\\text{something}$ 即来自于兄弟节点和子节点的贡献，是需要重点探讨的。\n\n可证，对于 $fa$ 的子节点 $u,v$，$u$ 先于 $v$ 被搜索的概率即为 $\\frac{1}{2}$，反之亦成立。\n\n那么，对于 $fa$ 除 $u$ 以外所有子节点 $v$，以上说法都成立，即 $v$ 对 $u$ 的贡献是 $\\text{size}_v \\times \\frac{1}{2} + 0 = \\frac{\\text{size}_v}{2}$。\n\n继而，$\\text{something}$ 即为 $\\sum\\limits_{v\\in \\text{sons}_{fa}, v\\neq u}\\frac{\\text{size}_v}{2}$。\n\n这样的形式不太好看，不方便进一步化简。\n\n$$\n\\begin{aligned}\n& \\sum\\limits_{v\\in \\text{sons}_{fa}, v\\neq u}\\frac{\\text{size}_v}{2}\\\\\n= & \\frac{\\sum\\limits_{v\\in \\text{sons}_{fa}, v\\neq u}\\text{size}_v}{2}\\\\\n= & \\frac{\\text{size}_{fa} - \\text{size}_u - 1}{2}\\\\\n\\end{aligned}\n$$\n\n注意第二次化简。为什么可以这样化简呢？\n\n注意到，我们需要统计的是 $u$ 所有兄弟节点的子树大小之和。这恰好是 $fa$ 子树大小 - $u$ 子树大小 - $fa$ 本身（$1$）。\n\n**那么，整个 dp 方程则为 $dp_u = dp_{\\text{fa}_u} + 1 + \\frac{\\text{size}_{fa} - \\text{size}_u - 1}{2}$。**\n\n两次 dfs，第一次预处理 $\\text{size}$，第二次 DP 即可。\n\n### 示例代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int maxn = 102400;\nstruct Edge\n{\n    int v, next;\n} e[maxn << 1];\nint head[maxn], cnt;\nint n, m;\nvoid add(int u, int v)\n{\n    e[++cnt].v = v;\n    e[cnt].next = head[u];\n    head[u] = cnt;\n}\nint siz[maxn];\ndouble dp[maxn];\nvoid pre(int u, int fa)\n{\n    siz[u] = 1;\n    for (int i = head[u]; i; i = e[i].next)\n    {\n        int v = e[i].v;\n        if (v == fa)\n            continue;\n        pre(v, u);\n        siz[u] += siz[v];\n    }\n    return;\n}\nvoid solve(int u, int fa)\n{\n    for (int i = head[u]; i; i = e[i].next)\n    {\n        int v = e[i].v;\n        if (v == fa)\n            continue;\n        dp[v] = dp[u] + 1.0 + (siz[u] - siz[v] - 1) * 0.5;\n        solve(v, u);\n    }\n    return;\n}\nint main()\n{\n    scanf(\"%d\", &n);\n    for (int i = 2; i <= n; ++i)\n    {\n        scanf(\"%d\", &m);\n        add(i, m);\n        add(m, i);\n    }\n    pre(1, 0);\n    dp[1] = 1;\n    solve(1, 0);\n    for (int i = 1; i <= n; ++i)\n        printf(\"%.8lf \", dp[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lw1ayj41"
+  },
+  {
+   "lid": "epath8jy",
+   "title": "题解：CF696B Puzzles",
+   "category": 2,
+   "time": 1720789046,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 664034,
+    "name": "_xxxxx_"
+   },
+   "content": "### 题面\n\n给你一段关于 `dfs` 求时间戳的代码，遍历节点的顺序是随机的，问每个点的时间戳期望值。\n\n### 分析\n\n树形 dp 求期望。\n\n定义节点 $u$ 的期望为 $dp_u$。\n\n我们对于一个节点 $u$，向上看他的时间戳是在他的父亲节点下的，因此 $dp_u$ 会加上 $dp_{fa_u}$。\n\n接下来考虑兄弟，因为随机，所以每个更深的点对 $u$ 的贡献为 $\\frac{1}{2}$。我们可以存下每个节点的子树节点个数 $siz$，那除 $u$ 之外的兄弟子侄的贡献则为 $siz_{fa_u}-siz_u-1$，父亲子树减去子树 $u$ 即为剩下的节点，减一是因为父亲本身。\n\n最后不要忘了加上 $u$ 自己贡献的 $1$。\n\n### 代码\n\n```cpp\n#include <iostream>\n#include <cmath>\n#include <string.h>\n#include <queue>\n#include <iomanip>\n#include <cstdio>\n#include <algorithm>\n#define LL long long\nusing namespace std;\nconst int N = 2e5 + 10;\nconst int INF = 0x3f3f3f3f;\nint n;\nint head[N], ne[N], to[N], id;\nvoid add(int x, int y)\n{\n\tto[++id] = y;\n\tne[id] = head[x];\n\thead[x] = id;\n}\ndouble dp[N];\nint siz[N];\nvoid dfs1(int u, int fa)\n{\n\tsiz[u] = 1;\n\tfor(int i = head[u]; i; i = ne[i])\n\t{\n\t\tint v = to[i];\n\t\tif(v == fa) continue;\n\t\tdfs1(v, u);\n\t\tsiz[u] += siz[v];\n\t}\n}\nvoid dfs2(int u, int fa)\n{\n\tif(fa)\n\t{\n\t\tdp[u] = dp[fa] + 0.5 * (siz[fa] - siz[u] - 1) + 1;\n\t}\n\tfor(int i = head[u]; i; i = ne[i])\n\t{\n\t\tint v = to[i];\n\t\tif(v == fa) continue;\n\t\tdfs2(v, u);\n\t}\n}\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n//\tcout.tie(0);\n\tcin >> n;\n\tfor(int i = 2; i <= n; i++)\n\t{\n\t\tint x;\n\t\tcin >> x;\n\t\tadd(i, x);\n\t\tadd(x, i); \n\t}\n\tdfs1(1, 0);\n\tdp[1] = 1.0;\n\tdfs2(1, 0);\n\tfor(int i = 1; i <= n; i++)\n\t{\n\t\tprintf(\"%.1lf \", dp[i]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/epath8jy"
+  },
+  {
+   "lid": "t0g34sse",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1591101440,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 107735,
+    "name": "shiroi"
+   },
+   "content": "### Description\n\n给出一棵树，按一定算法DFS整棵树，求出每个节点期望的时间戳。\n\n### Solution\n\n一道很好的概率期望dp题目。\n\n设每个点的期望时间戳为ans，观察题目可以发现由于是随机进行DFS，每个节点的ans只和其父亲的ans和它兄弟的子树大小有关。对于父节点的处理相似，我们可以先只考虑兄弟节点之间的情况。\n\n考虑设节点父亲的儿子个数为t（包括节点本身），如果其在当前所有兄弟的dfs序中排名为 i，那么总的贡献就是 $\\frac{i-1}{t-1}$ 。对其求和之后可得出转移方程为\n\n$$\nans[x]=\\frac{size[fa]-size[x]-1}{2}+ans[fa]+1\n$$\n\n两遍dfs即可得出解。\n\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ninline int read()\n{\n\tint x=0,f=1,c=getchar();\n\twhile(c<48) c=='-'&&(f=-1),c=getchar();\n\twhile(c>47) x=x*10+c-'0',c=getchar();\n\treturn x*f;\n}\n\nconst int MAXN = 100005;\nstd::vector<int> G[MAXN];\nint size[MAXN],sum[MAXN];\ndouble ans[MAXN];\nint n;\n\ninline void addedge(int u,int v)\n{\n\tG[u].push_back(v);\n\tG[v].push_back(u);\n}\n\nvoid dfs(int x,int fa)\n{\n\tsize[x]=1;\n\tfor(int &y : G[x])\n\t\tif(y^fa) dfs(y,x),size[x]+=size[y];\n\tfor(int &y : G[x])\n\t\tif(y^fa) sum[y]=size[x]-size[y]-1;\n}\n\ninline void dp(int x,int fa)\n{\n\tfor(int &y : G[x])\n\t\tif(y^fa) ans[y]=ans[x]+1+0.5*sum[y],dp(y,x);\n}\n\nint main(int argc, char const *argv[])\n{\n\tn=read();\n\tfor(int i=1; i<n; ++i)\n\t\taddedge(read(),i+1);\n\tans[1]=1; dfs(1,1); dp(1,1);\n\tfor(int i=1; i<=n; ++i)\n\t\tprintf(\"%.1lf%c\", ans[i],\" \\n\"[i==n]);\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t0g34sse"
+  },
+  {
+   "lid": "xk7548i3",
+   "title": "题解：CF696B Puzzles",
+   "category": 2,
+   "time": 1736301386,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 578029,
+    "name": "ivyjiao"
+   },
+   "content": "直接考虑 $dp_u$，当搜完 $fa_u$ 时，对于每一个 $v(v~\\text{is a son of}~u,v\\neq u)$，搜 $v$ 和 $u$ 的概率各为 $\\dfrac 1 2$，若搜到的不是 $u$，再把每一个 $w(w~\\text{is a son of}~v,w\\neq v)$ 入队，对于队中每个点，搜到 $u$ 的概率仍为 $\\dfrac 1 2$……以此类推可得：对于兄弟节点子树内每个节点，对于 $dp_u$ 的贡献都是 $\\dfrac 1 2$，$u$ 对 $u$ 的贡献为 $1$。\n\n$$dp_u=dp_{fa}+\\dfrac{sz_{fa}-sz_u-1}{2}+1$$\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+1;\nint n,u,v,sz[N];\ndouble dp[N];\nvector<int>G[N];\nvoid dfs(int u,int fa){\n    sz[u]=1;\n    for(int i=0;i<G[u].size();i++){\n        int v=G[u][i];\n        if(v==fa) continue;\n        dfs(v,u);\n        sz[u]+=sz[v];\n    }\n}\nvoid dfs1(int u,int fa){\n    for(int i=0;i<G[u].size();i++){\n        int v=G[u][i];\n        if(v==fa) continue;\n        dp[v]=dp[u]+(sz[u]-sz[v]-1)*0.5+1;\n        dfs1(v,u);\n    }\n}\nint main(){\n    cin>>n;\n    for(int i=2;i<=n;i++){\n        cin>>u;\n        G[i].push_back(u);\n        G[u].push_back(i);\n    }\n    dp[1]=1;\n    dfs(1,0);\n    dfs1(1,0);\n    for(int i=1;i<=n;i++) printf(\"%.1f \",dp[i]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xk7548i3"
+  },
+  {
+   "lid": "kr6ptj9f",
+   "title": "CF696B Puzzles 题解",
+   "category": 2,
+   "time": 1719565988,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF696B)\n\n# 前置知识\n\n[树的遍历](https://oi-wiki.org/graph/tree-basic/#%E6%A0%91%E7%9A%84%E9%81%8D%E5%8E%86)\n\n# 解法\n\n目前在 $fa$ 节点时，搜到子节点 $x$ 和其他子节点的概率是相等的（因为不需要管具体是哪个节点），均为 $\\frac{1}{2}$。\n\n设 $f_{x}$ 表示 $x$ 时间戳的期望值，状态转移方程为 $f_{x}=1+f_{fa}+\\frac{siz_{fa}-1-siz_{x}}{2}$，边界为 $f_{1}=1$。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define ull unsigned long long\n#define sort stable_sort \n#define endl '\\n'\nstruct node\n{\n    int nxt,to;\n}e[100010];\nint head[100010],siz[100010],cnt=0;\ndouble f[100010];\nvoid add(int u,int v)\n{\n    cnt++;\n    e[cnt].nxt=head[u];\n    e[cnt].to=v;\n    head[u]=cnt;\n}\nvoid dfs(int x)\n{\n    siz[x]=1;\n    for(int i=head[x];i!=0;i=e[i].nxt)\n    {\n        dfs(e[i].to);\n        siz[x]+=siz[e[i].to];\n    }\n}\nvoid reroot(int x)\n{\n    for(int i=head[x];i!=0;i=e[i].nxt)\n    {\n        f[e[i].to]=1+f[x]+(siz[x]-1-siz[e[i].to])/2.0;\n        reroot(e[i].to);\n    }\n}\nint main()\n{\n    int n,u,v,i;\n    cin>>n;\n    for(i=2;i<=n;i++)\n    {\n        cin>>u;\n        v=i;\n        add(u,v);\n    }\n    dfs(1);\n    f[1]=1;\n    reroot(1);\n    for(i=1;i<=n;i++)\n    {\n        printf(\"%.6lf \",f[i]);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kr6ptj9f"
+  },
+  {
+   "lid": "bczz11hz",
+   "title": "CF696B Puzzles 题解",
+   "category": 2,
+   "time": 1656596586,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 469672,
+    "name": "pldzy"
+   },
+   "content": "[传送门： 洛谷 CF696B Puzzles](https://www.luogu.com.cn/problem/CF696B) \n\n首先在此感谢 @[OneZzz6174](https://www.luogu.com.cn/user/368107) 大佬提供的学术支持。\n\n## 思路\n\n对于一个节点 $i$ 的期望时间戳，我们记为 $f_i$。\n\n与其他题解所述相似，我们根据 $i$ 的父亲节点和它的兄弟节点可以得到 $f_i$。\n\n具体地，它的兄弟节点对它的贡献（也是从它的父亲走到它这个节点的概率）是 $\\dfrac{siz_{fa}-siz_u-1}{2}$。\n\n然后就可以得到 $f_i=f_{fa} + \\dfrac{siz_{fa}-siz_u-1}{2} + 1$。\n\n其他挺多题解大致都说到这里。\n\n所以我不妨来说说最后那个加一是怎么来的。\n\n上面得到 $f_i$ 的式子中，中间那一项，无疑是父亲走到节点 $i$ 的概率，但是要注意此题求的是每个节点的期望**时间戳**，所以在走到节点 $i$ 的时候，时间戳要加一，这就是最后一个加一的缘由。\n\n## 代码实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define rep(i, a, b) for(register int i = a; i <= b; ++i)\n#define per(i, a, b) for(register int i = a; i >= b; --i)\n#define go(u) for(int i = hd[u], v = e[i].to; i; i = e[i].nxt, v = e[i].to)\n#define add(u, v) (e[++cnt].to = v, e[cnt].nxt = hd[u], hd[u] = cnt)\n#define Add(u, v) (add(u, v), add(v, u))\ntypedef long long ll ;\ninline int rd(){\n\tint x = 1, s = 0; char ch = getchar();\n\twhile(ch < '0' or ch > '9'){if(ch == '-') x = -1; ch = getchar();}\n\twhile(ch >= '0' and ch <= '9') s = s * 10 + ch - '0', ch = getchar();\n\treturn x * s;\n}\ninline void wr(int x){\n\tif(x < 0) putchar('-'), x *= -1;\n\tif(x > 9) wr(x / 10);\n\tputchar(x % 10 + '0');\n}\n//----------------------------------//\nconst int maxn = 1e5 + 5;\nint cnt, hd[maxn];\nstruct edge{\n\tint to, nxt;\n}e[maxn << 1];\nint n, siz[maxn];\ndouble f[maxn];\n\ninline void dfs1(int u, int fa){\n\tsiz[u] = 1;\n\tgo(u) if(v ^ fa)\n\t\tdfs1(v, u), siz[u] += siz[v];\n}\n\ninline void dfs2(int u, int fa){\n\tif(fa) f[u] = f[fa] + (siz[fa] - siz[u] - 1.0) / 2.0 + 1.0;\n\tgo(u) if(v ^ fa) dfs2(v, u);\n}\n\nint main(){\n\tn = rd(); int x;\n\trep(i, 2, n) x = rd(), Add(x, i);\n\tf[1] = 1.0, dfs1(1, 0), dfs2(1, 0);\n\trep(i, 1, n) printf(\"%.1lf \", f[i]);\n\treturn 0;\n}\n```\n\n\n------------\n感谢阅读。\n\n辛苦管理员审核，如有问题烦请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bczz11hz"
+  },
+  {
+   "lid": "15jdklop",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1597325175,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 160701,
+    "name": "Azazеl"
+   },
+   "content": "### CF696B Puzzles  \n\n---\n\n#### 题意  \n\n>$\\ \\ \\ \\ $ 给出一个打时间戳的 dfs,每次将所有儿子等概率重新排列后再遍历，求每个节点的期望时间戳。\n\n---\n\n#### 题解  \n\n$~~~~$ 乍一看随机化无从下手，但考虑对于一个节点 $u$ ,若有一个子节点 $v$ ，考虑其他子节点 $v'(v' \\not = v)$ 对它的贡献。若 $v'$ 在重排的序列中在它前面，对它的贡献就是 $\\operatorname{siz(v')}$ ，其中 $\\operatorname{siz(u)}$ 表示以 $u$ 为根的子树大小。  \n\n$~~~~$ 再来考虑每个 $v'$ 在 $v$ 前面的概率，不难想到当有一种情况 $v'$ 在 $v$ 前面时，直接将序列翻转可以得到与之对应的 $v'$ 在 $v$ 后面的概率。因此 $v'$ 等概率在 $v$ 的前后，因此 $v'$ 对 $v$ 的时间戳的期望的贡献为 $\\dfrac{\\operatorname{siz(v')}}{2}$ 。总的贡献为所有 $u$ 的子节点中所有不是 $v$ 的子树大小和的一半，转换一下就是 $\\dfrac{\\operatorname{siz(u)-siz(v)-1}}{2}$.因此 $dp$ 转移即可\n\n$~~~~$ 设：$dp_{u}$ 表示 $u$ 节点的期望时间戳，若 $u$ 的父节点为 $fa$ 则有：  \n\n$$\ndp_{u}=dp_{fa}+1+\\dfrac{\\operatorname{siz(u)-siz(v)-1}}{2}\n$$\n\n---\n\n#### 代码  \n\n```cpp\n#include <cstdio>\n#include <vector>\n#include <algorithm>\nusing namespace std;\nvector <int> G[100005];\nint sz[100005];\ndouble dp[100005];\nvoid dfs(int u,int fa)\n{\n\tsz[u]=1;\n\tfor(int i=0;i<G[u].size();i++) \n\t{\n\t\tint v=G[u][i];\n\t\tif(v==fa) continue;\n\t\tdfs(v,u);\n\t\tsz[u]+=sz[v];\n\t}\n}\nvoid DP(int u,int fa)\n{\n\tif(fa!=0) dp[u]=dp[fa]+1+(sz[fa]-sz[u]-1)*1.0/2;\n\tfor(int i=0;i<G[u].size();i++)\n\t{\n\t\tint v=G[u][i];\n\t\tif(v==fa) continue;\n\t\tDP(v,u);\n\t}\n}\nint main() {\n\tint n;\n\tscanf(\"%d\",&n);\n\tfor(int i=2,f;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&f);\n\t\tG[f].push_back(i);\n\t\tG[i].push_back(f);\n\t}\n\tdfs(1,0);\n\tdp[1]=1;\n\tDP(1,0);\n\tfor(int i=1;i<=n;i++) printf(\"%.1f \",dp[i]);\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15jdklop"
+  },
+  {
+   "lid": "vx14cs0n",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1597308458,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 163516,
+    "name": "Strelitzia"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF696B)\n\n---\n\n其实上手这道题感觉还是不是非常难，定义 $dp_i$ 为到第 $i$ 个点的期望。\n\n所以就可以知道，一个节点的期望肯定与它的爸爸有关，\n\n所以我们可得出要先算当前节点的期望，再搜子树的规律。\n\n设爸爸是 $u$ ,它的一个儿子是 $v$ 其他儿子是 $v'$ ,其他儿子对 $v$ 的贡献是$\\dfrac{size_{v'}}{2}$，就可推出:\n\n$\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ $ $dp_v = dp_x + (sz_x - sz_v - 1) / 2 + 1$\n\n$sz_x - sz_v - 1$ 是其他的子树大小的和。\n\n```cpp\n#include <cmath>\n#include <vector>\n#include <cstdio>\n#include <cstring>\n#include <iostream>\n#include <algorithm>\nusing namespace std;\n\ntemplate<typename T>void read(T &x) {\n    T f = 1;x = 0;char s = getchar();\n    while(s < '0' || s > '9') {if(s == '-')f = -1;s = getchar();}\n    while(s >= '0' && s <= '9') {x = x * 10 + s - '0';s = getchar();}\n    x *= f;\n}\ntemplate<typename T>void print(T x) {\n    if(x < 0) putchar('-'),x = -x;\n    if(x > 9) print(x / 10);\n    putchar(x % 10 + '0');\n}\n\nint n,sz[100005];\ndouble dp[100005];\nvector<int> g[100005];\n\nvoid dfs1(int x,int fa) {\n\tsz[x] = 1;\n\tfor (int i = 0 ; i < g[x].size() ; ++ i) {\n\t\tint v = g[x][i];\n\t\tdfs1(v,x);\n\t\tsz[x] += sz[v];\n\t}\n}\n\nvoid dfs(int x,int fa) {\n\tfor (int i = 0 ; i < g[x].size() ; ++ i) {\n\t\tint v = g[x][i];\n\t\tdp[v] = dp[x] + (sz[x] - sz[v] - 1.0) * 1.0 / 2 + 1;\n\t\tdfs(v,x);\n\t}\n}\n\nint main () {\n\tread(n);\n\tint x;\n\tfor (int i = 2 ; i <= n ; ++ i) {\n\t\tread(x);\n\t\tg[x].push_back(i);\n\t}\n\tdp[1] = 1;\n\tdfs1(1,0);\n\tdfs(1,0);\n\tfor (int i = 1 ; i <= n ; ++ i) {\n\t\tprintf(\"%.1lf \",dp[i]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vx14cs0n"
+  },
+  {
+   "lid": "3or8n9a0",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1587033599,
+   "upvote": 1,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 67952,
+    "name": "白鲟"
+   },
+   "content": "## 前言\n若是显示有问题就来蒟蒻的[博客](https://www.luogu.com.cn/blog/bzlz-zdx/solution-cf696b)看看吧！~~没有问题也可以看看咯！~~\n\n## 题意简述\n从根结点开始，按照每次随机进入一个未进入过的儿子的策略，深度优先遍历一棵树，求访问每个结点的期望时间。\n\n## 题目分析\n首先容易发现，对于任意结点，访问它的期望时间与其父结点的期望访问时间和在它之前访问的兄弟结点的期望访问时间有关。其父结点的期望访问时间和这个问题是一个同样结构的问题。因此，我们需要解决的就是在它之前访问的兄弟结点的期望访问时间。  \n\n究竟有哪些兄弟结点在这个结点之前访问呢？~~这是个好问题。~~ 对于期望的问题，问题的思考应该转为另一个方向。设以结点 $x$ 为根结点的子树大小为 $\\operatorname{size}(x)$，容易知道，如果结点 $x$ 的兄弟结点 $i$ 比其先访问，那么它会使得结点 $x$ 的期望访问时间增加 $\\operatorname{size}(i)$。设结点 $x$ 的期望访问时间为 $\\operatorname{E}(x)$，父结点为$\\operatorname{father}(x)$，其每个兄弟结点在它之前访问到的概率为 $\\operatorname{P}(i)$，可以得到以下公式：\n$$\n\\operatorname{E}(x)=\\operatorname{E}(\\operatorname{father}(x))+\\sum \\operatorname{P}(i)\\operatorname{size}(i)+1\n$$\n那么 $\\operatorname{P}(i)$ 到底是多少呢？由于每个兄弟结点 $i$ 与 $x$ 的关系只有两种可能：在其之前与在其之后，故所有 $\\operatorname{P}(i)$ 均等于 $\\dfrac{1}{2}$。  \n\n这时我们可以化简式子如下：\n$$\n\\operatorname{E}(x)=\\operatorname{E}(\\operatorname{father}(x))+\\dfrac{\\sum\\operatorname{size}(i)}{2}+1\n$$\n对于 $\\sum\\operatorname{size}(i)$ 的快速计算，可以得到以下式子：\n$$\n\\sum\\operatorname{size}(i)=\\operatorname{size}(\\operatorname{father}(x))-\\operatorname{size}(x)-1\n$$\n故可以一遍 dfs 预处理 $\\operatorname{size}(x)$，然后再一遍统计答案。\n## 代码\n注意边界：$\\operatorname{E}(1)=1$。\n```cpp\n#include<cstdio>\nusing namespace std;\nint n,tot,father[100001],size[100001],head[100001],go[100001],suc[100001];\ndouble f[100001];\nvoid dfs1(int x)\n{\n\tsize[x]=1;\n\tfor(int i=head[x];i;i=suc[i])\n\t{\n\t\tdfs1(go[i]);\n\t\tsize[x]+=size[go[i]];\n\t}\n\treturn;\t\n}\nvoid dfs2(int x)\n{\n\tf[x]=f[father[x]]+(size[father[x]]-size[x]-1)/2.0+1;\n\tfor(int i=head[x];i;i=suc[i])\n\t\tdfs2(go[i]);\n\treturn;\n}\nint main()\n{\n\tscanf(\"%d\",&n);\n\tfor(int i=2;i<=n;++i)\n\t{\n\t\tscanf(\"%d\",&father[i]);\n\t\tgo[++tot]=i;\n\t\tsuc[tot]=head[father[i]];\n\t\thead[father[i]]=tot;\n\t\t++size[head[i]];\n\t}\n\tdfs1(1);\n\tsize[0]=size[1]+1;//使得f[1]满足边界\n\tdfs2(1);\n\tfor(int i=1;i<=n;++i)\n\t\tprintf(\"%.1lf \",f[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3or8n9a0"
+  },
+  {
+   "lid": "27a2leju",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1544505897,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 49742,
+    "name": "ouuan"
+   },
+   "content": "用 $f[u]$ 表示访问节点 $u$ 的期望时间，$siz[u]$ 表示子树 $u$ 的大小。\n\n令 $v$ 为 $u$ 的一个儿子，那么 $f[v]=f[u]+1+\\frac{siz[u]-siz[v]-1}2$ 。\n\n因为 $u$ 除了 $v$ 以外的其它儿子，每个儿子都有 $\\frac 1 2$ 的概率在 $v$ 之前被访问、$\\frac 1 2$ 的概率在 $v$ 之后被访问，一个儿子 $v'$ 对 $f[v]$ 的贡献就是 $\\frac{siz[v']}2$ 。\n\n参考代码：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n\nusing namespace std;\n\nconst int N=100010;\n\nvoid add(int u,int v);\nvoid dfs1(int u);\nvoid dfs2(int u);\n\nint head[N],nxt[N],to[N],cnt;\nint n,p[N],siz[N];\ndouble f[N];\n\nint main()\n{\n\tint i;\n\t\n\tscanf(\"%d\",&n);\n\t\n\tfor (i=2;i<=n;++i)\n\t{\n\t\tscanf(\"%d\",p+i);\n\t\tadd(p[i],i);\n\t}\n\t\n\tdfs1(1);\n\tf[1]=1;\n\tdfs2(1);\n\t\n\tfor (i=1;i<=n;++i)\n\t{\n\t\tprintf(\"%.6lf \",f[i]);\n\t}\n\t\n\treturn 0;\n}\n\nvoid add(int u,int v)\n{\n\tnxt[++cnt]=head[u];\n\thead[u]=cnt;\n\tto[cnt]=v;\n}\n\nvoid dfs1(int u)\n{\n\tint i,v;\n\tsiz[u]=1;\n\tfor (i=head[u];i;i=nxt[i])\n\t{\n\t\tv=to[i];\n\t\tdfs1(v);\n\t\tsiz[u]+=siz[v];\n\t}\n}\n\nvoid dfs2(int u)\n{\n\tint i,v;\n\tfor (i=head[u];i;i=nxt[i])\n\t{\n\t\tv=to[i];\n\t\tf[v]=f[u]+1+(siz[u]-1-siz[v])/2.0;\n\t\tdfs2(v);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/27a2leju"
+  },
+  {
+   "lid": "s9tx5gk3",
+   "title": "CF696B Puzzles 题解",
+   "category": 2,
+   "time": 1721616736,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 528926,
+    "name": "porse"
+   },
+   "content": "# [CF696B Puzzles](https://www.luogu.com.cn/problem/CF696B) 题解\n这是一道有点水的树形 dp 题。\n\n对于根节点为 $u$ 的一个儿子 $now$，其他的每个儿子都有一半的概率排在他前面，一半的概率排在他后面，所以我们可以得到方程：\n$$dfn_{now}=dfn_u+1+\\frac{size_u-1-size_{now}}{2}$$\n其中，$dfn$ 是要求的答案，$size$ 是子树大小，右边的 $\\large\\frac{size_u-1-size_{now}}{2}$ 就是兄弟节点的数量。\n\n所以我们只需要写两个 DFS，一个求出 $size$，一个求出 $dfn$ 即可。\n\n时间复杂度只有 $O(n)$，$10^{5}$ 的数据完全够用了。\n\n## Code（第一篇为邻接表，第二篇为链式前向星）\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 100010;\nint n,fa,sz[maxn];//变量名千万不要用size，虽然洛谷上没事，但如果写到OI比赛中，就会爆0 \ndouble dfn[maxn];\nvector<int> G[maxn];//邻接表（大佬好象都用链式前向星） \nvoid getsz(int u)\n{\n\tsz[u] = 1;//不要忘了这一句 \n\tfor(int i = 0;i < G[u].size();i++)\n\t{\n\t\tint now = G[u][i];\n\t\tgetsz(now);\n\t\tsz[u] += sz[now];\n\t\t//要先递归再修改，要不然会寄 \n\t}\n\treturn ; \n}\nvoid getdfn(int u)\n{\n\tfor(int i = 0;i < G[u].size();i++)\n\t{\n\t\tint now = G[u][i];\n\t\tdfn[now] = dfn[u] + 1 + ((sz[u] - 1 - sz[now]) / 2.0);//注意这里一定是2.0而不是2，我当时就因为这里卡了好久 \n\t\tgetdfn(now); \n\t\t//要先递归再修改，要不然也会寄 \n\t}\n\treturn ;\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);cin.tie(nullptr);cout.tie(nullptr);//输入输出优化 \n\tcin >> n;\n\tfor(int i = 2;i <= n;i++)\n\t{\n\t\tcin >> fa;\n\t\tG[fa].push_back(i);//单向边就够了，而且dfs还不用判边界 \n\t}\n\tgetsz(1);\n\tdfn[1] = 1;//初始化 \n\tgetdfn(1); \n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tprintf(\"%.1lf \",dfn[i]);//看清楚题，保留一位小数，不要弄多了 \n\t}\n\treturn 0;//养成return好习惯 \n}\n```\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 100010;\nint n,fa,sz[maxn];//变量名千万不要用size，虽然洛谷上没事，但如果写到OI比赛中，就会爆0 \ndouble dfn[maxn];\nstruct edge{ \n\tint to,nxt;\n}e[maxn];//链式前向星\nint head[maxn],cnt = 0;\nvoid add(int u, int v)//加边 \n{\n\te[++cnt] = {v,head[u]};\n\thead[u] = cnt;\n}\nvoid getsz(int u)\n{\n\tsz[u] = 1;//不要忘了这一句 \n\tfor(int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint now = e[i].to;\n\t\tgetsz(now);\n\t\tsz[u] += sz[now];\n\t\t//要先递归再修改，要不然会寄 \n\t}\n\treturn ; \n}\nvoid getdfn(int u)\n{\n\tfor(int i = head[u];i;i = e[i].nxt)\n\t{\n\t\tint now = e[i].to;\n\t\tdfn[now] = dfn[u] + 1 + ((sz[u] - 1 - sz[now]) / 2.0);//注意这里一定是2.0而不是2，我当时就因为这里卡了好久 \n\t\tgetdfn(now); \n\t\t//要先递归再修改，要不然也会寄 \n\t}\n\treturn ;\n}\nsigned main()\n{\n\tios::sync_with_stdio(false);cin.tie(nullptr);cout.tie(nullptr);//输入输出优化 \n\tcin >> n;\n\tfor(int i = 2;i <= n;i++)\n\t{\n\t\tcin >> fa;\n\t\tadd(fa,i);//单向边就够了，而且dfs还不用判边界 \n\t}\n\tgetsz(1);\n\tdfn[1] = 1;//初始化 \n\tgetdfn(1); \n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tprintf(\"%.1lf \",dfn[i]);//看清楚题，保留一位小数，不要弄多了 \n\t}\n\treturn 0;//养成return好习惯 \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s9tx5gk3"
+  },
+  {
+   "lid": "lpthuwi6",
+   "title": "题解 CF696B 【Puzzles】",
+   "category": 2,
+   "time": 1597303375,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 184977,
+    "name": "FjswYuzu"
+   },
+   "content": "不会吧不会吧这道题 CF 评分 $1700$ 不会真的是紫题吧。\n\n看到随机化就害怕。问题让我们求期望，我们当然要用一个方法去解决这个问题。\n\n定义一个节点 $u$ 的答案为 $dp_u$，答案显然，初始状态即为 $dp_1 \\gets 1$。如何转移？\n\n考虑一个节点的答案（即时间戳的期望），从它的父亲和它的父亲的其他子节点入手。节点 $v$ 必须继承父亲 $u$ 的期望 $dp_u$，还要加上一个 $1$。计算它的父亲的其他子节点的影响。感性理解，对于任意一个 $v$ 父亲 $u$ 的子节点 $v'(v' \\neq v)$，其时间戳只有两种情况：比 $v$ 早，比 $v$ 晚。因此令 $\\operatorname{size}({v'})$ 为以 $v'$ 为根的子树大小，$v'$ 的贡献实际上是 $\\dfrac{\\operatorname{size}(v')}{2}$。于是每个 $v'$ 都会类似的给 $v$ 这样的贡献。可是这样做是 $O(n^2)$ 的。于是我们求出每一个 $\\operatorname{size}(v)$，就可以做到 $O(n)$ 求解。注意计算贡献的时候求贡献量要排除掉 $u$ 这个节点的贡献。\n\n转移方程：\n\n$$dp_v=dp_u+1+\\dfrac{\\operatorname{size}(u)-\\operatorname{size}(v)-1}{2}$$\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nvector<int> G[100005];\nint n,sizen[100005];\ndouble dp[100005];\nvoid dfs1(int now)\n{\n\tsizen[now]=1;\n\tfor(unsigned int i=0;i<G[now].size();++i)\n\t{\n\t\tint to=G[now][i];\n\t\tdfs1(to);\n\t\tsizen[now]+=sizen[to];\n\t}\n}\nvoid dfs2(int now)\n{\n\tfor(unsigned int i=0;i<G[now].size();++i)\n\t{\n\t\tint to=G[now][i];\n\t\tdp[to]=dp[now]+1+(double)((double)sizen[now]-(double)sizen[to]-1)/(double)2;\n\t\tdfs2(to);\n\t}\n}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=2;i<=n;++i)\n\t{\n\t\tint fa;\n\t\tscanf(\"%d\",&fa);\n\t\tG[fa].push_back(i);\n\t}\n\tdfs1(1);\n\tdp[1]=1;\n\tdfs2(1);\n\tfor(int i=1;i<=n;++i)\tprintf(\"%.1f \",dp[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lpthuwi6"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF696B",
+ "fetched_at": "2026-12-30T13:46:45+08:00",
+ "source": "luogu.com.cn"
+}

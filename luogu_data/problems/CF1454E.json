@@ -1,0 +1,292 @@
+{
+ "pid": "CF1454E",
+ "type": "CF",
+ "name": "Number of Simple Paths",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  6,
+  127,
+  320
+ ],
+ "tagNames": [
+  "图论",
+  "深度优先搜索 DFS",
+  "基环树"
+ ],
+ "totalSubmit": 483,
+ "totalAccepted": 235,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n3\n1 2\n2 3\n1 3\n4\n1 2\n2 3\n3 4\n4 2\n5\n1 2\n2 3\n1 3\n2 5\n4 3",
+   "6\n11\n18"
+  ]
+ ],
+ "content": {
+  "name": "Number of Simple Paths",
+  "background": null,
+  "description": "给你一张 $ n $ 个节点 $ n $ 条边的**无向连通简单图**，请你计算出这张图中长度大于等于 $ 1 $ 的不同的**简单路径**的数量，保证图中没有自环和重边。其中，简单路径中的节点必须互不相同，一条路径的长度定义为它所包含的边的数量。\n\n两条路径仅有方向不同时被认为是同一条，例如 $ 1 \\rightarrow 2 $ 和 $ 2 \\rightarrow 1 $。",
+  "formatI": "第一行一个整数 $ t ( 1 \\le t \\le 2 \\times 10^4 ) $，表示数据组数。\n\n每组数据中，第一行是一个整数 $ n ( 3 \\le n \\le 2 \\times 10^5 ) $，表示图的节点数和边数。接下来 $ n $ 行，每行两个整数 $ u , v $，表示一条无向边。",
+  "formatO": "对每组数据输出一个整数，表示不同的简单路径的数量。\n\n数据保证所有的 $ n $ 之和不超过 $ 2 \\times 10 ^ 5 $。",
+  "hint": "考虑第一个样例的第二组数据。图长成下面这样：\n\n![graph.png](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1454E/15a8ceff907ea61845105fda5111732ae1c77867.png)\n\n有 11 个不同的简单路径：\n\n1. $[1, 2]$；\n2. $[2, 3]$；\n3. $[3, 4]$；\n4. $[2, 4]$；\n5. $[1, 2, 4]$；\n6. $[1, 2, 3]$；\n7. $[2, 3, 4]$；\n8. $[2, 4, 3]$；\n9. $[3, 2, 4]$；\n10. $[1, 2, 3, 4]$；\n11. $[1, 2, 4, 3]$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ppo7mbcl",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1745587863,
+   "upvote": 5,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 1022744,
+    "name": "Soviet_Onion"
+   },
+   "content": "## CF1454E Number of Simple Paths 题解\n### Solution\n首先可以判断这是一棵基环树。\n\n我们的当务之急是找到环。这里使用拓扑排序解决。由于我们知道，在环上的点度数一定 $\\ge 2$，所以在拓扑排序时，初始不会被加入队列。\n\n让我们考虑一个非环上结点。由于其不在环上，它和它的子树一定可以构成一棵树。这样由于树的特殊性质，拓扑排序时这棵树的所有边都会被断掉。具体地说，对于一个仅包含叶子字节点的结点，这些点的连边会在第一轮迭代中被全部断开，该父节点也会被加入队列。这样层层向上递归，所有的树上节点会全部被访问，而由于上述环上节点度数的性质，其永远不会被加入队列。这样排序后就会把所有的环上节点给标记出来。时间复杂度 $O(N)$。\n\n然后就是统计答案数。我们知道，虽然环上的节点理论上不是一棵树，但是我们还是定义其不在环上的子节点的集合为其子树。我们可以通过树形 DP 来 $O(N)$ 求出其大小。这是对于基环树上的任意两点，其要么同在该节点子树上，要么一个在子树上，另一个在其他节点的集合里。\n\n对于前一种情况，由于在同一个树上，任选两个节点的方案数为 $\\cfrac{siz_u (siz_u-1)}{2}$。对于第二种方案，由于每两个点之间既可以走最短路径，又可以走环，所以有两种走法，方案数为 $2siz_u(N-siz_u)$。\n\n由于题目中的路径是有向的，故答案应除以 $2$。\n\n### [AC Code](https://codeforces.com/contest/1454/submission/316974448)\n```cpp\n#include<iostream>\n#include<vector>\n#include<queue>\n#define ll long long\n#define int long long\nusing namespace std; \nconst int N=2e5+10;\nvector<int>G[N];\nint siz[N],d[N],T,n,u,v;\nbool vis[N];\nqueue<int>q;\nll ans;//upd:开 long long \nvoid reset(int n){ \n\twhile(!q.empty()) q.pop();\n\tfor(int i=1;i<=n;i++){\n\t\tG[i].clear();\n\t\tvis[i]=d[i]=siz[i]=0;\n\t}\n\tans=0;\n\treturn;\n}\nvoid Toposort(){\n\tfor(int i=1;i<=n;i++){\n\t\tif(d[i]==1){\n\t\t\tvis[i]=1;//upd:这里也要更新 \n\t\t\tq.push(i);\n\t\t}\n\t}\n\twhile(!q.empty()){\n\t\tint t=q.front();\n\t\tq.pop();\n\t\tfor(auto i:G[t]){\n\t\t\td[i]--;\n\t\t\tif(d[i]==1){\n\t\t\t\tif(vis[i]) continue;\n\t\t\t\tvis[i]=1;\n\t\t\t\tq.push(i);\n\t\t\t}\n\t\t}\n\t}\n\treturn;\n}\nvoid dfs(int x,int fa){\n\tsiz[x]=1;\n\tfor(auto i:G[x]){\n\t\tif(i==fa||!vis[i]) continue;//必须是非环上的结点 \n\t\tdfs(i,x);\n\t\tsiz[x]+=siz[i];\n\t}\\\n\treturn;\n}\nvoid solve(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>u>>v;\n\t\td[u]++;\n\t\td[v]++;\n\t\tG[u].push_back(v);\n\t\tG[v].push_back(u);\n\t}\n\tToposort();//upd:vis[i]表示是否 不 在环上 \n\tfor(int i=1;i<=n;i++){\n\t\tif(!vis[i]){\n\t\t\tdfs(i,-1);\\\n\t\t\tans+=siz[i]*(siz[i]-1)+2*siz[i]*(n-siz[i]);\n\t\t\t//情况一：对于两个不同节点，它们在同一棵子树上，对应第一个公式 \n\t\t\t//情况二：这两个点在不同子树上。此时除了最短路径，还可以到环上绕一圈，对应公式二 \n\t\t}\n\t}\n\tcout<<(ans>>1)<<endl;//upd:位运算优先级；统计的是无向路径，要/2 \n\treset(n);//upd:要清空 \n\treturn;\n}\nsigned main(){\n\tios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n\tcin>>T;\n\tfor(;T;T--) solve();\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ppo7mbcl"
+  },
+  {
+   "lid": "7o49u8r7",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1754305316,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 701767,
+    "name": "_little_duck_"
+   },
+   "content": "# CodeForces 1454 题解\n\n## 题意\n\n给你一张 $ n $ 个节点 $ n $ 条边的无向连通简单图，请你计算出这张图中长度大于等于 $ 1 $ 的不同的简单路径的数量。\n\n## 思路\n\n仔细观察题面，可以发现图上的对方案贡献仅为两种可能：\n\n1. 简单路径的两个端点在同一子树内。对答案贡献加一。\n\n   ![](https://cdn.luogu.com.cn/upload/image_hosting/flp7hqpg.png)\n\n\n\n2. 简单路径的两个端点在不同子树内。对答案贡献加二（可双向绕环）。\n\n   ![](https://cdn.luogu.com.cn/upload/image_hosting/fgqkkgbz.png)\n\n   最后通过数学处理子树大小的乘积，即答案。\n\n\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#pragma GCC optimize(\"Ofast\")\n#pragma GCC target(\"avx,avx2,fma\")\n\nconst int N = 2e5 + 10;\n\nint n, ind[N], vis[N], siz[N];\nvector<int> g[N];\n\nvoid dfs(int u, int fa){\n  siz[u] = 1;\n  for(int v : g[u]){\n    if(!vis[v]) continue;\n    if(v == fa) continue;\n    dfs(v, u);\n    siz[u] += siz[v];\n  }\n}\n\nvoid solve(){\n  cin >> n;\n  for(int i = 1; i <= n; i++){\n    vis[i] = ind[i] = 0;\n    g[i].clear();\n  }\n  for(int i = 1, u, v; i <= n; i++){\n    cin >> u >> v;\n    g[u].push_back(v);\n    g[v].push_back(u);\n    ind[u]++, ind[v]++;\n  }\n  queue<int> q;\n  for(int i = 1; i <= n; i++){\n    if(ind[i] == 1){\n      q.push(i);\n    }\n  }\n  while(!q.empty()){\n    int u = q.front();\n    q.pop();\n    vis[u] = 1;\n    for(int v : g[u]){\n      ind[v]--;\n      if(ind[v] == 1){\n        q.push(v);\n      }\n    }\n  }\n  int ans = 0;\n  for(int i = 1; i <= n; i++){\n    if(!vis[i]){\n      dfs(i, 0);\n      ans += siz[i] * (siz[i] - 1);\n      ans += siz[i] * (n - siz[i]) * 2;\n    }\n  }\n  cout << ans / 2 << \"\\n\";\n}\n\nsigned main(){\n  int T;\n  cin >> T;\n  while(T--){\n    solve();\n  }\n  return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7o49u8r7"
+  },
+  {
+   "lid": "bgdl2kv1",
+   "title": "CF1454E Number of Simple Paths 题解",
+   "category": 2,
+   "time": 1722436464,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 921267,
+    "name": "oymz"
+   },
+   "content": "## 题意\n\n有一个 $N$ 个点，$N$ 条边的无向图，求简单路径数除 $2$。\n\n## 思路\n\n$N$ 个点，$N$ 条边，很容易发现这是一棵基环树。\n\n接着，可以对简单路径两端的点的关系进行分类讨论。\n\n- 简单路径两端的点在同一颗子树上。则两点之间有 $1$ 条路径；\n\n- 简单路径两端的点在不同一颗子树上。则两点之间有 $2$ 条路径；\n\n```cpp\n     o     o\n      \\   /\n       \\ /\n  o     o\n   \\   /\n    \\ /\n     o\n    / \\\n   /   \\\n  /     \\\n o       o\n  \\     /\n   \\   /\n    \\ /\n     o\n    / \\\n   /   \\\n  o     o\n       / \\\n      /   \\\n     o     o\n\n```\n所以，可以用拓扑排序搜出环上的点，再对每一个环上的点搜出他的子树大小，最后组合数求解。\n\n**时间复杂度 —— $O(N)$。**\n\n- 拓扑排序 —— $O(N)$；\n\n- 搜子树大小 —— $O(N)$。\n\n**空间复杂度 —— $O(N)$。**\n\n- 标记点是否在环上 —— $O(N)$；\n\n- 子树大小 —— $O(N)$。\n\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int N = 2e5 + 5;\n\nvector<int> G[N];\n\nll t, n;\nll d[N], sz[N], vis[N];\n\nvoid Kahn(){\n  queue<int> q;\n  for(int i = 1; i <= n; i++){\n    if(d[i] == 1){\n      q.push(i);\n    }\n  }\n  while(!q.empty()){\n    int u = q.front();\n    q.pop();\n    vis[u] = 1;\n    for(int v : G[u]){\n      d[v]--;\n      if(d[v] == 1){\n        q.push(v);\n      }\n    }\n  }\n}\n\nvoid dfs(int u, int f){\n  sz[u] = 1;\n  for(int v : G[u]){\n    if(v != f && vis[v]){\n      dfs(v, u);\n      sz[u] += sz[v];\n    }\n  }\n}\n\nvoid Init(){\n  for(int i = 1; i <= n; i++){\n    G[i].clear();\n    sz[i] = d[i] = vis[i] = 0;\n  }\n}\n\nvoid Solve(){\n  Init();\n  cin >> n;\n  for(int i = 1, u, v; i <= n; i++){\n    cin >> u >> v;\n    G[u].push_back(v);\n    G[v].push_back(u);\n    d[v]++, d[u]++;\n  }\n  Kahn();\n  ll ans = 0;\n  for(int i = 1; i <= n; i++){\n    if(!vis[i]){\n      dfs(i, 0);\n      ans += sz[i] * (sz[i] - 1) + sz[i] * (n - sz[i]) * 2;\n    }\n  }\n  cout << ans / 2 <<'\\n';\n}\n\nint main(){\n  cin >> t;\n  while(t--){\n    Solve();\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bgdl2kv1"
+  },
+  {
+   "lid": "v1aufh7a",
+   "title": "CF1454E",
+   "category": 2,
+   "time": 1611479547,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 369251,
+    "name": "胖头鱼学员"
+   },
+   "content": "# CF1454E\n\n[CF传送门](http://codeforces.com/problemset/problem/1454/E)\n\n[洛谷传送门](https://www.luogu.com.cn/problem/CF1454E)\n\n## $QuestionMeaning$\n\n给定一颗基环树，问图中的大于$1$的不同简单路径数量。\n\n## $Solution$\n\n考虑容斥：\n\n图中不同简单路径数量 = 树上简单路径数量 - 环上简单路径数量, 即：\n\n$$\nC = \\frac{n \\times (n - 1)}{2} - \\frac{siz \\times siz}{2}\n$$\n\n按公式计算即可。\n\n## $Code$\n```\n#include <iostream>\n#include <vector>\n\nusing namespace std;\n\nconst int kMaxN = 2e5 + 1;\n\nint T, n, x, y, p;\nlong long ans, sum;\n\nstruct V {\n  bool e;\n  long long s;\n  vector<int> y;\n} v[kMaxN];\n\nvoid Init() {\n  ans = sum = 0;\n  for (int i = 1; i <= n; i++) {\n    v[i].e = v[i].s = 0;\n    v[i].y.clear();\n  }\n}\n\nbool Dfs1(int u, int fa) {\n  if (v[u].e) {\n    return p = u;\n  }\n  v[u].e = 1;\n  for (int i = 0; i < v[u].y.size(); i++) {\n    int to = v[u].y[i];\n    if (to != fa && Dfs1(to, u)) {\n      v[u].e = p;\n      p = (u != p) * p;\n      return 1;\n    }\n  }\n  return v[u].e = 0;\n}\n\nvoid Dfs2(int u, int fa) {\n  for (int i = 0; i < v[u].y.size(); i++) {\n    int to = v[u].y[i];\n    if (to != fa && !v[to].e) {\n      Dfs2(to, u);\n      ans += v[to].s * v[u].s;\n      v[u].s += v[to].s;\n    }\n  }\n  ans += v[u].s;\n  v[u].s++;\n}\n\nvoid Solve() {\n  scanf(\"%d\", &n);\n  Init();\n  for (int i = 1; i <= n; i++) {\n    scanf(\"%d %d\", &x, &y);\n    v[x].y.push_back(y);\n    v[y].y.push_back(x);\n  }\n  Dfs1(1, 0);\n  for (int i = 1; i <= n; i++) {\n    if (v[i].e) {\n      Dfs2(i, 0);\n      ans += sum * v[i].s * 2;\n      sum += v[i].s;\n    }\n  }\n  printf(\"%lld\\n\", ans);\n}\n\nint main() {\n  scanf(\"%d\", &T);\n  while (T--) {\n    Solve();\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v1aufh7a"
+  },
+  {
+   "lid": "tqrekdos",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1769737054,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 588753,
+    "name": "maxiaomeng"
+   },
+   "content": "首先，由于有 $n$ 个点，$n$ 条边，且**连通**（这题图连通，非常良心！），所以图是一棵**基环树**。\n\n是基环树，就能用 DSU+DFS 找到环（这题没有重边，非常良心！）。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/qr2o2jp7.png)\n\n找到环后把环上的边删掉，形成很多树。一棵树的内部，任意两点简单路径是唯一的（如左图）。设各树的点数为 $w_i$，则树内部简单路径方案数显然是 $\\sum \\dfrac{w_i(w_i-1)}2$。\n\n而在两棵不同树的点，其简单路径需要经过环。此时任意两点简单路径有两种（即在环上顺时针或逆时针走，如右图），故方案数为 $\\sum_{i<j} 2w_iw_j=(\\sum w_i)^2-\\sum w_i^2=n^2-\\sum w_i^2$。\n\n**注意多测清空！**\n\n:::success[code]\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define pr pair<int,int>\n#define fi first\n#define se second\n#define endl '\\n'\nusing namespace std;\nconst int N=200005;\nint t,n,u[N],v[N],ve[N],s[N],fa[N];\nvector<pr>g[N];\nint query(int x){\n\tif(fa[x]==x)return x;\n\treturn fa[x]=query(fa[x]);\n}\ninline void add(int x,int y){\n\tfa[query(x)]=query(y);\n}\nvoid dfs(int x,int fa,vector<int>&st,vector<int>&d,int &V,int &Z){ // 基环树找环，使用栈记录路径\n\tfor(auto i:g[x]){\n\t\tint v=i.fi,w=i.se;\n\t\tif(w!=fa){\n\t\t\tst.push_back(w);\n\t\t\tif(v==V){\n\t\t\t\td=st;\n\t\t\t\td.push_back(Z);\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tdfs(v,w,st,d,V,Z);\n\t\t\tst.pop_back();\n\t\t}\n\t}\n}\ninline void solve(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)g[i].clear(); // 清空\n\tfor(int i=1;i<=n;i++){ // 建图\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].emplace_back(v,i);\n\t\tg[v].emplace_back(u,i);\n\t\t::u[i]=u;\n\t\t::v[i]=v;\n\t}\n\tiota(fa+1,fa+n+1,1ll);\n\tvector<int>st,d;\n\tfor(int i=1;i<=n;i++){\n\t\tif(query(u[i])==query(v[i])){ // 并查集判环\n\t\t\tdfs(v[i],i,st,d,u[i],i);\n\t\t}else add(u[i],v[i]);\n\t}\n\tfor(int i=1;i<=n;i++)ve[i]=0;\n\tfor(auto i:d){\n\t\tve[i]=1;\n\t}\n\tiota(fa+1,fa+n+1,1ll);\n\tfor(int i=1;i<=n;i++){ // 删除环求连通块，每个环对应一棵树\n\t\tif(!ve[i]){\n\t\t\tadd(u[i],v[i]);\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)s[i]=0;\n\tfor(int i=1;i<=n;i++){ // 计算连通块大小\n\t\t++s[query(i)];\n\t}\n\tint r=0;\n\tfor(int i=1;i<=n;i++){ // 树内部路径\n\t\tif(s[i])r+=s[i]*(s[i]-1)>>1;\n\t}\n\tr+=n*n;\n\tfor(int i=1;i<=n;i++)r-=s[i]*s[i]; // 跨树路径\n\tcout<<r<<'\\n';\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n\tcin>>t;\n\twhile(t--)solve();\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tqrekdos"
+  },
+  {
+   "lid": "v975qsw1",
+   "title": "题解 CF1454E 【Number of Simple Paths】",
+   "category": 2,
+   "time": 1606532634,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 223797,
+    "name": "Remake_"
+   },
+   "content": "闲话：考场上一眼就看出来的伸臂题，但是由于样例过水导致花了1h才过掉，最终错失AK。\n\n考虑一个简单容斥，我们知道当所有点都在一个环上时每两点之间都有$2$条简单路径，这时总路径为$\\frac{n(n-1)}{2}\\times2=n(n-1)$条。\n\n那么答案也可以看做$n(n-1)-$两点间只有一条简单路径的点对\n\n那么两点间只有一条简单路径的点对有哪些呢？我们知道环上的一个点及其子树内的所有点两两之间互只有$1$条简单路径。\n\n所以我们设环上的所有点为$s_i$，则答案为$n(n-1)-\\sum\\frac{size_{s_i}(size_{s_i-1})}{2}$\n\n找环的话用topo即可：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nlong long t, n, u, v, du[200005], ans, siz[200005], tmp;\nbool vis[200005];\nvector<long long> e[200005];\nqueue<long long> tpo, emp;\nvoid findSIZE(int dep, int fa)\n{\n    siz[dep] = 1;\n    for (int i = 0; i < e[dep].size(); i++)\n    {\n        if (e[dep][i] != fa)\n        {\n            findSIZE(e[dep][i], dep);\n            siz[dep] += siz[e[dep][i]];\n        }\n    }\n}\nint main()\n{\n    cin >> t;\n    while (t--)\n    {\n        cin >> n;\n        ans = 0;\n        for (int i = 1; i <= n; i++)\n        {\n            e[i].clear();\n            du[i] = 0;\n            siz[i] = 0;\n            vis[i] = 0;\n        }\n        for (int i = 1; i <= n; i++)\n        {\n            cin >> u >> v;\n            e[u].push_back(v);\n            e[v].push_back(u);\n            ++du[u];\n            ++du[v];\n        }\n        tpo = emp;\n        for (int i = 1; i <= n; i++)\n            if (du[i] == 1)\n                tpo.push(i);\n        while (tpo.size())\n        {\n            int tp = tpo.front();\n            tpo.pop();\n            for (int i = 0; i < e[tp].size(); i++)\n                if (--du[e[tp][i]] == 1)\n                    tpo.push(e[tp][i]);\n        }\n        for (int i = 1; i <= n; i++)\n            if (du[i] > 1)\n                vis[i] = 1;\n        for (int i = 1; i <= n; i++)\n            if (vis[i])\n            {\n                tmp = 0;\n                for (int j = 0; j < e[i].size(); j++)\n                {\n                    if (!vis[e[i][j]])\n                    {\n                        findSIZE(e[i][j], i);\n                        tmp += siz[e[i][j]];\n                    }\n                }\n                ans += tmp;\n                ans += tmp * (tmp - 1) / 2;\n            }\n        cout << n * (n - 1) - ans << endl;\n    }\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v975qsw1"
+  },
+  {
+   "lid": "dcgas0f2",
+   "title": "CodeForces-1454E",
+   "category": 2,
+   "time": 1754305978,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 702221,
+    "name": "Chthohepta"
+   },
+   "content": "# CodeForces-1454E Number of Simple Paths\n\n## 题意\n\n给你一张 $n$ 个节点 $n$ 条边的无向连通简单图，请你计算出这张图中长度大于等于 $1$ 的不同的简单路径的数量。\n\n## 思路\n\n我们可以先用拓扑找到环。\n\n对于环上的点，我们怎么求出它的贡献呢？\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/7693o5m4.png)\n\n图大概长这样。\n\n每一个环上的点都有一个子树，所以我们可以将每一个子树的贡献求出来。\n\n设 $sz$ 为子树的大小。\n它的贡献为 $\\dfrac {(sz - 1) \\times sz} {2} = \\dbinom{sz}{2}$ (子树内部的贡献)与 $sz \\times (n - sz)$ (子树内的点与其他点的贡献)的和。\n\n## 代码\n\n~~~Cpp\n#include <bits/stdc++.h>\nusing ll = long long;\nusing ld = long double;\nusing namespace std;\n\nconst int N = 2e5 + 2;\nint t, n;\nint u, v;\nvector <int> e[N];\nll ans;\nint rd[N];\nint vis[N], sz[N];\nint vis2[N];\n\nqueue <int> q;\nvoid tp(){\n    for(int i = 1; i <= n; i ++){\n        if(rd[i] == 1) q.push(i);\n    }\n\n    while(!q.empty()){\n        u = q.front();\n        q.pop();\n        vis[u] = 1;\n\n        for(int i = 0; i < e[u].size(); i ++){\n            v = e[u][i];\n            rd[v] --;\n            if(rd[v] == 1) q.push(v);\n        }\n    }\n}\n\nvoid dfs(int u){\n    vis2[u] = 1;\n    for(int i = 0; i < e[u].size(); i ++){\n        int v = e[u][i];\n        if(!vis[v] || vis2[v]) continue;\n\n        dfs(v);\n        sz[u] += sz[v];\n\n    }\n}\n\nint main(){\n    ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\n    cin >> t;\n    while(t --){\n        cin >> n;\n        for(int i = 1; i <= n; i ++){\n            e[i].clear();\n            rd[i] = 0;\n            vis[i] = vis2[i] = 0;\n            sz[i] = 1;\n        }\n        ans = 0;\n\n        for(int i = 1; i <= n; i ++){\n            cin >> u >> v;\n            e[u].push_back(v);\n            e[v].push_back(u);\n            rd[u] ++, rd[v] ++;\n        }\n\n        tp();\n\n        for(int i = 1; i <= n; i ++){\n            if(!vis[i]){\n                dfs(i);\n                ans += ((1LL * sz[i] * (sz[i] - 1))) + sz[i] * ((1LL * (n - sz[i])) << 1);\n            }\n        }\n\n        cout << ans / 2 << '\\n';\n    }\n\n    return 0;\n}\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dcgas0f2"
+  },
+  {
+   "lid": "ywe9jmxs",
+   "title": "题解 CF1454E 【Number of Simple Paths】",
+   "category": 2,
+   "time": 1606787398,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 87026,
+    "name": "两年打铁"
+   },
+   "content": "这里有一个非常显然又麻烦的做法\n\n对于两个点之间的路径，如果经过环的话，是有两条路径的。\n\n那我们先缩点，考虑以环为根的树，注意像下图这样的1和2是要算在同一颗子树里的\n\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/dexi0b43.png)\n\n因为他们之间的路径没有经过环。\n\n具体要找出来的话只需要拎出环上每个点连的点的个数即可\n\n\n------------\n\n\n对于连向环的子树我们设$sz[i]$为当前子树的大小，设环上的点个数为$t$\n\n当前子树的贡献为\n\n#### 到其他子树的贡献\n$sz[i]*(n-sz[i]-t)*2$(经过环）\n#### 子树内\n$sz[i]*(sz[i]-1)/2$\n#### 到环上的点\n$sz[i]+sz[i]*(t-1)*2$(单独加一个是因为子树到相连的环上的那个点的路径只有一条）\n\n然后这题就做完了\n\n```cpp\n#include<bits/stdc++.h>\n#define huan putchar('\\n')\n#define kong putchar(' ')\n#define bug puts(\"QWQ\")\n#define swap mswap\n#define int long long \nusing namespace std;\n \ninline int max(int x,int y)\n{\n\treturn x>y?x:y;\n}\n \ninline int min(int x,int y)\n{\n\treturn x<y?x:y;\n}\n \nconst int big=1e9;\n \ninline void mswap(int &x,int &y)\n{\n    x^=y^=x^=y;\n}\n \ntemplate <class T>\ninline void read(T &x)\n{\n    x=0;register char ch=getchar();int pd=1;\n    while(ch<'0'||ch>'9'){if(ch=='-')pd=-pd;ch=getchar();}\n    while(ch>='0'&&ch<='9'){x=x*10+ch-'0';ch=getchar();}\n    x*=pd;\n}\n \ntemplate<class T>\nvoid write(T x)\n{\n    if(x<0)putchar('-'),x=-x;\n    if(x<10)putchar(x+'0');\n    else write(x/10),putchar(x%10+'0');\n}\n \ntemplate <class T>\ninline void wrl(T x)\n{\n    write(x);\n    huan;\n}\n \ntemplate<class T>\ninline void wrs(T x)\n{\n    write(x);\n    kong;\n}\n \n \nconst int MX=1e5+233;\nconst int N=4e5+233;\n \nint n,h[N],dfn[N],low[N];\nint t,num,id[N],cnt,sz[N];\nint cc[N];\nvector<int>g[N];\n \nint pp[N];\nstruct dd\n{\n\tint begin,end,nt;\n}e[N<<1];\n \n \ninline void add(int begin,int end)\n{\n\t++t;\n\te[t].end=end;\n\te[t].begin=begin;\n\te[t].nt=h[begin];\n\th[begin]=t;\n}\nstack <int >st;\nvoid tarjan(int x,int fa)\n{\n\tdfn[x]=low[x]=++num;\n\tst.push(x);\n\tfor(register int i=h[x];i;i=e[i].nt)\n\t{\n\t\tint u=e[i].end;\n\t\tif(u==fa)continue;\n\t\tif(!dfn[u])\n\t\t{\n\t\t\ttarjan(u,x);\n\t\t\tlow[x]=min(low[x],low[u]);\n\t\t}\n\t\telse if(!id[u])low[x]=min(low[x],dfn[u]);\n\t}\n    if(dfn[x]==low[x])\n    {\n        id[x]=++cnt;\n        cc[cnt]++;\n        while(st.top()!=x)\n        {\n            id[st.top()]=cnt;\n            cc[cnt]++;\n            st.pop();\n        }\n        st.pop();\n    }\n}\n \nvoid dfs(int x,int fa)\n{\n\tsz[x]=1;\n\tfor(register int i=0;i<(int)g[x].size();++i)\n\t{\n\t\tint u=g[x][i];\n\t\tif(u==fa)continue;\n\t\tdfs(u,x);\n\t\tsz[x]+=sz[u];\n\t}\n}\n \nsigned main()\n{\n\tint T;\n\tread(T);\n\twhile(T--)\n\t{\n\t\tread(n);\n\t\tt=0;\n\t\tnum=0;\n\t\tcnt=0;\n\t\tint oo=0;\n\t\tfor(register int i=1;i<=n;++i)\n\t\t{\n\t\t\th[i]=0;\n\t\t\tcc[i]=0;\n\t\t\tdfn[i]=0;\n\t\t\tid[i]=0;\n\t\t\tg[i].clear();\n\t\t}\n\t\tint x,y;\n\t\tfor(register int i=1;i<=n;++i)\n\t\t{\n\t\t\tread(x);\n\t\t\tread(y);\n\t\t\tadd(x,y);\n\t\t\tadd(y,x);\n\t\t}\n\t\tfor(register int i=1;i<=n;++i)\n\t\t{\n\t\t\tif(!dfn[i])tarjan(i,0);\n\t\t}\n\t\t\n\t\tlong long  ans=0;\n\t\tint k;\n\t\tfor(register int i=1;i<=cnt;++i)\n\t\t{\n\t\t\tif(cc[i]>1)\n\t\t\t{\n\t\t\t\tk=i;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tfor(register int i=1;i<=t;++i)\n\t\t{\n\t\t\tif(id[e[i].begin]!=id[e[i].end])\n\t\t\t{\n\t\t\t\tg[id[e[i].begin]].push_back(id[e[i].end]);\n\t\t\t}\n\t\t}\n\t\tdfs(k,0);\n\t\tlong long ss=0;\n\t\tfor(register int i=1;i<=n;++i)\n\t\t{\n\t\t\tif(id[i]==k)\n\t\t\t{\n\t\t\t\tint cnt=0;\n\t\t\t\tfor(register int j=h[i];j;j=e[j].nt)\n\t\t\t\t{\n\t\t\t\t\tif(id[e[j].end]!=k)\n\t\t\t\t\tcnt+=sz[id[e[j].end]];\n\t\t\t\t}\n\t\t\t\tif(cnt)\n\t\t\t\tpp[++oo]=cnt;\n\t\t\t}\n\t\t}\n\t\tfor(register int i=1;i<=oo;++i)\n\t\t{\n\t\t\tss+=pp[i]*(n-pp[i]-cc[k])*2;\n\t\t\tans+=1ll*pp[i]*(pp[i]-1)/2+pp[i]+1ll*pp[i]*(cc[k]-1)*2;\n\t\t}\n\t\tans+=1ll*cc[k]*(cc[k]-1);\n\t\twrite(ans+ss/2);\n\t\thuan;\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ywe9jmxs"
+  },
+  {
+   "lid": "daj3yjq4",
+   "title": "Solution - CF1454E",
+   "category": 2,
+   "time": 1606304898,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 87696,
+    "name": "Lily_White"
+   },
+   "content": "首先要注意到给出的图**是一棵基环树**！如果没有这个条件，那么这个问题就无法解决了。\n\n现在有了这个条件，我们就可以分类讨论了。\n\n下文我们设 $L$ 为环的长度。我们称所有不属于图中的唯一一个环的点为『树』。\n\n- **从环上一点到环上另外一点：**  这种情况可以轻松得出有 $L(L-1)$ 个路径\n\n- **从环上一点到树上一点：** 这种情况下，如果环上的点就是那棵树的接入点，则有一种。否则各有两种（按照两个方向绕），因此对答案的贡献是 $(2L-1)S$，其中 $S$ 为树的大小。\n\n- **从树上一点到树上另一点：** 这种情况又要分两个情况讨论：\n\n\t+ **如果两个点属于同一个树：** 那么方案数为 $1$。\n    + **否则：** 方案数为 $2$。\n    \n   因此，在这种情况下，要对答案加上的是这两种情况之和。我们可以先算后一种再减去前一种。\n   \n```cpp\n// Problem: E. Number of Simple Paths\n// Contest: Codeforces - Codeforces Round #686 (Div. 3)\n// URL: https://codeforces.com/contest/1454/problem/E\n// Written by RavenclawOIer on 11-24-2020\n\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\ntypedef pair<int, int> pii;\n#define repn(i, n) for (int i = 1; i <= (int)n; i++)\n#define rep(i, n) for (int i = 0; i < (int)n; i++)\n#define ttt template <typename T>\n#define chmax(a, b) a = max(a, b)\n#define int long long\n#define chmin(a, b) a = min(a, b)\nconst int INF = 0x3f3f3f3f;\nttt inline void rd(T& x) {\n  x = 0;\n  T neg = 1;\n  char c = 0;\n  while (c < '0' || c > '9') {\n    if (c == '-') neg = -1;\n    c = getchar();\n  }\n  while (c >= '0' && c <= '9') {\n    x = x * 10 + c - 48;\n    c = getchar();\n  }\n  x *= neg;\n}\nconst int N = 200020;\nint n;\nvector<int> g[N];\nint vis[N];\nvector<int> cyc;\nbool incyc[N];\nint fa[N];\n\nint tsz[N];\nint vc;\nint cnt;\nLL ans = 0;\nvoid cleanup() {\n  rep(i, n + 1) g[i].clear();\n  rep(i, n + 1) vis[i] = 0;\n  cyc.clear();\n  vc = 0;\n  //  memset(incyc, false, sizeof(incyc));\n  //  memset(tsz, 0, sizeof(tsz));\n  // memset(fa, 0, sizeof(fa));\n  rep(i, n + 1) { incyc[i] = tsz[i] = fa[i] = 0; }\n}\nvoid dfs(int u) {\n  vis[u] = ++vc;\n  for (auto v : g[u]) {\n    if (v == fa[u]) continue;\n    if (vis[v]) {\n      if (vis[v] < vis[u]) continue;\n      cyc.push_back(v);\n      for (; v != u; v = fa[v]) {\n        cyc.push_back(fa[v]);\n      }\n    } else\n      fa[v] = u, dfs(v);\n  }\n}\n\nvoid dfs2(int u, int f) {\n  cnt++;\n  for (auto v : g[u]) {\n    if (incyc[v] || v == f) continue;\n    dfs2(v, u);\n  }\n}\nvoid work() {\n  ans = 0;\n  for (auto x : cyc) incyc[x] = true;\n  int cl = cyc.size();\n  ans += cl * (cl - 1);\n  //  cerr << ans << endl;\n  int tot = 0;\n  for (auto x : cyc) {\n    cnt = 0;\n    //    cerr << \"x = \"<< x << endl;\n    dfs2(x, 0);\n    //    cerr << cnt << endl;\n    ans += (cnt - 1) * (cl - 1) * 2;\n    tot += cnt - 1;\n    tsz[x] = cnt - 1;\n  }\n  // cerr << ans << endl;\n  // cerr << tot << endl;\n  ans += tot * (tot - 1);\n  ans += tot;\n  for (auto x : cyc) {\n    ans -= tsz[x] * (tsz[x] - 1) / 2;\n  }\n  printf(\"%lld\\n\", ans);\n}\nvoid solve() {\n  //  cerr << \"---\\n\";\n  rd(n);\n  repn(i, n) {\n    int u, v;\n    rd(u);\n    rd(v);\n    g[u].push_back(v);\n    g[v].push_back(u);\n  }\n  dfs(1);\n  work();\n  cleanup();\n}\nsigned main() {\n  int T = 1;\n  rd(T);\n  while (T--) solve();\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/daj3yjq4"
+  },
+  {
+   "lid": "t86sjgea",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1754306850,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 768951,
+    "name": "DerRichter"
+   },
+   "content": "## 题意\n给定一张 $n$ 点 $n$ 边的无向连通图（换句话说，$n$ 个点的基环树），要求求出图上长度不小于 1 的简单路径数量。\n\n## 思路\n首先，对于一棵树，我们可以轻松地求出路径数量。具体地，设 $dp_u$ 表示以 $u$ 为根的子树以 $u$ 为端点的路径数量。可以写出转移 $dp_u \\leftarrow dp_u \\sum \\limits_{v \\in son_u} (dp_v + 1)$，注意，$dp_{root}$ 并不等于答案，在计算过程中，需要计算两个儿子之间的路径数量，具体地，每次答案应当加上这个式子：$\\frac {\\sum \\limits_{v \\in son_s} dp_v \\cdot [(\\sum \\limits_{v' \\in son_s} dp_v') - dp_v]} 2$，即对 $dp_v$ 求和，每次加上 $dp_v \\cdot (sum - dp_v)$。因为每个子节点都可以通向其他子节点，而每对子节点计算了 2 遍，需要除以 2。\n\n然后，对于环上的两个不同点，恰好有两条简单路径，所以答案初始值应当设为 $sz \\cdot (sz - 1)$，因为乘 2 和除以 2 抵消了。\n\n对于环上的两个不同点，以这两点为根的子树的路径也可以拼接。同上，$dp_u \\cdot (sum - dp_u)$，此时不用除以 2，因为刚好有两条路径。任意两点也可以通过其中一个点到达以另一个点为根的树，答案为 $(2 \\cdot cnt - 1) \\cdot dp_u$，$cnt$ 表示环大小。因为环上除了当前点外，其他点都可以通过两条路径到达当前点的树，而自己也可以。\n\n:::info[代码]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\nusing pii = pair<int, int>;\n\nconst int MAXN = 2e5 + 10;\n\nll dp[MAXN], ans;\nvector<int> k;\nint n, vis[MAXN];\nvector<pii> g[MAXN];\nbool v[MAXN], onring[MAXN];\n\nvoid dfs(int u, int fa) {\n  if (vis[u]) {\n    if (vis[u] == 1) {\n      for (int i = k.size() - 1; k[i] != u; i--) {\n        onring[k[i]] = 1;\n      }\n      onring[u] = 1;\n    }\n    return;\n  }\n  k.push_back(u);\n  vis[u] = 1;\n  for (pii &e : g[u]) {\n    if (v[e.second]) continue;\n    v[e.second] = 1;\n    dfs(e.first, u);\n  }\n  k.pop_back();\n  vis[u] = -1;\n}\n\nvoid dfs2(int u, int fa, int r) {\n  if (onring[u] && u != r) return;\n  ll sum = 0;\n  for (pii &e : g[u]) {\n    int v = e.first;\n    if (v == fa) continue;\n    dfs2(v, u, r);\n    ans += onring[v] ? 0 : dp[v];\n    dp[u] += onring[v] ? 0 : dp[v] + 1;\n    sum += onring[v] ? 0 : dp[v] + 1;\n  }\n  ll res = 0;\n  for (pii &e : g[u]) {\n    int v = e.first;\n    if (v == fa) continue;\n    ll val = dp[v] + 1;\n    res += onring[v] ? 0 : val * (sum - val);\n  }\n  ans += res >> 1;\n}\n\nvoid Solve() {\n  for (int i = 1; i <= n; i++) {\n    dp[i] = onring[i] = v[i] = vis[i] = 0;\n    g[i].clear(); k.clear();\n  }\n  cin >> n;\n  for (int i = 1, u, v; i <= n; i++) {\n    cin >> u >> v;\n    g[u].push_back({v, i});\n    g[v].push_back({u, i});\n  }\n  dfs(1, 0);\n  ans = 0;\n  ll cnt = 0, sum = 0;\n  for (int i = 1; i <= n; i++) {\n    if (onring[i]) {\n      cnt++;\n      dfs2(i, 0, i);\n      sum += dp[i];\n    }\n  }\n  ans += (cnt - 1) * cnt;\n  for (int i = 1; i <= n; i++) {\n    if (onring[i]) {\n      ans += dp[i] * (sum - dp[i]) + (2 * (cnt - 1) + 1) * dp[i];\n    }\n  }\n  cout << ans << '\\n';\n}\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0);\n  int T;\n  for (cin >> T; T--; Solve());\n  return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t86sjgea"
+  },
+  {
+   "lid": "2ouig3sg",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1754305790,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1070026,
+    "name": "yuhong056"
+   },
+   "content": "# 题解：CF1454E Number of Simple Paths\n## 题意\n给定一张 $n$ 个点，$n$ 条边的无向联通图，求其中有多少条长度 $\\ge 1$ 的简单路径。\n## 思路\n首先，$n$ 个点，$n$ 条边，很明显这就是一个基环树森林。\n\n又因为图联通，因此这就是一颗基环树。\n\n而且，由于图联通，因此任意两点之间互相可达。\n\n因此，设 $f(u, v)$ 为 $u,v$ 两点间简单路径的条数，答案即为：\n$$\\sum_{u=1}^n\\sum_{v=1\\atop v \\ne u}^nf(u,v)$$\n由于这是一颗基环树，因此当其能经过环，就必然有 $2$ 种走法。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/6vmxnl12.png)\n\n假设将环的所有边断开，那么这张图就变成了一个森林。\n\n那么，如果当前点走到在同一子树内的点，就不会经过环，因此 $f(u,v)$ 就是 $1$。\n\n而要走到其他子树，就必然经过环，因此 $f(u,v)$ 就为 $2$。\n\n因此，只要求出此基环树的环，求出每个子树大小与每个点所在子树即可。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int MAXN = 2e5 + 25;\n\nint n;\nvector<int>e[MAXN];\nint in[MAXN], r[MAXN], sz[MAXN];\n\nvoid dfs(int u, int fa, int root) {\n  r[u] = root;\n  sz[u] = 1;\n  for(int v : e[u]) {\n    if(v == fa || in[v] > 1)continue;\n    dfs(v, u, root);\n    sz[u] += sz[v];\n  }\n}\n\nvoid solve() {\n  cin >> n;\n  for(int i = 1; i <= n; i++) {\n    e[i].clear();\n    in[i] = 0;\n    sz[i] = 0;\n    r[i] = 0;\n  }\n  for(int u, v, i = 1; i <= n; i++) {\n    cin >> u >> v;\n    e[u].push_back(v);\n    e[v].push_back(u);\n    in[u]++, in[v]++;\n  }\n  queue<int>q;\n  for(int i = 1; i <= n; i++) {\n    if(in[i] == 1)q.push(i);\n  }\n  while(q.size()) {\n    int u = q.front();\n    q.pop();\n    for(int v : e[u]) {\n      if(--in[v] == 1)q.push(v);\n    }\n  }\n  for(int i = 1; i <= n; i++) {\n    if(in[i] > 1){\n      dfs(i, 0, i);\n    }\n  }\n  ll ans = 0;\n  for(int i = 1; i <= n; i++) {\n    ans += sz[r[i]] + 2 * (n - sz[r[i]]) - 1;\n  }\n  cout << ans / 2 << '\\n';\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0);\n  int T;\n  for(cin >> T; T--; solve());\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2ouig3sg"
+  },
+  {
+   "lid": "v4r1a31s",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1748933482,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 751563,
+    "name": "yanmingqian"
+   },
+   "content": "基环树，那么上套路。\n\n我们先找到环，这里我使用了 dfs 找环。然后考虑对环上每个点的子树求贡献，然后再回到环上求整个贡献。\n\n考虑如果是一棵树，怎么求贡献。显然是个树形 dp，不妨往下搜索，一个点的子树对其贡献有两种：单棵子树的路径，这种好统计，递归的时候加起来就行了：对于每一个儿子，贡献是这个儿子节点的答案加上这个子树的节点个数（因为每个其儿子节点及其子树中每个节点到这个点都会多出一条路径）；还有一种是其各个儿子的子树之间的路径，根据乘法原理，一个子树中的节点到其他全部节点都会有等于两者个数乘积的贡献，记 $node_i$ 表示 $i$ 节点的子树的节点个数（包括这个节点本身），则这部分贡献为 $\\Large \\frac{\\sum node_u-1-node_v}{2}$。把这两部分加起来就是一个点及其子树的贡献。\n\n然后我们回到环上考虑。其实和前面说的跨环的贡献是差不多的，区别在于在环上有两个方向可以走，因此不用除以 2。\n\n代码：\n\n```cpp\n#include<iostream>\n#include<vector>\n#include<cstring>\nusing namespace std;\nconst int N=2e5+10; \nint n;\nvector<int> e[N];\nbool vis[N],flag,flagg,oncir[N];\nint id,cnt;\nint cir[N];\nvoid get_cir(int u,int fa){  //找环\n\tvis[u]=1;\n\tfor(int i=0;i<e[u].size();i++){\n\t\tint v=e[u][i];\n\t\tif(v==fa){\n\t\t\tcontinue;\n\t\t}\n\t\tif(vis[v]){\n\t\t\tid=v;\n\t\t\tflag=1;\n\t\t\toncir[v]=1;\n\t\t\tcir[++cnt]=v;\n\t\t\treturn;\n\t\t} \n\t\tget_cir(v,u);\n\t\tif(flagg){\n\t\t\treturn;\n\t\t}\n\t\tif(flag){\n\t\t\tcir[++cnt]=v;\n\t\t\toncir[v]=1;\n\t\t\tif(u==id){\n\t\t\t\tflagg=1;\n\t\t\t\treturn;\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\t}\n}\nlong long node[N];\nlong long dfs(int u,int fa){  //统计u的贡献\n\tif(e[u].size()==1){  //叶子 \n\t\tnode[u]=1;\n\t\treturn 0;\n\t}\n\tlong long ans=0,sum=0;  \n\tfor(int i=0;i<e[u].size();i++){\n\t\tint v=e[u][i];\n\t\tif(v==fa||oncir[v]){  //不能跑到环上\n\t\t\tcontinue;\n\t\t}\n\t\tans+=dfs(v,u)+node[v]; \n\t\tnode[u]+=node[v];\n\t}\n\tnode[u]++;  //加上u本身\n\tfor(int i=0;i<e[u].size();i++){\n\t\tint v=e[u][i];\n\t\tif(v==fa||oncir[v]){\n\t\t\tcontinue;\n\t\t}\n\t\tsum+=node[v]*(node[u]-1-node[v]);\n\t}\n\treturn ans+sum/2;\n}\nint main(){\n\tint T;\n\tcin>>T;\n\twhile(T--){\n\t\tcnt=0; \n\t\tmemset(vis,0,sizeof vis); \n\t\tmemset(cir,0,sizeof cir);\n\t\tmemset(oncir,0,sizeof oncir); \n\t\tmemset(node,0,sizeof node);\n\t\tid=flag=flagg=0;\n\t\tcin>>n;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tint x,y;\n\t\t\tcin>>x>>y;\n\t\t\te[x].push_back(y);\n\t\t\te[y].push_back(x); \n\t\t}  \n\t\tget_cir(1,0);\n\t\tlong long ans=0;\n\t\tfor(int i=1;i<=cnt;i++){\n\t\t\tans+=dfs(cir[i],0)+node[cir[i]]*(n-node[cir[i]]);\n\t\t} \n\t\tcout<<ans<<\"\\n\";\n\t\tfor(int i=1;i<=n;i++){\n\t\t\te[i].clear();\n\t\t} \n\t} \n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v4r1a31s"
+  },
+  {
+   "lid": "e3tdwk4a",
+   "title": "题解：CF1454E Number of Simple Paths",
+   "category": 2,
+   "time": 1745051658,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 552298,
+    "name": "Greenzhe"
+   },
+   "content": "给出一个好写又无脑的极简做法，几乎不需要分讨、只需要一遍 dfs。\n\n---\n\n$n$ 个点 $n$ 条边无向连通图即为一棵**无向基环树**。本题为基环树上路径统计问题。\n\n考虑找出并断开一条环上的边，剩下的结构是一棵树。于是全体路径就分成了**在树上的**和**经过断边的**两类。\n\n在树上的这类没什么好说的，dfs 遍历中统计即可。具体地，LCA 为 $u$ 的路径的个数为：\n\n$$\\text{cnt}(u)=\\sum_{v_1,v_2 \\in \\text{son}(u),v_1 \\neq v_2} \\text{size}(v_1) \\times \\text{size}(v_2)$$\n\n其中 $\\text{siz}(v)$ 表示以 $v$ 为根的子树的大小。\n\n接下来问题是经过断边的如何统计。\n\n如下图，加入断边后，整个图会呈现一个项链状的结构（环挂子树）。图中红色虚线代表断边，黑色实线代表环上节点组成的不经过断边的一条路径。箭头方向代表我们遍历环的顺序，设点 $u$ 在环上的后继节点为 $\\text{nxt}(u)$。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/74ok2hng.png)\n\n不难发现对于环上任意两点，它们子树中的点之间经过断边的路径是唯一的。于是这一部分的答案为：\n\n$$\\sum_{v_1,v_2 \\in \\text{cycle},v_1 \\neq v_2} \\text{size}^\\prime(v_1) \\times \\text{size}^\\prime(v_2)$$\n\n$\\text{size}^\\prime(v)$ 表示点 $v$ 在环上的子树大小。这个和点 $v$ 在树上的值是不同的，具体见代码。\n\n---\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 2e5 + 5;\ntypedef long long ll;\n\nint n, st[N], top, nxt[N], rt[N], p, q;\nvector<int> G[N];\nll siz[N], ans;\n\nvoid dfs(int u, int fa) {\n    st[++top] = u;\n    if (u == q) { // 找到树上 p->q 的路径，即环的剩余部分\n        for (int i = 1; i < top; ++i)\n            nxt[st[i]] = st[i + 1];\n        nxt[q] = 0;\n    }\n    siz[u] = 1;\n    for (int v : G[u]) {\n        if (v == fa) continue;\n        dfs(v, u);\n        ans += siz[u] * siz[v]; // 计算子树 v 中的点与前面子树中的点组成路径的贡献\n        siz[u] += siz[v];\n    }\n    top--;\n}\n\ninline int find(int x) { return rt[x] == x ? x : rt[x] = find(rt[x]); }\n\nint main() {\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; ++i) rt[i] = i;\n    for (int i = 1, u, v; i <= n; ++i) {\n        scanf(\"%d%d\", &u, &v);\n        if (find(u) == find(v)) {\n            p = u, q = v; // 找到断边 (p,q)\n            continue;\n        }\n        rt[find(u)] = rt[find(v)];\n        G[u].push_back(v);\n        G[v].push_back(u);\n    }\n    dfs(p, 0);\n    ll sum = 0;\n    for (int x = p; x; x = nxt[x]) {\n        ans += sum * (siz[x] - siz[nxt[x]]); // 计算 环上某点 子树中的点 与 之前环上所有点 子树中的点 之间组成路径的贡献\n        sum += siz[x] - siz[nxt[x]]; // siz[x] - siz[nxt[x]] 是环上点的子树大小\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e3tdwk4a"
+  },
+  {
+   "lid": "7aif3ciq",
+   "title": "CF1454E Number of Simple Paths 题解",
+   "category": 2,
+   "time": 1705313062,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 443675,
+    "name": "紊莫"
+   },
+   "content": ">这么巧，上午刚看了基环树。\n\n首先考虑断掉一条环上的边构成一棵树，那么树上这样的答案是很好计算的，答案即为 $n(n-1)$，然后考虑加上这个边，计算经过这条边的贡献，那么考虑环外的子树。  \n![](https://cdn.luogu.com.cn/upload/image_hosting/wjb5mwj2.png)  \n\n发现任意两个子树之间都可以经过这条红色边，那么答案加上两两相乘之积，这东西很板可以线性计算。  \n\n当然根据题中的顺序要求，你需要将刚刚的答案除以二。  \n\n基环树的代码有一点细节，可以参考我的[示例代码](https://www.luogu.com.cn/paste/1ynks6iv)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7aif3ciq"
+  },
+  {
+   "lid": "5p8rvkzb",
+   "title": "题解 CF1454E",
+   "category": 2,
+   "time": 1606827255,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 155767,
+    "name": "Tarsal"
+   },
+   "content": "### 题目大意\n\n一颗基环树，请你计算出这张图中长度大于等于 $1$ 的不同的简单路径的数量。\n\n### 题解\n\n我们遇到基环树，先去考虑树的情况。\n\n首先，如果这题是树的话，那么所有的点两两之间的路径都必然是长度大于等于 $1$。\n\n所以这时候的数量是: $\\frac{n \\times (n - 1)}{2}$ ($n$ 为树的节点数量)\n\n再来考虑基环树的情况，首先有一种不可实现的做法就是，枚举边，然后看贡献，~~显然不可做~~\n\n那么再考虑其他的做法。\n\n是不是有个很显然的容斥？\n\n有哪些边是不合法的？\n\n是不是就是环上的点之间连边，这肯定有 $2$ 种不同的路径。\n\n所以我们用总的减去不合法的即可。\n\n答案即：$\\frac{n \\times (n - 1)}{2} - \\frac{siz \\times (siz - 1)}{2}$\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define ls (x << 1)\n#define rs (x << 1 | 1)\n#define mid (l + r >> 1)\n#define Rep(x, a, b) for(int x = a; x <= b; ++ x)\n#define Dep(x, a, b) for(int x = a; x >= b; -- x)\n#define Next(i, x) for(int i = head[x]; i; i = edge[i].nxt)\nint read() {\n    char c = getchar(); int f = 1, x = 0;\n    while(c < '0' || c > '9') { if(c == '-') f = -1; c = getchar(); }\n    while(c >= '0' && c <= '9') { x = x * 10 + c - '0'; c = getchar(); }\n    return x * f;\n}\nusing namespace std;\nconst int maxn = 200010;\nvector<int> w, v[maxn];\nint x, y, fa[maxn], tag[maxn], siz[maxn], vis[maxn];\nvoid dfs1(int i) {vis[i] = true;\n\tfor(int j = 0; j < v[i].size(); ++ j) {\n\t\tint to = v[i][j];\n\t\tif(to == fa[i]) continue;\n\t\tif(vis[to]) x = to, y = i;\n        else fa[to] = i, dfs1(to);\n\t}\n}\nvoid dfs2(int i, int fa) { siz[i] = 1;\n\tfor(int j = 0; j < v[i].size(); ++ j) { int to = v[i][j];\n\t\tif(to == fa || tag[to]) continue;\n\t\tdfs2(to, i); siz[i] += siz[to];\n\t}\n}\nsigned main() { int T = read();\n\twhile(T --) { int n = read();\n        Rep(i, 1, n) v[i].clear(), vis[i] = false, tag[i] = false;\n\t    Rep(i, 1, n) { int u = read(), w = read();\n\t\t\tv[u].push_back(w), v[w].push_back(u);\n\t\t} dfs1(1), w.clear();\n\t\twhile(1) { w.push_back(x), tag[x] = true;\n\t\t\tif(x == y) break; x = fa[x];\n\t\t} int ans = 0;\n\t\tfor(int i = 0; i < w.size(); ++ i) dfs2(w[i], 0), ans += siz[w[i]] * (siz[w[i]] - 1) / 2;\n\t\tfor(int i = 0; i < w.size(); ++ i) ans += siz[w[i]] * (n - siz[w[i]]);\n\t\tprintf(\"%lld\\n\", ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5p8rvkzb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1454E",
+ "fetched_at": "2026-12-30T13:36:30+08:00",
+ "source": "luogu.com.cn"
+}

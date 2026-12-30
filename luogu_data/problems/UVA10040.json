@@ -1,0 +1,76 @@
+{
+ "pid": "UVA10040",
+ "type": "UVA",
+ "name": "Ouroboros Snake",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 59,
+ "totalAccepted": 4,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4\n2 0\n2 1\n2 2\n2 3",
+   "0\n1\n3\n2"
+  ]
+ ],
+ "content": {
+  "name": "Ouroboros Snake",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=12&page=show_problem&problem=981\n\n[PDF](https://uva.onlinejudge.org/external/100/p10040.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10040/44b0556fdf2d441617c1bec0badb238a503fc7ff.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10040/9eb81f54090c35454eaa362a3f071ae3809c0410.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10040/9b825da1a85f42198f657cc64b4cffb15b63fd42.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "wkehe7xq",
+   "title": "UVA10040 Ouroboros Snake 题解",
+   "category": 2,
+   "time": 1659870705,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 547908,
+    "name": "NightTide"
+   },
+   "content": "## 题目大意\n\n构造一个长度为 $2^n$ 的环，环上只有 $0$ 和 $1$。在环上截取一个长度为 $n$ 的串，显然在环上不同位置截取共有 $2^n$ 种截取方法。要求使得每种截取方法得到的串恰好与 $[0,2^n-1]$ 种的数的二进制形式一一对应。对于满足条件且字典序最小的环，求在环上截取的第 $k$ 个数是多少。\n\n## 解题思路\n\n### 前置芝士\n\n#### 欧拉回路\n\n> 通过图中所有边恰好一次的回路称为欧拉回路。\n>\n> ​\t\t\t\t\t\t\t\t\t——转自 OI wiki\n\n建议移步 **[P7771 欧拉路径](https://www.luogu.com.cn/problem/P7771)**\n\n#### 哈密顿回路\n\n> 通过图中所有顶点一次且仅一次的回路称为哈密顿回路。\n>\n> ​\t\t\t\t\t\t\t\t\t——转自 OI wiki\n\n建议移步 **[UVA775 Hamiltonian Cycle](https://www.luogu.com.cn/problem/UVA775)**\n\n----\n\n首先自然的想法是，把每一个数看作一个点，将能够转移的点之间连上一条边，比如下面这张图，以 $n = 3$ 为例：\n![](https://cdn.luogu.com.cn/upload/image_hosting/b5dqd9dp.png)\n\n当然，我们还需要加上 $111$ 和 $000$ 这两个点的自环。这样我们就可以直接求这张图的字典序最小的哈密顿回路。然而，哈密顿回路是 NPC 问题，就目前来说只有爆搜的做法。\n\n考虑将它转换为一种更加简单的模型，比如……欧拉回路？\n\n我们把所有长度为 $n - 1$ 的后缀看作一个节点，在能够互相转移的后缀之间连边，边权为 $0$ 或者 $1$，这样转化的话，上面的图就变成：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/0pf3whr8.png)\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/vfpm8iaa.png)\n\n(由于 $01$ 和 $10$ 之间是一条双向边，这里不太好画，看图的时候请自行将这两张图融合起来看)\n\n这样我们就可以求字典序最小的欧拉回路了。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 30\nusing namespace std;\nvector<int> path;\nint n, m, a, b, k, t, ans;\nint cir[22][(1 << 22) + 5];\nbool vis[(1 << 22) + 5][2];\nvoid hierholzer(int st){\n    stack<int> s; s.push(st);\n    int now = st;\n    while(!s.empty()){\n        int to;\n        for(to = 0; to <= 1; to++){\n            if(!vis[now][to]) break;\n        }\n        if(to <= 1){\n            s.push(now);\n            vis[now][to] = true;\n            now = ((now & b) << 1 ) + to;\n        }else{\n            path.push_back(now);\n            now = s.top(); s.pop();\n        }\n    }\n}\nint main(){\n    for(n = 2; n <= 21; n++){\n        memset(vis, 0, sizeof(vis)); path.clear();\n        m = 1 << n; a = (1 << (n - 1)) - 1; b = (1 << (n - 2)) - 1;\n        hierholzer((1 << (n - 1)) - 1);\n        for(int i = path.size() - 2; i >= 0; i--) cir[n][path.size() - i - 1] = path[i] % 2;\n        for(int i = 1; i <= m; i++) cir[n][m + i] = cir[n][i];\n    }\n    cir[1][1] = 0; cir[1][2] = 1;\n    scanf(\"%d\",&t);\n    while(t--){\n        scanf(\"%d%d\",&n,&k);\n        ans = 0;\n        for(int i = 1; i <= n; i++){\n            int pos = i + k;\n            ans = (ans << 1) + cir[n][pos];\n        }\n        printf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wkehe7xq"
+  },
+  {
+   "lid": "o0pvy26p",
+   "title": "UVA10040 Ouroboros Snake 题解",
+   "category": 2,
+   "time": 1656749551,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 513900,
+    "name": "Wilson_Lee"
+   },
+   "content": "~~说真的这道题弄了好久才AC真是太不容易了%%%~~\n\n#### 一.题意\n\n这题大概意思就是说让你构造一个长度为 $2^n$ 的环，使每次以长度 $n$ 在环上截取都能恰好得到 $0$ 到 $2^n-1$ 之间的数各一次，要你输出在环上截取的第 $k$ 个数的值。\n\n#### 二.前置知识\n\n有向图的欧拉回路，不会请自行移步 [欧拉回路](https://www.luogu.com.cn/problem/P7771)。\n\n#### 三.题解部分\n\n首先考虑构图，以 $n=3$ 为例，构造 $00,01,10,11$ 四个节点。\n\n$00$ 左移后舍去最高位末尾加上 $0$ 可得 $00$ ，于是连一条 $00→00$ 的边。\n\n$00$ 左移后舍去最高位末尾加上 $1$ 可得 $01$ ，于是连一条 $00→01$ 的边。\n\n$01$ 左移后舍去最高位末尾加上 $0$ 可得 $10$ ，于是连一条 $01→10$ 的边。\n\n$01$ 左移后舍去最高位末尾加上 $1$ 可得 $11$ ，于是连一条 $01→11$ 的边。\n\n$10$ 左移后舍去最高位末尾加上 $0$ 可得 $00$ ，于是连一条 $10→00$ 的边。\n\n$10$ 左移后舍去最高位末尾加上 $1$ 可得 $01$ ，于是连一条 $10→01$ 的边。\n\n$11$ 左移后舍去最高位末尾加上 $0$ 可得 $10$ ，于是连一条 $11→10$ 的边。\n\n$11$ 左移后舍去最高位末尾加上 $1$ 可得 $11$ ，于是连一条 $11→11$ 的边。\n\n构图就完成了，不难发现对于每个点都有两条出边，两条入边，显然是一个欧拉图。\n\n于是就可以愉快地跑欧拉回路了，同时用栈记录路径上经过的点就可以构造出题目要求的环，注意是环！！！所以统计答案时要破环为链（我就是在这里挂了）。\n\n#### 四.代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n \nconst int MAXN=3e6+5;\nbool num[MAXN*2],path[MAXN][2];\nint s[MAXN],anss[MAXN];\nint n,m,k,cnt;\nvoid init()\n{\n    m=1<<(n-1);\n    memset(path,0,sizeof(path));\n    int top=0,t=0;\n    s[++top]=m-1;\n    cnt=0;\n    while(top)\n    {\n        int x=s[top];\n        int y,i;\n        for(i=0;i<=1;i++)\n        {\n            y=(x<<1)&(m-1)|i;\n            if(!path[x][i]) break;\n        }\n        if(i<=1)\n        {\n            s[++top]=y;\n            path[x][i]=1;\n        }\n        else\n        {\n            anss[++t]=s[top];\n            --top;\n        }\n    }\n    --t;\n    while(t)\n    {\n        int x=anss[t--];\n        num[++cnt]=x&1;\n    }\n    for(int i=1;i<=cnt;++i) num[i+cnt]=num[i];\n}\nint main()\n{\n    int T;\n    cin>>T;\n    while(T--)\n    {\n        scanf(\"%d %d\",&n,&k);\n        init();\n        int ans=0;\n        for(int i=k+1;i<=k+n;++i)\n        {\n            int now=(i>cnt)?i-cnt:i;\n            ans=(ans<<1)+num[i];\n        }\n        printf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o0pvy26p"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10040",
+ "fetched_at": "2026-12-30T13:49:56+08:00",
+ "source": "luogu.com.cn"
+}

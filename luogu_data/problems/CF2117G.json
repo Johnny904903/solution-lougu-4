@@ -1,0 +1,228 @@
+{
+ "pid": "CF2117G",
+ "type": "CF",
+ "name": "Omg Graph",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  6,
+  47,
+  160
+ ],
+ "tagNames": [
+  "图论",
+  "并查集",
+  "最短路"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "4\n3 2\n1 2 1\n2 3 1\n3 2\n1 3 13\n1 2 5\n8 9\n1 2 6\n2 3 5\n3 8 6\n1 4 7\n4 5 4\n5 8 7\n1 6 5\n6 7 5\n7 8 5\n3 3\n1 3 9\n1 2 8\n2 3 3",
+   "2\n18\n10\n11"
+  ]
+ ],
+ "content": {
+  "name": null,
+  "background": null,
+  "description": "给定一个带权无向连通图，定义一条长度为 $k$ 路径的费用如下：\n\n- 设路径经过边的权值为 $w_1,w_2,\\dots,w_k$。\n- 路径的费用定义为 $(\\min_{i=1}^k w_i) + (\\max_{i=1}^k w_i)$，也就是最大的边权加上最小的边权。\n\n请求出所有从结点 $1$ 到结点 $n$ 的路径中最小的费用。注意路径未必是简单路径。",
+  "formatI": "输入数据包含多个测试用例。输入数据的第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试用例的个数。\n\n对于每个测试用例：\n\n- 第一行包含两个整数 $n$ 和 $m$（$2 \\le n \\le 2 \\cdot 10^5$，$n-1 \\le m \\le \\min\\left(2 \\cdot 10^5, \\frac{n(n-1)}{2}\\right)$）。\n- 接下来的 $m$ 行中每行包含三个整数 $u$，$v$ 和 $w$（$1 \\le u, v \\le n$，$1 \\le w \\le 10^9$），表示一条从结点 $u$ 连接到结点 $v$，权值为 $w$ 的无向边。输入数据保证这些边组成一个连通图，且图中不含自环或重边。\n\n输入数据保证所有测试用例的 $n$ 和 $m$ 之和均不超过 $2 \\cdot 10^5$。",
+  "formatO": "对于每个测试用例，输出一行一个整数，代表从结点 $1$ 到结点 $n$ 的最小费用。",
+  "hint": "对于第二个测试用例，最优路径之一是 $1 \\rightarrow 2 \\rightarrow 1 \\rightarrow 3$。经过的边权分别为 $5,5,13$，因此费用为 $\\min(5,5,13)+\\max(5,5,13)=18$。可以证明不存在费用更低的路径。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "m7p3qreo",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1753704558,
+   "upvote": 6,
+   "replyCount": 5,
+   "favorCount": 1,
+   "author": {
+    "uid": 823340,
+    "name": "_Missile_"
+   },
+   "content": "## 题意\n给定一张 $n$ 个点 $m$ 条边的无向连通带权图，请求出一条从节点 $1$ 到节点 $n$ 的路径（不一定是简单路径），设 $k$ 为路径上经过的边的边权最小值加最大值，输出可能的 $k$ 的最小值。\n## 思路\n先观察题目，发现题目要求的路径不一定是简单路径，因此我们可以想到，如果路径上的最大值固定，那么最小值越小越好。因此，我们可以按边权从小到大加入边，这样我们就可以认为节点 $1$ 到节点 $n$ 的所有路径上边权的最大值为当前加入的边的边权。为什么这样做是对的呢？因为我们是按边权从小到大加入边的，所以答案不会比正确答案算出来更优，而如果当前的边并不在节点 $1$ 到节点 $n$ 的任何一条路径上，那么真正的答案在这之前就已经算过了。不过我们在计算答案时我们需要判断一下节点 $1$ 到节点 $n$ 当前是否连通，如果不连通就不能计算答案。因此，我们就想到了并查集。现在只需要求出所有路径上的边权的最小值，也就是 $1$ 节点能到达的边的边权最小值，而这也很好求，在维护并查集时再维护一个数组记录即可。\n\n[AC记录](https://codeforces.com/contest/1981/submission/331291247)\n## 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 2e5 + 5;\n\nint n, m, fa[N], siz[N], op[N];\n\nstruct tp{\n  int u, v, w;\n};\n\nvector<tp> v;\n\nbool cmp(const tp &i, const tp &j){\n  return i.w < j.w;\n}\n\nint Find(int x){\n  return (fa[x] == x ? x : fa[x] = Find(fa[x]));\n}\n\nvoid Merge(int x, int y, int w){\n  int fx = Find(x), fy = Find(y);\n  if(fx != fy){\n    if(siz[fx] < siz[fy]){\n      swap(fx, fy);\n    }\n    fa[fy] = fx;\n    siz[fx] += siz[fy];\n    op[fx] = min({op[fx], op[fy], w});\n  }\n}\nvoid solve(){\n  cin >> n >> m;\n  v.clear();\n  for(int i = 1, u, V, w; i <= m; i++){\n    cin >> u >> V >> w;\n    v.push_back({u, V, w});\n  }\n  fill(siz + 1, siz + n + 1, 1);\n  iota(fa + 1, fa + n + 1, 1);\n  fill(op + 1, op + n + 1, 2e9 + 5);\n  sort(v.begin(), v.end(), cmp);\n  int ans = 2e9;\n  for(tp it : v){\n    Merge(it.u, it.v, it.w);\n    if(Find(1) == Find(n)){\n      ans = min(ans, it.w + op[Find(1)]);\n    }\n  }\n  cout << ans << '\\n';\n}\n\nint main(){\n  ios::sync_with_stdio(false), cin.tie(0);\n  int T;\n  cin >> T;\n  while(T--){\n    solve();\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m7p3qreo"
+  },
+  {
+   "lid": "616z4kiz",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1749436362,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 1434254,
+    "name": "CirnoNine9"
+   },
+   "content": "第一次写题解，来写一发我的做法(\n\n### 观察 1\n\n边权从小到大排序后加边，若从点 $1$ 出发能到达的最大边权为 $w$，那么最小边权就是从点 $1$ 出发可到达的最小边权。\n\n### 观察 2\n\n并查集可以完美实现以上内容。\n\n### 实现\n用并查集维护每个点可到达的最小边权，从小到大加边，更新从点 $1$ 出发可到达的最小边权，如果此时点 $1$ 可到达点 $n$，更新答案 $ans \\gets \\min(ans,w + \\min\\{点 1 可到达的边权\\})$。\n\n时间复杂度 $O(m\\log m)$，复杂度瓶颈在对边排序。\n\n\n\n参考代码：\n```cpp\nconst int INF = 1e18;\n\nstruct DSU {\n    vector<int> fa,sz,mn;\n    \n    DSU(int n) {\n        fa.resize(n+1);\n        sz.resize(n+1);\n        mn.resize(n+1);\n        iota(fa.begin(),fa.end(),0);\n        fill(sz.begin(),sz.end(),1);\n        fill(mn.begin(),mn.end(),INF);\n    }\n    \n    int find(int x) {\n        if (fa[x] == x) return x;\n        return fa[x] = find(fa[x]);\n    }\n\n    int qry(int x) {\n        return mn[find(x)];\n    }\n    \n    void merge(int u, int v, int w) {\n        int X = find(u), Y = find(v);\n        if (sz[X] < sz[Y]) swap(X,Y);\n        mn[X] = min({mn[Y],mn[X],w});\n        fa[Y] = X;\n        sz[X] += sz[Y]; \n    }\n    \n    bool same(int u, int v) {\n        return find(u) == find(v);\n    }\n};\n\nvoid solve() {\n    int n,m;\n    cin >> n >> m;\n    vector<array<int,3>> e;\n    for (int i = 1; i <= m; i++) {\n        int u,v,w;\n        cin >> u >> v >> w;\n        e.push_back({w,u,v});\n    }\n    sort(e.begin(),e.end());\n\n    DSU dsu(n);\n\n    int ans = INF;\n    for (auto [w,u,v] : e) {\n        dsu.merge(u,v,w);\n        if (dsu.same(1,n)) {\n            ans = min(ans,w+dsu.qry(1));\n        }\n    }\n    cout << ans << endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/616z4kiz"
+  },
+  {
+   "lid": "jszbk4lz",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1749723219,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 785713,
+    "name": "璃纸鸢"
+   },
+   "content": "# CF2117G 题解\n\n[题目传送门](https://codeforces.com/problemset/problem/2117/G)\n\n## 题目描述\n\n给你一张带权无向联通图，让你找出一条从 $1$ 到 $n$ 的路径（可以不是简单路径），是得其所经过边的权值最大值加最小值最小。\n\n## 思路\n\n因为能重复经过某条边，我们可以参考最小生成树的思想，考虑枚举边权最大值，即将边按照从小到大的顺序加入图中，维护连通块最小边权值，在 $1$ 和 $n$ 连通时更新答案。\n\n具体实现：将边按照边权排序，从小到大加入，对每个点维护一个他们此时所能达到最小边权的并查集，在加边时更新并查集，并检查 $1$ 和 $n$ 是否连通。若连通则将答案更新为：**当前枚举到的边权最大值+当前包含起点的连通块的最小边权**\n\n复杂度 $O(m \\log m + m \\alpha(n))$，其中 $m$ 为边数，$\\alpha(n)$ 为反阿克曼函数。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jszbk4lz"
+  },
+  {
+   "lid": "l5f67o1y",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1749698334,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 993065,
+    "name": "nnn233"
+   },
+   "content": "## 思路\n由于题目不要求简单路径，也就是可以走重复的点或边，于是我们可以从节点 $1$ 先走到一条钦定的最短边，接着原路返回节点 $1$，再走一条最短路（此处指路径上的最大权最小）到节点 $n$。\n\n用 dijkstra 算法预处理出从节点 $1$ 到节点 $i$ 的最短路（此处指路径上的最大权最小），记作 $dis_i$。\n\n枚举节点 $x$，设与 $x$ 节点相连的边的最小边权为 $mini_x$，尝试用 $mini_x+\\max(dis_x,dis_n)$ 更新答案即可。\n## 为什么这么做是对的？\n感性理解：\n\n答案由 $\\max$ 与 $\\min$ 两部分组成。  \n$max$ 部分下界是 $dis_n$；  \n而 $min$ 部分我们枚举了所有可能的边。\n## CODE\n```cpp\n//#pragma GCC optimize(3,\"Ofast\",\"inline\")\n#include<bits/stdc++.h>\nusing namespace std;\nbool Mbe;\n//#define int long long\n#define pb emplace_back\ntypedef long long ll;\nconst int mod=1e9+7;\nconst int MOD=998244353;\nconst int N=2e5+50;\nconst int inf=2e9;\nint T=1,Q;\nint n,m,k,ans;\nint a[N];\ninline int in() {\n    int w=1,x=0;\n    char ch=0;\n    while(ch<'0'||ch>'9'){\n        if(ch=='-')w=-1;\n        ch=getchar();\n    }\n    while(ch>='0'&&ch<='9'){\n        x=(x<<1)+(x<<3)+(ch-'0');\n        ch=getchar();\n    }\n    return x*w;\n}\nstruct Edge{\n    int v,w,nex;\n}e[N<<1];\nint fir[N],eCnt=1;\ninline void add(int u,int v,int w=1){\n    e[++eCnt]=(Edge){v,w,fir[u]},fir[u]=eCnt;\n}\nint dis[N],vis[N],mini[N];\nstruct node{\n    int d,id;\n};\ninline bool operator >(const node &x,const node &y){return x.d>y.d;}\npriority_queue<node,vector<node>,greater<node> > pq;\nvoid dijkstra(int n, int s) {\n    for(int i=1;i<=n;i++)dis[i]=inf,vis[i]=0;\n    dis[s]=0;\n    pq.push({0,s});\n    while (!pq.empty()) {\n        int u=pq.top().id;\n        pq.pop();\n        if(vis[u])continue;\n        vis[u]=1;\n        for (int i=fir[u];i;i=e[i].nex) {\n            int v=e[i].v,w=e[i].w;\n            if(dis[v]>max(dis[u],w))dis[v]=max(dis[u],w),pq.push((node){dis[v],v});\n        }\n    }\n}\nvoid solve(){\n    eCnt=0,ans=inf;\n    n=in(),m=in();\n    for(int i=1;i<=n;++i)fir[i]=0,mini[i]=inf;\n    for(int i=1,u,v,w;i<=m;i++){\n        u=in(),v=in(),w=in();\n        add(u,v,w);add(v,u,w);\n        mini[u]=min(mini[u],w);\n        mini[v]=min(mini[v],w);\n    }\n    dijkstra(n,1);\n    for(int i=1;i<=n;i++)ans=min(ans,mini[i]+max(dis[i],dis[n]));\n    cout<<ans<<\"\\n\";\n}\nbool Med;\nsigned main(){\n    T=in();\n    while(T--){solve();}\n    return 0;\n}\n/*\n文件名: CF2118G.cpp\n创建时间: 2025-06-12 10:21:22\n作者: nnn233\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l5f67o1y"
+  },
+  {
+   "lid": "5wyjuvza",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1750303265,
+   "upvote": 2,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 665592,
+    "name": "A2ure_Sky"
+   },
+   "content": "## 题解\n\n模拟寻找路径的过程，因为可以重复经过一条边，所以我们实际上是在从所有边中中挑出一些边来，使得挑出的边的集合满足题目的条件。\n\n具体的，我们设**最终**选择出来的边的集合为 $S$，$S$ 中 $1$ 和 $n$ 是联通的，且费用最小，注意可能有多个满足要求的 $S$。\n\n设一个空边集为 $V$，构造边集 $S$ 的方法就是将边按边权从小到大加入边集 $V$，$V$ 就会在某一时刻成为满足要求的 $S$，我们要做的事只有维护这个边集 $V$，并在满足 $1$ 和 $n$ 联通的前提下统计答案。\n\n维护一个边集肯定是用**并查集**啦，并查集里要维护最大边权和最小边权，容易实现，详见代码。\n\n为什么从小到大加入边是对的？\n\n> 证明：如果先加边权更大的边再加边权小的边就可能漏掉费用更小且 $1$ 和 $n$ 联通的情况，反过来，先加边权小的边，即使最后该边不在最终路径里，但也不会使答案变劣，因为费用 $\\min w_i +\\max w_i$ 中的 $\\max$ 肯定不会选中边权更小的边。\n\n注意：不要一旦 $1$ 和 $n$ 联通就输出答案，这样可能会漏情况，全部边跑完即可，你也不差那点时间。\n\n代码复杂度为 $O(m\\log m+m\\alpha(n))$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+5;\nint n,m;\nstruct edge{\n    int u,v,w;\n    bool operator < (const edge x)const{\n        return w<x.w;\n    }\n}e[N];\nstruct DSU{\n    int fa[N],mn[N],mx[N];\n    void init(int n){for(int i=1;i<=n;i++) fa[i]=i,mn[i]=INT_MAX,mx[i]=INT_MIN;}\n    int find(int x){\n        if(x==fa[x]) return x;\n        return fa[x]=find(fa[x]);\n    }\n    void merge(int x,int y,int z){\n        int fx=find(x),fy=find(y);\n        if(fx==fy) return;\n        fa[fy]=fx;\n        mn[fx]=min({mn[fx],mn[fy],z});\n        mx[fx]=max({mx[fx],mx[fy],z});\n    }\n}dsu;\nvoid solve(){\n    cin>>n>>m;\n    dsu.init(n);\n    for(int i=1;i<=m;i++){\n        int u,v,w;\n        cin>>u>>v>>w;\n        e[i]={u,v,w};\n    }\n    sort(e+1,e+m+1);\n    int ans=INT_MAX;\n    for(int i=1;i<=m;i++){\n        int u=e[i].u,v=e[i].v,w=e[i].w;\n        dsu.merge(u,v,w);\n        int x=dsu.find(1),y=dsu.find(n);\n        if(x==y) ans=min(ans,dsu.mx[x]+dsu.mn[x]);\n    }\n    cout<<ans<<\"\\n\";\n}\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int T; cin>>T;\n    while(T--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5wyjuvza"
+  },
+  {
+   "lid": "fwfcgehz",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1753702633,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 701767,
+    "name": "_little_duck_"
+   },
+   "content": "# CF2117G 题解\n\n## 题意\n\n给定一个带权无向连通图，定义一条长度为 $k$ 路径的费用如下：\n\n- 设路径经过边的权值为 $w_1,w_2,\\dots,w_k$。\n- 路径的费用定义为 $(\\min_{i=1}^k w_i) + (\\max_{i=1}^k w_i)$，也就是最大的边权加上最小的边权。\n\n请求出所有从结点 $1$ 到结点 $n$ 的路径中最小的费用。注意路径未必是简单路径。\n\n## 思路\n\n对于输入的点，可以按 $w_i$ 从小到大排序，用最小生成树的方法往图中加边，并用并查集维护是否连通和最小值。如果在某一时刻结点 $1$ 的父亲等于结点 $n$，也就是说这两个点位于同一连通块，则答案合法、记录答案，图的最大值则为当前点的 $w$。\n\n:::warning[易错点]{open}\n在维护是否连通时，如果第一次确定结点 $1$ 和结点 $n$ 在同一连通块时就结束，就会导致答案统计不全，所以要把所有边都遍历完才能结束。\n:::\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N = 2e5 + 10, INF = 2e9 + 5;\n\nint vis[N];\n\nstruct Dsu{\n  int n, fa[N];\n  void init(int n){\n    this->n = n;\n    for(int i = 1; i <= n; i++){\n      fa[i] = i, vis[i] = INF;\n    }\n  }\n  int find(int x){\n    return fa[x] == x ? x : fa[x] = find(fa[x]);\n  }\n  bool connected(int x, int y){\n    return find(x) == find(y);\n  }\n}t;\n\nstruct P{\n  int u, v, w;\n};\n\nbool cmp(const P &a, const P &b){\n  return a.w < b.w;\n}\n\nint n, m;\n\nvoid solve(){\n  cin >> n >> m;\n  t.init(n);\n  vector<P> rec;\n  for(int i = 1, u, v, w; i <= m; i++){\n    cin >> u >> v >> w;\n    rec.push_back({u, v, w});\n  }\n  sort(rec.begin(), rec.end(), cmp);\n  int ans = INF;\n  for(auto e : rec){\n    auto [u, v, w] = e;\n    int fu = t.find(u), fv = t.find(v);\n    vis[fv] = min({vis[fv], vis[fu], w});\n    t.fa[fu] = fv;\n    if(t.find(1) == t.find(n)){\n      ans = min(ans, vis[t.find(1)] + w);\n    }\n  }\n  cout << ans << \"\\n\";\n}\n\nint main(){\n  int T;\n  cin >> T;\n  while(T--){\n    solve();\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fwfcgehz"
+  },
+  {
+   "lid": "hguoxlo0",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1749539423,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 928975,
+    "name": "Smile_Hammer"
+   },
+   "content": "## 思路  \n考虑从小到大加入边，通过并查集来维护集合和最小最大值。  \n加入一条边后就统计一次答案。  \n如果合并后 $1$ 和 $n$ 联通，设 $mi_i$ 是 $i$ 所在的集合中最小的一条边，$ma_i$ 是 $i$ 所在的集合中最大的一条边 ，此时将 $ans$ 设为 $\\min(ans,mi_1+ma_1)$ 。  \n## 证明  \n假设现在有一个边的集合 $S$ 表示选择的边。    \n如果最长边不在我们最后选择的路径中，则删掉最长边对答案没有影响，所以我们假设最长边在 $S$ 中。\n既然最长边在我们最后选择的路径中，则将所有比这条边小的边加入集合一定不会让答案更大。  \n所以剩下的所有 $S$ 就都是从小到大加入的边。  \n## code  \n~~码风有点差~~。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct st{\n\tint x,y,z;\n\tfriend bool operator <(st x,st y){\n\t\treturn x.z<y.z;\n\t}\n}sz[200009];\nint f[200009],ma[200009],mi[200009];\nint gf(int x){\n\tif(f[x]!=x)f[x]=gf(f[x]);\n\treturn f[x];\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tint t;\n\tcin>>t;\n\twhile(t--){\n\t\tint a,b;\n\t\tlong long ans=2e10;\n\t\tcin>>a>>b;\n\t\tfor(int i=1;i<=a;i++)f[i]=i,ma[i]=-1,mi[i]=1e9+7;\n\t\tfor(int i=1,x,y,z;i<=b;i++)cin>>x>>y>>z,sz[i]={x,y,z};\n\t\tsort(sz+1,sz+b+1);\n\t\tfor(int i=1;i<=b;i++){\n\t\t\tint x=sz[i].x,y=sz[i].y,z=sz[i].z;\n\t\t\tint fx=gf(x),fy=gf(y);\n\t\t\tif(fx==fy)continue;\n\t\t\tf[fx]=fy,ma[fy]=max({ma[fy],ma[fx],z}),mi[fy]=min({mi[fy],mi[fx],z});\n\t\t\tif(gf(1)==gf(a)){\n\t\t\t\tans=min(ans,0ll+ma[gf(1)]+mi[gf(1)]);\n\t\t\t}\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hguoxlo0"
+  },
+  {
+   "lid": "gk5qie6d",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1749517753,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 321952,
+    "name": "dbywsc"
+   },
+   "content": "## 思路\n\n由于路径的代价之关系到最小边权和最大边权，所以我们可以接用 kruskal 算法的思想，枚举每一条边来比对最小答案。\n\n将所有的边按边权升序排序，然后维护一个并查集，枚举到当前边的时候就将两个端点合并，同时维护一个数组 $best_{N}$ 表示当前连通块中边权最小的边。由于我们已经排序过所有的边了，因此枚举到当前边的时候可以将它当作目前边权最大的边进行计算。如果合并后点 $1$\n\n和点 $n$ 处在同一个连通块中，设当前连通块为 $t$，此时答案应该取 $\\min (ans, best_{t} +w_i)$，最后的最小值就是我们的答案。\n\n需要注意的是这道题中要将上界设置的足够大（因为这个我吃了两发罚时。。。）\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define x first\n#define y second\n#define endl '\\n'\nusing i64 = long long;\nconst i64 INF = 4e18 + 10;\nconst int N = 2e5 + 10;\nconst int P = 1e9 + 7;\nstruct Edge {\n    int u, v;\n    i64 w;\n    bool operator<(const Edge& x) {\n        return w < x.w;\n    }\n};\nint p[N];\ni64 best[N];\nint find(int x) {\n    if(x != p[x]) p[x] = find(p[x]);\n    return p[x];\n}\nvoid unite(Edge x) {\n    int u = x.u, v = x.v; i64 w = x.w;\n    u = find(u), v = find(v);\n    if(u == v) {\n        best[u] = std::min(best[u], w);\n        return;\n    }\n    p[v] = u;\n    best[u] = std::min({best[u], best[v], w});\n}\nvoid solve(void) {\n    memset(best, 0x3f, sizeof(best));\n    int n, m;\n    std::cin >> n >> m;\n    std::vector<Edge> e(m);\n    for(int i =0 ; i < m; i++) {\n        std::cin >> e[i].u >> e[i].v >> e[i].w;\n    }\n    sort(e.begin(), e.end());\n    for(int i = 1; i <= n; i++) p[i] = i;\n    i64 ans = INF;\n    for(auto i : e) {\n        unite(i);\n        int l = find(1), r = find(n);\n        if(l == r) {\n            i64 t = i.w + best[l];\n            ans = std::min(ans, t);\n        }\n    }\n    std::cout << ans << endl;\n}\nint main(void) {\n    std::ios::sync_with_stdio(false);\n    std::cin.tie(nullptr); std::cout.tie(nullptr);\n    int t = 1;\n    std::cin >> t;\n    while(t--) solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gk5qie6d"
+  },
+  {
+   "lid": "j8np8v2d",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1753701204,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1070026,
+    "name": "yuhong056"
+   },
+   "content": "# 题解：CF2117G Omg Graph\n## 题意\n给定一张带权无向图，定义一条路径的权值为路径上经过的所有边的权值最大值与最小值之和。\n\n求图中所有路径（不一定是简单路径）的最小权值是多少。\n## 思路\n首先，可以发现，他虽然说是路径，但是只要他在一个联通块中，他也可以是一个“路径”，因为他可以重复经过一条边如下：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/h11eonur.png)\n\n因此，我们可以知道最小权值路径必然经过权值最小的边。\n\n根据这个思路，我们可以按边权从小到大加入每条边。\n\n接下来我们需要知道：\n1. 点 $1$ 与点 $n$ 是否在同一个联通块\n2. 每个联通块的最小权值\n\n由于边权从小到大遍历，因此最大权值就是当前边权。\n\n而这很明显就可以使用并查集维护。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nconst int MAXN = 2e5 + 25, INF = 2e9 + 29;\n\nint n, m;\n\nstruct Edge{\n  int u, v, w;\n  bool operator < (const Edge &oth) const {\n    return w < oth.w;\n  }\n}d[MAXN];\n\nstruct dsu{\n  int fa[MAXN];\n  void init(int n) {\n    for(int i = 1; i <= n; i++) {\n      fa[i] = i;\n    }\n  }\n  int find(int x) {return fa[x] == x ? x : fa[x] = find(fa[x]);}\n}T;\n\nint minn[MAXN];\n\nvoid solve() {\n  int ans = INF;\n  cin >> n >> m;\n  T.init(n);\n  for(int i = 1; i <= n; i++)minn[i] = INF;\n  for(int i = 1; i <= m; i++) {\n    cin >> d[i].u >> d[i].v >> d[i].w;\n  }\n  sort(d + 1, d + 1 + m);\n  for(int i = 1; i <= m; i++) {\n    int ru = T.find(d[i].u), rv = T.find(d[i].v);\n    if(ru != rv) {\n      T.fa[ru] = rv;\n      minn[rv] = min({minn[rv], d[i].w, minn[ru]});\n      if(T.find(1) == T.find(n))ans = min(ans, minn[T.find(1)] + d[i].w);\n    }\n  }\n  cout << ans << '\\n';\n}\n\nint main(){\n  int T;\n  for(cin >> T; T--; solve());\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j8np8v2d"
+  },
+  {
+   "lid": "gp9dtu07",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1753166500,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672044,
+    "name": "ManCityFC"
+   },
+   "content": "### 题意\n给一个无自环的无向图，找一个从 $1$ 到 $n$ 的路径且该路径的最大边权加最小边权最小。\n\n### 思路\n\n因为路径不一定要简单，所以可以像第一个样例一样去专门踩一个短的边然后再回去。当然，中间有可能有一个巨大的边。\n\n所以我们可以发现，他们走的路一定可以是一个树。例如当前的图中，走过的路径形成了一个环，那么我丢弃当中最大的边（可以是多个连续的），一定不会让答案更坏，或者无法到达终点。那么那些树枝（只能通过根节点到达终点）的作用就是去踩那些小的边。\n\n所以最大值部分就是在树干部分，这里用迪杰斯特拉（更改一下入队条件）跑一边就行。这里迪杰斯特拉还送我们了从 $1$ 到 $i$ 中所有的树干，最后由这些树干嫁接到从 $1$ 到 $n$ 的树干上得到最终的答案。\n\n接着是树枝部分，这里我们已经知道了从根节点到当前节点的最短距离，那么这里直接计算 $dis_i$ 加上连接的最短的边，再取最小就行。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gp9dtu07"
+  },
+  {
+   "lid": "4npl5aol",
+   "title": "题解：CF2117G Omg Graph",
+   "category": 2,
+   "time": 1753703122,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 768951,
+    "name": "DerRichter"
+   },
+   "content": "## 题意\n给定一张无向带权连通图，定义路径的代价如下：\n- 设 $w_1, w_2, \\dots, w_k$ 为路径上边的权值；\n- 其代价为 $\\min \\limits_{i = 1}^k w_i + \\max \\limits_{i = 1}^k w_i$。\n\n求出从 1 到 $n$ 的路径中，代价最小的路径的代价。\n\n## 思路\n前置芝士：Kruskal 思想、并查集、贪心\n\n如果直接枚举路径，那么不仅最值难算，时间也很大。所以我们需要考虑快速处理最值。\n\n若我们将所有的边按权值从小到大排序，那么最值的处理将变得较为容易。设我们已经将边按权值大小排好了序，从小到大遍历所有边，我们可以使用并查集来判断 1 和 $n$ 之间的连通性。若 $1, n$ 连通，那么最大值就是最后添加的这条边的权值，那么最小值是哪个呢？我们可以对每个连通块均记录一个最小值，每次 merge 时将当前边的权值添加进去即可。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int MAXN = 2e5 + 10, INF = 2e9;\n\nstruct Edge {\n  int u, v, w;\n  bool operator<(const Edge &oth) const {\n    return w < oth.w;\n  }\n};\n\nstruct DSU {\n  int fa[MAXN], sz[MAXN], mi[MAXN];\n  void Init(int n) {\n    iota(fa + 1, fa + n + 1, 1);\n    fill(sz + 1, sz + n + 1, 1);\n    fill(mi + 1, mi + n + 1, INF);\n  }\n  int Find(int x) {\n    return fa[x] == x ? x : fa[x] = Find(fa[x]);\n  }\n  void Merge(int x, int y, int w) {\n    x = Find(x), y = Find(y);\n    if (sz[x] > sz[y]) swap(x, y);\n    if (x != y) {\n      fa[x] = y;\n      sz[y] += sz[x];\n      mi[y] = min({mi[y], mi[x], w});\n    }\n  }\n} D;\n\nint n, m;\nvector<Edge> E;\n\nvoid Solve() {\n  cin >> n >> m;\n  E.clear();\n  for (int i = 1, u, v, w; i <= m; i++) {\n    cin >> u >> v >> w;\n    E.push_back({u, v, w});\n  }\n  sort(E.begin(), E.end());\n  D.Init(n);\n  int ans = INF;\n  for (Edge &e : E) {\n    if (D.Find(e.u) != D.Find(e.v)) {\n      D.Merge(e.u, e.v, e.w);\n    }\n    if (D.Find(1) == D.Find(n)) {\n      ans = min(ans, D.mi[D.fa[1]] + e.w);\n    }\n  }\n  cout << ans << '\\n';\n}\n\nint main() {\n  ios::sync_with_stdio(0), cin.tie(0);\n  int T;\n  for (cin >> T; T--; Solve());\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4npl5aol"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2117G",
+ "fetched_at": "2026-12-30T13:42:10+08:00",
+ "source": "luogu.com.cn"
+}

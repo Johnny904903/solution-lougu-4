@@ -1,0 +1,116 @@
+{
+ "pid": "UVA12333",
+ "type": "UVA",
+ "name": "Fibonacci的复仇 Revenge of Fibonacci",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  2,
+  10,
+  260
+ ],
+ "tagNames": [
+  "字符串",
+  "高精度",
+  "Fibonacci 数列"
+ ],
+ "totalSubmit": 466,
+ "totalAccepted": 120,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   10000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "15\n1\n12\n123\n1234\n12345\n9\n98\n987\n9876\n98765\n89\n32\n51075176167176176176\n347746739\n5610",
+   "Case #1: 0\nCase #2: 25\nCase #3: 226\nCase #4: 1628\nCase #5: 49516\nCase #6: 15\nCase #7: 15\nCase #8: 15\nCase #9: 43764\nCase #10: 49750\nCase #11: 10\nCase #12: 51\nCase #13: -1\nCase #14: 1233\nCase #15: 22374"
+  ]
+ ],
+ "content": {
+  "name": "Fibonacci的复仇 Revenge of Fibonacci",
+  "background": "",
+  "description": "# 斐波那契的复仇\n### 斐波那契的定义\n```\n斐波那契数的定义为\nF(0)=F(1)= 1\n从F(2)开始\nF(n)= F(n−1)+F(n−2) \n我们把n称之为F(n)的序号\n```\n### 题目背景\n```\n  有一天你梦到了斐波那契，他告诉你一个有趣的斐波那契数。醒来以后，你只记得它的开头几个数字。\n  你的任务是找到以它开头的最小斐波那契数的序号。\n```",
+  "formatI": "```\n第一行是X，\n接下来X行输入一个数（小于四十位）。\n```",
+  "formatO": "```\n对于每组数据先输出‘Case #A: ’（使该组数据是第A组数据）\n再输出满足条件的序号：\n若序号不在0~100000内则输出-1。\n```\n\n感谢@BIGmrsrz 提供翻译",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "q5as97n3",
+   "title": "题解 UVA12333 【Revenge of Fibonacci】",
+   "category": 2,
+   "time": 1519790701,
+   "upvote": 11,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 43486,
+    "name": "hsfzLZH1"
+   },
+   "content": "这是一道关于高精度加法的题目。\n\n我们自己写一个大整数类（结构体），即\n```cpp\nclass/struct bigint\n```\n\n重载一些基本的操作，如加法\n```cpp\nbigint operator+(bigint operator){}\n```\n\n除以10（只需进行位移），用来保留前面的位数。\n\n还有输出函数，方便调试。\n\n处理每个询问，需要从头开始计算每个斐波那契数列的值，在判断其前缀是否有查询的字符串，未免太慢。我们可以在处理询问前，先计算出前100000个斐波那契数列的值并存储，在后面只需从小到大遍历所有斐波那契数，判断是否为前缀，可以加快速度。\n\n然而，这样仍然会超时。为什么呢？最多有50000个询问，如果每个询问都要遍历所有100000个斐波那契数，即使判断前缀是$O(1)$的，仍然会超时，需要优化。\n\n我们可以通过数据结构$Trie$（前缀数组）来对每个询问给出答案。$Trie$的每个节点都有一下两种信息：一个值$v$和所有孩子的指针$c$。在初始时，$v=inf$，所有孩子的指针都为$NULL$。\n\n如果我们要加入一个斐波那契数的前缀，我们可以从前到后（大数位到小数位），判断指向目标孩子的指针是否为$NULL$，如果是的话就新建一个节点，最后更新所有节点的$v$值。\n\n查询一个前缀的值时，我们可以从前到后，判断指向目标孩子的指针是否为$NULL$，如果是的话就输出$-1$，如果这个前缀存在，返回最终节点的值$v$。这样，每次查询只需进行$l$次操作，其中$l$为查询的长度，大大优化了时间复杂度，时间复杂度为$O(sigma fibonacci[i].length+sigma query[i].length)$，在可以接受的范围内。\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst int maxn=100010;\nconst int maxsiz=50;\nconst int inf=2e9;\nint T,l,pre[maxn];\nchar s[maxn];\nstruct bigint\n{\n    int a[maxsiz+1];\n    void dis()\n    {\n        for(int i=0;i<maxsiz;i++)a[i]=a[i+1];\n        a[maxsiz]=0;\n    }\n    bigint operator+(bigint x)\n    {\n        bigint ans;\n        int r=0;\n        if(a[maxsiz]||x.a[maxsiz])this->dis(),x.dis();\n        for(int i=0;i<=maxsiz;i++)ans.a[i]=r+a[i]+x.a[i],r=ans.a[i]/10,ans.a[i]%=10;\n        return ans;\n    }\n    void output()\n    {\n        int i;\n        for(i=maxsiz;!a[i];i--);\n        for(i;i>=0;i--)printf(\"%d\",a[i]);\n        printf(\"\\n\");\n    }\n}f[maxn];\nstruct node\n{\n    int v;\n    node*c[10];\n    node(){v=inf;for(int i=0;i<10;i++)c[i]=NULL;}\n}trie;\nvoid insert(bigint x,int cur)\n{\n    int i;\n    node*now=&trie;\n    for(i=maxsiz;!x.a[i];i--);\n    for(i;i>=0;i--)\n    {\n        if(now->c[x.a[i]]==NULL)now->c[x.a[i]]=new node;\n        now=now->c[x.a[i]];\n        now->v=min(now->v,cur);\n    }\n}\nint prev(int x[])\n{\n    node*now=&trie;\n    for(int i=0;i<l;i++)\n    {\n        if(now->c[x[i]]==NULL)return -1;\n        now=now->c[x[i]];\n    }\n    return now->v;\n}\nint main()\n{\n    f[0].a[0]=1;f[1].a[0]=1;insert(f[0],0);\n    for(int i=2;i<100000;i++)f[i]=f[i-1]+f[i-2],insert(f[i],i);\n    scanf(\"%d\",&T);\n    for(int t=1;t<=T;t++)\n    {\n        scanf(\"%s\",s);\n        l=strlen(s);\n        for(int i=0;i<l;i++)pre[i]=s[i]-'0';\n        printf(\"Case #%d: %d\\n\",t,prev(pre));\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q5as97n3"
+  },
+  {
+   "lid": "hgm3bh5d",
+   "title": "题解 UVA12333 【Fibonacci的复仇 Revenge of Fibonacci】",
+   "category": 2,
+   "time": 1558606017,
+   "upvote": 9,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 144740,
+    "name": "逆流之时"
+   },
+   "content": "@hsfzLZH1 的题解已经非常详细了，大部分内容都可以看那篇题解，这里解决其中的一个问题：为什么只对前50位进行运算可以保证精度？  \n#### 前置知识：  \n1.斐波那契数列到第92项左右就会爆long long。  \n2.斐波那契数列中位数一定的数最多有6个。（假设前两个数最小，最高位都为1，则前6项为1,1,2,3,5,8，第7项位数一定会更多）  \n3.斐波那契数列的第99,999项有20,899位，第50000项有10,451位。  \n接下来粗略证明文章初提出的问题。  \n首先模拟一下误差的产生。假设现在有两个数，它们的第50位被删去，且被删去的两位都是9，且它们的首位都是1，则前6位的误差分别是：  \n```cpp\n9\n9\n18\n27\n45\n72\n117\n```\n到第7个数，位数增加1，则最后一位被删去，此时产生的误差为11。  \n那么到第99,999项时呢？通过实验得出，假设这是第50000位的误差（理想情况，误差最大），因为第50000项有10,451位，所以误差在10400-10401位。而到了100000项，误差将会对20,852位产生影响。  \n虽然这只是一个粗略的估计，实际误差会更大，但通过实验发现：  \n```cpp\n25974069347221724166155034021275915414880485386517//精确计算斐波那契数第100000项的前50位\n25974069347221724166155034021275915414880485363731//粗略计算的前50位\n```\n可以发现，当计算到99999项时，误差只影响了最后5位，而前45位仍然保持正常。而且计算前50位能保证不超时，而精确计算99999项需要14秒左右，一定会超时（虽然这题时限10s）。  \n下面是我的代码（静态Trie树），包括一些细节：  \n```cpp\n#include<cstdio>\n#include<cstring>\nint T,a[2][52]={{1},{1}},len,inf;\nint trie[4586400][10];//计算获取的最优len,Trie最大4586377层 \nint vis[4586400];\nchar s[50];\nvoid del(int *a)\n{\n\tfor(int i=0;i<=50;i++)a[i]=a[i+1];//数组开52位，这里可以直接赋值0 \n}\nvoid insert(int *a,int v)\n{\n\tint i=50;\n\twhile(!a[i])i--;\n\tfor(int now=0;i>=0;i--)\n\t{\n\t\tif(!trie[now][a[i]])trie[now][a[i]]=++len;\n\t\tnow=trie[now][a[i]];\n\t\tif(vis[now]==inf)vis[now]=v;//这句在后面 \n\t}\n}\nvoid query(char *s)\n{\n\tint now=0;\n\tfor(int i=0;s[i];i++)\n\t{\n\t\tint x=s[i]-'0';\n\t\tif(!trie[now][x]){printf(\"-1\\n\");return ;}\n\t\tnow=trie[now][x];\n\t}\n\tprintf(\"%d\\n\",vis[now]);\n}\nint main()\n{\n\tmemset(vis,0x3f,sizeof(vis));\n\tinf=vis[0];\n\tinsert(a[0],0);\n\tfor(int i=2;i<100000;i++)//注意原题规定不取100000 \n\t{\n\t\tif(a[1][50]||a[0][50])del(a[1]),del(a[0]);//移位 \n\t\tfor(int j=0;j<50&&a[j];j++)//高精加法,数组压缩 \n\t\t{\n\t\t\ta[i&1][j]+=a[(i&1)^1][j];\n\t\t\ta[i&1][j+1]+=a[i&1][j]>=10;\n\t\t\ta[i&1][j]%=10;\n\t\t}\n\t\tinsert(a[i&1],i);\n\t}\n\tscanf(\"%d\",&T);\n\tfor(int _=1;_<=T;_++)\n\t{\n\t\tscanf(\"%s\",s);\n\t\tprintf(\"Case #%d: \",_);\n\t\tquery(s);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hgm3bh5d"
+  },
+  {
+   "lid": "gtr66pu4",
+   "title": "题解 UVA12333 【Fibonacci的复仇 Revenge of Fibonacci】",
+   "category": 2,
+   "time": 1612789728,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 404961,
+    "name": "baiABC"
+   },
+   "content": "### 整体思路：18 位高精加 + 预处理 + 字典树。\n $T \\leqslant 50000$， 肯定要预处理算出每个斐波那契数列的数。\n\n而就算预处理，处理每个询问也需要从头开始判断其前缀是否有查询的字符串，会T飞。可以用字典树来处理，能通过。\n\n好像只要计算前 50 位就可以保证精度，不过我还是全算了。\n\nSTL 大法好！\n\n代码：\n```cpp\n#include <cstdio>\n#include <vector>\n#include <map>\n#include <set>\n#include <cstring>\nstruct node{\n    std::map <char, node> m;\n    int x = 0x7fffff;\n}t;//根节点\nint main()\n{\n    char s[58];\n    std::vector <unsigned long long> b, c, d;\n    t.m['1'].x = 0; // F(0)\n    b.push_back(1);\n    c.push_back(1);\n    for(int i = 2; i < 100000; ++i)\n    {//循环计算斐波那契数列前 100000 项。\n     /********* 压位高精 *********/\n        d.resize(b.size() > c.size() ? b.size() : c.size());\n        bool x = false;\n        for(int j = 0; j < b.size() || j < c.size(); j++)\n        {\n            d[j] = 0;\n            if(j < b.size())d[j] += b[j];\n            if(j < c.size())d[j] += c[j];\n            if(x)++d[j];\n            if(d[j] >= 1000000000000000000ull){d[j] -= 1000000000000000000ull; x = true;}\n            else x = false;\n        }\n        if(x)d.push_back(1);\n       /*** 储存为字符串（当然只需前 40 位） ***/\n        int k = sprintf(s, \"%lld\", d.back());\n        for(int j = d.size()-2; j >= 0 && k < 40; j--)\n        {\n            sprintf(s+k, \"%018lld\", d[j]);\n            k += 18;\n        }\n       /** insert **/\n        node *p = &t;\n        for(char *c = s; *c; c++)\n        {\n            p = &(p->m[*c]);\n            if(p->x > i)\n            \tp->x = i;\n        }\n       /*----------*/\n        b = c;\n        c = d;\n    }\n    int T;\n    char str[41];\n    scanf(\"%d\", &T);\n    for(int i = 0; i < T;)\n    {\n        printf(\"Case #%d: \", ++i);\n        scanf(\"%s\", str);\n       /** 查找输出 **/\n        node *p = &t;\n        bool x = true;\n        for(char *c = str; *c; c++)\n        {\n            if(!p->m.count(*c))\n            {\n                x = false;\n                break;\n            }\n            p = &(p->m[*c]);\n        }\n        if(x)printf(\"%d\\n\", p->x);\n        else puts(\"-1\");\n    }\n    return 0;\n}\n```\n[重题](https://www.luogu.com.cn/problem/SP9693)\n(不过时空限制好像不一样)。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gtr66pu4"
+  },
+  {
+   "lid": "z0whfw7f",
+   "title": "题解【UVA12333 Fibonacci的复仇 Revenge of Fibonacci】",
+   "category": 2,
+   "time": 1626326119,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 366338,
+    "name": "fjy666"
+   },
+   "content": "## 0x01 思路\n我们首先想到一种最 naive 的做法：  \n对于每组询问，利用高精度算出 $\\operatorname{f}(0)\\sim \\operatorname{f}(99999)$ ，再去匹配。  \n可惜，这种做法时间复杂度太大，即使是 $10.00s$ 也无法承受。  \n然后，我们可以想到预处理 $\\operatorname{f}(0)\\sim \\operatorname{f}(99999)$ ，扔到 Trie 里匹配。  \n可惜，这次空间不够。  \n直到我们注意到：\n> 接下来X行输入一个数（**小于四十位**）\n\n这样只要将每个 $\\operatorname{f}(i)$ 的前 $40$ 位扔到 Trie 里查找就行了。  \n实现时，注意高精模板的速度！  \n\n## 0x02 代码\n```cpp\n#include <algorithm>\n#include <cstring>\n#include <cstdio>\n#include <cassert>\n#include <string>\n#define _rep(i_,a_,b_) for(int i_ = a_;i_ <= b_;++i_)\ntypedef long long ll;\nusing namespace std;\nconst int C = 1000000000;\nstruct hugeInt{\n\tint a[2325],x;\n\thugeInt(int n=0){\n\t\tmemset(a,0,sizeof(a));\n\t\tx = 0;\n\t\tdo{\n\t\t\ta[++x] = n % C;\n\t\t\tn /= C;\n\t\t}while(n);\n\t}\n\tvoid set(hugeInt n){\n\t\t_rep(i,1,x)a[i] = 0;\n\t\tx = n.x;\n\t\t_rep(i,1,x)a[i] = n.a[i];\n\t}\n};\nhugeInt add(hugeInt a,hugeInt b){\n\thugeInt c;\n\tc.x = max(a.x,b.x);\n\t_rep(i,1,c.x)c.a[i] += a.a[i] + b.a[i];\n\t_rep(i,1,c.x)\n\t\tif(c.a[i] >= C){\n\t\t\tassert(c.a[i] < 2*C);\n\t\t\tc.a[i] -= C;\n\t\t\t++c.a[i+1];\n\t\t}\n\tif(c.a[c.x+1])++c.x;\n\treturn c;\n}\nstring itostr(int x,bool flag = true){\n\tstring ans = \"\";\n\twhile(x){\n\t\tans += x%10+'0';\n\t\tx/=10;\n\t}\n\tif(flag){while(ans.length() < 9)ans += '0';} \n\tstd::reverse(ans.begin(),ans.end());\n\treturn ans;\n} \ntemplate<int N,int S>\nstruct trie{\n\tint tree[N][S],v[N],tot;\n\ttrie(){\n\t\tmemset(tree,0,sizeof(tree));\n\t\tmemset(v,-1,sizeof(v));\n\t\ttot = 0;\n\t}\n\tvoid insert(hugeInt &x,int cnt){\n\t\tstring buf = \"\";\n\t\tbuf += itostr(x.a[x.x],false);\n\t\tint ind = x.x-1;\n\t\twhile(ind >= 1 && buf.length() < 40){\n\t\t\tbuf += itostr(x.a[ind]);\n\t\t\t--ind;\n\t\t}\n\t\tint k = 0;\n\t\tfor(int i = 0;i < buf.length() && i < 40; ++ i){\n\t\t\tif(!tree[k][buf[i]-'0']){\n\t\t\t\t++tot;\n\t\t\t\ttree[k][buf[i] - '0'] = tot;\n\t\t\t}\n\t\t\tk = tree[k][buf[i]-'0'];\n\t\t\tif(v[k] == -1)v[k] = cnt;\n\t\t}\n\t}\n}; \ntrie<100001*40,10> t; \nvoid print(hugeInt x){\n\tprintf(\"%d\",x.a[x.x]);\n\tfor(int i =x.x -1;i >= 1; -- i)\n\t\tprintf(\"%09d\",x.a[i]);\n\tputs(\"\");\n}\nint main(){\n\thugeInt a(1),b(1),c;\n\tt.insert(a,0);t.insert(b,1);\n//\tprint(a);print(b);\n\t_rep(i,2,100000-1){\n\t\tc.set(add(a,b));\n//\t\tprint(c);\n//\t\tprintf(\"i = %d,c.x = %d\\n\",i,c.x);\n\t\tt.insert(c,i);\n\t\ta.set(b);b.set(c);\n\t}\n//\tprint(c);\n\tint T;\n\tchar buf[55];\n\tscanf(\"%d\",&T);\n\t_rep(i,1,T){\n\t\tscanf(\"%s\",buf);\n\t\tprintf(\"Case #%d: \",i);\n\t\tchar *p = buf;\n\t\tint k = 0;\n\t\twhile(*p){\n\t\t\tif(!t.tree[k][*p-'0']){\n\t\t\t\tputs(\"-1\");\n\t\t\t\tgoto end;\n\t\t\t}\n\t\t\tk = t.tree[k][*p-'0'];\n\t\t\t++p;\n\t\t} \n\t\tprintf(\"%d\\n\",t.v[k]);\n\t\tend:;\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z0whfw7f"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12333",
+ "fetched_at": "2026-12-30T13:50:57+08:00",
+ "source": "luogu.com.cn"
+}

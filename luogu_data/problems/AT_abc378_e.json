@@ -1,0 +1,504 @@
+{
+ "pid": "AT_abc378_e",
+ "type": "AT",
+ "name": "[ABC378E] Mod Sigma Problem",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  53,
+  112,
+  254
+ ],
+ "tagNames": [
+  "树状数组",
+  "分治",
+  "前缀和"
+ ],
+ "totalSubmit": 526,
+ "totalAccepted": 365,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "3 4\r\n2 5 0",
+   "10"
+  ],
+  [
+   "10 100\r\n320 578 244 604 145 839 156 857 556 400",
+   "2736"
+  ]
+ ],
+ "content": {
+  "name": "[ABC378E] Mod Sigma Problem",
+  "background": null,
+  "description": "给定一个由 $N$ 个非负整数组成的序列 $A = (A_1, A_2, \\dots, A_N)$，以及一个正整数 $M$。\n\n请计算下列值：\n\n$$\n\\sum_{1 \\leq l \\leq r \\leq N} \\left( \\left(\\sum_{l \\leq i \\leq r} A_i\\right) \\bmod M \\right)。\n$$\n\n其中，$X \\bmod M$ 表示将非负整数 $X$ 除以 $M$ 后的余数。",
+  "formatI": "输入按以下格式从标准输入给出：\n\n> $N$ $M$\n>\n> $A_1$ $A_2$ $\\dots$ $A_N$",
+  "formatO": "输出答案。",
+  "hint": "### 约束条件\n\n- $1 \\leq N \\leq 2 \\times 10^5$\n- $1 \\leq M \\leq 2 \\times 10^5$\n- $0 \\leq A_i \\leq 10^9$\n\n### 样例解释 1\n\n- $A_1 \\bmod M = 2$\n- $(A_1+A_2) \\bmod M = 3$\n- $(A_1+A_2+A_3) \\bmod M = 3$\n- $A_2 \\bmod M = 1$\n- $(A_2+A_3) \\bmod M = 1$\n- $A_3 \\bmod M = 0$\n\n答案为这些值的和，即 $10$。注意，外层的求和不需要对 $M$ 取模。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 28,
+ "solutions_fetched": 28,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "oudhr2wi",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730681055,
+   "upvote": 10,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 668886,
+    "name": "fishing_cat"
+   },
+   "content": "[传送门](https://atcoder.jp/contests/abc378/tasks/abc378_e)\n\n### 具体做法\n\n首先考虑前缀和，计 $qzh$ 表示给定串 $A$ 的前缀和取模后的值，也就是在组成答案的所有贡献串中以 $A_1$ 开头的串。\n\n然后，将答案转化成可以用 $qzh$ 表示的形式，将取模运算忽略，先粗论计算：\n\n$$\\sum_{1 \\le l \\le r\\le N} \\left (  \\sum_{l \\le i \\le r} A_i \\right ) $$\n$$= \\sum_{1 \\le i \\le N}i \\cdot qzh_i - \\sum_{1 \\le i \\le N}(N - i) \\cdot qzh_i$$\n$$= \\sum_{1 \\le i \\le N} (2i - N) \\cdot qzh_i$$\n\n当然这个式子是不对的，仅用来思路参考。因为 $qzh$ 的计算已经有过取模运算，所以在向上面一样统计不是以 $A_1$ 开头的串时，直接 $qzh$ 间的相互操作，会因为 $qzh$ 是取过一次模的缘故而出现负数，这显然就是不对的了。\n\n注意到，单独非 $A_1$ 开头的串也是要取模的，所以对于负数数的值，实际贡献是在之前假了的式子上再加一个 $M$。对于最后的答案，现在就是要考虑要加多少个 $M$ 的事了。看回上一段，会发现每出现一次负数才会有一次加 $M$，而负数是因为出现了 $qzh_i > qzh_j(i \\le j)$，所以次数就是 $qzh$ 序列的逆序对个数。[逆序对模板题](https://www.luogu.com.cn/problem/P1908)\n\n计 $num$ 为 $qzh$ 序列的逆序对个数，得到：\n$$\\sum_{1 \\le l \\le r\\le N} \\left ( \\left (  \\sum_{l \\le i \\le r} A_i \\right ) \\bmod M \\right )$$\n$$= \\sum_{1 \\le i \\le N} (2i - N) \\cdot qzh_i + num \\cdot M$$\n\n然后就是 $O(N)$ 处理前面的一坨，$O(N \\log N)$ 计算逆序对个数。\n\n### code\n\n[link](https://www.luogu.com.cn/record/186688959)\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define il inline\nconst ll N = 200100;\nusing namespace std;\n/*快读省了*/\nll n, m, a[N], num, ans;\nll tr[N], rk[N];\nstruct node{ ll vel, it; } qzh[N];\n\nil bool cmp(node a, node b) {\n\tif (a.vel == b.vel) \n\t\treturn a.it < b.it;\n\treturn a.vel < b.vel;\n}\n\nil void add(ll x, ll k) {\n\tfor (; x <= n; x += x&(-x)) tr[x] += k; \n}\nil ll ask(ll x) {\n\tll res = 0;\n\tfor (; x; x -= x&(-x)) res += tr[x];\n\treturn res;\n}\n\nint main() {\n\tread(n); read(m);\n\tfor (int i = 1; i <= n; i++) {\n\t\tread(a[i]);\n\t\tqzh[i].vel = (qzh[i-1].vel + a[i]) % m; // 处理前缀和\n\t\tqzh[i].it = i;\n\t}\n\tfor (int i = 1; i <= n; i++) // 计算前面那一坨\n\t\tans += (2*i - n) * qzh[i].vel;\n\t\n\tsort(qzh+1, qzh+n+1, cmp);\n\tfor (int i = 1; i <= n; i++) \n\t\trk[qzh[i].it] = i; // 离散化\n\tfor (int i = 1; i <= n; i++) { // 树状数组处理 逆序对\n\t\tadd(rk[i], 1);\n\t\tnum += i - ask(rk[i]);\n\t}\t\n\t\t\n\tprintf(\"%lld\", ans + num*m);\n\treturn 0; // 完结撒花\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oudhr2wi"
+  },
+  {
+   "lid": "gsbl3jvo",
+   "title": "AT_abc378_e [ABC378E] Mod Sigma Problem 题解",
+   "category": 2,
+   "time": 1730731477,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 686281,
+    "name": "sherry_lover"
+   },
+   "content": "# AT_abc378_e [ABC378E] Mod Sigma Problem 题解\n\n[题目传送门](https://www.luogu.com.cn/problem/AT_abc378_e)\n\n## 思路\n\n设 $s_i$ 表示 $\\left( \\sum\\limits_{j=1}^iA_j \\right) \\mathbin{\\mathrm{mod}} M$ 的值，那么原式就可以转化为 $\\sum\\limits_{1 \\le l \\le r \\le n} (s_r-s_{l-1})$。\n\n展开，得:\n$$\\sum\\limits_{1 \\le i \\le n}\\sum\\limits_{0 \\le j \\le i-1} s_i-s_{j-1}$$\n\n整理可得：\n$$\\sum\\limits_{1 \\le i \\le n}\\left(i \\times s_i-\\sum\\limits_{0 \\le j \\le i-1} s_j \\right)$$\n\n考虑直接减会有什么后果，可以发现如果 $s_j > s_i$ 时就会减成负数，需要加上一个 $m$，用树状数组维护每个 $s_i$ 前有多少个 $s_j > s_i$，然后加上这么多个 $m$ 就行了。\n\nCode：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m,sum[200005];\nlong long ans,tot,c[200005];\nint lowbit(int x)\n{\n\treturn x & -x;\n}\nvoid add(int x,int k)\n{\n  \twhile(x <= m)\n  \t{\n    \tc[x] += k;\n    \tx += lowbit(x);\n  \t}\n}\nlong long getsum(int x)\n{\n  \tlong long ans = 0;\n  \twhile(x > 0)\n\t{\n   \t \tans += c[x];\n    \tx -= lowbit(x);\n \t}\n  \treturn ans;\n}\nint main()\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> n >> m;\n\tfor(int i = 1,x;i <= n;i++)\n\t{\n\t\tcin >> x;\n\t\tsum[i] = (sum[i-1]+x)%m;\n\t}\n\tfor(int i = 1;i <= n;i++)\n\t{\n\t\tans += 1ll*i*sum[i]-tot+(getsum(m)-getsum(sum[i]+1))*m;\n\t\ttot += sum[i];\n\t\tadd(sum[i]+1,1);\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gsbl3jvo"
+  },
+  {
+   "lid": "r18v0h85",
+   "title": "题解：[ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730558146,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 748509,
+    "name": "2huk"
+   },
+   "content": "首先把区间长度 $\\le 2$ 的提前计算好。接下来我们只计算长度 $\\ge 3$ 的区间的答案。\n\n考虑 CDQ 分治。\n\n```cpp\nvoid solve(int l, int r) {\n  if (r - l + 1 <= 2) return;\n  int mid = l + r >> 1;\n  solve(l, mid), solve(mid, r);\n  // work\n}\n```\n\n考虑计算左端点在 $[l, mid-1]$，右端点在 $[mid+1,r]$ 的区间的答案。\n\n我们处理出两个数组 $a,b$（$|a|=mid-l,|b|=r-mid$），其中 $a_i = \\sum\\limits_{j=mid-i+1}^i A_j$，$b_i = \\sum\\limits_{j=mid+1}^{mid+i} A_j$。即以 $mid$ 为右端点的每一段后缀的和，和以 $mid + 1$ 为左断点的每一段前缀的和。\n\n那么答案显然为 $\\sum_{i=1}^{|a|} \\sum_{j=1}^{|b|} \\Big((a_i+b_j) \\bmod M\\Big)$。\n\n在计算这个答案前，不妨先将 $a, b$ 中的每个元素对 $M$ 取模。不难发现这并不影响上面答案的计算。\n\n此时 $a_i,b_j < M$。那么必然也有 $a_i+b_j < 2M$。于是：\n\n$$\n(a_i + b_j) \\bmod M = \\begin{cases}\na_i+b_j & a_i+b_j < M \\\\\na_i+b_j-M & a_i+b_j \\ge M\n\\end{cases}\n$$\n\n于是我们可以尝试统计有多少对 $(i, j)$ 满足 $a_i+b_j \\ge M$。令其为 $k$。那么答案：\n\n$$\n\\begin{aligned}\n\\sum_{i=1}^{|a|} \\sum_{j=1}^{|b|} \\Big((a_i+b_j) \\bmod M\\Big) &= \\left(\\sum_{i=1}^{|a|} \\sum_{j=1}^{|b|} (a_i+b_j)\\right) - kM \\\\\n&= |b|\\sum a_i + |a|\\sum b_i - kM\n\\end{aligned}\n$$\n\n于是问题变成了求 $k$。\n\n不妨枚举 $i$。问题变成了求有多少 $j$ 满足 $b_j \\ge M - a_i$。我们可以提前对 $b$ 进行排序，然后二分找到最小的这样的 $j$。two-pointers 亦可。\n\n复杂度两只 $\\log$。一个是分治，一个是排序。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r18v0h85"
+  },
+  {
+   "lid": "3zm0x25y",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730725552,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 928418,
+    "name": "MLE_Automaton"
+   },
+   "content": "第一次做出来 E，很激动。\n\n# 题目分析\n\n给定一个序列 $a$，求这个序列中的所有连续子序列的和模 $M$，它们相加起来的和，**注意这里不能把结果取模**。\n\n我们先想想看把结果取模的 $O(n)$ 做法，无非就是累加前面的前缀和，相减，取模即可，这里给出一段代码，后面会进行修改：\n\n```cpp\nrep(i, 1, n) (a[i] += a[i - 1]) %= m;\nrep(i, 1, n)\n{\n    ans += ((a[i] * i - s) % m + m) % m;\n    s += a[i];\n}\n```\n\n然后，我们知道 $(a - b)\\bmod m$ 是等于 $a\\bmod m - b\\bmod m + m \\bmod m$ 的（注意这个加 $m$，瓶颈就在这），然后可以把它拆分成两种情况：如果 $a\\bmod m \\ge b\\bmod m$，那么 $(a - b)\\bmod m$ 就等于 $a \\bmod m- b\\bmod m$，否则就等于 $a \\bmod m- b\\bmod m + m$。\n\n知道了这个，就很好写了，可以使用树状数组维护在这之前有多少个前缀和模 $m$ 是大于这个前缀和的。\n\n# Talk is cheap, show me the code.\n\n因为树状数组下标是从 $1$ 起的，所以查询和更改时需要将下标加 $1$。\n\n```cpp\n#include <bits/stdc++.h>\n#define rep(i,a,b) for(int i=(a);i<=(b);i++)\n#define pre(i,a,b) for(int i=(a);i>=(b);i--)\n#define INF 0x3f3f3f3f\n#define llINF 0x3f3f3f3f3f3f3f3f\n#define bigpq(type) priority_queue<type>\n#define smpq(type) priority_queue<type,vector<type>,greater<type>>\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> pii;\n\nll n, m, a[200005], tr[200005], ans, s;\nvoid add(ll i, ll x)\n{\n    while (i <= m)\n    {\n        tr[i] += x;\n        i += i & -i;\n    }\n}\nll sum(ll i)\n{\n    ll res = 0;\n    while (i)\n    {\n        res += tr[i];\n        i -= i & -i;\n    }\n    return res;\n}\nint main()\n{\n    scanf(\"%lld%lld\", &n, &m);\n    rep(i, 1, n) scanf(\"%lld\", &a[i]), (a[i] += a[i - 1]) %= m;\n    rep(i, 1, n)\n    {\n        ans += a[i] * i - s + (i - 1 - sum(a[i] + 1)) * m;\n        add(a[i] + 1, 1); s += a[i];\n    }\n    printf(\"%lld\", ans);\n    return 0;\n}\n```\n\n考完才发现就是逆序对个数板子，用归并排序应该也行。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3zm0x25y"
+  },
+  {
+   "lid": "vcnq3tlk",
+   "title": "abc378e 题解",
+   "category": 2,
+   "time": 1730634098,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 723993,
+    "name": "__ryp__"
+   },
+   "content": "本来不想打 ABC，unr 看了题，很快啊，一眼序列分治！刚好这几天写了一车序列分治板子，于是就整活写了。\n\n题意是：对于所有子区间，求它的区间和模 $P$ 的加和。只对区间和取模，答案不取模。\n\n首先有简单性质：对于两个小于 $P$ 的数，加起来也小于 $2P$。换句话说，把两个模后的数加起来，再取模，最多就减少一个 $P$。\n\n考虑序列分治，那么区间和由在中点左边的后缀和和中点右边的前缀和组成。不妨把所有在中点右边的前缀和存起来，放到 `vector` 里并排序，然后枚举左端点确定后缀和。\n\n由于刚才提到的性质，那么后缀和和前缀和凑成的区间和，要么已经小于 $P$，不再需要取模，要么最多只需要取模一次，也就是减掉一个 $P$。我们二分出第一个需要减去 $P$ 的位置，其左边的直接加起来，右边的加起来，然后减去右边的数量个 $P$。\n\n复杂度 $O(n\\log^2n)$。\n\np.s. 序列分治写起来比树状数组顺手，因此抢了个自己榜上首 A。整活成功。\n\n[submission](https://atcoder.jp/contests/abc378/submissions/59371011)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vcnq3tlk"
+  },
+  {
+   "lid": "hbdf92zj",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730730547,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1223312,
+    "name": "yzljy"
+   },
+   "content": "[洛谷传送门](https://www.luogu.com.cn/problem/AT_abc378_e)  \n[AT传送门](https://atcoder.jp/contests/abc378/tasks/abc378_e)\n\n### 题意\n\n给一个长为 $n$ 的数组 $a$，求其所有子段和对 $m$ 取模后的和。\n\n$1 \\le n \\le 2 \\times 10^{5}$  \n$1 \\le m \\le 2 \\times 10^{5}$  \n$1 \\le a_{i} \\le 10^{9}$\n\n### 思路\n\n因为子段和可以转化为前缀和之差。  \n所以我们可以先对 $a$ 数组做前缀和，记作 $pre$ 数组。\n\n考虑枚举右端点，每次统计所有以右端点结尾的子段的答案和。  \n先考虑暴力枚举左端点。设当前右端点为 $r$，左端点为 $l$。    \n有这么两种情况：\n\n + $pre_{r}-pre_{l-1} \\ge 0$，这种情况直接统计答案即可。\n + $pre_{r}-pre_{l-1} < 0$，这种情况值加上 $m$ 再统计即可。\n\n时间复杂度 $O(n^{2})$，考虑优化。\n\n现在我们实际上将 $a_{i}$ 的范围变成了 $0 \\le a_{i} < m$，而上面两种情况，其实就是对值小于等于 $pre_{r}$ 的数统计一种答案，再对大于的统计另一种答案。  \n那么我们可以用树状数组来优化这一过程。  \n\n具体实现上：  \n我们可以开两个值域树状数组，一个存储值的和，记作 $sum$，一个存储值的个数，记作 $cnt$。  \n对于第一种情况，那就是 $cnt_{pre_{r}} * pre_{r} - sum_{pre_{r}}$，第二种情况是类似的，只是加上 $cnt_{pre_{r}} * m$。\n\n时间复杂度 $O(n \\log V)$\n\n### 代码\n\n```cpp\n// Problem: E - Mod Sigma Problem\n// Contest: AtCoder - AtCoder Beginner Contest 378\n// URL: https://atcoder.jp/contests/abc378/tasks/abc378_e\n// Memory Limit: 1024 MB\n// Time Limit: 2000 ms\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int MAXN=2e5+10;\nconst int mod1=1e9+7;\nconst int mod2=998244353;\nconst int inf_int=0x7f7f7f7f;\nconst long long inf_long=0x7f7f7f7f7f7f7f7f;\nconst double eps=1e-9;\nchar Buf[1<<23],*P1=Buf,*P2=Buf;\n#define getchar() (P1==P2&&(P2=(P1=Buf)+fread(Buf,1,1<<23,stdin),P1==P2)?EOF:*P1++)\ntemplate<typename type>\ninline void read(type &x){\n\tx=0;\n\tbool f=false;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9') f|=ch=='-',ch=getchar();\n\twhile(ch>='0'&&ch<='9') x=x*10+(ch^48),ch=getchar();\n\tif(f) x=-x;\n}\ntemplate<typename type,typename... args>\ninline void read(type &x,args&... y){\n\tread(x),read(y...);\n}\n\nint n,m,ans,val[MAXN];\n\nint lowbit(int u){\n\treturn u&(-u);\n}\n\nstruct node{\n\tint a[MAXN];\n\tvoid init(){\n\t\tfor(int i=1;i<=2e5;i++) a[i]=0;\n\t}\n\tvoid update(int pos,int val){\n\t\twhile(pos<=2e5){\n\t\t\ta[pos]+=val;\n\t\t\tpos+=lowbit(pos);\n\t\t}\n\t}\n\tint query(int pos){\n\t\tint res=0;\n\t\twhile(pos){\n\t\t\tres+=a[pos];\n\t\t\tpos-=lowbit(pos);\n\t\t}\n\t\treturn res;\n\t}\n}t,cnt;\n\n\nsigned main(){\n\tread(n,m);t.init();cnt.init();\n\tfor(int i=1;i<=n;i++) read(val[i]);\n\tfor(int i=1;i<=n;i++) val[i]%=m;\n\tfor(int i=1;i<=n;i++) val[i]=(val[i]+val[i-1])%m;\n\tt.update(1,1);cnt.update(1,1);\n\tfor(int i=1;i<=n;i++){\n\t\tint z=val[i]+1;\n\t\tans+=cnt.query(z)*(z)-t.query(z);\n\t\tans+=(cnt.query(2e5)-cnt.query(z))*(m+z)-(t.query(2e5)-t.query(z));\n\t\tt.update(z,z);\n\t\tcnt.update(z,1);\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hbdf92zj"
+  },
+  {
+   "lid": "uupm39i3",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730719182,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1120828,
+    "name": "FHQ_Treap"
+   },
+   "content": "式子推导加树状数组区修单查加 ```map``` 的使用。建议评绿。\n\n首先题目给的式子非常的复杂，考虑化简（式子中的 $sum$ 表示前缀和数组）。\n\n$$\n\\sum_{1 \\le l \\le r}(\\sum_{l \\le i \\le r}a_i) \\bmod m\n$$\n$$\n\\sum_{1 \\le l \\le r}(sum_r-sum_{l-1}) \\bmod m\n$$\n$$\n\\sum_{1 \\le l \\le r}(sum_r \\bmod m-sum_{l-1} \\bmod m+m) \\bmod m\n$$\n推到这里，还是不好求，怎么办呢？\n\n~~凉拌炒鸡蛋。~~\n\n这个时候就要运用到我们的分类讨论了，首先为什么式子中要先加上 $m$ 再取模 $m$ 呢，这里我们先设 $t = sum_r \\bmod m-sum_{l-1} \\bmod m$，因为可能会出现 $t$ 是负数的情况，那么我们就要分 $t$ 为非负数和 $t$ 为负数的情况才有机会消掉这个烦人的加上 $m$，那么如果 $t$ 是非负数，那么 $t$ 一定小于 $m$，于是就不需要最后的加上 $m$ 再模上 $m$，就是 $sum_r \\bmod m-sum_{l-1} \\bmod m$，而当 $t$ 是负数时，那么最后的取模 $m$ 就没有任何用处，所以就是 $sum_r \\bmod m-sum_{l-1} \\bmod m+m$。那么我们就会发现当 $t$ 为非负数和负数的情况他们只相差一个 $m$，所以说，我们拿 $r$ 作右端点，寻找有多少个 $l$，满足 $1 \\le l \\le r$ 并且 $sum_{l-1}>sum_r$，这里把个数设为 $s$ ，先加上每个都有的 $sum_r \\bmod m-sum_{l-1} \\bmod m$，再加上 $s$ 个 $m$，完美结束。\n\n再说一下，统计 $s$ 的值，可以使用树状数组，每输入一个数，就使 $[0,a_i-1]$ 这个区间统一加上 $1$，最后每次询问单点查即可。[想知道树状数组如何区间修改单点查询的，戳这里。](https://www.luogu.com.cn/problem/solution/P3368)\n\n**注意事项：**\n\n- 十年 OI 一场空，不开 long long 见祖宗。\n- 三年 OI 一场空，树状数组下标从 $0$ 开始见祖宗。（也就是上面说的要统一给这些点和区间加上一，防止下标从 $0$ 开始死循环）\n- 还有，由于 $a_i \\le 10^9$，数组存不下，只能使用 ```STL``` 杀手，```map```。\n- 最后，由于要给区间整体加上 $1$，所以区间右端点最大值变成了 $10^9+1$，而并非 $10^9$。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long//注意事项1 \nconst int N = 2e5+5;\nconst int maxx = 1e9+1;//注意事项4\nint sum[N];//前缀和数组\nint sum1[N];//这里上面没有特别说明，其实就是求 sum[r] mod m-sum[l-1] mod m 的总和（l-1 可能有多个），于是分开求，就变成了 (sum[r] mod m)*r-(sum[1]+sum[2]+sum[3]+...+sum[r-1])，所以说sum1数组就是前缀和数组的前缀和数组\nmap<int,int>mp;//注意事项3\nsigned main()\n{\n\tint ans = 0;\n\tint n,mod;\n\tscanf(\"%lld %lld\",&n,&mod);\n\tfor(int i = 1;i<=n;i++)\n\t{\n\t\tint X;\n\t\tscanf(\"%lld\",&X);\n\t\tsum[i] = (sum[i-1]+X)%mod;//这里要 mod m，因为本身求值就是要 mod m 的\n\t\tsum1[i] = sum1[i-1]+sum[i];//求前缀和数组的前缀和数组\n\t\tint x = sum[i]+1;//注意事项2，要加上1\n\t\tint cnt = 0;\n\t\twhile(x)\n\t\t{\n\t\t\tif(mp.find(x)!=mp.end())\n\t\t\t{\n\t\t\t\tcnt+=mp[x];\n\t\t\t}\n\t\t\tx-=x&(-x);\n\t\t}//cnt就是上面说的s\n\t\tans+=sum[i]*i-sum1[i-1]+cnt*mod;//求和\n    \t//开始区间加，此时区间为 [1,sum[i]+1]\n\t\tx = 1;\n\t\twhile(x<=maxx)\n\t\t{\n\t\t\tmp[x]++;\n\t\t\tx+=x&(-x);\n\t\t}\n\t\tx = sum[i]+1;\n\t\twhile(x<=maxx)\n\t\t{\n\t\t\tmp[x]--;\n\t\t\tx+=x&(-x);\n\t\t}\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n求赞！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uupm39i3"
+  },
+  {
+   "lid": "29ty5a4k",
+   "title": "ABC378E",
+   "category": 2,
+   "time": 1730633566,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 475494,
+    "name": "卡卡卡卡卡卡"
+   },
+   "content": "感觉比 $F$ 难。\n## 题解\n将 $[1,i]$ 的 $A_i$ 区间模 $m$ 的和规定为 $sum_i$。\n\n考虑到 $[2,i]$ 的 $A_i$ 区间和本质上其实是 $[1,i]$ 的 $sum_i$ 区间和减去 $sum_1$ 模上 $m$。\n\n所以 $[j+1,i]$ 的 $A_i$ 区间和本质上其实是 $[1,i]$ 的 $sum_i$ 区间和减去 $sum_j$ 模上 $m$。\n\n考虑分类讨论：\n- 当 $sum_j < sum_i$ 直接减即可。\n- 当 $sum_j \\geq sum_i$ 时要由负变正，于是加上 $m$。直接减即可。\n\n于是考虑权值线段树，将 $sum_i$ 插入树上，每次枚举 $i$ 表示由 $i$ 为左端点的区间的总和。\n\n记住在枚举完 $i$ 时将 $sum_i$ 删掉，防止出现统计到左端点大于有端点的情况。\n\n## code：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long h,w,k,ans,a[5000005],sum[5000005],tot=1;\nstruct node\n{\n\tlong long lc,rc,maxn;\n}tr[50000005];\nvoid insert(long long rt,long long l,long long r,long long p,long long val) \n{\n    if(l==r)tr[rt].maxn+=val;\n    else \n\t{ \n        long long mid=l+r>>1;\n        if(p<=mid)\n        {\n            if(tr[rt].lc==0)tot++,tr[rt].lc=tot;\n            insert(tr[rt].lc,l,mid,p,val);\n        }\n        else \n        {\n            if(tr[rt].rc==0)tot++,tr[rt].rc=tot;\n            insert(tr[rt].rc,mid+1,r,p,val);\n        }\n        tr[rt].maxn=tr[tr[rt].lc].maxn+tr[tr[rt].rc].maxn;\n    }\n}\nlong long query(long long rt,long long L,long long R,long long l, long long r) \n{\n    long long mid=l+r>>1;\n    if(L<=l&&R>=r) return tr[rt].maxn;\n    else if(L>r||l>R)return 0;\n    else return query(tr[rt].lc,L,R,l,mid)+query(tr[rt].rc,L,R,mid+1,r);\n}\nint main()\n{\n\tlong long n,m;\n\tcin>>n>>m;\n\tfor(long long i=1;i<=n;i++)\n\t{\n\t\tcin>>a[i];\n\t\tsum[i]=(sum[i-1]+a[i])%m;\n\t\tans+=sum[i]%m;\n\t\tinsert(1,0,m-1,sum[i]%m,1);\n    } \n\tlong long tmp=0,res=0;\n\tres+=ans;\n\tfor(long long i=1;i<=n;i++)\n\t{\n\t\ttmp+=a[i],tmp%=m;\n\t\tans-=sum[i];\n\t\tinsert(1,0,m-1,sum[i]%m,-1);\n\t\tlong long q=query(1,0,tmp-1,0,m-1)*m;\n\t\tres+=q-tmp*(n-i)+ans;\n\t}\n\tcout<<res;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/29ty5a4k"
+  },
+  {
+   "lid": "kkj7erhu",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730598494,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 817365,
+    "name": "qfy123"
+   },
+   "content": "# Solution\n先推一下式子，记 $s_i$ 表示前 $i$ 项的和（$s_0 = 0$），则有：\n$$ 原式 = \\sum_{r=1}^n \\sum_{l=1}^r (s_r - s_{l-1}) \\bmod m$$\n考虑如何去掉原式的 $\\bmod \\ m$。一开始，我们可以在处理前缀和数组的时候对前缀和的每一项都取模得到 $s^{'}_i$。根据减法取模公式：\n\n$$\\begin{aligned}(s_r - s_{l-1}) \\bmod m &= s^{'}_r - s^{'}_{l-1} + [s^{'}_r - s^{'}_{l-1} < 0] \\times m\\end{aligned}$$\n其中 $[s^{'}_r - s^{'}_{l-1} < 0]$ 表示中括号里条件为真的时候取值为 $1$，否则取值为 $0$。\n\n钦定一个右端点，考虑这个右端点要加多少次 $m$。考虑加 $m$ 的条件 $s^{'}_r - s^{'}_{l-1} < 0$，稍微变形得到 $s^{'}_r < s^{'}_{l-1}$，又因为 $ r > l - 1$，不难发现，这就是[逆序对](https://www.luogu.com.cn/problem/P1908)的形式。所以，对于一个右端点，加 $m$ 的次数就是它所有的左端点与其形成逆序对的总数 $cnt_r$，这是典中典了，树状数组维护即可。\n\n最后整理一下答案的式子：\n$$\\begin{aligned}原式 &= \\sum_{r=1}^n \\sum_{l=1}^r s^{'}_r - s^{'}_{l-1} + [s^{'}_r - s^{'}_{l-1} < 0] \\times m \\\\ &= \\sum_{r=1}^n(r \\times s^{'}_r  - \\sum_{l=1}^r s^{'}_{l-1} + cnt_r \\times m)\\end{aligned}$$\n\n其中 $\\sum_{l=1}^r s^{'}_{l-1}$ 可以用二次前缀和 $O(1)$ 地求，注意二次前缀和**不要取模**。\n# Code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \n#define ull unsigned long long\n#define ri register int\n#define rep(i,j,k) for(ri i=(j);i<=(k);++i) \n#define per(i,j,k) for(ri i=(j);i>=(k);--i)\n#define repl(i,j,k,l) for(ri i=(j);(k);i=(l))\n#define IOS ios::sync_with_stdio(false);cin.tie(0);cout.tie(0)\n#define pc(x) putchar(x)\n#define fir first\n#define se second \n#define MP pair<int,int>\n#define PB push_back\n#define lson p << 1\n#define rson p << 1 | 1\nusing namespace std;\nchar BUFFER[100000],*P1(0),*P2(0);\n#define gtc() (P1 == P2 && (P2 = (P1 = BUFFER) + fread(BUFFER,1,100000,stdin), P1 == P2) ? EOF : *P1++)\ninline int R(){\n    int x;char c;bool f = 0;\n\twhile((c = gtc()) < '0') if(c == '-') f = 1;\n\tx = c ^ '0';\n\twhile((c = gtc()) >= '0') x = (x << 3) + (x << 1) + (c ^ '0');\n\treturn f?(~x + 1):x;\n}\ninline void O(int x){\n    if(x < 0) pc('-'),x = -x;\n    if(x < 10) pc(x + '0');\n    else O(x / 10),pc(x % 10 + '0');\n}\ninline void out(int x,int type){\n\tif(type == 1) O(x),pc(' ');\n\tif(type == 2) O(x),pc('\\n');\n\tif(type == 3) O(x);\n}\ninline void OI(){\n\tfreopen(\".in\",\"r\",stdin);\n\tfreopen(\".out\",\"w\",stdout);\n}\nconst int N = 2e5 + 10;\nint n, m, a[N], tr[N], s[N], ss[N];\nint lowbit(int x){\n\treturn x & (-x);\n}\nvoid mdf(int x, int v){\n\t++x;\n\twhile(x <= N - 1){\n\t\ttr[x] += v;\n\t\tx += lowbit(x);\n\t}\n}\nint sum(int x){\n\t++x;\n\tint ret = 0;\n\twhile(x){\n\t\tret += tr[x];\n\t\tx -= lowbit(x);\n\t}\n\treturn ret;\n}\nint qry(int l, int r){\n\treturn sum(r) - sum(l - 1);\n}\ninline void solve(){\n\tn = R(), m = R();\n\trep(i, 1, n) a[i] = R(), s[i] = (s[i - 1] + a[i]) % m;\n\trep(i, 1, n) ss[i] = ss[i - 1] + s[i];\n\tint ans = 0;\n\trep(i, 1, n){\n\t\tans += i * s[i] - ss[i - 1] + qry(s[i] + 1, m) * m;\n\t\tmdf(s[i], 1);\n\t}\n\tout(ans, 2);\n}\nsigned main(){\n    // OI();\n    int T = 1;\n    // T = R();\n//     \n    // IOS;int T = 1;\n    // cin >> T;\n\twhile(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kkj7erhu"
+  },
+  {
+   "lid": "y3pjh017",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730724717,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 685398,
+    "name": "s2Si3nE3"
+   },
+   "content": "令 $B_i = (\\sum_{1 \\le j \\le i} A_j)\\mod M $，则 $(\\sum_{l \\le i \\le r} A_i) \\equiv (B_r - B_{l-1}) \\mod M $。\n\n分两种情况讨论：\n\n- $B_{l-1}\\le B_r$：$(\\sum_{l \\le i \\le r} A_i) \\mod M = B_r - B_{l-1}$。\n- $B_{l-1}\\gt B_r$：$(\\sum_{l \\le i \\le r} A_i) \\mod M = M + B_r - B_{l-1}$。\n\n直接用树状数组维护即可。\n\n### 代码\n\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\ntypedef long long ll;\nconst ll INF = 0x3f3f3f3f3f3f3f3f;\nconst ll N = 2e5 + 10;\nconst ll M = 1e2 + 10;\nll n, a[N], b[N], f[N], f1[N], MOD, ans;\n\nvoid upd(ll x, ll y) {\n    for (ll i = x; i <= MOD; i += (i) & (-i))\n        f[i] += y;\n}\n\nll ask(ll x) {\n    ll cn = 0;\n    for (ll i = x; i; i -= (i) & (-i))\n        cn += f[i];\n    return cn;\n}\n\nvoid upd1(ll x) {\n    for (ll i = x; i <= MOD; i += (i) & (-i))\n        f1[i]++;\n}\n\nll ask1(ll x) {\n    ll cn = 0;\n    for (ll i = x; i; i -= (i) & (-i))\n        cn += f1[i];\n    return cn;\n}\n\nint main() {\n    scanf(\"%lld%lld\", & n, & MOD);\n    for (ll i = 1; i <= n; i++) scanf(\"%lld\", & a[i]);\n    for (ll i = 1; i <= n; i++) b[i] = b[i - 1] + a[i];\n    for (ll i = 1; i <= n; i++) b[i] %= MOD;\n    upd1(1);\n    for (ll i = 1; i <= n; i++) {\n        ll ct1 = ask1(b[i] + 1), ct2 = ask1(MOD) - ask1(b[i] + 1);\n        ans += ct1 * b[i] - ask(b[i] + 1) + ct2 * (b[i] + MOD) - (ask(MOD) - ask(b[i] + 1));\n        upd(b[i] + 1, b[i]);\n        upd1(b[i] + 1);\n    }\n    printf(\"%lld\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y3pjh017"
+  },
+  {
+   "lid": "mk4vzcas",
+   "title": "惩罚",
+   "category": 2,
+   "time": 1730717252,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 688596,
+    "name": "dayz_break404"
+   },
+   "content": "发现如果只是单一地对于元素来分析答案，是很困难的。不仿从前缀和的角度去考虑答案，考虑枚举左端点 $i$，若当前的前缀和为 $sum_i$，那么如果右端点的前缀和值 $sum_j$ 大于等于 $sum_i$，那么对答案的贡献为 $sum_j-sum_i$；如果小于的话就有 $sum_j+m-sum_i$。相当于是要统计有多少个 $sum_j$ 小于 $sum_i$，用值域树状数组维护统计个数即可。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read(){\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-') f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9') x=(x<<3)+(x<<1)+(ch^48),ch=getchar();\n\treturn x*f;\n}\n#define ll long long\nconst int maxn=2e5+20;\nll n,m,a[maxn],sum,tree[maxn],ans;\nstruct BIT{\n\tinline int lowbit(int x){\n\t\treturn x&(-x);\n\t}\n\tinline void add(int x,int k){\n\t\tfor(int i=x;i<=m;i+=lowbit(i)) tree[i]+=k;\n\t}\n\tinline int query(int x){\n\t\tif(x<0) return 0;\n\t\tint ans=0;\n\t\tfor(int i=x;i;i-=lowbit(i)) ans+=tree[i];\n\t\treturn ans;\n\t}\n}B;\nint main(){\n\tn=read(),m=read();\n\tfor(int i=1;i<=n;i++) a[i]=read()%m,a[i]=(a[i]+a[i-1])%m,sum+=a[i],B.add(a[i]+1,1);\n\tfor(int i=1;i<=n;i++){\n\t\tans+=sum+1ll*B.query(a[i-1])*m-a[i-1]*(n-i+1);\n\t\tB.add(a[i]+1,-1),sum-=a[i];\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mk4vzcas"
+  },
+  {
+   "lid": "d7s31ay7",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730626104,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 880187,
+    "name": "PineappleSummer"
+   },
+   "content": "简单题。\n\n首先可以对原序列做个前缀和，对于一个区间 $[j+1,i]$，这个区间的和为 $(s_i-s_{j})\\bmod m$，考虑将括号拆掉。\n\n- 若 $s_j\\bmod m \\le s_i\\bmod m$，则 $(s_i-s_{j})\\bmod m=s_i\\bmod m-s_j\\bmod m$，可以用 Fenwick Tree 维护一下 $s_j\\bmod m$ 之和以及个数。\n\n- 若 $s_j\\bmod m > s_i\\bmod m$，则 $(s_i-s_{j})\\bmod m=s_i\\bmod m-s_j\\bmod m+m$，同样可以使用 Fenwick Tree 维护，与前一种情况不同的是要加上若干个 $m$。\n\n特别的，需要特判 $s_i\\bmod m=0$ 的情况，可以记一个 $tag$ 表示 $s_i\\bmod m=0$ 的数量。\n\n时间复杂度 $\\mathcal O(n\\log m)$。\n\n[参考代码](https://atcoder.jp/contests/abc378/submissions/59430606)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d7s31ay7"
+  },
+  {
+   "lid": "rhw7jac0",
+   "title": "AT_abc378_e [ABC378E] Mod Sigma Problem 题解",
+   "category": 2,
+   "time": 1730680090,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 580107,
+    "name": "xixisuper"
+   },
+   "content": "# AT_abc378_e [ABC378E] Mod Sigma Problem 题解\n\n怎么都用树状数组做的，来一发不需要数据结构的做法。\n\n## 思路\n\n简化题意：\n\n> 给定一个长度为 $n$ 的数列 $a$，定义某个区间的价值为**这个区间的和对 $m$ 取模后的结果**，你需要输出这个序列所有区间的**价值之和**。注意，**最终答案不需要对 $m$ 取模**。\n\n注意到题目是对所有区间价值求和，而求所有区间价值之和有两个经典套路。其一是枚举右端点，然后把区间要维护的信息丢到左端点上，用数据结构去维护；其二是考虑分治，本题解采用分治算法。\n\n对于某个数列来说，我们可以把整个数列分成两半部分 $[1,mid],[mid+1,n]$，对于任意一个区间来说，要么其完全在左半区间，要么其完全在右半区间，要么其跨过左右两半，不难发现我们只需要考虑跨左右两半的那些区间的贡献，剩下两种直接递归进行计算即可。\n\n所以我们可以把我们需要统计的区间分成左右两半，一半是 $[l,mid]$，另一半是 $[mid+1,r]$。我们考虑预处理出所有的 $[mid+1,r]$ 的和对 $m$ 取模，并且从小到大排序。然后枚举左端点 $l$，不难发现左半区间和右半区间的和都是小于 $m$ 的，所以加在一起一定小于 $2m$，我们可以二分出加起来正好大于等于 $m$ 的那个位置，然后分别统计答案即可。\n\n归到时间复杂度分析，由于计算时我们既要排序还要二分，所以单次统计是 $O(n\\log n)$ 的时间复杂度，故递归时间复杂度满足如下式子：\n\n$$\nT(n)=2\\times T\\left(\\frac{n}{2}\\right)+O(n\\log n)\n$$\n\n根据主定理分析，我们可以知道上述算法时间复杂度为 $O(n\\log^2n)$，可以通过此题。\n\n## 代码\n\n```cpp\n#include <iostream>\n#include <algorithm>\n#define ll long long\nusing namespace std;\nconst ll N=2e5+10;\nll n,m,a[N],ans,sum[N],erch[N];\nvoid solve(ll L,ll R){\n\tif(L==R){\n\t\tans+=a[L];\n\t\treturn;\n\t}\n\tll mid=(L+R)>>1;\n\tsolve(L,mid);solve(mid+1,R);\n\t\n\tfor(ll i=mid+1;i<=R;i++) sum[i]=0;\n\tsum[mid+1]=a[mid+1]%m;\n\t\n\tfor(ll i=mid+2;i<=R;i++) sum[i]=(sum[i-1]+a[i])%m;\n\tsort(sum+mid+1,sum+R+1);\n\t\n\terch[mid+1]=sum[mid+1];\n\tfor(ll i=mid+2;i<=R;i++) erch[i]=erch[i-1]+sum[i];\n\t\n\tll pre_sum=0;\n\tfor(ll i=mid;i>=L;i--){\n\t\tpre_sum=(pre_sum+a[i])%m;\n\t\tll pos=lower_bound(sum+mid+1,sum+R+1,m-pre_sum)-sum-1;\n\t\tans+=erch[pos]+pre_sum*(pos-mid);\n\t\tans+=erch[R]-erch[pos]+pre_sum*(R-pos)-(R-pos)*m;\n\t}\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor(ll i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\ta[i]%=m;\n\t}\n\tsolve(1,n);\n\tcout<<ans;\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rhw7jac0"
+  },
+  {
+   "lid": "l73xtfez",
+   "title": "题解：AT_abc378_e Mod Sigma Problem",
+   "category": 2,
+   "time": 1730621315,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 629740,
+    "name": "ljy05"
+   },
+   "content": "题目让我们求\n\n$$\n\\sum\\limits_{1 \\le l \\le n} \\sum\\limits_{1 \\le r \\le l}\\left( \\left(\\sum\\limits_{l \\le i \\le r} A_i \\right) \\mod M \\right)\n$$\n\n首先，求 $l$ 到 $r$ 中 $A_i$ 的和的部分可以使用前缀和改写。设 $sum$ 为 $A$ 的前缀和，$ssum$ 为 $sum$ 的前缀和，公式会变成这样：\n\n$$\n\\begin{aligned}\nans &= \\sum\\limits_{1 \\le l \\le n} \\sum\\limits_{1 \\le r \\le l}\\left( \\left(sum_l - sum_{r-1} \\right) \\mod M \\right)\\\\\n&= \\sum\\limits_{1 \\le l \\le n} \\left( \\left(sum_l \\times l - \\sum\\limits_{1 \\le r \\le l} sum_{r - 1} \\right)\\mod M  \\right)\\\\\n&= \\sum\\limits_{1 \\le l \\le n} \\left( \\left( \\left(sum_l \\times l \\right) \\mod M \\right) - \\left( ssum_{l - 1} \\mod M \\right) \\right)\n\\end{aligned}\n$$\n\n上面的公式其实有一些问题，因为，举个例子，如果 $X < Y$，那么将 $(X - Y) \\mod M$ 化为 $(X \\mod M) + (Y \\mod M)$ 时，它的值会变小 $M$。\n\n我们需要将这变小的 $M$ 再加回去。对于每一个 $l$，有多少个 $r<l$ 且 $sum_r > sum_l$，就要将答案加多少个 $M$。这可以使用一个树状数组解决。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#define ll unsigned long long\nusing namespace std;\nll a[200010],sum[200010],ssum[200010];\nll c[200010];//树状数组 \nll n,m;\nll ans;//答案 \nll sa;\nint lb(int x){//lowbit\n\treturn x&-x;\n}\nvoid mdf(int x,ll y){//modify\n\tfor(int i=x;i<=m;i+=lb(i)) c[i]+=y;\n}\nll qur(int x){//query\n\tll res=0;\n\tfor(int i=x;i>0;i-=lb(i)) res+=c[i];\n\treturn res;\n}\nint main(){\n\tscanf(\"%llu%llu\",&n,&m);\n\tfor(int i=1;i<=n;i++){\n\t\tscanf(\"%llu\",&a[i]);\n\t\tsum[i]=(a[i]+sum[i-1])%m;\n\t\tssum[i]=ssum[i-1]+sum[i];\n\t\tans+=sum[i]*i-ssum[i-1]+qur(m-sum[i]-1)*m;//关于这里的query的参数：我们要求大于sum[i]的数的个数，但是query会求小于等于它的。所以要倒着存，下面的modify的参数同理。 \n\t\tmdf(m-sum[i],1);\n\t}\n\tprintf(\"%llu\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l73xtfez"
+  },
+  {
+   "lid": "01287iqn",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730689210,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 570770,
+    "name": "CCX_CoolMint"
+   },
+   "content": "首先推一下式子：\n\n我们令 $s_i=\\displaystyle \\sum_{k=1}^{i}a_k$，将区间和转化成前缀和相减。\n\n$$ \t\\begin{align*}\n \t \t\\displaystyle \\sum_{l=1}^{N} \\sum_{r=l}^{N} \\left( \\left ( \\sum_{k=l}^{r} a_i \\right ) \\% M\\right )\n \t= & \\displaystyle \\sum_{l=1}^{N} \\sum_{r=l}^{N} \\left ( \\left ( s_r-s_{l-1} \\right ) \\% M \\right )\\\\\n  \t= & \\displaystyle \\sum_{l=1}^{N} \\sum_{r=l}^{N} \\left ( \\left ( \\left ( s_r \\% M-s_{l-1} \\%M \\right )+M \\right ) \\% M \\right )\n\t\\end{align*} $$\n\n我们发现这个 $mod$ 实在是令人恼火，所以我们将每个 $s_i$ 都取模以后，可以转化成下面这样：\n\n$$(s_r-s_{l-1}) \\% M =\\begin{cases} s_r-s_{l-1},s_r \\geqslant s_{l-1}\\\\ s_r-s_{l-1}+M,s_r<s_{l-1}\\end{cases}$$\n\n继续推式子，令 $pre_r$ 表示第 $r$ 位之前有多少个位置 $l$ 满足 $s_r<s_{l-1}$，然后我们固定右端点，再维护一个前缀和的前缀和（有点拗口），即 $S_i=\\displaystyle\\sum_{k=1}^i s_k$，则式子可以转化这样：\n\n$$ \t\\begin{align*}\n \t \t\\displaystyle \\sum_{r=1}^{N} \\sum_{l=1}^{r} \\left ( \\left ( s_r-s_{l-1} \\right ) \\% M \\right )\n \t= & \\displaystyle \\sum_{r=1}^{N} \\left ( s_r*r-S_{r-1}+pre_r \\times M   \\right )\n\t\\end{align*} $$\n\n转化到这里就做完了。对于 $pre_i$ 我们可以用树状数组求出。时间复杂度 $O(M+N \\log M)$.\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define lowbit(x) x&(-x)\nll n,m,a[1001000],tr[1001000],ans,sum,res;\nvoid upd(ll i){while(i<=m) tr[i]++,i+=lowbit(i);}\nll query(ll i)\n{\n    ll res=0;\n    while(i) res+=tr[i],i-=lowbit(i);\n    return res;\n}\nint main()\n{\n    cin>>n>>m;\n    upd(1);\n    for(int i=1;i<=n;i++)\n    {\n        cin>>a[i];\n        sum+=a[i];\n        ans+=sum%m*i+m*(i-query(sum%m+1))-res;\n        upd(sum%m+1);\n        res+=sum%m;\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/01287iqn"
+  },
+  {
+   "lid": "jatkeqq4",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730679818,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1219462,
+    "name": "Ratio_Y"
+   },
+   "content": "## 思路\n\n考虑将区间和用前缀和的差表示，那么答案就转化成了所有的前缀和之差的和。\n\n考虑值域线段树，倒序插入前缀和，那么当前插入的前缀和的贡献即为当前线段树上所有点与其的差之和，线段树需要维护区间数量和区间和。简单分成 $\\gt x$ 和 $\\lt x$ 两种情况，对于 $\\lt x$ 的加上一个模数即可，时间复杂度 $\\mathcal{O(n\\log n)}$。\n\n注意处理边界问题，~~才没有因为这个吃罚时~~。\n\n## 实现\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\ninline int qr()\n{\n    char ch = getchar(); int x = 0, f = 1;\n    for(; ch < '0' || ch > '9'; ch = getchar()) if(ch == '-') f = -1;\n    for(; ch >= '0' && ch <= '9'; ch = getchar()) x = (x << 3) + (x << 1) + (ch ^ 48);\n    return x * f;\n}\n#define qr qr()\n\nconst int Ratio = 0;\nconst int N = 2e5 + 5;\nint n, mod;\nll a[N], ans, sum[N], v[N << 2], num[N << 2];\n\n#define ls (rt << 1)\n#define rs (rt << 1 | 1)\n#define mid ((l + r) >> 1)\nvoid pushup(int rt)\n{\n    v[rt] = v[ls] + v[rs];\n    num[rt] = num[ls] + num[rs];\n}\nvoid upd(int rt, int l, int r, int x)\n{\n    if(l == r)\n    {\n        v[rt] += l;\n        num[rt]++;\n        return ;\n    }\n    if(x <= mid) upd(ls, l, mid, x);\n    else upd(rs, mid + 1, r, x);\n    pushup(rt);\n}\nll q(int rt, int l, int r, int x, int y)\n{\n    if(x <= l && r <= y) return v[rt];\n    ll res = 0;\n    if(x <= mid) res += q(ls, l, mid, x, y);\n    if(y > mid) res += q(rs, mid + 1, r, x, y);\n    return res;\n}\nll qn(int rt, int l, int r, int x, int y)\n{\n    if(x <= l && r <= y) return num[rt];\n    ll res = 0;\n    if(x <= mid) res += qn(ls, l, mid, x, y);\n    if(y > mid) res += qn(rs, mid + 1, r, x, y);\n    return res;\n}\nsigned main()\n{\n    n = qr, mod = qr;\n    for(int i = 1; i <= n; i++)\n        a[i] = qr % mod, sum[i] = (sum[i - 1] + a[i]) % mod, ans += sum[i];\n\n    for(int i = n; i; i--)\n    {\n        if(sum[i]) ans += q(1, 0, mod - 1, 0, sum[i] - 1) + (mod - sum[i]) * qn(1, 0, mod - 1, 0, sum[i] - 1);\n        ans += q(1, 0, mod - 1, sum[i], mod - 1) - sum[i] * qn(1, 0, mod - 1, sum[i], mod - 1);\n        upd(1, 0, mod - 1, sum[i]);\n    }\n    printf(\"%lld\\n\", ans);\n    return Ratio;\n}\n```\n\n\n\n---\n\n完结撒花~\n\n[$Welcome\\ to\\ my\\ blog$](https://www.cnblogs.com/Ratio-Yinyue1007)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jatkeqq4"
+  },
+  {
+   "lid": "nikc8cvk",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730723086,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 906856,
+    "name": "A2_Zenith"
+   },
+   "content": "挺厉害的一个题。\n\n题目乍一眼看上去没有头绪 ~~（其实更可能是读错题了以为这是个傻子题）~~。\n\n我们考虑对于 $0 \\leq c \\leq M-1$，对 $(\\sum\\limits_{i=l}^ra_i) \\bmod M = c$ 的 $[l,r]$ 计数。\n\n发现我们并不需要显式地维护这个 $\\bmod M = c$ 的 $[l,r]$ 的数量。\n\n我们不妨枚举我们子段的右端点 $r$，在右移 $r$ 的过程中把这个答案算了，与此同时维护 $cnt_x$ 表示 $a$ 的前缀和数组 $s_i(0 \\leq i < r)$ 中有多少个数模 $M$ 为 $x$。\n\n此时，对于 $j\\leq s_r$，这些子段对答案产生了 $(s_r-j)cnt_j$ 的贡献。\n\n对于 $j > s_r$，这些子段对答案产生了 $(s_r-j+M)cnt_j$ 的贡献。\n\n注意到，我们要实时维护一个多重集，支持插入一个数，查询多重集内某个数出现的次数与某个数出现的次数乘这个数（对应 $cnt_x$ 与 $x \\times cnt_x$），同时要支持询问对于数 $x$ 有多少个数大于它。使用树状数组即可。\n\n代码中有比较详细的解释（可能吧）。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ninline int lb(int x){return x&(-x);}\nconst int maxn=5e5+7;\nint n,m;\nint s[maxn];\nint t1[maxn],t2[maxn];//t1 维护 cnt[x],t2 维护 cnt[x]*x。\ninline void Add1(int x,int dt){\n\tfor(int i=x;i<=m;i+=lb(i))t1[i]+=dt;\n} \ninline void Add2(int x,int dt){\n\tfor(int i=x;i<=m;i+=lb(i))t2[i]+=dt;\n}\ninline int Qry1(int x){\n\tint ans=0;\n\tfor(int i=x;i;i-=lb(i))ans+=t1[i];\n\treturn ans;\n}\ninline int Qry2(int x){\n\tint ans=0;\n\tfor(int i=x;i;i-=lb(i))ans+=t2[i];\n\treturn ans;\n}\ninline void Ins(int x){\n\tAdd1(x,1);Add2(x,x);\n}//往多重集中加数\ninline int Chk1(){\n\treturn Qry2(m);\n}//注意到无论是j <= s[r] 还是 j > s[r],对于答案都有 -j*cnt[j] 的贡献，所以其实查的是全局的 j*cnt[j] 之和。\ninline int Chk2(int x){\n\treturn Qry1(m)-Qry1(x);\n}//计算多重集中有多少个数大于 x，以计算 j > s[r] 时 M 的贡献。\nsigned main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)cin>>s[i],(s[i]+=s[i-1])%=m;\n\tfor(int i=0;i<=n;i++)s[i]++;\n\tIns(s[0]);\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tans=(ans+i*s[i]-Chk1()+Chk2(s[i])*m);\n\t\tIns(s[i]);\n\t}\n\tcout<<ans<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nikc8cvk"
+  },
+  {
+   "lid": "owyj9c1a",
+   "title": "AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730556984,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681229,
+    "name": "Your_Name"
+   },
+   "content": "## 题意\n求\n$$\n \\sum_{1 \\leq l \\leq r \\leq N} \\left( \\left(\\sum_{l \\leq i \\leq r} A_i\\right) \\mathbin{\\mathrm{mod}} M \\right). \n$$\n## 题解\n思路比较明显。\n\n发现每段的和可以看做前缀和数组两数之差，那么原式就转化为：\n$$\n \\sum_{1 \\leq l \\leq r \\leq N} \\left( \\left(sum_r-sum_{l-1}\\right) \\mathbin{\\mathrm{mod}} M \\right). \n$$\n对于同一个 $r$，我们再把后面的式子拆开：\n$$\n(sum_r-sum_0)\\bmod m+(sum_r-sum_1)\\bmod m+...+(sum_r-sum_{r-1})\\bmod m\n$$\n变形一下可得\n$$\n(sum_r \\bmod m)\\times r - \\sum_{l=0}^{r-1}sum_l\\bmod m\n$$\n但是有个问题：\n\n我们来看这个式子：$(6-3)\\bmod  4$。\n\n如果我们把它拆开的话就是 $6\\bmod 4 -3\\bmod 4$。\n\n发现他不等于原式，而要加一个 $4$，也就是模数。\n\n进一步观察，发现在 $(a-b)\\bmod m$ 时只有 $a \\bmod m< b\\bmod m$ 时才要加，所以我们用树状数组维护一下有几个大于它再加上这么多个 $m$ 即可。\n## AC_Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\nconst int N = 2e5 + 10;\nLL n, m, sum[N], summ[N], ans, c[N];\nLL lowbit(int x){\n    return x & (- x);\n}\nvoid add(LL x, LL y){\n    while(x <= m){\n        c[x] += y;\n        x += lowbit(x);\n    }\n}\nLL ask(LL x){\n    LL ans = 0;\n    while(x){\n        ans += c[x];\n        x -= lowbit(x);\n    }\n    return ans;\n}\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    cin >> n >> m;\n    add(1, 1);//因为要减sum_0\n    for(LL i = 1; i <= n; i ++){\n        cin >> sum[i];\n        sum[i] += sum[i - 1];//前缀和。\n        ans += (sum[i] % m) * i - summ[i - 1] + (i - ask(sum[i] % m + 1)) * m;//上式。\n        summ[i] = summ[i - 1] + sum[i] % m;//前面sum%m的和。\n        add((sum[i] % m) + 1, 1);//树状数组不能为0所以加1。\n    }\n    cout << ans;\n    return 0;\n}\n```\n _完结撒花_ 。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/owyj9c1a"
+  },
+  {
+   "lid": "56ppqky1",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730715143,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 769839,
+    "name": "zhouruoheng"
+   },
+   "content": "要推一下式子：\n\n设 $S_i = (A_1+A_2+\\dots+A_i) \\mathbin{\\mathrm{mod}} M$，就有：\n\n$$\n \\sum_{1 \\leq l \\leq r \\leq N} \\left( \\left(\\sum_{l \\leq i \\leq r} A_i\\right) \\mathbin{\\mathrm{mod}} M \\right) = \\sum_{1 \\leq l \\leq r \\leq N} (S_r - S_{l-1}) \\mathbin{\\mathrm{mod}} M \n$$\n\n然后因为 $0 \\leq S_{l-1},S_r < M$，所以\n\n$$\n (S_r - S_{l-1}) \\mathbin{\\mathrm{mod}} M = S_r - S_{l-1} + \\begin{cases} 0 & (S_{l-1} \\leq S_r) \\\\ M & (S_{l-1} > S_r)\\end{cases} \n$$\n\n这样就去掉了取模。\n\n设 $X_r$ 为在 $S_0$ 到 $S_{r-1}$ 中大于 $S_r$ 的数的个数。所以：\n\n$$\n \\sum_{r=1}^n \\sum_{l=1}^r (S_r - S_{l-1}) \\mathbin{\\mathrm{mod}} M = \\sum_{r=1}^N \\left( S_r \\times r - \\sum_{l=1}^r S_{l-1} + M \\times X_r \\right). \n$$\n\n那么问题就是对于 $X_r$ 的维护，可以用权值线段数组，单调修改，区间查询。  \n要注意 $S_i$ 可以等于 $0$，所以要么加上偏移量，要么特判一下。\n\n``` cpp\n#include <iostream>\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#include <cmath>\n#include <vector>\n#include <queue>\n#include <map>\n\nusing namespace std;\ntypedef long long ll;\nconst int N=2e5+5;\nint n,m;\nll a[N],b[N],c[N];\nint lowbit(int x) \n{\n    return x&-x;\n}\nvoid add(int k,int x)\n{\n    if(!k) return ;\n    for(int i=k;i<=m;i+=lowbit(i)) c[i]+=x;\n}\nll query(int k)\n{\n    ll ret=0;\n    for(int i=k;i;i-=lowbit(i)) ret+=c[i];\n    return ret;\n}\nvoid solve()\n{\n    cin>>n>>m;\n    for(int i=1;i<=n;i++) cin>>a[i],b[i]=b[i-1]+a[i];\n    for(int i=1;i<=n;i++) b[i]%=m;\n    ll ans=0,s=0;\n    for(int i=1;i<=n;i++)\n    {\n        ans+=b[i]*i-s+(query(m)-query(b[i]))*m;\n        s+=b[i];\n        add(b[i],1);\n    }\n    cout<<ans<<'\\n';\n}\nint main()\n{\n    #ifndef ONLINE_JUDGE\n    freopen(\"1.in\",\"r\",stdin);\n    freopen(\"1.out\",\"w\",stdout);\n    #endif \n    ios::sync_with_stdio(0);\n    cin.tie(0);cout.tie(0);\n    solve();\n    return 0;\n}\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/56ppqky1"
+  },
+  {
+   "lid": "vs63zmcb",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730706693,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 760433,
+    "name": "zcz0263"
+   },
+   "content": "## 题意\n求 $\\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n \\left( \\left(\\sum\\limits_{i=l}^r A_i\\right) \\bmod M \\right)$。\n## 做法\n考虑令 $s_i=\\sum\\limits_{j=1}^{i-1}a_i=s_{i-1}+a_i$，$S_i=\\sum\\limits_{j=1}^{i-1}(s_i\\bmod M)=(S_{i-1}+s_i\\bmod M)$，则题面式子可得：\n$$\\begin{aligned}\n&=\\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n ((s_r-s_{l-1}) \\bmod M)\\\\\n&=\\sum\\limits_{r=1}^n \\sum\\limits_{l=0}^{r-1}((s_r-s_l) \\bmod M )\\\\\n&=\\sum\\limits_{r=1}^n \\sum\\limits_{l=0}^{r-1}((s_r\\bmod M-s_l\\bmod M)+[(s_r\\bmod M-s_l\\bmod M)<0]M)\\\\\n&=\\sum\\limits_{r=1}^n ((s_r\\bmod M-\n\\sum\\limits_{l=0}^{r-1}(s_l\\bmod M))+(\\sum\\limits_{l=0}^{r-1}[s_r\\bmod M<s_l\\bmod M])M)\\\\\n&=\\sum\\limits_{r=1}^n ((s_r\\bmod M-S_{r-1})+\\sum\\limits_{l=0}^{r-1}[s_r\\bmod M<s_l\\bmod M]M)\\\\\n\\end{aligned}$$\n然后发现 $\\sum\\limits_{l=0}^{r-1}[s_r\\bmod M<s_l\\bmod M]$ 这个东西是个二维偏序，用权值树状数组维护即可做到 $O(n\\log n)$。\n## Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define vi vector<int>\n#define rep(x,y,z) for(int x=(y);x<=(z);x++)\nint n,m,sum,ans;\n#define N 200015\nvi a(N),s(N),c1(N);\n#define lowbit(p) ((p)&-(p))\nvoid add(vi&c,int p,int x){\n    for(p+=2;p<N;p+=lowbit(p)){\n        c[p]+=x;\n    }\n}\nint ask(vi&c,int p){\n    int ret=0;\n    for(p+=2;p;p-=lowbit(p)) ret+=c[p];\n    return ret;\n}\nint ask(vi&c,int l,int r){\n    if(r<l) return 0;\n    if(l<0) return 0;\n    if(r<0) return 0;\n    return ask(c,r)-ask(c,l-1);\n}\nmain(){\n#ifdef LOCAL\n    auto start=clock();\n#endif\n    ios::sync_with_stdio(0),cin.tie(nullptr);\n    cin>>n>>m;\n    rep(i,1,n){\n        cin>>a[i];\n        (s[i]=s[i-1]+a[i])%=m;\n    }\n    rep(r,1,n){\n        int res=ask(c1,s[r]+1,N-3)*m;\n        ans+=s[r]*r-sum+res;\n        sum+=s[r];\n        add(c1,s[r],1);\n    }\n    cout<<ans;\n#ifdef LOCAL\n    clog<<\"\\ntime: \"<<clock()-start<<\" ms\\n\";\n#endif\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vs63zmcb"
+  },
+  {
+   "lid": "9mvdjckz",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730705674,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 928955,
+    "name": "smart_stupid"
+   },
+   "content": "[题目](https://atcoder.jp/contests/abc378/tasks/abc378_e)\n\n题目简述：给定一个 $n, m$，一个数组 $a$，求 $\\sum\\limits_{l=1}^n\\sum\\limits_{r=l+1}^n((\\sum\\limits_{i=l}^ra_i) \\mod m)$\n\n它实际上是一个偏序问题。\n\n首先，让我们用 $s_i$ 表示从 $a_1$ 到 $a_i$ 的和模上 $m$，问题转化为求这个：\n\n$$\n\\sum\\limits_{l=1}^n\\sum\\limits_{r=l+1}^n((s_r-s_{l-1})\\mod m)\n$$\n\n我们发现：$s_i$ 是某个数模 $m$ 的结果，必然大于 $0$，小于 $m$。所以 $(s_r-s_{l-1})\\mod m$ 要么为 $s_r-s_{l-1}$，要么为 $s_r-s_{l-1}+m$，取决于 $s_r$ 和 $s_{l-1}$ 的大小关系。\n\n那么我们先求出这个：\n$$\n\\sum\\limits_{l=1}^n\\sum\\limits_{r=l+1}^ns_r-s_{l-1}\n$$\n然后对于每一个 $s_i$ 只要求出 **严格小于它** 的 $s_j$ 个数就可以快速求出到底上面这个式子少算了多少个 $m$ 了。\n\n现在求的是这个：\n\n对于每一个 $s_i$，求出 $j>i,s_j < s_i$ 的 $s_j$ 的个数。\n\n于是问题就转化为了一个偏序问题。\n\n## AC Code：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n, m, a[200100];\nlong long ans;\nstruct node{\n\tint idx;\n\tlong long val;\n};\nnode sum[200100];\nbool cmp(node a, node b) {\n\treturn a.val < b.val;\n}\nint t[200100];\nvoid add(int i, int x) {\n\twhile (i <= n + 3) {\n\t\tt[i] += x;\n\t\ti += (i & -i);\n\t}\n}\nint get(int i) {\n\tint ans = 0;\n\twhile (i) {\n\t\tans += t[i];\n\t\ti -= (i & -i);\n\t}\n\treturn ans;\n}\n\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\tcin >> n >> m;\n\tfor (int i = 1; i <= n; i++) {\n\t\tcin >> a[i];\n\t\tsum[i].val = (sum[i - 1].val + a[i]) % m;\n\t\tsum[i].idx = i;\n\t}\n\tlong long s1 = 0;\n\tfor (int i = n; i >= 0; i--) {\n\t\ts1 += sum[i + 1].val, ans += s1 - sum[i].val * (n - i);\n\t}\n\tsort(sum + 1, sum + n + 1, cmp);\n\tint last = 1;\n\tfor (int i = 1; i <= n; i++) {\n\t\tif (sum[i].val > sum[i - 1].val) {\n\t\t\twhile (last < i) {\n\t\t\t\tadd(sum[last].idx, 1);\n\t\t\t\tlast++;\n\t\t\t}\n\t\t}\n\t\tans += (long long)(get(n) - get(sum[i].idx)) * m;\n\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9mvdjckz"
+  },
+  {
+   "lid": "ykkno25i",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730703055,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 732379,
+    "name": "Heldivis"
+   },
+   "content": "## [ABC378E] Mod Sigma Problem\n\n题意让求：\n$$\\sum_{1 \\leq l \\leq r \\leq N} \\left( \\left(\\sum_{l \\leq i \\leq r} A_i\\right) \\bmod M \\right) $$\n\n其中 $1\\le N,M\\le2\\times10^5$。\n\n考虑如果没有取模，一个区间的和是 $s_R-s_{L-1}$（其中 $s$ 是前缀和），将右端点为 $i$ 的区间统一计算，则答案为：\n\n$$\n\\sum_{i=1}^{n}i\\times s_i-S_i\n$$\n\n其中 $S_i$ 是前缀和的前缀和。\n\n加上取模，区间和是 $(s_R-s_{L-1}+M)\\bmod M$，考虑按 $s_R$ 和 $s_{L-1}$ 的大小分类讨论。\n\n- $s_R\\ge s_{L_R}$，答案为 $s_R-s_{L-1}$。\n- $s_R\\lt s_{L_R}$，答案为 $s_R-s_{L-1}+M$。\n\n考虑将这两类分开维护，记类型一的个数为 $C_1$，和为 $S_1$；类型二的个数为 $C_2$，和为 $S_2$，答案为 $C_1\\times s_i-S_1+S_2-C_2\\times s_i$，由于每次的 $s_i$ 不同，使用数据结构维护前后缀的和、计数即可。时间复杂度 $O(n\\log m)$。\n\n代码：[赛时提交记录](https://atcoder.jp/contests/abc378/submissions/59371360)，记得开 `long long`。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ykkno25i"
+  },
+  {
+   "lid": "zgvm9i5d",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730701736,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 680855,
+    "name": "underthetime"
+   },
+   "content": "## 题意\n\n> 给定一个长度为 $n$ 的序列 $a$，和一个正整数 $P$，求：\n> $$\n> \\sum_{l=1}^n\\sum_{r=l}^n\\left(\\left(\\sum_{i=l}^r a_i\\right)\\bmod P\\right)\n> $$\n> 注意取模操作**只发生在求区间和**而不是求区间和的和。\n>\n> $1\\le P,n\\le 2\\times 10^5$，$0\\le a_i\\le 10^9$。\n\n## 题意\n\n若没有或全都取模，那么对于 $a_i$ 它被统计的次数即为 $i\\times (n-i+1)\\times a_i$，当然这个式子在本题中基本没有用。我们考虑对 $a$ 求一个前缀和，记为 $s$，那么式子可以变为：\n$$\n\\sum_{l=1}^n\\sum_{r=l}^n(\\left(s_r-s_{l-1}\\right)\\bmod P)\n$$\n若我们对 $s_i$ 都提前对 $P$ 取模，那么显然有 $-P<s_r-s_{l-1}<P$，就有：\n$$\n(s_r-s_{l-1})\\bmod P=\\begin{cases}s_r-s_{l-1}&\\text{ if }s_r-s_{l-1}\\ge0\\\\s_r-s_{l-1}+P&\\text{ if }s_r-s_{l-1}<0\\end{cases}\n$$\n\n\n我们可以这样考虑：拿取模后的 $s$ 算 $\\sum_{1\\le l\\le r\\le n}s_r-s_{l-1}$，即把 $\\bmod P$ 先去掉，然后再补上若干个 $+P$。前者我们对 $s$ 再求一个前缀和，记为 $s'$，那么前者可以转化为：\n$$\n\\sum_{r=1}^n s_r\\times r-s'_{r-1}\n$$\n由之前的推到可得，$s_r-s_{l-1}$ 需要加上一个 $P$ 当且仅当 $s_r-s_{l-1}<0$ 即 $s_r<s_{l-1}$，$l$ 最多取到 $r$，那么问题就变成了求 $s$ 逆序对的数量，权值树状数组即可，最后数量乘上 $P$ 加到上一个式子即为答案。注意取模后 $s_i\\in[0,P-1]$ 所以放进树状数组时下标要加一。\n\n## 代码\n\n```cpp\n// Problem: E - Mod Sigma Problem\n// Contest: AtCoder - AtCoder Beginner Contest 378\n// URL: https://atcoder.jp/contests/abc378/tasks/abc378_e\n// Memory Limit: 1024 MB\n// Time Limit: 2000 ms\n// Good luck to the code >w<\n// \n// Powered by CP Editor (https://cpeditor.org)\n\n#include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define open(x) freopen(#x\".in\", \"r\", stdin), freopen(#x\".out\", \"w\", stdout)\n#define abs(x) (((x) > (0)) ? (x) : (-(x)))\n#define lowbit(x) ((x) & (-(x)))\n#define lson l, mid, rt << 1\n#define rson mid + 1, r, rt << 1 | 1\n#define BCNT __builtin_popcount\n#define cost_time (1e3 * clock() / CLOCKS_PER_SEC)\nmt19937 rnd(time(0));\nconst int maxn = 2e5 + 5;\nint n, P; ll a[maxn];\nnamespace BIT {\n\tint b[maxn];\n\tvoid add(int x) {\n\t\tfor (; x <= P; x += lowbit(x))\n\t\t\tb[x] ++;\n\t} int query(int x) {\n\t\tint res = 0;\n\t\tfor (; x; x -= lowbit(x))\n\t\t\tres += b[x];\n\t\treturn res;\n\t}\n} using namespace BIT;\nint main() {\n\tscanf(\"%d %d\", &n, &P); ll ans = 0;\n\tfor (int i = 1; i <= n; i ++)\n\t\tscanf(\"%lld\", &a[i]), a[i] = (a[i - 1] + a[i]) % P;\n\tll dt = 0;\n\tfor (int i = 1; i <= n; i ++) \n\t\tans += a[i] * i - dt, dt += a[i];\n\tfor (int i = 1; i <= n; i ++) {\n\t\tans += 1ll * (query(P) - query(a[i] + 1)) * P;\n\t\tadd(a[i] + 1);\n\t} printf(\"%lld\\n\", ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zgvm9i5d"
+  },
+  {
+   "lid": "jflyg1qr",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730691405,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 519573,
+    "name": "Daniel_yao"
+   },
+   "content": "发现可以拆贡献的方式：\n\n $$\n \\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n (\\sum\\limits_{l\\le k\\le r} a_k) \\bmod m\n $$\n \n然后算出 $a_i$ 的前缀和 $sum_i$。\n\n$$\n\\begin{aligned}\n&\\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n (sum_r-sum_{l-1}) \\bmod m\\\\\n&\\sum\\limits_{l=1}^n \\sum\\limits_{r=l}^n (sum_r\\bmod m-sum_{l-1}\\bmod m+[sum_r < sum_{l-1}] \\times m)\n&\n\\end{aligned}\n$$\n\n然后就很简单了，记录 $sum_i \\bmod m$ 的后缀和 $s_i$，记录 $b_i$ 为所有 $>sum_{i-1}$ 的 $sum_j(j\\ge i)$ 的个数。\n\n前者 $O(n)$ 扫一遍，后者用树状数组 $O(n\\log n)$ 统计即可。\n\n最后答案为：$\\sum\\limits_{i=1}^n s_i - (n-i+1)\\times (sum_{i-1}\\bmod m)+b_{i-1}\\times m$。\n\n总时间复杂度 $O(n\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define For(i,l,r) for(int i=l;i<=r;++i)\n#define FOR(i,r,l) for(int i=r;i>=l;--i)\n\nusing namespace std;\n\nconst int N = 1e6 + 10;\n\nint n, m, a[N], sum[N], s[N], ans, b[N], t[N];\n\nint lb(int x) {\n  return x & -x;\n}\n\nint qry(int x) {\n  if(x <= 0) return 0;\n  int res = 0;\n  for (int i = x; i; i -= lb(i)) {\n    res += t[i];\n  }\n  return res;\n}\n\nvoid add(int x, int k) {\n  for (int i = x; i <= 2e5; i += lb(i)) {\n    t[i] += k;\n  }\n  return ;\n}\n\nsigned main() {\n  ios::sync_with_stdio(0);\n  cin.tie(0), cout.tie(0);\n  cin >> n >> m;\n  For(i,1,n) cin >> a[i], sum[i] = sum[i-1] + a[i];\n  FOR(i,n,1) {\n    add(sum[i] % m + 1, 1);\n    b[i-1] = qry((sum[i-1] % m));\n  }\n  FOR(i,n,1) {\n    s[i] = s[i+1] + sum[i] % m;\n  }\n  For(i,1,n) {\n    int len = n - i + 1;\n    ans += (s[i] - len * (sum[i-1] % m) + b[i-1] * m);\n  }\n  cout << ans << '\\n';\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jflyg1qr"
+  },
+  {
+   "lid": "ajbybxo0",
+   "title": "AT_abc378_e [ABC378E] Mod Sigma Problem 题解",
+   "category": 2,
+   "time": 1730685987,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 631550,
+    "name": "liuziqin"
+   },
+   "content": "## 思路\n\n由于 $m \\le 2 \\times 10^5$，因此时间复杂度可以和 $m$ 挂钩。\n\n我们设 $S_i=(\\sum_{j\\le i}A_j)\\mod m$，因此原式就可以表示为 \n$$\n\\sum_{l=1}^n\\sum_{r=l}^n((S_r-S_{l-1})\\mod m)\n$$ \n对这个式子变形可得 \n$$\n\\sum_{i=1}^n(\\sum_{j=1}^{i-1}((S_i-S_j)\\mod m)+S_i)\n$$ \n接下来对 $(S_i-S_j)\\mod m$ 进行分类讨论。\n\n如果 $S_i-S_j \\ge 0$，则 $(S_i-S_j)\\mod m=S_i-S_j$。\n\n否则 $(S_i-S_j)\\mod m=S_i-S_j+m$。\n\n因此我们在统计答案时仅需加上 $\\ge S_i$ 的所有 $S_j$ 少算的贡献即可，这可以用**线段树**进行维护。\n\n## Code\n```c++\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=200005;\nstruct segtree{\n\tint sum[N<<2];\n\tvoid pushup(int p){\n\t\tsum[p]=sum[p*2]+sum[p*2+1];\n\t}\n\tvoid add(int p,int l,int r,int x,int v){\n\t\tif(l==r){\n\t\t\tsum[p]+=v;\n\t\t\treturn ;\n\t\t}\n\t\tint mid=(l+r)>>1;\n\t\tif(mid>=x)add(p*2,l,mid,x,v);\n\t\telse add(p*2+1,mid+1,r,x,v);\n\t\tpushup(p);\n\t}\n\tint query(int p,int l,int r,int x,int y){\n\t\tif(x>y)return 0;\n\t\tif(l>=x&&r<=y)return sum[p];\n\t\tint mid=(l+r)>>1,ans=0;\n\t\tif(mid>=x)ans+=query(p*2,l,mid,x,y);\n\t\tif(mid<y)ans+=query(p*2+1,mid+1,r,x,y);\n\t\treturn ans;\n\t}\n}st;//线段树\nint n,mod;\nint a[N],sum[N];\nsigned main(){\n\tcin>>n>>mod;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i];\n\t\tsum[i]=(sum[i-1]+a[i])%mod;//预处理Si\n\t}\n\tint ans=0,val=0;\n\tfor(int i=1;i<=n;i++){\n\t\tint cost=st.query(1,0,mod-1,sum[i]+1,mod-1);\n\t\tans+=i*sum[i]-val+cost*mod;//计算贡献\n\t\tval+=sum[i];//求出所有的Sj的总和\n\t\tst.add(1,0,mod-1,sum[i],1);\n\t}\n\tcout<<ans<<\"\\n\";//输出\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ajbybxo0"
+  },
+  {
+   "lid": "ws07l5cq",
+   "title": "ABC378E",
+   "category": 2,
+   "time": 1730684775,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 217289,
+    "name": "bryce"
+   },
+   "content": "## [E - Mod Sigma Problem](https://atcoder.jp/contests/abc378/tasks/abc378_e)\n### 思路\n将题目要求的东西转化一下，转化为求以下的式子：\n\n$$\\sum\\limits_{1\\le l\\le r\\le n} (sum_r - sum_{l - 1})\\mod m$$\n\n其中 $sum_i$ 表示 $1$ 到 $i$ 之间的 $a_i$ 的和，即前缀和。\n\n由于有一个模 $m$，不好做，尝试再转化一下：\n\n$$\\sum\\limits_{1\\le l\\le r\\le n} ((sum_r\\mod m) - (sum_{l - 1}\\mod m))$$\n\n但是这一步的转化是错的，因为 $sum_r\\mod m$ 可能比 $sum_{l - 1}\\mod m$ 小，相减会出现负数，而原来的计算不会出现负数，这时答案要加上一个 $m$，所以对于一个 $r$，在 $0\\le l - 1\\lt r$ 中，大于 $sum_r\\mod m$ 的 $sum_{l - 1}\\mod m$ 计算时都要加上 $m$，用树状数组统计有多少个这样的 $l - 1$，记为 $X_r$，即为加上总的 $m$ 的个数。对每个 $sum_i$ 先对 $m$ 取模，于是式子变成这样：\n\n$$\\sum\\limits_{1\\le r\\le n} (sum_r\\times r - \\sum\\limits_{1\\le l\\le r} sum_{l - 1} + X_r\\times m)$$\n\n其中，$\\sum\\limits_{1\\le l\\le r} sum_{l - 1}$ 可以直接求，$X_r$ 用树状数组求。\n### 代码\n```cpp\n#include<iostream>\n#define int long long\n\nusing namespace std;\n\ninline int read(){register int x = 0, f = 1;register char c = getchar();while (c < '0' || c > '9'){if (c == '-') f = -1;c = getchar();}while (c >= '0' && c <= '9'){x = (x << 1) + (x << 3) + (c ^ 48);c = getchar();}return x * f;}\n\nconst int N = 2e5 + 10;\nint n, m, ans;\nint a[N], sum[N];\nint t[N];\nint lowbit(int x){\n    return x & -x;\n}\nvoid add(int x, int k){\n    for (int i = x; i <= m; i += lowbit(i)) t[i] += k;\n}\nint query(int x){\n    int res = 0;\n    for (int i = x; i; i -= lowbit(i)) res += t[i];\n    return res;\n}\n\nsigned main(){\n    n = read(), m = read();\n    for (int i = 1; i <= n; i++) a[i] = read();\n    for (int i = 1; i <= n; i++) sum[i] = (sum[i - 1] + a[i]) % m;\n    int res = 0;\n    for (int i = 1; i <= n; i++){\n        ans += sum[i] * i - res + m * (query(m) - query(sum[i] + 1));\n        res += sum[i];\n        add(sum[i] + 1, 1);\n    }\n    cout << ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ws07l5cq"
+  },
+  {
+   "lid": "zfh1c4ss",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730630861,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 760171,
+    "name": "Binah_cyc"
+   },
+   "content": "提供一个十分麻烦的赛时做法。\n\n变量声明：$sum$ 为前缀和数组，$ssum$ 为前缀和数组的前缀和数组，$msum$ 为 $\\lfloor {sum \\over m} \\rfloor $ 的前缀和数组。\n\n$$\\begin{aligned}\n &\\sum_{1 \\leq l \\leq r \\leq n} \\left( (\\sum_{l \\leq i \\leq r} A_i) \\bmod m \\right)\\\\\n =&\\sum_{1 \\leq l \\leq r \\leq n} (sum_r-sum_{l-1}) \\bmod m\\\\\n =&\\sum_{1 \\leq l \\leq r \\leq n} sum_r-sum_{l-1}-\\lfloor {sum_r-sum_{l-1} \\over m}\\rfloor \\times m\\\\\n =&\\sum_{1 \\leq l \\leq r \\leq n} (sum_r-sum_{l-1})-\\sum_{1 \\leq l \\leq r \\leq n} \\lfloor {sum_r-sum_{l-1} \\over m}\\rfloor \\times m\\\\\n =&\\sum_{1 \\leq l \\leq n} (ssum_n- ssum_{l-1}-(n-l+1) \\times sum_{l-1}) -\\sum_{1 \\leq l \\leq r \\leq n}  \\lfloor {sum_r-sum_{l-1} \\over m}\\rfloor \\times m\n\\end{aligned}$$\n\n很明显，左边那一坨我们可以通过枚举 $l$ 以 $O(n)$ 的复杂度计算出来，因此计算重点放在了右面那一坨上面。\n\n注意到 $\\lfloor {a-b \\over m} \\rfloor= \\lfloor {a \\over m} \\rfloor - \\lfloor {b \\over m} \\rfloor - [a \\bmod m < b \\bmod m]$，其中方括号为艾弗森括号。\n\n我们可以将右面的式子继续化简\n\n$$\\begin{aligned}\n&\\sum_{1 \\leq l \\leq n} (ssum_n- ssum_{l-1}-(n-l+1) \\times sum_{l-1}) -\\sum_{1 \\leq l \\leq r \\leq n} \\lfloor {sum_r-sum_{l-1} \\over m}\\rfloor \\times m\\\\\n=&\\sum_{1 \\leq l \\leq n} (ssum_n- ssum_{l-1}-(n-l+1) \\times sum_{l-1}) -\\sum_{1 \\leq l \\leq r \\leq n} \\lfloor {sum_r \\over m} \\rfloor - \\lfloor {sum_{l-1}\\over m} \\rfloor - [sum_r \\bmod m < sum_{l-1} \\bmod m]\\\\\n=&\\sum_{1 \\leq l \\leq n} (ssum_n- ssum_{l-1}-(n-l+1) \\times sum_{l-1}) -\\sum_{1 \\leq l \\leq r \\leq n} (\\lfloor {sum_r \\over m} \\rfloor - \\lfloor {sum_{l-1}\\over m} \\rfloor )- \\sum_{1 \\leq l \\leq r \\leq n}  [sum_r \\bmod m < sum_{l-1} \\bmod m]\\\\\n=&\\sum_{1 \\leq l \\leq n} (ssum_n- ssum_{l-1}-(n-l+1) \\times sum_{l-1}) -\\sum_{1 \\leq l \\leq n} (msum_n-msum_{l-1}-(n-l+1)\\times \\lfloor {sum_{l-1}\\over m}\\rfloor)-\\sum_{1 \\leq l \\leq r \\leq n} [sum_r \\bmod m < sum_{l-1} \\bmod m]&\\end{aligned} $$\n\n至此，问题就转化为统计 $[l,n]$ 区间内小于 $sum_{l-1} \\bmod m$  的值的个数了，可以使用主席树在线 $O(\\log n)$ 的维护，总复杂度为 $O(n \\log n)$，瓶颈在主席树。\n\n代码：\n```\n// Problem: E - Mod Sigma Problem\n// Contest: AtCoder - AtCoder Beginner Contest 378\n// URL: https://atcoder.jp/contests/abc378/tasks/abc378_e\n// Memory Limit: 1024 MB\n// Time Limit: 2000 ms\n// Author: Binah_cyc\n\n#include<bits/stdc++.h>\nusing namespace std;\nconstexpr int N=2e5+5;\n#define int long long\nint n,m,ans,a[N],sum[N],sumsum[N],summod[N];\nint stot,root[N];\nstruct SegmentTree\n{\n\tint ls,rs;\n\tint sum;\n}t[N*20];\nint make(){return ++stot;}\nvoid pushup(int p){t[p].sum=t[t[p].ls].sum+t[t[p].rs].sum;}\nint change(int tl,int tr,int l,int r,int p)\n{\n\tint now=make();\n\tt[now]=t[p];\n\tif(l<=tl&&tr<=r) return t[now].sum++,now;\n\tint mid=(tl+tr)>>1;\n\tif(l<=mid) t[now].ls=change(tl,mid,l,r,t[p].ls);\n\tif(r>mid)  t[now].rs=change(mid+1,tr,l,r,t[p].rs);\n\tpushup(now);\n\treturn now;\n}\nvoid ask(int tl,int tr,int p)\n{\n\tif(!p) return ;\n\tcout<<tl<<' '<<tr<<' '<<t[p].sum<<endl;\n\tif(tl==tr) return ;\n\tint mid=(tl+tr)>>1;\n\task(tl,mid,t[p].ls),ask(mid+1,tr,t[p].rs);\n}\nint ask(int tl,int tr,int l,int r,int p)\n{\n\tif(l>r) return 0;\n\tif(!p) return 0;\n\tif(l<=tl&&tr<=r) return t[p].sum;\n\tint mid=(tl+tr)>>1,cnt=0;\n\tif(l<=mid) cnt+=ask(tl,mid,l,r,t[p].ls);\n\tif(r>mid)  cnt+=ask(mid+1,tr,l,r,t[p].rs);\n\treturn cnt;\n}\nint ask(int l,int r){return ask(0,n,0,l-1,root[r])-ask(0,n,0,l-1,root[l-1]);}\nsigned main(signed argc,char** argv)\n{\n\tios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++) cin>>a[i],a[i]%=m,sum[i]=sum[i-1]+a[i];\n\tfor(int i=1;i<=n;i++) sumsum[i]=sumsum[i-1]+sum[i],summod[i]=summod[i-1]+sum[i]/m;\n\tfor(int i=1;i<=n;i++) root[i]=change(0,m-1,sum[i]%m,sum[i]%m,root[i-1]);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint lst=ans;\n\t\tans+=sumsum[n]-sumsum[i-1]-(n-i+1)*sum[i-1];\n\t\tans-=m*(summod[n]-summod[i-1]-(n-i+1)*(sum[i-1]/m)-(ask(0,m-1,0,sum[i-1]%m-1,root[n])-ask(0,m-1,0,sum[i-1]%m-1,root[i-1])));\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zfh1c4ss"
+  },
+  {
+   "lid": "eitwsi6v",
+   "title": "题解：AT_abc378_e [ABC378E] Mod Sigma Problem",
+   "category": 2,
+   "time": 1730677057,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 413065,
+    "name": "xiezheyuan"
+   },
+   "content": "## 简要题意\n\n给定一个长度为 $n$ 的序列 $a$，你需要求出所有区间的和对 $M$ 取模后的结果的和。注意最后一步不能取模。\n\n$1\\leq n\\leq 2\\times 10^5$。\n\n## 思路\n\n首先考虑我们让最后一步可以取模该怎么做，可以枚举区间的右端点 $i$，维护前缀和 $A_i$，则以 $i$ 为右端点的所有区间的和为：\n\n$$\nA_i\\cdot i-\\sum_{k=1}^{i-1}A_k\n$$\n\n直接算就好了，记得边加边取模。时间复杂度 $O(n)$。\n\n考虑原问题我们怎么做，还是考虑每一个区间 $[l,r]$，那么它的和为 $A_r-A_{l-1}$。我们统计 $A$ 的时候取模，在最后累加的时候不取模是不行的，因为这样的减法可能减出负数，我们可以把所有 $A_{l-1}>A_r$ 的改成 $A_{r}-A_{l-1}+M$，容易发现这样就没有负数了。\n\n现在我们需要维护一个数据结构，支持插入一个数，查询有多少个数比指定的一个数大（有多少个数比它大，就要补偿多少个 $M$），平衡树就可以维护。时间复杂度 $O(n\\log n)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#include <bits/extc++.h>\n#define int long long\nusing namespace std;\n\nconst int N = 2e5 + 5;\nint n, m, a[N];\n__gnu_pbds::tree<pair<int,int>, __gnu_pbds::null_type, less<pair<int,int>>, __gnu_pbds::rb_tree_tag,  __gnu_pbds::tree_order_statistics_node_update> t;\n\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin >> n >> m;\n    for(int i=1;i<=n;i++){\n        cin >> a[i];\n        a[i] = (a[i - 1] + a[i]) % m;\n        // cerr << a[i] << ' ';\n    }\n    // cerr << '\\n';\n    int pre = 0, ans = 0;\n    for(int i=1;i<=n;i++){\n        int x = t.order_of_key({-a[i], 0});\n        ans += (a[i] * i - pre + m * x);\n        // cerr << a[i] * i << ' ' << pre << ' ' << m * x << '\\n';\n        pre += a[i];\n        t.insert({-a[i], i});\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n\n// Written by xiezheyuan\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eitwsi6v"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc378_e",
+ "fetched_at": "2026-12-30T13:28:11+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,60 @@
+{
+ "pid": "UVA1598",
+ "type": "UVA",
+ "name": "交易所 Exchange",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 216,
+ "totalAccepted": 50,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4500
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "11\nBUY 100 35\nCANCEL 1\nBUY 100 34\nSELL 150 36\nSELL 300 37\nSELL 100 36\nBUY 100 38\nCANCEL 4\nCANCEL 7\nBUY 200 32\nSELL 500 30",
+   "QUOTE 100 35 - 0 99999\nQUOTE 0 0 - 0 99999\nQUOTE 100 34 - 0 99999\nQUOTE 100 34 - 150 36\nQUOTE 100 34 - 150 36\nQUOTE 100 34 - 250 36\nTRADE 100 36\nQUOTE 100 34 - 150 36\nQUOTE 100 34 - 100 36\nQUOTE 100 34 - 100 36\nQUOTE 100 34 - 100 36\nTRADE 100 34\nTRADE 200 32\nQUOTE 0 0 - 200 30"
+  ]
+ ],
+ "content": {
+  "name": "交易所 Exchange",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=448&page=show_problem&problem=4473\n\n[PDF](https://uva.onlinejudge.org/external/15/p1598.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ij0q60w3",
+   "title": "题解 UVA1598 【交易所 Exchange】",
+   "category": 2,
+   "time": 1566994653,
+   "upvote": 7,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 126633,
+    "name": "liyichun001"
+   },
+   "content": "\n   表面上来看，买卖都是优先队列，但是这里有一个需求就是需要随时从队列中删除一个元素,如果用heap实现(STL中的priority_queue就是基于heap实现),删除的时间比较长：需要从vector中删除然后重新构造heap。\n\t\t\n   所以可使用set<int>来实现队列，队列中保存的是Order的编号，先按照价格排序，再按照订单先后顺序也就是编号的大小排序。因为两个队列的排序规则不同，将两个规则分别封装成为两个functor对象，然后将其作为泛型参数来声明两个不同的set即可。\n\t完整程序如下(~~小菜一碟~~)： \n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nstruct Order{\n    bool buy;\n    int size,price;\n};\n\nostream& operator<<(ostream& os,const Order& o)\n{return os<<\"(\"<<o.price<<\",\"<<o.size<<\")\";}\n\nconst int MAXN=10000+10;\n\nint n,orderIndice[MAXN],canceled[MAXN];\nvector<Order> orders;\n\ntemplate<typename Compare>\nstruct OrderQueue{\n    typedef set<int,Compare> _IntSet;\n    _IntSet eles;\n    void erase(int x){eles.erase(eles.find(x));}\n    bool empty()const{return eles.empty();}\n    int top()const{return *eles.begin();}\n    int pop(){\n        int ans=*eles.begin();\n        eles.erase(eles.begin());\n        return ans;\n    }\n    void push(int oi){eles.insert(oi);}\n    int size()const{return eles.size();}\n    void clear(){eles.clear();}\n    int topPrice(){return orders[top()].price;}\n    int topSize(){\n        int tp=topPrice(),ans=0;\n        for(typename _IntSet::iterator it=eles.begin();it!=eles.end();it++){\n            const Order& o=orders[*it];\n            if(o.price==tp) ans+=o.size;\n            else break;\n        }\n        return ans;\n    }\n};\n\nstruct BuyOrderCompare{\n    bool operator() (int i,int j){\n        const Order& oi=orders[i];\n        const Order& oj=orders[j];\n        return oi.price>oj.price||(oi.price==oj.price&&i<j);\n    }\n};\n\nstruct SellOrderCompare{\n    bool operator() (int i,int j){\n        const Order& oi=orders[i];\n        const Order& oj=orders[j];\n        return oi.price<oj.price||(oi.price==oj.price&&i<j);\n    }\n};\n\ntemplate<typename T>\nostream& operator<<(ostream& os,const OrderQueue<T> oq){\n    if(oq.eles.empty()) os<<\"[]\";\n    for(typename OrderQueue<T>::_IntSet::iterator it=oq.eles.begin();it!=oq.eles.end();it++)\n        os<<orders[*it];\n    return os;\n}\n\nOrderQueue<BuyOrderCompare> buyQueue;\nOrderQueue<SellOrderCompare> sellQueue;\n\nvoid cancel(int ci){\n    int oi=orderIndice[ci];\n    if(canceled[oi]) return;\n    const Order& o=orders[oi];\n    if(o.buy) buyQueue.erase(oi);\n    else sellQueue.erase(oi);\n    canceled[oi]=1;\n}\n\nvoid trade(int oi){\n    Order& o=orders[oi];\n    if(o.buy){\n        if(sellQueue.empty()||o.price<sellQueue.topPrice()){\n            buyQueue.push(oi);\n            return;\n        }\n\n        int askPrice;\n        while(!sellQueue.empty()&&o.size>0&&o.price>=(askPrice=sellQueue.topPrice())){\n            int toi=sellQueue.top();\n            Order& to=orders[toi];\n            int tradeSize=min(o.size,to.size);\n            cout<<\"TRADE \"<<tradeSize<<\" \"<<askPrice<<endl;\n            to.size-=tradeSize;\n            o.size-=tradeSize;\n            sellQueue.pop();\n            if(to.size==0) canceled[toi]=1;\n            else sellQueue.push(toi); \n        }\n        if(o.size>0) buyQueue.push(oi);\n        else canceled[oi]=1;\n        return; \n    }\n    if(buyQueue.empty()||o.price>buyQueue.topPrice()){\n        sellQueue.push(oi);\n        return; \n    }\n    int bidPrice;\n    while(!buyQueue.empty()&&o.size>0&&o.price<=(bidPrice=buyQueue.topPrice())){\n        int toi=buyQueue.top();\n        Order& to=orders[toi];\n\n        int tradeSize=min(o.size,to.size);\n        cout<<\"TRADE \"<<tradeSize<<\" \"<<bidPrice<<endl;\n        to.size-=tradeSize;\n        o.size-=tradeSize;\n        buyQueue.pop();\n        if(to.size==0) canceled[toi]=1;\n        else buyQueue.push(toi); \n    }\n    if(o.size>0) sellQueue.push(oi);\n    else canceled[oi]=1; \n}\n\nvoid quote(){\n    int bidSize=0,bidPrice=0,askSize=0,askPrice=99999;\n    if(!buyQueue.empty()){bidSize=buyQueue.topSize();bidPrice=buyQueue.topPrice();}\n    if(!sellQueue.empty()){askSize=sellQueue.topSize();askPrice=sellQueue.topPrice();}\n\n    cout<<\"QUOTE \"<<bidSize<<\" \"<<bidPrice<<\" - \"<<askSize<<\" \"<<askPrice<<endl;\n}\n\nvoid dbgPrintState(){\n    cout<<\"Buy Queue: \"<<buyQueue<<endl;\n    cout<<\"Sell Queue: \"<<sellQueue<<endl;\n}\n\nint main(){\n    ios::sync_with_stdio(false);\n    string cmd;\n    bool first=true;\n    while(cin>>n){\n        if(first) first=false;\n        else cout<<endl;\n\n        fill_n(orderIndice,n,-1) ;\n        fill_n(canceled,n,0);\n        orders.clear();\n        buyQueue.clear();\n        sellQueue.clear();\n        for(int i=0;i<n;i++){\n            cin>>cmd;\n            if(cmd==\"CANCEL\"){\n                int x;\n                cin>>x;\n                cancel(x-1);\n                quote();\n                continue;\n            }\n            Order o;\n            cin>>o.size>>o.price;\n            o.buy=(cmd==\"BUY\");\n            orderIndice[i]=orders.size();\n            orders.push_back(o);\n            trade(orderIndice[i]);\n            quote(); \n        }\n    }\n    return 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ij0q60w3"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1598",
+ "fetched_at": "2026-12-30T13:51:21+08:00",
+ "source": "luogu.com.cn"
+}

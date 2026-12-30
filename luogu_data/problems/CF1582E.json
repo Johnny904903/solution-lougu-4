@@ -1,0 +1,172 @@
+{
+ "pid": "CF1582E",
+ "type": "CF",
+ "name": "Pchelyonok and Segments",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 549,
+ "totalAccepted": 243,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "5\n1\n1\n3\n1 2 3\n5\n1 1 2 2 3\n7\n1 2 1 1 3 2 6\n5\n9 6 7 9 7",
+   "1\n1\n2\n3\n1"
+  ]
+ ],
+ "content": {
+  "name": "Pchelyonok and Segments",
+  "background": null,
+  "description": "Pchelyonok 决定送给 Mila 一份礼物。Pchelenok 已经买了一长度为 $n$ 的数组 $a$，但直接送数组太普通了。于是，他决定把数组的若干区间作为礼物送给 Mila！\n\nPchelenok 希望他的礼物足够美丽，因此他决定选择 $k$ 个互不重叠的数组区间 $[l_1, r_1]$，$[l_2, r_2]$，$\\ldots$，$[l_k, r_k]$，使得：\n\n- 第一个区间 $[l_1, r_1]$ 的长度为 $k$，第二个区间 $[l_2, r_2]$ 的长度为 $k-1$，……，第 $k$ 个区间 $[l_k, r_k]$ 的长度为 $1$；\n- 对于每一对 $i < j$，第 $i$ 个区间在数组中出现在第 $j$ 个区间之前（即 $r_i < l_j$）；\n- 这些区间的区间和严格递增（即设 $sum(l \\ldots r) = \\sum\\limits_{i=l}^{r} a_i$ 表示区间 $[l, r]$ 的和，则 $sum(l_1 \\ldots r_1) < sum(l_2 \\ldots r_2) < \\ldots < sum(l_k \\ldots r_k)$）。\n\nPchelenok 还希望他的礼物尽可能美丽，因此他想知道最大的 $k$ 是多少，使得他能送出这样的礼物！",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 100$），表示测试用例的数量。接下来的 $2 \\cdot t$ 行给出每个测试用例的描述。\n\n每个测试用例的第一行包含一个整数 $n$（$1 \\le n \\le 10^5$），表示数组的长度。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\ldots, a_n$（$1 \\le a_i \\le 10^9$），表示数组 $a$ 的元素。\n\n保证所有测试用例中 $n$ 的总和不超过 $10^5$。",
+  "formatO": "对于每个测试用例，输出最大的可能的 $k$。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ro89ck9z",
+   "title": "题解：CF1582E Pchelyonok and Segments",
+   "category": 2,
+   "time": 1767883404,
+   "upvote": 9,
+   "replyCount": 5,
+   "favorCount": 1,
+   "author": {
+    "uid": 1202669,
+    "name": "Gary0"
+   },
+   "content": "### 来发一个 $O(n \\log n)$ 的题解！\n\n## dp 设计\n\n首先我们还是正常 dp。考虑到从前往后很难，所以我们先把原序列翻转。\n\n**以下所有内容都基于翻转后的原序列。**\n\n设 $dp_{i,j}$ 表示前 $i$ 个项，目前答案是 $j$（即已经选了长度为 $1 \\sim j$ 的段），最后选的那段的元素总和的最小值。\n\n注意到有两种转移：\n\n- $dp_{i-1,j} \\to dp_{i,j}$，即不选这一项。  \n- 在 $\\sum_{x=i-j+1}^{i}a_x < dp_{i-j,j-1}$ 时，$\\sum_{x=i-j+1}^{i}a_x \\to dp_{i,j}$，即选了 $[i-j+1,i]$ 这一段。\n\n时间复杂度为 $O(n^2)$ 需要优化。\n\n## 转移优化\n\n先把第一位滚了，现在只剩下第二种转移。\n\n然后我们发现这个东西的 dp 数组是单调的，和 LIS 神似，可以在 dp 数组上二分找到需要转移的位置。\n\n但是有一个问题，就是我们的转移要从 $i-j$ 飞到 $i$。解决方案就是记录一下代办的转移，方法有很多，可以开 $n$ 个 `vector`，也可以用一个小根堆。我写的是小根堆。\n\n:::info[代码]{open}\n```cpp\n// Copyright 2012~2025 (C) Gary0\n// All rights reserved\n#include <bits/stdc++.h>\n#define inf 0x3f3f3f3f3f3f3f3f\ntypedef long long LL;\nusing namespace std;\n\n#ifdef LOCAL\n#include \"debug.h\"\n#else\n#define debug(x...) 0\n#endif\n\nint t;\n\nint n;\nint a[100005];\nLL s[100005], dp[100005];\n\nint main()\n{\n\tios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n\tcin >> t;\n\twhile (t--)\n\t{\n\t\tcin >> n;\n\t\tfor (int i = 1; i <= n; i++) cin >> a[i];\n\t\treverse(a + 1, a + n + 1);\n\t\tfor (int i = 1; i <= n; i++) s[i] = s[i - 1] + a[i];\n\t\tfor (int i = 0; i <= n; i++) dp[i] = 0;\n\t\tdp[0] = inf;\n\t\tpriority_queue<pair<int, pair<int, LL>>, vector<pair<int, pair<int, LL>>>, greater<pair<int, pair<int, LL>>>> pq;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t{\n\t\t\twhile (!pq.empty() && pq.top().first == i)\n\t\t\t{\n\t\t\t\tdp[pq.top().second.first] = max(dp[pq.top().second.first], pq.top().second.second);\n\t\t\t\tpq.pop();\n\t\t\t}\n\t\t\tint l = i, r = n + 1;\n\t\t\twhile (l + 1 < r)\n\t\t\t{\n\t\t\t\tint mid = l + r >> 1;\n\t\t\t\tif (s[mid] - s[i - 1] < dp[mid - i]) l = mid;\n\t\t\t\telse r = mid;\n\t\t\t}\n\t\t\tpq.push({ l + 1, { l - i + 1, s[l] - s[i - 1] } });\n\t\t}\n\t\twhile (!pq.empty())\n\t\t{\n\t\t\tdp[pq.top().second.first] = max(dp[pq.top().second.first], pq.top().second.second);\n\t\t\tpq.pop();\n\t\t}\n\t\tint ans = 0;\n\t\twhile (ans < n && dp[ans + 1]) ans++;\n\t\tcout << ans << \"\\n\";\n\t}\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ro89ck9z"
+  },
+  {
+   "lid": "x4w4liz5",
+   "title": "CF1582E Pchelyonok and Segments",
+   "category": 2,
+   "time": 1635402641,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "1582E. [Pchelyonok and Segments](https://codeforces.com/contest/1582/problem/E)\n\n简单 DP。如果从前往后考虑，我们不知道第一个区间长度是多少，因此从后往前 DP。设 $f_{i,j}$ 表示计算到第 $i$ 位的后缀，存在一个满足条件且最长区间长度 $[l,r]$ 为 $j$ 的 $[l,r]$ 区间和的最大值。\n\n转移首先 $f_{i,j}\\gets f_{i+1,j}$，然后计算 $[i,i+j-1]$ 的区间和 $s$，若 $s<f_{i+j,j-1}$ 则可以选择 $[i,i+j-1]$，令 $f_{i,j}\\gets \\max(f_{i,j},s)$。\n\n由于区间最长不超过 $\\sqrt n$ 故时间复杂度为 $\\mathcal{O}(n\\sqrt n)$。赛时因为没开 long long 挂了一发 /yun。\n\n```cpp\nconst int N=1e5+5;\nconst int K=555;\n\nll t,n,a[N],s[N];\nll f[N][K];\nvoid solve(){\n\tcin>>n,mem(f,0,n+5);\n\tfor(int i=1;i<=n;i++)cin>>a[i],s[i]=s[i-1]+a[i];\n\tfor(int i=n;i;i--)\n\t\tfor(int j=1;j<K&&i+j-1<=n;j++){\n\t\t\tf[i][j]=f[i+1][j];\n\t\t\tif(j==1)cmax(f[i][j],a[i]);\n\t\t\telse if(s[i+j-1]-s[i-1]<f[i+j][j-1])cmax(f[i][j],s[i+j-1]-s[i-1]);\n\t\t}\n\tfor(int i=K-1;i;i--)if(f[1][i])return cout<<i<<endl,void();\n}\n\nint main(){\n\tint T; cin>>T;\n\twhile(T--)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x4w4liz5"
+  },
+  {
+   "lid": "8cpg0w5z",
+   "title": "CF1582E题解",
+   "category": 2,
+   "time": 1635317224,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 68011,
+    "name": "KSToki"
+   },
+   "content": "# 题目大意\n给定一个长度为 $n$ 的数组 $a$，求最大的 $k$，使得能够从前往后选 $k$ 段，第 $i$ 段长度为 $k-i+1$，且 $k$ 段的和严格递增。\n# 题目分析\n这个 $k$ 最大只有 $\\sqrt n$ 级别，所以可以暴力枚举 $k$，复杂度是 $O(n\\sqrt n)$ 的。首先长度递减没办法利用 $k-1$ 的时候的答案，我们可以将数组翻转过来，那么要求改为第 $i$ 段长度为 $i$，且 $k$ 段的和严格递减。既然这样可以利用 $k-1$，肯定更好做。\n\n暴力设出状态 $f[i][j]$ 表示前 $i$ 个数里最长的那段达到了 $j$ 的段和的最大值，每次选择是不是在 $i$ 这里开的长度为 $j$ 的段，判断合法转移即可，还可以不加继承 $f[i-1][j]$ 的值。\n\n代码还是比较简单，注意边界问题。\n# 代码\n```cpp\n#include<bits/stdc++.h>\n#define YPC rubbish \n#define R register\n#define I inline\n#define ll long long\n#define ull unsigned long long\n#define LL __int128\n#define db double\nusing namespace std;\n#define pb push_back\n#define pii pair<int,int>\n#define pli pair<ll,int>\n#define pll pair<ll,ll>\n#define mp(x,y) make_pair(x,y)\n#define piii pair<pair<int,int>,int>\n#define mp3(x,y,z) make_pair(make_pair(x,y),z)\n#define fi first\n#define se second\n#define putint(x) printf(\"%d\\n\",x)\n#define putll(x) printf(\"%lld\\n\",x)\n#define putull(x) printf(\"%llu\\n\",x)\n#define lowbit(x) ((x)&(-(x)))\n#define chkmin(x,y) (x=min(x,y))\n#define chkmax(x,y) (x=max(x,y))\n#define inv(x) ksm(x,mod-2)\n#define inf (1e9)\n#define INF (1e18)\n#define eps (1e-8)\n#define For(i,x,y) for(R int i=x;i<=y;++i)\n#define For2(i,x,y,k) for(R int i=x;i<=y;i+=k)\n#define Rof(i,x,y) for(R int i=x;i>=y;--i)\n#define Rof2(i,x,y,k) for(R int i=x;i>=y;i-=k)\n#define ForG(i,edge,x) for(auto i:edge[x])\nI int read()\n{\n\tchar ch=getchar();\n\tint res=0,flag=1;\n\twhile(ch<'0'||ch>'9')\n\t{\n\t\tif(ch=='-')\n\t\t\tflag=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9')\n\t{\n\t\tres=res*10+ch-'0';\n\t\tch=getchar();\n\t}\n\treturn res*flag;\n}\nint T,n,a[100001];\nll s[100001],f[100001][501];\nint main()\n{\n\tT=read();\n\twhile(T--)\n\t{\n\t\tn=read();\n\t\tFor(i,1,n)\n\t\t{\n\t\t\ta[i]=read();\n\t\t\tFor(j,0,500)\n\t\t\t\tf[i][j]=0;\n\t\t}\n\t\treverse(a+1,a+n+1);\n\t\tFor(i,1,n)\n\t\t\ts[i]=s[i-1]+a[i];\n\t\tf[0][0]=INF;\n\t\tFor(i,1,n)\n\t\t{\n\t\t\tf[i][0]=INF;\n\t\t\tFor(j,1,min(i,500))\n\t\t\t{\n\t\t\t\tf[i][j]=f[i-1][j];\n\t\t\t\tif(s[i]-s[i-j]<f[i-j][j-1])\n\t\t\t\t\tf[i][j]=max(f[i][j],s[i]-s[i-j]);\n\t\t\t}\n\t\t}\n\t\tRof(i,500,1)\n\t\t\tif(f[n][i])\n\t\t\t{\n\t\t\t\tputint(i);\n\t\t\t\tbreak;\n\t\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8cpg0w5z"
+  },
+  {
+   "lid": "8dgo0gmo",
+   "title": "CF1582E Pchelyonok and Segments 个人题解",
+   "category": 2,
+   "time": 1635514795,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 261046,
+    "name": "Cht_master"
+   },
+   "content": "- 题意简述：给定数列 $a$，求最大的 $k$ 使得能从 $a$ 中选出 $k$ 个区间 $[l(i),r(i)]$ 满足 $r(i)-l(i)+1=n-i+1$ 且 $\\sum_{j=l(i-1)}^{r(i-1)}a(j)<\\sum_{j=l(i)}^{r(i)}a(j)$。\n\n- 题目解析：\n\n  - 观察数据范围，考虑 DP。从前往后难以设计状态，套路性的，考虑从后往前。\n\n  - 定义 $f(i,k)$ 表示从 $[i,n]$ 中选 $k$ 个满足题意的区间，最末一个区间的和的最大值。容易得到状态转移方程：\n    $$\n    f(i,k)=\\max(f(i+1,k),sum(i,i+k-1))\n    $$\n    从第二个状态转移需要满足：\n    $$\n    k\\ge1,i+k-1\\le n,sum(i,i+k-1)< f(i+k,k-1)\n    $$\n\n- ```cpp\n  #include<bits/stdc++.h>\n  #define ll long long\n  using namespace std;\n  const int mxN(1e5),mxK(5e2);\n  const ll INF(1e16);\n  int n,a[mxN+5];\n  ll psm[mxN+5],f[mxN+5][mxK+5];\n  ll SUM(int l,int r){return psm[r]-psm[l-1];}\n  int main(){\n  \tint T;scanf(\"%d\",&T);\n  \twhile(T--){\n  \t\tscanf(\"%d\",&n);\n  \t\tfor(int i(1);i<=n;++i)scanf(\"%d\",&a[i]),psm[i]=psm[i-1]+a[i];\n  \t\t\n  \t\tfor(int i(0);i*i<=((n+1)<<1);++i)f[n+1][i]=-INF;f[n+1][0]=INF;//f(n+1,0)=INF保证了最后k至少大于等于0.\n  \t\t\n  \t\tfor(int i(n);i>=1;--i)\n  \t\t\tfor(int j(0);j*j<=((n+1)<<1);++j){\n  \t\t\t\tf[i][j]=f[i+1][j];\n  \t\t\t\tif(j&&i+j-1<=n&&SUM(i,i+j-1)<f[i+j][j-1])f[i][j]=max(f[i][j],SUM(i,i+j-1));\n  \t\t\t}\n  \t\tfor(int i(sqrt((n+1)<<1));;--i)if(f[1][i]>0){printf(\"%d\\n\",i);break;}\n  \t}\n  \treturn 0;\n  }\n  ```\n\n  ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8dgo0gmo"
+  },
+  {
+   "lid": "tzngs0df",
+   "title": "【题解】CF1582E Pchelyonok and Segment",
+   "category": 2,
+   "time": 1636642852,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 297785,
+    "name": "mazy"
+   },
+   "content": "写篇简单的题解\n\n注意到区间 $i$ 一定在 $j$ 左边，于是这便是一个线性 DP 可以解决的问题。\n\n感觉区间长度由长变短有些别扭，可以先 `reverse` 一下。这样对应的区间长度就是 $1,2,\\cdots,k$ 了，此时我们要使得 $sum$ 严格单调减,可以预处理一下前缀和的区间长度。\n\n发现如果我们设 $dp[i][j]$ 表示前 $i$ 个数中最大区间和为 $j$ 的区间数会炸掉空间,还不好转移。\n套路式的，我们交换代价和dp维护的内容：设 $dp[i][j]$ 表示前 $i$ 个数中选了 $j$ 个区间的最大当前区间和。求一个使 $dp[i][j]\\not= 0$ 的最大的 $j$ 的值( $\\sup\\{j\\}$ )。\n\n转移方程:\n\n$$\n\\begin{cases}\n\tdp[i][j]=\\max(dp[i][j],dp[i-1][j]+a[i]-a[i-j])\n    \\quad sat. COND1.\n    \\\\\n    dp[i][j]=\\max(dp[i][j],pre[i]-pre[i-j])\n    \\quad sat.COND2\n\\end{cases}\n$$\n\n$$\n\\begin{cases}\n\tCOND1:sum(i-j,i-1)=dp[i-1][j])\\wedge (dp[i-1][j]+a[i]-a[i-j]<dp[i-j-1][j-1]\n    \\\\\n    COND2:sum(i,j)<dp[i-j][j-1]\n\\end{cases}\n$$\n\n对于第一种情况 (COND1):\n\n我们考虑将长度为 $j$ 的区间从 $i-1$ 平移到 $i$ ，第 $i-1$ 个和就是从 $dp[i-1][j]$ 扩展到 $dp[i][j]$ ,只需要计算变化即可，注意维护 $sum$ 单调。\n\n对于第二种情况 (COND2):\n\n我们考虑将长度为 $j-1$ 的长度的区间往后加一个长度为 $j$ 的区间。当前区间长度为差分的 $pre[i]-pre[i-j]$ ,注意维护 $sum$ 单调。\n\n由于 $n=\\sum_{j=1}^k j$ ,所以 $k$ 为 $\\sqrt{n}$ 级别的。\n\n时间复杂度 $O(n\\sqrt{n})$。\n\n**特别提醒：**\n\n此时 dp 值的设定是前缀中最大的，而我们第一种情况的转移要求的是第 $i-1$ 个位置是第二种情况算出来的最大值，(否则不是连续区间，不能扩展）因此要判断 $sum(i-j,i-1)=dp[i-1][j]$。\n(我被这个问题卡了好久)\n\n附AC代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ntypedef long long ll;\ntypedef unsigned long long ull;\n\nconst int INF = 0x3f3f3f3f;\nconst int MAXN= (int)1e5+7;\n\ninline int read()\n{\n    int x=0,f=1;char ch=getchar();\n    while(ch<48||ch>57) {if(ch=='-') f=-1;ch=getchar();}\n    while(ch>=48&&ch<=57)   x=x*10+ch-48,ch=getchar();\n    return x*f;\n}\n\nint n;\nll dp[MAXN][507],pre[MAXN],sum[507],a[MAXN];\n\nvoid solve()\n{\n\tfor(int i=1;i<=n;i++)\tpre[i]=pre[i-1]+a[i];\n\tint ans=1;\n\tfor(int i=1;i<=n;i++)\tdp[i][1]=max(dp[i-1][1],a[i]);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;sum[j]<=i;j++)\n\t\t{\n\t\t\tif(j^1)\tdp[i][j]=dp[i-1][j];\n\t\t\tif(pre[i-1]-pre[i-j-1]==dp[i-1][j]&&dp[i-1][j]+a[i]-a[i-j]<dp[i-j-1][j-1])\n\t\t\t\tdp[i][j]=max(dp[i][j],dp[i-1][j]+a[i]-a[i-j]);\n\t\t\tif(pre[i]-pre[i-j]<dp[i-j][j-1])\n\t\t\t{\n\t\t\t\tans=max(ans,j);\n\t\t\t\tdp[i][j]=max(dp[i][j],pre[i]-pre[i-j]);\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n}\n\nsigned main()\n{\n\tint T=read();\n\tfor(int i=1;i<=500;i++)\tsum[i]=sum[i-1]+(ll)i;\n    while(T--)\n\t{\n\t\tn=read();\n\t\tfor(int i=1;i<=n;i++)\ta[i]=read();\n\t\treverse(a+1,a+n+1);\n\t\tsolve();\n\t}\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tzngs0df"
+  },
+  {
+   "lid": "w0vdc2u8",
+   "title": "题解：CF1582E Pchelyonok and Segments",
+   "category": 2,
+   "time": 1730788412,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 464602,
+    "name": "Day_Tao"
+   },
+   "content": "题目的要求约束感觉有点大，不妨给转化成翻转序列之后划分区间长度增加、区间和递减。观察这个数据范围很根号，分析了一下发现最多划分 $\\mathcal{O}(\\sqrt{n})$ 段。考虑从这里入手。\n\n不难发现，对于同一个前缀划分同一种段数，我们不关心具体怎么划分的，只会关心这样划分的最后一段的区间和是多少。这样我们就可以设 $f_{i,j}$ 表示以 $i$ 结尾，已经划分了 $j$ 段最后一段区间之和。记 $s$ 为前缀和数组。转移：\n\n$$f_{i,j}=\\begin{cases}f_{i-1,j}&f_{i-j,j-1}\\le s_i-s_{i-j}\\\\\\max\\{f_{i-1,j},s_i-s_{i-j}\\}&f_{i-j,j-1}>s_i-s_{i-j}\\end{cases}$$\n\n初始化为 $f_{0,j}=\\infty$。时间复杂度 $\\mathcal{O}(n\\sqrt{n})$。\n\n**Code：**\n\n```cpp\nint n,f[N][500],a[N],s[N],ans;\ninline void SOLVE(){\n\tn=rd();for(int i=1;i<=n;i++)a[i]=rd(),f[i][0]=INF;f[0][0]=INF;\n\treverse(a+1,a+n+1);for(int i=1;i<=n;i++)s[i]=s[i-1]+a[i];\n\tfor(int i=1;i<=n;i++)for(int j=1;j*(j+1)/2<=i;j++)\n\t\tif(f[i-j][j-1]<=s[i]-s[i-j])f[i][j]=f[i-1][j];\n\t\telse f[i][j]=max(f[i-1][j],s[i]-s[i-j]);\n\tfor(int i=1;i*(i+1)/2<=n;i++)if(f[n][i])ans=i;\n\tprintf(\"%lld\\n\",ans);return ;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w0vdc2u8"
+  },
+  {
+   "lid": "8s4mvxo2",
+   "title": "CF1582E Pchelyonok and Segments (动态规划)",
+   "category": 2,
+   "time": 1706100508,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 427623,
+    "name": "XiaoQuQu"
+   },
+   "content": "考虑 DP，发现 $k$ 最多不超过 $O(\\sqrt n)$，所以设 $f_{i,j}$ 表示考虑后 $i$ 个数，分成 $j$ 段，当前这段（也就是长度为 $j$ 的这一段）的和的最大值，发现可以简单转移，即 $f_{i,j}=\\max(f_{i+1,j},(sum_{i+j-1}-sum_{i-1})[sum_{i+j-1}-sum_{i-1} > f_{i+j,j-1}])$。\n\n最后时间复杂度 $O(n \\sqrt n)$。\n\n```cpp\nconst int MAXN = 500, MAXQ = 1e5 + 5;\nint n, f[MAXQ][MAXN], a[MAXQ], s[MAXQ];\n\nvoid work() {\n\tcin >> n;\n\tfor (int i = 1; i <= n; ++i) cin >> a[i];\n\tfor (int i = 1; i <= n; ++i) s[i] = s[i - 1] + a[i];\n\tfor (int i = n; i >= 1; --i) {\n\t\tf[i][1] = max(a[i], f[i + 1][1]);\n\t\tfor (int j = 2; j <= (n - i + 1); ++j) {\n\t\t\tif (j * (j + 1) / 2 > (n - i + 1)) break;\n\t\t\tf[i][j] = f[i + 1][j];\n\t\t\tif (f[i + j][j - 1] > s[i + j - 1] - s[i - 1]) \n\t\t\t\tf[i][j] = max(f[i][j], s[i + j - 1] - s[i - 1]);\n\t\t}\n\t}\n\tint ans = 0;\n\tfor (int i = 1; i < MAXN; ++i) {\n\t\tif (f[1][i] > 0) ans = i;\n\t}\n\tfor (int i = n; i >= 1; --i) {\n\t\tfor (int j = 1; j <= (n - i + 1); ++j) {\n\t\t\tif (j * (j + 1) / 2 > (n - i + 1)) break;\n\t\t\tf[i][j] = INT_MIN;\n\t\t}\n\t}\n\tcout << ans << endl;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8s4mvxo2"
+  },
+  {
+   "lid": "sr9tbwtd",
+   "title": "CF1582E题解",
+   "category": 2,
+   "time": 1635571267,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 115159,
+    "name": "laboba"
+   },
+   "content": "一个不是很难的DP。首先很容易猜到状态 $f_{i,j}$ 表示表示考虑 $i\\sim n$ 选出 $j$ 个区间时第 $j$ 个区间，但是会发现如果储存是否能取到 $(i,j)$，会十分难转移，因为 $sum(l_j,r_j)<sum(l_{j-1},r_{j-1})$ 这个限制很难体现。所以可以让   $f_{i,j}$ 表示 $i\\sim n$ 选出 $j$ 个区间时第 $j$ 个区间的和所能取到的最大值。\n\n接下来考虑转移：显然有两种可能：第 $j$ 个区间包含或不包含 $a_i$，分别对应 $sum_{i\\sim i+j-1}$、$f_{i+1,j}$，其中第一种转移需要满足条件 $sum_{i\\sim i+j-1}<f_{i+j,j-1}$ 最后答案就是满足 $f_{1,i}>0$ 最大的 $i$。\n\nCode：\n```cpp\n#include<cstdio>\n#include<cmath>\n#include<algorithm>\nusing namespace std;\nconst int N=100100,sqN=500;\nint n;\nint a[N];\nlong long sum[N];\nlong long f[N][sqN];\nvoid init(){\n\tfor(int i=1;i<=n;i++)sum[i]=0;\n\tfor(int i=1;i<=n;i++)for(int j=1;j*(j+1)/2<=n;j++)f[i][j]=0;\n}\nint main(){\n\tint t;\n\tscanf(\"%d\",&t);\n\tfor(int i=1;i<N;i++)f[i][0]=1000000000000000;//f[i][1]没有转移限制 \n\twhile(t--){\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;i++)scanf(\"%d\",&a[i]),sum[i]=sum[i-1]+a[i];\n\t\tfor(int i=n;i>=1;i--){\n\t\t\tfor(int j=1;i+j*(j+1)/2-1<=n;j++)f[i][j]=max(f[i+1][j],(sum[i+j-1]-sum[i-1]<f[i+j][j-1])*(sum[i+j-1]-sum[i-1]));\t\n\t\t}\n\t\tfor(int i=sqrt(n*2)+1;i>=1;i--)if(f[1][i]){printf(\"%d\\n\",i);break;}\n\t\tinit();\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sr9tbwtd"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1582E",
+ "fetched_at": "2026-12-30T13:37:31+08:00",
+ "source": "luogu.com.cn"
+}

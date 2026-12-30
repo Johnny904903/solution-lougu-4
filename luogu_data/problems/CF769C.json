@@ -1,0 +1,116 @@
+{
+ "pid": "CF769C",
+ "type": "CF",
+ "name": "Cycle In Maze",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 162,
+ "totalAccepted": 40,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   15000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2 3 2\n.**\nX..\n",
+   "RL\n"
+  ],
+  [
+   "5 6 14\n..***.\n*...X.\n..*...\n..*.**\n....*.\n",
+   "DLDDLLLRRRUURU\n"
+  ],
+  [
+   "3 3 4\n***\n*X*\n***\n",
+   "IMPOSSIBLE\n"
+  ]
+ ],
+ "content": {
+  "name": "Cycle In Maze",
+  "background": null,
+  "description": "机器人位于一个大小为 $n \\times m$ 的矩形迷宫中。迷宫的每个格子要么为空，要么被障碍物占据。机器人可以向左（符号 \"L\"）、右（符号 \"R\"）、上（符号 \"U\"）或下（符号 \"D\"）移动到相邻格子，只有该格子为空时才能移动。最初，机器人位于一个空格子。\n\n你的任务是找到字典序最小、长度恰好为 $k$ 的机器人的环路，要求该环路起点和终点都在机器人最初所在的格子。机器人可以多次经过任意格子（包括起点）。\n\n机器人的路径以仅包含 \"L\"、\"R\"、\"U\"、\"D\" 的字符串给出。例如，如果机器人首先向下走，然后向左，再向右，最后向上，其路径可表示为 \"DLRU\"。\n\n本题不要求最短路径的长度，只需求出字典序最小（按字母顺序即字典顺序）的满足条件的路径。",
+  "formatI": "第一行包含三个整数 $n$、$m$ 和 $k$（$1 \\leq n, m \\leq 1000$，$1 \\leq k \\leq 10^{6}$），分别表示迷宫的大小和路径长度。\n\n接下来的 $n$ 行，每行包含 $m$ 个字符，表示迷宫的情况。如果字符为 \".\"，表示该格子为空；如果为 \"*\"，表示该格子为障碍物；如果为 \"X\"，表示机器人初始时在该空格子。保证 \"X\" 在迷宫中恰好出现一次。",
+  "formatO": "输出机器人的一个字典序最小、长度恰好为 $k$ 的路径，该路径起点和终点均为机器人初始所在的格子。如果不存在这样的路径，输出 \"IMPOSSIBLE\"（不带引号）。",
+  "hint": "在第一个样例中，存在两条长度为 $2$ 的环路——\"UD\" 和 \"RL\"。第二条在字典序上更小。\n\n在第二个样例中，机器人的移动方式应为：下、左、下、下、左、左、左、右、右、右、上、上、右、上。\n\n在第三个样例中，机器人无法移动到相邻格子，因为都被障碍物阻挡。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jiojr51n",
+   "title": "CF769C题解",
+   "category": 2,
+   "time": 1639283540,
+   "upvote": 4,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 312795,
+    "name": "Fall_X"
+   },
+   "content": "### [题目传送门](https://www.luogu.com.cn/problem/CF769C)\n这题我们乍一看呢发现是个搜索，但一看 k 的范围大小，就可以知道，要用一点巧办法剪枝：\n因为上下左右字典序排下来是 DLRU ，可以发现正好反过来（前半部分是 DL，后半部分 RU，也就说原路返回，字典序最小）\n于是可以列下如下思路：\n\n- k 是奇数的话无解\n- 先用 dfs 求出前半部分，然后按照 D-U L-R ，得出后半部分 \n\n但是，这样 test 49 就 wa 了，为什么，给出一个例子（其中 b 是空地）：\n```\n7 4 18\n..X.\n....\n....\n....\n.**.\n....\n*b..\n```\n发现 DDDLLDDLD 后走到 b 就该原路返回了，但剩下走 RRUUULUUU 的话更优，算法不对。\n\n所以我们换一种思想，先用 bfs 求出到每个点的距离，然后 dfs ，如果到 X 的距离大于了剩下可走的步数，剪枝，就解决了。\n\n接着，上代码！！\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nlong long n, m, k, xx[] = {1, 0, 0, -1}, yy[] = {0, -1, 1, 0}, flag, ans[1000010], t[1010][1010];\nchar c[1010][1010], p[] = {'D', 'L', 'R', 'U'};\nqueue<long long> hx, hy;\nvoid bfs(long long ux, long long uy) { //bfs\n\thx.push(ux);\n\thy.push(uy);\n\tt[ux][uy] = 0;\n\twhile(!hx.empty()) {\n\t\tfor(int i = 0; i < 4; i++) {\n\t\t\tlong long tx = hx.front() + xx[i], ty = hy.front() + yy[i];//下一步走的地方\n\t\t\tif((tx % (n + 1)) && (ty % (m + 1)) && c[tx][ty] != '*' && t[tx][ty] > t[hx.front()][hy.front()] + 1) {//判断是否能走和有没有遍历过\n\t\t\t\tt[tx][ty] = t[hx.front()][hy.front()] + 1;\n\t\t\t\thx.push(tx);\n\t\t\t\thy.push(ty);\n\t\t\t}\n\t\t}\n\t\thx.pop();\n\t\thy.pop();\n\t}\n}\nvoid dfs(long long tx, long long ty, long long step) {//dfs\n\tif(step > k) {\n\t\tfor(int i = 1; i <= k; i++) cout << p[ans[i]];//输出\n\t\tflag = 1;//标记已经得出答案了\n\t\treturn;\n\t}\n\tfor(int i = 0; i < 4; i++)\n\t\tif(((tx + xx[i]) % (n + 1)) && ((ty + yy[i]) % (m + 1)) && c[tx + xx[i]][ty + yy[i]] != '*') {//判断是否能走和有没有遍历过\n\t\t\tif(t[tx + xx[i]][ty + yy[i]] > k - step + 1) continue;//如果到X的距离大于了剩下可走的步数，剪枝\n\t\t\tans[step] = i;\n\t\t\tdfs(tx + xx[i], ty + yy[i], step + 1);\n\t\t\tif(flag) return;//如果已经得出答案了就return\n\t\t}\n}\nint main() {\n\tmemset(t, 0x7f, sizeof(t));//初始化\n\tcin >> n >> m >> k;\n\tif(k % 2) {//k是奇数就输出IMPOSSIBLE\n\t\tcout << \"IMPOSSIBLE\";\n\t\treturn 0; \n\t}\n\tfor(int i = 1; i <= n; i++)\n\t\tfor(int j = 1; j <= m; j++)\n\t\t\tcin >> c[i][j];\n\tfor(int i = 1; i <= n; i++)\n\t\tfor(int j = 1; j <= m; j++)\n\t\t\tif(c[i][j] == 'X') {//如果这个点是X\n\t\t\t\tbfs(i, j);\n\t\t\t\tdfs(i, j, 1);\n\t\t\t}\n\tif(!flag) cout << \"IMPOSSIBLE\";//如果没有遍历到，输出IMPOSSIBLE\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jiojr51n"
+  },
+  {
+   "lid": "q7f7h53z",
+   "title": "题解：CF769C Cycle In Maze",
+   "category": 2,
+   "time": 1748967445,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 1101262,
+    "name": "Ashankamiko"
+   },
+   "content": "# 题目简述\n### 题意\n给定一个 $n \\times m$ 的地图，求出一条路径，满足下列所有要求：\n- 以 `X` 为起点、终点。\n- 路径长度为 $k$。\n- 按照上下左右（`U`、`D`、`L`、`R`）的移动方式进行移动。\n- 按照移动顺序的字典序进行排列，输出字典序最小的那一条路径。\n### 思路\n首先是字典序的问题，我们应该用贪心的思想写代码，优先搜索字典序小的方向，所以搜索顺序应该是：`D`、`L`、`R`、`U`。\n\n不知道为什么，这个思路我总觉得没问题，但是总是卡在第 $8$ 个测试点，原因是 MLE，卡了很久：\n- 可以采用 bfs，先求出从 `X` 到任意一格的字典序最小的路径，并记录其终点 $(ex,ey)$。\n- 再从终点 $(ex,ey)$ 开始搜索字典序最小的能到达 `X` 的最短路径。\n\n所以我换了个思路，bfs 太占内存了，所以我们采用 dfs，毕竟这一题给 $15$ 秒非常充足。\n\n接下来考虑 dfs 的剪枝：\n- 要知道这一题的搜索规模很大，所以我们剪枝的时候要考虑当前分支的剩余步数 $k \\div 2-r$ 够不够返回起点，如果不够，提前减掉。\n\n所以我们只需要先用 bfs 跑一趟单元最短路径，求出从起点到任意一点的最短路径 $dis_{i,j}$。~~我就不信这都能 MLE。~~\n\n然后用 dfs 求出整条的路径就行了，剪枝的部分就是如果 `dis[tx][ty] <= k - r + 1`，则仍然可以继续浪，否则就是步数不够，搜索下一个分支。\n\n### 一点点小优化\n在 C++ 中，`exit(0)` 表示终止整个程序，与 `return 0` 不同的是，`return 0` 只能在主函数中使用，但是 `exit(0)` 属于是通用的，也能在 dfs 中使用，如果搜到了答案，输出后就直接用 `exit(0)` 终止整个程序，没有必要再进行回溯了。\n## AC 代码\n![](https://cdn.luogu.com.cn/upload/image_hosting/ywhn1qof.png)\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define in cin\n#define out cout\nint n, m, k, dx[4] = {1, 0, 0, -1}, dy[4] = {0, -1, 1, 0}, dis[1005][1005], sx, sy;\nchar maps[1010][1010], p[] = {'D', 'L', 'R', 'U'};\nstring use[4] = {\"D\", \"L\", \"R\", \"U\"};\nstruct node {\n\tint x, y, r;\n};\nqueue<node> q;\nvoid bfs_dis() {\n\twhile (!q.empty()) {\n\t\tint ux = q.front().x, uy = q.front().y, ur = q.front().r;\n\t\tq.pop();\n\t\tfor (int i = 0; i < 4; i++) {\n\t\t\tint tx = dx[i] + ux, ty = uy + dy[i];\n\t\t\tif (tx > 0 && ty > 0 && tx <= n && ty <= m && maps[tx][ty] != '*' && dis[tx][ty] == 0x3f3f3f3f)\n\t\t\t\tdis[tx][ty] = ur + 1, q.push({tx, ty, ur + 1}); //处理dis\n\t\t}\n\t}\n}\nstring s;\nvoid dfs(int x, int y, int r) {\n\tif (r > k) {\n\t\tout << s;\n\t\texit(0);\n\t}\n\tfor (int i = 0; i < 4; i++) {\n\t\tint tx = dx[i] + x, ty = y + dy[i];\n\t\tif (tx > 0 && ty > 0 && tx <= n && ty <= m && maps[tx][ty] != '*' && dis[tx][ty] <= k - r + 1)\n\t\t\ts += use[i], dfs(tx, ty, r + 1);\n\t}\n}\nint main() {\n\tmemset(dis, 0x3f, sizeof(dis));\n\tin >> n >> m >> k;\n\tif (k % 2) {\n\t\tout << \"IMPOSSIBLE\";\n\t\treturn 0;\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= m; j++) {\n\t\t\tin >> maps[i][j];\n\t\t\tif (maps[i][j] == 'X')\n\t\t\t\tq.push({i, j, 0}), dis[i][j] = 0, sx = i, sy = j;\n\t\t}\n\tbfs_dis(); //bfs获取dis\n\tdfs(sx, sy, 1); //搜索路径\n\tout << \"IMPOSSIBLE\"; //无解\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q7f7h53z"
+  },
+  {
+   "lid": "1axqx0b5",
+   "title": "CF769C 题解",
+   "category": 2,
+   "time": 1727929465,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 481437,
+    "name": "Gapple"
+   },
+   "content": "我们注意到 $k \\le 10^6$ 且有 15 秒时限，可以考虑 DFS 剪枝。\n\n那么如何剪枝？\n\n当剩余步数不足以回到起点时就剪枝，剩余步数可以 BFS 预处理。同时，搜索时按字典序升序的顺序搜索，即按 `DLRU` 的顺序搜索。\n\n[AC 记录](https://vjudge.net/solution/54675528/iUWZU5ZI0u6GKepH5TdF)（264 ms）。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1axqx0b5"
+  },
+  {
+   "lid": "b2w0leya",
+   "title": "题解：CF769C Cycle In Maze",
+   "category": 2,
+   "time": 1724295985,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 368204,
+    "name": "时之虫"
+   },
+   "content": "upd：修改了代码里一处明显但没有报错的 RE 。\n\n虽然整整 15s 的时限给足了 dfs 剪枝，但还是来个相对比较正经的解法。\n\n两遍 bfs ，第一遍求出起点到所有点的最短路。  \n\n然后开始算法。从起点开始，每一步根据 DLRU 的顺序依次判断，能走即走，最小化字典序。  \n\n直到有一次不得不回去，即到起点的最短距离正好等于剩余步数，那就再 bfs 一遍，然后沿着所有最短路中当前点到起点的最小的字典序回去即可。具体的，想做到字典序最小化， bfs 里面的循环还是贪心式地根据 DLRU 的顺序遍历即可。\n\n总结一下，第一次 bfs 求的是距离，以便能及时回溯，接着贪心地游走，最后需要回溯时第二遍 bfs 求的则是所有回溯方案中的最优方案，也就是做到字典序最小。\n\n这个解法跑得贼快，实测用时 124ms ，貌似能排进目前的前三。\n\n## code\n\n非常的丑。\n\n```cpp\n//writer:Oier_szc\n\n#include <bits/stdc++.h>\n//#include <windows.h>\n#define ED cerr<<endl;\n#define TS cerr<<\"I AK IOI\"<<endl;\n#define cr(x) cerr<<x<<endl;\n#define cr2(x,y) cerr<<x<<\" \"<<y<<endl;\n#define cr3(x,y,z) cerr<<x<<\" \"<<y<<\" \"<<z<<endl;\n#define cr4(x,y,z,w) cerr<<x<<\" \"<<y<<\" \"<<z<<\" \"<<w<<endl;\n#define pii pair<int,int>\n#define mk make_pair\n#define fi first\n#define se second\nusing namespace std;\nconst int N=1e3+5,INF=2e9,mod=1e9+7;\nint n,m,k;\nint dr[4][2]={{1,0},{0,-1},{0,1},{-1,0}};\nchar a[N][N],op[4]={'D','L','R','U'};\nchar ans[N*N];\nint vis[N][N],fr[N][N],dis[N][N];\n\nbool in(int x,int y) {\n\treturn x>=1&&x<=n&&y>=1&&y<=m;\n}\n\nvoid bfs(int x,int y) {\n\tqueue<pii> q;\n\tq.push({x,y});\n\tfor(int i=1;i<=n;++i) {\n\t\tfor(int j=1;j<=m;++j) {\n\t\t\tvis[i][j]=0;\n\t\t}\n\t}\n\tvis[x][y]=1,dis[x][y]=0;\n\twhile(!q.empty()) {\n\t\tpii now=q.front();q.pop();\n\t\tfor(int i=0;i<4;++i) {\n\t\t\tint tx=now.fi+dr[i][0],ty=now.se+dr[i][1];\n\t\t\tif(in(tx,ty)&&a[tx][ty]!='*'&&!vis[tx][ty]) {\n\t\t\t\tvis[tx][ty]=1,fr[tx][ty]=i;\n\t\t\t\tdis[tx][ty]=dis[now.fi][now.se]+1;\n\t\t\t\tq.push({tx,ty});\n\t\t\t}\n\t\t}\n\t}\n}\nint main()\n{\n\tscanf(\"%d%d%d\",&n,&m,&k);\n\tint sx=-1,sy=-1,x,y;\n\tfor(int i=1;i<=n;++i) {\n\t\tscanf(\"%s\",a[i]+1);\n\t\tfor(int j=1;j<=m;++j) {\n\t\t\tif(a[i][j]=='X') {\n\t\t\t\tsx=i,sy=j;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\tif(k&1) {\n\t\tputs(\"IMPOSSIBLE\");\n\t\treturn 0;\n\t}\n\tbfs(sx,sy);\n\tx=sx,y=sy;\n\tfor(int t=1;t<=k;++t) {\n\t\tif(k-t+1==dis[x][y]) {\n\t\t\tbfs(x,y),x=sx,y=sy;\n\t\t\twhile(k>=t) {\n\t\t\t\tint way=fr[x][y];\n\t\t\t\tans[k]=op[way];\n\t\t\t\tx+=dr[3-way][0],y+=dr[3-way][1];\n\t\t\t\t--k;\n\t\t\t}\n\t\t\tbreak;\n\t\t}\n\t\tint ok=0;\n\t\tfor(int i=0;i<4;++i) {\n\t\t\tint tx=x+dr[i][0],ty=y+dr[i][1];\n\t\t\tif(in(tx,ty)&&a[tx][ty]!='*') {\n\t\t\t\tans[t]=op[i];\n\t\t\t\tx=tx,y=ty,ok=1;break;\n\t\t\t}\n\t\t}\n\t\tif(!ok) {\n\t\t\tputs(\"IMPOSSIBLE\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\tputs(ans+1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b2w0leya"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF769C",
+ "fetched_at": "2026-12-30T13:47:10+08:00",
+ "source": "luogu.com.cn"
+}

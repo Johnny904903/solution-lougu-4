@@ -1,0 +1,240 @@
+{
+ "pid": "CF1661D",
+ "type": "CF",
+ "name": "Progressions Covering",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  111,
+  330
+ ],
+ "tagNames": [
+  "贪心",
+  "枚举",
+  "差分"
+ ],
+ "totalSubmit": 1314,
+ "totalAccepted": 435,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n5 4 6",
+   "5"
+  ],
+  [
+   "6 3\n1 2 3 2 2 3",
+   "3"
+  ],
+  [
+   "6 3\n1 2 4 1 2 3",
+   "3"
+  ],
+  [
+   "7 3\n50 17 81 25 42 39 96",
+   "92"
+  ]
+ ],
+ "content": {
+  "name": "Progressions Covering",
+  "background": null,
+  "description": "给定两个数组：一个长度为 $n$ 的数组 $a$，初始时所有元素均为 $0$，以及一个长度为 $n$ 的数组 $b$，其中包含 $n$ 个整数。\n\n你可以对数组 $a$ 进行如下操作任意次：选择 $a$ 的一个长度为 $k$ 的子段，并在该子段上加上等差数列 $1, 2, \\ldots, k$，即对子段的第一个元素加 $1$，第二个元素加 $2$，依此类推。所选子段必须完全位于数组 $a$ 的范围内（即如果子段左端点为 $l$，则需满足 $1 \\le l \\le l + k - 1 \\le n$）。注意，每次加的等差数列始终为 $1, 2, \\ldots, k$，而不是 $k, k-1, \\ldots, 1$ 或其他形式（即子段最左边的元素总是加 $1$，第二个元素加 $2$，以此类推）。\n\n你的任务是求出使得对每个 $i$（$1 \\le i \\le n$）都有 $a_i \\ge b_i$ 所需的最小操作次数。注意，所有元素都必须同时满足 $a_i \\ge b_i$。",
+  "formatI": "输入的第一行包含两个整数 $n$ 和 $k$（$1 \\le k \\le n \\le 3 \\times 10^5$），分别表示数组的长度和子段的长度。\n\n第二行包含 $n$ 个整数 $b_1, b_2, \\ldots, b_n$（$1 \\le b_i \\le 10^{12}$），其中 $b_i$ 表示数组 $b$ 的第 $i$ 个元素。",
+  "formatO": "输出一个整数，表示满足 $a_i \\ge b_i$ 的最小操作次数。",
+  "hint": "考虑第一个样例。在这个测试中，我们实际上没有选择的余地，必须至少加 $5$ 次等差数列，才能使第一个元素等于 $5$。此时数组 $a$ 变为 $[5, 10, 15]$。\n\n再看第二个样例。我们可以在区间 $[1, 3]$ 上加一次等差数列，在区间 $[4, 6]$ 上加两次等差数列。此时数组 $a$ 变为 $[1, 2, 3, 2, 4, 6]$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "t26hzr3d",
+   "title": "CF1661D Progressions Covering 题解",
+   "category": 2,
+   "time": 1696074244,
+   "upvote": 18,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 367343,
+    "name": "SDLTF_凌亭风"
+   },
+   "content": "假设你在玩 MC，并且你已经开发出了金苹果农场，现在你掉了一格饱食度，你想补回来，怎么补？\n\n显然的，直接吃一个金苹果是最不耗脑子的做法。\n\n对于这个题，每一个没有达到的数，我们就让他成为等差数列的最后一项一次性满足就好了。\n\n维护等差数列有很多种方法，双差分或者差分树状数组都可以。\n\n由于没看懂讲课人的代码被钉在了耻辱柱上，所以写一个有详细注释的版本。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\n// raw : 原始数组\nint n, k, raw[300003], tot[300003], ans;\n\nsigned main() {\n\tios::sync_with_stdio(false); cin.tie(0);\n\tcin >> n >> k;\n\tfor(int i = 1; i <= n; ++ i) cin >> raw[i];\n\t\n\t// 由于我们只关心等差数列的最后一项落到了谁身上\n\t// 于是直接枚举等差数列的最后一项的位置\n\tfor(int i = n, sum = 0, now = 0; i >= 1; -- i) {\n\t\t// 坑：倒着枚举的时候请注意\n\t\t// 该位置的下标可能小于 k\n\t\t// pos 是等差数列第一项的位置，len 是该数列的长度\n\t\tint pos = max(1ll, i - k + 1ll), len = i - pos + 1ll;\n\t\traw[i] -= sum;\n\n\t\t// opcnt 是理论需要的操作次数，当 opcnt > 0 的时候，说明一次还搞不完\n\t\tint opcnt = (raw[i] + len - 1) / len;\n\t\tif(opcnt > 0) ans += opcnt, now += opcnt, sum += 1ll * len * opcnt, tot[pos] += opcnt;\n\t\tsum -= now, now -= tot[i];\n\t}\n\tcout << ans;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t26hzr3d"
+  },
+  {
+   "lid": "4k1n9e0w",
+   "title": "CF1661D Progressions Covering 题解",
+   "category": 2,
+   "time": 1696340526,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 745171,
+    "name": "Po7ed"
+   },
+   "content": "**[题目传送门](https://www.luogu.com.cn/problem/CF1661D)**\n### 前言\n本篇题解亮点在于解释如何一遍从后往前扫一边双重差分。\n### 解法\n贪心，从右往左依次满足每个数。至于贪心的正确性其他题解已经讲得很清楚了，不再赘述。\n而题目中将数组 $a$ 加到 $a_i\\ge b_i$ 等价于把 $b_i+\\Delta b_i\\le0$。\n\n**重点是如何维护贪心过程中进行的区间减等差数列。**\n暴力减等差数列十分麻烦，有没有替代的方法？\n\n先看这张图，数组 $\\Delta b$ 初始时全是 $0$，我们减去一个等差数列（用大括号括起来的）后变成：\n$$\n\\cdots~0~\\overbrace{-d~{-2d}~{-3d} ~{-4d}}^{[l,i]}~0\\cdots\n$$\n\n对它进行差分两次（从右往左）：\n\n| 下标 | $l-2$ | $l-1$ | $l$ | $l+1$ | $i-1$ | $i$ |$i+1$|\n|-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n| 数组 $\\Delta b$ | $0$ | $0$ | $-d$ | $-2d$ | $-3d$ | $-4d$ | $0$ |\n| 差分数组 | $0$ | $+d$ | $+d$ | $+d$ | $+d$ | $-4d$ | $0$ |\n| 双重差分数组 $c$ | $-d$ | $0$ | $0$ | $0$ | $+5d$ | $-4d$ | $0$ |\n\n我们发现，只要在 $c$ 上标记 $3$ 个位置即可：$l-2,i-1,i$。\n我们可以用 $c$ 对应 $\\Delta b$，需要 $\\Delta b$ 时进行对 $c$ 进行两次前缀和还原出 $\\Delta b$。\n\n但是麻烦还没完，我们要一边维护 $c$，一边算出 $\\Delta b_i$ 的值。\n\n将操作分为三部分：\n1. 进行还原，通过 $c$ 算出 $\\Delta b_i$，即代码中的 `sum2`。\n2. 计算 $b_i+\\Delta b_i$ 和应该贪心地减去几个等差数列。\n3. 如果要减，那么对 $c$ 进行标记，表示出减去的等差数列，并修正一些中间变量如代码中的 `sum1` 和 `sum2`。因为如果要减，就要更新 $c_i$，而在第 $1$ 步中根据 $c_i$ 算的 `sum1` 和 `sum2`（即 $\\Delta b$）也要修正。\n\n具体见代码。\n### 代码\n```cpp\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\ntypedef long long ll;\nconst int N=300005;\nint n,k;\nll ans,sum1,sum2;\nll b[N],c[N];// 原数组和双重差分数组。注意双重差分数组两次前缀和（“解码”）后\n// 得出的是原数组要减去的值（即差值）。\n\nint main()\n{\n\tscanf(\"%d %d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",b+i);\n\t}\n\tfor(int i=n;i>0;i--)// 从后往前扫\n\t{\n    \t// 还原\n\t\tsum1+=c[i];// 一次前缀和\n\t\tsum2+=sum1;// 两次前缀和\n        // 计算要减去多少个等差数列（用 d 表示）。注意不要越界。\n\t\tll l=max(1,i-k+1),len=i-l+1,d=(b[i]+sum2+len-1)/len;\n\t\tif(d>0)// 如果要减\n\t\t{\n\t\t\tans+=d;// 记录答案\n            // 标记 c 数组。\n\t\t\tif(l-2>0)\n\t\t\t{\n\t\t\t\tc[l-2]-=d;\n\t\t\t}\n\t\t\tc[i-1]+=(len+1)*d;\n            // 修正两个前缀和。可以看上面的表格理解。\n\t\t\tsum1-=len*d;\n\t\t\tsum2-=len*d;\n\t\t}\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4k1n9e0w"
+  },
+  {
+   "lid": "kngicwk0",
+   "title": "CF1661D Progressions Covering 题解",
+   "category": 2,
+   "time": 1649640561,
+   "upvote": 6,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 223559,
+    "name": "XL4453"
+   },
+   "content": "### $\\text{Difficulty : 1900}$\n---\n场上第三，差一点就抢到一血了。\n\n---\n### 解题思路：\n\n考虑贪心。\n\n从后往前依次考虑每一个位置，如果这个位置上的值还没有达到要求，则尽可能地用更高（也就是增加的值更大的位置）的位置对这个位置进行增加。\n\n这样的正确性是比较显然的，因为一个位置后面的所有的位置都已经满足了，不需要任何形式的增加，所以尽可能地增加前面的就好了。\n\n---\n但是直接这样做的复杂度会很高，不能接受，考虑对其进行优化。\n\n记录下当前位置上增加的值 $sum$，以及这个位置在的值在传递到下一个位置会减少多少 $cnt$，同时记录下每一个位置上增加的次数 $a_i$ 用以更新 $cnt$ 的值。\n\n对于每一个位置，先比较当前值和需要的值的大小关系并完成对于当前值增加，然后更新下一个位置的 $sum$，也就是减去 $cnt$，再更新 $cnt$，也就是减去 $a_{i+k-1}$。\n\n这样的总复杂度就是 $O(n)$ 的了，可以通过。\n\n---\n### 代码：\n```cpp\n#include<cstdio>\nusing namespace std;\n#define int long long\nint n,b[600005],k,op,sum,ans,a[600005];\nsigned main(){\n\tscanf(\"%I64d%I64d\",&n,&k);\n\tfor(int i=1;i<=n;i++)scanf(\"%I64d\",&b[i]);\n\tfor(int i=n;i>=k;i--){\n\t\tif(b[i]>sum){\n\t\t\ta[i]=(b[i]-sum)/k+((b[i]-sum)%k!=0);\n\t\t\top+=a[i];\n\t\t\tans+=a[i];\n\t\t\tsum+=a[i]*k;\n\t\t}\n\t\tsum-=op;\n\t\top-=a[i+k-1];\n\t}\n\tfor(int i=k-1;i>=1;i--){\n\t\tif(b[i]>sum){\n\t\t\ta[i]=(b[i]-sum)/i+((b[i]-sum)%i!=0);\n\t\t\top+=a[i];\n\t\t\tans+=a[i];\n\t\t\tsum+=a[i]*i;\n\t\t}\n\t\tsum-=op;\n\t\top-=a[i+k-1];\n\t}\n\tprintf(\"%I64d\\n\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kngicwk0"
+  },
+  {
+   "lid": "gpf40pnd",
+   "title": "Progressions Covering题解",
+   "category": 2,
+   "time": 1696077900,
+   "upvote": 3,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 753887,
+    "name": "ZLRest"
+   },
+   "content": "## 分析：\n不难看出此题需要贪心。\n\n考虑如果 $a_i<b_i$，则把 $a_i$ 作为下一次操作的尾显然更优，这样可以尽可能覆盖多的数并使 $a_i$ 在一次操作中变得尽可能的大。\n\n~~贪心思想其他题解讲的很清楚了我不过多赘述。~~\n## 实现：\n\n暴力的复杂度很显然是 $O(n^2)$ 的，无法通过此题，我们考虑用差分。将操作从对 $a_i$ 加转化为对 $b_i$ 减，最后当 $\\forall b_i\\leqslant 0$ 时即满足题意。\n\n在进行一次操作后，$b$ 数组为 $b_i -1,b_{i+1} -2\\cdots b_{i+k} -k$;\n\n差分后，变为 $b_i -1,b_{i+1} -1\\cdots b_{i+k} -1+k$。\n\n此时还是需要修改  $i \\sim i+k$ 显然不行，于是我们考虑二次差分。\n\n可以参考二次差分例题  [P4231 三步必杀](https://www.luogu.com.cn/problem/P4231)\n\n [友链](https://www.luogu.com.cn/blog/450246/solution-p4231)\n\n此题我们二次差分后就只需要修改 $b_i$ 和 $b_{i+k}$ 就可以了。\n\n其余看代码：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint n,k;\nint a[300010],c[300010];\nint now,sum;\nint ans;\ninline int read(){\n\t   int x=0,f=1;\n\t   char c=getchar();\n\t   while(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\t   while(c>='0'&&c<='9'){x=(x<<3)+(x<<1)+(c^48);c=getchar();}\n\t   return x*f;\n}\nsigned main(){\n\tn=read();\n\tk=read();\n\tfor(int i=1;i<=n;i++) a[i]=read();\n\tfor(int i=n;i>=1;i--){\n\t\tint l=max(1ll,i-k+1),len=i-l+1;\n\t\ta[i]-=sum;\n\t\tint he=(a[i]+len-1)/len;\n\t\tif(he>0){\n\t\t\tans+=he;\n\t\t\tsum+=len*he;\n\t\t\tnow+=he;\n\t\t\tc[l]+=he;\n\t\t}\n\t\tsum-=now;\n\t\tnow-=c[i];\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n\n```\n蒟蒻第一次交题解，有什么错误还望 dalao 指正~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gpf40pnd"
+  },
+  {
+   "lid": "zewgjchw",
+   "title": "CF1661D 题解",
+   "category": 2,
+   "time": 1675301159,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 575320,
+    "name": "yinhy09"
+   },
+   "content": "## CF1661D 题解\n\n看到没有多少 $O(n)$ 做法的题解，于是乎我来发一个清晰一点的。\n\n可以考虑贪心，但是不能从前向后，因为当我们需要给一个数加上 $x$ 时，我们不知道应该从第几个数开始加，都有可能是最优解。如果从后向前就可以解决这个问题，每一次想要给一个数加 $x$ 时，直接把他选做增加段的最后一个，这样他加的最多，且没有加数浪费到后面已经加好的数上。\n\n这个操作可以用差分线段树维护，但是这有悖 CF div.2 D 小清新思维的结论，所以想一想简便方法。\n\n我们发现，相邻两个加数差都是 $1$（这也是为什么我们可以用差分线段树），所以是不是可以通过后一个数加了多少算出前面一个数加了多少呢？我们唯一需要特判的是后面的数作为第一个加数的情况。\n\n我们用 $now$ 记录当前位置已经被后面操作加了多少，然后用 $tot$ 记录从当前位置到下一位置，多加了多少。因为需要特判我们说的情况，所以还需要用 $a$ 数组记录每个点作为最后一个加了多少次。\n\n我们每次先判断需不需要加，如果需要，那么将 $tot$ 加上 $a_i$（$i$ 是当前位置，因为每次操作都会造成 $1$ 的差距），将 $now$ 加上 $a_i\\times num$。（$num$ 表示这一次需要进行的操作次数）加完之后，我们需要转移到前一个，所以把 $now$ 减掉 $cnt$ 得出下一位加过的量，然后把 $cnt$ 减掉 $a_{i+k-1}$，因为下一个数已经不在 $i\\sim i+k-1$ 的管辖范围内了。\n\nTotal time complexity：$O(n)$。\n\n### 注意！\n\n1. $a$ 数组需要开到 $n+k$ 防止 $a_{i+k-1}$ 越界（你就会 WA on 15）\n\n2. $num$ 的计算一定不要直接 $\\lceil\\frac{b_i-sum}{k}\\rceil$，当 $i<k$ 的时候分母应该是 $i$。\n\n### AC Code：\n\n```cpp\n/*******************************\n| Author:  yinhy09\n| Problem: D. Progressions Covering\n| Contest: Educational Codeforces Round 126 (Rated for Div. 2)\n| URL:     https://codeforces.com/contest/1661/problem/D\n| When:    2023-02-01 19:37:20\n| \n| Memory:  256 MB\n| Time:    2000 ms\n*******************************/\n\n#include<bits/stdc++.h>\ntypedef long long ll;\nusing namespace std;\n#define multicase() ll T;scanf(\"%lld\",&T);while(T--)\nll read()\n{\n\tchar c;\n\tll x=0;\n\tll f=1;\n\tc=getchar();\n\twhile(c<'0'||c>'9')\n\t{\n\t\tif(c=='-')f*=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9')\n\t{\n\t\tx=(x<<1)+(x<<3)+(c^48);\n\t\tc=getchar();\n\t}\n\treturn x*f;\n}\nll n,k;\nconst int maxn=3e5+10;\nll b[maxn],a[maxn<<1],now=0,tot=0,ans=0;\nll up(ll x,ll y)\n{\n\tif(x%y==0)return x/y;\n\telse return (x/y)+1;\n}\nint main()\n{\n\tscanf(\"%lld%lld\",&n,&k);\n\tfor(int i=1;i<=n;i++)scanf(\"%lld\",&b[i]);\n\tll add=0;\n\tfor(int i=n;i>=1;i--)\n\t{\n\t\tif(b[i]>now)\n\t\t{\n\t\t\tadd=k;\n\t\t\tif(i<k)add=i;\n\t\t\ta[i]=up(b[i]-now,add);\n\t\t\ttot+=a[i];\n\t\t\tnow+=a[i]*add;\n\t\t\tans+=a[i];\n\t\t}\n\t\tnow-=tot;\n\t\ttot-=a[i+k-1];\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```\n\n谢谢观看。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zewgjchw"
+  },
+  {
+   "lid": "15p168wh",
+   "title": "CF1661D Progressions Covering 题解",
+   "category": 2,
+   "time": 1696237702,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 553625,
+    "name": "scp020"
+   },
+   "content": "# CF1661D Progressions Covering 题解\n\n比较套路的贪心，与之类似的题不少。本篇题解不需要差分。\n\n## 解法\n\n显然，对这些选定区间的操作顺序不影响答案且没有后效性，所以考虑贪心。\n\n这里选择从后向前贪心。对于位置 $i$，有如图的不超过 $k$ 种区间对 $a_i$ 有影响，且下面的区间对答案的贡献是严格优于上面的区间对答案的贡献的。值得注意的是每种区间可能不止 $1$ 个。\n\n![img](https://cdn.luogu.com.cn/upload/image_hosting/yn8d2fk7.png)\n\n注意到每个区间都是对 $k$ 个位置有影响的，因为我们从后向前贪心，所以对于位置 $i$，对以 $i$ 结尾的长度为 $k$ 的区间需要几个有影响的区间是以 $i + 1$ 结尾到 以 $i + k - 1$ 结尾的长度为 $k$ 的区间。我们统计这些区间的个数和，方法类似于滑动窗口。\n\n统计每种以 $i$ 结尾的长度为 $k$ 的区间有多少个，最后累加即可获得答案。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace fast_IO\n{\n\t/*\n\tfast Input/Output\n\t*/\n};\nusing namespace fast_IO;\n#define int long long\nint n,k,a[300010],ans,num[300010],sum,in;\nsigned main()\n{\n\tread(n),read(k);\n\tfor(int i=1;i<=n;i++) read(a[i]);\n\tfor(int i=n;i-k+1>=1;i--)\n\t{\n\t\tif(a[i]>sum) num[i]=ceil((a[i]-sum)*1.0/k),sum+=num[i]*k,in+=num[i];\n\t\tsum-=in;\n\t\tif(i+k-1<=n) in-=num[i+k-1];\n\t}\n\tfor(int i=k-1,delta;i;i--)\n\t{\n\t\tif(a[i]>sum) delta=ceil((a[i]-sum)*1.0/i),sum+=delta*i,in+=delta,num[k]+=delta;\n\t\tsum-=in;\n\t\tif(i+k-1<=n) in-=num[i+k-1];\n\t}\n\tfor(int i=1;i<=n;i++) ans+=num[i];\n\tcout<<ans;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15p168wh"
+  },
+  {
+   "lid": "o64rap84",
+   "title": "CF1661D Progressions Covering",
+   "category": 2,
+   "time": 1649936964,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 101868,
+    "name": "I_am_Accepted"
+   },
+   "content": "### Preface\n\n前置知识：差分，树状数组（单点询问，区间加），贪心。\n\n### Analysis\n\n显然的贪心：从右往左满足各个元素。\n\n但是修改是区间加等差序列，比较头疼（当然线段树也是能做的）。\n\n所以我们将原序列进行差分，用树状数组维护这个差分数组，$n\\to 1$ 枚举时元素值可以从上一个值加差分得来。\n\n这样，我们的修改变为区间加（当然不同的差分方式可能有单点加），可行。\n\n时间 $O(n\\log n)$，常数小。\n\n### Code\n\n[Link](https://codeforces.com/contest/1661/submission/153598871)\n\n```cpp\n//Said no more counting dollars. We'll be counting stars.\n#pragma GCC optimize(\"Ofast\")\n//#pragma GCC optimize(\"unroll-loops\")//DONT use rashly,I have suffered\n//#pragma GCC target(\"sse,sse2,sse3,ssse3,sse4,popcnt,abm,mmx,avx,avx2,tune=native\")//DONT use rashly,I have suffered\n#include<bits/stdc++.h>\nusing namespace std;\n#define IOS ios::sync_with_stdio(0);cin.tie(0);cout.tie(0)\n#define fir first\n#define sec second\n#define mkp make_pair\n#define pb emplace_back\n#define mem(x,y) memset(x,y,sizeof(x))\n#define For(i,j,k) for(int i=j;i<=k;i++)\n#define Rof(i,j,k) for(int i=j;i>=k;i--)\n#define Fe(x,y) for(int x=head[y];x;x=e[x].nxt)\n#define ckmx(a,b) a=max(a,b)\n#define ckmn(a,b) a=min(a,b)\n#define fin(s) freopen(s,\"r\",stdin)\n#define fout(s) freopen(s,\"w\",stdout)\n#define file(s) fin(s\".in\");fout(s\".out\")\n#define cerr cerr<<'_'\n#define debug cerr<<\"Passed line #\"<<__LINE__<<endl\ntemplate<typename T>T ov(T x){cerr<<\"Value: \"<<x<<endl;return x;}\n#define ll long long\nconst ll mod=1000000007;\ninline ll pw(ll x,ll y){ll r=1;while(y){if(y&1)r=r*x%mod;x=x*x%mod;y>>=1;}return r;}\ninline void mad(ll &a,ll b){a=(a+b)%mod;while(a<0)a+=mod;}\ninline void mmu(ll &a,ll b){a=a*b%mod;while(a<0)a+=mod;}\n#define inv(a) pw(a,mod-2)\n#define int long long\n#define N 300010\n#define low (x&(-x))\nint n,k,a[N],b[N],ans=0,c[N];\nvoid add(int x,int y){\n\twhile(x<=n+1){\n\t\tc[x]+=y;\n\t\tx+=low;\n\t}\n}\nint que(int x){\n\tint res=0;\n\twhile(x){\n\t\tres+=c[x];\n\t\tx-=low;\n\t}\n\treturn res;\n}\nsigned main(){IOS;\n\tcin>>n>>k;\n\tFor(i,1,n) cin>>a[i];\n\tFor(i,1,n) a[i]=-a[i];\n\treverse(a+1,a+1+n);\n\tRof(i,n,1) a[i]-=a[i-1];\n\tFor(i,1,n) add(i,a[i]-a[i-1]);\n\tint now=0,lim;\n\tFor(i,1,n-k+1){\n\t\tnow+=que(i);\n\t\tif(now>=0) continue;\n\t\tlim=(-now+k-1)/k;\n//\t\tcerr<<i<<\" \"<<now<<\":\"<<lim<<endl;\n\t\tnow+=lim*k;\n\t\tans+=lim;\n\t\tadd(i+1,-lim);\n\t\tadd(min(n,i+k)+1,lim);\n\t}\n\tint res=0;\n\tFor(i,n-k+2,n){\n\t\tnow+=que(i);\n//\t\tcerr<<i<<\"!\"<<now<<endl;\n\t\tckmx(res,((-now+(n-i))/(n-i+1)));\n\t}\n\tcout<<ans+res<<endl;\nreturn 0;}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o64rap84"
+  },
+  {
+   "lid": "t9m8yr0l",
+   "title": "Progressions Covering 题解",
+   "category": 2,
+   "time": 1696164641,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 680855,
+    "name": "underthetime"
+   },
+   "content": "## upd\n- 2023-10-3 对二次差分进行补充解释。感谢 [pig_pig_](https://www.luogu.com.cn/user/749114) 的指正。\n## 题意\n\n> 给定长度为 $n$ 的数组 $a$ 和 $b$，$a$ 数组初始为 $0$，每次可以执行一个操作：选定一段长度为 $k$ 的区间，区间左端点大于 $0$，右端点小于等于 $n$，将区间内第一个元素加 $1$，第二个元素加 $2$，以此类推，给定 $n$，数组 $b$ 和 $k$，求满足 $a_i\\ge b_i$ 的最小操作次数，其中 $1\\le i\\le n$。\n\n## 思路\n\n考虑贪心算法。\n\n如果 $a_i<b_i$，即没有满足条件，则最优的操作方案显然为将 $a_i$ 放在长度为 $k$ 的操作区间尽量末尾处。这样操作可以使操作区间产生的影响最大化，且 $a_i$ 的增加程度最大化。\n\n做法就出来了。考虑从后往前做，假设当前做到了第 $i$ 个元素，且该元素没有满足条件，$[i+1,n]$ 的元素都满足条件了。我们选择一个前面所说的最优区间进行操作，直到该元素满足条件。\n\n维护区间加的过程考虑差分。我们将对于数组 $a$ 的区间加转化为 对于数组 $b$ 的区间减，当 $b_i\\le 0$ 时满足题意，其中 $1\\le i\\le n$ 。\n\n因为前后元素增加的量差总为 $1$，所以我们考虑将修改量数组进行二次差分：\n\n- 假设当前增加量数组为\n  $$\n  0,0,0,1,2,3,4,5,6,0,0,0\n  $$\n\n- 对原数组进行第一次差分，得到\n  $$\n  0,0,0,1,1,1,1,1,1,-6,0,0\n  $$\n\n- 再进行一次差分，得到\n  $$\n  0,0,0,1,0,0,0,0,0,-7,6,0\n  $$\n\n- 因为我们是从后往前做的，$-7$ 后的 $6$ 不会对当前和还未被扫描的元素产生影响，所以我们不用太在意这个 $6$。\n- 此时发现我们只需要修改两处二次差分后的增加量数组，就可以实现区间加公差为一的等差序列。\n\n注意到我们是从后往前进行操作，所以我们可以动态的计算当前元素增加的量。\n\n时间复杂度 $O(n)$。具体实现可以看代码。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn = 3e5 + 5;\nint n, k, a[maxn], c[maxn]; // c数组用于记录操作的次数\nint now, sum; // now表示当前操作的次数，sum表示未执行操作的总次数（也就是对当前元素产生的影响大小）\nint ans; // ans表示最终的答案\nsigned main(){\n    scanf(\"%lld%lld\",&n,&k);\n    for(int i = 1; i <= n; i++) scanf(\"%lld\",&a[i]);\n    for(int i = n; i >= 1; i --){ // 从后往前扫\n        int pos = max(i - k + 1ll, 1ll); // 操作区间的左端点\n        int len = i - pos + 1; // 操作区间的长度\n        a[i] -= sum;\n        int tot = (a[i] + len - 1) / len; // 还需要的操作次数\n        if(tot > 0){ // 如果仍需要操作\n            ans += tot; \n            sum += len * tot; // 更新操作的总次数\n            now += tot; // 更新当前操作的次数\n            c[pos] += tot; // 记录操作次数到c数组中\n        }\n        sum -= now; // 减去已经执行的操作的总次数\n        now -= c[i]; // 减去当前操作的次数\n    }\n    printf(\"%lld\", ans); \n}\n```\n\n- Codeforces 测评结果：\n![](https://cdn.luogu.com.cn/upload/image_hosting/a74sh0ap.png)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t9m8yr0l"
+  },
+  {
+   "lid": "drmrcmpq",
+   "title": "Solution:CF1661D(Progressions Covering)",
+   "category": 2,
+   "time": 1649930836,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 372983,
+    "name": "Argon_Cube"
+   },
+   "content": "* **【题目链接】**\n\n[Link:CF1661D](luogu.com.cn/problem/CF1661D)\n\n* **【解题思路】**\n\n考虑贪心。\n\n从后往前扫，每一次如果当前的 $a_i<b_i$，那么就多加一次操作，区间尾部是 $a_i$。如果前面数字不够，那么就把区间开始设为 $a_1$，不把区间为设为 $a_i$。可以知道这是最优策略。\n\n问题变为如何快速计算出当前 $a_i$。我们可以用队列维护当前能影响到 $a_i$ 的等差数列（同一个尾部的等差数列可以压缩信息），设能影响到当前的等差序列数为 $k$，则每一个都会等差序列当前的值都会减一，总共下来就是减 $k$，即 $a_i=a_{i+1}-k$。然后，如果有等差序列已经影响不到 $a_i$，我们就将它出队。然后，如果当前 $a_i<b_i$，我们就将操作数增加并入队。\n\n注意前 $k$ 个数要特殊处理。\n\n* **【代码实现】**\n\n```cpp\n#include <iostream>\n#include <array>\n#include <queue>\n\nusing namespace std;\n\narray<long long,300000> target;\nqueue<pair<long long,long long>> points;\n\nint main(int argc,char* argv[],char* envp[])\n{\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tlong long cnt,len;\n\tcin>>cnt>>len;\n\tfor(int i=0;i<cnt;i++)\n\t\tcin>>target[i];\n\tlong long sum_inc=0,cur_sum=0,ans=0,remain=0,tmp;\n\tfor(int i=cnt-1;i>=len;i--)\n\t{\n\t\tcur_sum-=sum_inc;\n\t\tif(!points.empty()&&points.front().first-i>=len)\n\t\t\tsum_inc-=points.front().second,points.pop();\n\t\tif(cur_sum<target[i])\n\t\t\tpoints.push(make_pair(i,tmp=(target[i]-cur_sum+len-1)/len)),sum_inc+=tmp,ans+=tmp,cur_sum+=tmp*len;\n\t}\n\tfor(int i=len-1;~i;i--)\n\t{\n\t\tcur_sum-=sum_inc;\n\t\tif(!points.empty()&&points.front().first-i>=len)\n\t\t\tsum_inc-=points.front().second,points.pop();\n\t\tremain=max(remain,(target[i]-cur_sum+i)/(i+1));\n\t}\n\tcout<<ans+remain;\n\treturn 0;\n}\n\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/drmrcmpq"
+  },
+  {
+   "lid": "1kd5b9iy",
+   "title": "CF1661D Progressions Covering",
+   "category": 2,
+   "time": 1649691786,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 419144,
+    "name": "luckydrawbox"
+   },
+   "content": "[$\\text{Link}$](https://www.luogu.com.cn/problem/CF1661D)\n\n## 题意\n\n有一个 $n$ 个数的整数序列 $b_{1\\sim n}$，每次可以选择一个长度为 $k$ 的**连续**子区间从左到右分别减去 $1,2,3,…,k-1,k$，求最少操作多少次可以使所有的 $b_i\\le0$。\n\n## 分析\n\n我们先抛开如何求解，先想想怎样快速执行一次操作。\n\n执行那么诡异的操作的数据结构肯定是没有的，不过如果我们求出 $b$ 数组的**差分数组的相反数数组** $a_i=b_{i-1}-b_{i}$，那么一次操作 $[l,r]$ 就相当于把 $a_{l\\sim r}$ 加 $1$，再把 $a_{r+1}$ 减去 $k$，且 $b_i=-\\sum_{j=1}^ia_j$，转化成了我们常见的形式，我这里使用了一种直观而通用的数据结构——~~树状数组~~**分块**。\n\n接下来尝试求解，第一种容易想到的思路是我们从 $1\\sim n$ 分别考虑每个 $b_i$，在之前做过的操作的基础上执行 $b_i$ 次操作 $[i,i+k-1]$ 使 $b_i\\le0$，并对后面的数产生影响，边界情况要特殊处理。\n\n不过这个做法过不了最后一个样例，显然到 $b_i$ 时每次操作只减少 $1$ 是一个极大的浪费，为了尽可能节省次数，我们可以倒序执行操作，在前面的基础上，对于每个 $b_i$，执行 $\\left\\lceil\\frac{b_i}{k}\\right\\rceil$ 次 $[i-k+1,i]$，边界情况仍要特殊处理。\n\n倒序处理还有一个好处，就是当处理 $b_i$ 时，$b_{i+1\\sim n}$ 已经处理完了，因此将 $a_{i+1}$ 减去 $k$ 这个过程可有可无，我们可以偷懒省略掉。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nlong long read(){\n\tlong long x=0,f=1;char ch=getchar();\n\twhile(!isdigit(ch)){if(ch=='-') f=-1;ch=getchar();}\n\twhile(isdigit(ch)){x=x*10+ch-48;ch=getchar();}\n\treturn x*f;\n}\nvoid write(long long x){\n    if(x<0) putchar('-'),x=-x;\n    if(x>9) write(x/10);\n    putchar(x%10+'0');\n}\nconst int N=3e5+10;\nint n,k;\nll b[N],a[N],ad[N],sum[N],len,ans;\nvoid add(int l,int r,ll v){//分块的区间修改 \n\tint kl=l/len,kr=r/len;\n\tif(kl==kr){\n\t\tfor(int i=l;i<=r;i++){\n\t\t\ta[i]+=v;\n\t\t\tsum[kl]+=v;\n\t\t}\n\t\treturn;\n\t}\n\tfor(int i=l;i<=kl*len+len-1;i++){\n\t\ta[i]+=v;\n\t\tsum[kl]+=v;\n\t}\n\tfor(int i=kl+1;i<kr;i++){\n\t\tad[i]+=v;\n\t\tsum[i]+=len*v;\n\t}\n\tfor(int i=kr*len;i<=r;i++){\n\t\ta[i]+=v;\n\t\tsum[kr]+=v;\n\t}\n}\nll ask(int l,int r){//分块的区间求和 \n\tll ans=0;\n\tint kl=l/len,kr=r/len;\n\tif(kl==kr){\n\t\tfor(int i=l;i<=r;i++)\n\t\t\tans+=a[i]+ad[kl];\n\t\treturn ans;\n\t}\n\tfor(int i=l;i<=kl*len+len-1;i++)\n\t\tans+=a[i]+ad[kl];\n\tfor(int i=kl+1;i<kr;i++)\n\t\tans+=sum[i];\n\tfor(int i=kr*len;i<=r;i++)\n\t\tans+=a[i]+ad[kr];\n\treturn ans;\n}\nint main(){\n\tn=read();k=read();\n\tlen=sqrt(n);\n\tfor(int i=1;i<=n;i++){\n\t\tb[i]=read();\n\t\tadd(i,i,0-b[i]+b[i-1]);\n\t}\n\tfor(int i=n;i>=1;i--){\n\t\tll v=ask(1,i);//v就是b[i] \n\t\tif(v>=0)//已经满足要求就不用计算 \n\t\t\tcontinue;\n\t\tv=-v;//把负数改为正数便于计算 \n\t\tif(i>=k){\n\t\t\tadd(i-k+1,i,(v/k)+(v%k>0));//(v/k)+(v%k>0)相当于v/k向上取整\n\t\t\tans+=(v/k)+(v%k>0);\n\t\t}\n\t\telse{//边界情况 \n\t\t\tadd(1,k,(v/i)+(v%i>0)); \n\t\t\tans+=(v/i)+(v%i>0);\n\t\t}\n\t}\n\twrite(ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1kd5b9iy"
+  },
+  {
+   "lid": "7denlqkn",
+   "title": "CF1661D Progressions Covering 题解",
+   "category": 2,
+   "time": 1649677360,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 212349,
+    "name": "ChengJY_"
+   },
+   "content": "[link](https://www.luogu.com.cn/problem/CF1661D)\n\n### 简化题意\n\n给定一个长度为 $n$ 的数组 $A$ ，和一种操作。\n\n- 每次操作选定长度为 $k$ 的区间 $[L,R]$ , 将 $A_L-1$，$A_{L+1}-2$ …… $A_R-k$ 。\n\n求使 $A$ 中所有元素小于等于0所需的最小操作个数。\n\n### Sulution\n\n一个显然的贪心思路：\n\n- 从后往前枚举，对于每个大于等于1的 $A_i$，将区间 $[i-k+1,k]$ 操作 $\\left\\lfloor\\dfrac{A_i}{k}\\right\\rfloor$ 次。  \n\n证明略。\n\n暴力实现是 $O(n^2)$ 的，我们考虑维护这个操作。\n\n因为需要区间修改，单点查询，考虑线段树，但是每次修改的值不一定，考虑转化。\n\n发现每次修改对于区间的差分数组改变一致，于是将原数组转化为差分数组。\n\n那么我们就需要区间修改，区间查询，可以线段树实现。\n\n### Code\n\n```cpp\n#include<bits/stdc++.h>\n#define N 300005\n#define int long long\n#define ls(p) p<<1\n#define rs(p) p<<1|1\nusing namespace std;\n\ninline int read(){\n    int x=0,w=1;\n    char ch=getchar();\n    while(ch>'9'||ch<'0'){if(ch=='-')w=-1;ch=getchar();}\n    while(ch>='0'&&ch<='9')x=(x<<1)+(x<<3)+(ch^48),ch=getchar();\n    return x*w;\n}\n\nint n,k,ans;\nint a[N];\nstruct node{int sum,tag,len;}tree[N<<2];\n\nvoid push_up(int p) {tree[p].sum=tree[ls(p)].sum+tree[rs(p)].sum;}\nvoid push_down(int p){\n    if(!tree[p].tag) return ;\n    tree[ls(p)].tag+=tree[p].tag;tree[ls(p)].sum+=tree[ls(p)].len*tree[p].tag;\n    tree[rs(p)].tag+=tree[p].tag;tree[rs(p)].sum+=tree[rs(p)].len*tree[p].tag;\n    tree[p].tag=0;\n}\nvoid build(int p,int l,int r){\n    tree[p].len=r-l+1;\n    if(l==r){tree[p].sum=a[l];return ;}\n    int mid=(l+r)>>1;\n    build(ls(p),l,mid);build(rs(p),mid+1,r);\n    push_up(p);\n}\nvoid update(int p,int l,int r,int L,int R,int k){\n    if(L<=l&&r<=R){\n        tree[p].tag+=k; tree[p].sum+=tree[p].len*k;\n        return ;\n    }\n    push_down(p);\n    int mid=(l+r)>>1;\n    if(mid>=L) update(ls(p),l,mid,L,R,k);\n    if(mid<R) update(rs(p),mid+1,r,L,R,k);\n    push_up(p);\n}\nint query(int p,int l,int r,int L,int R){\n    if(L<=l&&r<=R) return tree[p].sum;\n    push_down(p);\n    int mid=(l+r)>>1,res=0;\n    if(mid>=L) res+=query(ls(p),l,mid,L,R);\n    if(mid<R) res+=query(rs(p),mid+1,r,L,R);\n    return res;\n}\n\nsigned main(){\n    n=read();k=read();\n    for(int i=1;i<=n;++i) a[i]=read();\n    for(int i=n;i>=1;--i) a[i]=a[i]-a[i-1];\n    build(1,1,n);\n\n    for(int i=n;i>k;--i){\n        int w=query(1,1,n,1,i);\n        if(w<=0) continue;\n        update(1,1,n,i-k+1,i,-ceil(w*1.0/k));\n        ans+=ceil(w*1.0/k);\n    }\n    int t=0;\n    for(int i=1;i<=k;++i) {\n        int w=query(1,1,n,1,i);\n        t=max(t,(int)(ceil(w*1.0/i)));\n    }\n\n    printf(\"%lld\\n\",ans+t);\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7denlqkn"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1661D",
+ "fetched_at": "2026-12-30T13:38:11+08:00",
+ "source": "luogu.com.cn"
+}

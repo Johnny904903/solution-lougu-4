@@ -1,0 +1,76 @@
+{
+ "pid": "SP5465",
+ "type": "SP",
+ "name": "DP - Deliver pizza",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 164,
+ "totalAccepted": 17,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   774
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "2  \n3 7  \n3442211  \n34$221X  \n3442211  \n3 7  \n001000$  \n$010X0$  \n0010000\n",
+   "8  \n13"
+  ]
+ ],
+ "content": {
+  "name": "DP - Deliver pizza",
+  "background": null,
+  "description": "在一个 $n\\times m$ 的矩阵里，只有一个格子是字符 `X`，表示 pizza 店所在地。\n\npizza 店有两个学徒，他们负责每天送 pizza。在矩阵里：\n\n1. 字符 `$` 表示该格子是一座写字楼 **（注意，在本题中，pizza 店本身也是写字楼）**，里面的客户订了一个 pizza。\n\n2. 字符 `0`~`9`表示该格子是空地，同时表示该空地的高度。每个空地格子的高度范围为 $[0,9]$。\n\n学徒每次只能给**一个客户**送 pizza，然后**返回 pizza 店**再去给下一个客户送 pizza。学徒可以从当前格子往上、下、左、右四个方向移动一格。当然根据高度的不同，移动一次的时间也不同。\n\n你能从 $A$ 格子进入 $B$ 格子的条件是：\n\n1. $A,B$ 两个格子相邻 **（有一条公共边）**；\n\n2. 关于移动方法（因为原题讲的不清楚，译者~~以身试法~~试了几回，才确定的）：\n\t\n    - 如果 $A,B$ 均为**空地**：\n    \t- 如果 $A,B$ 高度相等，那么花费的时间是 $1$；\n        - 如果 $A,B$ 高度差为 $1$，那么花费的时间是3；\n        - 如果高度差大于 $1$，则不能从 $A$ 走到 $B$。\n    - 如果 $A$ 与 $B$ 当中，**至少有一个格子是写字楼（包括两个格子都是写字楼的情况）**：\n    \t- 花费的时间是 $2$（如果 $A$ 或 $B$ 当中有空地的话，**不需要考虑 $A$ 或 $B$ 的高度**）。\n\n注意：学徒可以进入写字楼，即使他不是给该写字楼的客户送 pizza（也就是可以借道）。\n\n一开始的时刻是 $0$，给你对应的 $n\\times m$ 矩阵，问最早在哪个时刻，这两个学徒能把所有 pizza 送完？送完所有 pizza 后，学徒们不需要回到 pizza 店。如果无法完成工作，输出 $-1$。",
+  "formatI": "本题由多组数据构成。\n\n第一行一个整数 $T$，表示数据组数。\n\n对于每组数据：\n\n第一行有两个整数 $n,m$，表示矩阵的行数和列数。\n\n接下来是一个 $n\\times m$ 的字符矩阵，每个字符要么是数字，要么是 `X` 或 `$`，意义同上文所述。字符之间没有空格分隔。",
+  "formatO": "输出 $T$ 行。\n\n对于每组数据，输出一个整数，表示送完 pizza 的最早时刻。如果不可能送完 pizza，就输出 $-1$。",
+  "hint": "$2\\le n,m \\le 50$。\n\n最多只会有 $20$ 座写字楼。\n\n感谢 @info___tion 提供的翻译。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4gtuz4ly",
+   "title": "题解：SP5465 DP - Deliver pizza",
+   "category": 2,
+   "time": 1756857773,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 733734,
+    "name": "Lumira"
+   },
+   "content": "简单题，一个源，多个终点，显然是单源最短路板子题。\n\n由于显然所有的边的边权都是正的，所以使用 Dijkstra 即可。\n\n注意到图是稀疏的，所以时间复杂度为 $O(nm\\log(nm))$，空间复杂度为 $O(nm)$ 可以非常轻松通过。\n\n```cpp\n#include <iostream>\n#include <vector>\n#include <queue>\n#include <algorithm>\n#include <climits>\n#include <cstring>\n#include <functional>\n#define endl '\\n'\nusing namespace std;\n\nconst int dx[] = {0, 0, 1, -1};\nconst int dy[] = {1, -1, 0, 0};\n\nstruct Point {\n    int x, y;\n    Point(int x, int y) : x(x), y(y) {}\n};\n\nstruct Node {\n    int x, y, cost;\n    Node(int x, int y, int cost) : x(x), y(y), cost(cost) {}\n    bool operator>(const Node& other) const {\n        return cost > other.cost;\n    }\n};\n\nint n, m;\nvector<string> grid;\nvector<Point> buildings;\n\nint getCost(char current, char neighbor) {\n    if (current == 'X' || current == '$' || neighbor == 'X' || neighbor == '$') {\n        return 2;\n    }\n    \n    int h1 = current - '0';\n    int h2 = neighbor - '0';\n    int diff = abs(h1 - h2);\n    \n    if (diff > 1) return -1;\n    if (diff == 0) return 1;\n    return 3;\n}\n\nvector<int> dijkstra(int startX, int startY) {\n    vector<vector<int>> dist(n, vector<int>(m, INT_MAX));\n    priority_queue<Node, vector<Node>, greater<Node>> pq;\n    \n    dist[startX][startY] = 0;\n    pq.push(Node(startX, startY, 0));\n    \n    while (!pq.empty()) {\n        Node node = pq.top();\n        pq.pop();\n        \n        if (node.cost > dist[node.x][node.y]) continue;\n        \n        for (int i = 0; i < 4; i++) {\n            int nx = node.x + dx[i];\n            int ny = node.y + dy[i];\n            \n            if (nx < 0 || nx >= n || ny < 0 || ny >= m) continue;\n            \n            int cost = getCost(grid[node.x][node.y], grid[nx][ny]);\n            if (cost == -1) continue;\n            \n            int new_cost = node.cost + cost;\n            if (new_cost < dist[nx][ny]) {\n                dist[nx][ny] = new_cost;\n                pq.push(Node(nx, ny, new_cost));\n            }\n        }\n    }\n    \n    vector<int> result;\n    for (const auto& building : buildings) {\n        result.push_back(dist[building.x][building.y]);\n    }\n    return result;\n}\n\nint main() {\n    int T;\n    cin >> T;\n    \n    while (T--) {\n        cin >> n >> m;\n        grid.resize(n);\n        buildings.clear();\n        \n        int startX = -1, startY = -1;\n        \n        for (int i = 0; i < n; i++) {\n            cin >> grid[i];\n            for (int j = 0; j < m; j++) {\n                if (grid[i][j] == 'X') {\n                    startX = i;\n                    startY = j;\n                    buildings.push_back(Point(i, j));\n                } else if (grid[i][j] == '$') {\n                    buildings.push_back(Point(i, j));\n                }\n            }\n        }\n        \n        if (startX == -1) {\n            cout << -1 << endl;\n            continue;\n        }\n        \n        vector<int> distances = dijkstra(startX, startY);\n        \n        bool impossible = false;\n        for (int d : distances) {\n            if (d == INT_MAX) {\n                impossible = true;\n                break;\n            }\n        }\n        \n        if (impossible) {\n            cout << -1 << endl;\n            continue;\n        }\n        \n        int K = buildings.size();\n        int total_mask = (1 << K);\n        \n        vector<int> subset_time(total_mask, 0);\n        \n        for (int mask = 1; mask < total_mask; mask++) {\n            int total = 0;\n            int max_d = 0;\n            for (int i = 0; i < K; i++) {\n                if (mask & (1 << i)) {\n                    total += distances[i];\n                    max_d = max(max_d, distances[i]);\n                }\n            }\n            subset_time[mask] = 2 * total - max_d;\n        }\n        \n        int ans = INT_MAX;\n        int full_mask = total_mask - 1;\n        \n        for (int mask1 = 1; mask1 < total_mask; mask1++) {\n            if ((mask1 & 1) == 0) continue;\n            \n            int mask2 = full_mask ^ mask1;\n            int time1 = subset_time[mask1];\n            int time2 = mask2 == 0 ? 0 : subset_time[mask2];\n            \n            ans = min(ans, max(time1, time2));\n        }\n        \n        cout << ans << endl;\n    }\n    \n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4gtuz4ly"
+  },
+  {
+   "lid": "0p95486g",
+   "title": "SP5465 DP - Deliver pizza 题解",
+   "category": 2,
+   "time": 1635176078,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 366980,
+    "name": "到底几只鱼呢"
+   },
+   "content": "先看数据范围：\n\n$1 \\le C,M,N \\le 30$\n\n最多有 $900$ 个点，图并不是很大，我们可以按照题意建边，到每个点的最短时间就是建图以后跑的最短路\n\n对于两个人送 `pizza` 来说，由于最多要送的数目不超过 $20$，我们可以枚举每个人负责的写字楼，求出所用时间即可，最后比较取 $\\min$\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nnamespace HSR\n{\n    const int maxn = 105;\n    const int dx[5] = { 0,0,0,1,-1 };\n    const int dy[5] = { 0,1,-1,0,0 };\n\n    vector<pair<int, int>> g[maxn * maxn];\n    int n, m, st, dis[maxn * maxn], bj[maxn * maxn], tmp[maxn];\n    char s[maxn][maxn];\n\n    int getid(int i, int j)\n    {\n        return (i - 1) * m + j;\n    }\n\n    bool check(int i, int j)\n    {\n        return i > 0 && i <= n && j > 0 && j <= m;\n    }\n\n    void spfa(int S)\n    {\n        memset(dis, 0x3f, sizeof(dis));\n        dis[S] = 0; queue<int> q;\n        q.push(S);\n        while (!q.empty()) {\n            int u = q.front(); q.pop(); bj[u] = 0;\n            for (auto v : g[u]) {\n                if (dis[v.first] > dis[u] + v.second) {\n                    dis[v.first] = dis[u] + v.second;\n                    if (!bj[v.first]) {\n                        bj[v.first] = 1;\n                        q.push(v.first);\n                    }\n                }\n            }\n        }\n    }\n\n    void work()\n    {\n        cin >> n >> m;\n        for (int i = 1; i <= n * m; i++) g[i].clear();\n        for (int i = 1; i <= n; i++) {\n            for (int j = 1; j <= m; j++) {\n                cin >> s[i][j];\n                if (s[i][j] == 'X') st = getid(i, j);\n            }\n        }\n        for (int i = 1; i <= n; i++) {\n            for (int j = 1; j <= m; j++) {\n                for (int k = 1; k <= 4; k++) {\n                    int fx = i + dx[k], fy = j + dy[k];\n                    if (check(fx, fy)) {\n                        if (s[i][j] == '$' || s[fx][fy] == '$' || s[i][j] == 'X' || s[fx][fy] == 'X') {\n                            g[getid(i, j)].push_back(make_pair(getid(fx, fy), 2));\n                            continue;\n                        }\n                        if (abs((int)s[i][j] - (int)s[fx][fy]) > 1) continue;\n                        if (abs((int)s[i][j] - (int)s[fx][fy]) == 1) {\n                            g[getid(i, j)].push_back(make_pair(getid(fx, fy), 3));\n                        }\n                        if (abs((int)s[i][j] - (int)s[fx][fy]) == 0) {\n                            g[getid(i, j)].push_back(make_pair(getid(fx, fy), 1));\n                        }\n                    }\n                }\n            }\n        }\n        spfa(st);\n        int cnt = 0, ans = 0x3f3f3f3f;\n        for (int i = 1; i <= n; i++) {\n            for (int j = 1; j <= m; j++) {\n                if (s[i][j] == '$') {\n                    tmp[++cnt] = dis[getid(i, j)];\n                    if (tmp[cnt] == 0x3f3f3f3f) {\n                        puts(\"-1\"); return;\n                    }\n                }\n            }\n        }\n        sort(tmp + 1, tmp + 1 + cnt);\n        for (int i = 0; i <= (1 << cnt) - 1; i++) {\n            int x = i, y = ((1 << cnt) - 1) ^ i;\n            int cnt1 = 0, cnt2 = 0, lastx = 0, lasty = 0;\n            for (int j = 1; j <= cnt; j++) {\n                if ((1 << (j - 1)) & x) cnt1 += 2 * tmp[j], lastx = tmp[j];\n                if ((1 << (j - 1)) & y) cnt2 += 2 * tmp[j], lasty = tmp[j];\n            }\n            ans = min(ans, max(cnt1 - lastx, cnt2 - lasty));\n        }\n        cout << ans << '\\n';\n    }\n}\nint main()\n{\n    int T; cin >> T;\n    while (T--) HSR::work();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0p95486g"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP5465",
+ "fetched_at": "2026-12-30T13:49:34+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,196 @@
+{
+ "pid": "CF182C",
+ "type": "CF",
+ "name": "Optimal Sum",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 108,
+ "totalAccepted": 22,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5 3\n0 -2 3 -5 1\n2\n",
+   "10\n"
+  ],
+  [
+   "5 2\n1 -3 -10 4 1\n3\n",
+   "14\n"
+  ],
+  [
+   "3 3\n-2 -5 4\n1\n",
+   "11\n"
+  ]
+ ],
+ "content": {
+  "name": "Optimal Sum",
+  "background": null,
+  "description": "又一道关于数组的问题。给定一个正整数 $len$ 和一个包含 $n$ 个整数 $a_1, a_2, \\dots, a_n$ 的数组 $a$。我们为该数组定义两个特性：\n\n- 我们考虑数组中从第 $i$ 个位置开始，长度为 $len$ 的任意区间。记 $\\left| \\sum_{j=0}^{len-1} a_{i+j} \\right|$ 为所选区间的“模和”。也就是说，模和是该长度为 $len$ 的区间内各整数之和的绝对值。\n- 记 $\\max$ 所有不同起点 $i$ （$1 \\leq i \\leq n - len + 1$）上对应模和的最大值为“最优和”。也就是说，最优和是长度为 $len$ 的所有区间模和的最大值。\n\n你的任务是在最多做 $k$ 次以下操作后，计算该数组的最优和的最大可能值：每次操作可以任意选取一个数组中的数 $a_i$，将其乘以 $-1$，即将 $a_i$ 替换为 $-a_i$。每个数可以被多次选择，每次操作累加计数，但总次数不超过 $k$。\n\n你的任务是，经过不超过 $k$ 次上述操作后，计算该数组可能获得的最大“最优和”。",
+  "formatI": "第一行包含两个整数 $n$ 和 $len$（$1 \\leq len \\leq n \\leq 10^{5}$），分别表示数组元素的个数和要选择的区间长度。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\dots, a_n$（$|a_i| \\leq 10^{9}$），表示原数组。\n\n第三行包含一个整数 $k$（$0 \\leq k \\leq n$），表示可以操作的最大次数。\n\n所有数字之间以一个空格分隔。",
+  "formatO": "输出不超过 $k$ 次允许操作后可能获得的最大“最优和”。\n\n请不要在 C++ 中使用 %lld 读取或输出 64 位整数。推荐使用 cin、cout 流或者 %I64d 进行输入输出。",
+  "hint": "\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "lqnj8hq1",
+   "title": "CF182C题解",
+   "category": 2,
+   "time": 1751276142,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 180406,
+    "name": "Aurora_Lights"
+   },
+   "content": "根据贪心策略，应当选择 $k$ 个最小的负数改为正数，或选择 $k$ 个最大的正数改为负数，才可能使答案最大。那么可以先把数按正负分开，并确定每个数在同符号数中的排名。建立权值线段树，记录每个数出现的次数、单个数大小、总贡献和，查询时类似线段树二分，如果数值较大的区间不够用，就往数值较小的区间递归，否则在其内部递归。循环时分别维护当前的正数和、负数和。时间复杂度 $O(n\\log n)$。\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cmath>\n#define N 200010\n#define int long long\nusing namespace std;\nstruct node{\n    int val,siz,v;\n};\nstruct T{\n    node t[N*4];\n    void pushup(int u){\n        t[u].val=t[u<<1].val+t[u<<1|1].val;\n        t[u].siz=t[u<<1].siz+t[u<<1|1].siz;\n    }\n    void upd(int u,int l,int r,int p,int v,int ki){\n        if(l==r){\n            t[u].v=v;\n            t[u].siz+=ki;\n            t[u].val=t[u].siz*v;\n            return;\n        }\n        int mid=(l+r)>>1;\n        if(p<=mid)upd(u<<1,l,mid,p,v,ki);\n        if(p>mid)upd(u<<1|1,mid+1,r,p,v,ki);\n        pushup(u);\n    }\n    int que(int u,int l,int r,int nw){\n        if(l>r||nw==0)return 0;\n        // cout<<l<<' '<<r<<endl;\n        if(l==r)return t[u].v*min(t[u].siz,nw);\n        int mid=(l+r)>>1;\n        if(t[u<<1|1].siz>=nw)return que(u<<1|1,mid+1,r,nw);\n        else return t[u<<1|1].val+que(u<<1,l,mid,nw-t[u<<1|1].siz);\n    }\n}tp,tn;\nstruct L{\n    int val,ki,id;\n}a[N];\nint n,len,pm,nm,k,pa[N],na[N],sp,sn,ans;\nvoid modify(int i,int val){\n    if(a[i].ki==-1)tn.upd(1,1,nm,a[i].id,a[i].val,val);\n    if(a[i].ki==1)tp.upd(1,1,pm,a[i].id,a[i].val,val);\n}\nsigned main(){\n    cin>>n>>len;\n    for(int i=1;i<=n;i++){\n        cin>>a[i].val;\n        if(a[i].val<0)a[i].val*=-1,a[i].ki=-1,na[++nm]=a[i].val;\n        else if(a[i].val>0)a[i].ki=1,pa[++pm]=a[i].val;\n    }\n    cin>>k;\n    sort(pa+1,pa+pm+1);sort(na+1,na+nm+1);\n    nm=unique(na+1,na+nm+1)-na-1;\n    pm=unique(pa+1,pa+pm+1)-pa-1;\n    for(int i=1;i<=n;i++){\n        if(a[i].ki==-1)a[i].id=lower_bound(na+1,na+nm+1,a[i].val)-na;\n        if(a[i].ki==1)a[i].id=lower_bound(pa+1,pa+pm+1,a[i].val)-pa;\n        // cout<<i<<' '<<a[i].id<<endl;\n    }\n    for(int i=1;i<len;i++){\n        modify(i,1);\n        if(a[i].ki==-1)sn+=a[i].val;\n        else sp+=a[i].val;\n    }\n    for(int i=1;i+len-1<=n;i++){\n        int j=i+len-1;\n        modify(j,1);\n        if(a[j].ki==-1)sn+=a[j].val;\n        else sp+=a[j].val;\n        // cout<<1<<endl;\n        ans=max(ans,abs(sn+tp.que(1,1,pm,k)-(sp-tp.que(1,1,pm,k))));\n        ans=max(ans,abs(sp+tn.que(1,1,nm,k)-(sn-tn.que(1,1,nm,k))));\n        // cout<<i<<' '<<j<<' '<<sn<<' '<<sp<<' '<<abs(sn+tp.que(1,1,pm,k)-(sp-tp.que(1,1,pm,k)))<<' '<<abs(sp+tn.que(1,1,nm,k)-(sn-tn.que(1,1,nm,k)))<<endl;\n        modify(i,-1);\n        if(a[i].ki==-1)sn-=a[i].val;\n        else sp-=a[i].val;\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lqnj8hq1"
+  },
+  {
+   "lid": "zlog3jhl",
+   "title": "CF182C",
+   "category": 2,
+   "time": 1644219611,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 413777,
+    "name": "npqenqpve"
+   },
+   "content": "### 思路：\n\n由于区间长度给定，所以考虑枚举那个区间是答案，显然只有 $n$ 种情况，由于对于 $[l,r]$ 这个长度合法的区间，要么改所有负数中前 $k$ 小，要么改所有正数中前 $k$ 大，显然把序列全部取相反数就能把第二个问题变成第一个问题，因此以下所有讨论都是对于改负数中 $k$ 小的。\n\n区间第 $k$ 小值应该都能用各种方法求出，由于这个区间具有长度给定且左端点一直向右的特性，可以选择用码量特别小的 vector 实现二分插入到哪然后快速插入保持单调性，当区间移到 $[l,r]$ 时，判断如果 $a_r$  是负数就插入，如果 $a_{l-1}$ 被插入了就删掉 $a_{l-1}$，然后如果存在第 $k$ 大就记录，否则记录其中的最大值，由于具有单调性，直接访问即可，使用 $p_i$ 记录其值和所在区间。\n\n然后问题就转化为，对每一个 $i$，求 $[i,i+len-1]$ 这个下标区间内比 $p_i$ 小的数之和加上一部分 $p_i$ 然后打擂台比一下，这个也正是这题最具有思维难度的部分（但事实证明只有我这种阴间方法需要处理这个问题），直接考虑离线，按 $p_i$ 的值为第一关键字排序，那么所有合法的值必然在 $p_i$ 加入树状数组之前已经加入了，具体而言，就是把所有比 $p_i$ 小还而且还没有加入树状数组的 $a_i$ 加进去，显然每次大力找是 $n^2$ 级别的，但是实际上只需要加入 $n$ 次，所以顺手把 $a_i$ 也排序，记录下标，然后双指针即可，需要有多少个 $p_i$ 可以各种方法算，比如再开一个树状数组维护个数。\n\n### 代码：\n给出贼几把长的实现。\n\n其中 $f$ 是前缀和数组，$a$ 是读入的那个数组，$t$ 是树状数组，$b$ 是复制 $a$ 并进行排序的，$p$ 是记录每个区间的第 $k$ 小然后离线的，$v_1$ 是用来求区间第 $k$ 小的。\n```cpp\nint f[(int)(2e5+10)],n,k,len,a[(int)(2e5+10)],t[(int)(2e5+10)];\nint lowbit(int x){return x&(-x);}\nvoid add(int x,int k){while(x<=n){t[x]+=k;x+=lowbit(x);} }\nint sum(int x){int ans=0;while(x>0){ans+=t[x];x-=lowbit(x);}return ans;}\nvector<int>v1;\nstruct node\n{\n    int v,id;\n}b[(int)(2e5+10)];\nbool cmp(node a,node b)\n{\n    return a.v<b.v;\n}\nint min(int a,int b)\n{\n    return a<b?a:b;\n}\nstruct node1\n{\n    int val,l,r;\n}p[(int)(2e5+10)];\nbool cmp1(node1 a,node1 b)\n{\n    if(a.val==b.val) return a.l<b.l;\n    return a.val<b.val;\n}\nint ans=-1,top=0;\nvoid get(int a[])\n{\n    memset(d,0,sizeof(d));\n    memset(f,0,sizeof(f));memset(t,0,sizeof(t));\n    memset(p,0,sizeof(p));memset(b,0,sizeof(b));\n    v1.clear();top=0;\n    for(int i=1;i<=n;i++) \n    {\n        b[i]=(node){a[i],i};        \n        f[i]=f[i-1]+a[i];\n    }\n    for(int i=1;i<=len;i++) \n    {\n        if(a[i]>0) continue;\n        v1.insert(upper_bound(v1.begin(),v1.end(),a[i]),a[i]);\n    }\n    if(v1.size()==0) p[++top]=(node1){0,1,len};\n    else p[++top]=(node1){(min(0,v1[min(v1.size()-1,k-1)])),1,len};\n    for(int i=2;i+len-1<=n;i++)\n    {\n        int l=i,r=i+len-1;\n        if(a[l-1]<=0) v1.erase(lower_bound(v1.begin(),v1.end(),a[l-1])); \n        if(a[r]<=0) v1.insert(upper_bound(v1.begin(),v1.end(),a[r]),a[r]);\n        if(v1.size()==0) p[++top]=(node1){0,l,r};\n        else p[++top]=(node1){(min(0,v1[min(v1.size()-1,k-1)])),l,r};\n    }\n    sort(p+1,p+1+top,cmp1);\n    sort(b+1,b+1+n,cmp);\n    int j=1;\n    for(int i=1;i<=top;i++)\n    {\n        while(j<=n&&b[j].v<=p[i].val)\n        {\n            add(b[j].id,b[j].v);\n            j++;\n        }\n        // cout<<j<<\" \"<<(f[p[i].r]-f[p[i].l-1]+2*(abs(sum(p[i].r)-sum(p[i].l-1))))<<\"\\n\";\n        ans=max(ans,(f[p[i].r]-f[p[i].l-1]+2*(abs(sum(p[i].r)-sum(p[i].l-1)))));\n    }\n    // cout<<ans<<\"\\n\";\n    // puts(\"\");\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zlog3jhl"
+  },
+  {
+   "lid": "4m11b7v0",
+   "title": "题解：CF182C Optimal Sum",
+   "category": 2,
+   "time": 1738765783,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 616964,
+    "name": "Adolfo_North"
+   },
+   "content": "大家讲的都很好，但代码略显繁琐，请允许我补充一点自己的见解。\n\n首先，我们不应被绝对值所迷惑，直接求最大或最小即可。我采用求最大的方式，所以按其讲解。\n\n其次，对于变成相反数的操作，我们需要分将负数变为正数，与将正数变成负数的情况讨论，但事实上我们可以将原数组全部变为其相反数，即可用同一套班子解决。\n\n我采用了将负数变为正数取最大的方法。\n\n我们令 $x=1$ 且 $a_x\\sim a_x+len-1$ 的和为 $sum$。则将该区间内的负数 $x$ 翻转对 $sum$ 的贡献是 $x\\times 2$。在遍历时记录下负数，再进行操作即可。之后我们令 $x$ 不断自增，并按原思路维护即可。\n\n具体看代码吧：\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define p1 p<<1\n#define p2 p<<1|1\nconst int N=1e5+7;\nint a[N],b[N];\nvector<int> v;\nstruct Node{\n\tint cnt,sum;\n}tr[4*N];\nvoid build(int p,int l,int r){\n\ttr[p].cnt=0;\n\ttr[p].sum=0;\n\tif(l==r) return;\n\tint mid=(l+r)>>1;\n\tbuild(p1,l,mid);\n\tbuild(p2,mid+1,r);\n}\nvoid update(int p,int l,int r,int idx,int val,int op){\n\tif(l==r){\n\t\tif(op==1){\n\t\t\ttr[p].cnt++;\n\t\t\ttr[p].sum+=val;\n\t\t}else{\n\t\t\ttr[p].cnt--;\n\t\t\ttr[p].sum-=val;\n\t\t}\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tif(idx<=mid) update(p1,l,mid,idx,val,op);\n\telse update(p2,mid+1,r,idx,val,op);\n\ttr[p].cnt=tr[p1].cnt+tr[p2].cnt;\n\ttr[p].sum=tr[p1].sum+tr[p2].sum;\n}\nint query(int p,int l,int r,int k){\n\tif(l==r){\n\t\tif(k<=tr[p].cnt) return k*v[l];\n\t\telse return tr[p].sum;\n\t}\n\tint mid=(l+r)>>1;\n\tif(tr[p1].cnt>=k) return query(p1,l,mid,k);\n\telse return tr[p1].sum+query(p2,mid+1,r,k-tr[p1].cnt);\n}\nint solve(int n,int len,int k,int a[]){\n\tv.clear(); \n\tfor(int i=1;i<=n;i++) v.push_back(a[i]); \n\tsort(v.begin(),v.end()); \n\tv.erase(unique(v.begin(),v.end()),v.end()); \n\tint m=v.size(); \n\tbuild(1,0,m-1);\n\tint ans=-1e18,sum=0;\n\tfor(int i=1;i<=len;i++){\n\t\tsum+=a[i];\n\t\tif(a[i]<0){\n\t\t\tint idx=lower_bound(v.begin(),v.end(),a[i])-v.begin(); \n\t\t\tupdate(1,0,m-1,idx,a[i],1);\n\t\t}\n\t\t\n\t}\n\tint trcnt=tr[1].cnt;\n\tint take=min(k,trcnt);\n\tint sum_neg=query(1,0,m-1,take);\n\tans=max(ans,sum-2*sum_neg);\n\tfor(int l=2,r=len+1;r<=n;l++,r++){\n\t\tsum-=a[l-1];\n\t\tsum+=a[r];\n\t\tif(a[r]<0){\n\t\t\tint in_idx=lower_bound(v.begin(),v.end(),a[r])-v.begin(); \n\t\t\tupdate(1,0,m-1,in_idx,a[r],1);\n\t\t}\n\t\tif(a[l-1]<0){\n\t\t\tint out_idx=lower_bound(v.begin(),v.end(),a[l-1])-v.begin(); \n\t\t\tupdate(1,0,m-1,out_idx,a[l-1],-1);\n\t\t}\n\t\ttrcnt=tr[1].cnt;\n\t\ttake=min(k,trcnt);\n\t\tsum_neg=query(1,0,m-1,take);\n\t\tans=max(ans,sum-2*sum_neg);\n\t}\n\treturn ans;\n}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0); \n\tint n,len,k;\n\tcin>>n>>len;\n\tfor(int i=1;i<=n;i++) cin>>a[i],b[i]=-a[i];\n\tcin>>k;\n\tcout<<max(solve(n,len,k,a),solve(n,len,k,b));\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4m11b7v0"
+  },
+  {
+   "lid": "sori6kad",
+   "title": "题解：CF182C Optimal Sum",
+   "category": 2,
+   "time": 1751513762,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 780372,
+    "name": "hoko"
+   },
+   "content": "## [题目传送门](https://www.luogu.com.cn/problem/CF182C)\n\n### 题目大意\n\n有一个长度为 $n$ 的数列 $a$，可以对它进行最多 $k$ 次操作，每次操作可以将一个数变为它的相反数，输出最后所有长度为 $len$ 的数列的和的绝对值的最大值。\n\n### 思路\n\n根据贪心，我们发现对于一个长度为 $len$ 的数列，要么把它的前 $k$ 大正数变为相反数，要么把它的前 $k$ 小负数变为相反数，这样保证最优。所以我们可以用 $4$ 个 `multiset` 分别维护当前在 $len$ 区间内的前 $k$ 大正数，区间内的其余正数，区间内的前 $k$ 小负数，区间内的其余负数。\n\n每次往后移动一位时，判断这一位数的正负，假定为正，那么把他与第一个 `multiset` 中的最小值比较，如果比它大，那么就把他加入第一个 `multiset`，否则加入第二个 `multiset`。否则，加入第二个。\n\n删除同理，如果这个数原本在第一个 `multiset` 中，那么就把第二个 `multiset` 中的最大值加入第一个 `multiset`，否则直接从第二个 `multiset` 中删除即可。\n\n注意删除前，一定要判断这个数是否在 `multiset` 中。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1010101;\nll n,len,k,a[N],sum1,sum2,sum,ans;\nmultiset<ll>st1,st2,st3,st4;\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin>>n>>len;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    cin>>k;\n    for(int i=1;i<=n;i++){\n        sum=sum+a[i]-a[max(i-len,0ll)];\n        if(k==0){\n        \tif(i>=len)ans=max(ans,abs(sum));\n        \tcontinue;\n\t\t}\n        if(a[i]>=0){\n            if(st1.size()<k)st1.insert(-a[i]),sum1+=a[i];\n            else{\n                if(-a[i]<=*st1.rbegin()){\n                    sum1+=a[i];\n                    sum1+=*st1.rbegin();\n                    st3.insert(*st1.rbegin());\n                    st1.erase(--st1.end());\n                    st1.insert(-a[i]);\n                }\n                else st3.insert(-a[i]);\n            }\n        }\n        if(a[i]<0){\n            if(st2.size()<k)st2.insert(a[i]),sum2+=a[i];\n            else{\n                if(a[i]<=*st2.rbegin()){\n                    sum2+=a[i];\n                    sum2-=*st2.rbegin();\n                    st4.insert(*st2.rbegin());\n                    st2.erase(--st2.end());\n                    st2.insert(a[i]);\n                }\n                else st4.insert(a[i]);\n            }\n        }\n        if(a[max(i-len,0ll)]>=0&&i>len){\n            if(st1.find(-a[i-len])!=st1.end()){\n                st1.erase(st1.find(-a[i-len]));\n                st1.insert(*st3.begin());\n                sum1-=a[i-len];\n                sum1-=*st3.begin();\n                if(st3.begin()!=st3.end())st3.erase(st3.begin());\n            }\n            else if(st3.find(-a[i-len])!=st3.end())st3.erase(st3.find(-a[i-len]));\n        }\n        if(a[max(i-len,0ll)]<0&&i>len){\n            if(st2.find(a[i-len])!=st2.end()){\n                st2.erase(st2.find(a[i-len]));\n                st2.insert(*st4.begin());\n                sum2-=a[i-len];\n                sum2+=*st4.begin();\n                if(st4.begin()!=st4.end())st4.erase(st4.begin());\n            }\n            else if(st4.find(a[i-len])!=st4.end())st4.erase(st4.find(a[i-len]));\n        }\n        if(i>=len)ans=max(ans,max(abs(sum-2*sum1),abs(sum-2*sum2)));\n    }\n    cout<<ans;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sori6kad"
+  },
+  {
+   "lid": "9y3j5nqm",
+   "title": "CF182C 题解",
+   "category": 2,
+   "time": 1647615461,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 353688,
+    "name": "王熙文"
+   },
+   "content": "这道题是在太毒瘤了，我和学长们都提交了好几次才 AC，写篇题解记录一下。\n\n## 题解\n\n首先，我们将区间改变后和的绝对值分为两类，分别为负数和非负数。负数要最小，非负数要最大。\n\n首先考虑非负数：\n\n那么我们改变的数一定是前 $k$ 小的负数（如果负数个数不足 $k$ 个就设为负数个数个）\n\n我们将长度为 $k$ 的区间从左到右枚举，类似滑动窗口的样子，可以将这个问题简化一下：维护一个数列，支持插入和删除数，每插入和删除一次数后求前 $\\min(\\text{cnt\\_fu},k)$ 小的数的和（设为 $x$）。\n\n先不考虑求和的事，如果求出来了，我们同时记录一个当前所有数的和 $\\text{nowsum}$。如果求出来了 $x$，则答案为 $\\text{nowsum}-2x$。\n\n负数也类似。\n\n所以现在问题便转化为了上面这个问题。\n\n其实不用想得太复杂。我们可以先把所有数离散化一下。因为我们要求的是前 $k$ 小的和，所以我们对于数与数之间只需要知道大小关系。设 $a$ 表示离散化后的数组。对于原本数的大小，我们需要记录一个 $id$，$id_{a_i}$ 表示 $a_i$ 原本的大小。\n\n对于非负数，我们需要求前 $k$ 小，而对于负数，我们需要求前 $k$ 大。不如统一一下，对于非负数离散化时离散化后的数与数之间的关系与之前的恰好相反（比如之前的是 $-1,1,2,-5,3$，正常离散化应该变成 $2,3,4,1,5$，但我们把它变成 $4,3,2,5,1$）。这样就可以统一变成求前 $k$ 大的数的总和了。\n\n这样离散化之后，就可以进行值域分块了。设块长为 $B$，第 $i$ 块维护的是 $(i-1)B+1 \\sim iB$，则对于每一个块，需要维护 $2$ 个东西：$sum_i$ 表示第 $i$ 块有多少个数，$sum2_i$ 表示第 $i$ 块的数的和。\n\n另外还需要维护一个 $cnt_i$ 表示值为 $i$ 的数出现次数。\n\n这样的话插入和删除对这三个东西相应地改就好了。\n\n对于查询：\n\n从大到小遍历每一个块，统计当前出现了多少数，如果这个数加上当前块的数量（$sum_i$）超过了 $k$，则当前块往上（不含当前块）的所有块都可以选，当前块需要再次看每一个数能否选。实现可以参考我的代码。\n\n## 参考代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nint n,k,tot;\n\nint a[100010],b[100010],lst[100010],id[100010];\n\n// 值域分块，第 i 块维护 (i-1)*block+1~i*block 里的数\n\nint sum[1010],sum2[1010];\n\nint cnt[100010];\n\nint block;\n\nvoid add(int x)\n{\n\tint p=(x-1)/block+1;\n\t++sum[p];\n\tsum2[p]+=id[x];\n\t++cnt[x];\n}\n\nvoid del(int x)\n{\n\tint p=(x-1)/block+1;\n\t--sum[p];\n\tsum2[p]-=id[x];\n\t--cnt[x];\n}\n\nint get_sum()\n{\n\tint ccnt=0;\n\tfor(int i=tot/block+1; i>=0; --i)\n\t{\n\t\tccnt+=sum[i];\n\t\tif(ccnt>=k)\n\t\t{\n\t\t\tint nowsum=0,nowcnt=ccnt-sum[i];\n\t\t\tfor(int j=tot/block+1; j>i; --j) nowsum+=sum2[j];\n\t\t\tfor(int j=i*block; j>=(i-1)*block; --j)\n\t\t\t{\n\t\t\t\tif(nowcnt+cnt[j]>=k) return nowsum+id[j]*(k-nowcnt);\n\t\t\t\tnowsum+=cnt[j]*id[j];\n\t\t\t\tnowcnt+=cnt[j];\n\t\t\t}\n\t\t}\n\t\telse if(i==0)\n\t\t{\n\t\t\tint nowsum=0;\n\t\t\tfor(int j=tot/block+1; j>=0; --j) nowsum+=sum2[j];\n\t\t\treturn nowsum;\n\t\t}\n\t}\n\treturn 114514;\n}\n\nsigned main()\n{\n\tint len,ans=0;\n\tscanf(\"%lld%lld\",&n,&len);\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\tscanf(\"%lld\",&a[i]);\n\t\tb[i]=lst[i]=a[i];\n\t}\n\tscanf(\"%lld\",&k);\n\tsort(b+1,b+n+1);\n\ttot=unique(b+1,b+n+1)-b-1;\n\tblock=sqrt(tot);\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\tint last=a[i];\n\t\ta[i]=tot-(lower_bound(b+1,b+tot+1,a[i])-b)+1;\n\t\tid[a[i]]=last;\n\t}\n\t// 全变正数\n\tint nowsum=0;\n\tfor(int i=1; i<=len; ++i)\n\t{\n\t\tif(id[a[i]]<0) add(a[i]);\n\t\tnowsum+=id[a[i]];\n\t}\n\tint gt=get_sum();\n\tans=max(ans,nowsum-get_sum()*2);\n\tfor(int i=2; i<=n-len+1; ++i)\n\t{\n\t\tint j=i+len-1;\n\t\tif(id[a[i-1]]<0) del(a[i-1]);\n\t\tif(id[a[j]]<0) add(a[j]);\n\t\tnowsum+=id[a[j]]-id[a[i-1]];\n\t\tint gt=get_sum();\n\t\tans=max(ans,nowsum-get_sum()*2);\n\t}\n\t// 全变负数\n\tmemset(sum,0,sizeof(sum));\n\tmemset(sum2,0,sizeof(sum2));\n\tmemset(cnt,0,sizeof(cnt));\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\tint last=lst[i];\n\t\ta[i]=lower_bound(b+1,b+tot+1,lst[i])-b;\n\t\tid[a[i]]=last;\n\t}\n\tnowsum=0;\n\tfor(int i=1; i<=len; ++i)\n\t{\n\t\tif(id[a[i]]>0) add(a[i]);\n\t\tnowsum+=id[a[i]];\n\t}\n\tans=max(ans,-nowsum+get_sum()*2);\n\tfor(int i=2; i<=n-len+1; ++i)\n\t{\n\t\tint j=i+len-1;\n\t\tif(id[a[i-1]]>0) del(a[i-1]);\n\t\tif(id[a[j]]>0) add(a[j]);\n\t\tnowsum+=id[a[j]]-id[a[i-1]];\n\t\tans=max(ans,-nowsum+get_sum()*2);\n\t}\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9y3j5nqm"
+  },
+  {
+   "lid": "15jemddm",
+   "title": "题解：CF182C Optimal Sum",
+   "category": 2,
+   "time": 1784862346,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1804375,
+    "name": "__Cyrene"
+   },
+   "content": "一道并不简单的贪心题，但是尼姑居然只评绿，~~尼姑完了。~~\n\n一个显而易见的性质是，翻数的时候肯定**只翻一边**（就是要么只翻正数，要么只翻负数）。因为要让贡献更大，肯定要让数的绝对值更大，也就是让正数或负数尽可能多。而同时存在正负数一抵消反而会减少绝对值。\n\n另一个显然的性质是，被翻转的数的**绝对值**要尽可能**大**。因为这样的数反转后对另一边的贡献肯定大于小的数翻转后对另一边的贡献。\n\n于是分类讨论是让和往正方向走还是负方向走。假设这个区间原始的和为 $S$，如果往正方向走，就应该取出区间内**绝对值前 $k$ 大的负数**，每一个被翻转的负数 $x$ 都会带来 $2|x|$ 的贡献，因此总答案就是 $S + \\sum2|x_{neg}|$。反之，如果往负方向走，就应该取出区间内**绝对值前 $k$ 大的正数**，每一个被翻转的正数 $x$ 都会带来 $-2x$ 的贡献，因此总答案就是 $-S + \\sum2x_{pos}$。两者取个最大值即可。\n\n于是问题转化成维护区间绝对值前 $k$ 大。看到其他题解有用权值线段树或者神秘块状物的，这里我们考虑用**平衡树**，对正数集合和负数集合分别开两棵 Splay，每次扫到一个新数就根据它的正负性决定丢进哪棵里面。需要注意的是如果是负数需要取绝对值再丢进去，这样取前 $k$ 大取出来的才是绝对值前 $k$ 大。\n\n```cpp\n#include<bits/stdc++.h>\n#define LoveCyrene ios::sync_with_stdio(false),cin.tie(nullptr),cout.tie(nullptr)\n#define int long long int\nusing namespace std;;\nconstexpr int N = 1e5 + 9178;\nint a[N];\n\nstruct Splay{\n\tint val[N], cnt[N], sum[N], siz[N];\n\tint fa[N], son[N][2];\n\tint tim = 0, root = 0;\n\t\n\tint neww(int v){\n\t\t++tim;\n\t\tval[tim] = v;\n\t\tcnt[tim] = 1;\n\t\tsum[tim] = v;\n\t\tsiz[tim] = 1;\n\t\treturn tim;\n\t}\n\t\n\tvoid pushup(int x){\n\t\tsiz[x] = cnt[x];\n\t\tsum[x] = val[x] * cnt[x];\n\t\tfor (int i = 0; i < 2; ++i){\n\t\t\tif(son[x][i]){\n\t\t\t\tsiz[x] += siz[son[x][i]];\n\t\t\t\tsum[x] += sum[son[x][i]];\n\t\t\t}\n\t\t}\n\t}\n\t\n\tvoid rotate(int x){\n\t\tint y = fa[x], z = fa[y];\n\t\tint k = son[y][1] == x;\n\t\tif(z) son[z][son[z][1] == y] = x;\n\t\tfa[x] = z, fa[y] = x;\n\t\tson[y][k] = son[x][k ^ 1];\n\t\tif(son[x][k ^ 1]) fa[son[x][k ^ 1]] = y;\n\t\tson[x][k ^ 1] = y;\n\t\tpushup(y);\n\t\tpushup(x);\n\t}\n\t\n\tvoid splay(int x, int tar = 0){\n\t\twhile(fa[x] != tar){\n\t\t\tint y = fa[x], z = fa[y];\n\t\t\tif(z && z != tar) rotate(son[z][1] == y ^ son[y][1] == x ? x : y);\n\t\t\trotate(x);\n\t\t}\n\t\tif(!tar) root = x;\n\t}\n\t\n\tvoid insert(int v){\n\t\tint u = root, f = 0;\n\t\twhile(u && val[u] != v){\n\t\t\tf = u;\n\t\t\tu = son[u][v > val[u]];\n\t\t}\n\t\tif(u) ++cnt[u];\n\t\telse{\n\t\t\tu = neww(v);\n\t\t\tif(f) son[f][v > val[f]] = u;\n\t\t\tfa[u] = f;\n\t\t}\n\t\tsplay(u);\n\t}\n\t\n\tint find(int v){\n\t\tint u = root;\n\t\twhile(u && val[u] != v) u = son[u][v > val[u]];\n\t\tif(u) splay(u);\n\t\treturn u;\n\t}\n\t\n\tvoid erase(int v){ \n\t\tint u = find(v);\n\t\tif(!u) return;\n\t\tif(cnt[u] > 1){\n\t\t\t--cnt[u];\n\t\t\tpushup(u);\n\t\t\treturn;\n\t\t}\n\t\t\n\t\tif(!son[u][0]) root = son[u][1];\n\t\telse{\n\t\t\t\n\t\t\tint ls = son[u][0];\n\t\t\twhile(son[ls][1]) ls = son[ls][1];\n\t\t\tsplay(ls, u);\n\t\t\tson[ls][1] = son[u][1];\n\t\t\tif(son[u][1]) fa[son[u][1]] = ls;\n\t\t\troot = ls;\n\t\t}\n\t\t\n\t\tfa[root] = 0;\n\t\tif(root) pushup(root);\n\t}\n\t\n\tint sumk(int k){\n\t\tif(k <= 0 || !root) return 0;\n\t\tif(k >= siz[root]) return sum[root];\n\t\tint u = root, ans = 0;\n\t\twhile(u && k > 0){\n\t\t\tint rs = son[u][1];\n\t\t\tif(k <= siz[rs]) u = rs;\n\t\t\t\n\t\t\telse{\n\t\t\t\tans += sum[rs];\n\t\t\t\tk -= siz[rs];\n\t\t\t\t\n\t\t\t\tif(k > 0){\n\t\t\t\t\tans += min(k, cnt[u]) * val[u];\n\t\t\t\t\tk -= min(k, cnt[u]);\n\t\t\t\t}\n\t\t\t\t\n\t\t\t\tu = son[u][0];\n\t\t\t}\n\t\t}\n\t\treturn ans;\n\t}\n} SplayP, SplayN;\n\nvoid add(int &s, int i){\n\ts += a[i];\n\tif(a[i] >= 0) SplayP.insert(a[i]);\n\telse SplayN.insert(-a[i]);\t\n}\n\nvoid del(int &s, int i){\n\ts -= a[i];\n\tif(a[i] >= 0) SplayP.erase(a[i]);\n\telse SplayN.erase(-a[i]);\t\n}\n\nint Anastasya(int n, int len, int k){\n\tint s = 0, ans = 0;\n\tfor (int i = 1, j = 1; i <= n; j += (i >= len), ++i){\n\t\tadd(s, i);\n\t\tif(i >= len){\n\t\t\tans = max({ans, s + 2 * SplayN.sumk(k), -s + 2 * SplayP.sumk(k)});\n\t\t\tdel(s, j);\n\t\t}\n\t}\n\treturn ans;\n}\n\nsigned main(){\n\tLoveCyrene;\n\tint n, len, k; cin >> n >> len;\n\tfor (int i = 1; i <= n; ++i) cin >> a[i];\n\tcin >> k, cout << Anastasya(n, len, k);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/15jemddm"
+  },
+  {
+   "lid": "zttphiez",
+   "title": "题解：CF182C Optimal Sum",
+   "category": 2,
+   "time": 1758280781,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 665592,
+    "name": "A2ure_Sky"
+   },
+   "content": "### [题目传送门](https://www.luogu.com.cn/problem/CF182C)\n\n> 贪心、权值线段树\n\n## 题意\n\n给定一个数字 $len$ 和一个长度为 $n(n\\le 10^5)$ 的数组 $a$，你最多可以执行 $k$ 次操作 $a_i \\leftarrow -a_i$，请你最大化 \n\n$$\n\\max \\limits_{i\\in [1,n]} \\bigl | \\sum_{j=0}^{j=len-1} a_{i+j} \\bigr |\n$$\n\n## 题解\n\n我们只有两种方向：让绝对值里东西尽可能小或者尽可能大，因此我们只有两种选择，选 $k$ 个最小或最大的数反转。\n\n我们通过一遍扫描过去统计答案，每次会有单点修改，现在我们要找一个可以维护区间前 $k$ 大的数据结构，支持单点修改。\n\n这里容易想到用离散化加权值线段树的方法，相当于一个桶，维护权值为 $x$ 的数的个数和权值区间和。\n\n这里可以用结构体开两颗一模一样的线段树，一个只存正数，一个只存负数。时间复杂度 $O(n \\log n)$。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long \n\nusing namespace std;\nconst int N=1e5+5;\n\nint n,len,k;\nstruct node{\n\tint val,sgn,id;\n}a[N]; \nint w[N],tot;\n\nstruct SegTree{\n\t#define ls k<<1\n\t#define rs k<<1|1 \n\t#define mid (l+r>>1)\n\t\n\tint sum[N<<2],cnt[N<<2];\n\t\n\tinline void pushup(int k){\n\t\tsum[k]=sum[ls]+sum[rs];\n\t\tcnt[k]=cnt[ls]+cnt[rs];\n\t}\n\t\n\tvoid add(int k,int l,int r,const int& x){\n\t\tif(l==r){\n\t\t\tsum[k]+=w[x];\n\t\t\tcnt[k]++;\n\t\t\treturn;\n\t\t}\n\t\tif(x<=mid) add(ls,l,mid,x);\n\t\telse add(rs,mid+1,r,x);\n\t\tpushup(k);\n\t}\n\t\n\tvoid del(int k,int l,int r,const int& x){\n\t\tif(l==r){\n\t\t\tsum[k]-=w[x];\n\t\t\tcnt[k]--;\n\t\t\treturn;\n\t\t}\n\t\tif(x<=mid) del(ls,l,mid,x);\n\t\telse del(rs,mid+1,r,x);\n\t\tpushup(k);\n\t}\n\t\n\tint query(int k,int l,int r,int x){\n\t\tif(!x) return 0;\n\t\tif(l==r) return w[l]*min(x,cnt[k]);\n\t\tif(cnt[rs]>=x) return query(rs,mid+1,r,x);\n\t\treturn sum[rs]+query(ls,l,mid,x-cnt[rs]);\n\t}\n\t\n\t#undef ls \n\t#undef rs\n\t#undef mid\n}tr[2];\n\nsigned main(){\n\tcin.tie(nullptr)->sync_with_stdio(false);\n\t\n\tcin>>n>>len;\n\tfor(int i=1;i<=n;i++){\n\t\tcin>>a[i].val;\n\t\tif(a[i].val<0) a[i].sgn=-1;\n\t\telse a[i].sgn=1;\n\t\ta[i].val=abs(a[i].val);\n\t\tw[++tot]=a[i].val;\n\t}\n\tcin>>k;\n\t\n\tsort(w+1,w+tot+1);\n\ttot=unique(w+1,w+tot+1)-w-1;\n\tfor(int i=1;i<=n;i++) a[i].id=lower_bound(w+1,w+tot+1,a[i].val)-w;\n\t\n\tint s0=0,s1=0;\n\tfor(int i=1;i<=len;i++){\n\t\tif(a[i].sgn==1) s0+=a[i].val,tr[0].add(1,1,tot,a[i].id);\n\t\telse s1+=a[i].val,tr[1].add(1,1,tot,a[i].id);\n\t}\n\t\n\tint ans=max(2*tr[0].query(1,1,tot,k)+s1-s0,2*tr[1].query(1,1,tot,k)+s0-s1);\n\tfor(int i=2;i+len-1<=n;i++){\n\t\tif(a[i-1].sgn==1) tr[0].del(1,1,tot,a[i-1].id),s0-=a[i-1].val;\n\t\telse \t\t\t  tr[1].del(1,1,tot,a[i-1].id),s1-=a[i-1].val;\n\t\tif(a[i+len-1].sgn==1) tr[0].add(1,1,tot,a[i+len-1].id),s0+=a[i+len-1].val;\n\t\telse\t\t\t\t  tr[1].add(1,1,tot,a[i+len-1].id),s1+=a[i+len-1].val;\n\t\tans=max({ans,max(2*tr[0].query(1,1,tot,k)+s1-s0,2*tr[1].query(1,1,tot,k)+s0-s1)});\n\t}\n\tcout<<ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zttphiez"
+  },
+  {
+   "lid": "b1ynznei",
+   "title": "CF182C",
+   "category": 2,
+   "time": 1655189790,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 208653,
+    "name": "_edge_"
+   },
+   "content": "看了一眼题解区，发现全都是高科技的数据结构。\n\n但这道题目明明不用这样呀。\n\n考虑当前这个，我们需要把负数前 $k$ 小变成相反数，把正数变成负数相当于是整一个序列取相反数后把负数前 $k$ 小变成相反数。\n\n那么我们维护的是区间的前 $k$ 小，并且这个区间还是滑动的。\n\n考虑维护两个 set 或者堆，一个是要修改的数，另外一个则是备用的数。\n\n在一开始我们先把 $1$ 到 $len-1$ 这些数扔到 set 或者堆里面，这个可以很容易维护。\n\n然后对于要滑动的时候，如果滑出去的那个数在答案 set 里面则把它搞出去，然后再维护答案的 set 大小为 $k$。\n\n具体的，就把备用的 set 里面的数扔到答案的 set 里面。\n\n然后滑进来的数可以很好维护，可以自己思考一下。\n\n注意这边特判一下 $k=0$ 的情况，可能出现 RE 的现象。\n\n附：`s.begin` 代表头指针，`s.rbegin` 代表尾指针。\n\n但是不能直接删除尾指针，要删除 `s.erase(--s.end())`。\n\n核心代码如下：\n\n```cpp\n\tscanf(\"%lld %lld\",&n,&len);\n\tfor (int i=1;i<=n;i++)\n\t\tscanf(\"%lld\",&a[i]);\n\tscanf(\"%lld\",&k);int sum=0;\n\tfor (int i=1;i<len;i++) {\n\t\tif (a[i]<0 && k) {\n\t\t\tif (s.size()<k) s.insert(a[i]),sum1+=a[i];\n\t\t\telse if (*s.rbegin()>=a[i])\n\t\t\t\t{sum1-=*s.rbegin();s1.insert(*s.rbegin());\n\t\t\t\ts.erase(--s.end());s.insert(a[i]);sum1+=a[i];}\n\t\t\telse s1.insert(a[i]);\n\t\t}\n\t\tsum+=a[i];\n\t}\n\t\n\tfor (int i=len;i<=n;i++) {\n\t\tif (i!=len  && k) {\n\t\t\tint l=i-len;\n\t\t\tsum-=a[l];\n\t\t\tif (s.find(a[l])!=s.end()) {sum1-=a[l];s.erase(s.find(a[l]));}\n\t\t\telse if (s1.find(a[l])!=s1.end()) s1.erase(s1.find(a[l]));\n\t\t}\n\t\t\n\t\twhile (s.size()<k && s1.size()) {\n\t\t\ts.insert(*s1.begin());\n\t\t\tsum1+=*s1.begin();\n\t\t\ts1.erase(s1.begin()); \n\t\t}\n\t\t\n\t\tif (a[i]<0  && k) {\n\t\t\tif (s.size()<k) s.insert(a[i]),sum1+=a[i];\n\t\t\telse if (*s.rbegin()>=a[i])\n\t\t\t\t{sum1-=*s.rbegin();s1.insert(*s.rbegin());\n\t\t\t\ts.erase(--s.end());s.insert(a[i]);sum1+=a[i];}\n\t\t\telse s1.insert(a[i]);\n\t\t}\n\t\tsum+=a[i];\n//\t\tcout<<sum<<\" \"<<sum1<<\" pp\\n\";\n\t\tans=max(ans,sum-sum1-sum1);\n\t}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b1ynznei"
+  },
+  {
+   "lid": "f7guzanw",
+   "title": "CF182C题解",
+   "category": 2,
+   "time": 1643250776,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 406947,
+    "name": "Allanljx"
+   },
+   "content": "## 题意\n有一个数列，可以对它进行最多 $k$ 次操作，每次操作可以将一个数变为它的相反数，输出最后所有长度为 $len$ 的数列的和的绝对值的最大值\n\n## 思路\n首先，因为要求绝对值最大，所以将正数变为奇数就相当于将所有数变为自己的相反数。每次不断将第一个数数弹出，分类讨论它是否进行过操作，如果进行过就标记它并用最小的没进行过操作负数进行补位。对于新加入的数讨论它是正数还是负数，如果是负数判断将它进行操作后的值大还是不进行操作的值大。\n\n$q$ 存的是进行操作的数的值和位置，方便与新的数做大小比较\n\n$q1$ 存的是所有没变成正数的负数，当有进行过操作的负数从队列中出去后空缺的位置由 $q1$ 中绝对值最大的数代替。\n\n$book$ 存的是当前这个位置的数有没有进行操作，因为优先队列无法弹出某一特定的数，因此只能在需要弹出的数在队首才可被弹出\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define mp make_pair\nusing namespace std;\nint n,len,k,a[100005],now,sum,ans=-9999999999;\nint book[100005];\npriority_queue<pair<int,int> > q,q1;\nvoid init()//将正数变为负数 \n{\n\tmemset(book,0,sizeof(book));\n\tfor(int i=1;i<=n;i++) a[i]=-a[i];\n\twhile(q.size()) q.pop();\n\twhile(q1.size()) q1.pop();\n\tnow=0,sum=0;\n}\nvoid work()\n{\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(i<=len)//序列长度不够 \n\t\t{\n\t\t\tif(a[i]>=0) sum+=a[i];//正数直接加 \n\t\t\telse\n\t\t\t{\n\t\t\t\tif(now<k) now++,sum-=a[i],q.push(mp(a[i],i)),book[i]=1;//还有操作次数 \n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tif(q.size()&&a[i]<=q.top().first)//进行操作\n\t\t\t\t\t{\n\t\t\t\t\t\tbook[q.top().second]=0;\n\t\t\t\t\t\tsum+=q.top().first*2; \n\t\t\t\t\t\tsum-=a[i];\n\t\t\t\t\t\tq1.push(mp(-q.top().first,q.top().second));//弹出的数等待补位 \n\t\t\t\t\t\tq.pop();\n\t\t\t\t\t\tq.push(mp(a[i],i));\n\t\t\t\t\t\tbook[i]=1;\n\t\t\t\t\t}\n\t\t\t\t\telse//不进行操作 \n\t\t\t\t\t{\n\t\t\t\t\t\tsum+=a[i];\n\t\t\t\t\t\tq1.push(mp(-a[i],i));\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(i==len) ans=max(ans,sum);\n\t\t\tcontinue;\n\t\t}\n\t\twhile(q1.size()&&q1.top().second<=i-len) q1.pop();//将下标不符合要求的数弹出 \n\t\tif(!book[i-len]) sum-=a[i-len];//没有进行操作 \n\t\telse\n\t\t{\n\t\t\tsum+=a[i-len],book[i-len]=0,now--;\n\t\t\tif(q1.size())//补位 \n\t\t\t{\n\t\t\t\tq.push(mp(-q1.top().first,q1.top().second));\n\t\t\t\tsum+=2*q1.top().first;\n\t\t\t\tbook[q1.top().second]=1;\n\t\t\t\tq1.pop();\n\t\t\t\tnow++;\n\t\t\t}\n\t\t}\n\t\twhile(q.size()&&!book[q.top().second]) q.pop();\n\t\tif(a[i]>=0) sum+=a[i];//正数直接加 \n\t\telse\n\t\t{\n\t\t\tif(now<k) sum-=a[i],book[i]=1,q.push(mp(a[i],i)),now++;//还有操作次数 \n\t\t\telse\n\t\t\t{\n\t\t\t\tif(q.size()&&a[i]<=q.top().first)//进行操作 \n\t\t\t\t{\n\t\t\t\t\tbook[q.top().second]=0;\n\t\t\t\t\tsum+=q.top().first*2;\n\t\t\t\t\tsum-=a[i];\n\t\t\t\t\tq1.push(mp(-q.top().first,q.top().second));\n\t\t\t\t\tq.pop();\n\t\t\t\t\tq.push(mp(a[i],i));\n\t\t\t\t\tbook[i]=1;\n\t\t\t\t}\n\t\t\t\telse//补位 \n\t\t\t\t{\n\t\t\t\t\tsum+=a[i];\n\t\t\t\t\tq1.push(mp(-a[i],i));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tans=max(ans,sum);\n\t}\n}\nsigned main()\n{\n\tcin>>n>>len;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>a[i];\n\t}\n\tcin>>k;\n\twork();\n\tinit();\n\twork();\n\tcout<<ans;\n   \treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f7guzanw"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF182C",
+ "fetched_at": "2026-12-30T13:39:30+08:00",
+ "source": "luogu.com.cn"
+}

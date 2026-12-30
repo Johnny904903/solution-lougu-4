@@ -1,0 +1,222 @@
+{
+ "pid": "CF2052D",
+ "type": "CF",
+ "name": "DAG Serialization",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  1,
+  159
+ ],
+ "tagNames": [
+  "模拟",
+  "拓扑排序"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "5\nset true\nunset true\nset false\nunset false\nunset false\n2\n1 4\n5 2",
+   "5 1 3 2 4"
+  ],
+  [
+   "3\nunset true\nunset false\nset true\n0",
+   "2 3 1"
+  ],
+  [
+   "2\nunset false\nset true\n1\n2 1",
+   "-1"
+  ],
+  [
+   "2\nunset false\nset false\n0",
+   "-1"
+  ]
+ ],
+ "content": {
+  "name": "DAG Serialization",
+  "background": "",
+  "description": "考虑一个简单的单比特布尔寄存器，支持两种操作：\n\n- **set** — 如果寄存器当前值为 false，则将其设置为 true，并返回 true；否则，返回 false。\n- **unset** — 如果寄存器当前值为 true，则将其设置为 false，并返回 true；否则，返回 false。\n\n寄存器的初始状态为 false。假设有 $n$ 个操作 $op_i$ ($1 \\leq i \\leq n$)，其中至多有两个操作返回 true。并且我们给出了操作的部分顺序关系，表示为有向无环图（DAG）：有一条边 $i \\rightarrow j$，表示操作 $op_i$ 在操作 $op_j$ 之前发生。\n\n你的任务是判断是否可以将这些操作按某种线性顺序排列，既满足给定的部分顺序关系，又使得如果按照这个顺序执行操作，得到的结果与题目中给定的结果一致。",
+  "formatI": "- 第一行，一个整数 $n$，表示操作的数量 ($1 \\leq n \\leq 10^5$)。\n- 接下来的 $n$ 行，每行一个操作，格式为 `\"type result\"`，其中 `type` 是 `\"set\"` 或 `\"unset\"`，`result` 是 `\"true\"` 或 `\"false\"`。题目保证最多只有两个操作的 `result` 为 `\"true\"`。\n- 接下来的第一行，一个整数 $m$，表示DAG的边数 ($0 \\leq m \\leq 10^5$)。\n- 接下来的 $m$ 行，每行描述一条边，格式为两个整数 $a$ 和 $b$，表示有一条从操作 $op_a$ 到操作 $op_b$ 的边，表示操作 $op_a$ 在操作 $op_b$ 之前执行。",
+  "formatO": "输出一个满足DAG约束并且操作结果符合给定要求的操作线性顺序。如果无法找到这样的顺序，则输出 $-1$。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "cgoowiil",
+   "title": "【拓扑排序 分类讨论】CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1737893706,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 158879,
+    "name": "WanderOvO"
+   },
+   "content": "# 【拓扑排序 分类讨论】CF2052D DAG Serialization\n\n输入中至多有两个操作是 `true`，所以我们不妨直接分类讨论一下。\n\n- 如果输入中没有 `true`，则**当且仅当全都是 `unset false` 时才有解**，这个时候输出任意一个拓扑序即可。\n\n- 如果输入中只有一个 `true`，则**只能是 `set true`**。这个时候 `set false` 只能出现在 `set true` 后面，`unset false` 只能出现在 `set true` 前面，因此，我们可以**在原图的基础上增加一些有向边来表示这些约束**：\n  - 所有的 `unset false` 向 `set true` 连一条有向边。\n  - `set true` 向所有的 `set false` 连一条有向边。\n  - 至多连 $O(n)$ 规模的边，复杂度可以接受。 \n  - 然后跑拓扑排序即可。能跑出一个拓扑序则说明有解，检测出有环则说明存在矛盾。\n\n- 如果输入中有两个 `true`，则一定是**先 `set true` 再 `unset true`**，然后我们沿用上一种情况的思路，考虑把其他隐含的约束建到图里，然后跑拓扑排序：\n  - `set true` 向 `unset true` 连接一条有向边。\n  - `set true` 向所有的 `set false` 连接一条有向边。\n  - 所有的 `set false` 向 `unset true` 连接一条有向边。\n  - 最后分类分析一下 `unset false` 应该怎么连（**本题另一篇题解似乎漏讨论了这种情况的约束**）：\n    - 对于 `set true` 能走到的那些 `unset false`，需要从 `unset true` 向每个这种 `unset false` 连接一条有向边，**以保证这些不会出现在 `set true` 和 `unset true` 中间**，增加边的数量为 $O(n)$  条。为了找到这类 `unset false`，可能需要做一遍 DFS。\n    - 对于能走到 `set true` 的那些 `unset false`，由于我们前面已经连了 `set true` 到 `unset true`，所以这里无需再对这类增加约束。\n    - 对于 `unset true` 能走到的那些 `unset false`，由于我们前面已经连了 `set true` 到 `unset true`，所以这里也无需再对这类增加约束。\n    - 对于能走到 `unset true` 的那些 `unset false`，**其必须先经过 `set true`**，所以需要让这些 `unset false` 向 `set true` 连接一条有向边，增加边的数量也是 $O(n)$ 条。为了找到这类 `unset false`，可能需要在**反图**上跑一遍 DFS。\n    - 对于剩下的 `unset false`，可以理解为它们**相对于 `set true` 和 `unset true` 是孤立的**。我们找到这些 `unset false`，把它们都连到 `set true` 的前面即可（或者 `unset true` 的后面也可以），增加边的条数也是 $O(n)$ 级别。\n  - 最后跑拓扑排序即可。\n\n[代码](https://codeforces.com/contest/2052/submission/303021258)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cgoowiil"
+  },
+  {
+   "lid": "z4htzlne",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1791356591,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1126200,
+    "name": "shieldsun"
+   },
+   "content": "由于至多有两个操作成功。且初始状态为 `false`。所以显而易见的答案最终的操作序列一定形如：若干个 `unset false`，一个 `set true`，若干个 `set false`，一个 `unset true`，若干个 `unset false`。\n\n同时呢，由于我们已知操作的部分顺序关系。由于这个关系为一个 DAG。所以我们只要用拓扑序就可以确定顺序。然后我们在拓扑虚的基础上进行模拟就行了。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=100005;\nint n,m,in[N],f[N];\nvector<int> e[N];\nqueue<int> q[4];\nvector<int> ans;\nint main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;++i){\n\t\tstring t,b;\n\t\tcin>>t>>b;\n\t\tif(t==\"unset\"&&b==\"false\") f[i]=0;\n\t\tif(t==\"set\"&&b==\"true\") f[i]=1;\n\t\tif(t==\"set\"&&b==\"false\") f[i]=2;\n\t\tif(t==\"unset\"&&b==\"true\") f[i]=3;//为了方便把第五块和第一块归为一类。\n\t}\n\tcin>>m;\n\tfor(int i=1,u,v;i<=m;++i){\n\t\tcin>>u>>v;\n\t\te[u].push_back(v);\n\t\tin[v]++;\n\t}\n\tfor(int i=1;i<=n;++i)if(in[i]==0) q[f[i]].push(i);\n\tint s=0,count=0;\n\twhile(count<n){\n\t\tint now=-1;\n\t\tif(s==0){\n\t\t\tif(!q[0].empty()) now=0;\n\t\t\telse if(!q[1].empty()) now=1;\n\t\t}else{\n\t\t\tif(!q[2].empty()) now=2;\n\t\t\telse if(!q[3].empty()) now=3;\n\t\t}\n\t\tif(now==-1){\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t\tint u=q[now].front();\n\t\tq[now].pop();\n\t\tans.push_back(u);\n\t\tcount++;\n\t\tif(now==1) s=1;\n\t\tif(now==3) s=0;\n\t\tfor(auto v:e[u]){\n\t\t\tin[v]--;\n\t\t\tif(in[v]==0) q[f[v]].push(v);\n\t\t}//处理拓扑序\n\t}\n\tfor(auto i:ans) cout<<i<<\" \";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z4htzlne"
+  },
+  {
+   "lid": "mtpqntxr",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1753029442,
+   "upvote": 2,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 172671,
+    "name": "shi_kan"
+   },
+   "content": "实在受不了，提供一个简单实现，实际跑的也很快（$150$ ms 左右）：\n\n已经有大佬提过，其实就是按顺序有若干阶段：\n\n```unset false``` $\\to$ ```set true```  $\\to$ ```set false``` $\\to$ ```unset true``` $\\to$ ```unset false```\n\n那么我们在拓扑序上贪心填写即可：\n- 第一优先填 ```unset false```，前提是在第一阶段，不然丢到一个队列里面作为第五阶段的素材。\n- 第二优先填 ```set true```，前提在第一阶段，否则无解。填完进入第二阶段。\n- 第三优先填 ```set false```，前提在第二、三阶段，否则无解。填完进入第三阶段。\n- 第四优先填 ```unset true```，前提在第二、三阶段，否则无解。填完进入第四阶段。\n- 如果上述全部能够合法填写完，那么就剩队列里面的 ```unset false``` 作为结尾，前提在第一、四、五阶段，否则无解。填完进入第五阶段。\n\n上述过程在 Khan 算法上换优先队列即可完成。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define N 1000100\nint t,n,m,x,y,val[N],in_num[N];\nstring w1,w2;\nvector<int> edge[N],ans;\nbool kahn() \n{\n    priority_queue<pair<int,int>,vector<pair<int,int>>,greater<pair<int,int>>> sk;\n    vector<int> tmp;\n    for(int i = 1;i <= n;++i)\n        if(in_num[i] == 0) sk.push({val[i],i});\n    \n    int state = 1,num = 0;\n    while(sk.empty() == false) {\n        auto [w,u] = sk.top();\n        sk.pop();\n\n        if(w == 1) {\n            if(state == 1 || state == 4) ans.push_back(u);\n            else tmp.push_back(u);\n        }\n        else if(w == 2) {\n            if(state == 1) ans.push_back(u),state = 2;\n            else return false; \n        }\n        else if(w == 3) {\n            if(state == 2 || state == 3) ans.push_back(u),state = 3;\n            else return false;\n        }\n        else if(w == 4) {\n            if(state == 2 || state == 3) ans.push_back(u),state = 4;\n            else return false;\n        }\n\n        for(auto v : edge[u]) \n            if(--in_num[v] == 0) sk.push({val[v],v});\n    }\n\n    if(tmp.empty() == false && state != 1 && state != 4) return false;\n    for(auto x : tmp) ans.push_back(x);\n    return true;\n}\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    \n    cin>>n;\n    for(int i = 1;i <= n;++i) {\n        cin>>w1>>w2;\n        if(w1 == \"unset\" && w2 == \"false\") val[i] = 1;\n        else if(w1 == \"set\" && w2 == \"true\") val[i] = 2;\n        else if(w1 == \"set\" && w2 == \"false\") val[i] = 3;\n        else val[i] = 4;\n    }\n\n    cin>>m;\n    for(int i = 1;i <= m;++i) {\n        cin>>x>>y;\n        edge[x].push_back(y);\n        in_num[y]++;\n    }\n\n    if(kahn() == false) cout<<-1<<endl;\n    else for(auto x : ans) cout<<x<<\" \";\n    \n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mtpqntxr"
+  },
+  {
+   "lid": "8r4gkbbu",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1791875436,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1233460,
+    "name": "GG_teng"
+   },
+   "content": "这野人魔了，写了一坨史山代码。\n\n双倍经验：[P12095](https://www.luogu.com.cn/problem/P12095)\n\n思路\n------\n\n因为最多就只有两个 `true`，所以唯一会改变当前状态的情况只有三种：\n\n1. 没有 `true`。\n\n2. 只有一个 `true`。这里只可能是只有一个 `set true`。\n\n3. 有两个 `true`。一定是一个 `set true` 和一个 `unset true`。\n\n所以我们可以排除其他情况然后挨个枚举可行情况。一共有四种情况，我们现在可以知道的是：\n\n1. `unset false` 一定在 `set true` 前和 `unset true` 后（如果都有，没有就另外考虑）。\n\n2. `set false` 肯定在 `set true` 之后和 `unset true` 之前（如果都有，没有就另外考虑）。\n\n所以我们现在就有一个初始的顺序了：\n\n- 对于没有 `true`，肯定是光用 `unset false` 来填满整个操作序列。\n\n- 对于有一个 `true`，则一定是 `set true`。所以肯定是以 `unset false` $\\rightarrow$ `set true` $\\rightarrow$ `set false` 来排的。\n\n- 对于有两个 `true`，则一定是 `set true`。所以肯定是以 `unset false` $\\rightarrow$ `set true` $\\rightarrow$ `set false` $\\rightarrow$ `unset true` $\\rightarrow$ `unset false` 来排的。\n\n所以我们确定了顺序，就可以正式做题了。先把题目中给的前置条件都用 vector 存起来，建一个前置顺序图，$v[i]$ 代表以 $i$ 为前置的有哪些操作。只要某个操作没有没进入操作序列的前置操作了，那他就能加入可执行操作队列里，详细说明请看史山代码。\n\n::::success[美丽的史山代码]\n```cpp\n#include<iostream>\n#include<vector>\n#include<queue>\nusing namespace std;\nvector<int> g[100005];\nqueue<int> _1,_2,_3,_4;\nint t[100005],b[100005],in[100005],ans[100005],top;\nbool v[100005];\nint main(){\n\tint n;\n\tcin>>n;\n\tint cnt=0;\n\tfor(int i=1;i<=n;i++){\n\t\tstring s,ss;\n\t\tcin>>s>>ss;\n\t\tif(s==\"set\") t[i]=1;\n\t\telse t[i]=0;\n\t\tif(ss==\"true\") b[i]=1;\n\t\telse b[i]=0;\n\t\tif(b[i]==1) cnt++;\n\t}\n\tint m;\n\tcin>>m;\n\tfor(int i=1;i<=m;i++){\t\t\t\t//处理前置 \n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tg[x].push_back(y);\n\t\tin[y]++;\t\t\t\t\t\t//前面还剩几个前置 \n\t} \n\tfor(int i=1;i<=n;i++){\t\t\t\t//给每个能操作的操作，都放入对应队列里 \n\t\tif(in[i]==0){\n\t\t\tif(t[i]==0&&b[i]==0) _1.push(i);\n\t\t\tif(t[i]==1&&b[i]==1) _2.push(i);\n\t\t\tif(t[i]==1&&b[i]==0) _3.push(i);\n\t\t\tif(t[i]==0&&b[i]==1) _4.push(i);\n\t\t}\n\t}\n\tif(cnt==2){\n\t\twhile(!_1.empty()){\n\t\t\tint x=_1.front();\n\t\t\t_1.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile(!_2.empty()){\n\t\t\tint x=_2.front();\n\t\t\t_2.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile(!_3.empty()){\n\t\t\tint x=_3.front();\n\t\t\t_3.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(_4.size()==0&&top<n){\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t\twhile(!_4.empty()){\n\t\t\tint x=_4.front();\n\t\t\t_4.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile(!_1.empty()){\n\t\t\tint x=_1.front();\n\t\t\t_1.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(top==n){\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(i<n) cout<<ans[i]<<\" \";\n\t\t\t\telse cout<<ans[n];\n\t\t\t}\n\t\t}else cout<<-1;\n\t}else if(cnt==1){\n\t\twhile(!_1.empty()){\n\t\t\tint x=_1.front();\n\t\t\t_1.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(_2.size()==0){\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t\twhile(!_2.empty()){\n\t\t\tint x=_2.front();\n\t\t\t_2.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile(!_3.empty()){\n\t\t\tint x=_3.front();\n\t\t\t_3.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(_4.size()==0&&top<n){\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t\twhile(!_1.empty()){\n\t\t\tint x=_1.front();\n\t\t\t_1.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(top==n){\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(i<n) cout<<ans[i]<<\" \";\n\t\t\t\telse cout<<ans[n];\n\t\t\t}\n\t\t}else cout<<-1;\n\t}else{\n\t\twhile(!_1.empty()){\n\t\t\tint x=_1.front();\n\t\t\t_1.pop();\n\t\t\tans[++top]=x;\n\t\t\tfor(auto xx:g[x]){\n\t\t\t\tin[xx]--;\n\t\t\t\tif(in[xx]==0){\n\t\t\t\t\tif(t[xx]==0&&b[xx]==0) _1.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==1) _2.push(xx);\n\t\t\t\t\tif(t[xx]==1&&b[xx]==0) _3.push(xx);\n\t\t\t\t\tif(t[xx]==0&&b[xx]==1) _4.push(xx);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(top==n){\n\t\t\tfor(int i=1;i<=n;i++){\n\t\t\t\tif(i<n) cout<<ans[i]<<\" \";\n\t\t\t\telse cout<<ans[n];\n\t\t\t}\n\t\t}else cout<<-1;\n\t}\n\treturn 0;\n}\n\n```\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8r4gkbbu"
+  },
+  {
+   "lid": "ejba6kgw",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1791355927,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1200791,
+    "name": "intabc"
+   },
+   "content": "模拟赛把这题放 T3？\n\n为了方便表达，以下用 $(1/0,1/0)$ 来表示 $(set/unset,true/false)$。\n\n可以发现这个寄存器进行一次开关操作的操作顺序肯定是由若干个 $(0,0)$，若干个 $(1,1)$，若干个 $(1,0)$，若干个 $(0,1)$，若干个 $(0,0)$ 顺序组成的，而且整个操作序列中可能执行多次开关操作，又因为我们已经知道最多会执行两次返回 $1$ 的操作，所以这一整个过程最多只会执行一次完整的开关操作。\n\n所以我们只需要先跑一遍拓扑，预处理好开关操作的第一次的若干个 $(0,0)$，然后把剩下的操作扔进优先队列里跑拓扑就好了，中途如果遇到不合法的情况就直接判无解。\n\n::::success[code]\n```cpp\n#include<iostream>\n#include<vector>\n#include<queue>\nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> p;\nvector<int> a[100100];\nint ans[100100];\nint rd[100100];\nbool t[100100];\nbool b[100100];\nint n,m,f1,f2,cnt;\nvoid tp(){\n    queue<int> q;\n    for(int i=1;i<=n;i++)if(!rd[i]&&!t[i]&&!b[i])rd[i]=-1,q.push(i);\n    while(!q.empty()){\n        int u=q.front();\n        ans[++cnt]=u;\n        q.pop();\n        for(int i=0;i<a[u].size();i++){\n            int v=a[u][i];\n            rd[v]--;\n            if(!rd[v]&&!t[v]&&!b[v])rd[v]=-1,q.push(v);\n        }\n    }\n}\nbool topu(){\n    priority_queue<p> q;\n    for(int i=1;i<=n;i++){\n        if(!rd[i]){\n            rd[i]=-1;\n            q.push({t[i]*10+b[i],i});\n        }\n    }\n    int k=0;\n    while(!q.empty()){\n        int u=q.top().second;\n        ans[++cnt]=u;\n        q.pop();\n        if(k==0&&t[u]&&b[u])k++;\n        else if(k==1&&t[u]&&!b[u]);\n        else if(k==1&&!t[u]&&b[u])k++;\n        else if(k==2&&!t[u]&&!b[u]);\n        else return 0;\n        for(int i=0;i<a[u].size();i++){\n            int v=a[u][i];\n            rd[v]--;\n            if(!rd[v])rd[v]=-1,q.push({t[v]*10+b[v],v});\n        }\n    }\n    return 1;\n}\nint main(){\n    ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n    cin>>n;\n    for(int i=1;i<=n;i++){\n\t\tstring s1,s2;\n\t\tcin>>s1>>s2;\n\t\tt[i]=(s1==\"set\"?1:0);\n\t\tb[i]=(s2==\"true\"?1:0);\n        if(t[i]&&b[i])f1++;\n        if(!t[i]&&b[i])f2++;\n    }\n    cin>>m;\n    if(f1>=2||f2>=2){cout<<-1;return 0;}\n    for(int i=1;i<=m;i++){\n        int u,v;\n        cin>>u>>v;\n        a[u].push_back(v);\n        rd[v]++;\n    }\n    tp();\n    int f=topu();\n    if(!f)cout<<-1;\n    else for(int i=1;i<=n;i++)cout<<ans[i]<<' ';\n    return !\"phigrosNB\";\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ejba6kgw"
+  },
+  {
+   "lid": "xsgv3vbq",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1791356472,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1128442,
+    "name": "AppleBox"
+   },
+   "content": "一个较为神奇的做法。  \n\n首先，我们发现，因为最多有 2 个操作成功，所以最终执行序列必然形如若干 `unset false`，一个 `set true`，若干 `set false`，一个 `unset true`，若干 `unset false`。  \n下面我们将 `unset false`，`set true`，`set false`，`unset true` 分别记为操作 1，2，3，4。\n那么，最终形式为 12341，我们让第一个 1 指向 2，2 指向 3，以此类推，最后跑拓扑排序即可。  \n考虑如何将所有的 `unset false` 分为前后两部分，我们可以根据题目中原有的依赖关系进行处理。具体的，对于所有操作 1，看他有没有被操作 2 或 3 或 4 指向，若有，便将其放到后面。  \n那么仅剩一种情况，我们方才已经分出来的后面的操作 1，它可能指向了更多的操作 1，这样这一整棵以它为根的仅由操作 1 构成的树便被拎了出来，我们将这些操作 1 都放到后面，具体可以看代码。\n那么，在做完这些之后做一遍拓扑排序即可，若有环便是无解。  \n::::success[code]\n```cpp\n#include<iostream>\n#include<cstdlib>\n#include<vector>\n#include<queue>\n#include<unordered_set>\nusing namespace std;\nconst int N=1e6+10;\nvector<int> e[N],g[N];\nunordered_set<int> es[N];\nint t[N],b[N],m,n,rd[N],ty[N],f[N],y[N];\nvoid ext(){cout<<-1;exit(0);}//无解\nbool solve(){\n\tvector<int> ans;\n\tqueue<int> q;\n\tfor(int i=1;i<=n;i++) rd[i]=0;\n\tfor(int i=1;i<=n;i++) for(auto v:e[i]) rd[v]++;\n\tfor(int i=1;i<=n;i++) {\n\t\tif(!rd[i]) q.push(i);\n\t}\n\twhile(!q.empty()){\n\t\tint u=q.front();q.pop();\n\t\tans.push_back(u);\n\t\tfor(auto v:e[u]){\n\t\t\trd[v]--;\n\t\t\tif(!rd[v]) q.push(v);\n\t\t}\n\t}\n\tint fl=1;\n\tfor(int i=1;i<=n;i++){\n\t\t fl&=(!rd[i]);\n\t}\n\tif(fl)\t{\n\t\tfor(auto i:ans) cout<<i<<' ';\n\t\texit(0);\n\t}\n\treturn fl;\n}\nvoid dfs(int u){//将一整棵子树放至后面\n\tvector<int> st;\n\tst.push_back(u);\n\tf[u]=1;\n\twhile(!st.empty()){\n\t\tint x=st.back();st.pop_back();\n\t\tfor(auto v:e[x]){\n\t\t\tif(ty[v]==0&&!f[v]){\n\t\t\t\tf[v]=1;\n\t\t\t\tst.push_back(v);\n\t\t\t}\n\t\t}\n\t}\n}\nvoid add(int u,int v){\n\tif(es[u].count(v)) return;\n\tes[u].insert(v);\n\te[u].push_back(v);\n}\nint main(){\n\tfreopen(\"gate.in\",\"r\",stdin);\n\tfreopen(\"gate.out\",\"w\",stdout);\n\tcin>>n;\n\tint sum=0,sum2=0;\n\tfor(int i=1;i<=n;i++) cin>>t[i]>>b[i],sum+=b[i],sum2+=t[i],ty[i]=t[i]*2+b[i];\n\tcin>>m;\n\twhile(m--){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\te[u].push_back(v);es[u].insert(v);\n\t\tg[v].push_back(u);\n\t\trd[v]++;\n\t}\n\tif(sum==0){\n\t\tif(sum2!=0) ext();\n\t\tsolve(); ext();\n\t}\n\tif(sum==1){\n\t\tint idx=0;\n\t\tfor(int i=1;i<=n;i++) if(t[i]==b[i]&&b[i]==1) idx=i;\n\t\tif(idx==0) {cout<<-1;return 0;}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(t[i]==0&&b[i]==0) add(i,idx);\n\t\t\tif(t[i]==1&&b[i]==0) add(idx,i);\n\t\t}\n\t\tsolve();\n\t\text();\n\t}\n\tint idx1=0,idx2=0,sum1=0,sum3=0,sum4=0;sum2=0;\n\tfor(int i=1;i<=n;i++){\n\t\tif(!t[i]&&!b[i]) sum1++;\n\t\tif(!t[i]&&b[i]) sum2++,idx2=i;\n\t\tif(t[i]&&!b[i]) sum3++;\n\t\tif(t[i]&&b[i]) sum4++,idx1=i;\n\t}\n\tif(!(sum2==1&&sum4==1)) ext();\n\n\tadd(idx1,idx2);\n\tfor(int i=1;i<=n;i++){\n\t\tif(ty[i]==2) add(idx1,i),add(i,idx2);\n\t\tif(ty[i]==0) {\n\t\t\tfor(auto v:g[i])\tif(ty[v]!=0) {y[i]=1;break;}\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)if(ty[i]==0&&y[i]) dfs(i);\n\tfor(int i=1;i<=n;i++)if(!ty[i]){\n\t\tif(f[i]) add(idx2,i);\n\t\telse add(i,idx1);\n\t}\n\tsolve();ext();\n\n\treturn !\"TwT\";\n}\n\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xsgv3vbq"
+  },
+  {
+   "lid": "8n8z7s3z",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1785153052,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1461518,
+    "name": "wenhaoran11"
+   },
+   "content": "## 双倍经验\n[P12095](https://www.luogu.com.cn/problem/P12095)\n## 题解\n要求返回值为 `true` 的条件很特殊，我们可以从这里入手，进行分类讨论，设这样的要求有 $cnt$ 个。\n\n我们主要的思路是找出一些点必须在一些点的条件，进行连边，然后做拓扑排序。\n\n***如果 $cnt = 0$***，那么就只能全是 `unset false`，然后他们来回跑，不用连边。\n\n\n***如果 $cnt = 1$***，那么他只能给 `set true`，因为只有他能让 `false` 变成 `true`，进行 `set false` 操作。\n\n我们的操作方案是先把所有 `unset false` 操作做完，然后进行一个 `set true` 操作，然后再把所有的 `set false`，连边按照上面操作的方案连就行。\n\n***如果 $cnt = 2$***，那么一定是一个 `set ture` 和一个 `unset true`，理由和上面一样。\n\n我们肯定是先用 `set ture` 把容器里的值变成 `true`，然后把所有 `set false` 都做完，然后再把一个 `unset true` 做完。\n\n然后我们考虑 `unset false` 怎么做。这里我们设 `set true` 为 $u$，`unset true` 为 $v$，`unset false` 为 $x$。如果 $u$ 必须在 $x$ 前面，那么 $v$ 也必须在 $x$ 前面。然后剩下的就都是正常的 $x$ 必须在 $s$ 前面了。\n\n然后做一个拓扑排序就过关了。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=1e5+5;\nint n,m,cnt=0,w[N];\nbool vis1[N],vis2[N];\nqueue<int> q;\nvector<int> mp[10],g[N],rg[N];\nvoid dfs1(int u){\n\tvis1[u]=1;\n\tfor(int i=0;i<g[u].size();i++){\n\t\tint v=g[u][i];\n\t\tif(vis1[v]==0){\n\t\t\tdfs1(v);\n\t\t}\n\t}\n\treturn;\n}\nvoid dfs2(int u){\n\tvis2[u]=1;\n\tfor(int i=0;i<rg[u].size();i++){\n\t\tint v=rg[u][i];\n\t\tif(vis2[v]==0){\n\t\t\tdfs2(v);\n\t\t}\n\t}\n\treturn;\n}\nsigned main(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tstring s,t;\n\t\tcin>>s>>t;\n\t\tif(s==\"set\"&&t==\"true\"){\n\t\t\tmp[1].push_back(i);\n\t\t\tcnt++; \n\t\t}else if(s==\"set\"&&t==\"false\"){\n\t\t\tmp[2].push_back(i);\n\t\t}else if(s==\"unset\"&&t==\"true\"){\n\t\t\tmp[3].push_back(i);\n\t\t\tcnt++;\n\t\t}else{\n\t\t\tmp[4].push_back(i);\n\t\t}\n\t}\n\tcin>>m;\n\tfor(int i=1;i<=m;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tg[u].push_back(v);\n\t}\n\tif(cnt==0){\n\t\tif(mp[2].size()!=0){\n\t\t\tcout<<\"-1\";\n\t\t\treturn ~(-1); \n\t\t}\n\t}else if(cnt==1){\n\t\tif(mp[1].size()==0){\n\t\t\tcout<<\"-1\";\n\t\t\treturn ~(-1);\n\t\t}\n\t\tfor(int i=0;i<mp[4].size();i++){\n\t\t\tint u=mp[4][i],v=mp[1][0];\n\t\t\tg[u].push_back(v);\n\t\t}\n\t\tfor(int i=0;i<mp[2].size();i++){\n\t\t\tint u=mp[1][0],v=mp[2][i];\n\t\t\tg[u].push_back(v);\n\t\t}\n\t}else{\n\t\tfor(int i=0;i<mp[2].size();i++){\n\t\t\tint u=mp[1][0],v=mp[2][i],k=mp[3][0];\n\t\t\tg[u].push_back(v);\n\t\t\tg[v].push_back(k);\n\t\t}\n\t\tint s=mp[1][0],u=mp[3][0];\n\t\tg[s].push_back(u);\n\t\tdfs1(s);\n\t\tfor(int i=0;i<mp[4].size();i++){\n\t\t\tint x=mp[4][i];\n\t\t\tif(vis1[x]){\n\t\t\t\tg[u].push_back(x);\n\t\t\t}else{\n\t\t\t\tg[x].push_back(s);\n\t\t\t}\n\t\t} \n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int v:g[i]){\n\t\t\tw[v]++;\n\t\t} \n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(w[i]==0){\n\t\t\tq.push(i);\n\t\t}\n\t}\n\tint tot=0;\n\tint ans[N];\n\twhile(!q.empty()){\n\t\tint t=q.front();\n\t\tq.pop();\n\t\tans[++tot]=t;\n\t    for(int i=0;i<g[t].size();i++){\n\t    \tint v=g[t][i];\n\t    \tw[v]--;\n\t    \tif(w[v]==0) q.push(v);\n\t\t}\n\t}\n\tif(tot!=n){\n\t\tcout<<\"-1\";\n\t}else{\n\t\tfor(int i=1;i<=tot;i++){\n\t\t\tcout<<ans[i]<<' ';\n\t\t}\n\t}\n\treturn ~(-1);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8n8z7s3z"
+  },
+  {
+   "lid": "n5pvyz0t",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1739870392,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 766339,
+    "name": "Crazyouth"
+   },
+   "content": "## 分析\n\n题中有关键信息：`true` 只会出现至多两次，所以该布尔的值只会变化至多两次，并且如果没有某个时刻这个布尔由 $0$ 变为 $1$（下称 01 位置，以此类推），那么也不能有 10 位置和 11 位置。接下来分类讨论。\n\n若不存在 01 位置，那么由上可知序列全为 00 位置，直接对题中给出的 DAG 拓扑排序即可。\n\n若存在 01 位置，那么此布尔值会先变为 $1$ 再变为 $0$，那么除题中给出的 DAG 以外，还有一些隐藏条件，具体如下：\n\n- 若某个 00 位置在 11 位置或 01 位置后，它也必定在 10 位置后；\n- 若某个 00 位置在 11 位置前，它也必定在 01 位置前；\n- 对于所有 11 位置，它将必定在 01 位置后，在 10 位置前。\n\n对题中的 DAG 与所有这些隐藏条件连出的边进行拓扑即可。\n\n## AC Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint flag10,flag01,flag11,pos01,pos10;\nstruct node\n{\n\tint f1,f2;\n}cmd[100010];\nvector<int> G[100010];\nint in[100010],ans[100010],res[100010];\nint main()\n{\n\tint n;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tstring s,t;\n\t\tcin>>s>>t;\n\t\tcmd[i].f2=(s==\"set\"?1:0);\n\t\tcmd[i].f1=(cmd[i].f2^(t==\"true\"?1:0));\n\t\tif(s==\"set\"&&t==\"true\")\n\t\t{\n\t\t\tif(pos01)\n\t\t\t{\n\t\t\t\tcout<<-1;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tpos01=i;\n\t\t}\n\t\tif(s==\"unset\"&&t==\"true\")\n\t\t{\n\t\t\tif(pos10)\n\t\t\t{\n\t\t\t\tcout<<-1;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tpos10=i;\n\t\t}\n\t\tflag10|=(cmd[i].f1&&!cmd[i].f2);\n\t\tflag01|=(!cmd[i].f1&&cmd[i].f2);\n\t\tflag11|=(cmd[i].f1&&cmd[i].f2);\n\t}\n\tif(!flag01&&(flag11||flag10))\n\t{\n\t\tcout<<-1;\n\t\treturn 0;\n\t}\n\tif(!flag01)\n\t{\n\t\tint m;\n\t\tcin>>m;\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint u,v;\n\t\t\tcin>>u>>v;\n\t\t\tG[u].push_back(v);\n\t\t\tin[v]++;\n\t\t}\n\t\tqueue<int> q;\n\t\tint now=0;\n\t\tfor(int i=1;i<=n;i++) if(!in[i]) q.push(i);\n\t\twhile(q.size())\n\t\t{\n\t\t\tint u=q.front();\n\t\t\tq.pop();\n\t\t\tans[++now]=u;\n\t\t\tfor(auto v:G[u]) if(!--in[v]) q.push(v);\n\t\t}\n\t\tfor(int i=1;i<=n;i++) cout<<ans[i]<<' ';\n\t}\n\telse\n\t{\n\t\tint m;\n\t\tcin>>m;\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint u,v;\n\t\t\tcin>>u>>v;\n\t\t\tif(cmd[u].f1&&cmd[u].f2&&!cmd[v].f1&&!cmd[v].f2) G[pos10].push_back(v),in[v]++,res[v]=1;\n\t\t\telse if(u==pos01&&!cmd[v].f1&&!cmd[v].f2)\n\t\t\t{\n\t\t\t\tif(!flag10)\n\t\t\t\t{\n\t\t\t\t\tcout<<-1;\n\t\t\t\t\treturn 0;\n\t\t\t\t}\n\t\t\t\tG[pos10].push_back(v),in[v]++,res[v]=1;\n\t\t\t}\n\t\t\telse if(!cmd[u].f1&&!cmd[u].f2&&cmd[v].f1&&cmd[v].f2) G[u].push_back(pos01),in[pos01]++;\n\t\t\telse G[u].push_back(v),in[v]++;\n\t\t}\n\t\tfor(int i=1;i<=n;i++)\n\t\tif(cmd[i].f1&&cmd[i].f2) G[pos01].push_back(i),G[i].push_back(pos10),in[i]++,in[pos10]++;\n\t\tG[pos01].push_back(pos10);\n\t\tin[pos10]++;\n\t\tfor(int i=1;i<=n;i++) if(!cmd[i].f1&&!cmd[i].f2&&!res[i]) G[i].push_back(pos01),in[pos01]++;\n\t\tqueue<int> q;\n\t\tint now=0;\n\t\tfor(int i=1;i<=n;i++) if(!in[i]) q.push(i);\n\t\twhile(q.size())\n\t\t{\n\t\t\tint u=q.front();\n\t\t\tq.pop();\n\t\t\tans[++now]=u;\n\t\t\tfor(auto v:G[u]) if(!--in[v]) q.push(v);\n\t\t}\n\t\tfor(int i=1;i<=n;i++) if(in[i])\n\t\t{\n\t\t\tcout<<-1;\n\t\t\treturn 0;\n\t\t}\n\t\tfor(int i=1;i<=n;i++) cout<<ans[i]<<' ';\n\t}\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n5pvyz0t"
+  },
+  {
+   "lid": "kpddibpx",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1736076290,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681941,
+    "name": "Mingzhou13"
+   },
+   "content": "一个完整的过程应当是这样的：\n\n`unset false`+`set true`+`set false`+`unset true`+`unset false`。\n\n其中每一项都能省略。\n\n题目中 `true` 的最多两次操作，这给我们提示。\n\n先来判无解（以下用 `st`,`sf`,`ut`,`uf` 来表示）：\n\n- 有两个 `st` 或 `ut`。\n- 有 `ut` 没有 `st`。\n- 没有 `st`，却有 `sf`。\n\n接下来，我们对于 `sf` 与 `uf` 拓扑排序。\n\n将拓扑排序的结果分为两个序列 $a$ 和 $b$，$a$ 存储 `sf`，$b$ 存储 `uf`。\n\n为了方便起见，我们把 `st` 放在 $a$ 最前面，`sf` 放在最后面。\n\n接着怎么办呢？我们要把 $b$ 中的一半放到 $a$ 前面去（由于开始时是 `false`，所以可以看做最前面有个 `ut`），把另一半放到 $a$ 的最后一个 `ut` 的后面去。\n\n找临界点时，只需要找 $b$ 中最后一个 DAG 后面有 $a$ 中的点的点即可。\n\n将 $a,b$ 两序列合并成一个序列，再判断它是否满足题目中的 $m$ 个条件，满足就输出，不满足则无解。\n\n```cpp\n#include<bits/stdc++.h>\n#define I_love_wxq_4ever true\n#define fi first\n#define se second \nusing namespace std;\nconst int N=2e5+10;\nint n,m,a[N];\nbool vis[N];\nvector<int> v[4];\nvector<int> e[N];\nint in[N];\nvector<int> ans,ans2,ans3;\nint p[N];\nvoid toposort(){\n\tans.emplace_back(0);\n\tif(v[0].size()) ans.emplace_back(v[0][0]);\n\tqueue<int> q;\n\tfor(int i=1;i<=n;i++){\n\t\tif(in[i]==0) q.push(i);\n\t}\n\twhile(!q.empty()){\n\t\tint f=q.front();\n\t\tq.pop();\n\t\tif(a[f]==1) ans.emplace_back(f);\n\t\telse if(a[f]==3) ans2.emplace_back(f);\n\t\tfor(auto v:e[f]){\n\t\t\tif(!(--in[v])) q.push(v);\n\t\t}\n\t}\n\tif(v[2].size()) ans.emplace_back(v[2][0]);\n}\nint main(){\n\t#ifdef I_love_wxq_4ever\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\t#endif\n\tcin>>n;\n\tcin.ignore();\n\ta[0]=3;\n\tstring s;\n\tfor(int i=1;i<=n;i++){\n\t\tgetline(cin,s);\n\t\tif(s==\"set true\") a[i]=0,v[0].emplace_back(i);\n\t\telse if(s==\"set false\") a[i]=1,v[1].emplace_back(i);\n\t\telse if(s==\"unset true\") a[i]=2,v[2].emplace_back(i);\n\t\telse a[i]=3,v[3].emplace_back(i);\n\t}\n\tcin>>m;\n\tfor(int i=1,u,v;i<=m;i++){\n\t\tcin>>u>>v;\n\t\te[u].emplace_back(v);\n\t\tin[v]++;\n\t}\n\tif(v[0].size()>1||v[2].size()>1||v[2].size()==1&&!v[0].size()){\n\t\tputs(\"-1\");\n\t\treturn 0;\n\t}\n\tfor(int i=1;i<=n;i++) sort(e[i].begin(),e[i].end());\n\ttoposort();\n\t#ifndef I_love_wxq_4ever \n\tfor(auto x:ans) cout<<x<<\" \";\n\tcout<<\"\\n\";\n\tfor(auto x:ans2) cout<<x<<\" \";\n\tcout<<\"\\n\";\n\t#endif\n\tif(v[0].size()==0&&v[2].size()==0){\n\t\tif(v[1].size()){\n\t\t\tputs(\"-1\");\n\t\t\treturn 0;\n\t\t}\n\t}\n\tfor(auto x:ans) vis[x]=1;\n\tint pos=-1;\n\tif(a[ans.back()]==2){\n\t\tfor(int i=0;i<ans2.size();i++){\n\t\t\tint pd=0;\n\t\t\tfor(auto v:e[ans2[i]]){\n\t\t\t\tif(vis[v]){\n\t\t\t\t\tpd=1;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(pd) pos=i;\n\t\t}\n\t\tfor(int i=0;i<=pos;i++) ans3.emplace_back(ans2[i]);\n\t\tfor(int i=1;i<ans.size();i++) ans3.emplace_back(ans[i]);\n\t\tfor(int i=pos+1;i<ans2.size();i++) ans3.emplace_back(ans2[i]);\n\t}else{\n\t\tfor(int i=0;i<ans2.size();i++) ans3.emplace_back(ans2[i]);\n\t\tfor(int i=1;i<ans.size();i++) ans3.emplace_back(ans[i]);\n\t}\n\tfor(int i=0;i<ans3.size();i++) p[ans3[i]]=i+1;\n\t#ifndef I_love_wxq_4ever \n\tfor(auto x:ans3) cout<<x<<\" \";\n\tcout<<\"\\n\";\n\t#endif\n\tfor(int i=1;i<=n;i++){\n\t\tfor(auto x:e[i]){\n\t\t\tif(p[x]<p[i]){\n\t\t\t\tcout<<-1<<\"\\n\";\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t}\n\tfor(auto x:ans3) cout<<x<<\" \";\n\tcout<<\"\\n\";\n\treturn 0;\n}\n/*\n*/\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kpddibpx"
+  },
+  {
+   "lid": "3tagfpeh",
+   "title": "题解：CF2052D DAG Serialization",
+   "category": 2,
+   "time": 1735119725,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1117784,
+    "name": "Yorrix"
+   },
+   "content": "# CF2052D\n- 我们把题意抽象成开灯关灯，且灯最多亮灭一次。  \n- 考虑四种操作：  \n  \t- 开灯失败 编号 $1$；  \n  \t- 开灯成功 编号 $2$；  \n  \t- 关灯失败 编号 $3$；   \n  \t- 关灯成功 编号 $4$。  \n - 考虑四种操作发生的前置条件：  \n  \t- 开灯失败：必须先开过灯才能失败，所以开灯失败一定在开灯成功后，$2\\to {1}$；  \n  \t- 开灯成功：没有前置条件；  \n  \t- 关灯失败：没有前置条件；  \n  \t- 关灯成功：必须先开灯才能成功关灯，所以关灯成功一等在开灯成功后，$2\\to 4$；如果没点过开灯，就不可能成功关灯，$1\\to 4$。  \n  - 我们把顺序抽象为上的连边，即：所有二号点向一号点连边，所有二号点向四号点连边，所有一号点向四号点连边；注意到题目条件已经限制了这样的连边数是 $O(n)$ 级别的。  \n  - 加上题目给的 $m$ 条边，容易建图。\n  - 检查是否是 DAG，如果是，任意输出拓扑序即可；否则有环，无解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3tagfpeh"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2052D",
+ "fetched_at": "2026-12-30T13:41:39+08:00",
+ "source": "luogu.com.cn"
+}

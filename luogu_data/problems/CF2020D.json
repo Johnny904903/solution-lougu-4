@@ -1,0 +1,176 @@
+{
+ "pid": "CF2020D",
+ "type": "CF",
+ "name": "Connect the Dots",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  47
+ ],
+ "tagNames": [
+  "并查集"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3\n10 2\n1 2 4\n2 2 4\n100 1\n19 2 4\n100 3\n1 2 5\n7 2 6\n17 2 31",
+   "2\n96\n61"
+  ]
+ ],
+ "content": {
+  "name": "Connect the Dots",
+  "background": null,
+  "description": "### 题意描述\nAlice画了一条直线，并在上面标记了 $n$ 个点，从 $1$ 到 $n$ 进行索引。最初，点之间没有连边，所以它们都是不连通的。之后，Alice执行以下类型的 $m$ 个操作：\n\n1.   她选了三个整数 $a_i , d_i , k_i , (1 \\le d_i \\le 10)$\n2.   她选择点 $a_i,a_i+d_i,a_i+2d_i......a_i+k_i \\times d_i$，并在每对点之间连边。\n\n在完成所有的 $m$ 次操作后，她想知道这些点形成的连通块$ ^\\dagger $的数量。\n\n$ ^\\dagger $如果两个点之间通过若干条边（**可能为零条**）和其他点存在路径，则称这两个点位于一个连通块中。",
+  "formatI": "每个测试包含多个测试用例。第一行包含测试用例的数量 $t$ 。每个测试用例的描述如下:\n\n\n每个测试用例的第一行包含两个整数 $n$ 和 $m$ 。\n以下 $m$ 行中的第 $i$ 行包含三个整数 $a_i , d_i , k_i , (1 \\le a_i \\le a_i+k_i⋅d_i \\le n, 1 \\le d_i \\le 10, 0 \\le k_i \\le n) $ 。\n\n保证所有测试用例中的 $n$ 和 $m$ 之和不超过 $2\\times 10^5$。",
+  "formatO": "对于每个测试用例，输出连通块数量。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "0ph2sw6h",
+   "title": "Codeforces Round 976 (Div. 2) D - Connect the Dots 题解",
+   "category": 2,
+   "time": 1727835425,
+   "upvote": 15,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 583610,
+    "name": "DrAlfred"
+   },
+   "content": "摘要：并查集，分组，离线，双指针，排序\n\n[传送门：https://www.luogu.com.cn/problem/CF2020D](https://www.luogu.com.cn/problem/CF2020D)\n\n## 题意\n\n给定一张有 $n$ 个点，一开始没有边的图。Alice 对这张图进行了 $m$ 次操作。每次操作，她会选择三个参数 $a, k, d$，将 $a, a + d, a + 2d, \\dots, a + kd$ 这 $k + 1$ 个点两两连边。问经过了 $m$ 次操作之后，这张图一共有几个连通分量。\n\n## 分析思路\n\n首先观察到题目中的 $1 \\le d \\le 10$，再观察一下 $a, a + d, \\dots, a + kd$ 这些点，可以发现他们模 $d$ 的值都是相等的。考虑对操作离线。\n\n我们按照 $d$ 和 $a \\bmod d$ 的值对操作进行分类。对于同一类操作，如果某两个操作的点有交集，那么这两个操作**等价于他们合并之后的操作**，因为这两个操作中的任意一个点都可以先走到交集中的某个点，再走到另一个点。于是这两个操作**并集中的所有点**最后都会在同一个连通分量中。\n\n所以，对于每一类操作，我们可以排序后使用双指针进行集合求并，得到若干个极大的操作，然后再使用并查集进行暴力连边。这样可以保证每个点最多只会被暴力操作 $10$ 次。集合求并的复杂度为 $O(m \\log m)$，暴力连边时间复杂度 $O(n \\times \\max d)$，总时间复杂度 $O(m \\log m + n \\times \\max d_i)$，可以通过本题。\n \n## 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nstruct DSU {\n    std::vector<int> fa, siz;\n    DSU(int n) : fa(n + 1), siz(n + 1, 1) {\n        std::iota(fa.begin(), fa.end(), 0);\n    }\n    inline int find(int x) {\n        return fa[x] == x ? x : fa[x] = find(fa[x]);\n    }\n    inline bool same(int x, int y) {\n        return find(x) == find(y);\n    }\n    // true if x and y were not in the same set, false otherwise.\n    inline bool merge(int x, int y) {\n        int fx = find(x), fy = find(y);\n        if (fx == fy) return false;\n        if (siz[fx] < siz[fy]) swap(fx, fy);\n        fa[fy] = fx, siz[fx] += siz[fy], siz[fy] = 0;\n        return true;\n    }\n    // x -> y, a.k.a let x be son of y (disable merge by rank).\n    inline bool directed_merge(int x, int y) {\n        int fx = find(x), fy = find(y);\n        if (fx == fy) return false;\n        fa[fx] = fy, siz[fy] += siz[fx], siz[fx] = 0;\n        return true;\n    }\n};\nint t, n, m, a, k, d;\ninline void solve(void) {\n    cin >> n >> m;\n    vector<pair<int, int>> segs[11][11];\n    for (int i = 1; i <= m; i++) {\n        cin >> a >> d >> k;\n        segs[d][a % d].push_back({a, a + k * d});\n    }\n    DSU D(n);\n    int ans = n;\n    for (int i = 1; i <= 10; i++) {\n        for (int rem = 0; rem < i; rem++) {\n            auto &seg = segs[i][rem];\n            const int siz = seg.size();\n            sort(seg.begin(), seg.end());\n            for (int l = 0, r = 0; l < siz; l = r) {\n                int L = seg[l].first, R = seg[l].second;\n                while (r < siz && seg[r].first <= R) {\n                    R = max(R, seg[r].second), r++;\n                }\n                for (int j = L; j < R; j += i) {\n                    ans -= D.merge(j, j + i);\n                }\n            }\n        }\n    }\n    cout << ans << '\\n';\n}\ninline void optimizeIO(void) {\n    ios::sync_with_stdio(false);\n    cin.tie(NULL), cout.tie(NULL);\n}\nint main(int argc, char const *argv[]) {\n    optimizeIO(), cin >> t;\n    while (t--) solve();\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ph2sw6h"
+  },
+  {
+   "lid": "ro7kqm38",
+   "title": "[CF2020D] Connect the Dots 题解",
+   "category": 2,
+   "time": 1728094318,
+   "upvote": 10,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 475432,
+    "name": "aeiouaoeiu"
+   },
+   "content": "考虑 $d=1$ 怎么做。实际上一次修改就是将一个区间合并到了一起。用并查集跳即可。\n\n考虑只有一种 $d$ 怎么做。实际上就是按编号除以 $d$ 的余数分成了 $d$ 种点。每次修改就将其中一种点的一段连续区间合并，仍然可以使用并查集跳。\n\n考虑本题。直接开 $d$ 种并查集即可。最后可以再用一个并查集，将每个并查集中 $i$ 及其父亲合并，这样就将 $d$ 个并查集合并了。\n\n时间复杂度 $\\mathcal{O}(n\\log n\\cdot D)$，其中 $D=10$，通过记录连通块编号最大点可以使用按秩合并或启发式合并，做到 $\\mathcal{O}(n\\alpha(n)\\cdot D)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define pb emplace_back\n#define pob pop_back\n#define mp make_pair\nusing namespace std;\ntypedef int ll;\ntypedef __int128 LL;\nconst ll maxn=200007,ee=1e18,p=998244353;\nstruct Dsu{\n\tll fa[maxn];\n\tll fid(ll x){for(;x^fa[x];x=fa[x]=fa[fa[x]]); return x;}\n\tvoid merge(ll x,ll y){\n\t\tx=fid(x),y=fid(y); if(x==y) return;\n\t\tif(x>y) fa[y]=x;\n\t\telse fa[x]=y;\n\t}\n}dsu[11];\nll n,m,ans;\nint main(void){\n\t//freopen(\"data.in\",\"r\",stdin);\n\t//freopen(\"data.out\",\"w\",stdout);\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tll T=1; cin>>T;\n\tfor(;T--;){\n\t\tcin>>n>>m; ans=0;\n\t\tfor(int i=0;i<=10;i++) iota(dsu[i].fa+1,dsu[i].fa+1+n,1);\n\t\tfor(int i=1,a,d,k,fr,ed;i<=m;i++){\n\t\t\tcin>>a>>d>>k; if(k==0) continue;\n\t\t\tfr=a,ed=a+d*k;\n\t\t\tfor(int j=fr+d;j<=ed;j=dsu[d].fid(j+d)){\n\t\t\t\tdsu[d].merge(j-d,j);\n\t\t\t\tif(j+d>ed) break;\n\t\t\t\tdsu[d].merge(j,j+d);\n\t\t\t}\n\t\t}\n\t\tfor(int j=1;j<=10;j++)for(int i=1;i<=n;i++) dsu[0].merge(dsu[j].fid(i),i);\n\t\tfor(int i=1;i<=n;i++)if(dsu[0].fid(i)==i) ans++;\n\t\tcout<<ans<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ro7kqm38"
+  },
+  {
+   "lid": "lexyyrx7",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1795437211,
+   "upvote": 8,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 1360328,
+    "name": "tuntunQwQ"
+   },
+   "content": "发现 $d$ 最大只有 $10$。对一个固定的 $d$，显然每次我们会将连续的一段两两相隔 $d$ 的位置合并成一个连通块，那么我们维护每个块的右端点，每次跳到下一个块的开头，总的合并次数就是线性的。\n\n我们考虑建立 $10$ 个并查集，记录 $10$ 种 $d$ 对应的每个块的右端点 $ma$，对于一次操作，令 $x$ 初始值为 $a_i$，我们每次只需要从当前的位置 $x$ 跳到 $ma_{found(x),d}+d$，然后把新的位置与 $a_i$ 合并即可。\n\n最后再建立一个全局的并查集，只要有其他 $d$ 的并查集发生了合并操作，就跟着合并全局的即可。\n\n代码如下，可供参考：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\nint t,n,m,p[N][15],ma[N][15];set<int> s;\nint found(int x,int d){\n\tif(p[x][d]!=x)p[x][d]=found(p[x][d],d);\n\treturn p[x][d];\n}\nvoid merge(int x,int y,int d){\n\tint fx=found(x,d),fy=found(y,d);\n    int maa=max(ma[fx][d],ma[fy][d]);\n    p[fx][d]=fy;p[found(x,0)][0]=found(y,0);\n    ma[fy][d]=maa;\n}\nint main(){\n\tcin>>t;\n\twhile(t--){\n\t\tcin>>n>>m;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=0;j<=10;j++)p[i][j]=i,ma[i][j]=i;\t\t\t\n\t\t}\n\t\tfor(int i=1,a,d,k;i<=m;i++){\n\t\t\tcin>>a>>d>>k;\n\t\t\tint b=ma[found(a,d)][d]+d;\n\t\t\twhile(b<=a+k*d){\n\t\t\t\tmerge(a,b,d);\n\t\t\t\tb=ma[found(b,d)][d]+d;\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;i++)s.insert(found(i,0));\n\t\tcout<<s.size()<<'\\n';\n\t\ts.clear();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lexyyrx7"
+  },
+  {
+   "lid": "0yeci43p",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1734437409,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 669171,
+    "name": "wimpy_kitty"
+   },
+   "content": "# 关于题面\n这里不多解释了，主要觉得要评价蓝，绿色还是简单了。\n# 做法\n想必看完题目之后，对这道题目会有一些感悟，我们会想到，如果每一次询问都暴力去连边肯定超时，观察到 $d_i \\le 10$，这个特殊的点，可以想到：我们到了最后最多也只会连接 $10 \\times n$ 个边，所以如何进行一个预处理，目的是用很短的时间计算出来每个点都要像前面连着那些边，于是我们先忽略 $k_i$ 的存在，易得一个 $dp_{i,j}$ 表示 $i$ 这个点是否要向 $dp_{i,i+j}$ 连边，同理，当我们加上了 $k_i$ 的限制，我们可以直接把这个值压到 $dp_{i,j}$ 里面，表示还要往后连接多少次 $(i,i+j)$，于是你便做出来了这道题目。\n# 写在后面\n故意不放代码，很好实现，很好调试，做起来不难，所以不放代码，但是要注意越界。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0yeci43p"
+  },
+  {
+   "lid": "nackz0il",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1727954684,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 820837,
+    "name": "__3E24AC7002AD9292__"
+   },
+   "content": "太菜了，打 VP 的时候没看到 $d\\leq10$，所以以下是 $d\\leq n$ 的解法（这个解法改到本题可以爆标）。\n\n看到 $a,a+d,a+2d,\\dots,a+kd$ 这类下标的修改，就不难想到对 $d$ 进行根号分治。\n\n具体地，一种直接的暴力是：枚举 $a+id$ 并将他们暴力合并。因为最终求的是连通块数量，所以合并可以使用并查集，这样不需要两两建边，只需并查集合并相邻两个即可。\n\n还有另一种不那么直接暴力是：离线记录每个 $a,d$ 操作时对应的最大 $k$，记录为 $f_{a,d}$，最后统一处理。处理的时候，枚举 $d$，再枚举一个 $a'\\in[1,d]$，并对 $a=a',a'+d,a'+2d,\\dots,a'+pd$ 统一处理，我们把这些 $a$ 称为一组，标号 $(a',d)$。在处理的时候，按能取的 $a$ 值按从小到大顺序枚举，记录一个 $t$ 存 $f_{a,d}$ 的最大值，用来判连通，若是则合并相邻两个下标即可。\n\n若复杂度不考虑反阿克曼函数，第一种暴力，单次修改复杂度 $\\Theta(\\frac{n}{d})$；第二种暴力，对单个组处理的复杂度 $\\Theta(\\frac{n}{d})$。但对于同一个 $d$，其不同的 $a'$ 构成不同的组的并集大小为 $n$，且无交集，所以对单个 $d$ 处理的复杂度是 $\\Theta(n)$。\n\n考虑设一个阈值 $V$。不难发现，第一种暴力 $d$ 越大越快；第二种暴力 $d$ 范围越小，需要处理的不同 $d$ 越少，也就越快。所以考虑当 $d>V$ 时，使用第一种暴力，否则使用第二种。这样复杂度为 $\\Theta(m\\cdot\\frac{n}{V}+Vn)$。若假定 $n,m$ 同阶，则最优的 $V$ 应取 $\\sqrt n$，这样总复杂度为 $\\Theta(n\\sqrt n)$。\n\n```cpp\nint V=sqrt(n);\nfor (int i=1;i<=V;i++)\n\tfor (int j=1;j<=n;j++)\n\t\tf[i][j]=0;\nfor (int i=1;i<=n;i++)\n\tfa[i]=i;\nfor (int i=1;i<=m;i++){\n\tint a=read(),b=read(),k=read();\n\tif (b>V)\n\t\tfor (int j=1;j<=k;j++)\n\t\t\tmerge(a+b*j-b,a+b*j);\n\telse f[b][a]=max(f[b][a],a+b*k);\n}\nfor (int i=1;i<=V;i++){\n\tfor (int j=1;j<=i;j++){\n\t\tint t=0;\n\t\tfor (int x=j;x<=n;x+=i){\n\t\t\tif (t>=x) merge(x-i,x);\n\t\t\tt=max(t,f[i][x]);\n\t\t}\n\t}\n}\nint c=0;\nfor (int i=1;i<=n;i++)\n\tif (find(i)==i) c++;\nprintf(\"%d\\n\",c);\n```\n\n本题的 $d\\leq10$，故使用第二种暴力处理十种 $d$ 即可，复杂度 $\\Theta(n)$，枚举 $d$ 同时具有 $10$ 倍常数。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nackz0il"
+  },
+  {
+   "lid": "am60ofj8",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1767145418,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1267821,
+    "name": "xw11"
+   },
+   "content": "居然没有人用差分！\n\n## 思路\n\n和其它题解思路一样，按 $ a \\bmod d$ 和 $d$ 分类。每次将区间 $[a,a+k \\times d]$ 连起来，区间修改，可以想到差分。\n\n\n记：$md=a \\bmod d$。$cf _{md,d,k}$：$(md,d)$ 这一类，$i=md+k \\times d$ 这个点的差分数组。\n\n你以为特判一下 $k=0$ 不处理，其余 $cf_{md,d,\\frac{a}{d}}+1,cf_{md,d,\\frac{a}{d}+k+1}-1$，最后把差分数组推平，并查集暴力连边就完了？那请听取 wa 声一片吧（别问我是怎么知道的）。\n\n为什么呢？因为只有两个区间有交集时它们才能合并，当它们紧挨着，没有交集时不能合并，但差分数组里面它们在一坨，我们的并查集连边操作也处理不了，那咋办呢？\n\n可以不处理左端点，改为 $cf_{md,d,\\frac{a}{d}+1}+1,cf_{md,d,\\frac{a}{d}+k+1}-1$，推平后如果这位的差分数组不为零就向左一位连边，这样就把上面那种情况的两区间隔开了，也把没处理的左端点连上了，最后答案当然就是并查集里的不同祖先个数啦，就连 $k=0$ 的情况也一并处理了（$k=0$ 时 $\\frac{a}{d}+1=\\frac{a}{d}+k+1$），是不是很 nice？\n\n最后再注意一下差分数组的清空和并查集的初始化。\n\n## 代码\n\n```\n#include <bits/stdc++.h>\n#define int long long\n#define vit vector\n#define pii pair<int,int>\n#define pb push_back\n#define fi first\n#define se second\n#define db double\n#define it iterator\n#define ls(i) i*2\n#define rs(i) i*2+1\n#define ull unsigned long long\n#define endl '\\n'\n\nusing namespace std;\nconst int N=2e5+5,INF=0x3f3f3f3f,mod=998244353;\nint _,n,m,cf[15][15][N];\nstruct Dsu{\n\tint f[N],sz[N];\n\tvoid init(){\n\t\tfor(int i=1;i<=n;i++) f[i]=i,sz[i]=1;\n\t}\n\tint fd(int x){\n\t\treturn f[x]=(f[x]==x?x:fd(f[x]));\n\t}\n\tvoid mege(int x,int y){\n\t\tint fx=fd(x),fy=fd(y);\n\t\tif(fx==fy) return ;\n\t\tif(sz[fx]>sz[fy]) swap(fx,fy);\n\t\tf[fx]=fy;\n\t\tsz[fy]+=sz[fx];\n\t}\n}c;\nsigned main(){\n\tios::sync_with_stdio(0); cin.tie(0); cout.tie(0);\n\tcin>>_;\n\twhile(_--){\n\t\tcin>>n>>m;\n\t\tfor(int i=0;i<=10;i++){\n\t\t\tfor(int j=0;j<=10;j++){\n\t\t\t    for(int k=0;k<=n;k++){\n\t\t\t        cf[i][j][k]=0;\n\t\t        }\n\t\t    }\n\t\t}\n\t\tc.init();\n\t\twhile(m--){\n\t\t\tint x,y,z;\n\t\t\tcin>>x>>y>>z;\n\t\t\tcf[x%y][y][x/y+1]++,cf[x%y][y][x/y+z+1]--;\n\t\t}\n\t\tfor(int d=1;d<=10;d++){\n\t\t\tfor(int md=0;md<d;md++){\n\t\t\t\tfor(int k=1;md+k*d<=n;k++) cf[md][d][k]+=cf[md][d][k-1];\n\t\t\t\tfor(int k=1;md+k*d<=n;k++){\n\t\t\t\t\tif(cf[md][d][k]) c.mege(md+(k-1)*d,md+k*d);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tset<int> s;\n\t\tfor(int i=1;i<=n;i++) s.insert(c.fd(i));\n\t\tcout<<s.size()<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/am60ofj8"
+  },
+  {
+   "lid": "yd3pf7t1",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1768838577,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1016560,
+    "name": "Imerance1018"
+   },
+   "content": "由于 $d$ 较小，可以把不同的 $d$ 分开考虑。\n\n对于相同的 $d$，同余类间不会互相影响，题目要求的等价于每个同余类上维护区间合并。\n\n发现不容易动态维护，考虑把操作离线下来，把区间拍到数轴上，对区间求并后只需进行 $O(n)$ 次合并。\n\n如果对区间排序多一个 $\\log$，考虑对每个 $i$ 维护一个 $p_i$，若 $p_i>0$ 则 $i$ 需要和 $i+1$ 合并。相当于每次操作需要对 $[l,r)$ 区间加，使用差分即可。\n\n总复杂度 $O(nd \\alpha(n))$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\nint n,m;\nint fa[N],sz[N];\n\nint find(int x){return (fa[x]==x)?x:fa[x]=find(fa[x]);}\nvoid merge(int x,int y)\n{\n    x=find(x),y=find(y);\n    if(x==y)return;\n    sz[x]+=sz[y],sz[y]=0;\n    fa[y]=x;\n}\n\nvector<pair<int,int>>opt[11][10];\nint dlt[N];\nvoid solve()\n{\n    cin>>n>>m;\n    for(int i=1;i<=n;i++)fa[i]=i,sz[i]=1;\n    for(int i=1;i<=m;i++)\n    {\n        int x,y,z;\n        cin>>x>>y>>z;\n        opt[y][x%y].emplace_back(make_pair(x/y,x/y+z));\n    }\n    for(int i=1;i<=10;i++)\n        for(int j=0;j<i;j++)\n        {\n            int len=(n-j)/i;\n            for(int k=0;k<=len;k++)dlt[k]=0;\n            for(auto [l,r]:opt[i][j])dlt[l]++,dlt[r]--;\n            for(int k=1;k<=len;k++)dlt[k]+=dlt[k-1];\n            for(int k=len-1;k>=0;k--)if(dlt[k])merge(k*i+j,(k+1)*i+j);\n            opt[i][j].clear();\n        }\n    int ans=0;\n    for(int i=1;i<=n;i++)ans+=(find(i)==i);\n    cout<<ans<<\"\\n\";\n}\nint main()\n{\n    int T;\n    cin>>T;\n    while(T--)solve();\n    return 0;\n}\n``````\n闲话：事实上你会发现当 $d$ 较大时暴力比较快，似乎可以上根号分治来对本题进行加强。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yd3pf7t1"
+  },
+  {
+   "lid": "4svfru27",
+   "title": "题解：CF2020D Connect the Dots",
+   "category": 2,
+   "time": 1727965609,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 658884,
+    "name": "Wei_Han"
+   },
+   "content": "发现 $d_i \\leq 10$，从这里入手。\n\n直接暴力并查集合并显然是冗余的，因为很多点会被重复合并。考虑枚举 $d_i$ 的值 $D$，一个 $i$ 只考虑它与 $i-D$ 的关系，发现当前面有 $a_j + k_j \\times D \\ge i$ 的时候才会使得这两点在同一集合，不考虑 $k_j$ 的限制，只要 $a_j \\equiv i \\pmod D$，$i$ 和 $a_j$ 就一定在同一集合，加上 $k_j$ 的限制，我们顺序记录模 $D$ 后每个值最右端点的位置，只要当前 $i \\bmod D$ 最靠右位置在 $i$ 之后，那么 $i$ 就跟 $i - D$ 有连边，这样就会使得每个点向前连边次数不会超过 $\\max d_i$，可以通过。\n\n复杂度 $O(n \\times \\max d_i)$。\n\n[submission](https://codeforces.com/contest/2020/submission/284183605)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4svfru27"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2020D",
+ "fetched_at": "2026-12-30T13:41:14+08:00",
+ "source": "luogu.com.cn"
+}

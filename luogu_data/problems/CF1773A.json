@@ -1,0 +1,140 @@
+{
+ "pid": "CF1773A",
+ "type": "CF",
+ "name": "Amazing Trick",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 204,
+ "totalAccepted": 82,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "4\n2\n2 1\n3\n1 2 3\n4\n2 1 4 3\n5\n5 1 4 2 3",
+   "Impossible\nPossible\n3 1 2\n2 3 1\nPossible\n3 4 2 1\n3 4 2 1\nPossible\n4 1 2 5 3\n3 1 4 5 2"
+  ]
+ ],
+ "content": {
+  "name": "Amazing Trick",
+  "background": null,
+  "description": "Alice 是一名魔术师，她发明了一个新魔术。她有 $n$ 张卡片，每张卡片上写着 $1$ 到 $n$ 之间的不同数字。首先，她让一名观众将卡片洗牌并排成一排。假设从左到右第 $i$ 张卡片上的数字是 $a_i$。\n\n接着，Alice 选择两个排列 $p$ 和 $q$。对 $p$ 和 $q$ 有一个限制——排列中不能有不动点。也就是说，$\\forall i: p_i \\ne i$ 且 $q_i \\ne i$。\n\n选择好排列后，Alice 按照这两个排列重新洗牌。现在，从左到右第 $i$ 张卡片是 $a[p[q[i]]]$。如果洗牌后第 $i$ 张卡片上的数字是 $i$，那么魔术就算成功。\n\n请你帮助 Alice 选择排列 $p$ 和 $q$，或者判断对于给定的初始排列 $a$ 是否不可能完成魔术。",
+  "formatI": "输入的第一行包含一个整数 $t$（$1 \\leq t \\leq 10^5$），表示测试用例的数量。\n\n每个测试用例包含两行。第一行包含一个整数 $n$——卡片的数量（$1 \\leq n \\leq 10^5$）。第二行包含 $n$ 个整数 $a_i$——卡片的初始排列（$1 \\leq a_i \\leq n$；$\\forall i \\neq j: a_i \\neq a_j$）。\n\n保证所有测试用例中 $n$ 的总和不超过 $10^5$。",
+  "formatO": "对于每个测试用例，按照输入顺序输出答案。\n\n如果不存在解，则输出一行 \"Impossible\"。\n\n否则，第一行输出 \"Possible\"，接下来的两行分别输出排列 $p$ 和 $q$。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ljjx8otx",
+   "title": "CF1773A Amazing Trick 题解",
+   "category": 2,
+   "time": 1670665599,
+   "upvote": 9,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 556366,
+    "name": "FFTotoro"
+   },
+   "content": "## 前言\n\n感谢 _HMZ_ 大佬在我 [一直调不出 Test #5](https://www.luogu.com.cn/discuss/541771) 时给了一些点拨，在经过 $25$ 分钟的的调测后通过了本题。~~也算警示后人吧~~\n\n## 解法\n\n本题可以使用随机化做法。\n\n记 $m_i(1\\le i\\le n)$ 为 $i$ 在排列 $a$ 中的位置，那么容易观察到题目的要求 $a_{p_{q_i}}=i$ 等价于 $p_{q_i}=m_i$。\n\n又因为排列 $p$ 需要满足 $p_i\\ne i$，根据上面的转化，就可以得到 $q_i\\ne m_i$。\n\n这样，原问题就转化为了**构造一个排列 $q$，使得 $q_i\\ne i$ 且 $q_i\\ne m_i$**，然后再根据 $q$ 构造出 $p$ 满足 $p_{q_i}=m_i$。\n\n## 实现\n\n先用一个 `std::vector` 顺序存储 $1,2,\\ldots,n$，然后对于每个 $i$，从 `vector` 中随机选取一个数 $k$，如果 $k_i\\ne i$ 且 $k_i\\ne m_i$，那么将 $q_i$ 赋值为 $k$。如果找很多次还找不到满足条件的 $k$，那么就退出循环，**重新回到开始再从头构造一遍 $q$**。\n\n如果找了非常多遍都没有合法的 $q$ 序列，就可以判断为无解。可以证明，在构造次数足够多时，出错的概率可以忽略不计。\n\n找到 $q$ 序列后，将所有的 $p_{q_{i}}$ 赋值为 $m_i$ 即可。\n\n放代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nmt19937 rng(time(0));\nint main(){\n  ios::sync_with_stdio(false);\n  cin.tie(0); cout.tie(0);\n  int t; cin>>t;\n  while(t--){\n    int n; cin>>n;\n    vector<int> a(n),m(n),q(n),p(n);\n    for(auto &i:a)cin>>i,i--;\n    for(int i=0;i<n;i++)\n      m[a[i]]=i;\n    bool w=false;\n    for(int _=0;_<80;_++){ // 找 80 遍（这个数足够大）\n      bool f=true;\n      vector<int> v;\n      iota(q.begin(),q.end(),0),v=q;\n      for(int i=0;i<n;i++){\n        for(int _=0;_<10;_++){\n          int k=rng()%v.size();\n          if(v[k]==i||v[k]==m[i])continue;\n          else{q[i]=v[k],v.erase(v.begin()+k); break;}\n          // 判断 k 的合法性\n        }\n        if(q[i]==i||q[i]==m[i]){f=false; break;}\n      }\n      if(f){w=true; break;} // 找到了\n    }\n    if(w){\n      cout<<\"Possible\\n\";\n      for(int i=0;i<n;i++)\n        p[q[i]]=m[i]; // 根据排列 q 构造排列 p\n      for(int i:p)cout<<i+1<<' ';\n      cout<<'\\n';\n      for(int i:q)cout<<i+1<<' ';\n      cout<<'\\n';\n    }\n    else cout<<\"Impossible\\n\"; // 无解\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ljjx8otx"
+  },
+  {
+   "lid": "d6cf1b75",
+   "title": "CF1773A Amazing Trick",
+   "category": 2,
+   "time": 1670812396,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 123294,
+    "name": "Alex_Wei"
+   },
+   "content": "记号：$p\\circ a$ 表示 $p$ 作用于 $a$，即 $a_i\\to a_{p_i}$：将序列 $a$ 位置为 $i$ 上的数移动至位置 $p_i$。\n\n问题等价于构造两个错排 $p, q$，使得 $q\\circ p \\circ a = \\epsilon$，其中 $\\epsilon_i = i$。\n\n**随机法**：\n\n直接随机打乱 $\\epsilon$ 有 $\\frac 1 e$ 的概率得到错排 $p$。而因为 $p$ 随机，所以 $p\\circ a$ 也有 $\\frac 1 e$ 的概率为错排，使得 $q$ 为错排。注意这个分析并不严谨，因为 $p$ 并非在所有排列里随机，而是只在错排中随机，但是 $p\\circ a$ 为错排的概率不会很低。随机 $10 ^ 3$ 次已经足够。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nmt19937 rnd(chrono::steady_clock::now().time_since_epoch().count());\nconstexpr int N = 1e5 + 5;\nint n, a[N], p[N], b[N], q[N];\nvoid solve() {\n  cin >> n;\n  for(int i = 1; i <= n; i++) cin >> a[i], p[i] = i;\n  for(int _ = 1; _ <= 1000; _++) {\n    shuffle(p + 1, p + n + 1, rnd);\n    bool ok = 1;\n    for(int i = 1; i <= n && ok; i++)\n      if(p[i] == i || a[p[i]] == i) ok = 0;\n      else q[a[p[i]]] = i;\n    if(ok) {\n      puts(\"Possible\");\n      for(int i = 1; i <= n; i++) cout << p[i] << \" \"; cout << \"\\n\";\n      for(int i = 1; i <= n; i++) cout << q[i] << \" \"; cout << \"\\n\";\n      return;\n    }\n  }\n  puts(\"Impossible\");\n}\nint main() {\n  #ifdef ALEX_WEI\n    FILE* IN = freopen(\"1.in\", \"r\", stdin);\n    FILE* OUT = freopen(\"1.out\", \"w\", stdout);\n  #endif\n  int T;\n  cin >> T;\n  while(T--) solve();\n  return 0;\n}\n/*\ng++ A_rnd.cpp -o A -std=c++14 -O2 -DALEX_WEI\n*/\n```\n\n**构造法**：\n\n首先 $n = 1$ 显然无解。\n\n将排列视为若干置换环。从 $a_i$ 向 $i$ 连边，则需要找到错排（环长大于 $1$）$p$ 使得不存在边 $i\\to p_i$，因为边 $i\\to p_i$ 使得 $a_{p_i} = i$。\n\n注意到对于二元环 $(i, j)$（$a_i = j$ 且 $a_j = i$），$i, j$ 要么不在 $p$ 的相同环，要么在相同环上不相邻。\n\n当不存在二元环时，用一个大环将所有环串起来。\n\n当存在至少两个二元环时，用一个环把所有二元环的一个点和其它所有不在二元环上的点串起来，用另一个环把所有二元环的另一个点串起来。\n\n当恰存在一个二元环时，若 $n < 4$ 显然无解，否则可以类似构造出两个环，使得环上的点数均大于 $1$。\n\n时间复杂度 $\\mathcal{O}(n)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconstexpr int N = 1e5 + 5;\nint n, a[N], b[N], vis[N];\nvector<int> cyc;\nvoid dfs(int id) {\n  vis[id] = 1, cyc.push_back(id);\n  if(!vis[a[id]]) dfs(a[id]);\n}\nvoid solve() {\n  cin >> n;\n  for(int i = 1; i <= n; i++) cin >> a[i], vis[i] = 0;\n  if(n == 1) return puts(\"Impossible\"), void();\n  vector<int> P, ra, rb, p(n + 1, 0), q(n + 1, 0);\n  vector<vector<int>> _2;\n  for(int i = 1; i <= n; i++) {\n    if(vis[i]) continue;\n    cyc.clear(), dfs(i);\n    if(cyc.size() == 2) _2.push_back(cyc);\n    else for(int it : cyc) P.push_back(it);\n  }\n  ra = P;\n  if(_2.size() >= 2) for(auto it : _2) ra.push_back(it[0]), rb.push_back(it[1]);\n  else if(_2.size() == 1) {\n    if(P.size() <= 1) return puts(\"Impossible\"), void();\n    rb.push_back(ra.back()), ra.pop_back();\n    ra.push_back(_2[0][0]), rb.push_back(_2[0][1]);\n  }\n  puts(\"Possible\");\n  for(int i = 0; i < ra.size(); i++) p[ra[i]] = ra[(i + 1) % ra.size()];\n  for(int i = 0; i < rb.size(); i++) p[rb[i]] = rb[(i + 1) % rb.size()];\n  for(int i = 1; i <= n; i++) b[i] = a[p[i]];\n  for(int i = 1; i <= n; i++) q[b[i]] = i;\n  for(int i = 1; i <= n; i++) cout << p[i] << \" \"; cout << \"\\n\";\n  for(int i = 1; i <= n; i++) cout << q[i] << \" \"; cout << \"\\n\";\n}\nint main() {\n  #ifdef ALEX_WEI\n    FILE* IN = freopen(\"1.in\", \"r\", stdin);\n    FILE* OUT = freopen(\"1.out\", \"w\", stdout);\n  #endif\n  int T;\n  cin >> T;\n  while(T--) solve();\n  return 0;\n}\n/*\ng++ A.cpp -o A -std=c++14 -O2 -DALEX_WEI\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d6cf1b75"
+  },
+  {
+   "lid": "wc75mgmz",
+   "title": "CF1773A",
+   "category": 2,
+   "time": 1670752381,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 173424,
+    "name": "Hovery"
+   },
+   "content": "## problem\n\n[Amazing Trick](https://www.luogu.com.cn/problem/CF1773A)\n\n## Sol\n\n可以转化为一个图论问题。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/voryp42x.png)\n\n假设 $q$，$p$ 已知的情况下。\n\n对于每一个 $q$ 中的每一个位置，连一条向 $p$ 中 $q_i$ 的位置。\n\n对于每一个 $p$ 中的每一个位置，连一条向 $a$ 中 $p_i$ 的位置。\n\n对于每一个 $a$ 中的每一个位置，连一条向 $a$ 中 $a_i$ 的位置。\n\n那么最后一个样例可以连出下图。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/hvwi293b.png)\n\n不难发现对于每一个 $i$，都能从 $q$ 中第 $i$ 个位置走到 $a$ 中第 $i$ 个位置。\n\n然后问题就转化成了让你连一些边，使得对于每一个 $i$，都能从 $q$ 中第 $i$ 个位置走到 $a$ 中第 $i$ 个位置，而且不能有垂直向下的边。\n\n先枚举 $p$，然后用set去维护一下还没有成功匹配到的位置。\n\n每次枚举到一个 $i$，找到堆中第一个 $j$ 使得 $j\\neq i$，并且 $a_i\\neq j$。\n\n然后你会发现这样还是有问题，我们可以在set中加一维表示对应这个 $i$ 若想要它联通，在 $p$ 中还有几个点可选，然后按这个作为第一关键字即可。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\n#define fi first\n#define se second\n#define pii pair<int, int> \n#define pb push_back\n#define IOS ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n#define int long long\nusing namespace std;\n\nvoid solve()\n{\n    int n;\n    cin >> n;\n    vector<int> a(n + 1), to(n + 1), q(n + 1), p(n + 1), vis(n + 1), now(n + 1);\n    set<pii> s;\n    for (int i = 1;i <= n;i++)\n    {\n        int x;\n        cin >> a[i];\n        x = a[i];\n        to[x] = i;\n    }\n    for (int i = 1;i <= n;i++)\n    {\n        if (to[i] != i)\n        {\n            s.insert({n - 2, i});\n            now[i] = n - 2;\n        }\n        else s.insert({n - 1, i}), now[i] = n - 1;\n    }\n    for (int i = 1;i <= n;i++)\n    {\n        pii flag = {0, 0};\n        for (auto j : s)\n        if (j.se != i && i != to[j.se])\n        {\n            flag = j;\n            break;\n        }//这里最多遍历三次，可以自己去理解。\n        if (flag.second == 0)//找不到这样的就不合法。\n        {\n            cout << \"Impossible\\n\";\n            return;\n        }\n        s.erase(s.lower_bound(flag));\n        now[flag.second] = 0;\n        if (now[i])\n        {\n            s.erase(s.lower_bound({now[i], i}));\n            now[i]++;\n            s.insert({now[i], i});\n        }\n        if (now[a[i]] && a[i] != i)\n        {\n            s.erase(s.lower_bound({now[a[i]], a[i]}));\n            now[a[i]]++;\n            s.insert({now[a[i]], a[i]});\n        }//有两个位置是不会受影响的，把其它的减去1等价于把这两个加上1。\n        q[flag.second] = i;\n        p[i] = to[flag.second];\n    }\n    cout << \"Possible\\n\";\n    for (int i = 1;i <= n;i++)\n    cout << p[i] << ' ';\n    cout << '\\n';\n    for (int i = 1;i <= n;i++)\n    cout << q[i] << ' ';\n    cout << '\\n';\n}\n\nsigned main()\n{\n    IOS;\n    int t = 1;\n    cin >> t;\n    while (t--)\n    {\n        solve();\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wc75mgmz"
+  },
+  {
+   "lid": "cl49yezp",
+   "title": "题解 CF1773A Amazing Trick",
+   "category": 2,
+   "time": 1670735838,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 170890,
+    "name": "Cxny"
+   },
+   "content": "题意：给定排列 $a$，构造两个排列 $p,q$ 使得 $a[p[q[i]]]=i$ 且 $\\forall i:\\ p_i{=}\\mathllap{/\\,}i,\\ q_i{=}\\mathllap{/\\,}i$。或报告无解。\n\n发现若确定中间状态就可以确定排列 $p$ 和 $q$。而为了满足限制，中间状态 $x$ 需要满足 $x_i{=}\\mathllap{/\\,}i,x_i{=}\\mathllap{/\\,}a_i$。\n\n$n=1$ 必定无解。$n=2,3$ 各有一种情况无解。\n\n对于剩下的情况，考虑对值和位置建出二分图。每个位置有不超过两个限制，因此每个点度数 $\\ge n-2$。\n\n根据 $\\text{Hall}$ 定理可以证明，此时一定有解。\n\n感性理解，这样的排列 $x$ 有很多。直接随即可。\n\n输出答案的时候注意一下细节。\n\n讲个笑话：这个人一开始忘了判 $n\\neq 1$。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ti chrono::system_clock::now().time_since_epoch().count()\n#define ll long long\nconst int maxn = 1e5 + 10;\nint n, a[maxn], ans[maxn], pos[maxn], orz[maxn];\nmt19937 rnd(ti + size_t(new char));\nvoid wsyakioi(){\n    scanf(\"%d\", &n);\n    for(int i = 1; i <= n; i++) scanf(\"%d\", &a[i]);\n    for(int i = 1; i <= n; i++) orz[a[i]] = i;\n    for(int i = 1; i <= n; i++) a[i] = orz[i];\n    if(n == 1 || (n == 2 && a[1] == 2)) return printf(\"Impossible\\n\"), void();\n    if(n == 3){\n        int cnt = 0;\n        for(int i = 1; i <= n; i++) if(a[i] == i) cnt++;\n        if(cnt == 1) return printf(\"Impossible\\n\"), void();\n    }\n    iota(ans + 1, ans + n + 1, 1);\n    while(1){\n        bool suc = 1;\n        shuffle(ans + 1, ans + n + 1, rnd);\n        for(int i = 1; i <= n; i++) if(ans[i] == i || ans[i] == a[i]){\n            suc = 0; break;\n        }\n        if(!suc) continue;\n        for(int i = 1; i <= n; i++) pos[ans[i]] = a[i];\n        printf(\"Possible\\n\");\n        for(int i = 1; i <= n; i++) printf(\"%d \", pos[i]);\n        puts(\"\"); for(int i = 1; i <= n; i++) printf(\"%d \", ans[i]);\n        puts(\"\"); return;\n    }\n    printf(\"Impossible\\n\");\n}\nint main(){\n    int T; scanf(\"%d\", &T);\n    while(T--) wsyakioi();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cl49yezp"
+  },
+  {
+   "lid": "x8a3x957",
+   "title": "CF1773A Amazing Trick 题解",
+   "category": 2,
+   "time": 1674390837,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 371848,
+    "name": "CI_is_safe"
+   },
+   "content": "# CF1773A Amazing Trick 题解\n[题目传送门](https://www.luogu.com.cn/problem/CF1773A)\n## 思路\n我们就按题目的意思做，要让我们构造 $p,q$ 排列，可以考虑先生成一个 $p$，再利用 $p$ 构造 $q$，当 $p$ 序列确定时，$q$ 也确定了。接下来考虑怎么生成 $p$ 序列。其实可以用随机化生成。因为 $p,q$ 都是排列，而让它们都是错排，当 $n$ 较大时，成功的概率会极大，如果很多次都不行，就可以认为是无解。这里我讲一下随机数的生成。可以使用 `shuffle`。这个函数与 `random_shuffle` 并不一样，因为它的质量比较高。需要传入三个参数，分别表示起始位置、终止位置、均匀随机位生成器。第三个参数我一般用 `mt19937`，这是一个生成高质量随机数的函数。\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=100010;\nrandom_device gen;\nmt19937 rd(gen());\nint T,n,a[N],p[N],pos[N],POS[N],q[N];\nbool check(){\n    for(int i=1;i<=n;++i){\n        int po=pos[i];\n        q[i]=POS[po];\n        if(p[i]==i||q[i]==i)return 0;\n    }\n    puts(\"Possible\");\n    for(int i=1;i<=n;++i)printf(\"%d \",p[i]);\n    puts(\"\");\n    for(int i=1;i<=n;++i)printf(\"%d \",q[i]);\n    puts(\"\");\n    return 1;\n}\nvoid solve(){\n    scanf(\"%d\",&n);\n    for(int i=1;i<=n;++i)scanf(\"%d\",a+i),pos[a[i]]=i;\n    for(int i=1;i<=n;++i)p[i]=i,POS[p[i]]=i;\n    if(check())return;\n    for(int i=1;i<=1000;++i){\n        shuffle(p+1,p+1+n,rd);\n        for(int i=1;i<=n;++i)POS[p[i]]=i;\n        if(check())return;\n    }\n    puts(\"Impossible\");\n}\nint main(){\n    scanf(\"%d\",&T);\n    while(T--)solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x8a3x957"
+  },
+  {
+   "lid": "eb9d77xq",
+   "title": "CF1773A Amazing Trick（随机/Hall定理）",
+   "category": 2,
+   "time": 1670769858,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 101868,
+    "name": "I_am_Accepted"
+   },
+   "content": "题目等价于（**不是翻译**）给定一个排列 $\\{a\\}$，让你构造一个排列 $\\{p\\}$ 使得 $\\{p\\}$ 错排于 $\\{a\\}$ 和顺序排列，或报告无解。\n\n特判掉 $n\\le 3$ 的情况。\n\n$n\\ge 4$，有解等价于二分图 $G$ 有完美匹配。\n\n$G$ 如下：\n\n每种值建为左部点，每个位置建为右部点。\n\n左右连边 $(i,j)$ 当且仅当 $i\\ne j\\ \\land\\ i\\ne a_j$。\n\n* * *\n\n这样每个左部点的度 $\\ge n-2$，对于左部大小为 $n-1$ 的点集，右部能连的大小必然 $\\ge n-1\\ ^{[\\Delta]}$；左部大小为 $n$ 的点集（全集），右边能连的也为全集。\n\n所以由 Hall 定理，$n\\ge 4$ **必然有解**。\n\n$[\\Delta]$：反证法。若存在反例，则有 $n-1$ 个左部点不连边的点集均为相同的两个右部节点。而 $n\\ge 4\\implies n-1\\ge 3$，综合不连边的条件，矛盾，原命题成立。\n\n* * *\n\n接下来随机多次排列 $\\{p\\}$（使用 `shuffle(...);`）直至合法即可。\n\n要随多少次？别问我，问就是不知道。\n\n猜一手当 $n$ 充分大的时候是两个排列的错排的概率是和 $n$ 无关的常数。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eb9d77xq"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1773A",
+ "fetched_at": "2026-12-30T13:39:02+08:00",
+ "source": "luogu.com.cn"
+}

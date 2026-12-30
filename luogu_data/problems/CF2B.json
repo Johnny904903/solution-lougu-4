@@ -1,0 +1,98 @@
+{
+ "pid": "CF2B",
+ "type": "CF",
+ "name": "The least round way",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  5
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "数学"
+ ],
+ "totalSubmit": 8630,
+ "totalAccepted": 1822,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   64000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 2 3\n4 5 6\n7 8 9\n",
+   "0\nDDRR\n"
+  ]
+ ],
+ "content": {
+  "name": "The least round way",
+  "background": "",
+  "description": "给定由非负整数组成的 $n\\times n$ 的正方形矩阵，你需要寻找一条路径：\n\n+ 以左上角为起点。\n+ 每次只能向右或向下走。\n+ 以右下角为终点。\n+ 如果我们把沿路遇到的数进行相乘，积应当以尽可能少的 $0$ 结尾。",
+  "formatI": "第一行包含一个整数 $n (2 \\leq n \\leq 1000)$，$n$ 为矩阵的规模，接下来的 $n$ 行包含矩阵的元素（不超过 $10^9$ 的非负整数）。",
+  "formatO": "第一行应包含结尾最少的 $0$ 的个数，第二行打印出相应的路径（译注：`D` 为下，`R`  为右）。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 3,
+ "solutions_fetched": 3,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "kc5lfl6f",
+   "title": "CF2B The least round way",
+   "category": 2,
+   "time": 1517210333,
+   "upvote": 53,
+   "replyCount": 15,
+   "favorCount": 0,
+   "author": {
+    "uid": 78044,
+    "name": "Loner_Knowledge"
+   },
+   "content": "这是一道动态规划题\n\n---\n\n题目要求尾0数最少的路径与最少的尾随0个数，如果两个数字相乘后积有尾0有两种情况：两个数字的质因数集合中必有至少一对的2和5；两个数字至少一个为0。\n\n\n**对于情况1**，我们可以使用动态规划的思想统计路径上取到最少的2与5因子个数的方案，定义`f[i][j]`为走到点`(i,j)`时最少取得给定因子的个数，`num[i][j]`表示`(i,j)`位置上给定因子的个数，转移方程即为：\n\n\n$$f_{i,j}=min(f_{i,j-1},f_{i-1,j})+num_{i,j}$$\n\n\n明显的，只有成对的2和5因子才能乘出一个尾0，于是最少的尾0个数$ans=min(f_{n,n,2},f_{n,n,5})$，输出路径可以使用递归函数实现。\n\n\n**对于情况2**，如果矩阵中存在0，那么经过这个为0的位置的路径尾0个数恒为1，此时需要与情况1相比较，如果$ans>1$，那么输出经过0的路径，否则按照情况1处理。\n\n\n\n\n```cpp\n#include<cstdio>\n#include<algorithm>\nusing namespace std;\nconst int Inf=0x7FFFFFFF;\nint n,t,num[1002][1002][2],f[1002][1002][2];\nvoid Print(int i,int j,int k) {\n    if(i==1&&j==1) {                //递归输出函数\n        putchar(k? 'D':'R');\n        return ;            //边界\n    }\n    if(i==1)\n        Print(i,j-1,0);\n    else if(j==1)\n        Print(i-1,j,1);\n    else if(f[i][j][t]==f[i][j-1][t]+num[i][j][t])\n        Print(i,j-1,0);\n    else\n        Print(i-1,j,1);\n    if(i!=n||j!=n)\n        putchar(k? 'D':'R');    //在(n,n)处不输出\n}\nint main() {\n    int ans;\n    scanf(\"%d\",&n);\n    for(int i=1,k;i<=n;++i)\n        for(int j=1;j<=n;++j) {        //预处理因子个数\n            scanf(\"%d\",&k);\n            if(!k) {\n                num[i][j][0]=num[i][j][1]=1;\n                t=i;    //特判0，记录位置\n            }\n            else {\n                for(;!(k%2);k/=2)\n                    ++num[i][j][0];\n                for(;!(k%5);k/=5)\n                    ++num[i][j][1];\n            }\n        }\n    for(int i=1;i<=n;++i)\n        f[0][i][0]=f[i][0][0]=f[0][i][1]=f[i][0][1]=Inf;    //由于转移方程使用min，将边界赋为最大值\n    f[1][1][0]=num[1][1][0];\n    f[1][1][1]=num[1][1][1];\n    for(int k=0;k<2;++k)\n        for(int i=1;i<=n;++i)\n            for(int j=i==1? 2:1;j<=n;++j)\n                f[i][j][k]=min(f[i][j-1][k],f[i-1][j][k])+num[i][j][k];\n    ans=min(f[n][n][0],f[n][n][1]);\n    if(t&&ans>1) {            //情况2\n        printf(\"1\\n\");\n        for(int i=1;i<t;++i)\n            putchar('D');\n        for(int i=1;i<n;++i)\n            putchar('R');\n        for(int i=t;i<n;++i)\n            putchar('D');\n    }\n    else {                    //情况1\n        printf(\"%d\\n\",ans);\n        t=!(f[n][n][0]<f[n][n][1]);\n        Print(n,n,0);\n    }\n    return 0;\n}\n```\n\n---",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kc5lfl6f"
+  },
+  {
+   "lid": "cpn2z50j",
+   "title": "题解 CF2B 【The least round way】",
+   "category": 2,
+   "time": 1532260661,
+   "upvote": 11,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 18416,
+    "name": "Nepenthe"
+   },
+   "content": "我们通过数学知识知道,后缀0代表该数是10的倍数,应由若干2*5产生\n\n我们把每个格子里的数因数分解预处理出它包含的2和5的数量\n\n即用$a[i][j][0]$表示因子中2的数量,用$a[i][j][1]$表示因子中5的数量\n\n则问题转化为:从左上角到右下角找一条路径,使得路过的min(2,5)最小\n则dp方程很好设计:$$dp[i][j][0/1]=min(dp[i-1][j][0/1],dp[i][j-1][0/1])+a[i][j][0/1]$$\n其中$dp[i][j][0]$表示从左上角到$(i,j)$经过的最少2数,$dp[i][j][1]$表示从左上角到$(i,j)$经过的最少5数,还要用c数组记录路径(或者递归找路径)\n\n$!$ 注意:如果出现0,经过它的路径就会只有1个后缀0,但是可能找到没有后缀0的路径,所以我们先把0当成10\n\n**Code**\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <algorithm>\n#define MAX 1007\n\nusing namespace std;\n\nint n,x;\nint dp[2][MAX][MAX];\nint p[2][MAX][MAX];\n\nvoid print ( int x , int y , int k , int f  ) {\n    if ( x == 1 && y == 1 );\n    else if ( x == 1 ) print ( x , y-1 , k , 0);\n    else if ( y == 1 ) print ( x-1 , y , k , 1);\n    else {\n        if ( dp[k][x][y] == dp[k][x-1][y] + p[k][x][y] )\n            print ( x-1 , y , k , 1 );\n        else print ( x , y-1 , k , 0);\n    }\n    if ( f == 3 ) return;\n    printf ( \"%c\" , f?'D':'R' );\n}\n\nint main ( ) {\n    while ( ~scanf ( \"%d\" , &n ) ) {\n        int flag = 0,a,b;\n        for ( int i = 1 ; i <= n ; i++ )\n            for ( int j = 1 ; j <= n ; j++ ) {\n                scanf ( \"%d\" , &x );\n                if ( !x ) {\n                    flag = 1;\n                    p[0][i][j]++;\n                    p[1][i][j]++;\n                    a = i , b = j;\n                    continue;\n                }\n                while ( x%2 == 0 ) {\n                    p[0][i][j]++;\n                    x /= 2;\n                }\n                while ( x%5 == 0 ) {\n                    p[1][i][j]++;\n                    x /= 5;\n                }\n            }\n        memset ( dp , 0x3f , sizeof ( dp ) );\n        for ( int k = 0 ; k < 2 ; k++ )\n            for ( int i = 1 ; i <= n ; i++ )\n                for ( int j = 1 ; j <= n ; j++ ) {\n                    if ( i-1 )\n                        dp[k][i][j] = min ( dp[k][i][j] , dp[k][i-1][j] );\n                    if ( j-1 )\n                        dp[k][i][j] = min ( dp[k][i][j] , dp[k][i][j-1] );\n                    if ( i == j && i == 1 )\n                        dp[k][i][j] = 0;\n                    dp[k][i][j] +=  p[k][i][j];\n                }\n        int ans = min ( dp[0][n][n] , dp[1][n][n] );\n        if ( ans > 1 && flag ) {\n            puts ( \"1\" );\n            for ( int i = 1 ; i < a ; i++ )\n                printf ( \"%c\" , 'D' );\n            for ( int j = 1 ; j < b ; j++ )\n                printf ( \"%c\" , 'R' );\n            for ( int i = a ; i < n ; i++ )\n                printf ( \"%c\" , 'D' );\n            for ( int j = b ; j < n ; j++ )\n                printf ( \"%c\" , 'R' );\n            puts ( \"\" );\n            continue;\n        }\n        printf ( \"%d\\n\" , ans );\n        if ( dp[0][n][n] < dp[1][n][n] )\n            print ( n , n , 0 , 3 );\n        else print ( n , n , 1 , 3 );\n        puts ( \"\" );\n    }\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cpn2z50j"
+  },
+  {
+   "lid": "pghaced0",
+   "title": "CF2B 【The least round way】",
+   "category": 2,
+   "time": 1602070071,
+   "upvote": 2,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 28392,
+    "name": "zrzring"
+   },
+   "content": "[更好的阅读体验](http://zrzring.cn/index.php/archives/257)\n\n> 给定一个$n\\times n$矩阵，找出一条路径使得经过的数的积后缀0最少\n\n后缀$0$可以理解为$10^x$，考虑分解质因数$10 = 2 \\times 5$，记录每个数分解质因数后有多少个$2$和$5$，这个过程可以dp实现\n\n对于$0$则可以单独计算，然后和不经过$0$的答案比较就行了\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cmath>\n#include <cstring>\n#include <algorithm>\n#include <queue>\n#define p(dir) putchar(dir ? 'D' : 'R');\nusing namespace std;\nvoid file() {\n    freopen(\"std.in\", \"r\", stdin);\n    freopen(\"wa.out\", \"w\", stdout);\n}\nconst int N = 1e6 + 10, inf = 1e9;\ninline int read() {\n    bool sym = 0; int res = 0; char ch = getchar();\n    while (!isdigit(ch)) sym |= (ch == '-'), ch = getchar();\n    while (isdigit(ch)) res = (res << 3) + (res << 1) + (ch ^ 48), ch = getchar();\n    return sym ? -res : res;\n}\nint n, m, a[1001][1001][2], dp[1001][1001][2];\nvoid print(int x, int y, int k, int dir) {\n    if (x == 1 && y == 1) {p(dir); return;}\n    if (x == 1) {print(x, y - 1, k, 0); p(dir); return;}\n    if (y == 1) {print(x - 1, y, k, 1); p(dir); return;}\n    if (dp[x][y][k] == dp[x - 1][y][k] + a[x][y][k]) {\n        print(x - 1, y, k, 1); if (dir == -1) return; p(dir);   \n    } else {\n        print(x, y - 1, k, 0); if (dir == -1) return; p(dir);\n    }\n}\nint main() {\n    n = read(); int flag[2] = {0, 0}, zi = 0, zj = 0;\n    for (int i = 1; i <= n; i++) {\n        for (int j = 1; j <= n; j++) {\n            int x = read(); if (!x) {flag[0] = 1; zi = i; zj = j; a[i][j][0] = a[i][j][1] = 1; continue;}\n            while (x % 2 == 0) ++a[i][j][0], x /= 2; while (x % 5 == 0) ++a[i][j][1], x /= 5;\n        }\n    }\n    memset(dp, 0x3f, sizeof(dp)); dp[1][1][0] = dp[1][1][1] = 0;\n    for (int k = 0; k <= 1; k++) {\n        for (int i = 1; i <= n; i++) {\n            for (int j = 1; j <= n; j++) {\n                if (i - 1) dp[i][j][k] = min(dp[i][j][k], dp[i - 1][j][k]);\n                if (j - 1) dp[i][j][k] = min(dp[i][j][k], dp[i][j - 1][k]);\n                dp[i][j][k] += a[i][j][k];\n            }\n        }\n    }\n    if (min(dp[n][n][0], dp[n][n][1]) > 1 && flag[0]) {\n        puts(\"1\\n\");\n        for (int i = 1; i < zi; i++) printf(\"D\");\n        for (int i = 1; i < zj; i++) printf(\"R\");\n        for (int i = zi; i < n; i++) printf(\"D\");\n        for (int i = zj; i < n; i++) printf(\"R\");\n        return 0;\n    }\n    if (dp[n][n][0] < dp[n][n][1]) printf(\"%d\\n\", dp[n][n][0]), print(n, n, 0, -1);\n    else printf(\"%d\\n\", dp[n][n][1]), print(n, n, 1, -1);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pghaced0"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2B",
+ "fetched_at": "2026-12-30T13:44:08+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,116 @@
+{
+ "pid": "CF178F1",
+ "type": "CF",
+ "name": "Representative Sampling",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 101,
+ "totalAccepted": 68,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 2\naba\nbzd\nabq\n",
+   "2\n"
+  ],
+  [
+   "4 3\neee\nrrr\nttt\nqqq\n",
+   "0\n"
+  ],
+  [
+   "4 3\naaa\nabba\nabbc\nabbd\n",
+   "9\n"
+  ]
+ ],
+ "content": {
+  "name": "Representative Sampling",
+  "background": null,
+  "description": "ABBYY 的聪明海狸与“细胞学与遗传学研究所”有着长期的合作历史。最近，研究所的工作人员给海狸提出了一个新问题。问题如下：\n\n有一个包含 $n$ 个蛋白质的集合（蛋白质不一定各不相同）。每个蛋白质都是由小写拉丁字母组成的字符串。科学家们要求海狸从初始的蛋白质集合中选出一个大小为 $k$ 的子集，使得所选蛋白质子集的代表性最大。\n\nABBYY 的聪明海狸经过研究，得出蛋白质集合的代表性可以用一个简单的数值来衡量。假设我们有一个包含 $k$ 个字符串的蛋白质集合 $\\{a_{1},...,a_{k}\\}$，该集合的代表性定义如下：\n\n$$\\sum\\limits_{i = 1}^{k-1}\\sum\\limits_{j=i+1}^kf(a_i, a_j)$$\n\n其中 $f(x,y)$ 表示字符串 $x$ 和 $y$ 的最长公共前缀的长度。例如，$f(\\texttt{abc}, \\texttt{abd})=2$，$f(\\texttt{ab}, \\texttt{bcd})=0$。\n\n因此，蛋白质集合 $\\{\\tt abc, abd, abe\\}$ 的代表性为 $6$，而集合 $\\{\\tt aaa, ba, ba\\}$ 的代表性为 $2$。\n\n了解了这一点后，ABBYY 的聪明海狸要求杯赛选手编写一个程序，从给定的蛋白质集合中选出一个大小为 $k$ 的子集，使其代表性最大。请帮助他解决这个问题！",
+  "formatI": "第一行包含两个整数 $n$ 和 $k$（$1 \\leq k \\leq n$），用一个空格隔开。接下来的 $n$ 行，每行包含一个蛋白质的描述。每个蛋白质是一个非空字符串，仅由小写英文字母组成，长度不超过 $500$。有些字符串可能相同。\n\n- 20pts：$1 \\leq n \\leq 20$；\n- 50pts：$1 \\leq n \\leq 100$；\n- 100pts：$1 \\leq n \\leq 2000$。",
+  "formatO": "输出一个整数，表示从给定蛋白质集合中选出大小为 $k$ 的子集，其代表性的最大可能值。",
+  "hint": "由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "w189ctea",
+   "title": "题解：CF178F1 Representative Sampling",
+   "category": 2,
+   "time": 1716364412,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 520748,
+    "name": "_ChiFAN_"
+   },
+   "content": "简单题，这里给一种不依赖字典序特性的解法，考虑设计状态 $dp_{u,i}$ 表示考虑以点 $u$ 为根的子树，这个子树中选了 $i$ 个字符串的贡献。\n\n显然转移是一个背包形式的 $\\max +$ 卷积，由于 dp 第二维最大是子树单词节点数量，所以用上界优化后是 $O(n^2)$ 的，转移方程是简单的：$dp_{u,i} \\gets \\sum_{j} dp_{u,j} + dp_{v,i-j} + i \\times (i-j) \\times dep_u$。\n\n不过你发现一个很不好的东西，你的空间是 $O(n^2 |S_i|)$ 的，直接爆了。\n\n考虑重剖优化空间，具体来说只给需要正在处理的节点分配 dp 数组编号，在执行对点 $u$ 的 dp 时，进行以下步骤：\n\n1. 找出重儿子 $hson$。\n\n2. 对重儿子进行 dp，并在其结束后将数组合并到 $u$ 上，继承重儿子的 dp 数组编号。\n\n3. 对轻儿子进行 dp。合并后回收轻儿子 dp 数组编号。因为在这之后不会再用到。\n\n4. 结束时如果点 $u$ 是一个单词节点则分配一个编号。\n\n不难发现这样做在进行对点 $u$ 的 dp 时存在的 dp 数组是被点 $u$ 到根的路径上所有切换轻重链的节点的父亲（在重链上）所占用，根据重剖的结论，这样的点至多有 $\\log n$ 个，因此这么做空间就被优化到了 $O(n \\log n + n \\log |S_i|)$ 而时间还是 $O(n |S_i| + n^2)$ 的。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long inf = 1e18+114;\nconst int maxn = 1e6+114;\nconst int maxlg = 25;\nint cnt[maxn],sz[maxn],dep[maxn];\nlong long dp[maxlg][2014];\nint pos[maxn],node[maxn];\nint n,rt,tot,K;\nint C;\nint son[maxn][26];\nvoid ins(string s){\n    int u=rt;\n    for(char c:s){\n        sz[u]++;\n        if(son[u][c-'a']==0) son[u][c-'a']=++tot;\n        u=son[u][c-'a'];\n    }\n    cnt[u]++;\n    sz[u]++;\n    return ;\n}\nvoid dfs(int u){\n    int hson=0;\n    for(int i=0;i<26;i++) if(sz[son[u][i]]>sz[hson]) hson=son[u][i];\n    if(hson!=0){\n        dep[hson]=dep[u]+1;\n        dfs(hson);\n        pos[u]=pos[hson];\n        node[pos[u]]=u;\n    }\n    for(int i=0;i<26;i++){\n        if(son[u][i]==hson) continue;\n        if(son[u][i]==0) continue;\n        dep[son[u][i]]=dep[u]+1;\n        int lst=C;\n        dfs(son[u][i]);\n        for(int j=sz[u]-sz[son[u][i]];j>=0;j--)\n            for(int k=sz[son[u][i]];k>=0;k--) dp[pos[u]][j+k]=max(dp[pos[u]][j+k],dp[pos[u]][j]+dp[pos[son[u][i]]][k]+1ll*j*k*dep[u]);\n        //轻儿子使用完就全部回收\n        for(int j=lst+1;j<=C;j++){\n            for(int k=1;k<=sz[node[j]];k++) dp[j][k]=-inf;\n            dp[j][0]=0;\n        }\n        C=lst;\n    }\n    if(pos[u]==0&&cnt[u]>0) pos[u]=++C,node[C]=u;\n    for(int i=sz[u]-cnt[u];i>=0;i--){\n        for(int j=cnt[u];j>=0;j--) dp[pos[u]][i+j]=max(dp[pos[u]][i+j],dp[pos[u]][i]+1ll*j*(j-1)/2*dep[u]+1ll*i*j*dep[u]);\n    }\n}\nint main(){\n    cin>>n>>K;\n    rt=++tot;\n    for(int i=1;i<=n;i++){\n        string s;\n        cin>>s;\n        ins(s);\n    }\n    dfs(rt);\n    cout<<dp[pos[rt]][K]<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w189ctea"
+  },
+  {
+   "lid": "yc90e4ky",
+   "title": "CF178F1",
+   "category": 2,
+   "time": 1709104129,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 280243,
+    "name": "wosile"
+   },
+   "content": "题意略。Duel 到这道题写了 45 分钟被暴打了。\n\n让求 LCP，就建一棵 Trie 好了。\n\n既然要选 $k$ 个字符串求最大值，很明显我们应该在 Trie 上跑树上背包。对于 Trie 的一条边而言，如果我们选择的字符串中有 $x$ 个在 Trie 上经过了这条边，那么这条边就会产生 $\\frac{x(x-1)}{2}$ 的贡献。\n\n直接背包的时间复杂度似乎是 $O(k\\sum|a_i|)$ 的，但借用虚树的思想，只有一个孩子的节点我们可以很简单的处理它的答案。从而实际需要计算的节点只有 $O(n)$ 个，时间复杂度是 $O(kn)$。代码里使用了 `tag[i]` 记录虚点 $i$ 到当前位置的深度，在需要用到 $i$ 点的 dp 值的时候用 `tag[i]` 更新 dp 值即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nstring s[2005];\nint n,K;\nint tr[1000005][30],buc[1000005],tot=0;\nint f[4005][2005],sz[4005],tag[4005],id[1000005];\nvoid upd(int v){\n\tfor(int i=0;i<=sz[v];i++)f[v][i]+=tag[v]*(i-1)*i/2;\n\ttag[v]=0;\n}\nint main(){\n\tcin>>n>>K;\n\tfor(int i=0;i<n;i++)cin>>s[i];\n\tfor(int i=0;i<n;i++){\n\t\tint cur=0;\n\t\tfor(int j=0;j<(int)s[i].size();j++){\n\t\t\tif(tr[cur][s[i][j]-'a']==0)tr[cur][s[i][j]-'a']=++tot;\n\t\t\tcur=tr[cur][s[i][j]-'a'];\n\t\t}\n\t\tbuc[cur]++;\n\t}\n\tint qwq=0;\n\tfor(int i=tot;i>=0;i--){\n\t\tint cnt=0,son=0;\n\t\tfor(int j=0;j<26;j++)if(tr[i][j]){\n\t\t\t++cnt,++tag[id[tr[i][j]]];\n\t\t\tson=tr[i][j];\n\t\t}\n\t\tif(cnt==0)id[i]=++qwq;\n\t\telse if(cnt==1)id[i]=id[son];\n\t\telse{\n\t\t\tid[i]=++qwq;\n\t\t\tfor(int j=0;j<26;j++)if(tr[i][j]){\n\t\t\t\tint v=id[tr[i][j]];\n\t\t\t\tupd(v);\n\t\t\t\tfor(int k=sz[qwq];k>=0;k--)for(int l=0;l<=sz[v];l++)f[qwq][k+l]=max(f[qwq][k+l],f[qwq][k]+f[v][l]);\n\t\t\t\tsz[qwq]+=sz[v];\n\t\t\t}\n\t\t}\n\t\tif(buc[i]>0){\n\t\t\tupd(id[i]);\n\t\t\tfor(int j=sz[id[i]];j<sz[id[i]]+buc[i];j++)f[id[i]][j+1]=max(f[id[i]][j+1],f[id[i]][j]);\n\t\t\tsz[id[i]]+=buc[i];\n\t\t}\n\t}\n\tfor(int i=0;i<=n;i++)f[qwq][i]+=tag[qwq]*i*(i-1)/2;\n\tprintf(\"%d\",f[qwq][K]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yc90e4ky"
+  },
+  {
+   "lid": "3vhqsvhb",
+   "title": "CF178F1 Representative Sampling 题解",
+   "category": 2,
+   "time": 1689416281,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 718740,
+    "name": "xhabc66"
+   },
+   "content": "# 思路\n\n对于**前缀问题**，就可以考虑建字典树。\n\n题目中说的答案和 $f$ 相关，所以可以再求出每个节点的 $f$ 值。\n\n具体来说，每个节点的 $f$ 值就是以当前节点开始的字符串的**所有** $f$ 之和。（如样例中的 `ab` 节点的 $f$ 值就是 $f($ `ba`,`bq` $)$）。\n\n这样的话，$f_u=\\sum_{v是u的子节点}(f_v)+\\frac{n(n+1)}{2}$，其中 $n$ 是经过节点 $u$ 的字符串个数。\n\n于是，即可把“经过节点 $u$ 的字符串个数”当作“重量”，把 $f_u$ 当作“权值”，进行背包。\n\n别忘了特判所有字符串均相等的情况。\n\n# AC code\n```\n#include<bits/stdc++.h>\nusing namespace std;\n#define oo 0x3f3f3f3f\n \nstruct Node\n{\n    int child[26];\n    int size;\n    bool last;\n    int f;\n    char v;\n    int dp[2023];\n}zds[10000];\n \nint cnt=-1;\n \nint newNode(char v)\n{\n    cnt++;\n    for(int i=0;i<26;i++)zds[cnt].child[i]=-1;\n    zds[cnt].size=0;\n    zds[cnt].v=v;\n    return cnt;\n}\n \nvoid add(int n,string s)\n{\n    //cout<<\"add:\"<<n<<','<<s<<'\\n';\n    zds[n].size++;          \n    if(zds[n].child[s[0]-'a']==-1)zds[n].child[s[0]-'a']=newNode(s[0]);\n    if(s.size()==1)zds[zds[n].child[s[0]-'a']].last=1,zds[zds[n].child[s[0]-'a']].size++;\n    else add(zds[n].child[s[0]-'a'],s.substr(1,s.size()-1));\n}\n \nvoid print(string a,int n)\n{\n    if(n==-1)return;\n    a=a+zds[n].v;\n    cout<<n<<':'<<a<<';';\n    printf(\"size:%d;f:%d\",zds[n].size,zds[n].f);\n    for(int i=0;i<5;i++)printf(\"dp[%d]:%d;\",i,zds[n].dp[i]);\n    cout<<'\\n';\n    for(int i=0;i<26;i++)print(a,zds[n].child[i]);\n}\n \nvoid jisuan(int n)\n{\n    if(n==-1)return;\n    for(int i=0;i<26;i++)jisuan(zds[n].child[i]);\n    zds[n].f=0;\n    for(int i=0;i<26;i++)\n    {\n        int child=zds[n].child[i];\n        if(child==-1)continue;\n        zds[n].f+=zds[child].f;\n    }\n    if(n)zds[n].f+=zds[n].size*(zds[n].size-1)/2;\n}\n \nvoid dp(int n)\n{\n    if(n==-1)return;\n    for(int i=0;i<26;i++)dp(zds[n].child[i]);\n    for(int i=0;i<2023;i++)zds[n].dp[i]=-oo;\n    zds[n].dp[0]=0;\n    for(int i=0;i<26;i++)\n    {\n        int child=zds[n].child[i];\n        if(child==-1)continue;\n        for(int j=zds[n].size;j>0;j--)\n            for(int i=j;i>0;i--)\n                if(zds[n].dp[j]<zds[n].dp[j-i]+zds[child].dp[i])\n                {\n                    //printf(\"relax:%d %d %d %d %d %d %d\\n\",n,child,i,j,zds[n].dp[j],zds[n].dp[j-i],zds[child].dp[i]);\n                    zds[n].dp[j]=max(zds[n].dp[j],zds[n].dp[j-i]+zds[child].dp[i]);\n                }\n    }\n    for(int i=0;i<2023;i++)zds[n].dp[i]+=i*(i-1)/2;\n    zds[n].dp[zds[n].size]=max(zds[n].dp[zds[n].size],zds[n].f);\n}\n \nint main()\n{\n    int n,k;\n    cin>>n>>k;\n    newNode(32);\n    string a,b;\n    bool flag=1;\n    cin>>a,add(0,a);\n    for(int i=1;i<n;i++)\n\t{\n\t\tb=a,cin>>a,add(0,a);\n\t\tif(b!=a)flag=0;\n\t}\t\n\tif(flag)return cout<<k*(k-1)/2*a.size(),0;\n    jisuan(0);\n    dp(0);\n    //print(\"\",0);\n    cout<<zds[0].dp[k]-k*(k-1)/2;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3vhqsvhb"
+  },
+  {
+   "lid": "i36l0213",
+   "title": "题解：CF178F1 Representative Sampling",
+   "category": 2,
+   "time": 1739961326,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1053695,
+    "name": "lgx57"
+   },
+   "content": "为什么题解区全部都是可以过 F2，F3 的做法啊？这里来一个只能过 F1 的做法。\n\n我们提前把字符串两两之间的 $\\operatorname{lcp}$ 求出来，然后直接暴力枚举子集。注意枚举时如果不是 $k$ 元子集直接跳过。\n\n时间复杂度：$O(C_{n}^k k^2)$。可以通过本题。\n\n```cpp\nvoid sol(){\n\tint n,k;\n\tcin>>n>>k;\n\tfor (int i=1;i<=n;i++) cin>>s[i];\n\tfor (int i=1;i<=n;i++){\n\t\tfor (int j=1;j<=n;j++){\n\t\t\tif (i==j) continue;\n\t\t\tif (i>j){\n\t\t\t\ta[i][j]=a[j][i];\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tint now=0;\n\t\t\twhile (s[i][now]==s[j][now]&&now<min(sz(s[i]),sz(s[j]))) now++;\n\t\t\ta[i][j]=now;//lcp\n\t\t}\n\t}\n\tint ans=0;\n\tfor (int i=0;i<(1<<n);i++){\n\t\tif (__builtin_popcount(i)!=k) continue;\n\t\tvector<int> v;\n\t\tfor (int j=0;j<n;j++){\n\t\t\tif ((i>>j)&1) v.pb(j+1);\n\t\t}\n\t\tint sum=0;\n\t\tfor (int j=0;j<k-1;j++){\n\t\t\tfor (int l=j+1;l<k;l++){\n\t\t\t\tsum+=a[v[j]][v[l]];\n\t\t\t}\n\t\t}\n\t\tans=max(ans,sum);\n\t}\n\tcout<<ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i36l0213"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF178F1",
+ "fetched_at": "2026-12-30T13:39:12+08:00",
+ "source": "luogu.com.cn"
+}

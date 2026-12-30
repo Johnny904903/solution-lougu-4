@@ -1,0 +1,160 @@
+{
+ "pid": "SP277",
+ "type": "SP",
+ "name": "CTGAME - City Game",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  287
+ ],
+ "tagNames": [
+  "栈"
+ ],
+ "totalSubmit": 573,
+ "totalAccepted": 235,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "2\r\n5 6\r\nR F F F F F\r\nF F F F F F\r\nR R R F F F\r\nF F F F F F\r\nF F F F F F\r\n\r\n5 5\r\nR R R R R\r\nR R R R R\r\nR R R R R\r\nR R R R R\r\nR R R R R",
+   "45\r\n0"
+  ]
+ ],
+ "content": {
+  "name": "CTGAME - City Game",
+  "background": null,
+  "description": "Bob is a strategy game programming specialist. In his new city building game the gaming environment is as follows: a city is built up by areas, in which there are streets, trees, factories and buildings. There is still some space in the area that is unoccupied. The strategic task of his game is to win as much rent money from these free spaces. To win rent money you must erect buildings, that can only be rectangular, as long and wide as you can. Bob is trying to find a way to build the biggest possible building in each area. But he comes across some problems - he is not allowed to destroy already existing buildings, trees, factories and streets in the area he is building in.\n\nEach area has its width and length. The area is divided into a grid of equal square units.The rent paid for each unit on which you're building stands is 3$.\n\nYour task is to help Bob solve this problem. The whole city is divided into **K** areas. Each one of the areas is rectangular and has a different grid size with its own length **M** and width **N**. The existing occupied units are marked with the symbol **R**. The unoccupied units are marked with the symbol **F**.",
+  "formatI": "The first line of the input contains an integer **K** - determining the number of datasets. Next lines contain the area descriptions. One description is defined in the following way: The first line contains two integers-area length **M**<=1000 and width **N**<=1000, separated by a blank space. The next **M** lines contain **N** symbols that mark the reserved or free grid units,separated by a blank space. The symbols used are:\n\n**R** - reserved unit\n\n**F** - free unit\n\nIn the end of each area description there is a separating line.",
+  "formatO": "For each data set in the input print on a separate line, on the standard output, the integer that represents the profit obtained by erecting the largest building in the area encoded by the data set.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jqsnl8iz",
+   "title": "题解 SP277 【CTGAME - City Game】",
+   "category": 2,
+   "time": 1603719908,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 105230,
+    "name": "Doubeecat"
+   },
+   "content": "> [SP277 CTGAME - City Game](https://www.luogu.com.cn/problem/SP277)\n> \n> 有 $k$ 片土地，每片土地被分成 $n \\times m$ 个格子，每个格子里写着 `R` 或者 `F`.\n> \n> 对于每片土地，找一块矩形土地，要求这片土地都标着 `F`并且面积最大。\n> \n> $n,m \\leq 10^3$\n\n## 解题思路\n\n单调栈/悬线法\n\n类似这类有障碍点找最大矩形的题显然可以用悬线法来做，不过这题里是大材小用。\n\n其实这题是[这题](https://www.luogu.com.cn/problem/SP1805)的变式，一时没有思路可以看下上面那题。\n\n考虑怎么构成一个极大矩形，发现一个矩形实际上可以按照行拆分成一条一条的，比如这样。\n\n```\nFFF    F F F\nFFF => F F F\nFFF    F F F\n       1 2 3\n```\n\n所以这就启发我们，对于每一个格子，可以先将其上边连续的 `F` 数量处理出来，记作 $h_{i,j}$，这里可以采用递推。\n\n若 $a_{i,j}$  $=$ `F`，则 $h_{i,j} = h_{i-1,j} + 1$ \n\n否则 $h_{i,j} = 0$ \n\n我们在读入时预处理就能做到。\n\n```cpp\ncin >> n >> m;\n    for (int i = 1;i <= n;++i) {\n        for (int j = 1;j <= m;++j) {\n            cin >> g[i][j];\n            if (g[i][j] == 'F') h[i][j] = h[i-1][j] + 1;\n        }\n    }\n```\n\n这样，我们就把问题拆分成了每一行上单独的[这题](https://www.luogu.com.cn/problem/SP1805)，我们对于每一行跑一遍单调栈就解决了。\n\n具体地说，我们现在对于一堆矩形，要求出其最大面积。我们建立两个栈，一个用来表示高度，一个用来表示宽度。从左到右扫描每个矩形：\n- 若当前矩形比栈顶矩形的高度高，直接进栈。\n- 反之，不断取出栈顶直到当前矩形比栈顶矩形的高度大。注意在出栈过程中，这些矩形也是有用的。我们考虑取他们的公共部分，也就是累加他们的宽度之和，并且用每个矩形的高度乘上累计宽度取更新答案。在这个过程结束后，我们就把当前高度与累计宽度的矩形再进栈。\n\n整个过程结束之后，我们要将栈排空，这里我们可以直接添加一个高度为 $0$ 的矩形方便实现，写成代码也就是\n\n```cpp\nstack <int> s1,s2;\n\nint work(int x) {\n    int ans = 0;\n    while (!s1.empty()) s1.pop();//清空两个栈\n    while (!s2.empty()) s2.pop();\n    s1.push(0);s2.push(0);//保证不访问空栈\n    for (int i = 1;i <= m + 1;++i) {\n        int now = h[x][i];//当前位置最大的 F 连续高度\n        if (now > s1.top()) {s1.push(now),s2.push(1);}//直接进栈的情况\n        else {\n            int wid = 0;\n            while (!s1.empty() && now < s1.top()) {\n                wid += s2.top();//累加高度\n                ans = max(ans,wid * s1.top();//更新答案\n                s1.pop(),s2.pop();\n            }\n            s1.push(now),s2.push(wid+1);//最后入栈\n        }\n    }\n    return ans;\n}\n```\n\n对于每一行，我们都执行一个这样的过程\n\n```cpp\nint ans = 0;\nfor (int i = 1;i <= n;++i) ans = max(ans,work(i));    \n```\n\n时间复杂度 $O(nm)$\n\n## 代码\n\n```cpp\n#include <cstring>\n#include <iostream>\n#include <cstdio>\n#include <cctype>\n#include <cmath>\n#include <stack>\n#include <algorithm>\nusing namespace std;\n#define ll long long\n#define ri register int\n\nchar buf[1 << 20], *p1, *p2;\n//#define getchar() (p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 1 << 20, stdin), p1 == p2)?EOF: *p1++)\ninline int read() {\n\tri v = getchar();int f = 1,t = 0;\n\twhile (!isdigit(v)) {if (v == '-')f = -1;v = getchar();}\n\twhile (isdigit(v)) {t = t * 10 + v - 48;v = getchar();}\n\treturn t *= f;\n}\n\nconst int N = 1e3+10;\n\nint n,m,h[N][N];\n\nchar g[N][N];\n\nstack <int> s1,s2;\n\nint work(int x) {\n    int ans = 0;\n    while (!s1.empty()) s1.pop();\n    while (!s2.empty()) s2.pop();\n    s1.push(0);s2.push(0);\n    for (int i = 1;i <= m + 1;++i) {\n        int now = h[x][i];\n        if (now > s1.top()) {s1.push(now),s2.push(1);}\n        else {\n            int wid = 0;\n            while (!s1.empty() && now < s1.top()) {\n                wid += s2.top();\n                ans = max(ans,wid * s1.top());\n                s1.pop(),s2.pop();\n            }\n            s1.push(now),s2.push(wid+1);\n        }\n    }\n    return ans;\n}\n\nvoid solve() {\n    memset(h,0,sizeof h);\n    cin >> n >> m;\n    for (int i = 1;i <= n;++i) {\n        for (int j = 1;j <= m;++j) {\n            cin >> g[i][j];\n            if (g[i][j] == 'F') h[i][j] = h[i-1][j] + 1;\n        }\n    }\n    int ans = 0;\n    for (int i = 1;i <= n;++i) ans = max(ans,work(i));\n    printf(\"%d\\n\",ans * 3);\n}\n\nsigned main() {\n    int T;cin >> T;\n    while (T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jqsnl8iz"
+  },
+  {
+   "lid": "dd8sb7yr",
+   "title": "题解 SP277 【CTGAME - City Game】",
+   "category": 2,
+   "time": 1522853217,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 61382,
+    "name": "Rye_Catcher"
+   },
+   "content": "- 题目链接：\n\n  https://www.luogu.org/problemnew/show/SP277\n\n- 思路：\n\n  ### 单调栈\n  \n  如果不知道这是什么可以先做[这道题](https://www.luogu.org/problemnew/show/SP1805)和看看本蒟蒻的博客：\n  \n  https://www.luogu.org/blog/Rye-Catcher/solution-sp1805\n  \n  或者到网上搜其他dalao的博客\n  \n  如果你知道单调栈的思路，那么就不难想了。\n  \n  刚刚链接里的那道题是在一根数轴上单调栈，那么在这道题中我的思路就是把每纵行看做一个数轴，以向右为正方向，数轴上每个横行对应每个点记录从这开始向右最多有几块空地（就好比是链接中矩形高度），用单调栈思路一根一根数轴的处理，不断更新最大值。\n  \n  单调栈具体实现跟链接中那道题几乎一样，唯一难题就是怎样预处理向右拓展的最多空地数，好吧其实这也不是最难之处。\n  \n  我们对于每一横行输入搞一个last记录上一个R的位置，先初始last=0,然后如果接下来在j处读到了一个R，就遍历last+1到j-1的空地，把下标为k（从1开始数第k个）的空地数赋值为j-k(在纸上画一画其实很容易理解),再把last设为j。注意，我们还要在越界处进行一次操作。\n  \n  如果上面看不懂就看代码吧，如果弄清链接那道题其实代码很好懂。\n  \n- Tips:\n\n  ### 毒瘤输入  毒瘤输入  毒瘤输入\n  搞这输入跟我从想题到打完代码时间一样长。\n  \n  POJ discuss区中甚至有人反映数据输出可能不严格按照要求（例如：两个字符间有多个空格）建议用cin读入。\n  \n- 代码：\n\n```\n#include <iostream>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <cmath>\n#include <cctype>\n#include <algorithm>\n#define ri register int \nusing namespace std;\nint n,m,t,anss=0;\nint city[1010][1010];\ntemplate <class T>inline void read(T &x){\n\tx=0;char c;int neg=0;\n\twhile(!isdigit(c=getchar()))neg=c=='-';\n\tx=c-48;\n\twhile(isdigit(c=getchar()))x=(x<<3)+(x<<1)+c-48;\n\tx=neg?-x:x;\n}\ninline int solve(int r){  //单调栈\n\tint w[1005],s[1005],p,ans=0;\n\tcity[n+1][r]=p=0;\n\tfor(ri i=1;i<=n+1;i++){\n\t\tif(city[i][r]>s[p]){\n\t\t\ts[++p]=city[i][r];\n\t\t\tw[p]=1;\n\t\t}\n\t\telse {\n\t\t\tint wid=0;\n\t\t\twhile(s[p]>city[i][r]){\n\t\t\t\twid+=w[p];\n\t\t\t\tans=max(ans,wid*s[p]);\n\t\t\t\tp--;\n\t\t\t}\n\t\t\tif(city[i][r])s[++p]=city[i][r],w[p]=wid+1;\n\t\t}\n\t}\n\treturn ans;\n}\nint main()\n{\n\tchar ch;string sp;\n\tcin>>t;\n\twhile(t--){\n\t    anss=0;\n\t\tread(n),read(m);\n\t\tfor(ri i=1;i<=n;i++){\n\t\t\tint last=0;     \n\t\t\tfor(ri j=1;j<=m;j++){\n\t\t\t    cin>>sp;ch=sp[0]; //毒瘤输入\n\t\t\t     if(ch=='R'){ \n\t\t\t\t\tfor(ri k=last+1;k<j;k++){//预处理\n\t\t\t\t\t\tcity[i][k]=j-k;\n\t\t\t\t\t}\n\t\t\t\t\tlast=j;\n\t\t\t\t}\n\t\t\t\telse if(j==m){//注意这个操作必不可少\n\t\t\t\t    for(ri k=last+1;k<=j;k++){\n\t\t\t\t\t\tcity[i][k]=j-k+1;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t//\tputchar('\\n');\n\t\t}\n\t\tfor(ri i=1;i<=m;i++){//注意n,m的区别\n\t\t\tanss=max(anss,solve(i));\n\t\t}\n\t\tmemset(city,0,sizeof(city));\n\t\tcout<<anss*3<<endl;\n\t}\n\treturn 0;\n}\n```\n\n代码效率较高，不过我很佩服10ms，POJ0ms的大佬们",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dd8sb7yr"
+  },
+  {
+   "lid": "2xbq6otd",
+   "title": "题解：SP277 CTGAME - City Game",
+   "category": 2,
+   "time": 1738743585,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1199534,
+    "name": "ycy1124"
+   },
+   "content": "前言：[双倍经验](https://www.luogu.com.cn/problem/UVA1330)，[三倍经验](https://www.luogu.com.cn/problem/P4147)。\n### 题意\n在一个由 ``F`` 和 ``R`` 构成的矩形中找到一个最大的 ``F`` 矩形并输出其面积乘 $3$。\n### 思路\n很板子的单调栈求最大矩形面积。只需要先对每个点求一下向上最长能有几个连续的 ``F``，然后拿一个单调栈去求一下最大矩形。我们发现，对于一些底边在一条线上的矩形前面的高矩形是不能和后面的矮矩形组成一个高矩形的，而一个矮矩形可以和后面的高矩形的一部分组成一个矮矩形。于是我们每次将栈顶比自己高的矩形弹出并统计一次答案和宽度，最终答案取一个最大值。\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nchar a[1001][1001];\nint h[1001][1001];\nstruct Node{\n\tint h,w;\n};\nstack<Node>q;\nint main(){\n    int t;\n    cin>>t;\n    while(t--){\n        while(!q.empty()){\n            q.pop();\n        }\n        for(int i=1;i<=1000;i++){\n            for(int j=1;j<=1000;j++){\n                a[i][j]=' ';h[i][j]=0;\n            }\n        }\n        int n,m;\n    \tscanf(\"%d%d\",&n,&m);\n    \tfor(int i=1;i<=n;i++){\n    \t\tfor(int j=1;j<=m;j++){\n    \t\t\tcin>>a[i][j];\n    \t\t}\n    \t}\n    \tfor(int i=1;i<=n;i++){\n    \t\tfor(int j=1;j<=m;j++){\n    \t\t\tif(h[i][j]==0&&a[i][j]=='F'){\n    \t\t\t\tint js=0;\n    \t\t\t\tint x=i;\n    \t\t\t\tint y=j;\n    \t\t\t\twhile(a[x][y]=='F'){\n    \t\t\t\t\th[x][y]=++js;\n    \t\t\t\t\tx--;\n    \t\t\t\t}\n    \t\t\t}\n    \t\t} \n    \t}\n    \tint ans=0;\n    \tfor(int i=1;i<=n;i++){\n    \t\tfor(int j=1;j<=m;j++){\n    \t\t\tif(q.empty()||h[i][j]>q.top().h){\n    \t\t\t\tq.push({h[i][j],1});\n    \t\t\t}\n    \t\t\telse{\n    \t\t\t\tint js=0;\n    \t\t\t\twhile(!q.empty()&&h[i][j]<=q.top().h){\n    \t\t\t\t\tans=max(ans,q.top().h*(js+q.top().w));\n    \t\t\t\t\tjs+=q.top().w;\n    \t\t\t\t\tq.pop();\n    \t\t\t\t}\n    \t\t\t\tq.push({h[i][j],1+js});\n    \t\t\t}\n    \t\t}\n    \t\tint js=0;\n    \t\twhile(!q.empty()){\n    \t\t\tans=max(ans,q.top().h*(js+q.top().w));\n    \t\t\tjs+=q.top().w;\n    \t\t\tq.pop();\n    \t\t}\n    \t}\n    \tprintf(\"%d\\n\",ans*3);   \n    }\n\treturn 0;\n}\n```\n[AC 记录](https://www.luogu.com.cn/record/201416394)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2xbq6otd"
+  },
+  {
+   "lid": "j2a8ayfa",
+   "title": "题解：SP277 CTGAME - City Game",
+   "category": 2,
+   "time": 1713601083,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1033263,
+    "name": "Qwowsp346"
+   },
+   "content": "预处理出从每个格子可以向上延伸多少个，再枚举矩形的底边，就会发现题目变成了做 $n$ 遍[这个](https://www.luogu.com.cn/problem/SP1805)问题，取最大值。把矩形存在单调栈中，使矩形的高度单调递增，在出栈时更新答案即可。\n\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nbool mp[1000+5][1000+5];\nlong long n,m;\nlong long a[1000+5][1000+5];\nstruct node\n{\n\tlong long s,w;\n};\nlong long t;\nint main()\n{\n\tscanf(\"%lld\",&t);\n\twhile(t--)\n\t{\n\t\tmemset(a,0,sizeof(a));\n\t\tmemset(mp,0,sizeof(mp));\n\t\tcin>>n>>m;\n\t\tfor(long long i=1;i<=n;i++)\n\t\t{\n\t\t\tfor(long long j=1;j<=m;j++)\n\t\t\t{\n\t\t\t\tchar ch;\n\t\t\t\tcin>>ch;\n\t\t\t\tif(ch=='F') mp[i][j]=1;\n\t\t\t}\n\t\t}\n\t\tfor(long long i=1;i<=n;i++)\n\t\t{\n\t\t\tfor(long long j=1;j<=m;j++)\n\t\t\t{\n\t\t\t\tif(mp[i][j])\n\t\t\t\t{\n\t\t\t\t\ta[i][j]=a[i-1][j]+1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tlong long zans=0;\n\t\tfor(long long i=1;i<=n;i++)\n\t\t{\n\t\t\tstack<node>st;\n\t\t\twhile(!st.empty()) st.pop();\n\t\t\tlong long ans=0;\n\t\t\tfor(long long j=1;j<=m+1;j++)\n\t\t\t{\n\t\t\t\tif(st.empty()||(a[i][j]>st.top().s))\n\t\t\t\t{\n\t\t\t\t\tst.push({a[i][j],1});\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tlong long w=0;\n\t\t\t\t\twhile((!st.empty())&&st.top().s>a[i][j])\n\t\t\t\t\t{\n\t\t\t\t\t\tw+=st.top().w;\n\t\t\t\t\t\tans=max(ans,w*st.top().s);\n\t\t\t\t\t\tst.pop();\n\t\t\t\t\t}\n\t\t\t\t\tst.push({a[i][j],w+1});\n\t\t\t\t}\n\t\t\t}\n\t\t\tzans=max(ans,zans);\n\t\t}\n\t\tprintf(\"%lld\\n\",zans*3);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j2a8ayfa"
+  },
+  {
+   "lid": "dm79myk8",
+   "title": "SP277 CTGAME - City Game 题解",
+   "category": 2,
+   "time": 1707310893,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/SP277)\n\n# 前置知识\n\n[单调栈](https://oi-wiki.org/ds/monotonous-stack/)\n\n# 解法\n\n令 $f_{i,j}(1 \\le i \\le n,1 \\le j \\le m)$ 表示从 $(1,j)$ 到 $(i,j)$ 中以 $(i,j)$ 结尾的均为 ``F`` 的子串长度，即 $(i,j)$ 上面可延伸的最大距离（子矩形的长）。\n\n用单调栈的第一维存储子矩形的长，第二维存储子矩形的宽。考虑依次枚举每一行和每一列，进行出入栈的操作。当枚举到 $(i,j)$ 的位置时，记录子矩形的宽 $num$，有如下操作：\n\n  - 对于栈中原来的元素中大于当前的长 $f_{i,j}$，要将其弹出栈，计数器 $num$ 加 $1$。\n    - 子矩形的宽为弹出栈的元素个数。\n    - 其所形成的子矩形面积为 $num \\times $ 栈中当前的元素。\n  - 将所得到的长 $f_{i,j}$ 和宽 $num$ 入栈。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint f[1001][1001];\nint main()\n{\n    int n,m,t,v,i,j,ans,num;\n    char pd;\n    cin>>t;\n    for(v=1;v<=t;v++)\n    {\n        ans=0;\n        cin>>n>>m;\n        memset(f,0,sizeof(f));\n        for(i=1;i<=n;i++)\n        {\n            for(j=1;j<=m;j++)\n            {\n                cin>>pd;\n                if(pd=='F')\n                {\n                    f[i][j]=f[i-1][j]+1;\n                }\n            }\n        }\n        for(i=1;i<=n;i++)\n        {\n            stack<pair<int,int>> s;\n            s.push(make_pair(f[i][1],1));\n            for(j=2;j<=m;j++)\n            {\n                num=0;\n                while(s.empty()==0&&s.top().first>=f[i][j])\n                {\n                    num+=s.top().second;\n                    ans=max(ans,num*s.top().first);\n                    s.pop();\n                }\n                s.push(make_pair(f[i][j],num+1));\n            }\n            num=0;\n            while(s.empty()==0)\n            {\n                num+=s.top().second;\n                ans=max(ans,num*s.top().first);\n                s.pop();\n            }\n        }\n        cout<<ans*3<<endl;\n    }\n    return 0;\n}\n```\n\n# 后记\n\n多倍经验：P4147 | P5943 | UVA1330",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dm79myk8"
+  },
+  {
+   "lid": "czv1m211",
+   "title": "SP277 CTGAME - City Game 题解",
+   "category": 2,
+   "time": 1636784190,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 556362,
+    "name": "_32_qwq"
+   },
+   "content": "### 前置知识\n[单调栈](https://oi-wiki.org/ds/monotonous-stack/)，是一种线性的数据结构，通常用栈或数组模拟实现。顾名思义，就是保持单调性的栈，通常使用的是单调递增以及单调递减的单调栈，递增和递减都是指从栈底到栈顶的顺序，它的模板有如下：视野总和、求最大区间、直方图中最大的矩形等。因为每个元素入队一次，出队一次，所以总的复杂度为 $O(n)$。所以本题单调栈是可行的，复杂度为 $O(nm)$，还有[双倍经验](https://www.luogu.com.cn/problem/UVA1330)。\n***\n首先，存储前缀和为 $sum_{i,j}$ 表示到达第 $(i,j)$ 个位置的连续的 `F` 的个数，然后我们构建一个单调递增栈，以 `sum` 升序排列，求出最左边可以影响的点 $l_i$，以及最右边可以影响的点 $r_i$。从贪心的角度，我们肯定要去到我们可以取到的最左和最右。由此，该矩阵长为 $r_i-l_i+1$，宽为 $sum_{i,j}$。\n### AC Code:\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,m,sum[1005][1005],ans,l[1005],r[1005],t;\nstack<int> stk;\nsigned main(){\n\tscanf(\"%lld\",&t);\n\tfor(int i=1;i<=t;i++){//多组测试数据\n\t\tscanf(\"%lld%lld\",&n,&m);\n\t\tans=-2e9;//初始化为极小值\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\tl[j]=r[j]=0;\n\t\t\t\tchar s;\n\t\t\t\tcin>>s;\n\t\t\t\tif(s=='F')\n\t\t\t\t\tsum[i][j]=sum[i-1][j]+1;//前缀和\n\t\t\t\telse\n\t\t\t\t\tsum[i][j]=0;\t\t\t\n\t\t\t}\n\t\t\tstk.push(1);\n\t\t\tfor(int j=2;j<=m;j++){\n\t\t\t\tint x=stk.top();\n\t\t\t\twhile(sum[i][x]>sum[i][j]&&!stk.empty()){\n\t\t\t\t\tstk.pop();\n\t\t\t\t\tr[x]=j-1;\n\t\t\t\t\tif(stk.empty())\n\t\t\t\t\t\tbreak;\n\t\t\t\t\tx=stk.top();\n\t\t\t\t}\n\t\t\t\tstk.push(j);\n\t\t\t}\n\t\t\twhile(!stk.empty()){\n\t\t\t\tint x=stk.top();\n\t\t\t\tstk.pop();\n\t\t\t\tr[x]=m;\n\t\t\t}\n\t\t\tstk.push(m);\n\t\t\tfor(int j=m-1;j>=1;j--){\n\t\t\t\tint x=stk.top();\n\t\t\t\twhile(sum[i][x]>sum[i][j]&&!stk.empty()){\n\t\t\t\t\tstk.pop();\n\t\t\t\t\tl[x]=j+1;\n\t\t\t\t\tif(stk.empty())\n\t\t\t\t\t\tbreak;\n\t\t\t\t\tx=stk.top();\n\t\t\t\t}\n\t\t\t\tstk.push(j);\n\t\t\t}\t\n\t\t\twhile(!stk.empty()){\n\t\t\t\tint x=stk.top();\n\t\t\t\tstk.pop();\n\t\t\t\tl[x]=1;\n\t\t\t}//单调栈的模板\n\t\t\tfor(int j=1;j<=m;j++)\n\t\t\t\tans=max(ans,(r[j]-l[j]+1)*sum[i][j]);//求最大\n\t\t}\n\t\tprintf(\"%lld\\n\",ans*3);//注意乘3\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/czv1m211"
+  },
+  {
+   "lid": "qsr4mr6o",
+   "title": "题解 SP277 【CTGAME - City Game】",
+   "category": 2,
+   "time": 1571900468,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118383,
+    "name": "William_Fangs"
+   },
+   "content": "介绍一种解决这种最大子矩阵的方法\n\n--> 悬线法\n--  \n\n我们开三个数组$up[i][j],le[i][j],ri[i][j]$表示下端在第$i$行,从第$j$的矩形发出悬线的矩形的信息,它们分别表示\n\n- $up[i][j]$ 此点向上拓展的最大高度\n- $le[i][j]$ 以$up[i][j]$为高的悬线向左最多拓展到多少列\n- $ri[i][j]$ 以$up[i][j]$为高的悬线向右最多拓展到多少列  \n\n如何维护$up$呢? 如果第$i-1$行不为障碍物,加一就好了,否则设为一  \n\n那$le$呢 ? 不妨设$lo$为当前当前这一行第$j$列左边的第一个障碍,则$le[i][j]=max(le[i-1][j],lo+1);$  \n\n同理,设设$ro$为当前当前这一行第$j$列右边的第一个障碍,则$ri[i][j]=min(ri[i-1][j],ro-1);$  \n\n最后求出最大的$up[i][j]*(ri[i][j]-le[i][j]+1)$即可\n\n```cpp\n#include <cstdio>\n#include <cstdlib>\n#include <algorithm>\n#include <cmath>\n#include <cstring>\nusing namespace std;\nconst int N=1086;\nint s[N][N];\nint up[N][N];\nint le[N][N];\nint ri[N][N];\nint lo,ro;\nchar c;\nint n,m;\nint T;\nint main()\n{\n\tscanf(\"%d\",&T);\n\twhile(T--)\n\t{\n\t\tmemset(s,0,sizeof(s));\n\t\tscanf(\"%d%d\",&n,&m);\n\t\tfor(int i=1; i<=n; i++)\n\t\t{\n\t\t\tfor(int j=1; j<=m; j++)\n\t\t\t{\n\t\t\t\tc=getchar();\n\t\t\t\twhile(c!='F'&&c!='R')\n\t\t\t\t\tc=getchar();\n\t\t\t\ts[i][j]=c=='F'?1:0;\n\t\t\t}\n\t\t}\n\t\tint ans=0;\n\t\tfor(int j=1;j<=m;j++)\n\t\t\tri[0][j]=99999;\n\t\tfor(int i=1; i<=n; i++)\n\t\t{\n\t\t\tlo=0;\n\t\t\tro=m+1;\n\t\t\tfor(int j=1; j<=m; j++)\n\t\t\t{\n\t\t\t\tif(!s[i][j])\n\t\t\t\t{\n\t\t\t\t\tup[i][j]=le[i][j]=0;\n\t\t\t\t\tlo=j;\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tup[i][j]=up[i-1][j]+1;\n\t\t\t\t\tle[i][j]=max(le[i-1][j],lo+1);\n\t\t\t\t}\n\t\t\t}\n//\t\t\tif(T==1)\n//\t\t\t{\n//\t\t\t\tT++;\n//\t\t\t\tT--;\n//\t\t\t}\n\t\t\tfor(int j=m; j>=1; j--)\n\t\t\t{\n\t\t\t\tif(!s[i][j])\n\t\t\t\t{\n\t\t\t\t\tri[i][j]=n+1;\n\t\t\t\t\tro=j;\n\t\t\t\t}\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tri[i][j]=min(ri[i-1][j],ro-1);\n\t\t\t\t\tans=max(ans,up[i][j]*(ri[i][j]-le[i][j]+1));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans*3);\n//\t\tif(T==1)\n//\t\t{\n//\t\t\tT++;\n//\t\t\tT--;\n//\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qsr4mr6o"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP277",
+ "fetched_at": "2026-12-30T13:49:14+08:00",
+ "source": "luogu.com.cn"
+}

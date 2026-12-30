@@ -1,0 +1,314 @@
+{
+ "pid": "AT_abc404_g",
+ "type": "AT",
+ "name": "[ABC404G] Specified Range Sums",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  160,
+  185
+ ],
+ "tagNames": [
+  "最短路",
+  "差分约束"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "5 3\r\n1 2 4\r\n2 3 5\r\n5 5 5",
+   "12"
+  ],
+  [
+   "1 2\r\n1 1 1\r\n1 1 2",
+   "-1"
+  ],
+  [
+   "9 6\r\n8 9 8\r\n3 6 18\r\n2 4 19\r\n5 6 8\r\n3 5 14\r\n1 3 26",
+   "44"
+  ]
+ ],
+ "content": {
+  "name": "[ABC404G] Specified Range Sums",
+  "background": "",
+  "description": "给你一个整数 $N$ 和 $M$ 个整数三元组 $(L_i,R_i,S_i)$。\n\n判断是否存在一个长度为 $N$ 的**正整数**数列 $A$，满足对于所有的三元组限制 $(L_i,R_i,S_i)$，满足 $\\sum\\limits_{j=L_i}^{R_i}A_j=S_i$。如果存在，找出合法的 $A$ 的最小元素和。",
+  "formatI": "第一行两个整数 $N,M(1\\le N,M\\le 4000)$。\\\n接下来 $M$ 行，每行三个整数 $L_i,R_i,S_i(1\\le L_i\\le R_i\\le N,1\\le S_i\\le 10^9)$。",
+  "formatO": "如果不存在符合条件的 $A$，输出一个整数 $-1$。\\\n否则，输出一个整数，表示合法的 $A$ 的最小元素和。",
+  "hint": "**样例 1 解释**\n\n$A=(1,3,2,1,5)$ 是一种符合条件的情况。\\\n此情况下 $A$ 的和是 $12$，可以证明这是可能的最小值。\n\n**样例 2 解释**\n\n此时无解。\n\nBy chenxi2009",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "7atpq82t",
+   "title": "ABC404G：可能有点实力",
+   "category": 2,
+   "time": 1746320398,
+   "upvote": 11,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 814145,
+    "name": "XXh0919"
+   },
+   "content": "来纪念一下第二次做出 G 题（第一次是 [ABC293G](https://atcoder.jp/contests/abc293/submissions/61765477)，当时作为的学情考察题）。\n\n### 题意\n\n给你三个长度为 $M$ 的序列 $L=(L_1,L_2,L_3,...,L_M)$，$R=(R_1,R_2,R_3,...,R_M)$，$S=(S_1,S_2,S_3,...,S_M)$，要求构造一个长度为 $N$ 的**正整数序列** $A$，使其满足下面的式子：\n\n$$\\sum_{j=L_i}^{R_i}A_j=S_i$$\n\n如果能构造出来，输出找到的所有可能的 $A$ 中总和最小的那个，否则输出 $-1$。\n\n### 解法\n\n首先注意到这个式子，不妨用前缀和将其代替。令 $s_i=\\sum_{j=1}^{i}A_j$，则原式变为\n\n$$s_{R_i}-s_{L_i-1}=S_i$$\n\n这看着咋感觉有点熟悉？我们将这个式子再变个形：\n\n$$s_{R_i}-s_{L_i-1}\\le S_i$$\n$$s_{L_i-1}-s_{R_i}\\le -S_i$$\n\n这不就是差分约束吗！那么我们继续来看，因为我们要构造的是正整数序列，所以一定有 $A_i>0$，即 $A_i\\ge1$，所以所一定也有 $s_i-s_{i-1}\\ge1$，即 $s_{i-1}-s_i\\le-1$，那么这样我们就把图建出来了，然后再跑一遍 SPFA 找负环，找到就输出 $-1$，否则正常输出答案就行了。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 2e5 + 15, inf = 1e18;\n\nint n, m;\nint head[N], to[N], nxt[N], val[N], idx;//链式前向星\nint cnt[N];\nbool vis[N];\nint dis[N];\n\nvoid add (int u, int v, int w) {\n\tto[idx] = v;\n\tval[idx] = w;\n\tnxt[idx] = head[u];\n\thead[u] = idx ++;\n}\n\nvoid spfa () {\n    queue<int> q;\n    memset (dis, inf, sizeof dis);\n    memset (vis, false, sizeof vis);\n    memset (cnt, 0, sizeof cnt);\n    dis[0] = 0;\n    q.push (0);\n    vis[0] = true;\n    //从 0 号开始：因为前缀和数组默认从 0 号开始累加\n    while (!q.empty ()) {\n        int u = q.front();\n        q.pop ();\n        vis[u] = false;\n        cnt[u] ++;\n        if (cnt[u] > n + 1) {\n            puts (\"-1\");\n            return ;\n        }\n        for (int i = head[u]; i != -1; i = nxt[i]) {\n        \tint v = to[i], w = val[i];\n            if (dis[v] > dis[u] + w) {\n                dis[v] = dis[u] + w;\n                if (!vis[v]) {\n                    q.push(v);\n                    vis[v] = true;\n                }\n            }\n        }\n    }\n    cout << -dis[n] << endl;\n    //因为建边的时候是从 i-1 到 i 建了一条权为 -1 的边，这与我们本来的约束方向是相反的，所以输出 -dis[n]\n}\n\nsigned main () {\n\tmemset (head, -1, sizeof head);\n    cin >> n >> m;\n    for (int i = 1; i <= n; ++ i) {\n    \tadd (i - 1, i, -1);\n    }\n    for (int i = 1; i <= m; ++ i) {\n        int l, r, s;\n        cin >> l >> r >> s;\n        add (r, l - 1, s);\n        add (l - 1, r, -s);\n    }\n    spfa ();\n    return 0;\n}\n```\n求个赞，不过分吧？",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7atpq82t"
+  },
+  {
+   "lid": "vsbugl40",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746686667,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 908424,
+    "name": "Walrus"
+   },
+   "content": "差分约束板子。\n\n做这道题前保证你会 P5960。\n\n哦对了主题库里有道叫「糖果」的差分约束题你也理应会做。\n\n## Solution\n\n定义 $sum_i=\\sum\\limits_{j=1}^i a_j$。\n\n考虑对于每条约束 $(L,R,S)$：\n\n$$\\sum\\limits_{i=L}^Ra_i=S$$\n\n也即 $sum_r-sum_{l-1}=S$。\n\n这是差分约束的经典形式的变形，将此条件转化为：\n\n$$sum_r-sum_{l-1}\\leq S \\And sum_r-sum_{l-1}\\geq S$$\n\n就变为了约束的一般形式。\n\n并且注意到题目中说 $a_i\\in N^*$，则有条件 $sum_i-sum_{i-1}\\geq 1$。\n\n按上述条件建边，答案即为 $sum_n$ 的最小值，考虑建反图跑最长路即可。\n\n```cpp\n#include <bits/stdc++.h>\n#define FASTIO ios::sync_with_stdio(0), cin.tie(nullptr), cout.tie(nullptr)\n#define rep(i, j, k) for (int i = j; i <= k; ++i)\n#define pre(i, j, k) for (int i = j; i >= k; --i)\n#define PII pair<int, int>\n#define fi first\n#define se second\n#define pb push_back\n#define lb lower_bound\n#define ub upper_bound\n#define inf 0x3fffffff\n#define iv inline void\n#define il inline int\n#define ic inline char\n#define int long long\n\n//#define getchar getchar_unlocked\n//#define putchar putchar_unlocked\n\nusing LL = long long;\nusing i64 = __int128;\nusing namespace std;\n\nconst int N = 4e3 + 5;\nconst int mod = 998244353;\n\n#define cmax(a, b) (a = a > b ? a : b)\n#define cmin(a, b) (a = a < b ? a : b)\n#define cadd(a, b) (a = ((a + b) % mod + mod) % mod)\n#define cdel(a, b) (a = ((a - b) % mod + mod) % mod)\n\nint n, m, l, r, s, ans, vis[N], dis[N], cnt[N];\nvector<PII> e[N];\n\nvoid spfa(int s) {\n\tqueue<int> q;\n\tmemset(dis, 0xcf, sizeof dis);\n    dis[s] = 0, q.push(s);\n    while (q.size()) {\n        int x = q.front();\n        q.pop();\n        vis[x] = 0, ++cnt[x];\n        if (cnt[x] > n + 1) cout << -1, exit(0);\n        for (auto ed : e[x]) {\n        \tint y = ed.fi, z = ed.se;\n        \tif (dis[y] < dis[x] + z) {\n                dis[y] = dis[x] + z;\n                if (!vis[y]) q.push(y), vis[y] = 1;\n            }\n\t\t}\n    }\n}\n\nsigned main() {\n    FASTIO;\n    cin >> n >> m;\n    rep(i, 1, m) cin >> l >> r >> s, e[l - 1].pb({r, s}), e[r].pb({l - 1, -s});\n    rep(i, 1, n) e[i - 1].push_back({i, 1});\n    spfa(0);\n    cout << dis[n];\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vsbugl40"
+  },
+  {
+   "lid": "buwso64s",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1769405835,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1120828,
+    "name": "FHQ_Treap"
+   },
+   "content": "> 终于，我打开了那场比赛，发现，我卡在了 EF，却没做 G，~~悲~~。\n\n看到 $\\sum$，显然是要进行前缀和，设 $b_i = \\sum_{j = 1}^i A_i$，那么：\n$$\n\\sum_{j = L_i}^{R_i} A_i\n$$\n$$\n= b_{R_i}-b_{L_i-1}\n$$\n此时转化：\n$$\n\\sum_{j = L_i}^{R_i} A_i = S_i\n$$\n$$\n\\Downarrow\n$$\n$$\nb_{R_i}-b_{L_i-1} = s\n$$\n$$\n\\Downarrow\n$$\n$$\nb_{R_i}-b_{L_i-1} \\le s,b_{R_i}-b_{L_i-1} \\ge s\n$$\n$$\n\\Downarrow\n$$\n$$\nb_{R_i}-b_{L_i-1} \\le s,b_{L_i-1}-b_{R_i} \\le -s\n$$\n很容易发现这是一个非常经典的差分约束，于是直接建图，跑一遍 SPFA 即可。\n::::warning[注意]\n考虑到 $A_i>0$，所以 $A_i \\ge 1$，于是 $b_i-b_{i-1} \\ge 1$，等价于 $b_{i-1}-b_i \\le -1$，所以这种边也需要建。这题超级源点可以建也可以不建，如果建的话注意是 $n+1$，因为 $0$ 已经被占用了。\n::::\n::::error[重点注意]\n**十年 OI 一场空，不开 long long 见祖宗！！**\n\n**注意判断负环（即无解）情况！！**\n\n**重中之重，这道题可以使用最长路，就不需要那么麻烦，不过如果使用的是最短路的话，答案也需要乘上 $-1$，因为图中有负边权，答案一定是负数，考虑 $b_i$ 的走向其实是越来越大，也就是说其实最终的 $b_n$ 其实是负数中的最大值，那么 $-b_n$ 其实就是正数中的最小值，也就是答案。**\n::::\n::::success[Code]\n这是超级源点加上最短路的做法。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 4e3+5;\nstruct node\n{\n\tint x;\n\tint w;\n};\nvector<node>a[N];\nlong long d[N];\nint vis[N];\nint num[N];\nsigned main()\n{\n\tios_base::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint n,m;\n\tcin >> n >> m;\n\tfor(int i = 1;i<=n;++i)\n\t{\n\t\ta[i-1].push_back({i,-1});\n\t}\n\tfor(int i = 1;i<=m;++i)\n\t{\n\t\tint x,y,z;\n\t\tcin >> x >> y >> z;\n\t\ta[y].push_back({x-1,z});\n\t\ta[x-1].push_back({y,-z});\n\t}\n\tfor(int i = 0;i<=n;++i)\n\t{\n\t\ta[n+1].push_back({i,0});\n\t}\n\tmemset(d,0x7f,sizeof(d));\n\tqueue<int>q;\n\tvis[n+1] = 1;\n\tq.push(n+1);\n\td[n+1] = 0;\n\twhile(q.size())\n\t{\n\t\tint x = q.front();\n\t\tq.pop();\n\t\tvis[x] = 0;\n\t\tfor(node v:a[x])\n\t\t{\n\t\t\tif(d[x]+v.w<d[v.x])\n\t\t\t{\n\t\t\t\td[v.x] = d[x]+v.w;\n\t\t\t\tif(!vis[v.x])\n\t\t\t\t{\n\t\t\t\t\tvis[v.x] = 1;\n\t\t\t\t\tq.push(v.x);\n\t\t\t\t\t++num[v.x];\n\t\t\t\t\tif(num[v.x] == n+1)\n\t\t\t\t\t{\n\t\t\t\t\t\tcout << -1;\n\t\t\t\t\t\treturn 0;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout << -d[n];\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/buwso64s"
+  },
+  {
+   "lid": "9zo6n11d",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746684154,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 754021,
+    "name": "fish_love_cat"
+   },
+   "content": "[七倍经验](https://www.luogu.com.cn/discuss/1078777)。\n\n其实不算原，但是差分约束板子还是有点难绷了。\n\n然后我调不出来 SPFA 痛失场 G /fad\n\n---\n\n先做前缀和，然后原本的区间可以看作两个点间的关系。\n\n由于是恰好等于所以还要建反边。\n\n于是差分约束就可以求出最小的情况。\n\n出现负环无解，正常 SPFA 就可以。不要写挂了。\n\n机房打不开 AT，代码不放了。\n\n---\n\n这题最多绿吧，怎么能放到 G 的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9zo6n11d"
+  },
+  {
+   "lid": "ap7mp6uo",
+   "title": "at_abc404_g题解",
+   "category": 2,
+   "time": 1746323181,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 807041,
+    "name": "hjyowl"
+   },
+   "content": "### 思路\n\n题目要求一些区间里所有数的和相同。\n\n可以考虑把原数组变成前缀和数组。令前缀和数组为 $s$，那么，可以找到 $s_{L_i-1}$ 和 $s_{R_i}$ 间的差为 $S_i$。\n\n有多个关系，考虑直接用差分约束来处理。\n\n我们把 $s_{R_i}-s_{L_i-1}=S_i$ 转换为：\n\n$$s_{R_i}-s_{L_i-1} \\ge S_i$$\n\n$$s_{R_i}-s_{L_i-1} \\le S_i$$\n\n注意到第二个式子并不好差分约束，我们给他两边乘上一个负数让小于等于变成大于等于：\n\n$$s_{L_i-1}-s_{R_i} \\ge -S_i$$\n\n当然，为了让原数组的每个数是正数，我们还得到一个式子：\n\n$$s_{i-1}-s_{i} \\ge -1$$\n\n接下来就直接按照这两个不等式关系建图，然后跑一次最短路检查有没有负环即可，最后得到的显然是负数，乘上 $-1$ 就可以了。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst long long N = 1000010,M = 3000010;\nlong long h[N], e[M], w[M], ne[M], idx;\nlong long dist[N];\nbool st[N];\nlong long n,m;\nvoid add(long long a, long long b, long long c){\n\te[idx] = b, w[idx] = c, ne[idx] = h[a], h[a] = idx ++ ;\n}\nlong long cnt[N];\nbool spfa(){\n\tqueue<long long>q;\n\tmemset(dist,0x3f,sizeof dist);\n\tdist[0] = 0;\n\tst[0] = 1;\n\tq.push(0);\n\twhile (!q.empty()){\n\t\tlong long t = q.front();\n\t\tq.pop();\n\t\tst[t] = 0;\n\t\tif (cnt[t] >= n){\n\t\t\treturn 0;\n\t\t}\n\t\tcnt[t] ++ ;\n\t\tfor (long long i = h[t]; ~i; i = ne[i]){\n\t\t\tlong long j = e[i];\n\t\t\tif (dist[j] > dist[t] + w[i]){\n\t\t\t\tdist[j] = dist[t] + w[i];\n\t\t\t\tif (!st[j]){\n\t\t\t\t\tq.push(j);\n\t\t\t\t\tst[j] = 1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn 1;\n}\nint main(){\n\tcin >> n >> m;\n\tmemset(h, -1, sizeof h);\n\twhile (m -- ){\n\t\tlong long a,b,c;\n\t\tcin >> a >> b >> c;\n\t\t//s_b-s_{a-1}=c\n\t\t//s_b-s_{a-1}>=c\n\t\t//s_{a-1}-s_b>=-c\n\t\tadd(a - 1,b,-c);\n\t\tadd(b,a - 1,c);\n\t}\n\tfor (long long i = 1; i <= n; i ++ ){\n\t\tadd(i - 1,i,-1);\n\t}\n\tif (spfa()){\n\t\tcout << -dist[n];\n\t}\n\telse{\n\t\tcout << -1;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ap7mp6uo"
+  },
+  {
+   "lid": "ap1elo6o",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1770003776,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 789684,
+    "name": "AVL_SBT"
+   },
+   "content": "这是一道差分约束板题。\n\n考虑设 $sum_i = \\sum_{j = 1}^i A_i$，那么 $\\sum_{j = L_i}^{R_i} A_j = S_i$ 其实就等价于 $sum_{R_i}-sum_{L_i-1} = S_i$，将等号转化成两个不等式 $sum_{R_i}-sum_{L_i-1} \\le S_i$ 和 $sum_{R_i}-sum_{L_i-1} \\ge S_i$，而第二个不等式又可以转化为 $sum_{L_i-1}-sum_{R_i} \\le -S_i$，此时已经可以建边了。同时，由于 $A_i>0$，也就是 $A_i \\ge 1$，即 $sum_{i-1}-sum_i \\le -1$，也需要建边。\n\n于是直接最短路跑 SPFA 即可。\n\n::::warning[最后答案要乘 $-1$ 的原因]\n你很容易会发现答案肯定是负数，但是为什么取个相反数就是答案了呢？其实很简单，因为你很容易发现，$sum_i$ 虽然是负数，但随着 $i$ 的增大，$sum_i$ 也随之增大，逐渐趋向于正数，也就是说，最终我们算出的 $sum_n$ 其实是负数中的最大值，而取个相反数，不就是正数中的最小值了吗？\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ap1elo6o"
+  },
+  {
+   "lid": "w8o45rd7",
+   "title": "abc404_g 题解",
+   "category": 2,
+   "time": 1746284924,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 435347,
+    "name": "cyq32ent"
+   },
+   "content": "令 $P$ 为 $A$ 的前缀和，则\n\n$$P_j\\geq P_{j-1}+1\\\\ P_{R_i}\\geq P_{L_i-1}+S_i\\\\ P_{L_i}\\geq P_{R_i-1}-S_i$$\n\n我们建图，对形如\n\n$$P_v\\geq P_u+w$$\n\n的约束连边 $u \\rightarrow v$，边权为 $w$，那么 $P_i$ 的最小可行值就是 $0$ 到 $i$ 的最长路。取 $P_N$ 即可。\n\n```cpp\nint main(){\n\tios::sync_with_stdio(0);cin.tie(0);\n\tll n,m,s,i,l,r;cin>>n>>m;\n\tvector<tuple<ll,ll,ll>> e;\n\tfor(i=1;i<=n;i++)e.push_back(i-1,i,1);\n\tfor(i=0;i<m;i++){\n\t\tcin>>l>>r>>s;\n\t\te.push_back(l-1,r,s);\n\t\te.push_back(r,l-1,-s);\n\t}\n\tmemset(d,0x3f,sizeof d);d[0]=0;\n\tfor(int t=0;t<=n;t++){\n\t\tbool f=0;\n\t\tfor(auto[x,y,w]:e)\n\t\t\tif(d[x]!=inf&&d[x]+w>d[y])\n\t\t\t\td[y]=d[x]+w,f=1;\n\t\tif(!f)return cout<<d[n],0;\n\t}return puts(\"-1\"),0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w8o45rd7"
+  },
+  {
+   "lid": "uk7qmzou",
+   "title": "AtCoder AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746282918,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 781350,
+    "name": "AKCat"
+   },
+   "content": "## 前言\n点击[这里](https://blog.csdn.net/ArmeriaLeap/article/details/147687946)查看我的博客！\n\n赛时想到了差分约束，随手写了个 SPFA 结果挂的很惨……还是太菜了，赛后 Bellman-Ford 又调了半天。\n## 题目大意\n给定整数 $N,M$ 和长度为 $M$ 的三个整数序列 $L=(L_1,L_2,\\dots,L_M),R=(R_1,R_2,\\dots,R_M),S=(S_1,S_2,\\dots,S_M)$。请判断是否存在一个长度为 $N$ 的**正整数**序列 $A$ 满足 $\\forall 1\\le i\\le M,\\sum_{j=L_i}^{R_i}A_j=S_i$。如果存在输出序列所有元素之和的最小值，否则输出 `-1`。\n## 思路\n我们不妨令 $s_i$ 表示 $\\sum_{j=1}^i A_i$，所以 $\\forall 1\\le i\\le M,s_{R_i}-s_{L_i-1}=S_i$。很自然地想到差分约束（例题：[洛谷 P1993 小 K 的农场](https://www.luogu.com.cn/problem/P1993)），即利用最长路中**如果 $x$ 向 $y$ 连一条边权为 $w$ 的边，那么满足 $y\\ge x+w$** 的性质解不等式。\n\n关于差分约束的详细内容本文不再过多讲解，请自行搜索学习。\n\n本题显然要跑最长路。我们来想一想，都需要连哪些边：\n- $L_i-1\\to R_i$，边权为 $S_i$。\n- $R_i\\to L_i-1$，边权为 $-S_i$。\n- $i-1\\to i$，边权为 $1$。\n\n所以，我们建了这样一张图，以 $0$ 为源点跑 **Bellman-Ford** 最长路即可。（注：作者赛时使用 SPFA 挂的很惨，如果您知道为什么这道题只能使用 Bellman-Ford 或者 SPFA 需要注意什么，可以在评论区中回复！）\n\n那么答案就是 $s_n$，即 $0$ 到 $n$ 的最长路。\n\n现在分析无解情况：\n- 该图中存在负环情况。\n- $S_i<R_i-L_i+1$ 的时候也不满足条件。\n- $s_n$ 为负无穷。\n## 代码\n提交记录：[这里](https://atcoder.jp/contests/abc404/submissions/65479660)。\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <algorithm>\n#include <vector>\n#include <queue>\n#include <cstring>\nusing namespace std;\n\nint n, m;\nlong long dis[5010];\nint vis[5010];\nint sum[5010];\n\nstruct edge\n{\n\tint x, y, w;\n} ;\n\nvector<edge> e;\n\nvoid add(int x, int y, int w)\n{\n\te.push_back((edge){x, y, w});\n}\n\nbool bellman_ford(int s)\n{\n\tmemset(dis, -0x3f, sizeof(dis));\n\tdis[s] = 0;\n\tfor (int i = 0; i <= n; i++)\n\t{\n\t\tbool flag = false;\n\t\tfor (int j = 0; j < e.size(); j++)\n\t\t{\n\t\t\tint x = e[j].x;\n\t\t\tint y = e[j].y;\n\t\t\tint w = e[j].w;\n\t\t\tif (dis[x] >= -1e17 && dis[y] < dis[x] + w)\n\t\t\t{\n\t\t\t\tdis[y] = dis[x] + w;\n\t\t\t\tflag = true;\n\t\t\t}\n\t\t}\n\t\tif (!flag) return false;\n\t}\n\treturn true;\n}\n\nint main()\n{\n\tcin >> n >> m;\n\tfor (int i = 1; i <= m; i++)\n\t{\n\t\tint u, v, w;\n\t\tcin >> u >> v >> w;\n\t\tif (w < v - u + 1)\n\t\t{\n\t\t\tcout << \"-1\" << endl;\n\t\t\treturn 0;\n\t\t}\n\t\tint t = w - (v - u + 1);\n\t\tadd(v, u - 1, -w);\n\t\tadd(u - 1, v, w);\n//\t\tcout << u - 1 << \" \" << v << endl;\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t\tadd(i - 1, i, 1);\n\tif (bellman_ford(0) || dis[n] <= -1e17)\n\t\tcout << \"-1\" << endl;\n\telse\n\t{\n//\t\tfor (int i = 0; i <= n; i++)\n//\t\t\tcout << dis[i] << \" \";\n//\t\tcout << endl; \n\t\tlong long minn = 0;\n\t\tfor (int i = 1; i <= n; i++)\n\t\t\tminn = min(minn, dis[i]);\n\t\tcout << dis[n] << endl;\n\t}\n\treturn 0;\n}\n```\n## 总结\n这次的 G 很水，难度顶多 $\\color{green}普及+/提高$，思维难度和代码实现难度都不是很高。\n## 求助\n作者赛时使用 SPFA 挂的很惨，如果您知道为什么这道题只能使用 Bellman-Ford 或者 SPFA 需要注意什么，可以在评论区中回复！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uk7qmzou"
+  },
+  {
+   "lid": "1xytebu5",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746686414,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 764666,
+    "name": "lkrqwq"
+   },
+   "content": "我们令 $A$ 序列 $1 \\sim i$ 的和为 $P_i$，那么要让 $P_{R_i} - P_{L_i - 1} = S_i$，这个条件等价于 $P_{R_i} - P_{L_i - 1} \\le S_i$ 且 $ P_{L_i - 1} - P_{R_i} \\le - S_i$，同时为了保证 $A$ 序列为正整数序列，我们还要求 $P_{i} - P_{i + 1} \\le -1$，那么就是一个差分约束问题，直接建完图跑 SPFA 就行了，时间复杂度 $\\mathcal{O}(nm)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1xytebu5"
+  },
+  {
+   "lid": "n2yyrt9x",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1784552618,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681292,
+    "name": "banglee"
+   },
+   "content": "设 $P_i$ 表示数列 $A$ 的前缀和，规定 $P_0=0$。\n\n首先可以将 $\\sum\\limits_{j=L_i}^{R_i}A_j=S_i$ 转化为 $P_{R_i}-P_{L_i-1}=S_i$，再拆分成两个不等式：\n1. $P_{R_i}-P_{L_i-1}\\ge S_i$\n2. $P_{L_i-1}-P_{R_i}\\ge -S_i$\n\n又因为题目说 $A$ 的每个元素都是正整数，所以 $P_i-P_{i-1}\\ge 1(1\\le i\\le N)$。\n\n发现这三个不等式正好是差分约束的形式，所以跑最长路。\n\n我们从源点 $P_0=0$ 出发跑最长路，求出来的就是满足所有约束的最小 $P_i$：一个点如果能经过多条路径从源点到达，每条路径都会给它一个下界，取这些下界里最大的（也就是最长路）才是能取到的最小值。这样求出来的每个 $P_i$ 都同时最小，$P_N$ 自然也最小，答案 $\\sum A_i=P_N-P_0=P_N$ 就是所求的最小值。\n\n如果图中存在正环，就说明无解。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nstruct edge {\n\tint v,w;\n};\nint n,m,dis[4005],cnt[4005];\nbool inq[4005];\nvector<edge> g[4005];\nqueue<int> q;\nvoid spfa(int s) {\n\tfill(dis,dis+1+n,-1e18);\n\tdis[s]=0,q.push(s),inq[s]=true;\n\twhile (!q.empty()) {\n\t\tint u=q.front(); q.pop();\n\t\tinq[u]=false;\n\t\tfor (auto [v,w]:g[u])\n\t\t\tif (dis[u]+w>dis[v]) {\n\t\t\t\tdis[v]=dis[u]+w;\n\t\t\t\tcnt[v]=cnt[u]+1;\n\t\t\t\tif (cnt[v]>=n+2) {\n\t\t\t\t\tcout<<-1;\n\t\t\t\t\texit(0);\n\t\t\t\t}\n\t\t\t\tif (!inq[v]) q.push(v),inq[v]=true;\n\t\t\t}\n\t}\n}\nsigned main() {\n\tios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n\tcin>>n>>m;\n\tfor (int i=1;i<=n;i++)\n\t\tg[i-1].push_back({i,1});\n\tfor (int i=1,a,b,c;i<=m;i++)\n\t\tcin>>a>>b>>c,g[a-1].push_back({b,c}),g[b].push_back({a-1,-c});\n\tspfa(0);\n\tcout<<dis[n];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n2yyrt9x"
+  },
+  {
+   "lid": "ksx1alnv",
+   "title": "ABC404G 题解",
+   "category": 2,
+   "time": 1746925510,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 287076,
+    "name": "sodalyghat"
+   },
+   "content": "### 分析\n题目给的约束条件是区间和等于某个数的形式。直接做没什么思路，试着转成对于前缀和的约束条件。这个时候条件变成了两个数的差等于某一个值。这种形式我们可以用差分约束系统来处理。在每一个约束条件之间的两个数建一条边，然后跑一次最长路，最后 $n$ 号点也就是所有点的前缀和就是答案。注意由于还要保证每一个数都是正数，所以还有一个隐藏的条件就是相邻两个前缀和的差要大于等于一。关于具体的建边，假设我们得到的一个条件形式是 $s_r-s_{l-1}=k$，首先需要把它拆成两个条件，分别是 $s_{l-1}\\geq s_r-k$ 和 $s_r\\geq k+s_{l-1}$。由于我们是跑最长路，因此从 $l-1$ 连一条向 $r$ 的边，边权是 $k$，再从 $r$ 连一条向 $l-1$ 的边，边权是 $-k$ 即可。\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nnamespace Luo_ty{\n\tconst int MAXN = 4005;\n\tconst long long inf = 0x7ffffffffffffff / 2;\n\tint head[MAXN], CNT;\n\tstruct edge{\n\t\tint next, to, val;\n\t}ed[MAXN << 2];\n\tvoid add_edge(int u, int v, int w){\n\t\ted[++CNT] = (edge){head[u], v, w};\n\t\thead[u] = CNT;\n\t}\n\tint q[MAXN * MAXN], l, r, tim[MAXN];\n\tlong long dis[MAXN];\n\tint vis[MAXN];\n\tint main(){\n\t\tint n, m;\n\t\tscanf(\"%d%d\", &n, &m);\n\t\tfor(int i = 1, l, r, s;i <= m;i++){\n\t\t\tscanf(\"%d%d%d\", &l, &r, &s);\n\t\t\tadd_edge(l - 1, r, s);\n\t\t\tadd_edge(r, l - 1, -s);\n\t\t} \n\t\tfor(int i = 1;i <= n;i++){\n\t\t\tdis[i] = -inf;\n\t\t\tadd_edge(i - 1, i, 1);\n\t\t}\n\t\tq[++r] = 0;\n\t\twhile(l < r){\n\t\t\tint u = q[++l];\n\t\t\tvis[u] = 0;\n\t\t\ttim[u]++;\n\t\t\tif(tim[u] >= n + 5){\n\t\t\t\tprintf(\"-1\");\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tfor(int i = head[u];i;i = ed[i].next){\n\t\t\t\tint v = ed[i].to;\n\t\t\t\tif(dis[v] < dis[u] + ed[i].val){\n\t\t\t\t\tdis[v] = dis[u] + ed[i].val;\n\t\t\t\t\tif(!vis[v]){\n\t\t\t\t\t\tvis[v] = 1;\n\t\t\t\t\t\tq[++r] = v;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tprintf(\"%lld\", dis[n]);\n\t\treturn 0;\n\t}\n}\nsigned main(){\n\treturn Luo_ty::main();\n}//International Milan is the best team.\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ksx1alnv"
+  },
+  {
+   "lid": "a1rs5aet",
+   "title": "题解：AT_abc404_g[ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746593090,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 732034,
+    "name": "Exscallop64_"
+   },
+   "content": "# AtCoder abc404_g\n\n## 题目简述\n\n给定 $m$ 个三元组限制条件，第 $i$ 组条件形如 $(L_i,R_i,S_i)$，同时给定一个正整数 $n$。\n\n判断是否存在一个长度为 $n$ 的正整数序列 $a_1,a_2,\\dots,a_n$ 满足以下条件。若存在，输出序列 $a$ 的最小总和。\n\n+ 对于所有的 $i$（$1 \\le i \\le m$）满足 $\\sum_{j=L_i}^{R_i} a_j = S_i$。\n\n## 思路\n\n我们不妨先转换题意。\n\n令 $X_i = \\sum_{j=1}^{i} a_j$（$1 \\le i \\le n$）。\n\n则题目变为：\n\n你需要判断是否存在正整数序列 $X_0,X_1,\\dots,X_n$ 满足以下三个条件，如果存在，则需最小化 $X_n$。\n\n1. 对于所有的 $i$（$1 \\le i \\le m$）满足 $X_{R_i} - X_{L_i - 1} = S_i$。\n\n2. $X_j - X_{j-1} \\ge 1$（$1 \\le j \\le n$）。\n\n3. $X_0 = 0$。\n\n注意，因为题目要求构造出的序列是**正整数序列**，因此需要满足$X_j - X_{j-1} \\ge 1$（$1 \\le j \\le n$）。因为 $X$ 序列为 $a$ 序列的前缀和序列，因此需要**强制要求** $X_0 = 0$。 \n\n前两个条件显然可以用[差分约束](https://oi-wiki.org//graph/diff-constraints/)求解，以下是使用差分约束的过程。\n\n### 建图\n\n首先需要建出差分约束系统的图。\n\n我们将 $X_{R_i} - X_{L_i-1} = S_i$ 转换为以下不等式组：\n\n$$\n\\begin{cases}\nX_{R_i} - X_{L_i-1} \\le S_i\\\\\nX_{R_i} - X_{L_i-1} \\ge S_i\n\\end{cases}\n$$\n\n即\n\n$$\n\\begin{cases}\nX_{R_i} \\le X_{L_i - 1} + S_i\\\\\nX_{L_i-1} \\le X_{R_i} - S_i\n\\end{cases}\n$$\n\n因此我们可以连一条 $L_i-1 \\to R_i$ 边权为 $S_i$ 的单向边，以及一条 $R_i \\to L_i-1$ 边权为 $-S_i$ 的单向边。\n\n$X_j - X_{j-1} \\ge 1$ 也同理，可以连一条 $j \\to j-1$ 边权为 $-1$ 的单向边。\n\n到此，差分约束系统已经建立完毕。\n\n### 找到源点\n\n通常，我们可以使用 Bellman-Ford 求解差分约束。\n\n但可以发现，对于一个点 $u$ 若无法到达一个其他点，显然该点不能作为 Bellman-Ford 的源点。\n\n也就是说，我们需要找到一个源点使得该点能到达所有点，若没有，我们不妨建出一个超级源点（虚拟点）并向所有其他点建边。\n\n但此题显然没必要建出超级源点。观察 $X_j - X_{j-1} \\ge 1$ 建出的边，是 $j \\to j-1$，因此对于点 $n$ 可以到达 $n-1$，$n-1$ 可以到达 $n-2$……所以点 $n$ 可到达所有点（即 $n$ 可以到达 $0 \\sim n$）。\n\n所以我们已经确定了源点，是 $n$。\n\n### 求解\n\n现在，我们可以从 $n$ 跑一遍 Bellman-Ford，若存在负环，则无解。\n\n否则，我们已经求出了一组解 $X_0,X_1,\\dots,X_n$。\n\n注意，我们还有 $3$ 条件，不能保证求出的解中 $X_0 = 0$。\n\n但是，差分约束有一个性质，即若已有一组解 $p_1.p_2,\\dots,p_n$，则对于任意的偏移量 $d$，有 $p_1+d,p_2+d,\\dots,p_n+d$ 也为一组解。\n\n因此，我们不妨对于当前的解 $X_0,X_1,\\dots,X_n$ 全部同时减去 $X_0$ 变为 $X'_0,X'_1,\\dots,X'_n$，减去后，此时 $X'_0 = 0$，$X'_n$ 即为答案。\n\n可能有人感到疑惑，为何 $X'_n$ 即为答案？\n\n我们不妨假设存在另一组解 $Y_0,Y_1,\\dots,Y_n$，满足 $Y_0 < X'_0,Y_1 < X'_1,\\dots,Y_n < X'_n$，且 $X'_0-Y_0=X'_1-Y_1=\\dots=X'_n-Y_n$，此时 $Y_n$ 更优。\n\n不过因为 $Y_0 < X'_0 = 0$，所以 $Y_0 < 0$，即 $Y_0 \\ne 0$，此时不满足 $3$ 条件，不合法。\n\n综上，建图后从源点 $n$ 进行一遍 Bellman-Ford 后，$X_n - X_0$ 即为答案。\n\n代码中使用 $dis$ 数组代替了 $X$ 数组。\n\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\nusing pii = pair<int, int>;\n\nconst int MAXN = 4e3 + 5;\nconst ll INF = 1e18;\n\nint n, m;\nll dis[MAXN];\n\nstruct Edge{\n  int u, v, w;\n};\nvector<Edge> e;\n\nbool Find_Neg_Cycle(){//判断负环\n  fill(dis, dis + 1 + n, INF);\n  dis[n] = 0;\n  for(int i = 1; i <= n + 1; i++){//注意，点是0 ~ n，有 n + 1 个点，需要 n + 1 轮迭代才能找出负环\n    bool flag = 0;\n    for(const auto [u, v, w] : e){\n      if(dis[u] == INF) continue;\n      if(dis[v] > dis[u] + w){//松弛\n        dis[v] = max(dis[u] + w, -INF);//此处取max并无作用，仅仅是防止炸long long\n        flag = 1;\n      }\n    }\n    if(!flag) return 0;\n  }\n  return 1;\n}\n\nint main(){\n  ios::sync_with_stdio(0), cin.tie(0), cout.tie(0);\n  cin >> n >> m;\n  for(int i = 1, u, v, w; i <= m; i++){\n    cin >> u >> v >> w; u--;\n    e.push_back({v, u, -w});\n    e.push_back({u, v, w});//建边\n  }\n  for(int i = 1; i <= n; i++){\n    e.push_back({i, i - 1, -1});//建边\n  }\n  cout << (Find_Neg_Cycle() ? -1 : dis[n] - dis[0]);\n  return 0;\n}\n``````\n\n关于为何不使用 SPFA，因为~它四了~ SPFA 最坏时间复杂度也是 $O(nm)$，没必要，毕竟题目一定是可以把 SPFA 卡成 Bellman-Ford 的。\n\n如有错误，烦请巨佬指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a1rs5aet"
+  },
+  {
+   "lid": "7jow4soh",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746714868,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1178907,
+    "name": "IcyDragon"
+   },
+   "content": "这次的 G 竟比 F 简单~~但赛时仍然切不出来~~。\n\n## 思路\n\n题目的条件可以转化为若干个不等式，然后就可以用差分约束做了。\n\n看到区间和，于是就想到了前缀和。\n\n不妨求出 $A$ 的前缀和 $B$，那么题目的条件 $\\displaystyle\\sum_{i=L_i}^{R_i} A_j = S_i$ 就可以转化为 $B_r-B_{l-1}=S_i$。\n\n我们可以把它再转化一下，变成了：\n\n$$\n\\begin{cases}\n  B_r-B_{l-1} \\le S_i \\\\\n  B_r-B_{l-1} \\ge S_i\n\\end{cases}\n$$\n\n而且题目要求 $A_i > 0$ 所以还有一个约束条件：$B_i-B_{i-1} \\ge 1$。\n\n然后就可以愉快的跑差分约束模版啦！\n\n最后如果最长路出现正环或最短路出现负环就无解，输出 `-1`，否则输出 $dis_N$。\n\n## 代码\n\n[AC 记录](https://atcoder.jp/contests/abc404/submissions/65574236)\n\n```cpp\n#include<iostream>\n#include<cstring>\n#include<vector>\n#include<queue>\nusing namespace std;\n\ntypedef long long lld;\n\nstruct Edge{\n\tint v;\n\tlld w;\n};\nvector<Edge> E[4100];\nlld d[4100],f[4100],c[4100],n;\n\nbool SPFA(int s){\n\tmemset(d,-0x3f,sizeof d);\n\tqueue<int> q;\n\tq.push(s);\n\tf[s] = c[s] = 1;\n\td[s] = 0;\n\twhile(!q.empty()){\n\t\tint u = q.front();\n\t\tq.pop();\n\t\tf[u] = 0;\n\t\tfor(auto [v,w] : E[u]){\n\t\t\tif(d[v] < d[u]+w){\n\t\t\t\td[v] = d[u]+w;\n\t\t\t\tif(f[v]){\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\tf[v] = 1;\n\t\t\t\tc[v]++;\n\t\t\t\tq.push(v);\n\t\t\t\tif(c[v] > n+1){\n\t\t\t\t\treturn 1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n\nint main(){\n\tint m,l,r,s;\n\tcin>>n>>m;\n\tfor(int i = 1; i <= n; i++){\n\t\tE[i-1].push_back({i,1});\n\t}\n\tfor(int i = 1; i <= m; i++){\n\t\tcin>>l>>r>>s;\n\t\tE[l-1].push_back({r,s});\n\t\tE[r].push_back({l-1,-s});\n\t}\n\tif(SPFA(0)){\n\t\tcout<<-1;\n\t}else{\n\t\tcout<<d[n];\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7jow4soh"
+  },
+  {
+   "lid": "mevp818o",
+   "title": "题解：AT_abc404_g [ABC404G] Specified Range Sums",
+   "category": 2,
+   "time": 1746674840,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 766339,
+    "name": "Crazyouth"
+   },
+   "content": "## 分析\n\n由于题目规定 $a_i\\ge 1$，所以可以得到对于每个整数 $i\\in [1,n)$，都有 $sum_i-sum_{i-1}\\ge 1$，即 $sum_{i-1}-sum_i\\le -1$，其中 $sum$ 为 $a$ 的前缀和序列。又因为有若干个 $sum_r-sum_{l-1}=s$，所以可以直接建立差分约束模型，这样一来就能求出 $sum_n-sum_1$，我们只需要要求 $sum_1$ 是正整数，所以最终答案可以得到。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mevp818o"
+  },
+  {
+   "lid": "ppr31d16",
+   "title": "ABC404 G",
+   "category": 2,
+   "time": 1746691555,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 938933,
+    "name": "Dtw_"
+   },
+   "content": "## 题意\n给你 $n$ 个未知数 $A_1,A_2,\\cdots,A_n$ 满足 ：\n\n$$\\displaystyle \\sum_{j=L_i}^{R_i} A_j = S_i$$ 对于 $i\\in[1,n]$。\n\n求 $\\sum A_i$ 的最小值。\n## Solution\n我们记 $c_i$ 为前缀和数组，那么这题分为 $3$ 步：\n\n* $\\displaystyle \\sum_{j=L_i}^{R_i} A_j = S_i \\to c_{R_i} - c_{L_i - 1} = S_i$\n\n* $c_r - c_{l-1} = S_i \\to c_r - c_{l-1} \\leq S \\ \\&  \\ c_r - c_{l-1}\\ge S$\n\n* 由于每个数都得是正整数，所以 $c_i - c_{i-1} \\ge 0$。\n\n然后差分约束做完了。答案就是 $c_n$。\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n#define ll long long\n\n#define fst ios::sync_with_stdio(false); cin.tie(0); cout.tie(0);\n\nconst int N = 1e5 + 10, inf = 0x3f3f3f3f;\n\nint n, m, c[N];\nll d[N];\nbool vis[N];\nvector<pair<int, int>> e[N];\n\nbool spfa(int s)\n{\n    queue<int> q; q.push(s);\n    memset(d, inf, sizeof d);\n    d[s] = 0; vis[s] = 1;\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        vis[u] = 0;\n        for (auto t : e[u]) {\n            int v = t.first, w = t.second;\n            if (d[v] > d[u] + w) {\n                d[v] = d[u] + w;\n                c[v] = c[u] + 1;\n                if (c[v] > n) return false;\n                if (!vis[v]) q.push(v), vis[v] = 1;\n            }\n        }\n    }\n    return true;\n}\n\nint main()\n{\n    fst\n    cin >> n >> m;\n    for (int i = 1; i <= m; i++) {\n        int u, v, w; cin >> u >> v >> w; u--;\n        e[u].emplace_back(v, -w);\n        e[v].emplace_back(u, w);\n    }\n    for (int i = 1; i <= n; i++) {\n        e[i - 1].emplace_back(i, -1);\n    }\n    for (int i = 1; i <= n; i++) e[0].emplace_back(i, 0);\n    if (spfa(0)) cout << -d[n];\n    else cout << -1;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ppr31d16"
+  },
+  {
+   "lid": "kzyw6ywr",
+   "title": "abc404g",
+   "category": 2,
+   "time": 1746286612,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 774202,
+    "name": "__Inv_day_in_R__"
+   },
+   "content": "比赛结束前六分钟意识到这是个差分约束，结束前二十秒交了第一发，A 了 82 个点，WA 了 6 个点，TLE 了 6 个点（话说我差分约束模板里的 spfa 怎么是个栈版本的，气死了）。\n\n首先不难想到，用前缀和的方法，把区间和 $\\displaystyle\\sum_{j=L_i}^{R_i} A_j=S_i$ 变成两数之差 $sum_{R_i}-sum_{L_i-1}=S_i$。而这个前缀和除了这个还满足什么条件呢？观察到这个 $A$ 数组里全是**正**整数，那么自然满足关系：$sum_i+1\\le sum_{i+1}$。这时学过差分约束的一定一眼秒了，只打过差分约束[模板题](https://www.luogu.com.cn/problem/P5960)怎么办？其实可以把 $sum_{R_i}-sum_{L_i-1}=S_i$ 的条件转化为：\n\n$$ \\begin{cases} sum_{R_i}-sum_{L_i-1}\\le S_i \\\\sum_{R_i}-sum_{L_i-1}\\ge S_i \\end{cases}$$\n\n代码实现：（我用的是跑最长路的做法）\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nint n,k;\nint dis[100010],cnt[100010];\nbool st[100010];\nvector<array<int,2>>g[100010];\nbool spfa(){\n    memset(dis,-0x3f,sizeof dis);\n    queue<int>s;\n    s.push(0);\n    st[0]=0;\n    dis[0]=0;\n    while(s.size()){\n        int u=s.front();\n        s.pop();\n        st[u]=0;\n        for(auto[v,w]:g[u]){\n            if(dis[v]<dis[u]+w){//最长路\n                dis[v]=dis[u]+w;\n                cnt[v]=cnt[u]+1;\n                if(cnt[v]>=n+1)return 1;\n                if(!st[v]){\n                    st[v]=1;\n                    s.push(v);\n                }\n            }\n        }\n    }\n    return 0;\n}\nvoid add(int u,int v,int w){\n    g[u].push_back({v,w});\n}\nmain(){\n    ios::sync_with_stdio(0),cin.tie(0);\n    cin>>n>>k;\n    for(int i=0;i<k;i++){\n\t\tint l,r,s;\n\t\tcin>>l>>r>>s;\n\t\tl--;\n\t\tadd(l,r,s);\n\t\tadd(r,l,-s);\n    }\n    for(int i=1;i<=n;i++){\n\t\tadd(i-1,i,1);\n\t}\n    if(spfa())cout<<-1;\n    else{\n\t\tcout<<dis[n]-dis[0]<<\"\\n\";\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kzyw6ywr"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc404_g",
+ "fetched_at": "2026-12-30T13:28:38+08:00",
+ "source": "luogu.com.cn"
+}

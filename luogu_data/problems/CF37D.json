@@ -1,0 +1,176 @@
+{
+ "pid": "CF37D",
+ "type": "CF",
+ "name": "Lesson Timetable",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 106,
+ "totalAccepted": 53,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 1 1\n1 2 3\n",
+   "36\n"
+  ],
+  [
+   "3\n1 1 1\n1 1 1\n",
+   "6\n"
+  ]
+ ],
+ "content": {
+  "name": "Lesson Timetable",
+  "background": null,
+  "description": "P 某人所在的大学有 $m$ 间教室，$n$ 个小组（$n$ 未知），对于第 $i$ 间教室，初始时有 $x_i$ 组在这个教室，且这个教室最多可以供 $y_i$ 组同时上课。\n\n每组学生第一次上课的教室的编号小于等于第二次上课的教室的编号。\n\nP 某人想为这些小组制定时间表，时间表有 $2n$ 个数，对于每个组，求第一节课和第二节课的教室标号。\n\n你只需要求出共有多少种分组方法，不需求出具体方案。\n\n由于答案可能很大，需要你将输出对 $10^9+7$ 取模。",
+  "formatI": "第一行包含一个整数 $m$ 表示教室的数量。\n\n第二行包含 $m$ 个以空格分隔的整数 $x_i$ 表示教室中的小组数量。\n\n第三行包含 $m$ 以空格分隔的整数 $y_i$ 表示教室中可同时容纳的最大人数。",
+  "formatO": "在单行输出问题的答案（计划表的数量取模 $10^9+7$）。",
+  "hint": "### 【样例 $2$ 解释】\n\n在第二个样例中，每组的第一课和第二课必须安排在同一教室，因此课程表方案不同取决于每组使用的教室编号的排列上有所不同，故答案为 $3! = 6$。\n\n### 【数据范围与约束】\n\n对于 $100\\%$ 的测试数据：\n\n- $1\\leq m \\leq 100$。\n\n- $0\\leq x_i, y_i \\leq 100$。\n\n- 保证所有 $x_i \\leq y_i$，以及所有 $x_i$ 之和为正且不超过 $1000$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "iss9wtpl",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1776687582,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1033990,
+    "name": "lw393"
+   },
+   "content": "先考虑编号，我们会发现对于第一节课放在一起的组别，编号是不用区分的，所以编号的个数应当为 $\\binom{\\sum x_i}{x_1,x_2,\\cdots,x_m}$。\n\n我们设这个 $\\sum x_i = n$。\n\n我们会发现排第二节课可以 DP 做，处理 $f_{i,j}$ 表示前 $i$ 个教室剩下 $j$ 组没排的方案数，那就可对每个 $f_{i,j}$ 先变成还没排 $i+1$，但是算入了 $i + 1$ 中的 $x_{i+1}$ 组的方案数，即 $g_{i+1,j} = f_{i,j-x_{i+1}}$。\n\n然后考虑转移：\n\n对每个 $g_{i+1,j}$ 枚举分到这个教室多少组，定为 $k$，方案应当为 $\\binom{j}{k}$，作为转移系数将贡献分到 $f_{i+1,j-k}$ 上即可。\n\n最终答案应当为 $f_{m,0}$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n\nconst int N = 1e6 + 5, mod = 1e9 + 7;\n\nint fact[N], inv[N];\n\nint fast_power(int a, int b){\n\tint ans = 1;\n\twhile(b){\n\t\tif(b & 1) ans = ans * a % mod;\n\t\ta = a * a % mod; b >>= 1;\n\t}\n\treturn ans;\n}\n\nvoid init() {\n\tfact[0] = 1; for(int i = 1; i < N; i++) fact[i] = fact[i - 1] * i % mod;\n\tinv[N - 1] = fast_power(fact[N - 1], mod - 2);\n\tfor(int i = N - 2; i >= 0; i--) inv[i] = inv[i + 1] * (i + 1) % mod;\n}\nint c(int a, int b) {\n\tif(a < b || b < 0) return 0;\n\treturn fact[a] * inv[b] % mod * inv[a - b] % mod;\n}\nint A(int a, int b) {\n\tif(a < b || b < 0) return 0; \n\treturn fact[a] * inv[a - b] % mod;\n}\n\nvoid solve() {\n\tint n; cin >> n;\n\tvector<int> x(n + 1), y(n + 1);\n\tfor(int i = 1; i <= n; i++) cin >> x[i];\n\tfor(int i = 1; i <= n; i++) cin >> y[i];\n\tint m = accumulate(x.begin(), x.end(), 0ll);\n\tvector<int> f(m + 1); f[0] = 1;\n\tint mul = 1;\n\tfor(int i = 1; i <= n; i++) {\n\t\tvector<int> g(m + 1); (mul *= inv[x[i]]) %= mod;\n\t\tfor(int j = 0; j <= m - x[i]; j++)\n\t\t\tg[j + x[i]] = f[j], f[j] = 0;\n\t\tfor(int j = 0; j <= m; j++)\n\t\t\tfor(int k = 0; k <= min(y[i], j); k++)\n\t\t\t\t(f[j - k] += g[j] * c(j, k) % mod) %= mod;\n\t} cout << f[0] * mul % mod * fact[m] % mod << '\\n';\n}\n\nsigned main() {\n\tinit();\n\tios::sync_with_stdio(false);\n\tios_base::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\t// For Problem with file IO\n\t// #ifndef CPH\n\t//   freopen(\".in\", \"r\", stdin);\n\t//   freopen(\".out\", \"w\", stdout);\n\t// #endif\n\tint t = 1;\n\t// cin >> t;\n\twhile(t--) {\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iss9wtpl"
+  },
+  {
+   "lid": "ga9kak3y",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1777629147,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1124941,
+    "name": "woden"
+   },
+   "content": "我们首先考虑第一节课，不难发现这个问题等价于多重组合数，因此答案就是 $\\binom{\\sum_{i=1}^{m}{x_i}}{x_1,x_2,\\dots,x_m}$。\n\n接下来考虑第二节课，我们发现第 $i$ 间教室的答案只与第一节课在 $i$ 以前的教室的答案有关，因此考虑 DP。设 $f_{i,j}$ 表示前 $i$ 间教室有 $j$ 个小组上课，令 $sum_i=\\sum_{j=1}^{i} x_i$。我们枚举有 $k$ 个从 $i$ 以前的教室来的小组，那么可分配给第 $i$ 间教室的小组数为 $pre_i-j+k$，我们要从中选出 $k$ 人，所以转移为 $f_{i,j}\\leftarrow f_{i-1,j-k}\\cdot \\binom{pre_i-j+k}{k}$。\n\n最后将两部分的答案相乘即可。\n\n::::success[code]\n```cpp\nll qpow(ll a,ll n,ll p){ll res=1;while(n){if(n&1){res=res*a%p;}a=a*a%p;n>>=1;}return res;}\nconst int N=1010,M=110,mod=1e9+7;\nint n,m;\npii a[N];\nll frac[N],ifrac[N];\nll pre[N];\nll f[M][N];\nll C(int n,int m){\n\treturn frac[n]*ifrac[m]%mod*ifrac[n-m]%mod;\n}\nint main(){\n\tcin>>m;\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>a[i].fi;\n\t\tn+=a[i].fi;\n\t\tpre[i]=pre[i-1]+a[i].fi;\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>a[i].se;\n\t}\n\tfrac[0]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tfrac[i]=frac[i-1]*i%mod;\n\t}\n\tifrac[n]=qpow(frac[n],mod-2,mod);\n\tfor(int i=n-1;i>=0;i--){ \n\t\tifrac[i]=ifrac[i+1]*(i+1)%mod;\n\t}\n\tll res=frac[n];\n\tfor(int i=1;i<=n;i++){\n\t\tres=res*ifrac[a[i].fi]%mod;\n\t}\n\tf[0][0]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=0;j<=pre[i];j++){\n\t\t\tfor(int k=0;k<=min(a[i].se,j);k++){\n\t\t\t\tf[i][j]=(f[i][j]+f[i-1][j-k]*C(pre[i]-j+k,k)%mod)%mod;\n\t\t\t}\n\t\t}\n\t}\n\tcout<<res*f[m][n]%mod<<endl;\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ga9kak3y"
+  },
+  {
+   "lid": "m6yi0gje",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1776943740,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1135241,
+    "name": "Lyx8058"
+   },
+   "content": "### 题意\n\n$m$ 个教室，第 $i$ 个教室可以容纳最多 $y_i$ 个人同时上课，初始时第 $i$ 个教室有 $x_i$ 人，初始时 $a$ 教室的人可以移动到 $b$ 教室（当且仅当 $a \\leq b$）。\n\n将第 $j$ 个人的初始教室，结束教室列为 $n\\times 2$ 的表格，求有多少种不同的表格。答案对 $10 ^ 9 + 7$ 取模。\n\n两个表格不同的条件是当且仅当表格中有一个位置里教室编号不同。\n\n#### 【数据范围与约束】\n\n- $1\\leq m \\leq 100$。\n\n- $0\\leq x_i, y_i \\leq 100$。\n\n- $0 < \\sum{x_i} \\leq 1000$。\n\n- 保证所有 $x_i \\leq y_i$。\n\n### 思路\n\n令 $n = \\sum_{i = 1} ^ m {x_i}$。\n\n首先考虑初始教室和人的编号相互匹配的方案数。显然答案为 $\\binom{n}{x_1, \\cdots, x_m}$。\n\n接下来考虑结尾教室的分配方案。\n\n由于已经算了初始教室和学生编号的匹配方案，出于乘法原理的使用考虑，我们可以将在某一教室的学生编号忽略考虑。\n\n定义 $f_{i, j}$ 表示前 $i$ 间教室里，总共有 $j$ 个人在这些教室里面结束行程的方案数。定义一个数组 $pre_i = \\sum_{j = 1}^{i} {x_j}$。\n\n推出转移方程（省略取模运算）：\n\n$$\nf_{i, j} \\leftarrow f_{i, j} + f_{i - 1, j - dx} \\times \\binom{pre_i - j + dx}{dx}\n$$\n\n其中：\n\n$$\n1\\leq i \\leq m，0\\leq j \\leq pre_i，0\\leq dx \\leq \\min{(y_i, j)}\n$$\n\n解释：转移取决于第 $i$ 个教室里有 $dx$ 个之前的教室里的人选择它，即转移方程的 $f_{i - 1, j - dx}$；还要乘上 $\\binom{pre_i - j + dx}{dx}$，表示在剩余的 $pre_i - (j - dx)$ 个数里面选择 $dx$ 个数作为以第 $i$ 个教室为结尾的行程。（已忽略其编号差异。）\n\n### 梳理\n\n乘法原理拆分 $1, 2$ 两层。\n\n计算第一层。\n\n计算第二层。这里采用动态规划 dp 的方式。\n\n乘法原理乘起来两个答案。\n\n记得取模。\n\n### 复杂度分析\n\n输入 $O(m)$。\n\n预处理 $\\binom{n}{m}$，采用阶乘公式，复杂度 $O(n)$。\n\n一层答案计算为 $O(m)$。\n\n二层动态规划复杂度可以视为 $O(n ^ 2)$。\n\n总复杂度 $O(n ^ 2)$。瓶颈在于动态规划。\n\n$n\\leq 10 ^ 3$，显然可以通过本题。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\n\n#define int long long\nusing namespace std;\nconst int mod = 1e9 + 7;\nconst int N = 1e2 + 2;\nconst int W = 1e3 + 3;\nint m, x[N], y[N];\nint f[N][W];\nint ans = 0;\nint n;\nint Mul[W], Frac[W];\ninline int modpow(int a, int b) {\n\tint ans = 1;\n\twhile (b) {\n\t\tif (b & 1) ans = ans * a % mod;\n\t\tb = b >> 1;\n\t\ta = a * a % mod;\n\t}\n\treturn ans;\n}\ninline void init() {\n\tMul[0] = 1;\n\tfor (int i = 1; i < W; i++) {\n\t\tMul[i] = Mul[i - 1] * i % mod;\n\t}\n\tFrac[W - 1] = modpow(Mul[W - 1], mod - 2);\n\tfor (int i = W - 2; i >= 0; i--) Frac[i] = Frac[i + 1] * (i + 1) % mod;\n\tans = 1;\n\treturn ;\n}\ninline int C(int n, int m) {\n\tif (n < m) return 0;\n\treturn Mul[n] * Frac[m] % mod * Frac[n - m] % mod;\n}\nint pre[N];\nsigned main() {\n\tios :: sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> m;\n\tfor (int i = 1; i <= m; i++) {\n\t\tcin >> x[i];\n\t\tn += x[i];\n\t\tpre[i] = pre[i - 1] + x[i];\n\t}\n\tfor (int i = 1; i <= m; i++) {\n\t\tcin >> y[i];\n\t}\n\tinit();\n\t// 1 room solve\n\tans *= Mul[n];\n\tfor (int i = 1; i <= m; i++) {\n\t\tans = ans * Frac[x[i]] % mod;\n\t}\n\t// 2 room solve\n\tf[0][0] = 1;\n\tfor (int i = 1; i <= m; i++) {\n\t\tfor (int j = 0; j <= pre[i]; j++) {\n\t\t\tfor (int dx = 0; dx <= min(y[i], j); dx++) {\n\t\t\t\t(f[i][j] += f[i - 1][j - dx] * C(pre[i] - j + dx, dx) % mod) %= mod;\n\t\t\t}\n\t\t}\n\t}\n\tcout << ans * f[m][n] % mod << '\\n';\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m6yi0gje"
+  },
+  {
+   "lid": "oacutexo",
+   "title": "CF37D Lesson Timetable 题解",
+   "category": 2,
+   "time": 1645013975,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 145017,
+    "name": "2018ty43"
+   },
+   "content": " **题目大意：** 有 $m$ 间教室，$n$ 个有标号的人，分别安排每个人第一节课与第二节课教室，要求每个人第一节课教室编号小于等于第二节课教室编号。教室 $i$ 在第一节课人数强制要求 $x_i$ 人，第二节课有人数上限 $y_i$ 人，问有多少种安排方案。\n\n### 思路\n首先先考虑第一节课，从前往后依次放入 $x_i$ 人，共有 $\n\\prod_{i=1}^m\\binom{\\sum_{j=i}^mx_j}{x_i}\n$ 种方案。\n\n再考虑第二节课，设 $sum_i$ 表示 $\\sum_{j=1}^ix_j$，$f_{i,j}$ 表示前 $i$ 个教室有 $j$ 个人上课的方案数，则有转移方程\n$$\nf_{i,j}=\\sum_{k=0}^{\\min(y_i,j)}f_{i-1,j-k}\\times\\binom{sum_i-j+k}{k}$$\n$k$ 意为该课室有 $k$ 个人使用。  \n最后 $f_{m,{sum_m}}$ 即为第二节课的方案数。\n\n第一第二节课的方案数相乘即为答案。\n\n### AC代码\n```cpp\n#include<cstdio>\n#define C(a,b) (jc[a]*inv[b]%mod*inv[a-b]%mod)\n#define mod 1000000007ll\nlong long f[109][1009];\nint m,x[1009],y[1009];\nint sum[1009];\nlong long jc[1009],jjc[1009];\nlong long inv[1009];\ninline long long fpow(long long a,int b)\n{\n\tlong long res(1);\n\twhile(b)\n\t{\n\t\tif(b&1)res=res*a%mod;\n\t\ta=a*a%mod;\n\t\tb>>=1;\n\t}\n\treturn res;\n}\nlong long ans(1),ss;\nint main()\n{\n\tf[0][0]=1;\n\tjc[0]=jjc[0]=inv[0]=1;\n\tfor(int i(1);i<=1000;++i)jc[i]=jc[i-1]*i%mod,jjc[i]=jjc[i-1]*jc[i]%mod;\n\tfor(int i(1000),j(fpow(jjc[1000],mod-2));i>0;--i)\n\t{\n\t\tinv[i]=jjc[i-1]*j%mod;\n\t\tj=j*jc[i]%mod;\n\t}\n\tscanf(\"%d\",&m);\n\tfor(int i(1);i<=m;++i)scanf(\"%d\",x+i),sum[i]=sum[i-1]+x[i];\n\tss=sum[m];\n\tfor(int i(1);i<=m;++i)ans=ans*C(ss,x[i])%mod,ss-=x[i];//求第一节课的方案数\n\tfor(int i(1);i<=m;++i)scanf(\"%d\",y+i);\n\t//求第二节课的方案数\n\tfor(int i(1);i<=m;++i)\n\t{\n\t\tfor(int j(0);j<=sum[i-1];++j)\n\t\t{\n\t\t\tfor(int k(0);k<=y[i]&&j+k<=sum[i];++k)\n\t\t\t{\n\t\t\t\tf[i][j+k]=(f[i][j+k]+f[i-1][j]*C(sum[i]-j,k))%mod;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans*f[m][sum[m]]%mod);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/oacutexo"
+  },
+  {
+   "lid": "ka02cgdf",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1777540585,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1208773,
+    "name": "__Lavender__"
+   },
+   "content": "我们发现第一节课相对独立，可以每次在未被安排的学生 $rst$ 中选 $x_i$ 个上课，代码如下，$tmp$ 即为所求。\n```cpp\nint rst=sum[m],tmp=1;\nfor(int i=1;i<=m;i++){\n    tmp=tmp*c(rst,x[i])%mod;\n    rst-=x[i];\n}\n```\n\n考虑第二节课，因为每个学生第二节课教室的编号要比第一节课大或等于，所以对于每个教室 $i$，只能从第一节课在 $[1,i]$ 教室中上的学生中取，考虑 dp。\n\n我们设 $dp_{i,j}$ 为第二节课前 $i$ 个教室一共有 $j$ 个学生上课，$sum_i=\\sum_{j=1}^{i} x_i$，即第 $i$ 个教室的可选人数，并用 $k$ 表示第 $i$ 个教室上课的人数。\n\n则$[1,i-1]$ 中一共有 $j-k$ 个学生上课（已选），所以可选人数为 $sum_i-(j-k)$，所以当前方案数为 $C_{sum_i-(j-k)}^{x_i}$，故转移方程为\n$$\ndp_{i,j}=\\sum_{k=0}^{\\min(j,y_i)}dp_{i-1,j-k}\\times C_{sum_i-(j-k)}^{x_i}\n$$\n\n答案即 $dp_{m,sum_m}$，注意要乘第一天的方案数。\n```cpp\n#include<iostream>\n#define int long long\nusing namespace std;\nconst int N=105,mod=1e9+7;\nint m,x[N],y[N],dp[N][N*N],sum[N],frac[N*N],tmp,inv[N*N];\nint qpow(int a,int b){\n\tint ret=1;\n\twhile(b){\n\t\tif(b&1)\tret=ret*a%mod;\n\t\tb>>=1;\n\t\ta=a*a%mod;\n\t}\n\treturn ret;\n}\nint in(int x){\n\treturn qpow(x,mod-2);\n}\nint c(int n,int m){\n\treturn frac[n]*inv[m]%mod*inv[n-m]%mod;\n}\nsigned main(){\n\tfrac[0]=1;\n\tfor(int i=1;i<N*N;i++)\tfrac[i]=frac[i-1]*i%mod;\n\tinv[0]=1;\n\tfor(int i=1;i<N*N;i++)\tinv[i]=in(frac[i])%mod;\n\tcin>>m;\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>x[i];\n\t\tsum[i]=sum[i-1]+x[i];\n\t}\n\tfor(int i=1;i<=m;i++)\tcin>>y[i];\n\tdp[0][0]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=0;j<=sum[i];j++){\n\t\t\tfor(int k=0;k<=min(j,y[i]);k++){\n\t\t\t\tdp[i][j]=(dp[i][j]+dp[i-1][j-k]*c(sum[i]-(j-k),k)%mod)%mod;\n\t\t\t}\n\t\t}\n\t}\n\tint rst=sum[m],tmp=1;\n\tfor(int i=1;i<=m;i++){\n\t\ttmp=tmp*c(rst,x[i])%mod;\n\t\trst-=x[i];\n\t}\n\tcout<<dp[m][sum[m]]*tmp%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ka02cgdf"
+  },
+  {
+   "lid": "u66sbtsf",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1754449362,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1186564,
+    "name": "wangziyang_NORE"
+   },
+   "content": "### 思路：\n\n发现第一节课和第二节课可以分开算，最后用乘法原理乘起来。\n\n#### 第一节课：\n\n设剩余组数为 $n$，这节课组数为 $m$，每节课的情况数即 $C_{n}^{m}$，答案用乘法原理乘起来，剩余组数可以用后缀和维护。\n\n#### 第二节课：\n\n考虑 DP，$dp_{i,j}$ 表示前 $i$ 间教室有 $j$ 个小组上课的情况数。那么转移即为 $dp_{i,j}=\\sum_{k=0}^{\\min(y_i,j)}dp_{i-1,j-k}\\times C_{sum_i-j+k}^{k}$，其中 $sum_i=\\sum_{j=0}^ix_j$。\n\n然后……T了？（时间复杂度是对的，很悬，我也不知道为啥）\n\n换一种转移，$j$ 不再表示前 $i$ 间教室的组数，而是前 $i-1$ 间教室的组数。转移即为 $dp_{i-1,j+k}+=dp_{i,j}\\times C_{sum_i-j}^{k}$。然后 999ms 卡线过。\n\n\n### 代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nconst ll mod=1e9+7;\nll n,a[105],b[105],qzh[105],hzh[105],dp[105][1005],jc[1005],ans=1;\nll ksm(ll a,ll b)\n{\n\tll ans=1;\n\twhile(b)\n\t{\n\t\tif(b&1) (ans*=a)%=mod;\n\t\t(a*=a)%=mod;\n\t\tb>>=1;\n\t}\n\treturn ans;\n}\nll C(ll n,ll m)\n{\n\treturn jc[n]*ksm(jc[m],mod-2)%mod*ksm(jc[n-m],mod-2)%mod;\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0); cout.tie(0);\n\tjc[0]=1;\n\tfor(ll i=1;i<=1000;i++) jc[i]=(jc[i-1]*i)%mod;\n\tcin>>n;\n\tfor(ll i=1;i<=n;i++) cin>>a[i];\n\tfor(ll i=1;i<=n;i++) cin>>b[i];\n\tfor(ll i=1;i<=n;i++) qzh[i]=qzh[i-1]+a[i];\n\tfor(ll i=n;i;i--) hzh[i]=hzh[i+1]+a[i];\n\tfor(ll i=1;i<=n;i++) (ans*=C(hzh[i],a[i]))%=mod;\n\tdp[0][0]=1;\n\tfor(ll i=1;i<=n;i++)\n\t\tfor(ll j=0;j<=qzh[i-1];j++)\n\t\t\tfor(ll k=0;k<=b[i]&&j+k<=qzh[i];k++)\n\t\t\t\t(dp[i][j+k]+=dp[i-1][j]*C(qzh[i]-j,k))%=mod;\n\tcout<<(ans*dp[n][qzh[n]])%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u66sbtsf"
+  },
+  {
+   "lid": "5bp5ij43",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1754641646,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 686915,
+    "name": "FireFy"
+   },
+   "content": "比 [2018ty43](https://www.luogu.com.cn/user/145017) 大佬的题解稍微详细一点，比较易于理解。\n\n首先为了算第一轮的方案数，我们可以对于前 $i$ 个教室直接进行枚举，从前向后一个教室一个教室的填充 $x_i$ 个人，乘法原理累乘即可。\n\n我们开一个前缀和数组 $g$ 记录人数总和，于是便可以写出如下代码统计第一轮填充的方案数。\n\n```cpp\nfor(int i=1;i<=n;i++) ans=ans*C(g[n]-g[i-1],a[i])%mod;\n```\n\n然后来算第二轮填充的方案数。\n\n第二轮不能单单枚举教室暴力填充了，有一个要求：`第一次上课的教室的编号小于等于第二次上课的教室的编号`。这就意味着我们可以考虑用 dp 转移来解决此问题。\n\n我们设 $dp_{i,j}$ 为在考虑到第 $i$ 间教室的时候共装了 $j$ 个学生，那么此时我们便可以写出转移方程:\n\n$$dp_{i,j}=\\sum_{k=0}^{\\min(a_i,j)}dp_{i-1,j-k}\\left (^{g_i-j+k}_{\\ \\ \\ \\ \\ \\ k}\\right )$$\n\n\n其中 $a_i$ 表示当前教室的最大人数。\n\n解释一下这个转移。\n\n首先 $k$ 表示当前第 $i$ 间教室的人数，那么 $dp_{i-1,j-k}$ 就代表着截止到 $i-1$ 间教室的时候的所有方案数。那么此时我们在用乘法原理，在所有当前的可选人数中**排除以前选过的人**再加上**当前房间要选的人**，在这些人中选 $k$ 个人的合法方案数。\n\n于是以下代码就很容易写出。\n\n```cpp\ndp[0][0]=1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=0;j<=g[i];j++)\n\t\t{\n\t\t\tfor(int k=0;k<=a[i];k++)\n\t\t\t{\n\t\t\t\tif(k>j) break;\n\t\t\t\tdp[i][j]=(dp[i][j]+dp[i-1][j-k]*C(g[i]-j+k,k))%mod;\n\t\t\t}\n\t\t}\n\t}\n```\n\n最后在把第一步算出的答案乘上第二步算出的答案就好了。\n\n### 代码如下\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7,N=1005;\nint f[N],inv[N],a[N],g[N],dp[N][N];\nint ksm(int base,int power)\n{\n\tint ans=1;\n\twhile(power)\n\t{\n\t\tif(power&1) ans=(ans*base)%mod;\n\t\tbase=(base*base)%mod;\n\t\tpower/=2;\n\t}\n\treturn ans;\n}\nvoid pre()\n{\n\tf[0]=1;\n\tfor(int i=1;i<=1000;i++) f[i]=f[i-1]*i%mod;\n\tinv[1000]=ksm(f[1000],mod-2);\n\tfor(int i=999;i>=0;i--) inv[i]=(inv[i+1]*(i+1))%mod;\n}\nint C(int n,int m)\n{\n\treturn f[n]*inv[m]%mod*inv[n-m]%mod;\n}\nsigned main()\n{\n\tpre();\n\tint n,m;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin>>a[i];\n\t\tg[i]=g[i-1]+a[i];\n\t}\n\tint tmp=g[n],ans=1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tans=ans*C(g[n]-g[i-1],a[i])%mod;\n\t\ttmp-=a[i];\t\n\t}\n\tfor(int i=1;i<=n;i++) cin>>a[i];\n\tdp[0][0]=1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=0;j<=g[i];j++)\n\t\t{\n\t\t\tfor(int k=0;k<=a[i];k++)\n\t\t\t{\n\t\t\t\tif(k>j) break;\n\t\t\t\tdp[i][j]=(dp[i][j]+dp[i-1][j-k]*C(g[i]-j+k,k))%mod;\n\t\t\t}\n\t\t}\n\t}\n\tcout<<ans*dp[n][g[n]]%mod;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5bp5ij43"
+  },
+  {
+   "lid": "8mk3ypoa",
+   "title": "题解：CF37D Lesson Timetable",
+   "category": 2,
+   "time": 1776780958,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1260931,
+    "name": "CMWabc123"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF37D)\n\n我们先考虑第一节课的方案。\n\n我们从第 $1$ 间教室依次放到第 $m$ 间教室。对于第 $i$ 间教室，还剩 $\\sum_{j=i}^{m}x_j$ 的人没有分配。从这些人中选 $x_j$ 个，方案数为 $\\binom{\\sum_{j=i}^{m}x_j}{x_j}$。根据乘法原理相乘，总方案数为：\n\n$$\\prod_{i=1}^{m} \\binom{\\sum_{j=i}^{m}x_j}{x_i}$$\n\n再来考虑第二节课的方案。我们考虑 DP，令 $dp_{i,j}$ 表示前 $i$ 间教室安排了 $j$ 个人的方案数。我们枚举第 $i$ 间教室人数 $k$，那么前 $i-1$ 个教室的人数应为 $j-k$ 人，对应 DP 状态 $dp_{i-1,j-k}$。前 $i$ 个教室在第一节课分配了 $\\sum_{t=1}^{i}x_t$ 人，第二节课第 $i$ 个教室的 $k$ 个人要从这里面还没有被分配的中选。而 $\\sum_{t=1}^{i}x_t$ 已经被分配了 $j-k$ 人，所以还没被分配 $\\sum_{t=1}^{i}x_t-(j-k)$，即 $(\\sum_{t=1}^{i}x_t)-j+k$ 人，选 $k$ 人，方案数为 $\\binom{(\\sum_{t=1}^{i}x_t)-j+k}{k}$。根据乘法原理，转移方程为：\n\n$$dp_{i,j}\\gets \\sum_{k=0}^{j}dp_{i-1,j-k}\\times \\binom{(\\sum_{t=1}^{i}x_t)-j+k}{k}$$\n\n显然最后答案为 $dp_{m,\\sum_{t=1}^{m}x_t}$。\n\n根据乘法原理，总方案数为第一次教室方案数乘上第二次教室方案数。\n\n:::info[代码]\n~~我不会告诉你因为溢出调了六个多小时。拜谢 sanitizer！~~\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int mod=1e9+7;\nconst int N=1e6+10;\nint fac[N],inv[N];\nint qpow(int a,int b,int mod) {\n\tint ans=1;\n\twhile(b) {\n\t\tif(b&1)ans=1ll*ans*a%mod;\n\t\ta=1ll*a*a%mod;\n\t\tb>>=1;\n\t}\n\treturn ans;\n}\nvoid init() {\n\tfac[0]=1;\n\tfor(int i=1; i<=1e6; i++)fac[i]=(1ll*fac[i-1]*i)%mod;\n\tinv[999999]=qpow(fac[999999],mod-2,mod);\n\tfor(int i=1e6-2; i>=0; i--)inv[i]=1ll*(i+1)*inv[i+1]%mod;\n}\nint C(int n,int m) {\n\tif(m<0||m>n)return 0;\n\treturn (1ll*fac[n]*inv[m]%mod)*inv[n-m]%mod;\n}\nint m,a[110],b[110],s[110];\nint ans1=1,ans2=1;\nint dp[110][1010];\nint main() {\n\tinit();\n\tcin>>m;\n\tfor(int i=1;i<=m;i++)cin>>a[i],s[i]=s[i-1]+a[i];\n\tfor(int i=1;i<=m;i++)cin>>b[i];\n\tfor(int i=1;i<=m;i++)ans1=1ll*ans1*C(s[m]-s[i-1],a[i])%mod;//溢出啊啊啊啊 \n\tdp[0][0]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=0;j<=s[m];j++){\n\t\t\tfor(int k=0;k<=min(b[i],j);k++){\n\t\t\t\t(dp[i][j]+=(1ll*dp[i-1][j-k]*C(s[i]-j+k,k))%mod)%=mod;\n\t\t\t}\n\t\t}\n\t}\n\tans2=dp[m][s[m]];\n\tcout<<(1ll*ans1*ans2)%mod;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8mk3ypoa"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF37D",
+ "fetched_at": "2026-12-30T13:44:34+08:00",
+ "source": "luogu.com.cn"
+}

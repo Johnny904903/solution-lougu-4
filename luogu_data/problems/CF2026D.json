@@ -1,0 +1,130 @@
+{
+ "pid": "CF2026D",
+ "type": "CF",
+ "name": "Sums of Segments",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  45,
+  254
+ ],
+ "tagNames": [
+  "二分",
+  "前缀和"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n1 2 5 10\n15\n1 1\n1 2\n1 3\n1 4\n1 5\n1 10\n5 10\n6 10\n2 8\n3 4\n3 10\n3 8\n5 6\n5 5\n1 8",
+   "1\n4\n12\n30\n32\n86\n56\n54\n60\n26\n82\n57\n9\n2\n61"
+  ]
+ ],
+ "content": {
+  "name": "Sums of Segments",
+  "background": null,
+  "description": "给定一个整数序列 $[a_1, a_2, \\dots, a_n]$。定义 $s(l, r)$ 表示从 $a_l$ 到 $a_r$ 的元素之和（即 $s(l, r) = \\sum\\limits_{i=l}^{r} a_i$）。\n\n现在构造另一个长度为 $\\frac{n(n+1)}{2}$ 的序列 $b$，其定义如下：$b = [s(1,1), s(1,2), \\dots, s(1,n), s(2,2), s(2,3), \\dots, s(2,n), s(3,3), \\dots, s(n,n)]$。\n\n例如，如果 $a = [1, 2, 5, 10]$，则 $b = [1, 3, 8, 18, 2, 7, 17, 5, 15, 10]$。\n\n现在有 $q$ 个询问。对于第 $i$ 个询问，给定两个整数 $l_i$ 和 $r_i$，你需要计算 $\\sum\\limits_{j=l_i}^{r_i} b_j$。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 3 \\cdot 10^5$）。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\dots, a_n$（$-10 \\le a_i \\le 10$）。\n\n第三行包含一个整数 $q$（$1 \\le q \\le 3 \\cdot 10^5$）。\n\n接下来 $q$ 行，每行包含两个整数 $l_i$ 和 $r_i$（$1 \\le l_i \\le r_i \\le \\frac{n(n+1)}{2}$）。",
+  "formatO": "输出 $q$ 个整数，第 $i$ 个整数表示 $\\sum\\limits_{j=l_i}^{r_i} b_j$ 的值。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "bpxpwxvg",
+   "title": "题解：CF2026D Sums of Segments",
+   "category": 2,
+   "time": 1736608013,
+   "upvote": 16,
+   "replyCount": 7,
+   "favorCount": 1,
+   "author": {
+    "uid": 1070754,
+    "name": "lijunxi20231818"
+   },
+   "content": "一道前缀和好题。\n\n## 思路\n\n很显然我们要按照 $b$ 序列中 $s(l,r)$ 的 $l$ 来分成 $n$ 块，因为这样可以用前缀和。\n\n然后要查询的区间就可以拆成很多个完整的块和两端多出来的东西。\n\n都需要一个重要的式子：\n\n$\\text{query}(l,r)=\\sum \\limits _{i=l}^{r}s(l,i)$\n\n$=\\sum\\limits _{i=l}^r(s(1,i)-s(1,l-1))$\n\n$=\\sum \\limits _{i=l}^{r}s(1,i)-s(1,l-1)\\times(r-l+1) $\n\n$=\\sum \\limits _{i=1}^{r}s(1,i)-\\sum\\limits _{i=1}^{l-1}s(1,i)-s(1,l-1)\\times(r-l+1)$\n\n很容易看出来需要维护 $a$ 的前缀和 $\\text{pre}$（处理 $s(1,l-1)$ 项） 以及 $\\text{pre}$ 的前缀和 $\\text{pre2}$（处理 $\\sum s(1,i)$ 项）。\n\n于是上式转换为：\n\n$\\text{query}(l,r)=\\sum \\limits _{i=l}^{r}s(l,i)=\\text{pre2}_r - \\text{pre2}_{l-1}-\\text{pre}_{l-1}\\times(r-l+1)$\n\n### 整块的处理\n\n记 $bs_i$ 为第 $i$ 块的整块答案。\n\n易得 $bs_i=\\sum\\limits _{j=i}^n s(i,j)=\\text{pre2}_n-\\text{pre2}_{i-1}-\\text{pre}_{i-1}\\times(n-i+1)$。\n\n由于需要求连续很多块的答案和，我们可以对 $bs$ 做前缀和。\n\n```cpp\n//bspre为bs的前缀和\nfor(int i = 1; i <= n; i++){\n\tbs[i] = pre2[n] - pre2[i - 1] - pre[i - 1] * (n - i + 1);\n\tbspre[i] = bspre[i - 1] + bs[i];\n}\n```\n\n### 两端多余部分的处理\n\n首先我们需要求出询问的 $l,r$ 都在哪个块。\n\n这里可以用数学推式子的方法做，也可以用二分做，~~由于作者数学不好~~，这里用二分做。\n\n我们考虑预处理出每个块的结尾位置 $id$，显然第 $i$ 个块有 $n-i+1$ 个元素，那么有 $id_i=id_{i-1}+n-i+1$。\n\n然后使用二分就可以得到询问左右端点的块，记 $l$ 在第 $\\text{lid}$ 块，$r$ 在第 $\\text{rid}$ 块。\n\n具体地:\n```cpp\nint lid = lower_bound(id + 1, id + n + 1, l) - id;\nint rid = lower_bound(id + 1, id + n + 1, r) - id;\n```\n\n---\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/je9602n3.png)\n\n如上图，我们可以发现，$l$ 位置对应 $s(\\text{lid},n-(id[\\text{lid}]-l))$，$r$ 位置对应 $s(\\text{rid},n-(id[\\text{rid}]-r))$。\n\n然后我们就知道：\n\n- 左侧多余部分答案为：\n\n  $\\sum\\limits _{i=n-(id[\\text{lid}]-l)}^{n}s(\\text{lid},i)$\n\n\n\n  $=\\sum\\limits _{i=\\text{lid}}^{n}s(\\text{lid},i)-\\sum\\limits _{i=\\text{lid}}^{n-(id[\\text{lid}]-l)-1}s(\\text{lid},i)$\n\n\n\n  $=bs_{\\text{lid}}-\\sum\\limits _{i=\\text{lid}}^{n-(id[\\text{lid}]-l)-1}s(\\text{lid},i)$。\n\n\n  $=bs_{\\text{lid}}-\\text{query(lid,}n-(id[\\text{lid}]-l)-1)$\n\n- 右侧多余部分答案为：\n\n  $\\sum\\limits _{i=\\text{rid}}^{n-(id[\\text{rid}]-r)}s(\\text{rid},i)=\\text{query(rid,}n-(id[\\text{rid}]-r))$\n\n```cpp\nint ans = 0;\nans += bs[lid] - query(lid, n - (id[lid] - l) - 1);\nans += query(rid, n - (id[rid] - r));\nans += bspre[rid - 1] - bspre[lid];\ncout << ans << '\\n';\n```\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ninline int read() {int x = 0, w = 1;char ch = 0;while (ch < '0' || ch > '9') {  if (ch == '-') w = -1;ch = getchar();}while (ch >= '0' && ch <= '9') {x = x * 10 + (ch - '0'); ch = getchar(); }return x * w; }\nconst int maxn = 3e5 + 5;\nint n, q;\nint a[maxn];\nint bs[maxn], pre[maxn], pre2[maxn], bspre[maxn];\nint id[maxn];\nint query(int l, int r){\n\tif(r < l) return 0;\n\treturn pre2[r] - pre2[l - 1] - pre[l - 1] * (r - l + 1);\n}\nsigned main(){\n\tn = read();\n\tfor(int i = 1; i <= n; i++){\n\t\tid[i] = (2 * n - i + 1) * i / 2;\n\t}\n\tfor(int i = 1; i <= n; i++){\n\t\ta[i] = read();\n\t\tpre[i] = pre[i - 1] + a[i];\n\t\tpre2[i] = pre2[i - 1] + pre[i];\n\t}\n\tfor(int i = 1; i <= n; i++){\n\t\tbs[i] = pre2[n] - pre2[i - 1] - pre[i - 1] * (n - i + 1);\n\t\tbspre[i] = bspre[i - 1] + bs[i];\n\t}\n\tq = read();\n\twhile(q--){\n\t\tint l = read(), r = read();\n\t\tint lid = lower_bound(id + 1, id + n + 1, l) - id;\n\t\tint rid = lower_bound(id + 1, id + n + 1, r) - id;\n\t\tint ans = 0;\n\t\tans += bs[lid] - query(lid, n - (id[lid] - l) - 1);\n\t\tans += query(rid, n - (id[rid] - r));\n\t\tans += bspre[rid - 1] - bspre[lid];\n\t\tcout << ans << '\\n';\n\t}\n\treturn 0;\n}\n```\n\n[AC 记录](https://codeforces.com/contest/2026/submission/300532339)\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/3t61cqw5.png)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bpxpwxvg"
+  },
+  {
+   "lid": "dck3lzkc",
+   "title": "题解：CF2026D Sums of Segments",
+   "category": 2,
+   "time": 1730267683,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 802664,
+    "name": "BYR_KKK"
+   },
+   "content": "小清新题。\n\n令 $ans_{l,r}$ 代表 $\\sum\\limits_{i=l}^r b_i$，则 $ans_{l,r}=ans_{1,r}-ans_{1,l-1}$。\n\n考虑求 $ans_{1,i}$，令 $f_i=\\sum\\limits_{j=i}^n s(i,j)$。则 $ans_{1,i}$ 是由 $f$ 的一段前缀和加上形如 $\\sum\\limits_{j=k}^{lim}s(k,j)$ 得到的。$k$ 可以二分出来，只需要考虑如何求 $\\sum\\limits_{j=k}^{lim} s(k,j)$ 即可。\n\n借用刚才的做法，这个东西等价于 $f_k-\\sum\\limits_{j=lim+1}^ns(k,j)$，拆一下贡献，令 $g_i$ 表示 $a_i$ 的前缀和，则有 $\\sum\\limits_{j=lim+1}^ns(k,j)=f_{lim+1}+(g_{lim}-g_{k-1})\\times (n-lim)$，直接做即可。\n\n时间复杂度 $O(q\\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dck3lzkc"
+  },
+  {
+   "lid": "r850ebtd",
+   "title": "题解：CF2026D Sums of Segments",
+   "category": 2,
+   "time": 1734813153,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1281794,
+    "name": "postpone"
+   },
+   "content": "把 $b$ 数组分成一块一块的，每一块是开头相同的 $s$ 组成的段。\n\n设 $f_i$ 表示第 $i$ 块的答案，即 $\\sum_{j=i}^{n} s(i, j)$，我们将询问的区间答案化为前缀和相减的形式，只要算 $\\text{ans}_{1\\rightarrow x}$ 即可，这个可以拆成整的块和最后散的几个。\n\n先看整的块的答案怎么求，作出 $a$ 的前缀和，以及前缀和的前缀和，记为 $\\rm pre$ 和 $\\rm ppre$，有：\n\n$$\nf_i=\\text{ppre}_n - \\text{ppre}_{i - 1} - \\text{pre}_{i - 1} \\times (n - i + 1)\n$$\n\n怎么去理解它呢？假如 $n=4$，要求 $f_2$，即要求这么一块（数字表示下标）：\n\n$$\n2\\rightarrow2,2\\rightarrow3,2\\rightarrow4\n$$\n\n$\\text {ppre}_n$ 表示的是：\n\n$$\n\\begin{align*}\n&1\\rightarrow1,1\\rightarrow2,1\\rightarrow3,1\\rightarrow4 \\\\\n\\end{align*}\n$$\n\n$\\text {ppre}_n - \\text{ppre}_1$ 表示的是\n\n$$\n\\begin{align*}\n1\\rightarrow2,1\\rightarrow3,1\\rightarrow4 \\\\\n\\end{align*}\n$$\n\n再减去块的大小与前面的数的和的乘积，对于这个示例，就是减去 $3$ 个 $1$ 的贡献，最后就变成了：\n\n$$\n2\\rightarrow2,2\\rightarrow3,2\\rightarrow4\n$$\n\n也就是要求的东西了。\n\n我们现在知道怎么求一整块了，那散的该怎么办呢？接着上面的例子，比如要求：\n\n$$\n2\\rightarrow2,2\\rightarrow3\n$$\n\n那其实就是把 $\\text {ppre}_4$ 替换成 $\\text{ppre}_3$，其他的与求 $f_i$ 的过程一样。\n\n备注：散的肯定也是从形似 $s(i, i)$ 开始的。\n\n回到题目，对于 $\\text{ans}_x$，先二分找到 $x$ 所在的块，然后如上所述拆成整块和散块即可，复杂度 $O(q\\log n)$，代码如下。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\n\nint main() {\n    cin.tie(nullptr)->sync_with_stdio(false);\n\n    int n;\n    cin >> n;\n\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) {\n        cin >> a[i];\n    }\n\n    vector<ll> pre(n + 1);\n    for (int i = 0; i < n; i++) {\n        pre[i + 1] = pre[i] + a[i];\n    }\n\n    vector<ll> ppre(n + 1);\n    for (int i = 1; i <= n; i++) {\n        ppre[i] = ppre[i - 1] + pre[i];\n    }\n\n    // 这里的 f 已经进行了前缀和处理\n    vector<ll> f(n + 1);\n    for (int i = 1; i <= n; i++) {\n        f[i] = f[i - 1] + ppre[n] - ppre[i - 1] - pre[i - 1] * (n - i + 1);\n    }\n\n    vector<ll> siz(n + 1);\n    for (int i = 1; i <= n; i++) {\n        siz[i] = siz[i - 1] + n - i + 1;\n    }\n\n    auto sum = [&](ll x) -> ll {\n        int u = lower_bound(siz.begin() + 1, siz.end(), x) - siz.begin();\n        u--;\n\n        ll y = u + x - siz[u];\n\n        ll res = f[u];\n        res += ppre[y] - ppre[u] - pre[u] * (y - u);\n\n        return res;\n    };\n\n    int q;\n    cin >> q;\n\n    while (q--) {\n        ll l, r;\n        cin >> l >> r;\n\n        cout << sum(r) - sum(l - 1) << \"\\n\";\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r850ebtd"
+  },
+  {
+   "lid": "w1siocph",
+   "title": "题解：CF2026D Sums of Segments",
+   "category": 2,
+   "time": 1789477676,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 532458,
+    "name": "fragile_cym"
+   },
+   "content": "[AC 记录](https://codeforces.com/contest/2026/submission/390832032?__cf_chl_tk=WTdNnak6WbQh0VG42oTcvWTBXAl2rVHummVyGibg9.M-1789480815-1.0.1.1-YgLuhp0EbaVCgkalSjmYdZzRyQWlGtI1uhaUm1hQyFo)\n# 题目大意\n现在给你一个长度为 $n$ 的数列 $a$，令 $s(l,r) = \\sum\\limits_{i=l}^{r} a_i$，将 $s(1,1),s(1,2),……,s(1,n),s(2,2),s(2,3),……,s(n,n)$ 组成序列 $b$。现在有 $q$ 次询问，每次求 $b$ 序列的第 $l$ 到 $r$ 项之和。\n\n数据范围：$1 \\le n \\le 3 \\cdot 10^5 , 1 \\le q \\le 3 \\cdot 10^5$\n\n# 分析\n我们可以用前缀和将问题转化为求 $b$ 的任意前缀大小。\n\n我们可以将序列 $b$ 分为 $n$ 段，每段长度依次为 $n,n-1,……,2,1$。提前预处理好每段的和，以段为单位的前缀和，以及前 $i$ 段的长度。每次求 $b$ 的前 $k$ 项和时，用二分快速找到 $k$ 属与哪一段（假设为第 $x$ 段的第 $y$ 个数），然后答案即为前 $x-1$ 段之和加上 $\\sum\\limits_{i=x}^{x+y-1} s(x,i)$\n\n我们令 $s2(l,r) = \\sum\\limits_{i=l}^r s(l,i)$\n\n那么第 $i$ 段的总和即为 $s2(i,n)$，第 $i$ 段的前 $j$ 项和即为 $s2(i,i+j-1)$\n\n我们考虑构造以下三角形\n\n$$\n\\begin{aligned}\na_1 a_1 a_1 …… ……a_1\\\\\na_2 a_2…… ……a_2\\\\\na_3 …… ……a_3\\\\\n…………\\\\\na_{n-1} a_{n-1}\\\\\na_n\n\\end{aligned}\n$$\n\n不难发现第一列的和为 $s(1,1)$，第二列的和为 $s(1,2)$，前 $i$ 列的和即为 $s2(1,i)$。  \n继续观察发现，$s2(l,r)$ 即为前 $r$ 列去掉上面 $l-1$ 行的和，此时上面 $l-1$ 行的和即为前 $l-1$ 列的和加上 $r-l+1$ 个 $(a_1+a_2+……+a_{l-1})$。\n\n转化成数学语言就是 $s2(l,r) = s2(1,r)-s2(1,l-1)-s(1,l-1)\\times (r-l+1)$\n\n那么我们先预处理出所有的 $s1(1,i)$，再计算所有的 $s2(1,i)$（也就是第 $i$ 段的和），最后统计前 $i$ 段的总和以及前 $i$ 段的长度和，就可以 $O(\\log{n})$ 计算出 $b$ 数组前 $i$ 项和。\n\n总复杂度 $O(n+q\\log{n})$\n\n# AC 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 400010;\nint n;\nlong long a[N],sum1[N],num[N],sum2[N],sum3[N];\n\nlong long s2(long long l,long long r){\n\tlong long ans = sum2[r]-sum2[l-1]-sum1[l-1]*(r-l+1);\n\treturn ans;\n}\nlong long query(long long x){\n\tint pos = lower_bound(num+1,num+n+1,x)-num;\n\tlong long ans = sum3[pos-1]+s2(pos,x-num[pos-1]+pos-1);\n\treturn ans;\n}\n\n\n\nsigned main(){\n\tcin>>n;\n\tfor(int i = 1;i <= n;i++) cin>>a[i];\n\tfor(int i = 1;i <= n;i++){\n\t\tsum1[i] = sum1[i-1]+a[i];\n\t}//sum1[i]:s(1,i)\n\tfor(int i = 1;i <= n;i++){\n\t\tsum2[i] = sum2[i-1]+sum1[i];\n\t}//sum2[i]:s2(1,i)\n\tfor(int i = 1;i <= n;i++){\n\t\tnum[i] = num[i-1]+(n-i+1);\n\t\tsum3[i] = sum3[i-1]+s2(i,n);\n\t}//sum3[i]:前i段和\n\tint q;\n\tcin>>q;\n\twhile(q--){\n\t\tlong long l,r;\n\t\tcin>>l>>r;\n\t\tcout<<query(r)-query(l-1)<<'\\n';\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w1siocph"
+  },
+  {
+   "lid": "r88ftchp",
+   "title": "题解：CF2026D Sums of Segments",
+   "category": 2,
+   "time": 1778244289,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 936388,
+    "name": "Suin_tryin"
+   },
+   "content": "首先可以算出以 $i$ 为开头的 $s$ 值总和。考虑从 $i$ 到 $i + 1$，每个 $s$ 中都少了 $a_i$ 的贡献，因此有 $ans_i=ans_{i-1}-a_i \\times (n-i+1)$。\n\n对于每次询问 $(l, r)$，先二分出一个完整区间，对应以 $l'$ 开头至以 $r'$ 开头的和，这一部分可以直接对 $ans_i$ 求前缀和得到。\n\n接着还剩左边一段和右边一段。对于右边一段，形如 $s(r'+1,r'+1)$ 到 $s(r'+1,r'+x)$，求和得到 $a_{r'+1}x+a_{r'+2}(x-1)+\\dots+a_{r'+x}$。\n\n这个东西类似数组前缀和的前缀和，预处理得到 $pre$ 数组。$pre_i=a_1i+a_2(i-1)+\\dots+a_i$，那么我们要的东西可以表示为 $pre_{r'+x}-pre_{r'}-x\\sum_{i=1}^{r'}a_i$。\n\n对于左边部分，可以将其转换为 $ans_{l'-1}$ 减掉不包含左边部分的贡献，转化为上面的式子。\n\n注意一下没有完整区间的情况。\n\n::::success[代码如下]\n[submission](https://codeforces.com/contest/2026/submission/373911695)\n```cpp\n#include<iostream>\n#include<algorithm>\nusing namespace std;\nint n, a[300010], sum[300010];\nlong long pos[300010];\nlong long ans[300010];\nlong long pre[300010];\nint q;\nlong long calc(int x, int r) {\n\tif(r < x) return 0;\n\tint c = r - x + 1;\n\treturn pre[r] - pre[x - 1] - sum[x - 1] * c;\n}\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\tcin >> n;\n\tfor(int i = 1; i <= n; i ++) cin >> a[i];\n\tfor(int i = 1; i <= n; i ++) sum[i] = sum[i - 1] + a[i];\n\tfor(int i = 1; i <= n; i ++) pre[i] = pre[i - 1] + sum[i];\n\tlong long s = 0;\n\tfor(int i = 1; i <= n; i ++) s += sum[i];\n\tfor(int i = 1; i <= n; i ++) {\n\t\tans[i] = s;\n\t\ts -= a[i] * (n - i + 1);\n\t}\n\ts = 1;\n\tfor(int i = 1; i <= n; i ++) {\n\t\tpos[i] = s;\n\t\ts += n - i + 1;\n\t}\n\tfor(int i = 1; i <= n; i ++) ans[i] += ans[i - 1];\n\tcin >> q;\n\twhile(q --) {\n\t\tlong long l, r; cin >> l >> r;\n\t\tint l1 = lower_bound(pos + 1, pos + n + 1, l) - pos;\n\t\tint r1 = upper_bound(pos + 1, pos + n + 1, r) - pos - 2;\n\t\tif(l1 > r1 && pos[r1 + 1] <= l && r < pos[r1 + 2]) {\n\t\t\tint cntl = l - pos[r1 + 1] + 1;\n\t\t\tint cntr = r - pos[r1 + 1] + 1;\n\t\t\tcout << calc(r1 + 1, r1 + cntr) - calc(r1 + 1, r1 + cntl - 1) << '\\n';\n\t\t\tcontinue;\n\t\t}\n\t\tint cntl = pos[l1] - l;\n\t\tint cntr = r - pos[r1 + 1] + 1;\n\t\tlong long res = ans[r1] - ans[l1 - 1];\n\t\tif(cntl) res += ans[l1 - 1] - ans[l1 - 2] - calc(l1 - 1, n - cntl);\n\t\tif(cntr) res += calc(r1 + 1, r1 + cntr);\n\t\tcout << res << '\\n';\n\t}\n\treturn 0;\n}\n```\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r88ftchp"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2026D",
+ "fetched_at": "2026-12-30T13:41:18+08:00",
+ "source": "luogu.com.cn"
+}

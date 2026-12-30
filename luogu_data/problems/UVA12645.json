@@ -1,0 +1,60 @@
+{
+ "pid": "UVA12645",
+ "type": "UVA",
+ "name": "Water Supply",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 9,
+ "totalAccepted": 5,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "4 5\n0 1\n1 2\n2 1\n0 4\n3 4\n4 2\n3 1\n2 1",
+   "1\n3"
+  ]
+ ],
+ "content": {
+  "name": "Water Supply",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=602&page=show_problem&problem=4393\n\n[PDF](https://uva.onlinejudge.org/external/126/p12645.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12645/fe22b06459273a4b52615204c0a62885a076b080.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12645/dab187be711ee408252ff2813fce73a7c7d7f24e.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA12645/5be81848b59e74b663f5d594d7e1e561af9a8d30.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ko73l08j",
+   "title": "UVa12645题解",
+   "category": 2,
+   "time": 1729421154,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1049868,
+    "name": "freeHackerJava"
+   },
+   "content": "先画一下样例的图：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/gxi28sp2.png)\n\n发现点集 $\\{1,2\\}$ 是可以合并的，并且发现 $\\{1,2\\}$ 是一个强联通分量，对于强联通分量，我只需要连接其中一个点就可以让整个强联通分量联通，因为强联通分量内的所有点**互相可达**。可以用 Tarjan 然后缩点。\n\n发现缩点后有些点是从 $0$ 号点出发直接或间接可达的，所以考虑建一个数组表示每个点是否到达，然后写一个 dfs 从 $0$ 开始遍历，标记所有可达的点。接下来枚举所有不可达点，然后标记，答案加一，就结束了？\n\n当然不是。如果有链，这样子写会导致答案对于链上的每一个点都计算一次，但是实际上我们之需要建一条从 $0$ 到这条链最顶端（从此点出发可到达所有其他的点），就可以到达其他所有点。实际上一个 DAG 的情况会复杂的多。但这并不妨碍，我们只需要找到没有点通往它的点并连接即可。因为所有非此类点都可以由上面的点到达，而没有上面的点的点，正好是我们需要连接的点。\n\n那么代码就呼之欲出了。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e3+10;\nint n,m,dfn[N],low[N],dfncnt;\nint s[N],instack[N],tp;\nint scc[N],sc;\nvector<int>g[N],newg[N],prv[N];\nint f[N],ans;\nvoid tarjan(int u){\n\tlow[u]=dfn[u]=++dfncnt;\n\ts[++tp]=u;\n\tinstack[u]=1;\n\tfor(auto v:g[u]){\n\t\tif(!dfn[v]){\n\t\t\ttarjan(v);\n\t\t\tlow[u]=min(low[u],low[v]);\n\t\t}else{\n\t\t\tif(instack[v]){\n\t\t\t\tlow[u]=min(low[u],dfn[v]);\n\t\t\t}\n\t\t}\n\t}\n\tif(dfn[u]==low[u]){\n\t\tvector<int>v;\n\t\tbool flag=0;\n\t\twhile(1){\n\t\t\tint k=s[tp];\n\t\t\tif(k==0){\n\t\t\t\tflag=1;\n\t\t\t}\n\t\t\tv.push_back(k);\n\t\t\tinstack[k]=0;\n\t\t\ttp--;\n\t\t\tif(k==u){\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif(flag){\n\t\t\tfor(auto i:v){\n\t\t\t\tscc[i]=0;\n\t\t\t}\n\t\t}else{\n\t\t\tsc++;\n\t\t\tfor(auto i:v){\n\t\t\t\tscc[i]=sc;\n\t\t\t}\n\t\t}\n\t}\n}\nvoid suodian(){\n\tfor(int i=0;i<=n;i++){\n\t\tfor(auto j:g[i]){\n\t\t\tif(scc[i]!=scc[j]){\n\t\t\t\tnewg[scc[i]].push_back(scc[j]);\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=0;i<=sc;i++){\n\t\tfor(auto j:newg[i]){\n\t\t\tprv[j].push_back(i);\n\t\t}\n\t}\n}\nvoid dfs(int u){\n\tif(f[u]){\n\t\treturn ;\n\t}\n\tf[u]=1;\n\tfor(auto v:newg[u]){\n\t\tdfs(v);\n\t}\n}\nint main(){\n\t//freopen(\"xx.in\",\"r\",stdin);\n\t//freopen(\"xx.out\",\"w\",stdout);\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\twhile(cin>>n>>m){\n\t\tdfncnt=tp=sc=ans=0;\n\t\tfor(int i=0;i<=n;i++){\n\t\t\tdfn[i]=low[i]=s[i]=instack[i]=scc[i]=f[i]=0;\n\t\t\tg[i].clear(),prv[i].clear(),newg[i].clear();\n\t\t}\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tint u,v;\n\t\t\tcin>>u>>v;\n\t\t\tg[u].push_back(v);\n\t\t}\n\t\tfor(int i=0;i<=n;i++){\n\t\t\tif(!dfn[i]){\n\t\t\t\ttarjan(i);\n\t\t\t}\n\t\t}\n\t\tsuodian();\n\t\tdfs(0);\n\t\tfor(int i=1;i<=sc;i++){\n\t\t\tif((!f[i])&&prv[i].empty()){\n\t\t\t\tans++;\n\t\t\t}\n\t\t}\n\t\tcout<<ans<<\"\\n\";\n\t}\n\treturn 0;\n}\n```\n\n然后我们就会发现，这道题其实只需要 $O(n+m)$ 的时间即可通过，所以 $n$ 没必要给的那么小。\n\n截止发帖时间，本思路是最优解。（~~总共也只要两个人 A 了这道题~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ko73l08j"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA12645",
+ "fetched_at": "2026-12-30T13:51:04+08:00",
+ "source": "luogu.com.cn"
+}

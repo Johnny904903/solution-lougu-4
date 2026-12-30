@@ -1,0 +1,82 @@
+{
+ "pid": "UVA11983",
+ "type": "UVA",
+ "name": "Weird Advertisement",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  298
+ ],
+ "tagNames": [
+  "线段树",
+  "扫描线"
+ ],
+ "totalSubmit": 30,
+ "totalAccepted": 7,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2\n2 1\n0 0 4 4\n1 1 2 5\n2 2\n0 0 4 4\n1 1 2 5",
+   "Case 1: 27\nCase 2: 8"
+  ]
+ ],
+ "content": {
+  "name": "Weird Advertisement",
+  "background": null,
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=229&page=show_problem&problem=3134\n\n[PDF](https://uva.onlinejudge.org/external/119/p11983.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11983/e5914cb6760cc9b2882495135c8c0f2c9f89bf6c.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11983/9334353b399bafdfb3e0356f606ada52da9f056f.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11983/dbb0e8ac9391bd9d49d2909c143336ac6e965537.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "te8wf6rf",
+   "title": "题解：UVA11983 Weird Advertisement",
+   "category": 2,
+   "time": 1757083446,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 602171,
+    "name": "InverseMatrix"
+   },
+   "content": "这道题目使英文的，所以我们先来翻译一下题面。题面是关于一个地区 2DPlaneLand 和 UseAndSmile 公司的，现在它们要在一个长方形的区域里面对一个子长方形进行推销，求的就是至少被推销了 $k$ 次的方块数量（如果每一个小正方体都是单位正方体，那么该数量即为面积）。\n\n一大堆的矩形？我们立刻想到[扫描线](https://oi-wiki.org/geometry/scanning/)。注意，学习扫描线需要[线段树](https://oi-wiki.org/ds/seg/)的前置知识。\n\n扫描线的原始功能是统计矩形面积并的，然而做过 [CF845E](https://www.luogu.com.cn/problem/CF845E)（[CF 链接](https://codeforces.com/problemset/problem/845/E)）的都知道，对于线段树即便被套在了扫描线算放框架里面它依然可以通过懒标记传递来解决子区间问题。因为只关心根节点的答案，所以我们不需要进行懒标记下传。我们定于两个懒标记，第一个 $cnt$，表示管辖区间整体覆盖次数；第二个 $len_i$，表示被覆盖了 $i$ 次的总长度。剩下的就是扫描线和线段树的事情了，问题解决！注意在得到左右子节点答案之后更新父节点答案时要先清空 $len_i$。显然如果 $len_i>k$，那么这个会被统计进 $cnt$ 而不是 $len_i$，所以开 $k_{max}=10$ 即可。具体的线段树代码实现见代码。\n\n另外的几个提示：\n- 注意本题需要对 $y$ 进行离散化，离散化数组需要开 $2$ 倍 $N$ 空间。\n- 扫描线的线段树数组要开 $8$ 倍 $N$ 空间，因为线段树自带 $4$ 倍，然后离散化之后，$y$ 有两个坐标，在线段树中即使两个，整体就是 $8$ 倍。\n- 注意由于没有懒标记上传，我们在更新节点的时候如果可以直接更新 $cnt$，我们也需要使用 `recover(x,l,r)` 来起到更新 $len_i$ 的作用。\n- 在离散化之后我习惯不更改原数组，所以写了一个 `getid(x)`，用于得到 $x$ 在离散化之后的值。\n\n### 代码实现\n\n```cpp line_numbers\n#include<iostream>\n#include<algorithm>\n#include<cstring>\n#define int long long\n#define lc (x<<1)\n#define rc (x<<1|1)\nusing namespace std;\n\nconst int MAXN=3e5+5;\nint t,n,k,ans,sz,y[MAXN<<1],cnt[MAXN<<3],len[MAXN<<3][11];\nstruct xy{\n    int x1,y1,x2,y2;\n}a[MAXN];\nstruct node{\n    int x,l,r,v; //v=-1/+1\n    bool operator<(const node& b)const{\n        return x<b.x;\n    }\n}s[MAXN<<1];\n\nint getid(int x){\n    return lower_bound(y+1,y+sz+1,x)-y;\n}\nvoid recover(int x,int l,int r){\n    memset(len[x],0,sizeof len[x]);\n    for(int i=0;i<=min(k,cnt[x]);i++)\n        len[x][i]=y[r+1]-y[l];\n    if(l!=r) //非叶子\n        for(int i=1;cnt[x]+i<=k;i++)\n            len[x][cnt[x]+i]=len[lc][i]+len[rc][i];\n}\nvoid update(int x,int l,int r,int ql,int qr,int k){\n    if(ql<=l&&r<=qr){\n        cnt[x]+=k,recover(x,l,r);\n        return;\n    }\n    int mid=l+r>>1;\n    if(ql<=mid)update(lc,l,mid,ql,qr,k);\n    if(qr>mid)update(rc,mid+1,r,ql,qr,k);\n    recover(x,l,r);\n}\n\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr),cout.tie(nullptr);\n    cin>>t;\n    for(int _=1;_<=t;_++){\n        cin>>n>>k;\n        for(int i=1;i<=n;i++){\n            cin>>a[i].x1>>a[i].y1>>a[i].x2>>a[i].y2;\n            y[i]=a[i].y1,y[n+i]=a[i].y2+1;\n        }\n        for(int i=1;i<=n;i++){\n            s[i].x=a[i].x1;\n            s[i].l=a[i].y1;\n            s[i].r=a[i].y2+1;\n            s[i].v=1;\n            s[n+i]=node{a[i].x2+1,s[i].l,s[i].r,-1};\n        }\n        sort(y+1,y+2*n+1);\n        sz=unique(y+1,y+2*n+1)-y-1;\n        sort(s+1,s+2*n+1);\n        memset(len,0,sizeof len);\n        memset(cnt,0,sizeof cnt);\n        ans=0;\n        for(int i=1;i<=2*n;i++){\n            if(i>1&&s[i].x!=s[i-1].x)\n                ans+=len[1][k]*(s[i].x-s[i-1].x);\n            update(1,1,sz-1,getid(s[i].l),getid(s[i].r)-1,s[i].v);\n            // cout<<i<<':'<<ans<<endl;\n        }\n        cout<<\"Case \"<<_<<\": \"<<ans<<endl;\n    }\n    return 0;\n}\n```\n\n### 后记\n\n[洛谷 AC 记录](https://www.luogu.com.cn/record/234425653)，UVA AC 提交编号：30642938。\n\n有问题请私信问我。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/te8wf6rf"
+  },
+  {
+   "lid": "gxxljd17",
+   "title": "题解 UVA11983 【Weird Advertisement】",
+   "category": 2,
+   "time": 1547562310,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 64261,
+    "name": "紫题"
+   },
+   "content": "### 题意：在坐标系内给出N个矩形，求至少被覆盖k次的面积\n\n扫描线~~毒瘤~~好题\n\n提交20+次才AC，发个题解纪念一下\n\n**前置技能：线段树，扫描线**\n\n先将y坐标离散化，然后对每个矩形$(x0,y0,x1,y1)$，保存为两个四元组\n$(x0,y0,y1+1,1)$和$(x1+1,y0,y1+1,-1)$\n\n对所有四元组按照$x$排序后，用扫描线的套路求出当前被覆盖k次的长度$len$，累加答案即可\n\n关于扫描线求矩形面积并的基本用法可以百度板子题**POJ1151 Atlantis**，这里不再赘述\n\n另外，本题只关心根节点的答案，所以线段树可以不用下传延迟标记；\n\n线段树每个节点$(l,r)$保存被覆盖的次数$cnt$,和覆盖$i$次的长度$len[i]$；\n\n每扫描一个四元组$(x,y1,y2,c)$，就将区间$(val(y1),val(y2)-1)$代表的线段树节点都加上$c$，然后从下往上更新$len$即可。另外要注意坐标边界问题。\n\n$Code:$\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nstruct w{\n    int x, yd, yu, c;\n    bool operator < (const w &g) const { return x < g.x; }\n}q[60010];\nstruct tree{ int cnt, len[11]; }ak[240010];\nint s[60010], n, m, k, t;\ninline int val(int x) { return lower_bound(s + 1, s + m + 1, x) - s; }\ninline int raw(int x) { return s[x]; }\nvoid build(int p, int l, int r) {\n    ak[p].cnt = 0;\n    memset(ak[p].len, 0, sizeof(ak[p].len));\n    if(l == r) return;\n    int mid = (l + r) >> 1;\n    build(p * 2, l, mid); build(p * 2 + 1, mid + 1, r);\n}\nvoid update(int p, int l, int r) {\n    memset(ak[p].len, 0, sizeof(ak[p].len));\n    for(int i = 0; i <= min(k, ak[p].cnt); i++) ak[p].len[i] = raw(r + 1) - raw(l);\n    if(l != r) for(int i = 1; ak[p].cnt + i <= k; i++)\n        ak[p].len[ak[p].cnt + i] = ak[p * 2].len[i] + ak[p * 2 + 1].len[i];\n}\nvoid add(int p, int l, int r, int s, int t, int va) {\n    if(l > t || r < s) return;\n    if(l >= s && r <= t) {\n        ak[p].cnt += va; update(p, l, r);\n        return;\n    }\n    int mid = (l + r) >> 1;\n    add(p * 2, l, mid, s, t, va), add(p * 2 + 1, mid + 1, r, s, t, va);\n    update(p, l, r);\n}\nint main() {\n    scanf(\"%d\", &t);\n    for(int step = 1; step <= t; step++) {\n        int aa, bb, cc, dd; long long ans = 0;\n        scanf(\"%d%d\", &n, &k);\n        for(int i = 1; i <= n; i++) {\n            scanf(\"%d%d%d%d\", &aa, &bb, &cc, &dd);\n            q[2 * i - 1] = (w){aa, bb, dd + 1, 1}, q[2 * i] = (w){cc + 1, bb, dd + 1, -1};\n            s[2 * i - 1] = bb, s[2 * i] = dd + 1;\n        }\n        sort(q + 1, q + 2 * n + 1);\n        sort(s + 1, s + 2 * n + 1);\n        m = unique(s + 1, s + 2 * n + 1) - s - 1;\n        build(1, 1, m - 1);\n        for(int i = 1; i <= 2 * n; i++) {\n            if(i > 1 && q[i].x != q[i - 1].x) ans += 1ll * ak[1].len[k] * (q[i].x - q[i - 1].x);\n            add(1, 1, m - 1, val(q[i].yd), val(q[i].yu) - 1, q[i].c);\n        }\n        printf(\"Case %d: %lld\\n\", step, ans);\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gxxljd17"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11983",
+ "fetched_at": "2026-12-30T13:50:48+08:00",
+ "source": "luogu.com.cn"
+}

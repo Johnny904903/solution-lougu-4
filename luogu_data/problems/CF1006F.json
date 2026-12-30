@@ -1,0 +1,202 @@
+{
+ "pid": "CF1006F",
+ "type": "CF",
+ "name": "Xor-Paths",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  4,
+  380
+ ],
+ "tagNames": [
+  "搜索",
+  "折半搜索 meet in the middle"
+ ],
+ "totalSubmit": 2528,
+ "totalAccepted": 958,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3 11\n2 1 5\n7 10 0\n12 6 4\n",
+   "3\n"
+  ],
+  [
+   "3 4 2\n1 3 3 3\n0 3 3 2\n3 0 1 1\n",
+   "5\n"
+  ],
+  [
+   "3 4 1000000000000000000\n1 3 3 3\n0 3 3 2\n3 0 1 1\n",
+   "0\n"
+  ]
+ ],
+ "content": {
+  "name": "Xor-Paths",
+  "background": null,
+  "description": "有一个大小为 $n \\times m$ 的矩形网格。每个格子上写有一个数字；第 $(i, j)$ 个格子上的数字为 $a_{i, j}$。你的任务是计算从左上角格子 $(1, 1)$ 到右下角格子 $(n, m)$ 的路径数，要求满足以下约束：\n\n- 你只能向右或向下移动。具体来说，从格子 $(i, j)$ 可以移动到 $(i, j + 1)$ 或 $(i + 1, j)$，目标格子不能超出网格范围。\n- 从 $(1, 1)$ 到 $(n, m)$ 路径上所有数字的异或和必须等于 $k$（异或操作是按位异或，在 Java 或 C++ 中用 '^' 表示，在 Pascal 中用 \"xor\" 表示）。\n\n请计算在给定网格中满足条件的路径数。",
+  "formatI": "输入的第一行包含三个整数 $n$、$m$ 和 $k$（$1 \\le n, m \\le 20$，$0 \\le k \\le 10^{18}$）——网格的高度、宽度和目标异或值 $k$。\n\n接下来的 $n$ 行，每行包含 $m$ 个整数，第 $i$ 行第 $j$ 个元素为 $a_{i, j}$（$0 \\le a_{i, j} \\le 10^{18}$）。",
+  "formatO": "输出一个整数，表示从 $(1, 1)$ 到 $(n, m)$ 且异或和等于 $k$ 的路径数。",
+  "hint": "第一个样例的所有路径：\n\n- $(1, 1) \\rightarrow (2, 1) \\rightarrow (3, 1) \\rightarrow (3, 2) \\rightarrow (3, 3)$；\n- $(1, 1) \\rightarrow (2, 1) \\rightarrow (2, 2) \\rightarrow (2, 3) \\rightarrow (3, 3)$；\n- $(1, 1) \\rightarrow (1, 2) \\rightarrow (2, 2) \\rightarrow (3, 2) \\rightarrow (3, 3)$。\n\n第二个样例的所有路径：\n\n- $(1, 1) \\rightarrow (2, 1) \\rightarrow (3, 1) \\rightarrow (3, 2) \\rightarrow (3, 3) \\rightarrow (3, 4)$；\n- $(1, 1) \\rightarrow (2, 1) \\rightarrow (2, 2) \\rightarrow (3, 2) \\rightarrow (3, 3) \\rightarrow (3, 4)$；\n- $(1, 1) \\rightarrow (2, 1) \\rightarrow (2, 2) \\rightarrow (2, 3) \\rightarrow (2, 4) \\rightarrow (3, 4)$；\n- $(1, 1) \\rightarrow (1, 2) \\rightarrow (2, 2) \\rightarrow (2, 3) \\rightarrow (3, 3) \\rightarrow (3, 4)$；\n- $(1, 1) \\rightarrow (1, 2) \\rightarrow (1, 3) \\rightarrow (2, 3) \\rightarrow (3, 3) \\rightarrow (3, 4)$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6kwz3c7z",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1589528674,
+   "upvote": 18,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 72043,
+    "name": "jdsb"
+   },
+   "content": "## 题意\n给出一个矩阵，求出从左上角到右下角所经过的点的点权异或和为k的路径数\n\n## 分析\n首先我们发现$n$，$m$的范围很小，只有20，所以可以考虑搜索，开一个$map$数组$s[i][j][k]$，表示走到$(i,j)$时，异或和为$k$的路径数，但是此时的时间复杂度为$2^{40}$，会发现还是要T，所以我们就要优化。考虑双向搜索，以对角线为界限，第一个dfs记录从左上角到对角线的方案，第二个dfs从右下角出发，每当走到对角线时就累计答案，这时时间复杂度就能优化到$2^{20}$。这样就不会T了。一些细节在代码里有说明。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\nint n,m;\nll k,a[25][25],ans;\nmap<ll,ll> s[25][25];\nvoid dfs1(int x,int y,ll sum)\n{\n\tif(x>n||y>m) return;\n\t//以(n+m)/2+1为对角线，到达这里时就退出 \n\tif(x+y==(n+m)/2+1)\n\t{\n\t\t++s[x][y][sum];\n\t\treturn;\n\t}\n\tdfs1(x+1,y,a[x+1][y]^sum);\n\tdfs1(x,y+1,a[x][y+1]^sum);\n\t//只向下边和右边走 \n}\nvoid dfs2(int x,int y,ll sum)\n{\n\tif(x<1||y<1) return;\n\tif(x+y==(n+m)/2+1)\n\t{\n\t\tans+=s[x][y][sum^k^a[x][y]];\n\t\t/*一个小技巧，一个数异或两次等于没异或，从头到(x,y)\n\t\t和从尾到(x,y)都异或了一次，在异或一次才算异或过它*/ \n\t\treturn;\n\t}\n\tdfs2(x-1,y,a[x-1][y]^sum);\n\tdfs2(x,y-1,a[x][y-1]^sum);\n\t//反向dfs，只向上边和左边走 \n}\nint main()\n{\n\tscanf(\"%d%d%lld\",&n,&m,&k);\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=m;j++)\n\t\t\tscanf(\"%lld\",&a[i][j]);\n\tdfs1(1,1,a[1][1]);\n\tdfs2(n,m,a[n][m]);\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6kwz3c7z"
+  },
+  {
+   "lid": "lrbneys6",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1538393563,
+   "upvote": 6,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 92520,
+    "name": "psychosocial"
+   },
+   "content": "首先我们看一看这个题的题面\n\n**大意就是从起点左上角走到终点右下角，只能向下或向右走，计算一下路上异或和为k的路径有多少**\n\n下面开始构造代码\n\n首先看看直接爆搜的复杂度算出来是2的（m+n）次方，这个数处在一个不上不下的位置，实在是不太确定能不能过掉，正好处在被卡时间限制的边缘。\n\n所以我们就可以稍微优化一点点思路，即更高端的操作\n\n# 双向搜索\n\n这个noip好像不考但是学学也没坏处额开拓一下思路\n\n双向搜索顾名思义就是两个方向的搜索，从左上和右下两个方向同时开始广搜，一起向中间靠拢，这样就能保证时间不超（但其实时间依然很长），保证了时间复杂度是2的（m+n）/2次方。\n\n上代码吧，比较丑而且十分模板化，加了一点点判断异或的操作而已（记代码的我逃走）\n\n从左上跑一半，右下跑一半，\n跑到相同点时将答案传回\n\n\n这里我用的双向dfs\n\n\n\n\t#include<bits/stdc++.h>\n\tusing namespace std;\n\ttypedef long long ll;\n\tint n,m;\n\tll k,a[25][25];\n\tmap<ll,ll> dp[25];\n\tvoid dfs(int x,int y,ll s) \n\t{\n\t\tif (x>n||y>m) return;\n\t\tif ((x+y)==(n+m)/2+1) \n\t{\n\t\tdp[x][s^a[x][y]]++;\n\t\treturn;\n\n\t}\n\t\tdfs(x+1,y,s^a[x][y]);//操作一波每个格子上的异或运算\n\t\tdfs(x,y+1,s^a[x][y]);\n\n\t}\n\t\tll sm(int x,int y,ll s) \n\t{\n   \t if (x<1||y<1) \n\t\treturn 0;\n\t\tif ((x+y)==(n+m)/2+1) \n\t\treturn dp[x][s];\n\t\treturn sm(x-1,y,s^a[x][y])+sm(x,y-1,s^a[x][y]);\n\t}\n\tint main()\n\t{ \n    \tscanf(\"%d%d%lld\",&n,&m,&k);\n    for(int i=1; i<=n; i++)\n      for(int j=1; j<=m; j++)  \n        scanf(\"%lld\",&a[i][j]);\n    dfs(1,1,0);\n    printf(\"%lld\\n\",sm(n,m,k));\n      return 0;  \n\t}\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lrbneys6"
+  },
+  {
+   "lid": "dq3e8vs0",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1557744818,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 32139,
+    "name": "Heartlessly"
+   },
+   "content": "## Description\n\n给定一个 $n \\times m$ 的网格，每个格子的权值为 $a_{i,j}$，现在要从 $(1,1)$ 走到 $(n,m)$，求异或和等于 $k$ 的路径数。\n\n$(1 \\leq n,m \\leq 20,0 \\leq a_{i,j},k \\leq 10^{18})$\n\n\n## Solution\n\n$n,m$ 的范围很小，所以考虑搜索。\n\n直接暴搜显然不行，因为路径数很多。\n\n所以使用 **折半搜索** 。\n\n从起点和终点开始分别搜索，搜到对角线停止，设路径总数为 $k$，则时间复杂度可以降为 $O(\\sqrt k)$ 。\n\n起点开始只能向下或向右走，终点开始只能向上或向左走，注意边界。\n\n![E5JeZ6.png](https://s2.ax1x.com/2019/05/13/E5JeZ6.png)\n\n我们可以开一个 $\\rm map$ 存下从 $(1,1)$ 到对角线上的点 $(x,y)$ 异或和为 $val$ 的路径数。第二次搜到 $(x,y)$ 时，若当前异或和为 $val$，则答案需要加上从 $(1,1)$ 到 $(x,y)$ 异或和为 $k \\oplus val$ 的路径数（$\\oplus$ 表示异或，异或的逆运算也是异或）。\n\n怎么判断 $(x,y)$ 是否在对角线上？只要看 $x+y$ 是否与 $\\left \\lfloor \\frac{n + m}{2} \\right \\rfloor + 1$ 相等即可（对角线是一次函数）。至于为什么 $+1$，是因为能够防止 $n = m = 1$ 的情况出错。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL;\n\ntemplate <class T>\ninline void read(T &x) {\n    x = 0;\n    char c = getchar();\n    bool f = 0;\n    for (; !isdigit(c); c = getchar()) f ^= c == '-';\n    for (; isdigit(c); c = getchar()) x = x * 10 + (c ^ 48);\n    x = f ? -x : x;\n}\n\ntemplate <class T>\ninline void write(T x) {\n    if (x < 0) {\n        putchar('-');\n        x = -x;\n    }\n    T y = 1;\n    int len = 1;\n    for (; y <= x / 10; y *= 10) ++len;\n    for (; len; --len, x %= y, y /= 10) putchar(x / y + 48);\n}\n\nconst int MAXN = 20;\nint n, m;\nLL k, ans, a[MAXN + 5][MAXN + 5];\nmap<LL, LL> cnt[MAXN + 5][MAXN + 5];\n\nvoid dfs1(int x, int y, LL val) {//表示当前到点 (x,y)，路径异或和为 val \n    if (x + y == (n + m) / 2 + 1) {\n        ++cnt[x][y][val];//统计 (1,1) -> (x,y) 异或和为 val 的路径数 \n        return;\n    }\n    if (x < n) dfs1(x + 1, y, val ^ a[x + 1][y]);\n    if (y < m) dfs1(x, y + 1, val ^ a[x][y + 1]);\n}\n\nvoid dfs2(int x, int y, LL val) {\n    if (x + y == (n + m) / 2 + 1) {//搜到对角线就停止\n        ans += cnt[x][y][k ^ val ^ a[x][y]];\n        //这里异或 a[x][y] 是因为第二次到这个点多异或了 (x,y) 一次，\n        //而第一次到 (x,y) 时已经异或过了，再异或一次相当于只保留一次异或 \n        return;\n    }\n    if (x > 1) dfs2(x - 1, y, val ^ a[x - 1][y]);\n    if (y > 1) dfs2(x, y - 1, val ^ a[x][y - 1]);\n}\n\nint main() {\n    read(n), read(m), read(k);\n    for (int i = 1; i <= n; ++i)\n        for (int j = 1; j <= m; ++j)\n            read(a[i][j]);\n    dfs1(1, 1, a[1][1]), dfs2(n, m, a[n][m]);\n    write(ans);\n    putchar('\\n');\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dq3e8vs0"
+  },
+  {
+   "lid": "r5exond3",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1538417280,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 45476,
+    "name": "Wichiene"
+   },
+   "content": "## 第一个双向dfs  \n### 啊\n\n# 题目翻译\n有n*m的格子，从（1，1）走到（n，m），只能向下/右走。\n每个格子上有权值，求走过格子的权值的异或和=k的方案数\n\n（语文太差了我尽力了\n\n从前往后搜，然后从后往前搜\n到对角线上的点就停下，统计方案数\n\n代码\n———————————————————————————————\n```\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<queue>\n#include<algorithm>\n#include<cmath>\n#include<map> \n#define ll long long\nusing namespace std;\nmap<ll,ll>mp[21][21];//我觉得int也可以emmmm\nll tot,k,a[21][21];\nll n,m;\nvoid dfs(ll x1,ll y1,ll v1)//x1,y1:坐标；v1：异或和\n{\n\tif(x1+y1==n+1)//对角线\n\t{\n\t\tmp[x1][y1][v1]++;//到这里，异或和是v\n\t\treturn;\n\t}\n\t\n\tif(x1<n)dfs(x1+1,y1,v1^a[x1+1][y1]);\n\tif(y1<m)dfs(x1,y1+1,v1^a[x1][y1+1]);//往后搜\n } \n void dfss(ll x2,ll y2,ll v2)\n{\n\tif(x2+y2==n+1)\n\t{\n\t\ttot+=mp[x2][y2][v2^k^a[x2][y2]];\n        //上一句：~~组织语言……emmm……弃疗~~\n        //见下面吧。。。dalao随意。。。~~比我菜的真的有吗。。不写可以吗。。~~\n\t\treturn;\n\t}\n\tif(x2>1)dfss(x2-1,y2,v2^a[x2-1][y2]);\n\tif(y2>1)dfss(x2,y2-1,v2^a[x2][y2-1]);//往前搜\n } \nint main()\n{\n\tcin>>n>>m>>k;\n\tfor(int i=1;i<=n;i++)\n\tfor(int j=1;j<=m;j++)\n\tcin>>a[i][j];\n\tdfs(1,1,a[1][1]);\n\tdfss(n,m,a[n][m]);//没了\n\tcout<<tot; \n}\n```\n上面的那个地方\n\n1.不要把x1，y1..再。亦或。一遍。了。^的逆运算就是^, a^b^b=a.\n还有a^b=c则a^c=b.\n\n2.上面统计了到x1,y1的异或和为v1的方案数。我们就~~硬生生~~把它接起来，如果这次搜索到x1，y1的异或和为v1^k，那么就是有mp[x1][y1][v1]的方案了\n\n3.没有3\n\n另外，不用回溯也无所谓判重。毕竟他好像走不回来\n\n~~再另外。。感谢一下wjh和zhn。。大佬~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r5exond3"
+  },
+  {
+   "lid": "bs84edgk",
+   "title": "XorPaths",
+   "category": 2,
+   "time": 1538449982,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 35335,
+    "name": "昤昽"
+   },
+   "content": "[CF1006F Xor Paths](https://www.luogu.org/problemnew/show/CF1006F)  \n\n这道题如果范围在10以内的话,可以用普通的$bfs$搜过,但是因为范围到达$20$,普通的搜索会炸.因此需要换个算法.\n\n因为起点wei固定点$(1,1)$,重点也为固定点$(n,m)$,且到达终点时的\"异或和\"为固定值$k$,因此可以考虑使用\"双向广度优先搜索\".\n\n先设定一条\"终点线\",正搜反搜到达终点线时都停止.如果在同一个点有重合的状态,则可以统计答案.\n\n因为正反都只搜大约一半,因此与搜索一个$n \\leq 10$ 的矩阵相当,不会TLE\n\n```cpp\n#include <iostream>\n#include <queue>\n#include <map>\n\nusing namespace std;\n\ntypedef long long LL;\n\nconst int  MAXN = 20+5;\n\nstruct State{\n    int x,y;\n    LL val;\n    State(int a=0,int b=0,LL v=0):x(a),y(b),val(v){}\n};\n\nint n,m,mid;\nLL a[MAXN][MAXN],k;\n\nmap<LL,int>MAP[MAXN << 1];\n\nbool valid(int x,int y)\n{\n    return x>=1 && x<=n && y>=1 && y<=m;\n}\nint main()\n{\n//\tfreopen(\"xor.in\",\"r\",stdin);\n\n    cin >> n >> m >> k;\n    mid = (n+m+2) >> 1;\n    for(int i=1;i<=n;i++)\n        for(int j=1;j<=m;j++) cin >> a[i][j];\n\n    LL ans = 0;\n\n    queue<State>q;\n    q.push(State(1,1,a[1][1]));\n    while(!q.empty())\n    {\n        State u = q.front(); q.pop();\n        int x = u.x,y = u.y;\n        LL val = u.val;\n        if(x + y == mid)\n        {\n            if(MAP[x].count(val)) ++MAP[x][val];\n            else MAP[x][val] = 1;\n        }\n        else\n        {\n            if(valid(x+1,y)) q.push(State(x+1,y,val^a[x+1][y]));\n            if(valid(x,y+1)) q.push(State(x,y+1,val^a[x][y+1]));\n        }\n    }\n\n    q.push(State(n,m,k));\n    while(!q.empty())\n    {\n        State u = q.front(); q.pop();\n        int x = u.x,y = u.y;\n        LL val = u.val;\n        if(x + y == mid) ans += MAP[x][val];\n        else\n        {\n            if(valid(x-1,y)) q.push(State(x-1,y,val^a[x][y]));\n            if(valid(x,y-1)) q.push(State(x,y-1,val^a[x][y]));\n        }\n    }\n\n    cout << ans << endl;\n}\n```\n\n~~调试了两天原来是把一个减号写成了加号...~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bs84edgk"
+  },
+  {
+   "lid": "nrogpy59",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1538379522,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 52356,
+    "name": "#SUSPENDED#"
+   },
+   "content": "~~难得会做的F题~~\n# 核心算法:折半搜索\n\n直接搜索虽然可行，但复杂度难以忍受....\n\n呀，既然给我们了起点和终点，而且统计的是路径和，\n\n折半搜索不就吼了～\n\n通过简单分析，$(n+m+2)/2$为中间的位置。\n又因若$a \\oplus b=k$，则$k \\oplus b=a$这一性质。\n将搜索到一半时的异或和存在一个map里面即可。\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <cstring>\n#include <string>\n#include <stack>\n#include <utility>\n#include <functional>\n#include <cstdlib>\n#include <cmath>\n#include <vector>\n#include <algorithm>\n#include <map>\n#include <queue>\n#define rep(i,a,b) for(int i=(a);i<=(b);++i)\n#define RI register int \nusing namespace std;\ntypedef long long ll;\ntypedef pair<int,int> P;\nconst int maxn=100010;\ninline ll read(){\n    char ch=getchar();ll x=0,f=1;\n    while(ch<'0'||ch >'9') {\n        if(ch=='-') f=-1;\n        ch=getchar();\n    }\n    while('0'<=ch&&ch<='9') {\n        x=x*10+ch-'0';\n        ch=getchar();\n    }\n    return x*f;\n}\ninline void print(ll k){\n    if(k<0) k=-k,putchar('-');\n    if(k>9) print(k/10);\n    putchar(k%10+48);\n}\nll ans;\nll n,m,k;\nll mapp[25][25];\nmap<ll,ll> mp[25][25];\nvoid dfs(ll xx,ll yy,ll cur){\n    if(xx<1||xx>n||yy<1||yy>m) return ;\n    cur^=mapp[xx][yy];\n    if(xx+yy==(n+m+2)>>1){\n        mp[xx][yy][cur]++;\n        return;\n    }\n    dfs(xx+1,yy,cur);\n    dfs(xx,yy+1,cur);\n}\n//千万不要在dfss里面调用dfs...\n//必须再写一遍，又犯这种脑残错....\nvoid dfss(ll xx,ll yy,ll cur){\n    if(xx<1||xx>n||yy<1||yy>m) return ;\n    if(xx+yy==(n+m+2)>>1){\n        ans+=mp[xx][yy][k^cur];\n        return;\n    }\n    cur^=mapp[xx][yy];\n    dfss(xx-1,yy,cur);\n    dfss(xx,yy-1,cur);\n}\nint main(){\n    //freopen(\"xor.in\",\"r\",stdin);\n    //freopen(\"xor.out\",\"w\",stdout);\n    n=read();\n    m=read();\n    k=read();\n    rep(i,1,n)\n        rep(j,1,m)\n            mapp[i][j]=read();\n    dfs(1,1,0);\n    dfss(n,m,0);\n    print(ans);\n    putchar('\\n');\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nrogpy59"
+  },
+  {
+   "lid": "j5elnwcz",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1609579173,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 203317,
+    "name": "Parat_rooper"
+   },
+   "content": "# 题面翻译：\n给定一个n*m的矩阵，要从左上角(1,1)走到右下角(n,m)，每次只能朝右走或者朝下走，求路径的异或和为k的方案数。\n\n## 解题思路：\n首先确定直接搜索肯定会挂，必须要优化\n\n**那么如何优化呢？**\n\n这就引出了我们的双向搜索\n\n**双向搜索**\n\n~~又名众人拾柴火焰高一头搜太慢我两头搜还挂就怪了搜索~~   \n~~这种搜索的精髓就在于你看上去似乎代码更复杂了，但其实你的速度“噌噌噌”地往上涨~~\n\n\n**瞎扯结束。。。**\n\n------------\n\n我们确定双向搜索是比较优的，那么现在考虑搜索方法：\n1. 肯定要有两个方向（从（1,1）开始和从（n,m）开始）\n2. 递归终止条件  （肯定是在中间的某一条线上，就假设它是（n+m）/2好了）\n3. $ans$ 更新的条件（我们要用一个 $unordered\\_map$ 或 $map$ 来存到第一次搜索到那一条线的不同的异或值方案数， 然后在第二次搜索中，一旦到了这个点就加上一次第一次搜索到这的相统异或值的方案数）\n\n**上代码：**\n```cpp\n#include <iostream>\n#include <unordered_map>\n\nusing namespace std;\n\nconst int kMaxN = 21;\n\nunordered_map<long long, long long>mymap[kMaxN][kMaxN];\n\nint n, m;\nlong long ans, k, a[kMaxN][kMaxN];\n\nvoid dfs1(int x, int y, long long d)\n{\n  d = d ^ a[x][y];\n  if ((x + y) == ((n + m + 2) / 2))\n  {\n    mymap[x][y][d]++;\n    return;\n  }\n  if (x < n) {\n    dfs1(x + 1, y, d);\n  } \n  if (y < m) {\n    dfs1(x, y + 1, d);\n  }\n}\n\nvoid dfs2(int x, int y, long long d) \n{\n  if ((x + y) == ((n + m + 2) / 2)) {\n    ans += mymap[x][y][d];\n    return;\n  }\n  d = d ^ a[x][y];\n  if (x > 1) {\n    dfs2(x - 1, y, d);\n  }\n  if (y > 1) {\n    dfs2(x, y - 1, d);\n  }\n}\n\nint main() {\n  cin >> n >> m >> k;\n  for (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= m; j++) {\n      cin >> a[i][j];\n    }\n  }\n  dfs1(1, 1, 0);\n  dfs2(n, m, k);\n  cout << ans;\n  return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j5elnwcz"
+  },
+  {
+   "lid": "sd5m6blc",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1562843857,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 23243,
+    "name": "VenusM1nT"
+   },
+   "content": "$\\texttt{Meet in the middle}$。\n\n大水题一道。首先考虑直接爆搜，肯定会超时不用想，复杂度高达 $2^{40}$，但是如果对其折半的话，就是 $2\\times2^{20}$ 的复杂度，这个是完全可以接受的，所以我们矩阵折半，从 右上-左下 对角线分开，先搜左上这一块，把搜出的异或和记录在 $\\texttt{map}$ 里，再搜右下角，假如我们搜出的异或和为 $\\text{cnt}$，那么我们只需要找一下 $\\texttt{map}$ 里有多少个 $\\text{k xor cnt}$ 与之对应即可。\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 25\n#define reg register\n#define inl inline\n#define int long long\nusing namespace std;\nmap <int,int> mp[MAXN][MAXN];\nint n,m,k,a[MAXN][MAXN],lim,ans;\nvoid Dfs1(reg int x,reg int y,reg int cnt)\n{\n\tif(x<1 || x>n || y<1 || y>m) return;\n\tcnt^=a[x][y];\n\tif(x+y==lim)\n\t{\n\t\tmp[x][y][cnt]++;\n\t\treturn;\n\t}\n\tDfs1(x+1,y,cnt);\n\tDfs1(x,y+1,cnt);\n}\nvoid Dfs2(reg int x,reg int y,reg int cnt)\n{\n\tif(x<1 || x>n || y<1 || y>m) return;\n\tif(x+y==lim)\n\t{\n\t\tans+=mp[x][y][cnt^k];\n\t\treturn;\n\t}\n\tcnt^=a[x][y];\n\tDfs2(x-1,y,cnt);\n\tDfs2(x,y-1,cnt);\n}\nsigned main()\n{\n\tscanf(\"%lld %lld %lld\",&n,&m,&k);\n\tfor(reg int i=1;i<=n;i++)\n\t{\n\t\tfor(reg int j=1;j<=m;j++) scanf(\"%lld\",&a[i][j]);\n\t}\n\tlim=(n+m+2)/2;\n\tDfs1(1,1,0);\n\tDfs2(n,m,0);\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sd5m6blc"
+  },
+  {
+   "lid": "vf1di663",
+   "title": "题解 CF1006F 【Xor-Paths】",
+   "category": 2,
+   "time": 1541677124,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 49447,
+    "name": "永不复行"
+   },
+   "content": "自以为之前的题解不适合像我一样的粗心人\ndp可以二维，也可以压成一维，反正map垫着；\n\n一定要防越界，计算时由于a^b^b=a,有了统计的方法\n(k^fnw=nw)\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nstd::map<long long,long long> dp[450];\nlong long sum=0,n,m,a[25][25],k;\nvoid dfs(int x,int y,long long nw)\n{\n\tif((x+y)==(n+m)/2+1) \n\t{\n    \tdp[21*x+y][nw^a[x][y]]++;\n    \treturn;\n\t}\n\telse \n\t{\n\t\tif(x<n)dfs(x+1,y,nw^a[x][y]);\n\t\tif(y<m)dfs(x,y+1,nw^a[x][y]);\n\t}\n}\nvoid fdfs(int fx,int fy,long long fnw)\n{\n\tif((fx+fy)==(n+m)/2+1) \n\t{\n    //分配律将两端的乘法（次数1*次数2）分解，便于统计\n\t\tsum+=dp[21*fx+fy][k^fnw];\n\t\treturn;\n\t}\n\telse \n\t{\n\t\tif(fx-1)fdfs(fx-1,fy,fnw^a[fx][fy]);\n\t\tif(fy-1)fdfs(fx,fy-1,fnw^a[fx][fy]);\n\t}\n}\nint main()\n{\n\tscanf(\"%lld%lld%lld\",&n,&m,&k);\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=m;j++)\n\t\t\tscanf(\"%lld\",&a[i][j]);\n\tdfs(1,1,0);\n\tfdfs(n,m,0);\n\tprintf(\"%lld\\n\",sum);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vf1di663"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1006F",
+ "fetched_at": "2026-12-30T13:33:03+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,296 @@
+{
+ "pid": "CF41D",
+ "type": "CF",
+ "name": "Pawn",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3
+ ],
+ "tagNames": [
+  "动态规划 DP"
+ ],
+ "totalSubmit": 3093,
+ "totalAccepted": 906,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3 1\n123\n456\n789\n",
+   "16\n2\nRL\n"
+  ],
+  [
+   "3 3 0\n123\n456\n789\n",
+   "17\n3\nLR\n"
+  ],
+  [
+   "2 2 10\n98\n75\n",
+   "-1\n"
+  ]
+ ],
+ "content": {
+  "name": "Pawn",
+  "background": "",
+  "description": "国际象棋棋盘最底行站了一个兵。 它只有两种行动方式： 向左上或向右上走。 它可以选择从最低行哪个节点开始他的旅程。\n\n每个格子上有 $0\\sim9$ 颗豌豆，而士兵想移动到最上一行并且积累到尽可能多的豌豆。同时，因为这个士兵必须把豌豆平均分给自己和他的 $k$ 个兄弟，他所收集到的豌豆必须是 $k+1$ 的倍数。请找到他可以收集到的最多豌豆，并确定他的操作序列。\n\n规定士兵不能扔掉豌豆，并且他必须捡起所到达的每一个格子的所有豌豆。",
+  "formatI": "第一行三个整数 $n,m,k(2 \\le n,m \\le 100, 0 \\le k \\le 10)$ 行数、列数、士兵的兄弟们。\n\n接下来一个 $n \\times m$ 的矩阵，每个元素均是 $0\\sim9$ 的整数（不空格），描述该格的豌豆。第一行是最上一行，最后一行是最下一行。",
+  "formatO": "如果不能收集到 $k+1$ 倍数的豌豆，输出 `-1`.\n\n否则，输出第一行一个整数，为最多豌豆数；第二行一个整数，为士兵开始移动的位置；第三行包括 $n-1$ 个字母，`L`（表示向左上走）或 `R`（表示向右上走），表示士兵的行动序列。\n\n如果有多种收集到相同且是 $k+1$ 倍数数量的豌豆，你可以任意输出一种方案。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "las3rw0l",
+   "title": "CF41D  Pawn 题解",
+   "category": 2,
+   "time": 1667908964,
+   "upvote": 19,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 478885,
+    "name": "lenlen"
+   },
+   "content": "很好的一道 DP 题。\n\n### Problem\n\n题目大意：给定一个棋盘，你从最下面一行任选一个位置开始移动，每次只能向右上方或者左上方移动，求满足经过路径的权值和是 $k+1$ （给定常数）的倍数的情况下最大权值和是多少。\n\n数据范围： $n,m \\leq 100,k \\leq 10$。\n\n### Solution\n\n为了接下来的表述，我们将题目中的 $k$ 换用 $p$ 来表示。\n\n不看权值和是 $p+1$ 的倍数这个条件，很板子的一道 DP，然后加上这个条件，就不知道怎么设二维状态了。\n\n后来看了一眼题解，看到了第一句话： DP 不了，再加一维。觉得这句话很精髓。\n\n我们可以设 $dp_{i,j,k}$ 表示在 $i,j$ 位置能否达到权值为 $k$，值域就是 $\\{0,1\\}$。然后转移也就变得简单了：\n\n$$dp_{i,j,k}=dp_{i+1,j-1,k-a_{i,j}} \\mid dp_{i+1,j+1,k-a_{i,j}}$$\n\n（其中 $\\mid$ 是或运算符）\n\n当然边界超出之类的问题就不再多说了。注意你是从最后一行开始移动，所以横坐标要逆向枚举。最后我们可以先计算出可能的最大值 $x$（也就是枚举 $k$ 的边界），最后计算 $\\max\\limits_{j=1}^m dp_{1,j,ap}(a \\in \\mathbb N)$ 即可得出答案。\n\n本题还有一个要输出的东西，就是你所经过的路径，这点其实很好办，我们在更新状态的时候，看看该状态是从哪种状态更新过来的，顺便记录一下就可以了，可能有点抽象，具体看代码实践。\n\n### Code\n\n代码如下：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=107;\nint n,m,t;\nint f[N][N][N<<4];\nchar w[N][N][N<<4],ans[N];\nint a[N][N],mx,maax;\nstring s;\nint main()\n{\n    scanf(\"%d%d%d\",&n,&m,&t);t++;\n    for(int i=1;i<=n;i++)\n    {\n        cin>>s;s='?'+s;\n        maax=0;\n        for(int j=1;j<=m;j++) a[i][j]=s[j]-'0',maax=max(maax,a[i][j]);\n        mx+=maax;//这就是k的上界，k的大小不可能超过mx\n    }\n    for(int i=1;i<=m;i++) f[n+1][i][0]=1;\n    for(int i=n;i>=1;i--)//枚举横纵坐标\n    for(int j=1;j<=m;j++)\n    for(int k=mx;k>=a[i][j];k--)\n    {\n        if(j>1) \n        {\n            if(f[i+1][j-1][k-a[i][j]]) w[i][j][k]='R';//这个部分和下面类似的部分就是记录到达该点的应走的状态\n            f[i][j][k]|=f[i+1][j-1][k-a[i][j]];\n        }\n        if(j<m) //是m不是n\n        {\n            if(f[i+1][j+1][k-a[i][j]]) w[i][j][k]='L';\n            f[i][j][k]|=f[i+1][j+1][k-a[i][j]];\n        }\n    }\n    int flag=0;\n    for(int k=mx/t*t;k>=0&&!flag;k-=t)//枚举t的倍数\n    for(int i=1;i<=m&&!flag;i++) \n    {\n        if(f[1][i][k]) //找到答案的话，因为我们是从大到小寻找，所以第一个找到的答案必然是最优解\n        {\n            flag=1;\n            printf(\"%d\\n\",k);\n            int x=1,y=i,z=k;\n            while(x!=n)\n            {\n                ans[x]=w[x][y][z];\n                z-=a[x][y];\n                if(ans[x]=='R') y--;\n                else y++;\n                x++;\n            }\n            printf(\"%d\\n\",y);\n            for(int i=n-1;i;i--) cout<<ans[i];\n            cout<<\"\\n\";\n            break;\n        }\n    }\n    if(!flag) printf(\"-1\\n\");\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/las3rw0l"
+  },
+  {
+   "lid": "s0gpfnq8",
+   "title": "CF41D Pawn",
+   "category": 2,
+   "time": 1656851233,
+   "upvote": 6,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 317495,
+    "name": "JWRuixi"
+   },
+   "content": "这是一道很好的 dp 题，~~我想了好久。。。~~\n\n- 题意\n\n在 $n \\times m$ 棋盘上延斜线走，使得路径上的数和为 $k$ 的倍数且最大，输出这个最大值并输出路径和起始的列数，从第 $n$ 行走到第一行。\n\n- 分析\n\n考虑先去掉被 $k$ 整除的性质，那么就是一个很见到的二维 dp，直接设 $f_{i,j}$ 为走到 $(i,j)$ 的最大值，显然状态转移方程为：\n\n$$f_{i,j}=\\max\\{f_{i+1,j-1},f_{i+1,j+1}\\}+a_{i,j}$$\n\n现在考虑加上限制，发现做不了，所以只能加上一维，时间通不过再优化，设 $f_{i,j,r}$ 表示走到 $(i,j)$ 且模 $k$ 余 $r$ 的最大值。那么上一个的余数显然可以用这一个倒退回去，即：\n\n$$f_{i,j}=\\max\\{f_{i+1,j-1,r^\\prime},f_{i+1,j+1,r^\\prime}\\}+a_{i,j}$$\n\n其中满足：$r^\\prime=(r-a_{i,j}\\bmod (k+1)+(k+1))\\bmod (k+1)$\n\n至于路径吗，在 dp 的过程中记录下上以个转移的是右还是左，在用 dfs 退回去就完了。\n\n时间复杂度 $O(n^2m)$，可以通过本题。\n\n- code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nnamespace q_wr {\n\tinline int read() {\n\t\tchar c = getchar();\n\t\tint x = 0, f = 1;\n\t\twhile (c < '0' || c > '9') {\n\t\t\tif (c == '-') f = -1;\n\t\t\tc = getchar();\n\t\t}\n\t\twhile (c >= '0' && c <= '9') {\n\t\t\tx = (x << 1) + (x << 3) + c - '0';\n\t\t\tc = getchar();\n\t\t}\n\t\treturn x * f;\n\t}\n\tinline void write(int x) {\n\t\tif (x < 0) {\n\t\t\tx = ~(x - 1);\n\t\t\tputchar('-');\n\t\t}\n\t\tif (x > 9)\n\t\t\twrite(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\n\nusing namespace q_wr;\n\nconst int maxn = 105;\n\nint a[maxn][maxn], n, m, mod, f[maxn][maxn][maxn];\nchar trs[maxn][maxn][maxn];\n\nvoid print (int i, int j, int k) {\n\tif (i == n) {\n\t\twrite(j);\n\t\tputs(\"\");\n\t\treturn;\n\t}\n\tif (trs[i][j][k] == 'L') {\n\t\tprint(i + 1, j + 1, (k - a[i][j] % mod + mod) % mod);\n\t\tputchar('L');\n\t\treturn;\n\t}\n\tif (trs[i][j][k] == 'R') {\n\t\tprint(i + 1, j - 1, (k - a[i][j] % mod + mod) % mod);\n\t\tputchar('R');\n\t\treturn;\n\t}\n}\n\nsigned main () {\n\tn = read(), m = read(), mod = read() + 1;\n\tfor (int i = 1; i <= n; i++) {\n\t\tchar s[maxn];\n\t\tscanf(\"%s\", s + 1);\n\t\tfor (int j = 1; j <= m; j++) {\n\t\t\ta[i][j] = s[j] - '0';\n\t\t}\n\t}\n\tmemset(f, -1, sizeof(f));\n\tfor (int i = 1; i <= m; i++) f[n][i][a[n][i] % mod] = a[n][i];\n\tfor (int i = n - 1; i; i--) {\n\t\tfor (int j = 1; j <= m; j++) {\n\t\t\tfor (int k = 0; k < mod; k++) {\n\t\t\t\tint l = f[i + 1][j + 1][(k - a[i][j] % mod + mod) % mod], r = f[i + 1][j - 1][(k - a[i][j] % mod + mod) % mod];\n\t\t\t\tif (j + 1 <= m && ~l && f[i][j][k] < l + a[i][j]) {\n\t\t\t\t\tf[i][j][k] = l + a[i][j];\n\t\t\t\t\ttrs[i][j][k] = 'L';\n\t\t\t\t} \n\t\t\t\tif (j - 1 >= 1 && ~r && f[i][j][k] < r + a[i][j]) {\n\t\t\t\t\tf[i][j][k] = r + a[i][j];\n\t\t\t\t\ttrs[i][j][k] = 'R';\n\t\t\t\t} \n\t\t\t}\n\t\t}\n\t}\n\tint now = 0;\n\tfor (int i = 1; i <= m; i++) {\n\t\tif (f[1][now][0] < f[1][i][0]) now = i;\n\t}\n\tif (f[1][now][0] == -1) return puts(\"-1\"), 0;\n\twrite(f[1][now][0]), puts(\"\");\n\tprint(1, now, 0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s0gpfnq8"
+  },
+  {
+   "lid": "2vaedp14",
+   "title": "CF41D Pawn题解|DP",
+   "category": 2,
+   "time": 1530339377,
+   "upvote": 12,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 17655,
+    "name": "Sagittarius"
+   },
+   "content": "大致思路：本题显然是DP，如果没有整除这个限制是非常简单的。而本题要求最后的豌豆数能被k+1整除，因此不能单纯地追求豌豆数最大。原本的二维f[i][j]也不适用了。\n\n先贤名言：DP不了，再加一维。\n\nf[i][j][k]表示到达i,j的时候k个豆子能否取到。能则为1否则为0。枚举i,j,k，时间复杂度O(n×m×n×9),每次从f[i+1][j-1][k-a[i][j]]和f[i+1][j+1][k-a[i][j]]转移过来。\n\n答案：从大到小枚举k，枚举j，如果k能被总人数整除，而且f[1][j][k]==1，输出答案。\n\n至于路径，在转移的时候顺便记录。详见代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define maxnm 110\n#define maxp 15\n#define fsb(a,b,c) for (int a=b;a<=c;a++)\n#define fbs(a,b,c) for (int a=b;a>=c;a--)\nusing namespace std;\nint n,m,p,a[maxnm+1][maxnm+1],f[maxnm+1][maxnm+1][maxp*maxnm+1];//f的第三维应是可能的最大总豆数\nchar d[maxnm+1][maxnm+1][maxp*maxnm+1],t[maxnm+1];\ninline int check(int x,int y){\n\treturn 1<=y&&y<=m;\n}\ninline void dfs(int x,int y,int k){\n\tif (x==n){\n\t\tprintf(\"%d\\n\",y);return;\n\t}\n\tif (d[x][y][k]=='R') dfs(x+1,y-1,k-a[x][y]);else dfs(x+1,y+1,k-a[x][y]);\n\tprintf(\"%c\",d[x][y][k]);\n}\nint main(){\n\tscanf(\"%d%d%d\",&n,&m,&p);\n\tfsb(i,1,n){\n\t\tt[0]='+';scanf(\"%s\",t+1);\n\t\tfsb(j,1,m) a[i][j]=t[j]-'0';\n\t}\n\tmemset(f,0,sizeof(f));fsb(j,1,m) f[n][j][a[n][j]]=1;\n\tfbs(i,n-1,1)fsb(j,1,m)fsb(k,a[i][j],maxp*maxnm){\n\t\tif (check(i+1,j-1)&&f[i+1][j-1][k-a[i][j]]){\n\t\t\tf[i][j][k]=1;d[i][j][k]='R';\n\t\t}\n\t\tif (check(i+1,j+1)&&f[i+1][j+1][k-a[i][j]]){\n\t\t\tf[i][j][k]=1;d[i][j][k]='L';\n\t\t}//从两个方向转移\n\t}\n\tfbs(k,maxp*maxnm,0){\n\t\tif (k%(p+1)!=0) continue;\n\t\tfsb(j,1,m)\n\t\t\tif (f[1][j][k]){\n\t\t\t\tprintf(\"%d\\n\",k);dfs(1,j,k);//输出路径\n\t\t\t\treturn 0;\n\t\t\t}\n\t}\n\tprintf(\"-1\\n\");return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2vaedp14"
+  },
+  {
+   "lid": "uqyr7qrx",
+   "title": "CF41D题解",
+   "category": 2,
+   "time": 1674266786,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 822239,
+    "name": "ncwzdlsd"
+   },
+   "content": "显然，这是一道 DP 题。\n\n大佬曾说，DP 不了，再加一维。由于题目要求了“权值和是 $k+1$ 的倍数”这个条件限制，所以单纯地使用二维 DP 并不能很好地解决这个问题，于是乎我们要祭出三维 DP 大法，判断士兵所在位置能否满足豌豆数的要求。\n\n我们设 $f(i,j,k)$ 表示士兵在位置 $(i,j)$ 能否获得价值为 $k$ 的豌豆，用数组 $a_{i,j}$ 来存储矩阵，就可以列出状态转移方程：\n\n$$\nf(i,j,k)=f(i+1,j-1,k-a_{i,j})\n$$\n\n或\n\n$$\nf(i,j,k)=f(i+1,j+1,k-a_{i,j})\n$$\n\n类似这种用 DP 思想记录能否实现的题目还有很多，感兴趣的同学可以找找。\n\n除此之外，还要注意的是，由于移动是从最后一行开始的，所以在枚举状态的时候，我们要选择倒着枚举。最后在得到解时，我们只需要在所有可能的情况下取最大值即可。\n\n题目还要求输出路径，这个的实现也比较简单，我们只需要在搜索的过程中，记录一下上一个转移来的状态即可。\n\n代码实现也比较简单，这里就不给了，实在不会的可以参考其他题解，要自己思考哟！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uqyr7qrx"
+  },
+  {
+   "lid": "o5tv00w2",
+   "title": "题解 CF41D【Pawn】",
+   "category": 2,
+   "time": 1628342848,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 263374,
+    "name": "FanYongchen"
+   },
+   "content": "这道题，乍一看，是一道很简单的二维 dp 。\n\n但是题目中说：**他所收集到的豌豆必须是 $k+1$ 的倍数**。\n\n所以，原来的二维 dp 就不行了。\n\n怎么办？再加一维。\n\n$f_{i,j,k}$ 表示第 $i$ 行第 $j$ 列收集的豌豆数除以 $p$ （题目描述中的 $k$）所得的余数为 $k$ 时的最大豌豆数。\n\n这里记 $a_{i,j}$ 为第 $i$ 行第 $j$ 列的豌豆数。\n\n那么，对于 $f_{i,j,k}$ ，从第 $i+1$ 行第 $j-1$ 列和第 $i+1$ 行第 $j+1$ 列走过来时的余数 $y$ 应该为 $(k-a_{i,j}\\bmod p+p)\\bmod p$.\n\n那么即可推出状态转移方程：\n\n对于 $f_{i,j,k}$，这里记 $y=(k-a_{i,j}\\bmod p+p)\\bmod p$.\n\n$f_{i,j,k}=\\max(f_{i+1,j+1,y},f_{i+1,j-1,y})+a_{i,j}$.\n\n当然也要看 $f_{i+1,j+1,y},f_{i+1,j-1,y}$ 有没有走过。\n\n但是答案还要输出路径。\n\n这里我们可以用一个栈保存路线，然后判断这是从左边走过来的还是从右边走过来的就行了。\n\n代码如下：\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <stack>\n#include <cmath>\n#include <ctime>\nusing namespace std;\n#define ms(x,y) memset(x,y,sizeof(x))\n#define mc(x,y) memcpy(x,y,sizeof(x))\nint n,m,p;\nint a[105][105];\nint f[105][105][15];\nint main()\n{\n    clock_t t1=clock();\n#ifdef LOCAL\n    freopen(\"in.in\",\"r\",stdin);\n    freopen(\"out.out\",\"w\",stdout);\n#endif//这些都不用管\n\n//=================================='\n    ms(f,-1);//先全部赋值成走不到\n    cin>>n>>m>>p,p++;//这里有p+1个人\n    for(int i=0;i<n;i++)\n        for(int j=0;j<m;j++)\n        {\n            char c;\n            cin>>c;\n            a[i][j]=c-'0';//输入要注意\n        }\n    for(int j=0;j<m;j++) f[n-1][j][a[n-1][j]%p]=a[n-1][j];//初始状态\n    for(int i=n-2;i>=0;i--)//倒着推上去\n    {\n        for(int j=0;j<m;j++)\n        {\n            for(int k=0;k<p;k++)\n            {\n                int x=(k-a[i][j]%p+p)%p;\n                if(j>0&&f[i+1][j-1][x]!=-1) f[i][j][k]=max(f[i][j][k],f[i+1][j-1][x]+a[i][j]);\n                if(j<m-1&&f[i+1][j+1][x]!=-1) f[i][j][k]=max(f[i][j][k],f[i+1][j+1][x]+a[i][j]);\n                //注意，这里要判读是否在边界和是否能走到\n            }\n        }\n    }\n    int pos=0;//寻找最大值\n    for(int i=1;i<m;i++)\n        if(f[0][i][0]>f[0][pos][0]) pos=i;\n    if(f[0][pos][0]==-1) cout<<(-1);//无解\n    else\n    {\n        cout<<f[0][pos][0]<<\"\\n\";\n        stack<char> ans;//用栈保存，因为这里是倒退回去的\n        int j=pos;//从pos开始走\n        int x=0,y=0;\n        //x表示当前的余数\n        //y表示走过来时应该的余数\n        for(int i=0;i<n-1;i++)\n        {\n            y=(x-a[i][j]%p+p)%p;//求出应该的余数\n            if(j==0) ans.push('L'),j++;\n            else if(j==m-1) ans.push('R'),j--;//边界情况\n            else if(f[i][j][x]==f[i+1][j+1][y]+a[i][j]) ans.push('L'),j++;\n            else ans.push('R'),j--;//判断是从哪走过来的\n            x=y;\n        }\n        cout<<j+1<<\"\\n\";//这里下标从0开始，但答案从1开始。\n        while(!ans.empty()) cout<<ans.top(),ans.pop();\n    }\n//==================================\n\n    cerr<<\"Time used:\"<<clock()-t1<<\"ms\"<<\"\\n\";//这也不用管\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o5tv00w2"
+  },
+  {
+   "lid": "9eussnh4",
+   "title": "题解 CF41D",
+   "category": 2,
+   "time": 1684133969,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 173864,
+    "name": "Find_Yourself"
+   },
+   "content": "基础 DP 题。\n\n定义 $f_{i,j,k}$ 表示从第一行走到 $(i,j)$，且数字总和模 $p$ 等于 $k$。\n\n转移方程为：\n\n$$\nf_{i+1,j-1,(k+a_{i+1,j-1})\\bmod p}=\\max (f_{i,j,k}+a_{i+1,j-1})\n$$\n\n$$\nf_{i+1,j+1,(k+a_{i+1,j+1})\\bmod p}=\\max(f_{i,j,k}+a_{i+1,j+1})\n$$\n\n同时还需要定义 $g_{i,j,k}$ 表示当前状态是由哪一种转移过来的。\n\n注意边界情况。\n\n复杂度 $O(n^2)$。\n\ncode:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=100+5,inf=INT_MAX/2;\nint n,m,p,f[N][N][11],a[N][N],g[N][N][11];\nint main(){\n  ios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n  cin>>n>>m>>p;++p;\n  for(int i=1;i<=n;++i){\n    for(int j=1;j<=m;++j){\n      char x;cin>>x;\n      a[i][j]=x-'0';\n      for(int k=0;k<p;++k)f[i][j][k]=-inf;\n    }\n  }\n  for(int j=1;j<=m;++j)f[1][j][a[1][j]%p]=a[1][j];\n  for(int i=1;i<n;++i){\n    for(int j=1;j<=m;++j){\n      for(int k=0;k<p;++k){\n        int tk=(k+a[i+1][j-1])%p,val=f[i][j][k];\n        if(j>1&&f[i+1][j-1][tk]<val+a[i+1][j-1]){\n          f[i+1][j-1][tk]=val+a[i+1][j-1];\n          g[i+1][j-1][tk]=1;\n        }\n        tk=(k+a[i+1][j+1])%p;\n        if(j<m&&f[i+1][j+1][tk]<val+a[i+1][j+1]){\n          f[i+1][j+1][tk]=val+a[i+1][j+1];\n          g[i+1][j+1][tk]=0;\n        }\n      }\n    }\n  }\n  int w=1;\n  for(int j=1;j<=m;++j){\n    if(f[n][j][0]>f[n][w][0]){\n      w=j;\n    }\n  }\n  if(f[n][w][0]<0){\n    cout<<-1<<endl;\n    return 0;\n  }\n  cout<<f[n][w][0]<<endl;\n  cout<<w<<endl;\n  int i=n,j=w,k=0;\n  while(i>=2){\n    if(g[i][j][k]){\n      cout<<\"R\";\n      k=(k-a[i][j]%p+p)%p;--i;++j;\n    }else {\n      cout<<\"L\";\n      k=(k-a[i][j]%p+p)%p;--i;--j;\n    }\n  }\n  return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9eussnh4"
+  },
+  {
+   "lid": "tl69shys",
+   "title": "Pawn 题解",
+   "category": 2,
+   "time": 1680524565,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 546301,
+    "name": "Great_Neck_South"
+   },
+   "content": "分析：\r\n\r\n标准的动态规划题。\r\n\r\n设计状态：\r\n\r\n令 $dp_{i,j,x}$ 表示到了第 $i$ 列的第 $j$ 个格子，且目前豌豆数量为 $x$ 的倍数的最多豌豆数。\r\n\r\n转移：\r\n\r\n对于第 $i$ 行第 $j$ 列的格子，它可以从第 $i+1$ 行第 $j-1$ 个格子或者第 $j+1$ 个格子中转移过来。\r\n\r\n从第 $n$ 行一直递推到第 $1$ 行。\r\n\r\n然后我们在第一列中找到最大的一个值满足它是 $k+1$ 的倍数。如果找不到，就可以输出 $-1$ 并结束程序了。\r\n\r\n最后是输出过程。\r\n\r\n考虑逆序推导，对于第 $i$ 行，可以像 dfs 一样先把第 $i+1$ 行到第 $n$ 行的路径算出来，然后再输出第 $i+1$ 行到第 $i$ 行的路径。\r\n\r\n推导完了以后第 $n$ 行的起点自然也就出来了。\r\n\r\ncode：\r\n```cpp\r\n#include<bits/stdc++.h>\r\nusing namespace std;\r\n\r\nconst int maxn=110;\r\nchar s[maxn][maxn];\r\nint a[maxn][maxn];\r\nint dp[maxn][maxn][15];\r\nint n,m,k;\r\nint start=-1;\r\n\r\nvector<char> path;\r\n\r\nvoid dfs(int x,int y,int num){\r\n\tif (x==n){\r\n\t\tstart=y;\r\n\t\treturn;\r\n\t}\r\n\t\r\n//\tprintf(\"%d %d\\n\",x,y);\r\n\t\r\n\tif (start!=-1) return;\r\n\t\r\n\tif (y-1>=1&&dp[x+1][y-1][((num-a[x][y])%k+k)%k]+a[x][y]==dp[x][y][num]){\r\n\t//\tprintf(\"R: %d %d %d\\n\",dp[x+1][y-1][((num-a[x+1][y-1])%k+k)%k],a[x+1][y-1],dp[x][y][num]);\r\n\t\tdfs(x+1,y-1,((num-a[x][y])%k+k)%k);\r\n\t\tpath.push_back('R');\r\n\t}\r\n\t\r\n\tif (start!=-1) return;\r\n\t\r\n\tif (y+1<=m&&dp[x+1][y+1][((num-a[x][y])%k+k)%k]+a[x][y]==dp[x][y][num]){\r\n\t//\tprintf(\"L: %d %d %d\\n\",dp[x+1][y+1][((num-a[x+1][y+1])%k+k)%k],a[x+1][y+1],dp[x][y][num]);\r\n\t\tdfs(x+1,y+1,((num-a[x][y])%k+k)%k);\r\n\t\tpath.push_back('L');\r\n\t} \r\n}\r\n\r\nint main(){\r\n\tscanf(\"%d%d%d\",&n,&m,&k);\r\n\tk++;\r\n\t\r\n\tfor (int i=1;i<=n;i++){\r\n\t\tscanf(\"%s\",s[i]+1);\r\n\t\tfor (int j=1;j<=m;j++) a[i][j]=s[i][j]-'0';\r\n\t}\r\n\t\r\n\tmemset(dp,-1,sizeof(dp));\r\n\tfor (int i=1;i<=m;i++) dp[n][i][a[n][i]%k]=a[n][i];\r\n\t\r\n\tfor (int i=n-1;i>=1;i--){\r\n\t\tfor (int j=1;j<=m;j++){\r\n\t\t\tif (j-1>=0){\r\n\t\t\t\tfor (int x=0;x<k;x++){\r\n\t\t\t\t\tif (dp[i+1][j-1][x]!=-1) dp[i][j][(x+a[i][j])%k]=max(dp[i][j][(x+a[i][j])%k],dp[i+1][j-1][x]+a[i][j]);\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t\t\r\n\t\t\tif (j+1<=m){\r\n\t\t\t\tfor (int x=0;x<k;x++){\r\n\t\t\t\t\tif (dp[i+1][j+1][x]!=-1) dp[i][j][(x+a[i][j])%k]=max(dp[i][j][(x+a[i][j])%k],dp[i+1][j+1][x]+a[i][j]);\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t}\r\n\t}\r\n\t\r\n\tint ans=-1;\r\n\tint id=-1;\r\n\tfor (int i=1;i<=m;i++){\r\n\t\tif (dp[1][i][0]!=-1){\r\n\t\t\tif (dp[1][i][0]>ans){\r\n\t\t\t\tans=dp[1][i][0];\r\n\t\t\t\tid=i;\r\n\t\t\t}\r\n\t\t}\r\n\t}\r\n\t\r\n\tif (ans==-1){\r\n\t\tprintf(\"-1\\n\");\r\n\t\treturn 0;\r\n\t}\r\n\t\r\n\tprintf(\"%d\\n\",ans);\r\n\t\r\n\tdfs(1,id,0);\r\n\tprintf(\"%d\\n\",start);\r\n\t\r\n\tfor (int i=0;i<(int)path.size();i++) printf(\"%c\",path[i]);\r\n\treturn 0;\r\n}\r\n```\r\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tl69shys"
+  },
+  {
+   "lid": "8hylb9qn",
+   "title": "CF41D-Pawn",
+   "category": 2,
+   "time": 1678248007,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 364122,
+    "name": "BigJoker"
+   },
+   "content": "线性 DP\n\n首先把 $k$ 自增 $1$\n\n设 $f_{i,j,p}$ 表示当前走到 $(i,j)$，目前所获得的豌豆数量 $\\bmod k$ 为 $p$ 的获得豌豆数量的最大值。\n\n先初始化，由于从最后一排开始走的，而且并不知道初始是哪一个点。\n\n所以 $f_{n,i,a_{n,i}\\bmod k}\\gets a_{n,i}$\n\n先考虑第一问，状态转移很好写，从下一行中选择即可。\n\n$f_{i,j,p}\\gets \\max\\{f_{i+1,j-1,G(p-a_{i,j})}\\,f_{i+1,j+1,G(p-a_{i,j})}\\}$\n\n$G(x)$ 表示 $x\\bmod k$，该值为非负。\n\n最后的答案就是 $\\max\\limits_{i=1}^{m} f_{1,i,0}$\n\n解决了第一问，再来看二三问。\n\n二三问其实也很好想，设 $pre_{i,j,p}$ 表示 $f_{i,j,p}$ 的答案是由 $(i+1,j-1)$ 转移而来还是由 $(i+1,j+1)$ 转移而来。\n\n所以我们就可以根据 $pre$ 倒推路径，然后求起点和操作。\n\n```cpp\n#include<bits/stdc++.h>\n//#define int long long\n#define mem(a,x) memset(a,x,sizeof(a))\n#define re register\n#define il inline\nusing namespace std;\ntypedef long long LL;\nconst int N=1e2+5;\nconst int K=11;\nil int qr(){\n\tint s=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0' || ch>'9') (ch=='-'?f=-1:1),ch=getchar();\n\twhile(ch>='0' && ch<='9') s=s*10+ch-'0',ch=getchar();\n\treturn s*f;\n}\nil void qw(int x){\n\tif(x<0) putchar('-'),x=-x;\n\tif(x>9) qw(x/10);\n\tputchar(x%10+'0');\n}\nint n=qr(),m=qr(),k=qr()+1,f[N][N][K],pre[N][N][K],val[N][N],ans=-1,pos;\nvector<char>lis;\nint sub(int x,int y){\n\treturn ((x-y)%k+k)%k;\n}\nvoid printfi(){\n\tint i=1,j=pos,p=0;\n\twhile(i<n){\n\t\tif(~pre[i][j][p]) lis.push_back('L');\n\t\telse lis.push_back('R');\n\t\tint ii=i+1,jj=j+pre[i][j][p],pp=sub(p,val[i][j]);\n\t\ti=ii,j=jj,p=pp;\n\t}\n\tqw(j),putchar('\\n');\n}\nvoid printse(){\n\treverse(lis.begin(),lis.end());\n\tfor(const char&i:lis) putchar(i);\n}  \nint main(){\n\tfor(re int i=1;i<=n;i++)\n\t\tfor(re int j=1;j<=m;j++){\n\t\t\tchar x;\n\t\t\tcin>>x;\n\t\t\tval[i][j]=x-'0';\n\t\t}\n\tmem(f,128);\n\tfor(re int i=1;i<=m;i++) f[n][i][val[n][i]%k]=val[n][i];\n\tfor(re int i=n-1;i;i--)\n\t\tfor(re int p=0;p<k;p++)\n\t\t\tfor(re int j=1;j<=m;j++){\n\t\t\t\tf[i][j][p]=max(max(f[i+1][j-1][sub(p,val[i][j])]+val[i][j],f[i+1][j+1][sub(p,val[i][j])]+val[i][j]),f[i][j][p]);\n\t\t\t\tif(f[i][j][p]==f[i+1][j-1][sub(p,val[i][j])]+val[i][j]) pre[i][j][p]=-1;\n\t\t\t\tif(f[i][j][p]==f[i+1][j+1][sub(p,val[i][j])]+val[i][j]) pre[i][j][p]=1;\n\t\t\t}\n\tfor(re int i=1;i<=m;i++) if(f[1][i][0]>ans) ans=f[1][i][0],pos=i;\n\tqw(ans);\n\tif(~ans) putchar('\\n'),printfi(),printse();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8hylb9qn"
+  },
+  {
+   "lid": "zw51uz8z",
+   "title": "题解 CF41D 【Pawn】",
+   "category": 2,
+   "time": 1565225082,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 35584,
+    "name": "KillerXu"
+   },
+   "content": "挺有意思的一道题，如果仅仅是积累到最多的豌豆，方程很好写：\n\n$$f[i][j]=max\\{ f[i+1][j-1],f[i+1][j+1]\\}+a[i][j]$$\n\n但是要求答案能整除$k+1$，这样转移显然就不行了。\n\n那我们就将所有到这个点的得分都记录下来！设$f[i][j][k]$为到达$i$行$j$列这个点，能否能得分$k$。能为$1$，不能为$0$。\n\n那么只要由$f[i+1][j-1][k-a[i][j]]$和$f[i+1][j+1][k-a[i][j]]$转移过来就行了。至于路径的记录，只需要再开一个和$f$一样大的数组，转移时记录路径，输出时，只需要找到一个正确的终点，然后按照记录的路径递推回去，递推时把路径序列记录下来，最后输出即可。\n\n## Code\n```cpp\n#include <iostream>\n#include <stdio.h>\n#include <cstring>\n#include <algorithm>\n\n#define N 105\n\nusing namespace std;\n\nint n , m , K;\nint a[N][N];\nstruct data{\n\tbool check;//记录能否能得到 \n\tchar way;//记录路径 \n}f[N][N][5005];\nchar t[N];\n\nint main(){\n\tcin >> n >> m >> K;\n\tfor(int i = 1; i <= n; i++){\n\t\tcin >> t;\n\t\tfor(int j = 1; j <= m; j++) a[i][j] = t[j - 1] - '0';\n\t}\n\tfor(int j = 1; j <= m; j++) f[n][j][a[n][j]].check = 1;//初始化 \n\tfor(int i = n - 1; i >= 1; i--)\n\t for(int j = 1; j <= m; j++)\n\t  for(int k = N * 15; k >= a[i][j]; k--){\n\t   \tif(j - 1 > 0 && f[i + 1][j - 1][k - a[i][j]].check){//判断能否能转移 \n\t   \t\tf[i][j][k].check = 1; \n\t\t\tif(f[i][j][k].check) f[i][j][k].way = 'R';//记录路径 \n\t    }\n\t    if(j + 1 <= m && f[i + 1][j + 1][k - a[i][j]].check){//同上 \n\t    \tf[i][j][k].check = 1;\n\t    \tif(f[i][j][k].check) f[i][j][k].way = 'L';\n\t    }\n\t  }\n\tint j = 0;//记录答案的位置 \n\tint maxn = 0;//记录答案 \n\tfor(int k = N * 15; k >= 0; k--){//枚举答案 \n\t\tif(k % (K + 1) == 0){//答案是否满足要求 \n\t\t\tfor(int i = 1; i <= m; i++) if(f[1][i][k].check) {maxn = k; j = i; break;}//有满足答案的，就记录下来 \n\t\t}\n\t\tif(j != 0) break;\n\t}\n\tif(j == 0){ printf(\"-1\"); return 0; }//没有答案输出-1 \n\tprintf(\"%d\\n\" , maxn);\n\tfor(int i = 1; i <= n - 1; i++){//递推记录路径 \n\t\tt[i] = f[i][j][maxn].way;\n\t\tint T = maxn;\n\t\tmaxn -= a[i][j];\n\t\tif(f[i][j][T].way == 'L') j++; else j--;\n\t}\n\t\n\tprintf(\"%d\\n\" , j);\n\tfor(int i = n - 1; i >= 1; i--) printf(\"%c\" , t[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zw51uz8z"
+  },
+  {
+   "lid": "tz1q99mc",
+   "title": "CF41D题解",
+   "category": 2,
+   "time": 1645883666,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 539618,
+    "name": "DaiRuiChen007"
+   },
+   "content": "# $\\text{CF41D  - Prawn}$ 题解\n\n## 题目大意\n\n给你一个 $n\\times m$ 的矩阵 $a$ ，你在第 $n$ 行（第几列由你选择），你每一次可以向左上或右上移动一步，移动到第 $1$ 行为止。\n\n已知每个格子都有一个权值，你经过后就会获得这个权值，现在让你给出一种移动方案满足：\n\n1. 经过的权值和 $w$ 满足 $k+1\\mid w$。\n\n2. 在满足第一条限制的情况下 $w$ 要尽可能的大。\n\n输出 $w$ 和移动方案，数据范围保证：$n,m\\le100,0\\le a(i,j)\\le9,0\\le k\\le 10$。\n\n## 思路分析\n\n用 $v$ 表示某一时刻路径上的权值和，$q=k+1$。\n\n考虑不管第一条限制，那么这题就变成了一道极其类似这道[数字三角形](https://www.luogu.com.cn/problem/P1216)的题，直接 $dp(i,j)$ 表示走到 $(i,j)$ 后 $v$ 的最大值，随便转移两下即可解决。\n\n 现在考虑加上第一条限制，还是考虑 dp。\n\n> 设计 dp 状态的时候，没有限制什么是不能通过把 dp 状态增加一维解决的，如果有，那就把 dp 状态再加一维。\n>\n> ——沃·兹基硕得\n\n所以我们可以设计出一个很合理的状态表示：$dp(i,j,r)$ 表示走到 $(i,j)$ 且满足 $v\\equiv r\\pmod{q}$ 的 $v$ 的最大值。\n\n那么首先我们可以得出 dp 边界：\n$$\ndp\\left(n,j,a(i,j)\\bmod q\\right)=a(n,j)\\hspace{2cm}(1\\le j\\le m)\n$$\n这个式子的意义非常显然，就是对于第一行的每个位置 $(1,j)$，获得的权值只可能是 $a(1,j)$，所以此时的 $r$ 只能是 $a(1,j)\\bmod q$。\n\n接下来考虑状态转移，首先考虑方程的含义——对于每个状态只可能从左下或右下转移而来，那么方程也非常好写：\n$$\n\\begin{aligned}\ndp(i,j,r)&=\\max\\left(dp(i+1,j+1,r^\\prime),dp(i+1,j-1,r^\\prime\\right)\\\\\nr^\\prime&=\\left(r-a(i,j)\\right)\\bmod q\n\\end{aligned}\n$$\n首先考虑 $r^\\prime$ 的意义：显然，$r^\\prime$ 表示如果走到 $(i,j)$ 时 $v\\equiv r\\pmod q$，当且仅当走这步之前的权值和 $v^\\prime$ 满足 $v^\\prime\\equiv r^\\prime\\pmod q$。\n\n $dp(i,j,r)$ 只可能从 $dp(i+1,j+1,r^\\prime)$  或者 $dp(i+1,j-1,r^\\prime)$ 这两个状态转移而来，分别代表这一步走的是左上还是右上，由于题目要求最大化 $v$ 所以要取个最大值。\n\n然后计算答案 $ans$ 只需要在，由于答案一定是走到第 $1$ 行且 $v\\equiv 0\\pmod q$ 所以可以写出统计方程：\n$$\nans=\\max_{i=1}^mdp(1,i,0)\n$$\n最后输出方案，可以在状态转移的时候直接记录一下每一步是走得左上还是右上，递归输出一下即可，具体请看代码。\n\n## 代码呈现\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int MAXN=105;\nint dp[MAXN][MAXN][11],a[MAXN][MAXN],n,m,k,q;\nchar tr[MAXN][MAXN][11];\n//tr表示对应转移到dp状态走的是左上还是右上 \ninline void print(int x,int y,int r) {\n\t//递归输出答案,(x,y,r)等价于dp时的状态 \n\tif(x==n) {\n\t\t//到起点了,输出第几列 \n\t\tprintf(\"%lld\\n\",y);\n\t\treturn ;\n\t}\n\tif(tr[x][y][r]=='L') {\n\t\t//走左上,注意是(x+1,y+1)可以画图想一想为什么 \n\t\tprint(x+1,y+1,(r-a[x][y]%q+q)%q);\n\t\t//由于这里是逆推,所以在回溯时输出 \n\t\tputchar('L');\n\t} else {\n\t\t//走右上,一样 \n\t\tprint(x+1,y-1,(r-a[x][y]%q+q)%q);\n\t\tputchar('R');\n\t}\n\treturn ;\n}\nsigned main() {\n\tmemset(dp,-1,sizeof(dp));\n\t//-1表示走不到 \n\tscanf(\"%lld%lld%lld\",&n,&m,&k);\n\tq=k+1;\n\tfor(register int i=1;i<=n;++i) {\n\t\tfor(register int j=1;j<=m;++j) {\n\t\t\tscanf(\"%1lld\",&a[i][j]);\n\t\t}\n\t}\n\tfor(register int i=1;i<=m;++i) dp[n][i][a[n][i]%q]=a[n][i];\n\tfor(register int i=n-1;i>=1;--i) {\n\t\tfor(register int j=1;j<=m;++j) {\n\t\t\tfor(register int r=0;r<q;++r) {\n\t\t\t\tint L=dp[i+1][j+1][(r-a[i][j]%q+q)%q],R=dp[i+1][j-1][(r-a[i][j]%q+q)%q];\n\t\t\t\t//L表示前一步走左上的,R表示前一步走右上的 \n\t\t\t\tif(j+1<=m&&L!=-1) dp[i][j][r]=max(dp[i][j][r],L+a[i][j]); \n\t\t\t\tif(j-1>=1&&R!=-1) dp[i][j][r]=max(dp[i][j][r],R+a[i][j]);\n\t\t\t\t//状态转移,注意不能越界,而且前一个状态可以走到 \n\t\t\t\tif(dp[i][j][r]==L+a[i][j]) tr[i][j][r]='L'; \n\t\t\t\tif(dp[i][j][r]==R+a[i][j]) tr[i][j][r]='R';\n\t\t\t\t//记录走法，输出用 \n\t\t\t}\n\t\t}\n\t}\n\tint r=0;\n\tfor(register int i=1;i<=m;++i) {\n\t\tif(dp[1][i][0]!=-1&&dp[1][i][0]>dp[1][r][0]) r=i;\n\t\t//找到最优情况的终点,根据每一步的转移方案逆推出起点和路径 \n\t}\n\tif(dp[1][r][0]==-1) {\n\t\tputs(\"-1\");\n\t\treturn 0;\n\t\t//走不到,无解 \n\t} \n\tprintf(\"%lld\\n\",dp[1][r][0]);\n\tprint(1,r,0);\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tz1q99mc"
+  },
+  {
+   "lid": "x4p0b44d",
+   "title": "「题解」CF41D Pawn",
+   "category": 2,
+   "time": 1625918731,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 226113,
+    "name": "Resurgammm"
+   },
+   "content": "> 给定 $n$ 行 $m$ 列的矩阵，每个格子都有一个权值，有两种行动方式： 向左上或向右上走，要求从最低层到最高层获取权值和最大且为 $k+1$ 的倍数，求：最大权值和，起始位置和一个可行的移动序列。\n\n如果没有 $k+1|\\sum w$ 的限制的话就是个简单的 DP。\n\n秉持 DP 不了再加一维的想法，在原来的想法上再加一维 $k$。\n\n设 $f_{i,j,k}$ 为在点 $(i,j)$ 时且已获得权值为 $k$ 是否可行，转移有：\n\n$$f_{i,j,k}=\\begin{cases}[f_{i+1,j-1,k-a_{i,j}}=1] & j-1\\geq 1\\\\ [f_{i+1,j+1,k-a_{i,j}}=1] & j+1\\leq m\\end{cases}$$\n\n为了获得最大权值和，倒序枚举所有可能的权值和，找到第一个满足 $k+1|\\sum w$ 且满足 $f_{1,i,\\sum w}=1$ 的数并记录。\n\n移动序列的话就在转移 $f$ 数组的时候顺便记录一下，最后递推回去即可。\n\n$\\texttt{Code:}$\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\n#define ull unsigned long long\n#define rint register int\nusing namespace std;\nnamespace IO{\n\t#define File(x,y) freopen(#x,\"r\",stdin),freopen(#y,\"w\",stdout);\n\tinline int read(){\n\t\tint w=0,f=1; char ch=getchar();\n\t\twhile(ch<'0'||ch>'9'){if(ch=='-') f=-1; ch=getchar();}\n\t\twhile(ch>='0'&&ch<='9'){w=(w<<3)+(w<<1)+(ch^48); ch=getchar();}\n\t\treturn w*f;\n\t}\n\tinline void write(int x){\n  \t\tstatic int sta[35]; int top=0;\n  \t\tdo{sta[++top]=x%10,x/=10;}while(x);\n  \t\twhile(top) putchar(sta[top--]+48); puts(\"\");\n\t}\n}\nusing namespace IO;\nnamespace CL{\n\t#define fill(x,y) memset(x,y,sizeof(x))\n\t#define copy(x,y) memcpy(y,x,sizeof(x))\n\t\n\tconst int maxn=105,maxk=15;\n\t\n\tint n,m,K;\n\tint a[maxn][maxn];\n\tbool f[maxn][maxn][maxn*maxk+5];\n\tchar pos[maxn][maxn][maxn*maxk+5],stk[maxn];\n\t\n\tinline int main(){\n\t\tn=read(); m=read(); K=read();\n\t\tfor(int i=1;i<=n;i++)\n\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\tchar ch; cin>>ch;\n\t\t\t\ta[i][j]=ch-'0';\n\t\t\t}\n\t\tfor(int i=1;i<=m;i++) f[n][i][a[n][i]]=1;\n\t\tfor(int i=n-1;i>=1;i--)\n\t\t\tfor(int j=1;j<=m;j++)\n\t\t\t\tfor(int k=maxn*maxk;k>=a[i][j];k--){// 转移并记录移动序列\n\t\t\t\t\tif(j-1>=1 && f[i+1][j-1][k-a[i][j]]){\n\t\t\t\t\t\tf[i][j][k]=1;\n\t\t\t\t\t\tpos[i][j][k]='R';\n\t\t\t\t\t}\n\t\t\t\t\tif(j+1<=m && f[i+1][j+1][k-a[i][j]]){\n\t\t\t\t\t\tf[i][j][k]=1;\n\t\t\t\t\t\tpos[i][j][k]='L';\n\t\t\t\t\t}\n\t\t\t\t}\n\t\tint j=0,ans=0;\n\t\tfor(int k=maxn*maxk;k>=0;k--){// 选择权值最大且满足要求的数\n\t\t\tif(k%(K+1)==0)\n\t\t\t\tfor(int i=1;i<=m;i++)\n\t\t\t\t\tif(f[1][i][k]){\n\t\t\t\t\t\tans=k,j=i;\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\tif(j) break;\n\t\t}\n\t\tif(!j){puts(\"-1\"); exit(0);}\n\t\tprintf(\"%d\\n\",ans);\n\t\tfor(int i=1;i<=n-1;i++){// 递推移动序列\n\t\t\tstk[i]=pos[i][j][ans];\n\t\t\tint tmp=ans;\n\t\t\tans-=a[i][j];\n\t\t\tif(pos[i][j][tmp]=='L') j++;\n\t\t\telse j--;\n\t\t}\n\t\tprintf(\"%d\\n\",j);\n\t\tfor(int i=n-1;i>=1;i--) printf(\"%c\",stk[i]); puts(\"\");\n\t\treturn 0;\n\t}\n}\nsigned main(){return CL::main();}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x4p0b44d"
+  },
+  {
+   "lid": "fdz6jnb1",
+   "title": "【题解】CF41D Pawn",
+   "category": 2,
+   "time": 1620522378,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 230804,
+    "name": "Durancer"
+   },
+   "content": "### 前言\n\n> 当你觉得这是个DP,但是不能DP的时候，记得加上一维  - cxk\n\n### 思路\n\n一个很清新的二维矩阵构造题目，只是考验设状态的能力，这个构造其实没什么难的，递归处理即可。\n\n那就一步步深入设计状态吧。\n\n首先看到二维，先想着 $f_{i,j}$ 表示到了 $(i,j)$ 位置能拿到的最大值。\n\n一般来说我们就可以直接按照层数进行枚举转移了，但是偏偏有一个神奇的限制条件，要被 $k+1|f_{i,j}$。\n\n注意，这是一个条件，是可以用 $\\text{true/false}$ 来表示的，既然二维的无法表示完全，那么是不是可以考虑三维的，反正数据范围特别小，可以撑开。\n\n那么我们来思考第三维可以用来干甚么。\n\n现在的候选值有 **从左下/右下转移过来的**，**能够拿到的值**，**最大可以拿到的值**。\n\n这个时候就应该开始想，如果是第一个，那么第三位肯定是 $\\text{0/1}$ 无疑了，可是还是得不到我们想要的能否记录被整除，那么就继续思考别的方法。第一个已经去除嗲掉了。\n\n继续思考第二个，能够拿到的值？这个看起来确实很吸引人，因为只要能够知道到一个位置能够取到那些值，然后枚举一下最大值，那不就出来了嘛，而且根据在矩阵中移动的情况来看，最多的取值就仅仅只有 $100\\times 9=900$ ，可以撑得下！枚举所有值依旧不在话下。\n\n看第三个，和 $f_{i,j}$ 能干的事一样，所以就**感谢投稿，不予通过**。\n\n所以我们就非常愉快的设计出了状态转移方程为 $f_{i,j,k}$ 表示到了第 $(i,j)$ 的点，并且已经取完了这个位置的豌豆数量。\n\n那么考虑转移，类似于一个背包的转移，不过 $f$ 数组是一个 $\\text{bool}$ 类型的叭。\n\n值得注意的是，发现 $f$ 数组无法记录路径，可以考虑在抓一个值来记录一下路径，然后就皆大欢囍了。\n\n$$f_{i,j,k}|=f_{i+1,j-1,k-a_{i,j}},\\text{if}\\to \\text{true},g_{i,j,k}=\\text{R}$$\n\n$$f_{i,j,k}|=f_{i+1,j+1,k-a_{i,j}},\\text{if}\\to \\text{true},g_{i,j,k}=\\text{L}$$\n\n最后从最大值开始枚举，找到符合条件的直接递归处理即可。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<cmath>\n#include<queue>\n#include<stack>\n#include<algorithm>\n#include<map>\n#include<vector>\nusing namespace std;\nconst int N=109;\nconst int M=2009;\nconst int B=2000;\nint n,m,mod;//行，列，被k+1整除\nint a[N][N];\nint f[N][N][M];//拿起(i,j)的豆子来之后，（不）可以得到k？ \nchar g[N][N][M];//\"R\"\"L\" \nint read()\n{\n\tint f=1,x=0;\n\tchar s=getchar();\n\twhile(s<'0'||s>'9'){if(s=='-')f=-1;s=getchar();}\n\twhile(s>='0'&&s<='9'){x=(x<<1)+(x<<3)+(s^'0');s=getchar();}\n\treturn f*x;\n}\nvoid prepare()\n{\n\tfor(int i=1;i<=m;i++)\n\t\tf[n][i][a[n][i]]=1;//标记 \n}\nvoid DP()\n{\n\tfor(int i=n-1;i>=1;i--)//行 \n\t\tfor(int j=1;j<=m;j++)//列 \n\t\t\tfor(int k=B;k>=a[i][j];k--)\n\t\t\t{\n\t\t\t\tif(j-1>=1)//从左下，移动到这里转移 \n\t\t\t\t{\n\t\t\t\t\tif(f[i+1][j-1][k-a[i][j]])\n\t\t\t\t\t{\n\t\t\t\t\t\tf[i][j][k]=1;\n\t\t\t\t\t\tg[i][j][k]='R';\n\t\t\t\t\t}\n\t\t\t\t}\t\n\t\t\t\tif(j+1<=m)//从右下，移动到这个地方转移 \n\t\t\t\t{\n\t\t\t\t\tif(f[i+1][j+1][k-a[i][j]])\n\t\t\t\t\t{\n\t\t\t\t\t\tf[i][j][k]=1;\n\t\t\t\t\t\tg[i][j][k]='L';\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t}\n\t\t\t}\n}\nvoid output(int x,int y,int k)\n{\n\tif(x==n) \n\t{\n\t\tprintf(\"%d\\n\",y);\n\t\treturn;\n\t}\n\tif(g[x][y][k]=='R')//从左下转移 \n\t{\n\t\toutput(x+1,y-1,k-a[x][y]);\n\t\tprintf(\"R\");\n\t}\n\telse if(g[x][y][k]=='L')\n\t{\n\t\toutput(x+1,y+1,k-a[x][y]);\n\t\tprintf(\"L\");\n\t}\n}\nint main()\n{\n\tn=read();\n\tm=read();\n\tmod=read();\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=m;j++)\n\t\t\tscanf(\"%1d\",&a[i][j]);\n\tprepare();\n\tDP(); \n\tfor(int i=M-2;i>=0;i--)//直接找最大 \n\t{\n\t\tif(i%(mod+1)!=0) continue;\n\t\tfor(int j=1;j<=m;j++)\n\t\t{\n\t\t\tif(f[1][j][i])//有了\n\t\t\t{\n\t\t\t\tprintf(\"%d\\n\",i);\n\t\t\t\toutput(1,j,i);\n\t\t\t\treturn 0; \n\t\t\t}\t\n\t\t} \n\t}\n\tprintf(\"-1\\n\");\n\treturn 0;\n}\n```\n\n\n\n\n\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fdz6jnb1"
+  },
+  {
+   "lid": "cw36aymm",
+   "title": "题解 CF41D 【Pawn】",
+   "category": 2,
+   "time": 1606397445,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 322190,
+    "name": "LunateCirno"
+   },
+   "content": "一眼看去就是dp题，如果没有结果是K+1的倍数限制的话是道简单题。\n\n常规方法状态表示是$dp[i][j]$，我们观察数据范围，发现仅仅是$100$，此时复杂度才到$100\\times100$，对于1s的时间限制还有很多空余，于是我们可以想到在题目限制条件上在增加一维，此时观察到每位数字都小于$10$，一般限制数据大小的题目都会有使用到的可能性，可以发现即使每位都取到了最大，最后的数据也就$9\\times100$的数据量，完全可以加一维，因此我们就得到了状态表示$dp[i][j][k]$，用bool数组$dp[i][j][k]$表示在$(i,j)$点上是否存在和为k的值，通过将一个节点左下、右下的结点，来更新当前结点的所有值，来获得当前结点所有值的可能性。\n \n 最终运算次数为$100\\times100\\times9\\times100$可以过\n \n 最终通过循环，将$dp[1][j][k]$分别遍历j、k找到能被K+1整除的最大值保存即可。\n \n 求路径的话可以先记录下最终的点，之后向前回溯，如果$dp[i-1][j-1/j+1][k-val[i][j]]=true$说明是从左/右结点转移过来的，将R/L压入栈内，最终将结果弹栈就是最终路径。\n \n 最终代码(存储时从第n行开始，使得转移从1~n转移)\n \n```cpp\n #include <bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define INF 0x3fffffff;\nconst int N = 105 + 5;\nconst int M = 9e2 + 5;\nbool dp[N][N][M];\nint dpmax[N][N], arr[N][N]; //dpmax用于保存dp[i][j][k]数组中最大值，减少遍历次数\nstack<char> ans;            //用于存储路径\nint main()\n{\n    int n, m, K;\n    cin >> n >> m >> K;\n    for (int i = n; i >= 1; i--)   //输入到数字数组中\n    {\n        string s;\n        cin >> s;\n        for (int j = 0; j < s.length(); j++)\n            arr[i][j + 1] = s[j] - '0';\n    }\n    for (int i = 1; i <= m; i++)   //初始化第一行\n    {\n        dp[1][i][arr[1][i]] = true;\n        dpmax[1][i] = arr[1][i];\n    }\n    for (int i = 2; i <= n; i++)  //从第二行开始更新\n    {\n        for (int j = 1; j <= m; j++)\n        {\n            int xl = i - 1, xr = i - 1;  // (xl,yl)表示左下点，(xr,yr)表示右下点\n            int yl = j - 1, yr = j + 1;\n            if (yl >= 1)        //如果合法，通过左下点更新，同时更新dpmax最大值\n            {\n                for (int k = 0; k <= dpmax[xl][yl]; k++)\n                {\n                    if (dp[xl][yl][k] == true)\n                    {\n                        dp[i][j][k + arr[i][j]] = true;\n                        dpmax[i][j] = max(dpmax[i][j], k + arr[i][j]);\n                    }\n                }\n            }\n            if (yr <= m)        //如果合法，通过右下点更新，同时更新dpmax最大值\n            {\n                for (int k = 0; k <= dpmax[xr][yr]; k++)\n                {\n                    if (dp[xr][yr][k] == true)\n                    {\n                        dp[i][j][k + arr[i][j]] = true;\n                        dpmax[i][j] = max(dpmax[i][j], k + arr[i][j]);\n                    }\n                }\n            }\n        }\n    }\n    int idx = 0;             //结束位置\n    int maxx = -1;           //最大值\n    for (int i = 1; i <= m; i++)            //寻找最后一行中符合结果的最大值，idx保存该数据y坐标\n    {\n        for (int k = dpmax[n][i]; k >= 0; k--)\n        {\n            if ((dp[n][i][k] == 1) && (k % (K + 1) == 0))\n            {\n                if (k > maxx)\n                {\n                    maxx = k;\n                    idx = i;\n                }\n                break;\n            }\n        }\n    }\n    if (maxx == -1)          //不存在符合结果是直接输出-1\n    {\n        cout << -1;\n    }\n    else                     //存在结果，搜索路径，通过回溯\n    {\n        int idxmax = maxx;\n        int sidx;            //保存起点坐标\n        for (int i = n; i >= 2; i--)\n        {\n            int xl = i - 1, xr = i - 1;\n            int yl = idx - 1, yr = idx + 1;\n            int flag = 0;    //用于标识是否已经从一边找到了，防止使用两次\n            if (yl >= 1)\n            {\n                if (dp[xl][yl][idxmax - arr[i][idx]] == true)\n                {\n                    ans.push('R');\n                    flag = 1;\n                    idxmax -= arr[i][idx];\n                    idx = yl;\n                    if (i == 2)\n                        sidx = yl;\n                }\n            }\n            if (yr <= m)\n            {\n                if (!flag && dp[xr][yr][idxmax - arr[i][idx]] == true)\n                {\n                    ans.push('L');\n                    idxmax -= arr[i][idx];\n                    idx = yr;\n                    if (i == 2)\n                        sidx = yr;\n                }\n            }\n        }\n        cout << maxx << endl\n             << sidx << endl;\n        while (!ans.empty())   //输出栈中数据\n        {\n            char temp = ans.top();\n            ans.pop();\n            cout << temp;\n        }\n    }\n    //system(\"pause\");\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cw36aymm"
+  },
+  {
+   "lid": "2lwiyvzj",
+   "title": "CF41D题解",
+   "category": 2,
+   "time": 1651155086,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 265453,
+    "name": "strange757"
+   },
+   "content": "首先如果不考虑题目中豌豆数必须是 $k + 1$ 的倍数这个条件，那么 $dp$ 方程式非常好推， 可以注意到每个格子中的数都是小于等于9的， 且 $n <= 100$ ， 由此可以得出总数最多为900， 并不算大，多开一维完全开的下，所以可以想到 $dp$ 状态， $dp[i][j][k]$ 表示到达坐标 $i, j$ 时，总数是否能为 $k$ , 转移方程式为 \n\n$f[i][j][s] = f[i + 1][j - 1][s - a[i][j]]|f[i + 1][j + 1][s - a[i][j]] $\n\n至于行动序列，只要再开一个数组记录一下是从哪个位置走来的，然后递归输出答案即可。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#define ll long long\nusing namespace std;\nconst int N = 105;\nint n, k, m, a[N][N];\nint f[N][N][N*10], ans;\nchar s[N], d[N][N][N*10];\nvoid dfs(int x, int y, int w){\n\tif(x == n) {\n\t\tprintf(\"%d\\n\", y);\n\t\treturn ;\n\t}\n\tif(d[x][y][w] == 'R')dfs(x + 1, y - 1, (w - a[x][y]));\n\tif(d[x][y][w] == 'L') dfs(x + 1, y + 1, (w - a[x][y]));\n\tcout << d[x][y][w] ;\n}\nint main(){\n\tscanf(\"%d%d%d\", &n, &m, &k);\n\tfor(int i = 1; i <= n; i++){\n\t\tscanf(\"%s\", (s + 1));\n\t\tfor(int j = 1; j <= m; j++){\n\t\t\ta[i][j] = s[j] - '0';\n\t\t}\n\t}\n\tans = - 1;\n\tfor(int i = 1; i <= m; i++) f[n][i][a[n][i]] = 1;\n\tfor(int i = n - 1; i >= 1; i--){\n\t\tfor(int j = 1; j <= m; j++){\n\t\t\tfor(int s = a[i][j]; s <= 9 * n; s++){\n\t\t\t\tf[i][j][s] = f[i + 1][j - 1][s - a[i][j]]|f[i + 1][j + 1][s - a[i][j]];\n\t\t\t\tif(f[i + 1][j - 1][s - a[i][j]])d[i][j][s] = 'R';\n\t\t\t\tif(f[i + 1][j + 1][s - a[i][j]])d[i][j][s] = 'L';\n\t\t\t\tif(i == 1 && s %( k + 1) == 0 && f[i][j][s]) ans = max(ans, s);\n\t\t\t}\n\t\t}\n\t}\n\tif(ans == -1){\n\t\tprintf(\"-1\");\n\t\treturn 0;\n\t}\n\tprintf(\"%d\\n\", ans);\n\tfor(int i = 1; i <= m; i++){\n\t\tif(f[1][i][ans]) {\n\t\t\tdfs(1, i, ans);\n\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2lwiyvzj"
+  },
+  {
+   "lid": "kr9aryoa",
+   "title": "题解 CF41D 【Pawn】",
+   "category": 2,
+   "time": 1565329226,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 84619,
+    "name": "清尘"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/whx666/p/10633305.html)\n\n一道较为简单的dp，这里介绍一个时间和空间优化的方法\n\n类似一个记录路径的数塔问题\n\n## 一个小小的优化：\n\n因为最后的结果要被 k+1 整除，所以可以记录到每一个点  对 k+1 取余结果不同的最优解（最大值），不用记录每一个数，浪费空间和时间，时间和空间复杂度降为   n * m * k\n\n## 路径记录\n\n再开两个数组分别记录每个最优解是由哪个状态转移而来的，输出时递归输出\n递归过程\n```cpp\nvoid print (int x, int y, int q) {    // 递归到第x行，第y列，%(k+1) 的结果为q \n\tif (x == n) printf (\"%d\\n\", y);\n\telse {\n\t\tprint (x + 1, y + ans[x][y][q].lr, ans[x][y][q].mod);\n\t\tif (ans[x][y][q].lr == 1) putchar ('L');\n\t\telse putchar ('R');\n\t}\n}\n```\n\n## 完整代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nstruct e {int lr, mod;} ans[105][105][15]; //ans记录每一步方向及 %k的余数\nint n, m, k, a[105][105], f[105][105][15], w; \nchar ch;\nvoid print (int x, int y, int q) {    // 递归到第x行，第y列，%(k+1) 的结果为q \n\tif (x == n) printf (\"%d\\n\", y);\n\telse {\n\t\tprint (x + 1, y + ans[x][y][q].lr, ans[x][y][q].mod);\n\t\tif (ans[x][y][q].lr == 1) putchar ('L');\n\t\telse putchar ('R');\n\t}\n}\nint main(){\n    scanf (\"%d %d %d\", &n, &m, &k); k++;\n    for (int i = 1; i <= n; i++)\n      for (int j = 1; j <= m; j++)  cin >> ch, a[i][j] = ch -'0';\n    memset (f, -1, sizeof (f));\n    for (int i = 1; i <= m; i++)  f[n][i][a[n][i]%k] = a[n][i];\n    for (int i = n - 1; i; i--)\n      for (int j = 1; j <= m; j++)\n        for (int p = 0; p < k; p++) {\n          int t = (p + a[i][j]) % k;\n          if (j != 1 and f[i+1][j-1][p] >= 0) \n            f[i][j][t] = f[i+1][j-1][p] + a[i][j], ans[i][j][t] = (e) {-1, p};\n          if (j != m and f[i+1][j+1][p] >= 0 and f[i+1][j+1][p] + a[i][j] > f[i][j][t]) \n            f[i][j][t] = f[i+1][j+1][p] + a[i][j], ans[i][j][t] = (e) {1, p};\n        }\n    for (int i = 1; i <= m; i++) if (f[1][i][0] > f[1][w][0]) w = i;  //找到起始位置 \n    if (!w) {puts(\"-1\"); return 0;}\n    printf (\"%d\\n\", f[1][w][0]);\n    print (1, w, 0);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kr9aryoa"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF41D",
+ "fetched_at": "2026-12-30T13:44:47+08:00",
+ "source": "luogu.com.cn"
+}

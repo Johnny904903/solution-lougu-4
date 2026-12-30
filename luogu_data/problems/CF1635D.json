@@ -1,0 +1,232 @@
+{
+ "pid": "CF1635D",
+ "type": "CF",
+ "name": "Infinite Set",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3
+ ],
+ "tagNames": [
+  "动态规划 DP"
+ ],
+ "totalSubmit": 574,
+ "totalAccepted": 246,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2 4\n6 1",
+   "9"
+  ],
+  [
+   "4 7\n20 39 5 200",
+   "14"
+  ],
+  [
+   "2 200000\n48763 1000000000",
+   "448201910"
+  ]
+ ],
+ "content": {
+  "name": "Infinite Set",
+  "background": null,
+  "description": "给定一个由 $n$ 个互不相同的正整数组成的数组 $a$。\n\n我们定义一个无限整数集合 $S$，其中包含所有满足以下至少一个条件的整数 $x$：\n\n1. 存在 $1 \\leq i \\leq n$，使得 $x = a_i$。\n2. 存在 $y \\in S$，使得 $x = 2y + 1$。\n3. 存在 $y \\in S$，使得 $x = 4y$。\n\n例如，如果 $a = [1,2]$，那么 $S$ 中最小的 $10$ 个元素为 $\\{1,2,3,4,5,7,8,9,11,12\\}$。\n\n请你计算 $S$ 中严格小于 $2^p$ 的元素个数。由于答案可能很大，请输出对 $10^9 + 7$ 取模后的结果。",
+  "formatI": "第一行包含两个整数 $n$ 和 $p$，$1 \\leq n, p \\leq 2 \\cdot 10^5$。\n\n第二行包含 $n$ 个整数 $a_1,a_2,\\ldots,a_n$，$1 \\leq a_i \\leq 10^9$。\n\n保证 $a$ 中所有数字互不相同。",
+  "formatO": "输出一个整数，表示 $S$ 中严格小于 $2^p$ 的元素个数。请记得对 $10^9 + 7$ 取模。",
+  "hint": "在第一个样例中，严格小于 $2^4$ 的元素为 $\\{1, 3, 4, 6, 7, 9, 12, 13, 15\\}$。\n\n在第二个样例中，严格小于 $2^7$ 的元素为 $\\{5,11,20,23,39,41,44,47,79,80,83,89,92,95\\}$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "vc1ox7qy",
+   "title": "题解 CF1635D 【Infinite Set】",
+   "category": 2,
+   "time": 1646050899,
+   "upvote": 15,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 232191,
+    "name": "NXYorz"
+   },
+   "content": "[题目链接](https://www.luogu.com.cn/problem/CF1635D)\n\n-----\n\n### 分析\n发现 $p$ 比较大，因此可以将其放在二进制下考虑。因此容易想到看操作在二进制下带来的影响：\n\n- 在其二进制末尾添加一个 $1$\n- 在其二进制末尾添加两个 $0$\n\n通过观察可以发现，对于一个数 $x$ ，这两种操作是互不影响，不会重复的(在二进制下显然)。因此如果想要将其添加 $i$ 位的方案数 $f_i = f_{i - 1} + f_{i - 2}$，并且 $f_0 = f_1= 1$，因此对于一个数的方案数就是斐波那契数列的前 $n$ 项和。\n\n对于多个数，发现某个数 $x$ 与其扩展出的方案可能是另一个数 $y$ 的子集（即 $x$ 可以由 $y$ 扩展而来)，这种 $x$ 直接剔除就好。因此问题就转化成了如何判断一个数是否应该被剔除，发现如果一个数被剔除说明它的某一个前缀就在集合中，又因为这两种操作互不影响，所以 $x$ 的上一个状态是唯一确定的，因此只需要向前一步一步推状态，看是否有状态已经存在即可。\n\n最后把所有没有被剔除的元素的方案数加起来求和就可以了\n\n### $\\texttt{Code}$\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\ntypedef long long ll;\nconst int N = 2e5 + 10;\nconst int mod = 1e9 + 7;\n\nint n,p,BIT;\nvector<int> a,b;\nmap<int , bool> v;\nll ans,f[N],sum[N];\n\nbool check(int x) {\n    \n    while(x) {\n        if(v[x]) return false;\n        if(x & 1) x >>= 1;\n        else if(x & 2) break;\n        else x >>= 2;\n    }\n    return true;\n}\n\nint main() {\n    freopen(\"aa.in\",\"r\",stdin);\n    scanf(\"%d%d\",&n,&p);\n\n    for(int i = 1; i <= n; i++) {\n        int x; scanf(\"%d\",&x);\n        a.push_back(x);\n    }\n\n    sort(a.begin() , a.end());\n\n    for(auto x: a) \n        if(check(x)) b.push_back(x) , v[x] = 1;\n\n    f[1] = f[2] = 1;\n    sum[1] = 1 , sum[2] = 2;\n    for(int i = 3; i <= p + 1; i++)\n        f[i] = (f[i - 1] + f[i - 2]) % mod , sum[i] = (sum[i - 1] + f[i]) % mod;\n\n    for(auto x: b) {\n        int Bit = 0;\n        for(int i = 0; i <= 31; i++)\n            if(x >> i) Bit = i + 1;\n        if(p + 1 > Bit) ans = (ans + sum[p + 1 - Bit]) % mod;\n    }\n    printf(\"%lld\",ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vc1ox7qy"
+  },
+  {
+   "lid": "nxvsaq3j",
+   "title": "The Solution of CF1635D",
+   "category": 2,
+   "time": 1645680439,
+   "upvote": 9,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 224931,
+    "name": "CSP_Sept"
+   },
+   "content": "### 大意\n\n集合 $S$ 满足：\n\n- $a_i\\in S$\n- $\\forall x\\in S$，$2x+1\\in S,4x\\in S$\n\n求 $S$ 中小于 $2^p$ 的元素数量。\n\n### 解法\n\n本来应该录视频题解的但没时间 /dk\n\n下面把 $2x+1,4x$ 称作「变换」，若 $x$ 可以通过变换得到 $y$，则称「$x\\to y$ 存在」。\n\n在学校里笔算做题，找到个很有趣的性质：\n\n我们令 $f(x)=\\left\\lfloor\\log_2x\\right\\rfloor$。\n\n接下来我们讨论 $f(x)$ 的取值，下图很好的展示了每个 $a_i$ 的 $f$ 值在每次变化中发生了什么变化。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/hoov8110.png)\n\n容易发现存在 $i\\to 2i+1,i\\to 4i,2i+1\\to 4i+3$。\n\n自下而上每层数字的个数满足关系 $1+1=2$，这是否是巧合呢？\n\n事实上，我们经过简单的数学推导，记 $c(i)$ 表示满足 $f(x)=i$ 且 $x\\in S$ 的 $x$ 的个数，于是有 $c(i)=c(i-1)+c(i-2)$。\n\n对于一个 $a_i$，容易发现答案就是 $\\sum_{i=0}^{p-1}c(i)$。\n\n但问题随之出现：多个 $a_i$ 可能存在重复状态，例如样例 2 中的 $5,20$。\n\n我们考虑 $x$ 变化时的二进制变换，发现 $2x+1$ 就是在末尾添上 $\\texttt1$，$4x$ 就是在末尾添上 $\\texttt{00}$。\n\n我们观察到如果 $a_i\\to a_j$ 存在，则必然有：\n\n1. $a_i<a_j$。\n2. $a_j$ 实际上无效。\n\n性质 2 是因为 $a_j$ 变换产生的任何数都可以由 $a_i$ 变换得到。\n\n设 $U$ 表示有效的 $a_i$ 的集合，元素个数为 $m$，元素记作 $u_1\\sim u_m$。\n\n考虑对于每个 $a_i$，依次去掉其二进制末尾的 $\\texttt{1/00}$ 直到不能操作为止，若中途有一个数在 $U$ 中，则 $a_i$ 无效，否则将 $a_i$ 加入到 $U$ 中。\n\n当然由于性质 1，我们需要对 $a$ 排序。\n\n最后我们记 $c'(k)=\\sum_{i=1}^m[f(u_i)=k]$，则有转移方程：\n\n$$\ndp_i=dp_{i-1}+dp_i+c'(i)\n$$\n\n考虑答案，仍然是\n\n$$\n\\sum\\limits_{i=0}^{p-1}dp_i\n$$\n\n时间复杂度 $O(n\\log A\\log n+p)$，其中 $A=\\max_{i-1}^na_i$。\n\n### 核心代码\n\n```cpp\n// 判断是否有效\nbool check(int x){\n\twhile(x){\n\t\tif(x & 1) x >>= 1;\n\t\telse if(((x >> 1) & 1) == 0) x >>= 2;\n\t\telse break;\n\t\tif(binary_search(v.begin(), v.end(), x)) return 0;\n\t}\n\treturn 1;\n}\n\n// dp 过程，注意取模问题\nfor(int i = 0 ; i < p ; i++){\n\tf[i] = c[i] % mod;\n\tif(i > 0) f[i] = (f[i - 1] + f[i]) % mod;\n\tif(i > 1) f[i] = (f[i - 2] + f[i]) % mod;\n\tans = (ans + f[i]) % mod;\n}\n```\n\n[完整版（$\\textit{147533630}$）](http://codeforces.com/contest/1635/submission/147533630)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nxvsaq3j"
+  },
+  {
+   "lid": "lz8wny2u",
+   "title": "CF1635D Infinite Set 题解",
+   "category": 2,
+   "time": 1709887306,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 742017,
+    "name": "zhangxiao666"
+   },
+   "content": "## 前言：\n~~好久没写题解了，水一发！（洛谷博客更新后第一篇呢）~~\n\n前置芝士：二进制，斐波那契数列。\n\n## 题意：\n给定 $n$ 个数在一个集合内，满足如果 $x$ 在集合中，$2x+1$ 与 $4x$ 也在集合内，且集合内所有数小于 $2^p$\n求集合内数的数量。\n\n## 思路:\n（第一次计数题没写挂）！\n\n看到 $p$ 很大，且是 $2$ 的幂次方形式，考虑二进制，于是发现一个很有用的性质：\n+ $2x+1$ 就是在 $x$ 末尾添个 $1$\n+ $4x$ 就是在 $x$ 末尾添个 $00$\n\n所以问题就转变成：对于每个数，可以再末尾添 $1$ 或 $00$，求总位数不超过 $p$ 的方案数。\n\n先只考虑 $1$ 个数，那么不需要每位是什么数，只要管个数就行了。\n\n所以设 $f_i$ 表示添 $i$ 位的方案，则可以且仅可以通过 $2x+1$ 和 $4x$ 转移，即添 $1$ 位或 $2$ 位，所以显然有：$f_i=f_{i-1}+f_{i-2}$，发现这个式子就是斐波那契（虽然这个性质没什么用）。\n\n总方案数就是把每位的方案数加起来即可。\n\n但这个可不可以直接把 $n$ 个数单个算一遍累加呢，显然不行（行的话出题者还搞 $n$ 个干啥），因为会有重复的，如 $101_{(2)}$ 和 $101001_{(2)}$，我们发现，在 $101_{(2)}$ 后加上$00$ 和 $1$ 后，就与$101001_{(2)}$ 重复，答案变多了。\n\n那怎么办呢？其实，发现 $x$ 与 $y$ 重复 $(x<y)$ 当且仅当 $x$ 为 $y$ 的前缀且 $y$ 可通过 $x$ 后填上任意个 $00$ 和任意个 $1$，由于 $00$ 和 $1$ 没有重复部分，所以可以在 $y$ 后面删，直到删不了为止。如果删的过程中没有重复的，说明 $y$ 不会与别的数的方案重复。否则在计算中 $y$ 会与别的数构成的方案重复。\n\n注意我们在重复时要保留小的，因为小的数在扩展时会有更多方案而不与大数重复，如 $101_{(2)}$ 和 $101001_{(2)}$，虽然 $101_{(2)}\\to101001_{(2)}$ 重复，但 $101_{(2)}\\to10100_{(2)}$ 和 $101_{(2)}\\to1011_{(2)}$ 却也要计算。\n\n除了上面说的，前缀也一定要先标记小的，所以要先把原数列排序再做（因为这个调了15min！）\n\n## 代码：\n~~我知道都是看这个的qwq~~\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 2e5 + 10;\nconst int mod = 1e9 + 7;\nint n, p, newn, ans;\nmap<int, bool> vis;\nint a[N], newa[N], f[N];\n\nint add(int x, int y)\n{\n\treturn x + y >= mod ? x + y - mod : x + y;\n}\n\nbool check(int x)\n{\n\twhile (x)\n\t{\n\t\tif(vis[x]) return 0;\n\t\tif (x & 1) x >>= 1;\n\t\telse if (x & 2) break;\n\t\telse x >>= 2;\n\t}\n\treturn 1;\n}\n\nvoid init_Fib()\n{\n\tf[1] = f[2] = 1;\n\tfor (int i = 3; i <= p + 1; i++) f[i] = add(f[i - 1], f[i - 2]);\n\tfor (int i = 1; i <= p + 1; i++) f[i] = add(f[i], f[i - 1]);\n}\n\nint bitnum(int x)\n{\n\tint num = 0;\n\tfor (int i = 0; i <= 31; i++)\n\t{\n\t\tif (x >> i) num = i + 1; \n\t}\t\n\treturn num;\n}\n\nsigned main()\n{\n\tstd::ios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tcin >> n >> p;\n\tfor (int i = 1; i <= n; i++) cin >> a[i];\n\tsort(a + 1, a + n + 1);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tif(check(a[i])) \n\t\t{\n\t\t\tvis[a[i]] = 1;\n\t\t\tnewa[++newn] = a[i];\n\t\t}\n\t}\n\tinit_Fib();\n\tfor (int i = 1; i <= newn; i++)\n\t{\n\t\tint num = bitnum(newa[i]);\n\t\tif (num < p + 1) ans = add(ans, f[p - num + 1]);  \n\t}\n\tcout << ans;\n\treturn 0;\n}\n```\n\n写题解不易，求过求点赞！！！！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lz8wny2u"
+  },
+  {
+   "lid": "k7rpyj7o",
+   "title": "CF1635D Infinite Set 题解",
+   "category": 2,
+   "time": 1645513494,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 124152,
+    "name": "AmamiyaYuuko"
+   },
+   "content": "首先可以对 $a$ 做一些处理，如果在 $a$ 中有两个数 $a_i, a_j$ 满足 $a_i$ 可以在经过若干次操作后变为 $a_j$ 就把 $a_j$ 删除。\n\n在二进制意义下，第二种操作相当于把 $x$ 左移一位再加 $1$，第三种操作相当于把 $x$ 左移两位，不难发现经过上述删除操作后的 $a$ 数组中任意两个数经过操作后得到的总是不同的数。\n\n设 $f_i$ 为二进制下长度为 $i$ 的数的数量，有递推式 $f_i = f_{i - 1} + f_{i - 2}$，其中 $f_{i - 1}$ 对应第二种操作，$f_{i - 2}$ 对应第三种操作。最后的答案即为 $\\sum f_i$。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\n\ntemplate <class T>\ninline void read(T &x) {\n    x = 0;\n    int f = 0;\n    char ch = getchar();\n    while (!isdigit(ch))    { f |= ch == '-'; ch = getchar(); }\n    while (isdigit(ch))     { x = (x << 1) + (x << 3) + (ch ^ 48); ch = getchar(); }\n    x = f ? -x : x;\n    return ;\n}\n\ntypedef unsigned long long uLL;\ntypedef long long LL;\n\nconst LL mod = 1e9 + 7;\n\nstd::vector<LL> v;\nstd::map<LL, bool> b;\nLL a[200010], f[200010];\nLL p, ans;\nint n;\n\nbool check(LL x) {\n    if (!x)    return true;\n    if (b.count(x))    return false;\n    bool flag = true;\n    if (x % 2)    flag &= check((x - 1) / 2);\n    if (x % 4 == 0)    flag &= check(x / 4);\n    return flag;\n}\n\nint main() {\n    read(n), read(p);\n    for (int i = 1; i <= n; ++i)    read(a[i]);\n    std::sort(a + 1, a + n + 1);\n    for (int i = 1; i <= n; ++i) {\n        if (check(a[i])) {\n            v.push_back(a[i]);\n            b[a[i]] = true;\n        }\n    }\n    for (auto i : v) {\n        LL x = i;\n        int cnt = 0;\n        while (x) {\n            ++cnt;\n            x >>= 1LL;\n        }\n        ++f[cnt];\n    }\n    ans += f[1];\n    ans %= mod;\n    for (int i = 2; i <= p; ++i) {\n        f[i] += f[i - 1] + f[i - 2];\n        f[i] %= mod;\n        ans += f[i];\n        ans %= mod;\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k7rpyj7o"
+  },
+  {
+   "lid": "ldyce28r",
+   "title": "题解：CF1635D Infinite Set",
+   "category": 2,
+   "time": 1722000335,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 536337,
+    "name": "eb0ycn"
+   },
+   "content": "无心插柳柳成荫，半年前的模拟赛题，现在刷到了。\n\n## 题意\n\n给定一个长度为 $n$ 的数组 $a$。**保证数组 $a$ 中的所有元素互不相同**。\n\n让我们规定一个无穷整数集合 $S$ 具有如下性质：\n\n- $\\forall 1\\leqslant i\\leqslant n$，$a_i$ 一定在集合 $S$ 中。\n- 如果 $x$ 在集合 $S$ 中，那么 $2x+1$ 和 $4x$ 也一定都在集合 $S$ 中。\n\n请求出集合 $S$ 中**严格小于** $2^p$ 的数的个数。由于结果可能很大，你只需要输出其对 $10^9+7$ 取模之后的值。\n\n\n## 思路\n\n“严格小于 $2^p$”，可以转化为“二进制位数小于 $p$（这里规定 $1$ 的二进制位数为 $0$）”。\n\n$x \\times 2 + 1$，可以转化为“在二进制下，在末尾加一个 $1$”；$x \\times 4$ 类似。\n\n可以发现，这两种操作互不重复。因为只有奇数才可能从一操作转移过来，$4$ 的倍数才可能从二操作转移过来。\n\n设 $f_n$ 为某个数扩展 $n$ 位的方案数。可以发现，它与这个数原来是什么无关。具体地，$f_n = f_{n-1}+f_{n-2}$。\n\n设 $g_n=\\sum_{i=0}^n f_i$，那么对于一个数 $a_i$，如果集合中只有它，那么答案就是 $\\large g_{p-\\log_{2}{a_i}}$，因为它最多扩展到 $p$ 位。\n\n那多个数重复怎么处理呢？我们可以把这个集合的数画成一个二叉森林，那么两个数贡献有交集，当且仅当它们存在祖先关系。考虑把 $a_i$ 从小到大排序，一个个检验是否与前面重复。\n\n怎么处理？我们发现一个数会变成很多种数，但是每个数是由唯一确定的数转移过来的。若 $a_i$ 二进制末尾为 $1$，则只能由操作一转移过来；若 $a_i$ 二进制以 $\\texttt{11}$ 结尾，说明它是根节点；若 $a_i$ 是 $4$ 的倍数，则只能由二操作转移过来。\n\n做完了，时间复杂度 $O(n \\log n + n \\log V)$。\n\n## 代码\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,p,a[200001],f[200001],ans,bit,g[200001];\nmap<int,bool>mp;\nbool ck(int x){\n\twhile(x){\n\t\tif(mp[x])return 0;\n\t\tif(x&1)x>>=1;\n\t\telse if(x&2)return 1;\n\t\telse x>>=2;\n\t}\n\treturn 1;\n}\nvoid mod(int&x){if(x>1000000006)x-=1000000007;}\nint main(){\n\tf[0]=f[1]=g[0]=1,g[1]=2;\n\tfor(int i=2;i<200001;++i)f[i]=(f[i-1]+f[i-2])%1000000007,g[i]=g[i-1]+f[i],mod(g[i]);\n\tscanf(\"%d%d\",&n,&p);\n\tfor(int i=1;i<=n;++i)scanf(\"%d\",a+i);\n\tsort(a+1,a+n+1);\n\tfor(int i=1;i<=n;++i){\n\t\tif(ck(a[i])){\n\t\t\tmp[a[i]]=1,bit=0;\n\t\t\twhile(a[i])a[i]>>=1,++bit;\n\t\t\tif(p>=bit)ans=(ans+g[p-bit])%1000000007;\n\t\t}\n\t}\n\treturn 0&printf(\"%d\",ans);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ldyce28r"
+  },
+  {
+   "lid": "vh6siy8p",
+   "title": "【题解】Infinite Set",
+   "category": 2,
+   "time": 1645690717,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 234011,
+    "name": "Cat_shao"
+   },
+   "content": "给定一个长度为 $n$ 的序列 $a$ 。定义一个无限集合 $S$ ，如果 $x$ 在 $S$ 中只有如下几种情况：\n1. $x = a_i \\ (1 \\le i \\le n)$\n2. $x = 2y + 1$ 且 $y$ 在 $S$ 中\n3. $x = 4y$ 且 $y$ 在 $S$ 中\n\n给定一个 $p$ ，求 $S$ 中 $< 2^p$ 的元素有多少个。\n\n---------------\n\n加入 $a$ 只有一个元素 $x \\ (1 \\le x < 2^p)$ 怎么做？ $< 2^p$ 的数等同于二进制下只有 $p$ 位，第二种操作相当于二进制下 $x$ 后面多一个 1 ，第三种操作相当于二进制下 $x$ 后面多两个 0 。 $x$ 在二进制下有 $\\left \\lfloor \\log_2(x) \\right \\rfloor + 1$ 位，也就是说 $x$ 后面可以多出来 $1 \\sim p - (\\left \\lfloor \\log_2(x) \\right \\rfloor + 1)$ 位，这些不是由两个 0 就是由一个 1 组成。\n\n$${\\large \\underset{ \\le p}{\\underbrace{\\underset{\\left \\lfloor \\log_2(x) \\right \\rfloor + 1}{\\boxed{\\qquad x \\qquad}} \\cdots }}}$$\n\n记 $dp_i$ 为能用 `00` 和 `1` 摆成 $i$ 位的二进制串的个数。显然有\n\n$$dp_i = \\left \\{\\begin{array}{ll} 1 & (i \\le 1) \\\\ dp_{i - 1} + dp_{i - 2} & (2 \\le i \\le p)\\end{array} \\right.$$\n\n其中 $dp_{i - 1}$ 的意思是第 $i$ 为放 `1` ， $dp_{i - 2}$ 的意思是第 $i - 1, i$ 位放 `00` 。\n\n对于一个数 $x$ ，从它用操作2、3推出的在 $S$ 中 $< 2^p$ 的数有 $\\sum_{i = 0}^{p - (\\left \\lfloor \\log_2(x) \\right \\rfloor + 1)} dp_i$ 个（包括 $x$ 自己），为方便计算可开一个数组 $sum$ 用于算前缀和， $sum_x = \\sum_{i = 0}^{x}dp_i$ 。\n\n------------------------------\n\n现在我们来考虑 $a$ 中有多个元素。 $dp, sum$ 只需要算一遍，时间复杂度 $O(n)$ 。算每一个数都是 $O(1)$ 的，于是我们喜获了一个 $O(n)$ 的解法……吗？\n\n考虑到给我们的 $a$ 中有“废物”。首先 $a$ 中 $\\ge 2^p$ 直接不要了即可，记剩下了 $m$ 个元素。如果剩下这 $m$ 个元素中有 $x, y$ ， $x$ 能通过多次操作2、3后得到 $y$ ，则我们不能计算 $y$ （如果算了会算重复）。\n\n怎么把向 $y$ 这样的“废物”扔出去呢？我们先对剩下的 $m$ 个元素排序。考虑到 $x < y$ ，开一个哈希表，从 1 到 $m$ 扫一遍，每到一个数字 $x$ 从后面有 `00` 删 `00` ，有 `1` 删 `1` ，如果删的途中发现这一数字在哈希表中出现过，则 $x$ 是“废物”，跳过这个数字。如果删到没法删了，那么 $x$ 不是废物，加入到哈希表中。\n\n这一做法的时间复杂度是 $O(n \\log \\min\\{\\max_{1 \\le i \\le n}\\{ a_i \\}, 2^p\\})$ ，各位可以大概看成 $O(n \\log n)$ ，可以通过此题。\n\n代码中 `& 3` 表示取后两位， `& 1` 表示取后一位。目前提交的人还很少，这份代码是暂时的最优解。\n\n```cpp\n//\n// Created by Cat-shao on 2022/2/20.\n//\n\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAX_N = 200010;\nconst int MOD = 1e9 + 7;\n\nint n, p, a[MAX_N], f[MAX_N], sum[MAX_N], ans;\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n    cin >> n >> p;\n    f[0] = 1;\n    f[1] = 1;\n    for (int i = 2; i <= p - 1; ++i) {\n        f[i] = (f[i - 1] + f[i - 2]) % MOD;\n    }\n    sum[0] = 1;\n    for (int i = 1; i <= p - 1; ++i) {\n        sum[i] = (sum[i - 1] + f[i]) % MOD;\n    }\n    unordered_set<int> s;\n    for (int i = 1; i <= n; ++i) {\n        cin >> a[i];\n    }\n    sort(a + 1, a + n + 1);\n    n = unique(a + 1, a + n + 1) - (a + 1);\n    if (p <= 30) {\n        n = lower_bound(a + 1, a + n + 1, 1 << p) - a - 1;\n    }\n    for (int i = 1; i <= n; ++i) {\n        bool flag = false;\n        for (int j = a[i]; j; j = (j & 3) == 0 ? j >> 2 : (j & 1 ? j >> 1 : 0)) {\n            if (s.find(j) != s.end()) {\n                flag = true;\n                break;\n            }\n        }\n        if (flag) {\n            continue;\n        }\n        s.insert(a[i]);\n        ans = (ans + sum[p - int(log2(a[i])) - 1]) % MOD;\n    }\n    cout << ans << endl;\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vh6siy8p"
+  },
+  {
+   "lid": "w9md5xs7",
+   "title": "CF1635D Infinite Set 题解",
+   "category": 2,
+   "time": 1645435635,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 282751,
+    "name": "cryozwq"
+   },
+   "content": "提供一种自己折腾自己的做法。过于折腾以至于赛时没有写对，下大分了。\n\n首先 $2^p$ 很明显提示了要向二进制考虑，不难发现 $2x+1$ 就是在二进制末尾添加一个 $1$，$4y$ 是在末尾添加两个 $0$。问题就是问二进制位数小于 $p$ 有多少个数字。\n\n这里都还挺正常，接下来就很神必了。\n\n首先有个很蠢的 DP，设 $dp_i$ 表示集合中二进制位数为 $i$ 的数的数量。\n\n不考虑加多的情况转移方程就是 $dp_i=dp_{i-1}+dp_{i-2}+cnt_i$，$cnt_i$ 表示 $a_i$ 中二进制位数为 $i$ 的数的数量。\n\n但是这样会算重。 因为有一些 $a_i$ 可以通过末尾添加表示出其它 $a_i$。这个东西就会重。\n\n怎么判断 $a_i$ 能否通过其它 $a_i$ 表示？首先一定是 $a_i$ 的一个前缀，然后剩下的部分还得能用 $00$ 和 $1$ 表示出来。不难想到预处理每个 $a_i$ 的每个后缀是否可以表示出来，这个很简单，然后 trie 树上查前缀。算出可以表示 $a_i$ 的数量 $d_i$ ，那么 $dp_i=dp_{i-1}+dp_{i-2}+cnt_i-d_i$ 即可。真的是这样吗？\n\n又算少了！因为每个 $dp_i$ 都是去过重的，但是加的是没去重的 $d_i$（赛时栽在这里）。每个 $a_i$ 至多被多算两次（$dp_{i-1}$ 和 $dp_{i-2}$），所以只需要知道 $a_i>>1$ 和 $a_i>>2$ 是否能被表示出来（还是用前面的方法）以及后一位和后两位是否可以表示出来就可以算了，最终答案就是 $\\sum\\limits_{i=1}^{p-1} dp_i$ 。\n\n[代码](https://codeforces.com/contest/1635/submission/147148555)见 CF 提交。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/w9md5xs7"
+  },
+  {
+   "lid": "d9muofq1",
+   "title": "CF1635D Infinite Set 题解",
+   "category": 2,
+   "time": 1709985056,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 794893,
+    "name": "LYJ_B_O_Creation"
+   },
+   "content": "## 题意：\n+ 给定 $n$ 个数，都在一个集合内\n+ 这个集合内，满足如果 $x$ 在集合中，$2x+1$ 与 $4x$ 也在集合内\n+ 且集合内每个数不超过 $2^p$\n+ 求集合内数的数量。\n\n## 思路:\n\n考虑二进制，于是发现：\n+ $2x+1$ 就是在 $x$ 末尾添 $1$\n+ $4x$ 就是在 $x$ 末尾添 $00$\n\n所以问题就转变成：对于每个数，可以再末尾添 $1$ 或 $00$，求总位数小于 $p$ 的方案数。\n\n注：以下数字除特殊说明否则均指二进制下。\n\n先只考虑 $1$ 个数，那么不需要每位是什么数，只要管个数就行了。\n\n所以设 $f_i$ 表示添 $i$ 位的方案，则可以且仅可以通过 $2x+1$ 和 $4x$ 转移，即添 $1$ 位或 $2$ 位，所以显然有：$f_i=f_{i-1}+f_{i-2}$。\n\n记该数位数为 $x$, 该数方案数就是 $\\sum^{i<p-x}_{i=1}f_i$\n\n但这个不可以直接把 $n$ 个数单个算一遍累加呢, 因为会有重复的，如 $1$ 和 $1100$，在 $1$ 后加上 $1$ 和 $00$ 后，就与$1100$ 重复。\n\n发现 $x$ 与 $y$ 重复 $(x<y)$ 当且仅当 $x$ 为 $y$ 的前缀且 $y$ 可通过 $x$ 后填上任意个 $00$ 和任意个 $1$，由于 $00$ 和 $1$ 没有重复部分，所以可以在 $y$ 后面删，直到删不了为止。看删的过程中没有重复的即可。\n\n## 代码：\n\n~~代码有防抄袭~~\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 2e5 + 10;\nconst int mod = 1e9 + 7;\nint n, p, newn, ans;\nunordered_map<int, bool> vis;\nint a[N], newa[N], f[N];\n\nbool check(int x)\n{\n\twhile (x)\n\t{\n\t\tif(vis[x]) return 0;\n\t\tif (x & 1) x >>= 1;\n\t\telse if (!(x & 2))x >>= 2;\n\t\telse break;\n\t}\n\treturn 1;\n}\n\nvoid Fib()\n{\n\tf[1] = f[2] = 1;\n\tfor (int i = 3; i <= p + 1; i++) f[i] = (f[i - 1] + f[i - 2]) % mod;\n\tfor (int i = 1; i <= p + 1; i++) f[i] = (f[i] + f[i - 1]) % mod;\n}\n\nint count(int x)\n{\n\tint num = 0;\n\tfor (int i = 0; i <= 31; i++)\n\t{\n\t\tif (x >> i) num = i + 1; \n\t}\t\n\treturn num;\n}\n\nint mian()\n{\n\tcin >> n >> p;\n\tfor (int i = 1; i <= n; i++) cin >> a[i];\n\tsort(a + 1, a + n + 1);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tif(check(a[i])) \n\t\t{\n\t\t\tvis[a[i]] = 1;\n\t\t\tnewa[++newn] = a[i];\n\t\t}\n\t}\n\tFib();\n\tfor (int i = 1; i <= newn; i++)\n\t{\n\t\tint num = count(newa[i]);\n\t\tif (num < p + 1) ans = (ans + f[p - num + 1]) % mod;\n\t}\n\tcout << ans << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d9muofq1"
+  },
+  {
+   "lid": "kntqjhm4",
+   "title": "CF1635D Infinite Set 题解",
+   "category": 2,
+   "time": 1704520760,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 443675,
+    "name": "紊莫"
+   },
+   "content": "首先手玩一下样例，发现一个很有意思的事情，就是两个数字各自的贡献是不重复的（第二组样例除外），第二组虽然有重复的，但可以发现一个是另一个的子集，可以去重。\n\n$p$ 太大，考虑二进制，发现两个操作一个是在二进制后面加一，另一个是加两个零，题目的限制也可以转化成位数小于 $p$ 的数的个数，假设我们还要补全 $x$ 位才能得到答案，那么发现 $f_x=f_{x-1}+f_{x-2}$，这不就是斐波那契数列吗。\n\n最后一个问题，验重。发现一个事情，假如一个小的数字能转化成一个大的，那么这个大的就是无效的，所以从小到大判断一下，方法同上，不过是逆过程罢了。\n\n```cpp\nwhile(x>=1){\n  if(mp.count(x))flag=0;\n  if(x&1) x>>=1;\n  else if(x%4==0) x>>=2;\n  else break;\n}\n```\n\n可以用一个 ``map`` 辅助判断。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kntqjhm4"
+  },
+  {
+   "lid": "aw9gfrr9",
+   "title": "CF1635D Infinite Set题解",
+   "category": 2,
+   "time": 1645627174,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 261981,
+    "name": "Hououin_Jaeger"
+   },
+   "content": "因为对于集合中的数的要求是严格小于 $2^p$，我们可以想到二进制。\n\n那么对集合中数的要求就转化为了位数小于等于 $p$。\n\n接下来我们观察两种操作，分别是 乘 $2$ 加 $1$ 与 乘 $4$，\n\n那么可以分别转化为左移一位、结尾补一与左移两位；\n\n也就是说分别能让位数 $+1$ 与 $+2$。\n\n可以证明：对于一个初始的数 $x$，有进行若干次操作后所得到的数不重复。\n\n因此我们可以直接用 dp 计算位数加 $x$ 时的方案数，\n\n转移方程为 $f_x\\gets f_{x-1}+f_{x-2}$，然后我们用前缀和处理就可以了。\n\n接下来要解决的问题是：\n\n数组中可能存在 $x$ 与 $y$ 满足 $y$ 可以由 $x$ 进行若干次操作后得到。\n\n解决这个问题的方法是把数组从小到大排序，\n\n对于每个数 $x$，进行反向操作直到不满足限制为止，\n\n并查询前面的数中有没有可以通过反向操作得到的。\n\n如果有的话，那么这个数的所有方案就已经被计算过了。\n\n[代码](https://codeforces.com/contest/1635/submission/147073999)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aw9gfrr9"
+  },
+  {
+   "lid": "7gemoykh",
+   "title": "题解 CF1635D Infinite Set",
+   "category": 2,
+   "time": 1645419938,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 212488,
+    "name": "清烛"
+   },
+   "content": "题意：给定一个序列 $a_{1\\cdots n}$，令集合 $S$ 如下构造：\n\n- $\\forall i$，$a_i\\in S$。\n- $\\forall x\\in S$，$2x +1\\in S$。\n- $\\forall x\\in S$，$4x\\in S$。\n\n问集合 $S$ 中严格小于 $2^p$ 的元素个数，答案对 $10^9+7$ 取模，$n,p\\le 2\\times 10^5$。\n\n发现 $p$ 很大，且 $2x + 1$ 和 $4x$ 这样的操作让人联想到位运算。所以先在二进制下考虑这个问题的 $n = 1$ 版本。\n\n发现，每次做插入 $2x+1$ 和插入 $4x$ 这样构成了一个决策树，得到的答案绝对不会相交。而 $2x+1$ 相当于将 $x$ 左移一位再将最后一位设成 $1$，$4x$ 相当于将 $x$ 左移两位。所以我们实际上就是将 $x$ 往左移一定的位数，保证最高位 $<p$ 即可。\n\n统计一下这样的方案数：不难发现设 $f_i$ 为左移 $i$ 位能得到的数字个数，有\n$$\n\\begin{cases}\nf_1 = 1\\\\\nf_2 = 2\\\\\nf_i = f_{i-1} + f_{i-2} + 1&i\\ge 3\n\\end{cases}\n$$\n于是 $n=1$ 的情况就考虑完了。对于原来那种“从数集”扩展的模式，最麻烦的就是 $a_i$ 能变换到 $a_j$，这样子方案数就会算重。所以考虑去重。发现从决策树的节点往根跳的过程很容易（因为最后一步是确定的），所以对于每个 $a_i$，都这样往回跳跳，如果跳到了某个 $a_j$，就直接不用考虑 $a_i$ 即可。\n\n于是本题得到了解决。\n\n```cpp\nconst int maxn = 2e5 + 5;\nint n, p, a[maxn];\nmodint f[maxn];\nstd::set<int> S;\n\nint main() {\n    read(n, p);\n    f[p] = 1;\n    DEC(i, p - 1, 1) f[i] = f[i + 1] + f[i + 2] + 1;\n    FOR(i, 1, n) read(a[i]), S.insert(a[i]);\n    modint ans = 0;\n    DEC(i, n, 1) {\n        bool flg = 1;\n        int x = a[i];\n        while (x) {\n            if (x & 1) x >>= 1;\n            else if (x % 4) break;\n            else x >>= 2;\n            if (S.count(x)) {\n                flg = 0;\n                break;\n            }\n        }\n        if (flg) {\n            int highbit = 0;\n            DEC(j, 30, 0) if ((1 << j) & a[i]) {\n                highbit = j;\n                break;\n            }\n            ans += f[highbit + 1];\n        }\n    }\n    print(ans);\n    return output(), 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7gemoykh"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1635D",
+ "fetched_at": "2026-12-30T13:38:00+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,304 @@
+{
+ "pid": "CF487B",
+ "type": "CF",
+ "name": "Strip",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 1045,
+ "totalAccepted": 358,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "7 2 2\n1 3 1 2 4 1 2\n",
+   "3\n"
+  ],
+  [
+   "7 2 2\n1 100 1 100 1 100 1\n",
+   "-1\n"
+  ]
+ ],
+ "content": {
+  "name": "Strip",
+  "background": null,
+  "description": "Alexandra 有一条纸带，上面写有 $n$ 个数字。我们将这些数字从左到右分别记作 $a_{i}$。\n\n现在，Alexandra 希望将这条纸带分割成若干段（也可以只分成一段）。对于每一段纸带，都必须满足下列条件：\n\n- 每一段必须至少包含 $l$ 个数字。\n- 每一段中的最大值与最小值之差不得超过 $s$。\n\n请你帮助 Alexandra 找出满足上述条件所需的最少分段数。",
+  "formatI": "第一行包含三个用空格隔开的整数 $n, s, l\\ (1\\le n\\le10^5, 0\\le s\\le10^9, 1\\le l\\le10^5)$。\n\n第二行包含 $n$ 个用空格隔开的整数 $a_i\\ (-10^9\\le a_i\\le10^9)$。",
+  "formatO": "输出满足条件的最少分段数。\n\n如果无法分割纸带，则输出 $-1$。",
+  "hint": "对于第一个样例，可以将纸带分为 $3$ 段：$[1,3,1], [2,4], [1,2]$。\n\n对于第二个样例，无法让 $1$ 和 $100$ 出现在同一段中，因此无解。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "sk7c93m2",
+   "title": "CF487B题解",
+   "category": 2,
+   "time": 1678549849,
+   "upvote": 9,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 804607,
+    "name": "rainygame"
+   },
+   "content": "感觉第一篇题解讲的不太详细，而且我的单调队列做法更加简单，所以也写了一个题解。\n\n显然，本题是 DP 题，所以我们要设置状态和转移方程。\n\n设 $f_i$ 为 $[1,i]$ 最少分得的段数，那么显然 $f_0 = 0$。状态转移方程为：\n\n$$\nf_i = \\min\\limits_{j=1}^{i-l+1}f_j+1 \\ (\\max\\limits_{k=j+1}^ia_i-\\min\\limits_{k=j+1}^ia_i \\leq s)\n$$\n\n如果就这样DP的话，时间复杂度是 $\\mathcal{O}(n^3)$ 的，无法通过此题。因此我们需要考虑优化。\n\n我们发现，我们其实可以不用每次都枚举 $j$。因为如果 $[j,i]$ 的极差已经超过了 $s$，那么 $[j-1,i]$ 的极差肯定也超过了 $s$，所以不需要考虑前面的 $j$，只需要维护一个决策点 $c$ 即可。同时，如果 $c$ 越大，$f_c$ 也会更大或不变（因为分得的段数会更多），所以，我们只需要找最小的合法的 $c$ 即可。\n\n这样，时间复杂度就降到了 $\\mathcal{O}(n^2)$。还需要继续优化。\n\n考虑优化极差的计算。既然 $c$ 和 $i$ 都递增，那我们就可以考虑用单调队列来优化极差的计算。我们只需要在每次遍历 $i$ 的时候维护一下单调性，然后在查询的时候维护一下区间范围即可。这样，我们总的时间复杂度就可以降到 $\\Theta(n)$ 了。可以通过此题。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define MAXN 100005\n#define INF 0x3f3f3f3f\n\nint n, k, s, c;\nint dp[MAXN], b[MAXN];\ndeque<int> minn, maxn;\n\ninline int query(){  // 查询极差\n\twhile (!minn.empty() && minn.front() < c+1) minn.pop_front();\n\twhile (!maxn.empty() && maxn.front() < c+1) maxn.pop_front();\n\treturn b[maxn.front()] - b[minn.front()];\n}\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n\t\n\tmemset(dp, 0x3f, sizeof(dp));\n\tcin >> n >> s >> k;\n\tfor (int i=1; i<=n; i++) cin >> b[i];\n\tdp[0] = 0;  // 边界条件\n\t\n\tfor (int i=1; i<=n; i++){\n\t\twhile (!minn.empty() && b[minn.back()] >= b[i]) minn.pop_back();  // 维护单调性\n\t\tminn.push_back(i);\n\t\twhile (!maxn.empty() && b[maxn.back()] <= b[i]) maxn.pop_back();\n\t\tmaxn.push_back(i);\n\t\tif (i >= k){\n\t\t\twhile ((i-c >= k) && (query() > s || dp[c] == INF)) c++;  // 维护决策点\n\t\t\tif (i-c >= k) dp[i] = dp[c]+1;  // 转移\n\t\t}\n\t}\n\t\n\tcout << (dp[n] == INF ? -1 : dp[n]);  // 注意转移不到的问题\n\t\n\treturn 0;\n}\n```\n\n其它的题解也讲得很详细，可以看一下。\n\n~~第一次写紫题题解，管理员求过。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sk7c93m2"
+  },
+  {
+   "lid": "y2kpbv29",
+   "title": "题解 CF487B Strip",
+   "category": 2,
+   "time": 1621505397,
+   "upvote": 13,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 203623,
+    "name": "critnos"
+   },
+   "content": "设 $dp_i$ 为序列 $[1,i]$ 的答案，要求的就是 $dp_n$。\n\n这个就是套路的 1D/1D dp（序列分段类的问题的套路）。即 $dp_i=\\min_{j=l}^r val(j,i)+dp_{j-1}$。\n\n\n对于第二个限制，设 $w$ 为满足 $\\max(a[w,i])-\\min(a[w,i])\\le s$ 的最小的数，发现 $w$ 随 $i$ 不减（反证易得）。那么转移区间为 $[w,i]$。对于第一个限制显然转移区间是 $[1,i-l+1]$。这个 $val$ 函数就是新开一段区间，就是 $1$ 嘛。这两个区间的并集为 $[w,i-l+1]$。\n\n即 $dp_i=\\min_{j=w}^{i-l+1} dp_{j-1}+1$\n\n那么维护方式就很显然了。\n\n三个量（$i,i-l+1,w$）都不减所以可以全部使用单调队列。\n\n$w$ 不减所以我们维护关于 $a$ 区间 $[w,i]$ 的维护最大值和最小值的单调队列，直接扫描过去即可。再对 $dp$ 的 $[w-1,i-l]$ 区间维护单调队列。$\\Theta(n)$ 的。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint dp[100005];\nint a[100005];\ndeque<int> dpmn,mn,mx;\nint main()\n{\n\tmemset(dp,127,sizeof(dp));\n\tint n,l,s,p,i,j,w;\n\tscanf(\"%d%d%d\",&n,&s,&l);\n\tfor(i=1;i<=n;i++)\n\t\tscanf(\"%d\",&a[i]);\n\tw=1;\n\tdp[0]=0;\n\tfor(i=1;i<l;i++)\n\t{\n\t\twhile(mn.size()&&a[mn.back()]>=a[i])\n\t\t\tmn.pop_back();\n\t\tmn.push_back(i);\n\t\twhile(mx.size()&&a[mx.back()]<=a[i])\n\t\t\tmx.pop_back();\n\t\tmx.push_back(i);\n\t}\n\tfor(i=l;i<=n;i++)\n\t{\n\t\twhile(mn.size()&&a[mn.back()]>=a[i])\n\t\t\tmn.pop_back();\n\t\tmn.push_back(i);\n\t\twhile(mx.size()&&a[mx.back()]<=a[i])\n\t\t\tmx.pop_back();\n\t\tmx.push_back(i);\n\t\tfor(;w<=i;w++)\n\t\t{\n\t\t\twhile(mn.front()<w) mn.pop_front();\n\t\t\twhile(mx.front()<w) mx.pop_front();\n\t\t\tif(a[mx.front()]-a[mn.front()]<=s) break;\n\t\t}\n\t\twhile(dpmn.size()&&dp[dpmn.back()]>=dp[i-l]) dpmn.pop_back();\n\t\tdpmn.push_back(i-l);\n\t\twhile(dpmn.size()&&dpmn.front()<w-1) dpmn.pop_front();\n\t\tif(w<=i-l+1&&dpmn.size())\n\t\t\tdp[i]=dp[dpmn.front()]+1;\n\t}\n\tcout<<(dp[n]>1e9?-1:dp[n]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y2kpbv29"
+  },
+  {
+   "lid": "jwsth5kj",
+   "title": "题解 CF487B 【Strip】",
+   "category": 2,
+   "time": 1570109545,
+   "upvote": 10,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 103334,
+    "name": "Honor誉"
+   },
+   "content": "[我的博客](https://blog.csdn.net/qq_35019468/article/details/102019674)\n\n直接RMQ即可，最后套一个简单DP。\n\nRMQ求出区间的元素的最大值和最小值。\n\n后面直接一遍DP。\n\ndp[i]表示前i个数最少要分成多少份。\n\n满足条件时：\n\n$dp[i]=min(dp[i],dp[ok]+1)$\n\n```cpp\n#include<bits/stdc++.h>\n#define inf 2147483647\n#define N 100010\nusing namespace std;\nint maxn[N][22],minn[N][22],n,s,ll,dp[N],cnt;\nint ask(int l,int r)//求差的最大值\n{\n\tint ans=0;\n\twhile((1<<(ans+1))<=r-l+1)\n\t{\n\t\tans++;\n\t}\n\treturn max(maxn[l][ans],maxn[r-(1<<ans)+1][ans])-min(minn[l][ans],minn[r-(1<<ans)+1][ans]);\n}\nint read()\n{\n\tint sum=0,f=1;\n\tchar ch=getchar();\n\twhile(ch<'0'||ch>'9')\n\t{\n\t\tif(ch=='-')\n\t\t{\n\t\t\tf=-1;\n\t\t}\n\t\tch=getchar();\n\t}\n\twhile(ch<='9'&&ch>='0')\n\t{\n\t\tsum=sum*10+ch-'0';\n\t\tch=getchar();\n\t}\n\treturn sum*f;\n}\nint main()\n{\n\tn=read();\n\ts=read();\n\tll=read();\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tmaxn[i][0]=minn[i][0]=read();\n\t}\n\tfor(int i=1;(1<<i)<=n;i++)\n\t{\n\t\tfor(int j=1;j+(1<<i)-1<=n;j++)\n\t\t{\n\t\t\tminn[j][i]=min(minn[j][i-1],minn[j+(1<<(i-1))][i-1]);\n\t\t\tmaxn[j][i]=max(maxn[j][i-1],maxn[j+(1<<(i-1))][i-1]);\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tdp[i]=inf;\n\t}\n\tfor(int i=ll;i<=n;i++)//DP\n\t{\n\t\twhile(i-cnt>=ll&&(ask(cnt+1,i)>s||dp[cnt]==inf))\n\t\t{\n\t\t\tcnt++;\n\t\t}\n\t\tif(i-cnt>=ll)\n\t\t{\n\t\t\tdp[i]=min(dp[i],dp[cnt]+1);\n\t\t}\n\t}\n\tif(dp[n]==inf)\n\t{\n\t\tputs(\"-1\");\n\t}else{\n\t\tprintf(\"%d\\n\",dp[n]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jwsth5kj"
+  },
+  {
+   "lid": "ad33gktr",
+   "title": "CF487B Strip 题解",
+   "category": 2,
+   "time": 1743926627,
+   "upvote": 4,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 814130,
+    "name": "Moya_Rao"
+   },
+   "content": "题目大意非常明了，就是给你一个长度为 $n$ 的序列 $a$，要你把序列分成若干个长度至少为 $k$ 并且其中最大值与最小值的差不能超过 $s$，问至少要分成多少个部分，如果无法分割就输出 $-1$。\n\n非常显然，本题是一道动态规划的题目。\n\n那么我们就先来思考，这个状态该如何定义。  \n稍微思考一下就能想到一种定义，即定义 $dp_i$ 表示分割序列中从 $1$ 到 $i$ 这部分子段至少要分成多少个部分。\n\n接下来我们就要根据我们的状态定义来设计状态转移方程了，对吧？该如何转移呢？\n\n思考思考会想到一个状态转移方程：  \n$$dp_i = \\min_{j=1}^{i-k+1} dp_j+1 ( \\max_{p=j+1}^{i}a_p - \\min_{p=j+1}^{i}a_p \\le s )$$\n\n这个转移方程似乎不错，但是难道这样就结束了吗？当然不！仔细看一下，我们如果要去实现的话，时间复杂度是 $O(n^3)$ 的！这对于 $1 \\le n \\le 10^5$ 的数据范围来说，是完全不可接受的！\n\n那怎么办？优化呗！怎么优化嘞？\n\n其实上可以发现，我们是不需要枚举 $j$ 的，因为 $j$ 的变化天然存在一种单调性。如果 $j$ 不可以，那么 $j-1$ 肯定也是不可以的。因此我们不需要考虑前面那些不可以的 $j$，只需要维护一个 $c$ 并每次都使用就行了。\n\n我们成功地将时间复杂度从 $O(n^3)$ 优化到了 $O(n^2)$，很棒，但是还是不能过。因此我们只能硬着头皮继续优化。\n\n可以看出来，后面那一段也是可以用单调队列简单维护的，于是我们就不需要傻乎乎地去遍历了，是不是很方便？\n\n这样，我们的时间复杂度就成功变为 $O(n)$ 啦，于是我们可以痛快地做掉此题啦！\n\n后面这部分还有一种优化方法，就是用 ST 直接维护区间极值，非常方便，不过时间没那么优，是 $O(n \\log{n})$。\n\n这里附上参考代码。由于本题两种方法均可行，但前者时间复杂度更佳，因此代码为单调队列做法。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 1e5+5;\nconst int INF = 0x3f3f3f3f;\nint n,s,k,c,a[N],dp[N];\ndeque<int> p,q;\nint Count(){\n    while(!p.empty()&&p.front()<=c)p.pop_front();\n    while(!q.empty()&&q.front()<=c)q.pop_front();\n    return a[q.front()]-a[p.front()];\n}\nint main(){\n    cin>>n>>s>>k;\n    for(int i=1;i<=n;i++)cin>>a[i];\n    memset(dp,0x3f,sizeof(dp));dp[0]=0;\n    for(int i=1;i<=n;i++){\n        while(!p.empty()&&a[p.back()]>=a[i])p.pop_back();p.push_back(i);\n        while(!q.empty()&&a[q.back()]<=a[i])q.pop_back();q.push_back(i);\n        if(i-c>=k){\n            while(i-c>=k&&(Count()>s||dp[c]==INF))c++;\n            if(i-c>=k)dp[i]=dp[c]+1;\n        }\n    }\n    cout<<(dp[n]==INF?-1:dp[n]);\n    return 0;\n}\n```\n\n既然都看到这儿了，烦请各位点个赞吧，多谢！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ad33gktr"
+  },
+  {
+   "lid": "b84lvalw",
+   "title": "【CF487B】Strip 题解",
+   "category": 2,
+   "time": 1656914363,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 469672,
+    "name": "pldzy"
+   },
+   "content": "## Solution\n\n没想到这道题就个 RMQ + 简单 dp。从小到大遍历 $l$ 到 $n$，对于每个确定的区间右端点 $i$，记 $f_i$ 表示 $[1,i]$ 中最少能分成几段。那么显然，$f_i = \\min(f_j|j\\in[1,i - l + 1]) + 1$。当然，前提是 $f_j$ 可被分为若干段。\n\n下面先贴上代码，后面会详讲优化及其原因。\n   \n   （看见前面几篇题解都没有提到这个优化的具体原因。）\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define rep(i, a, b) for(register int i = a; i <= b; ++i)\n#define per(i, a, b) for(register int i = a; i >= b; --i)\ntypedef long long ll ;\nconst int inf = 2147483647;\ninline int rd(){\n    int x = 1, s = 0; char ch = getchar();\n    while(ch < '0' or ch > '9'){if(ch == '-') x = -1; ch = getchar();}\n    while(ch >= '0' and ch <= '9') s = s * 10 + ch - '0', ch = getchar();\n    return x * s;\n}\ninline void wr(int x){\n    if(x < 0) putchar('-'), x *= -1;\n    if(x > 9) wr(x / 10);\n    putchar(x % 10 + '0');\n}\nconst int maxn = 1e5 + 5;\n//----------------------------------//\nint n, l, s;\nint mn[maxn][30], mx[maxn][30], rec;\nint lg[maxn], f[maxn];\n\ninline void pre(){\n\tfor(int i = 1; (1 << i) <= n; ++i)\n\t\tfor(int j = 1; j + (1 << i) - 1 <= n; ++j)\n\t\t\tmn[j][i] = min(mn[j][i - 1], mn[j + (1 << (i - 1))][i - 1]),\n\t\t\tmx[j][i] = max(mx[j][i - 1], mx[j + (1 << (i - 1))][i - 1]);\n}\n\ninline int chck(int L, int R){\n\tint k = 0;\n\twhile((1 << (k + 1)) <= R - L + 1) k += 1;\n\tint mi = min(mn[L][k], mn[R - (1 << k) + 1][k]);\n\tint ma = max(mx[L][k], mx[R - (1 << k) + 1][k]);\n\treturn ma - mi;\n}\n\t\nint main(){\n\tn = rd(), s = rd(), l = rd();\n\trep(i, 1, n) f[i] = inf, mx[i][0] = mn[i][0] = rd();\n\tpre();\n\trep(i, l, n){\n\t\twhile(i - rec + 1 > l and ((f[rec] == inf) or (chck(rec + 1, i) > s)))\n\t\t\trec += 1;\n\t\tif(i - rec + 1 > l) f[i] = min(f[i], f[rec] + 1);\n\t}\n\tif(f[n] != inf) wr(f[n]);\n\telse wr(-1);\n}\n```\n\n    \n   \n   在上面的代码中可以看到具体实现。这里有个优化：为什么每次枚举到一个新的右端点，不需要从头再选一次 $f$ 值最小的左端点 $j$ 呢？这时候要注意到一个很重要的性质：对于一个区间 $[p,q]$，若将 $q+1$ 这个节点也加进来，它要么对这个区间的极差没有影响，要么只会将这个极差变得更大。所以，若是一个左端点 $j$，满足区间 $[j,i-1]$ 的极差大于 $s$，那么区间 $[j,i]$ 的极差也必定大于 $s$（其他情况同理）。同时，左端点 $j$ 越往右，$f_j$ 只会不变或更大。\n    \n   综上，我们只需要继续上一个枚举的 $i$ 的左端点的位置往后枚举新的左端点，并且取最左边的合法左端点即可。\n\n------------\n感谢阅读。\n\n辛苦管理员审核，如有问题烦请指出。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/b84lvalw"
+  },
+  {
+   "lid": "yu3ip5yu",
+   "title": "Solution CF487B",
+   "category": 2,
+   "time": 1630067178,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 334727,
+    "name": "BreakPlus"
+   },
+   "content": "额，为啥没有线段树优化 dp 的题解啊…… 这题我的第一反应就是线段树优化  dp。\n\n我们可以先推出状态转移方程。设 $f_i$ 表示前 $i$ 个数至少分成几段：\n\n$f_i=\\operatorname{min} \\{ f_j\\}+1 \\ \\ \\ (j\\le i-l)$ \n\n注意：其中区间 $[j+1,i]$ 需要满足极差 $\\le s$。\n\n容易知道满足条件的 $j$ 是连续的一段，因为 $j$ 不断向左移动，极差只会变大或不变。我们可以用 ST 表求区间 RMQ，然后二分 $j$ 的最小值。至于 $f_j$ 的求 $\\operatorname{min}$，显然可以用线段树维护啦。\n\n虽说线段树 + ST 表码量有亿点大，可是思路还是比较好想的。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define Maxn 400010\n#define int long long\nint n,s,l,a[Maxn];\nint f[25][Maxn],g[25][Maxn],p;\nint ls[Maxn],rs[Maxn],val[Maxn],dp[Maxn];\ninline int maxx(int a,int b){return a>b?a:b;}\ninline int minn(int a,int b){return a<b?a:b;}\ninline void startRMQ(){\n\tfor(int i=1;i<=n;i++) f[0][i]=g[0][i]=a[i];\n\tp=log2(n);\n\tfor(int i=1;i<=p;i++)\n\t\tfor(int j=1;j<=(n-(1<<i)+1);j++)\n\t\t\tf[i][j]=maxx(f[i-1][j],f[i-1][j+(1<<(i-1))]);\n\tfor(int i=1;i<=p;i++)\n\t\tfor(int j=1;j<=(n-(1<<i)+1);j++)\n\t\t\tg[i][j]=minn(g[i-1][j],g[i-1][j+(1<<(i-1))]);\n}// ST 表的预处理\ninline int RMQmax(int x,int y){\n\tint p2=log2(y-x+1);\n\treturn maxx(f[p2][x],f[p2][y-(1<<p2)+1]);\n}\ninline int RMQmin(int x,int y){\n\tint p2=log2(y-x+1);\n\treturn minn(g[p2][x],g[p2][y-(1<<p2)+1]);\n}// 查询\ninline void pushup(int pos){\n\tval[pos]=minn(val[pos<<1],val[pos<<1|1]);\n}\ninline void build(int l,int r,int pos){\n\tls[pos]=l,rs[pos]=r;\n\tif(l==r){\n\t\tval[pos]=dp[l];\n\t\treturn;\n\t}\n\tint mid=l+r>>1;\n\tif(l<=mid) build(l,mid,pos<<1);\n\tif(mid<r)  build(mid+1,r,pos<<1|1);\n\tpushup(pos);\n}\ninline void Update(int l,int num,int pos){\n\tif(ls[pos]==rs[pos]){\n\t\tval[pos]=num;\n\t\treturn;\n\t}\n\tint mid=ls[pos]+rs[pos]>>1;\n\tif(l<=mid) Update(l,num,pos<<1);\n\telse Update(l,num,pos<<1|1);\n\tpushup(pos); \n}\ninline int Query(int l,int r,int pos){\n\tif(l<=ls[pos] && rs[pos]<=r) return val[pos];\n\tint mid=ls[pos]+rs[pos]>>1,ans=9e18;\n\tif(l<=mid) ans=Query(l,r,pos<<1);\n\tif(mid<r)  ans=minn(ans,Query(l,r,pos<<1|1));\n\treturn ans;\n} // 以上线段树板子（\nsigned main(){\n\tcin>>n>>s>>l;\n\tfor(int i=1;i<=n;i++) cin>>a[i];\n\tmemset(dp,127,sizeof dp); dp[0]=0; // 初始化\n\tstartRMQ(); build(0,n,1); // 建树要带上 0 求值的时候需要用到，自行理解\n\tfor(int i=l;i<=n;i++){\n\t\tint lft=1,rht=i,ans=-1;\n\t\twhile(lft<=rht){\n\t\t\tint mid=lft+rht>>1;\n\t\t\tif(RMQmax(mid,i)-RMQmin(mid,i)<=s){\n\t\t\t\tans=mid;\n\t\t\t\trht=mid-1;\n\t\t\t}else lft=mid+1;\n\t\t} // 二分出左端点\n\t\tif(ans==-1 || ans>(i-l+1)) continue; // 没有可以转移的\n\t\tdp[i]=Query(ans-1,i-l,1)+1; // 计算\n\t\tUpdate(i,dp[i],1); // 修改\n\t//\tcout<<ans<<\" \"<<i<<\" \"<<dp[i]<<endl;\n\t}\n\tif(dp[n]>1e7) cout<<(-1)<<endl;\n\telse cout<<dp[n]<<endl;\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yu3ip5yu"
+  },
+  {
+   "lid": "p7kb06cq",
+   "title": "题解：CF487B Strip",
+   "category": 2,
+   "time": 1739690577,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 764666,
+    "name": "lkrqwq"
+   },
+   "content": "遇到这种题先别急，先想着打暴力。\n\n我们想象一个转移方程，令 $f_i$ 表示以 $i$ 结尾的子串划分的最小段数，有：\n\n$$\nf_i = \\min_{\\max_{j \\le k \\le i}\\{a_i\\}-\\min_{j \\le k \\le i}\\{a_i\\} \\le s,i-j+1 \\ge l} \\{f_{j - 1}\\} + 1.\n$$\n\n接下来我们当然希望可以缩小 $j$ 的范围，那么我们对于每个 $i$，都可以确定这个范围：\n\n- 右端点：显然地，我们要令 $j_{\\text{max}} + l - 1 = i$，故 $j_{\\text{max}} = i - l + 1$。\n\n- 左端点：我们要找到一个 $j_{\\text{min}}$ 以满足：\n\n  $$\n  \\max_{j_{\\text{min}} \\le k \\le i}\\{a_i\\}-\\min_{j_{\\text{min}} \\le k \\le i}\\{a_i\\} \\le s.\n  $$\n\n  我们尝试考虑当 $j_{\\text{min}}$ 左右移动时的情况：\n\n  > - $j_{\\text{min}}$ 向左移动：加入的数变多，最大值不减，最小值不增，此时区间极差不减。\n  > - $j_{\\text{min}}$ 向右移动：加入的数变少，最大值不增，最小值不减，此时区间极差不增。\n\n  可见，极差在这里拥有「单调性」，故可以使用单调队列去记录 $j_{\\text{min}}$，设其为 $p_i$，则 $j_{\\text{min}} = p_i$。\n\n确定完转移区间后，原转移方程变为：\n\n$$\n\\begin{aligned}\nf_i &= \\min_{j \\in [p_i, i - l + 1]}\\{f_{j - 1}\\} + 1 \\\\ &= \\min_{j \\in [p_i - 1, i - l]}\\{f_j\\} + 1.\n\\end{aligned}\n$$\n\n接下来就是线段树求区间最小值，线段树单点修改优化的事了。时间复杂度可以做到 $O(n\\log n)$。\n\n参考代码：\n\n```cpp\n#include <bits/stdc++.h>\n\n#define int long long\n\nconstexpr int N = 1e5 + 6, INF = 1e18;\n\nstruct DS {\n    std::vector<int> c;\n    int m;\n    DS(int n) {\n        for (m = 1; m <= n + 1; m <<= 1);\n        c.resize(m << 1, INF);\n    }\n    void update(int p, int v) {\n        c[p += m] = v;\n        for (p >>= 1; p; p >>= 1) {\n            c[p] = std::min(c[p * 2], c[p * 2 + 1]);\n        }\n    }\n    int query(int l, int r) {\n        int ans = INF;\n        for (l += m - 1, r += m + 1; l ^ r ^ 1; l >>= 1, r >>= 1) {\n            if (~l & 1) {\n                ans = std::min(ans, c[l ^ 1]);\n            }\n            if (r & 1) {\n                ans = std::min(ans, c[r ^ 1]);\n            }\n        }\n        return ans;\n    }\n};\n\nvoid solve() {\n    int n, l, d;\n    std::cin >> n >> d >> l;\n    std::vector<int> a(n + 1, 0);\n    for (int i = 1; i <= n; ++i) {\n        std::cin >> a[i];\n    }\n    std::vector<int> minL(n + 1, 1);\n    std::deque<int> min_dq, max_dq;\n    int p = 1;\n    for (int i = 1; i <= n; ++i) {\n        while (!min_dq.empty() && a[min_dq.back()] >= a[i])\n            min_dq.pop_back();\n        min_dq.push_back(i);\n        while (!max_dq.empty() && a[max_dq.back()] <= a[i])\n            max_dq.pop_back();\n        max_dq.push_back(i);\n        while (!max_dq.empty() && !min_dq.empty()\n            && a[max_dq.front()] - a[min_dq.front()] > d) {\n            if (min_dq.front() == p)\n                min_dq.pop_front();\n            if (max_dq.front() == p)\n                max_dq.pop_front();\n            ++p;\n        }\n        minL[i] = p;\n    }\n    std::vector<int> dp(n + 1, INF);\n    dp[0] = 0;\n    DS seg(n + 1);\n    seg.update(0, dp[0]);  \n    for (int i = 1; i <= n; i++) {\n        int L = minL[i] - 1, R = i - l;\n        if (L <= R && R >= 0) {\n            int x = seg.query(L, R);\n            if (x != INF) dp[i] = x + 1;\n        }\n        seg.update(i, dp[i]);\n    }\n    std::cout << (dp[n] >= INF ? -1 : dp[n]) << \"\\n\";\n}\n\nint32_t main() {\n  std::ios::sync_with_stdio(0);\n  std::cin.tie(0), std::cout.tie(0);\n\n  int t;\n  // std::cin >> t;\n  t = 1;\n\n  while (t--) {\n    solve();\n  }\n\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p7kb06cq"
+  },
+  {
+   "lid": "7f22gb52",
+   "title": "题解：CF487B Strip",
+   "category": 2,
+   "time": 1739000167,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 516836,
+    "name": "Carey_chen"
+   },
+   "content": "这是一种双指针+ ST 表做法。\n\n首先可以想到一个简单的 $dp$ ，定义 $dp_i$ 表示 $[1, i]$ 至少需要分成的段数。\n\n可以得到：\n\n$$dp_{i} = \\min_{1 \\leq j \\leq i-l}\\{dp_j + 1\\}\\,\\,\\,(\\max_{j < k \\leq i} \\{a_k\\} - \\min_{j < k \\leq i} \\{a_k\\} \\leq s)$$\n\n这个式子可以 $O(n^2)$ 转移：在枚举 $j$ 时可顺便更新区间的的最大值和最小值。\n\n还可以进一步优化，由于越往后分得的段数越多， $dp$ 数组除去无解部分一定单调不降。即： $j$ 越小，它越容易成为那个最小值。所以要对每一个 $dp_{i}$ 找到一个最小的 $j$ 满足题目要求。\n\n在同一序列中，$[j, i]$ 的最大值和最小值之差一定大于等于 $[j+1, i]$ 的，**所以在 $i$ 递增时 $j$ 一定不降**，可以使用双指针维护 $j$，再加上 ST 表求最大值和最小值之差。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nint a[100010], dp[100010];\nint Max[100010][30], Min[100010][30], nxt[100010][30];\n\nint QMax(int l, int r) {...} // 求区间最大值\nint QMin(int l, int r) {...} // 求区间最小值\n\nint main()\n{\n\tint n, s, l;\n\tscanf(\"%d %d %d\", &n, &s, &l);\n\t\n\tmemset(Min, 0x3f, sizeof(Min));\n\tfor(int i = 1; i <= n; i++)\n\t{\n\t\tscanf(\"%d\", &a[i]);\n\t\tMax[i][0] = a[i];\n\t\tMin[i][0] = a[i];\n\t\tnxt[i][0] = i + 1;\n\t}\n\t\n\tfor(int j = 1; j <= 20; j++)\n\t{\n\t\tfor(int i = 1; i <= n; i++)\n\t\t{\n\t\t\tnxt[i][j] = nxt[nxt[i][j-1]][j-1];\n\t\t\tMax[i][j] = max(Max[i][j-1], Max[nxt[i][j-1]][j-1]);\n\t\t\tMin[i][j] = min(Min[i][j-1], Min[nxt[i][j-1]][j-1]);\n\t\t}\n\t}\n\t\n\tdp[0] = 0;\n\t\n\tfor(int i = 1, j = 0; i <= n; i++)\n\t{\n\t\twhile(j + 1 < i && (QMax(j + 1, i) - QMin(j + 1, i) > s || dp[j] == 1e9))\n\t\t{\n\t\t\tj++;\n\t\t}\n\t\tif(i - j >= l)\n\t\t{\n\t\t\tdp[i] = dp[j] + 1;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tdp[i] = 1e9;\n\t\t}\n\t}\n\t\n\tprintf(\"%d\", dp[n] == 1e9 ? -1 : dp[n]);\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7f22gb52"
+  },
+  {
+   "lid": "5l1hvy4a",
+   "title": "题解：CF487B Strip",
+   "category": 2,
+   "time": 1732156701,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 578029,
+    "name": "ivyjiao"
+   },
+   "content": "暴力 dp 是 $O(n^3)$ 的，直接似了。\n\n考虑到由于极差越往左不会减小，所以每次的 dp 区间一定是 $[c_i,i]$，其中 $c_i\\leq c_{i+1}$，若 $i-l\\geq c_i$ 则无效。其中要段数最少，选择 $c_i$ 明显最优，优化到 $O(n^2)$。\n\n剩下的极差部分显然能单调队列优化维护最大值和最小值，时间复杂度 $O(n)$，可以通过。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+1;\nint n,s,l,c,a[N],dp[N],q1[N],q2[N],h1,t1,h2,t2;\nint query(){\n    while(h1<=t1&&q1[h1]<=c) h1++;\n    while(h2<=t2&&q2[h2]<=c) h2++;\n    return a[q2[h2]]-a[q1[h1]];\n}\nint main(){\n    cin>>n>>s>>l;\n    for(int i=1;i<=n;i++) cin>>a[i];\n    memset(dp,0x3f,sizeof dp);\n    dp[0]=0;\n    for(int i=1;i<=n;i++){\n        while(h1<=t1&&a[q1[t1]]>=a[i]) t1--;\n        q1[++t1]=i;\n        while(h2<=t2&&a[q2[t2]]<=a[i]) t2--;\n        q2[++t2]=i;\n        if(i>=l){\n            while(i-c>=l&&(query()>s||dp[c]==0x3f3f3f3f)) c++;\n            if(i-c>=l) dp[i]=dp[c]+1;\n        }\n    }\n    cout<<(dp[n]==0x3f3f3f3f? -1:dp[n]);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5l1hvy4a"
+  },
+  {
+   "lid": "vsmznf7k",
+   "title": "题解 CF487B【Strip】",
+   "category": 2,
+   "time": 1652940556,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 342868,
+    "name": "qfpjm"
+   },
+   "content": "# 题解\n\n- $s,l$ 如题，设$\\{a_i\\}$ 为原数组，$dp_i$ 为第 $i$ 位时最少的分段数，则 $dp$ 方程为：\n\n$$dp_i=\\min\\{dp_j+1\\}(j\\in[1,i-l],\\max\\{a_k(k\\in[j,i])\\}-\\min\\{a_k(k\\in[j,i]\\}\\le s)$$\n\n- 显然可以发现，后面的 $\\max\\{a_k(k\\in[j,i])\\}-\\min\\{a_k(k\\in[j,i]\\}$ 可以用 $ST$ 表来维护，时间复杂度 $O(n\\log n)$，十分简单就不详讲。\n\n- 但是即使用了 $ST$ 表，$dp$ 状态转移时间复杂度仍为 $O(n^2)$。我们可以用一个变量，记录下最右侧的分割点，每次从这个分割点的答案往右找，由于这个分割点会不断往右，所以时间复杂度很低，接近 $O(n)$。\n\n- 最后当转移不到 $n$ 时，输出 $-1$ 即可。\n\n- 最终时间复杂度为 $O(n\\log n+n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vsmznf7k"
+  },
+  {
+   "lid": "n296mzg8",
+   "title": "CF487B Strip",
+   "category": 2,
+   "time": 1643556723,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 267481,
+    "name": "刘嘉琦"
+   },
+   "content": "结合数据范围，这题的思路较为明显：dp（总不能贪心吧）。\n\n我们定义一个 $dp$ 数组，其中 $dp_i$ 表示前 $i$ 个数最少能分成的段数。\n\n**初值**：很显然，$dp_0 = 0$。\n\n**递推**：如何得到 $dp_i$？我们以最后一段的长度分类，循环每一种长度，将所有满足条件的最后一段（长度不小于 $l$，极差不超过 $s$） 前面一个位置的 $dp$ 值取最小值加 $1$，就是 $dp_i$。即：\n$$dp_i = \\min dp_j + 1 (i - j \\geq l, \\max_{k=j+1}^ia_i - \\min_{k=j+1}^ia_i \\leq s)$$\n\n每次检查极差时，我们可以用 ST 表 $O(1)$ 查询极差。\n\n但是这样整个 dp 是 $O(n^2)$ 的！还要怎么优化呢？\n\n首先，我们要知道，在一个固定的数列当中，假如增加一些数，极差只可能不变或增大，一定不可能减小，反之亦然。这是因为，每当加入一个数时，整个数列的最大值不可能变小，最小值也不会变大，因此极差也不会变小。\n\n既然如此，我们就可以维护一个指针 $cur$，表示 dp 中最后一段前一个位置最右的可能值。在当前查询的最后一段极差超过 $s$ 时，$cur$ 右移（因为在后面的 dp 过程中，只会增加数，而 $cur$ 左移也是增加数的操作，这样会使得极差更大）。\n\n还有一点：既然我们想要 $dp$ 值中的最小值，何不用另一个 ST 表维护呢？虽然说 ST 表不支持插入操作，但是指向末尾插入元素是可以 $O(\\log n)$ 解决的。\n\n经过这样的优化，整体复杂度变为 $O(n \\log n)$。\n\n**代码**\n```cpp\n#include <cstdio>\nnamespace LJQ {\n\tconst int INF = 0x7fffffff, mINF = 0x3f3f3f3f;\n\tconst long long INFll = 0x7fffffffffffffff, mINFll = 0x3f3f3f3f3f3f3f3f;\n\ttemplate <typename T>\n\tT& read(T& s) {\n\t\ts = 0;\n\t\tT f = 1;\n\t\tchar ch = getchar();\n\t\twhile (ch < '0' || ch > '9') {\n\t\t\tif (ch == '-')\n\t\t\t\tf = -1;\n\t\t\tch = getchar();\n\t\t}\n\t\twhile ('0' <= ch && ch <= '9')\n\t\t\ts = s * 10 + ch - '0', ch = getchar();\n\t\treturn s *= f;\n\t}\n\ttemplate <typename T>\n\tinline T max(T x, T y) {\n\t\treturn x > y ? x : y;\n\t}\n\ttemplate <typename T>\n\tinline T min(T x, T y) {\n\t\treturn x < y ? x : y;\n\t}\n   \ttemplate <typename T>\n\tinline void swap(T& x, T& y) {\n\t\tT tmp = x;\n\t\tx = y;\n\t\ty = tmp;\n\t}\n}\nusing namespace LJQ;\n\nconst int N = 100005;\nint n, s, l, a[N];\nint pw[25], log2[N];\nint st1[N][25], st2[N][25];\nint dp[N], st_dp[N][25], cnt = 0;\n\nvoid initST() {\n\tfor (int i = 1; i <= n; i++)\n\t\tst1[i][0] = st2[i][0] = a[i];\n\tfor (int j = 1; pw[j] <= n; j++)\n\t\tfor (int i = 1; i + pw[j] - 1 <= n; i++) {\n\t\t\tst1[i][j] = max(st1[i][j - 1], st1[i + pw[j - 1]][j - 1]);\n\t\t\tst2[i][j] = min(st2[i][j - 1], st2[i + pw[j - 1]][j - 1]);\n\t\t}\n}\n\nvoid init() {\n\tpw[0] = 1;\n\tfor (int i = 1; i <= 20; i++)\n\t\tpw[i] = pw[i - 1] << 1;\n\tlog2[1] = 0;\n\tfor (int i = 2; i <= n; i++)\n\t\tlog2[i] = log2[i >> 1] + 1;\n\tinitST();\n}\n\nint qry(int a, int b) {\n\tint j = log2[b - a + 1];\n\treturn max(st1[a][j], st1[b - pw[j] + 1][j])\n\t\t - min(st2[a][j], st2[b - pw[j] + 1][j]);\n}\n\n// 插入操作，把 ST 表每一层的最后一段更新就好了\nvoid ins(int x) {\n\tst_dp[++cnt][0] = x;\n\tfor (int j = 1; pw[j] <= cnt; j++) {\n\t\tint i = cnt - pw[j] + 1;\n\t\tst_dp[i][j] = min(st_dp[i][j - 1], st_dp[i + pw[j - 1]][j - 1]);\n\t}\n}\n\nint qry_dp(int x, int y) {\n\tint j = log2[y - x + 1];\n\treturn min(st_dp[x][j], st_dp[y - pw[j] + 1][j]);\n}\n\nint main()\n{\n\tread(n), read(s), read(l);\n\tfor (int i = 1; i <= n; i++)\n\t\tread(a[i]);\n\tinit();\n\tint cur = 0;\n\tdp[0] = 0; // 初值\n\tfor (int i = 1; i <= n; i++) {\n\t\t// 当最后一段的长度即将超过 l 时，就不要再移动 cur 了\n\t\t// 否则，当最后一段极差超过 s，或前一位 dp 值为不可能，cur 右移 \n\t\twhile (i - cur >= l && (qry(cur + 1, i) > s || dp[cur] == INF))\n\t\t\tcur++;\n\t\t// 如果前 i 个数无法分段，则 dp 值为正无穷\n\t\t// 这样插入 ST 表时就不会影响其他有效 dp 值的最小值 \n\t\tif (i - cur < l)\n\t\t\tdp[i] = INF;\n\t\telse {\n\t\t\tint res = qry_dp(cur, i - l);\n\t\t\t// 当前面的 dp 值都为不可能时，说明 dp[i] 也无效 \n\t\t\tif (res == INF)\n\t\t\t\tdp[i] = INF;\n\t\t\telse \n\t\t\t\tdp[i] = res + 1;\n\t\t}\n\t\tins(dp[i]);\n\t}\n\tif (dp[n] == INF)\n\t\tprintf(\"-1\\n\");\n\telse\n\t\tprintf(\"%d\\n\", dp[n]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n296mzg8"
+  },
+  {
+   "lid": "kl2admpa",
+   "title": "题解 CF487B 【Strip】",
+   "category": 2,
+   "time": 1612105077,
+   "upvote": 6,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 114914,
+    "name": "一只书虫仔"
+   },
+   "content": "#### Description\n\n> 给定一个长为 $n$ 的序列 $a_i$，求把 $a_i$ 分成若干部分使得：\n>\n> 1. 每一部分长度至少为 $l$。\n> 2. 每一部分的极差不超过 $s$。\n>\n> 求最少能分成多少份。\n\n#### Solution\n\nST 表优化动态规划（不知道能不能这么说）好玩题。\n\n首先先 dp，定义 $dp_i$ 为截止到 $a_i$  的答案，则有；\n\n$$dp_i=\\min\\{dp_j\\ (j \\in [1, i - l],\\max\\{a_k\\ (k \\in [j,i])\\}-\\min\\{a_k\\ (k\\in [j,i])\\})\\}+1$$\n\n不难发现，后面这一段约束 $\\max\\{a_k\\ (k \\in [j,i])\\}-\\min\\{a_k\\ (k\\in [j,i])\\}$（即求极差）可以用 ST 表进行优化。\n\n但是这样直接这样 dp 是 $\\mathcal O(n^2)$ 的，我们需要优化为 $\\mathcal O(n \\log n)$。\n\n假设我们现在分别在若干个位置 $c_1,c_2,\\cdots,c_p$ 对这个序列进行了分割，那么这时如果我们要移动 $c_1$ 往右，剩下的分割点就会逐渐紧凑。题目中要求的是最少能分成多少份，分的越松散越好。\n\n因此我们在优化的时候可以不让 $j$ 在 $[1,i-l]$ 询问，可以建立一个变量 $tmp$，在这一轮的转移充当着上一轮的答案，然后往右找，直到满足要求，就转移。\n\n最后当转移不到 $n$ 时，就代表不存在满足条件的区间，输出 $-1$。\n\n注意有一个比较小的细节，就是 $dp$ 数组最好全部初始化为 $\\infty$，这样有助于转移和特判无解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kl2admpa"
+  },
+  {
+   "lid": "c7d4ornz",
+   "title": "题解 CF487B 【Strip】",
+   "category": 2,
+   "time": 1575083677,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 123802,
+    "name": "chihik"
+   },
+   "content": "\n一道并不难的 $dp$ 题。转移式很好列：\n\n$$\ndp[i]=min\\{ dp[j]+1 \\} ~~~~ (0 \\le j \\le i - l~\\&\\&max(j+1,i)-min(j+1,i)<=s)\n$$\n\n看到区间的最大值与最小值之差，我们很容易想到用 $st$ 表维护。这样可以$\\Theta(n^2)$解决。\n\n很显然的一个结论是，决策点是单调递增的。因为 $i$ 不断向右，区间的最值递增，决策点也必须向右调整。\n\n并且，为了使答案更优，我们每次一定会选择最靠左的那个决策点。\n\n所以，只需要维护最左边的决策点即可，转移复杂度$\\Theta(n)$。\n\n总时间复杂度$\\Theta(nlogn+n)$\n\n```cpp\n#include <cmath>\n#include <cstdio>\n#include <cstring>\n#include <iostream>\nusing namespace std;\n#define INF 0x3f3f3f3f\n\nconst int MAXN = 100000 , MAXK = 20;\nint n , l , s , a[ MAXN + 5 ] , f[ 2 ][ MAXN + 5 ][ MAXK + 5 ]; //0->max 1->min\nint dp[ MAXN + 5 ];\n\nvoid Init( ) {\n    memset( f[ 1 ] , 0x3f , sizeof( f[ 1 ] ) );\n    \n    for( int i = 1 ; i <= n ; i ++ )\n        f[ 0 ][ i ][ 0 ] = f[ 1 ][ i ][ 0 ] = a[ i ];\n    for( int j = 1 ; ( 1 << j ) <= n ; j ++ )\n        for( int i = 1 ; i + ( 1 << j ) - 1 <= n ; i ++ ) {\n            f[ 0 ][ i ][ j ] = max( f[ 0 ][ i ][ j - 1 ] , f[ 0 ][ i + ( 1 << j - 1 ) ][ j - 1 ] );\n            f[ 1 ][ i ][ j ] = min( f[ 1 ][ i ][ j - 1 ] , f[ 1 ][ i + ( 1 << j - 1 ) ][ j - 1 ] );\n        }\n}\nint Query( int l , int r ) {\n    int k = log2( r - l + 1 );\n    return max( f[ 0 ][ l ][ k ] , f[ 0 ][ r - ( 1 << k ) + 1 ][ k ] ) - min( f[ 1 ][ l ][ k ] , f[ 1 ][ r - ( 1 << k ) + 1 ][ k ] );\n}\n\nint main( ) {\n    scanf(\"%d %d %d\",&n,&s,&l);\n    for( int i = 1 ; i <= n ; i ++ ) \n        scanf(\"%d\",&a[ i ]);\n    Init( );\n\n    memset( dp , 0x3f , sizeof( dp ) ); dp[ 0 ] = 0;\n    int chk = 0;\n    for( int i = l ; i <= n ; i ++ ) {\n        while( ( i - chk >= l && ( Query( chk + 1 , i ) > s ) || dp[ chk ] == INF ) ) chk ++;\n        if( i - chk >= l ) dp[ i ] = dp[ chk ] + 1;\n    }\n    printf(\"%d\", dp[ n ] == INF ? -1 : dp[ n ] );\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c7d4ornz"
+  },
+  {
+   "lid": "izqhha5j",
+   "title": "[CF487B] Strip",
+   "category": 2,
+   "time": 1575075358,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123809,
+    "name": "crashed"
+   },
+   "content": "# 题目\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[点这里](https://www.luogu.com.cn/problem/CF487B)看题目。  \n# 分析\n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;不难看出这是一个$dp$:  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$f(i)$：前$i$个数分组的最少数量。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设$\\displaystyle mx(i,j)=\\max_{i\\le k\\le j}a_k,mn(i,j)=\\min_{i\\le k\\le j}a_k$然后可以看出转移：  \n$$f(i)=\\min_{0<j\\le i,mx(j,i)-mn(j,i)\\le S}\\{f(j)+1\\}$$  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;时间$O(n^2)$。考虑优化。  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;假如我们从左边开始往右边推。对于$f(i)$，用它去更新后面的那些$f(j)$。发现题目的限制条件之二非常熟悉。如果把限制条件二提出来，这个其实是一道经典的单调队列的题目——也就是说，我们可以使用单调队列，求出以一个点为左端点的时候，右端点的最大值。这个可以均摊$O(1)$。然后，假如以$i$为左端点的最大右端点为$r_i$，那么用$i$更新的时候，区间$[i+l,r_{i+1}]$的部分都可以用$i$更新（注意，此时的下一个段是从$i+1$开始的，所以右边界是$r_{i+1}$）。区间修改单点查询的问题，自然就想到了用线段树来维护这个$f$。时间是$O(n\\log_2n)$。\n# 代码\n```cpp\n#include <cstdio>\n\n#define isLeaf( a ) ( segTree[a].l == segTree[a].r )\n\nconst int INF = 0x3f3f3f3f;\nconst int MAXN = 1e5 + 5;\n\ntemplate<typename _T>\nvoid read( _T &x )\n{\n\tx = 0; char s = getchar();int f = 1;\n\twhile( s < '0' || '9' < s ) { f = 1; if( s == '-' ) f = -1; s = getchar(); }\n\twhile( '0' <= s && s <= '9' ) { x = ( x << 3 ) + ( x << 1 ) + s - '0', s = getchar(); }\n\tx *= f;\n}\n\ntemplate<typename _T>\nvoid write( _T x )\n{\n\tif( x < 0 ) { putchar( '-' ), x = -x; }\n\tif( 9 < x ) { write( x / 10 ); }\n\tputchar( x % 10 + '0' );\n}\n\ntemplate<typename _T>\n_T MIN( const _T a, const _T b )\n{\n\treturn a < b ? a : b;\n}\n\ntemplate<typename _T>\n_T MAX( const _T a, const _T b )\n{\n\treturn a > b ? a : b;\n}\n\nstruct segmentTreeNode\n{\n\tint l, r;\n\tint mn; bool tag;\n}segTree[MAXN << 2];\n\nint deq1[MAXN], h1, t1;\nint deq2[MAXN], h2, t2;\nint a[MAXN];\nint N, S, L;\n\nvoid build( const int now, const int left, const int right )\n{\n\tsegTree[now].l = left, segTree[now].r = right, segTree[now].mn = INF, segTree[now].tag = false;\n\tif( isLeaf( now ) ) return ;\n\tbuild( now << 1, left, left + right >> 1 ), build( now << 1 | 1, ( left + right >> 1 ) + 1, right );\n}\n\nvoid cover( const int now, const int val ) \n{ \n\tif( val < segTree[now].mn ) segTree[now].mn = val, segTree[now].tag = true;\n}\n\nvoid normalize( const int now )\n{\n\tif( ! segTree[now].tag ) return ;\n\tcover( now << 1, segTree[now].mn ), cover( now << 1 | 1, segTree[now].mn );\n\tsegTree[now].tag = false;\n}\n\nvoid update( const int now, const int segL, const int segR, const int val )\n{\n\tif( segR < segTree[now].l || segTree[now].r < segL ) return ;\n\tif( segL <= segTree[now].l && segTree[now].r <= segR ) { cover( now, val ); return ; }\n\tif( isLeaf( now ) ) return ; normalize( now );\n\tupdate( now << 1, segL, segR, val ), update( now << 1 | 1, segL, segR, val );\n}\n\nint query( const int now, const int indx )\n{\n\tif( indx < segTree[now].l || segTree[now].r < indx ) return INF;\n\tif( indx <= segTree[now].l && segTree[now].r <= indx ) return segTree[now].mn;\n\tif( isLeaf( now ) ) return INF; normalize( now );\n\treturn MIN( query( now << 1, indx ), query( now << 1 | 1, indx ) );\n}\n\nint main()\n{\n\tread( N ), read( S ), read( L );\n\tfor( int i = 1 ; i <= N ; i ++ ) read( a[i] );\n\tbuild( 1, 0, N ), update( 1, 0, 0, 0 );\n\th1 = h2 = 1, t1 = t2 = 0;\n\tfor( int i = 0, r = 0 ; i <= N - L ; i ++ )\n\t{\n\t\twhile( h1 <= t1 && deq1[h1] <= i ) h1 ++;\n\t\twhile( h2 <= t2 && deq2[h2] <= i ) h2 ++;\n\t\twhile( r < N && \n\t\t\t ( h1 > t1 || h2 > t2 || ( MAX( a[r + 1], a[deq2[h2]] ) - MIN( a[r + 1], a[deq1[h1]] ) ) <= S ) )\n\t\t{\n\t\t\tr ++;\n\t\t\twhile( h1 <= t1 && a[deq1[t1]] >= a[r] ) t1 --; deq1[++ t1] = r;\n\t\t\twhile( h2 <= t2 && a[deq2[t2]] <= a[r] ) t2 --; deq2[++ t2] = r;\n\t\t}\n\t\tint f = query( 1, i );\n\t\tupdate( 1, i + L, r, f + 1 );\n\t}\n\tint res = query( 1, N );\n\twrite( res == INF ? -1 : res ), putchar( '\\n' );\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/izqhha5j"
+  },
+  {
+   "lid": "zrlxh6mg",
+   "title": "题解：CF487B Strip",
+   "category": 2,
+   "time": 1735083078,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 991913,
+    "name": "hnczy"
+   },
+   "content": "$dp_i$ 表示 $1\\sim i$ 的最小分段数\n\n$dp_i = \\min_{1}^{i-l}(dp_j)+1 \\wedge \\max(j+1,i)-\\min(j+1,i)\\le S $\n\n应该是用一个 $O(n^2)$ 的暴力算法即可。\n\n而我们发现一个区间如果去掉左端点，那么最大值不会上升只会减少，而最小值只会上升不会减少。所以可以发现最大值减最小值是一个单调递减的数。\n\n可以维护一个变量，直接记一个左端点。\n\n然后直接用一个线段树维护一个区间小值即可。\n\n我比较懒，直接用两个线段树维护了。\n\n```c++\n#include<bits/stdc++.h>\n#define ls p<<1\n#define rs p<<1|1\nusing namespace std;\nconst int N=1E5+5;\nint n,s,l,a[N];\nstruct SEG {\n\tstruct node {\n\t\tint mx,mi;\n\t\tnode operator +(const node &a)const {\n\t\t\treturn {max(mx,a.mx),min(mi,a.mi )};\n\t\t}\n\t\tnode operator +(const int &a)const {\n\t\t\treturn {mx+a,mi+a};\n\t\t}\n\t\tint delta() {\n\t\t\treturn mx-mi;\n\t\t}\n\t} c[N<<2];\n\tvoid pushup(int p) {\n\t\tc[p]=c[ls]+c[rs];\n\t}\n\tvoid build(int p,int l,int r) {\n\t\tif(l==r) return void (c[p]={a[l],a[l]});\n\t\tint mid=l+r>>1;\n\t\tbuild(ls,l,mid);\n\t\tbuild(rs,mid+1,r);\n\t\tpushup(p);\n\t}\n\tvoid change(int p,int l,int r,int x,int v) {\n\t\tif(l==r) return void (c[p]={v,v});\n\t\tint mid=l+r>>1;\n\t\tif(x<=mid)change(ls,l,mid,x,v);\n\t\telse change(rs,mid+1,r,x,v);\n\t\tpushup(p);\n\t}\n\tnode query(int p,int l,int r,int L,int R) {\n\t\tif(L<=l&&r<=R)return c[p];\n\t\tint mid=l+r>>1;\n\t\tif(L<=mid&&R>mid)return query(ls,l,mid,L,R)+query(rs,mid+1,r,L,R);\n\t\tif(R>mid)return query(rs,mid+1,r,L,R);\n\t\tif(L<=mid)return query(ls,l,mid,L,R);\n\t}\n} seg1,seg2;\nint main() {\n\tscanf(\"%d%d%d\",&n,&s,&l);\n\tfor(int i=1; i<=n; i++)\n\t\tscanf(\"%d\",&a[i]);\n\tseg1.build(1,1,n);\n\tint st=1;\n\tfor(int i=1;i<l;i++)\n\t\tseg2.change(1,0,n,i,1e9);\n\tfor(int i=l; i<=n; i++) {\n\t\twhile(seg1.query(1,1,n,st,i).delta()>s)st++;\n\t\tif(st<=i-l+1)seg2.change(1,0,n,i,seg2.query(1,0,n,st-1,i-l).mi+1);\n\t\telse seg2.change(1,0,n,i,1e9);\n\t}\n\tint ans=seg2.query(1,0,n,n,n).mi;\n\tif(ans>=1e9)puts(\"-1\");\n\telse printf(\"%d\",ans);\n\treturn 0;\n}",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zrlxh6mg"
+  },
+  {
+   "lid": "3r7qbenx",
+   "title": "CF487B Strip",
+   "category": 2,
+   "time": 1735013630,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 499089,
+    "name": "内拉组里"
+   },
+   "content": "这题也可以用单调队列优化与单调栈 + 线段树优化写，\n\n但是都太烧脑了~~其实是我懒~~，所以本文介绍一种在线段树上二分优化 dp 的作法。\n\n# Thoughts :\n\n> 首先要写出最最最最暴力的原始 dp 方程：\n>\n> 令 $ dp[i] $ 表示最少能把 $ [1,i] $ 的数字分成多少片段。\n>\n> 转移 $ dp[i] = \\min\\{dp[j] + 1\\} \\qquad (\\max_{[j + 1,i]} - \\min_{[j + 1,i]} \\le s) $ \n>\n> 简单的写就是第一层 $ \\Theta (N) $ 枚举 $ i $，第二层 $ \\Theta (N) $ 枚举 $ j $，第三层 $ \\Theta (N) $ 计算最大值。\n>\n> 共计 $ \\Theta (N^3) $，非常暴力。\n\n# Optimizations :\n\n> - 对于第三层循环，很容易想到用一些数据结构进行优化（如倍增表，单调队列等），\n>\n>   这里为了统一起见采用线段树维护，优化到 $ \\Theta (\\log{N}) $。\n>\n> - 对于第二层循环，当右端点一定时，随着区间长度的增大，区间内最大值单调不降，最小值单调不升。\n>\n>   于是考虑二分左端点，优化到了 $ \\Theta (\\log{N}) $。\n\n# Details :\n\n> - 下标从 0 开始，因为 $ dp[0] = 0 $。\n> - check 的区间长度 $ \\ge l $。\n> - 二分时可能会出现 $ i \\lt 0 $ 的情况，应该特判。\n> - 输入 $ a $ 数组时要用 scanf，不然会~~稳稳 T 飞~~。\n\n# Analyses :\n\n> 总时间复杂度 $ \\Theta (N \\log^2{N}) $。\n>\n> 总空间复杂度 $ \\Theta (N) $。\n\n# Code :\n\n```cpp\n#include\t<iostream>\nusing namespace std;\nconstexpr int inf = 0x3f3f3f3f;\nconstexpr int maxn = 1e5+4;\n\nint n, s, l;\nnamespace SegTree\n{\n\tint mx[maxn << 2];\n\tint mn[maxn << 2];\n\tint dp[maxn << 2];\n\t\n\tvoid pushup (int rt)\n\t{\n\t\tmx[rt] = max (mx[rt << 1], mx[rt << 1 | 1]);\n\t\tmn[rt] = min (mn[rt << 1], mn[rt << 1 | 1]);\n\t\tdp[rt] = min (dp[rt << 1], dp[rt << 1 | 1]);\n\t}\n\t\n\tvoid build (int l, int r, int rt)\n\t{\n\t\tif (l == r)\n\t\t{\n\t\t\tif (l)\n\t\t\t{\n\t\t\t\tscanf (\"%d\", &mx[rt]);\n\t\t\t\tmn[rt] = mx[rt];\n\t\t\t\tdp[rt] = inf;\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tmx[rt] = -inf;\n\t\t\t\tmn[rt] = inf;\n\t\t\t}\n\t\t\treturn ;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tbuild (l, mid, rt << 1);\n\t\tbuild (mid + 1, r, rt << 1 | 1);\n\t\tpushup (rt);\n\t}\n\t\n\tvoid update (int L, int R, int c, int l, int r, int rt)\n\t{\n\t\tif (L <= l && r <= R)\n\t\t{\n\t\t\tdp[rt] = c;\n\t\t\treturn ;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tif (L <= mid) update (L, R, c, l, mid, rt << 1);\n\t\tif (mid < R) update (L, R, c, mid + 1, r, rt << 1 | 1);\n\t\tpushup (rt);\n\t}\n\t\n\tint querymx (int L, int R, int l, int r, int rt)\n\t{\n\t\tif (L <= l && r <= R) return mx[rt];\n\t\tint ans = -inf;\n\t\tint mid = (l + r) >> 1;\n\t\tif (L <= mid) ans = max (ans, querymx (L, R, l, mid, rt << 1));\n\t\tif (mid < R) ans = max (ans, querymx (L, R, mid + 1, r, rt << 1 | 1));\n\t\treturn ans;\n\t}\n\t\n\tint querymn (int L, int R, int l, int r, int rt)\n\t{\n\t\tif (L <= l && r <= R) return mn[rt];\n\t\tint ans = inf;\n\t\tint mid = (l + r) >> 1;\n\t\tif (L <= mid) ans = min (ans, querymn (L, R, l, mid, rt << 1));\n\t\tif (mid < R) ans = min (ans, querymn (L, R, mid + 1, r, rt << 1 | 1));\n\t\treturn ans;\n\t}\n\t\n\tint querydp (int L, int R, int l, int r, int rt)\n\t{\n\t\tif (L <= l && r <= R) return dp[rt];\n\t\tint ans = inf;\n\t\tint mid = (l + r) >> 1;\n\t\tif (L <= mid) ans = min (ans, querydp (L, R, l, mid, rt << 1));\n\t\tif (mid < R) ans = min (ans, querydp (L, R, mid + 1, r, rt << 1 | 1));\n\t\treturn ans;\n\t}\n\t\n\tvoid print (int l, int r, int rt)\n\t{\n\t\tif (l == r)\n\t\t{\n\t\t\tif (!l) return ;\n\t\t\tif (dp[rt] >= inf) cout << '-' << ' ';\n\t\t\telse cout << dp[rt] << ' ';\n\t\t\treturn ;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tprint (l, mid, rt << 1);\n\t\tprint (mid + 1, r, rt << 1 | 1);\n\t}\n}\nusing namespace SegTree;\n\nsigned main (void)\n{\n\tcin >> n >> s >> l;\n\tbuild (0, n, 1);\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tint l = 0;\n\t\tint r = i - ::l;\n\t\tint flag = 0;\n\t\twhile (l <= r)\n\t\t{\n\t\t\tint mid = (l + r) >> 1;\n\t\t\tif (querymx (mid + 1, i, 0, n, 1) - querymn (mid + 1, i, 0, n, 1) <= s)\n\t\t\t{\n\t\t\t\tr = mid - 1;\n\t\t\t\tflag = 1;\n\t\t\t}\n\t\t\telse l = mid + 1;\n\t\t}\n\t\tif (!flag) continue;\n\t\tint ans = querydp (r + 1, i - ::l, 0, n, 1) + 1;\n\t\tupdate (i, i, ans, 0, n, 1);\n\t}\n//\tprint (0, n, 1);\n//\treturn 0;\n\tif (querydp (n, n, 0, n, 1) > n) cout << -1 << endl;\n\telse cout << querydp (n, n, 0, n, 1) << endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3r7qbenx"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF487B",
+ "fetched_at": "2026-12-30T13:45:23+08:00",
+ "source": "luogu.com.cn"
+}

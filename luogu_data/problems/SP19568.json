@@ -1,0 +1,336 @@
+{
+ "pid": "SP19568",
+ "type": "SP",
+ "name": "PRMQUER - Prime queries",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42
+ ],
+ "tagNames": [
+  "线段树"
+ ],
+ "totalSubmit": 1132,
+ "totalAccepted": 326,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   649
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "5 10\r\n1 2 3 4 5\r\nA 3 1\r\nQ 1 3\r\nR 5 2 4\r\nA 1 1\r\nQ 1 1\r\nQ 1 2\r\nQ 1 4\r\nA 3 5\r\nQ 5 5\r\nQ 1 5",
+   "2\r\n1\r\n2\r\n4\r\n0\r\n4"
+  ]
+ ],
+ "content": {
+  "name": "PRMQUER - Prime queries",
+  "background": null,
+  "description": "&#8195;这是一个简单的题目\n\n&#8195;给定 $N$ 个数，你需要对它们依次进行 $Q$ 次操作。每次操作的格式如下。\n\n 1. 三个整数 $A$ $V$ $l$ 表示给第 $l$ 个数加上 $V$ 。\n \n 2. 四个整数 $R$ $a$ $l$ $r$ 表示把区间 $[l,r]$ 的数都变为 $a$ 。\n \n 3. 三个整数 $Q$ $l$ $r$ 表示询问区间 $[l,r]$ 里，小于等于 $10^7$ 的素数有多少个。\n \n &#8195;数据保证任何时刻这 $N$ 个数都不会有一个数大于 $10^9$ 。",
+  "formatI": "第一行两个整数 $N$ 和 $Q$ 分别表示数的个数和操作的个数，第二行有 $N$ 个整数，表示这些数的初始大小。之后 $Q$ 行每行一次操作，输入格式如题目描述所述。",
+  "formatO": "&#8195;对于每个操作 $3$ 输出一行整数表示这个操作的答案。",
+  "hint": "- $1\\leq N\\leq10^5$\n\n- $1\\leq Q\\leq10^5$\n \n- $V\\leq10^3$\n\n- $A[i] \\leq10^8$\n\n- $a \\leq10^7$\n\n- $1\\leq l\\leq r \\leq N$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 18,
+ "solutions_fetched": 18,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "96uf6b45",
+   "title": "SP19568 题解",
+   "category": 2,
+   "time": 1667224399,
+   "upvote": 16,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/SP19568)\n\n[更好的阅读体验？](https://www.cnblogs.com/liangbowen/p/16845969.html)\n\n好的线段树练习题。\n\n## 思路\n\n我们要维护三个操作：\n\n1. 单点加。\n2. 区间推平。\n3. 区间查询质数。\n\n区间推平可以想到珂朵莉树，但是我不会，于是考虑线段树。\n\n容易想到，判断质数部分可以预处理。用[欧拉筛](https://www.luogu.com.cn/problem/P3383)，这一点不用多说了吧。\n\n为了叙述方便，用 $\\operatorname{isprime}(x)$ 表示 $x$ 是否为质数。\n\n然后就是很套路的线段树了，只用维护一个覆盖（$cov_i$）的 tag 和总答案（$sum_i$）。\n\n区间推平与查询和线段树板子几乎一样。单点修改时，把 $cov_i$ 加上 $k$，$sum_i = \\operatorname{isprime}(cov_i + k)$。\n\n至于下传，也很简单：$sum_i = \\operatorname{isprime}(k) \\times (r - l + 1)$，$cov_i = k$。\n\n然后？就没有然后了。代码非常好打，感觉只有蓝。\n\n## 完整代码\n\n懒得打注释了，上面都说清楚了吧。\n\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\nconst int N = 4e5 + 5, MX = 1e7;\nbool flag[MX + 5];\nint prime[MX + 5], cur;\nvoid euler() //欧拉筛 \n{\n\tflag[0] = flag[1] = true;\n\tfor (int i = 2; i <= MX; i++)\n\t{\n\t\tif (!flag[i]) prime[++cur] = i;\n\t\tfor (int j = 1; j <= cur; j++)\n\t\t{\n\t\t\tif (i * prime[j] > MX) break;\n\t\t\tflag[i * prime[j]] = true;\n\t\t\tif (i % prime[j] == 0) break;\n\t\t}\n\t}\n}\nbool isp(int x) {return x <= MX && !flag[x];}\nstruct SegmentTree\n{\n\tint sum[N], cov[N];\n\tinline int ls(int x) {return x << 1;}\n\tinline int rs(int x) {return x << 1 | 1;}\n\tvoid pushup(int pos) {sum[pos] = sum[ls(pos)] + sum[rs(pos)];}\n\tvoid build(int l, int r, int pos)\n\t{\n\t\tif (l == r)\n\t\t{\n\t\t\tcin >> cov[pos];\n\t\t\tsum[pos] = isp(cov[pos]);\n\t\t\treturn;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tbuild(l, mid, ls(pos)), build(mid + 1, r, rs(pos));\n\t\tpushup(pos);\n\t}\n\tvoid lazy(int l, int r, int pos, int k)\n\t{\n\t\tsum[pos] = isp(k) * (r - l + 1);\n\t\tcov[pos] = k;\n\t}\n\tvoid pushdown(int l, int r, int pos)\n\t{\n\t\tif (!cov[pos]) return;\n\t\tint mid = (l + r) >> 1;\n\t\tlazy(l, mid, ls(pos), cov[pos]);\n\t\tlazy(mid + 1, r, rs(pos), cov[pos]);\n\t\tcov[pos] = 0;\n\t}\n\tvoid update(int l, int r, int pos, int id, int k) //单点加 \n\t{\n\t\tif (l == r)\n\t\t{\n\t\t\tcov[pos] += k, sum[pos] = isp(cov[pos]);\n\t\t\treturn;\n\t\t}\n\t\tpushdown(l, r, pos);\n\t\tint mid = (l + r) >> 1;\n\t\tif (id <= mid) update(l, mid, ls(pos), id, k);\n\t\telse update(mid + 1, r, rs(pos), id, k);\n\t\tpushup(pos);\n\t}\n\tvoid modify(int l, int r, int pos, int L, int R, int k) //区间推平 \n\t{\n\t\tif (L <= l && r <= R) return lazy(l, r, pos, k);\n\t\tpushdown(l, r, pos);\n\t\tint mid = (l + r) >> 1;\n\t\tif (L <= mid) modify(l, mid, ls(pos), L, R, k);\n\t\tif (mid < R) modify(mid + 1, r, rs(pos), L, R, k);\n\t\tpushup(pos);\n\t}\n\tint query(int l, int r, int pos, int L, int R)\n\t{\n\t\tif (L <= l && r <= R) return sum[pos];\n\t\tpushdown(l, r, pos);\n\t\tint mid = (l + r) >> 1, ans = 0;\n\t\tif (L <= mid) ans += query(l, mid, ls(pos), L, R);\n\t\tif (mid < R) ans += query(mid + 1, r, rs(pos), L, R);\n\t\treturn ans;\n\t}\n} seg;\nint main()\n{\n\tios::sync_with_stdio(false);\n\teuler();\n\tint n, T;\n\tcin >> n >> T;\n\tseg.build(1, n, 1);\n\twhile (T--)\n\t{\n\t\tchar c;\n\t\tcin >> c;\n\t\tif (c == 'A')\n\t\t{\n\t\t\tint k, id;\n\t\t\tcin >> k >> id;\n\t\t\tseg.update(1, n, 1, id, k);\n\t\t}\n\t\telse if (c == 'R')\n\t\t{\n\t\t\tint k, l, r;\n\t\t\tcin >> k >> l >> r;\n\t\t\tseg.modify(1, n, 1, l, r, k);\n\t\t}\n\t\telse if (c == 'Q')\n\t\t{\n\t\t\tint l, r;\n\t\t\tcin >> l >> r;\n\t\t\tcout << seg.query(1, n, 1, l, r) << '\\n';\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/96uf6b45"
+  },
+  {
+   "lid": "yyvql6lc",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1658299046,
+   "upvote": 11,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 573341,
+    "name": "MiniLong"
+   },
+   "content": "# SP19568 PRMQUER - Prime queries\n## 题意\n维护一段序列，支持 **单点加，区间推平，区间质数个数** 操作。\n\n## 思路\n看到区间推平，单点加就能想到是线段树。\n\n难点只在于求区间质数个数。\n\n用 sum 记录区间质数个数，change_tag 记录区间修改懒标记。\n\n判断质数用埃筛预处理即可。\n\n更新直接用左右子树的 sum 相加即可。\n\n下传标记的时候是判断父节点的 sum 是否大于 $ 0 $（就是区间推平后是否都是质数）然后乘上子树的 size 就好。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define ls x << 1\n#define rs x << 1 | 1\nusing namespace std;\nconst int N = 1e5 + 5, M = 1e7 + 5;\nint n, q, w[N];\nbool m[M];\nstruct Tree{\n\tint l, r, sum, cz;\n}a[N * 4];\nbool prime(int x){\n\treturn ((x <= 1e7) && (m[x]));\n}\nvoid update(int x){\n\ta[x].sum = a[ls].sum + a[rs].sum;\n}\nvoid pushdown(int x){\n\tif(a[x].cz){\n\t\ta[ls].sum = (a[x].sum > 0) * (a[ls].r - a[ls].l + 1), a[rs].sum = (a[x].sum > 0) * (a[rs].r - a[rs].l + 1);\n\t\ta[ls].cz = a[rs].cz = a[x].cz;\n\t\ta[x].cz = 0;\n\t}\n}\nvoid build(int x, int l, int r){\n\ta[x].l = l, a[x].r = r;\n\tif(l == r){\n\t\ta[x].sum = prime(w[l]), a[x].cz = w[l];\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(ls, l, mid);\n\tbuild(rs, mid + 1, r);\n\tupdate(x);\n}\nvoid add(int x, int p, int v){\n\tif(a[x].l == a[x].r){\n\t\ta[x].cz += v, a[x].sum = prime(a[x].cz);\n\t\treturn;\n\t}\n\tpushdown(x);\n\tint mid = a[x].l + a[x].r >> 1;\n\tif(p <= mid) add(ls, p, v);\n\telse add(rs, p, v);\n\tupdate(x);\n}\nvoid change(int x, int l, int r, int v){\n\tif(a[x].l >= l && a[x].r <= r){\n\t\ta[x].cz = v, a[x].sum = prime(v) * (a[x].r - a[x].l + 1);\n\t\treturn;\n\t}\n\tpushdown(x);\n\tint mid = a[x].l + a[x].r >> 1;\n\tif(l <= mid) change(ls, l, r, v);\n\tif(r > mid) change(rs, l, r, v);\n\tupdate(x);\n}\nint query(int x, int l, int r){\n\tif(a[x].l >= l && a[x].r <= r) return a[x].sum;\n\tpushdown(x);\n\tint mid = a[x].l + a[x].r >> 1, sum = 0;\n\tif(l <= mid) sum += query(ls, l, r);\n\tif(r > mid) sum += query(rs, l, r);\n\treturn sum;\n}\nvoid dfs(int x = 1){\n\tif(x == 1) cout << \"==============\" << endl;\n\tprintf(\"l: %lld, r: %lld, sum: %lld, cz: %lld\\n\", a[x].l, a[x].r, a[x].sum, a[x].cz);\n\tif(a[ls].l) dfs(ls);\n\tif(a[rs].l) dfs(rs); \n}\nsigned main(){\n\tmemset(m, 1, sizeof m);\n\tm[0] = m[1] = 0;\n\tfor(int i = 2; i <= 1e7; ++i){\n\t\tif(!m[i]) continue;\n\t\tfor(int j = i + i; j <= 1e7; j += i){\n\t\t\tm[j] = 0;\n\t\t}\n\t}\n\tscanf(\"%lld%lld\", &n, &q);\n\tfor(int i = 1; i <= n; ++i){\n\t\tscanf(\"%lld\", &w[i]);\n\t}\n\tbuild(1, 1, n);\n\twhile(q--){\n\t\tchar opt[2];\n\t\tint l, r, v;\n\t\tscanf(\"%s%lld%lld\", opt, &l, &r);\n\t\tif(opt[0] == 'A') {\n\t\t\tadd(1, r, l);\n\t\t}\n\t\tif(opt[0] == 'R'){\n\t\t\tscanf(\"%lld\", &v);\n\t\t\tchange(1, r, v, l);\n\t\t}\n\t\tif(opt[0] == 'Q'){\n\t\t\tprintf(\"%lld\\n\", query(1, l, r));\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yyvql6lc"
+  },
+  {
+   "lid": "jrboszi6",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1644767149,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 528351,
+    "name": "#SUSPENDED#"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/SP19568)\n\n### 前言\n\n发现题解区全都是珂朵莉树，如果遇到特殊数据会被卡 TLE，所以本蒟蒻使用线段树通过了此题。\n\n这是洛谷上本题第一个复杂度正确的 AC 记录！\n\n### 分析\n\n#### Step1 分析操作 & 选择 DS\n\n一个约定：「满足条件的数」这里指 $\\le 10^7$ 的素数。\n\n暴力显然会超时，不考虑。\n\n首先看最独特的操作 $3$，可以发现，数据结构必然要在子结构内统计「满足条件的数」的个数。先用线性筛 $O(n)$ 预处理，这样就能保证单次判断一个数是否为「满足条件的数」的时间复杂度为 $O(1)$。\n\n然后看另外两个操作，一个是单点加，一个是区间赋值。\n\n线段树！\n\n#### Step2 上线段树\n\n这里我建了两棵线段树，一棵用来维护数列，另一棵用来维护区间内满「满足条件的数」的个数和。\n\n\n线段树需要支持的操作有：区间加，区间赋值，区间求和（单点就是长度为 $1$ 的区间）。\n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int NR = 1e5 + 5, SIZE = 1e7 + 5;\n\nstruct SegNode\n{\n\tint sum, lazy1, lazy2;\n};\n\nint n, q, pcnt, p[SIZE];\nbool isp[SIZE];\nSegNode t1[NR << 2], t2[NR << 2];\n\nvoid getprime(int n)\n{\n\tmemset(isp, 1, sizeof isp);\n\tisp[0] = isp[1] = 0;\n\tfor (int i = 2; i <= n; ++i)\n\t{\n\t\tif (isp[i]) p[++pcnt] = i;\n\t\tfor (int j = 1; j <= pcnt && i * p[j] <= n; ++j)\n\t\t{\n\t\t\tisp[i * p[j]] = 0;\n\t\t\tif (!(i % p[j])) break;\n\t\t}\n\t}\n}\n\nbool check(int x)\n{\n\treturn x <= 1e7 && isp[x];\n}\n\nvoid pushup(SegNode *t, int p)\n{\n\tt[p].sum = t[p << 1].sum + t[p << 1 | 1].sum;\n}\n\nvoid pushdown(SegNode *t, int p, int l, int r)\n{\n\tint mid = l + r >> 1;\n\tif (~t[p].lazy1)\n\t{\n\t\tt[p << 1].lazy1 = t[p].lazy1;\n\t\tt[p << 1].sum = (mid - l + 1) * t[p].lazy1;\n\t\tt[p << 1 | 1].lazy1 = t[p].lazy1;\n\t\tt[p << 1 | 1].sum = (r - mid) * t[p].lazy1;\n\t\tt[p].lazy1 = -1;\n\t}\n\tif (t[p].lazy2)\n\t{\n\t\tt[p << 1].lazy2 += t[p].lazy2;\n\t\tt[p << 1].sum += (mid - l + 1) * t[p].lazy2;\n\t\tt[p << 1 | 1].lazy2 = t[p].lazy2;\n\t\tt[p << 1 | 1].sum += (r - mid) * t[p].lazy2;\n\t\tt[p].lazy2 = 0;\n\t}\n} \n\nvoid assign(SegNode *t, int p, int l, int r, int x, int y, int k)\n{\n\tif (l > y || r < x) return;\n\tif (l >= x && r <= y)\n\t{\n\t\tt[p].sum = (r - l + 1) * k;\n\t\tt[p].lazy1 = k;\n\t\tt[p].lazy2 = 0;\n\t\treturn;\n\t}\n\tpushdown(t, p, l, r);\n\tint mid = l + r >> 1;\n\tassign(t, p << 1, l, mid, x, y, k);\n\tassign(t, p << 1 | 1, mid + 1, r, x, y, k);\n\tpushup(t, p);\n}\n\nvoid add(SegNode *t, int p, int l, int r, int x, int y, int k)\n{\n\tif (l > y || r < x) return;\n\tif (l >= x && r <= y)\n\t{\n\t\tt[p].sum += (r - l + 1) * k;\n\t\tt[p].lazy2 += k;\n\t\treturn;\n\t}\n\tpushdown(t, p, l, r);\n\tint mid = l + r >> 1;\n\tadd(t, p << 1, l, mid, x, y, k);\n\tadd(t, p << 1 | 1, mid + 1, r, x, y, k);\n\tpushup(t, p);\n}\n\nint query(SegNode *t, int p, int l, int r, int x, int y)\n{\n\tif (l > y || r < x) return 0;\n\tif (l >= x && r <= y) return t[p].sum;\n\tpushdown(t, p, l, r);\n\tint mid = l + r >> 1;\n\treturn query(t, p << 1, l, mid, x, y) + query(t, p << 1 | 1, mid + 1, r, x, y);\n}\n\nsigned main()\n{\n\tios::sync_with_stdio(0), cin.tie(0);\n\tgetprime(1e7);\n\tfor (int i = 0; i < (NR << 2); ++i)\n\t\tt1[i].lazy1 = t2[i].lazy1 = -1;\n\tcin >> n >> q;\n\tfor (int i = 1; i <= n; ++i)\n\t{\n\t\tint x; cin >> x;\n\t\tadd(t1, 1, 1, n, i, i, x);\n\t\tif (check(x)) add(t2, 1, 1, n, i, i, 1);\n\t}\n\twhile (q--)\n\t{\n\t\tchar op; cin >> op;\n\t\tif (op == 'A')\n\t\t{\n\t\t\tint x, i; cin >> x >> i;\n\t\t\tadd(t1, 1, 1, n, i, i, x);\n\t\t\tbool chk = check(query(t1, 1, 1, n, i, i));\n\t\t\tassign(t2, 1, 1, n, i, i, chk);\n\t\t}\n\t\tif (op == 'R')\n\t\t{\n\t\t\tint x, l, r; cin >> x >> l >> r;\n\t\t\tassign(t1, 1, 1, n, l, r, x);\n\t\t\tassign(t2, 1, 1, n, l, r, check(x));\n\t\t}\n\t\tif (op == 'Q')\n\t\t{\n\t\t\tint l, r; cin >> l >> r; \n\t\t\tcout << query(t2, 1, 1, n, l, r) << endl;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jrboszi6"
+  },
+  {
+   "lid": "m76lkifr",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1658298501,
+   "upvote": 8,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "## 前置芝士\n\n- 珂朵莉树（模板：CF896C）\n- 线性筛（模板：P3383）\n\n## 分析\n\n看到区间推平操作，基本上都可以使用珂朵莉树，非常幸运的是，此题数据随机，并没有卡掉我们可爱的珂朵莉~\n\n### 操作 1 单点修改\n\n单点修改 $x$ 可以看作区间修改 $[x,x]$。\n\n```cpp\nif (p[0] == 'A')\n{\n    scanf(\"%lld%lld\", &x, &l);\n    split(l + 1), split(l)->v += x;\n}\n```\n\n### 操作 2 区间赋值\n\n这是珂朵莉树的基本操作 `assign()`。\n\n### 操作 3 查询区间质数个数\n\n值域在 $10^7$，可以使用埃筛或者线性筛判定质数，建议使用线性筛。\n\n```cpp\nconst int N = 1e7 + 10;\nint primes[N], cnt;\nbool st[N];\nvoid init(int n)\n{\n\tst[0] = st[1] = true;\n\tfor (int i = 2; i <= n; i ++ )\n\t{\n\t\tif (!st[i]) primes[cnt ++ ] = i;\n\t\tfor (int j = 0; primes[j] * i <= n; j ++ )\n\t\t{\n\t\t\tst[primes[j] * i] = true;\n\t\t\tif (i % primes[j] == 0) break;\n\t\t}\n\t}\n}\n\nif (p[0] == 'Q')\n{\n    scanf(\"%lld%lld\", &l, &r);\n    iter itr = split(r + 1), itl = split(l);\n    int res = 0;\n    for (iter i = itl; i != itr; i ++ )\n        if (i->v <= 1e7 && !st[i->v])\n            res += i->r - i->l + 1;\n    printf(\"%lld\\n\", res);\n}\n```\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nstruct Node\n{\n\tint l, r;\n\tmutable int v;\n\tNode(int l, int r = 0, int v = 0) : l(l), r(r), v(v) {}\n\tbool operator<(const Node &x) const\n\t{\n\t\treturn l < x.l;\n\t}\n};\nset<Node> s;\ntypedef set<Node>::iterator iter;\niter split(int pos)\n{\n\titer it = s.lower_bound(Node(pos));\n\tif (it != s.end() && it->l == pos) return it;\n\tit -- ;\n\tif (it->r < pos) return s.end();\n\tint l = it->l, r = it->r, v = it->v;\n\ts.erase(it);\n\ts.insert(Node(l, pos - 1, v));\n\treturn s.insert(Node(pos, r, v)).first;\n}\nvoid assign(int l, int r, int v)\n{\n\titer itr = split(r + 1), itl = split(l);\n\ts.erase(itl, itr);\n\ts.insert(Node(l, r, v));\n}\n\nconst int N = 1e7 + 10;\nint primes[N], cnt;\nbool st[N];\nvoid init(int n)\n{\n\tst[0] = st[1] = true;\n\tfor (int i = 2; i <= n; i ++ )\n\t{\n\t\tif (!st[i]) primes[cnt ++ ] = i;\n\t\tfor (int j = 0; primes[j] * i <= n; j ++ )\n\t\t{\n\t\t\tst[primes[j] * i] = true;\n\t\t\tif (i % primes[j] == 0) break;\n\t\t}\n\t}\n}\n\nsigned main()\n{\n\tinit(1e7);\n\tint n, q;\n\tscanf(\"%lld%lld\", &n, &q);\n\tfor (int i = 1, x; i <= n; i ++ )\n\t{\n\t\tscanf(\"%lld\", &x);\n\t\ts.insert(Node(i, i, x));\n\t}\n\twhile (q -- )\n\t{\n\t\tchar p[3];\n\t\tscanf(\"%s\", p);\n\t\tint l, r, x;\n\t\tif (p[0] == 'A')\n\t\t{\n\t\t\tscanf(\"%lld%lld\", &x, &l);\n\t\t\tsplit(l + 1), split(l)->v += x;\n\t\t}\n\t\tif (p[0] == 'R')\n\t\t{\n\t\t\tscanf(\"%lld%lld%lld\", &x, &l, &r);\n\t\t\tassign(l, r, x);\n\t\t}\n\t\tif (p[0] == 'Q')\n\t\t{\n\t\t\tscanf(\"%lld%lld\", &l, &r);\n\t\t\titer itr = split(r + 1), itl = split(l);\n\t\t\tint res = 0;\n\t\t\tfor (iter i = itl; i != itr; i ++ )\n\t\t\t\tif (i->v <= 1e7 && !st[i->v])\n\t\t\t\t\tres += i->r - i->l + 1;\n\t\t\tprintf(\"%lld\\n\", res);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m76lkifr"
+  },
+  {
+   "lid": "bi8c4k53",
+   "title": "SP19568题解",
+   "category": 2,
+   "time": 1667529513,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 631576,
+    "name": "IsaacX"
+   },
+   "content": "# [Prime queries](https://www.luogu.com.cn/problem/SP19568)\n首先，这是一道线段树板子题~~但蒟蒻我依然交了十几发~~。\n# 思路分析\n这题只需要用线段树完成单点修改，区间修改和查询质数个数三种操作。难点在于如何维护质数个数。\n\n质数先用埃氏筛预处理。\n\n我们注意到，此题不需要实现查询区间和。所以 $ tree $ 数组可以用来储存区间的质数个数，$ lazy $ 数组用于储存更新后的序列，然后就和线段树板子没有区别了。注意下传时要判断更新后值是否为质数。\n# 代码实现\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint n,q,a[100005],tree[400005],tag[400005];\nbool p[10000005];\nvoid init()//埃氏筛 \n{\n\tmemset(p,1,sizeof p);\n\tp[0]=0;\n\tp[1]=0;\n\tfor(int i=2;i<=1e7;++i)\n\t{\n\t\tif(!p[i])\n\t\t\tcontinue;\n\t\tfor(int j=i+i;j<=1e7;j+=i)\n\t\t{\n\t\t\tp[j]=0;\n\t\t}\n\t}\n}\nbool prime(int x)\n{\n\treturn (x<=1e7)*(p[x]);//判断质数+大小 \n}\nvoid push_down(int p,int l,int r)\n{\n\tif(!tag[p])\n\t\treturn ;\n\tint mid=(l+r)/2;\n\ttree[2*p]=(tree[p]>0)*(mid-l+1);\n\ttree[2*p+1]=(tree[p]>0)*(r-mid);\n\ttag[2*p]=tag[2*p+1]=tag[p];\n\ttag[p]=0;\n}\nvoid build(int p,int l,int r)\n{\n\tif(l==r)\n\t{\n\t\ttree[p]=prime(a[l]);\n\t\ttag[p]=a[l];\n\t\treturn ;\n\t}\n\tint mid=(l+r)/2;\n\tbuild(2*p,l,mid);\n\tbuild(2*p+1,mid+1,r);\n\ttree[p]=tree[2*p]+tree[2*p+1];\n}\nvoid update(int p,int l,int r,int pos,int add)\n{\n\tif(l==r)\n\t{\n\t\ttag[p]+=add;\n\t\ttree[p]=prime(tag[p]);\n\t\treturn ;\n\t}\n\tpush_down(p,l,r);\n\tint mid=(l+r)/2;\n\tif(pos<=mid)\n\t\tupdate(2*p,l,mid,pos,add);\n\telse\n\t\tupdate(2*p+1,mid+1,r,pos,add);\n\ttree[p]=tree[2*p]+tree[2*p+1];\n}\nvoid modify(int p,int l,int r,int x,int y,int add)\n{\n\tif(x<=l&&y>=r)\n\t{\n\t\ttag[p]=add;\n\t\ttree[p]=prime(add)*(r-l+1);\n\t\treturn ;\n\t}\n\tpush_down(p,l,r);\n\tint mid=(l+r)/2;\n\tif(x<=mid)\n\t\tmodify(2*p,l,mid,x,y,add);\n\tif(y>mid)\n\t\tmodify(2*p+1,mid+1,r,x,y,add);\n\ttree[p]=tree[2*p]+tree[2*p+1];\n}\nint query(int p,int l,int r,int x,int y)\n{\n\tif(x<=l&&y>=r)\n\t\treturn tree[p];\n\tpush_down(p,l,r);\n\tint mid=(l+r)/2,ans=0;\n\tif(x<=mid)\n\t\tans+=query(2*p,l,mid,x,y);\n\tif(y>mid)\n\t\tans+=query(2*p+1,mid+1,r,x,y);\n\treturn ans;\n}\nsigned main()\n{\n\tscanf(\"%lld%lld\",&n,&q);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%lld\",&a[i]);\n\t}\n\tinit();\n\tbuild(1,1,n);\n\tfor(int i=1;i<=q;i++)\n\t{\n\t\tint x,y;\n\t\tchar ope;\n\t\tcin >> ope >> x >> y;\n\t\tif(ope=='A')\n\t\t\tupdate(1,1,n,y,x);//注意顺序 \n\t\tif(ope=='R')\n\t\t{\n\t\t\tint v;\n\t\t\tscanf(\"%lld\",&v);\n\t\t\tmodify(1,1,n,y,v,x);//注意顺序 \n\t\t}\n\t\tif(ope=='Q')\n\t\t\tprintf(\"%lld\\n\",query(1,1,n,x,y));\n\t}\n}\n```\n希望本篇题解可以帮到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bi8c4k53"
+  },
+  {
+   "lid": "4bciu2ti",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1665485909,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 306573,
+    "name": "Arghariza"
+   },
+   "content": "实际上，我们发现只关心 $10^7$ 以内的质数，于是我们做一遍素数筛，预处理出 $10^7$ 以内数是质数还是合数即可。\n\n由于修改时只需要判断一次是否是素数，于是可以直接使用线段树维护。\n\n每个线段树节点维护区间小于 $10^7$ 素数个数和区间覆盖标记，对于叶子节点再记录上面的数值即可。\n\n复杂度 $O(m\\log n)$，非常好写。\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nnamespace mystd {\n\tinline int read() {\n\t    char c = getchar();\n\t    int x = 0, f = 1;\n\t    while (c < '0' || c > '9') f = (c == '-') ? -1 : f, c = getchar();\n\t    while (c >= '0' && c <= '9') x = (x << 1) + (x << 3) + c - '0', c = getchar();\n\t    return x * f;\n\t}\n\tinline void write(int x) {\n\t    if (x < 0) x = ~(x - 1), putchar('-');\n\t    if (x > 9) write(x / 10);\n\t    putchar(x % 10 + '0');\n\t}\n}\nusing namespace std;\nusing namespace mystd;\n\nconst int maxn = 2e5 + 100;\nconst int maxw = 1e7 + 100;\nstruct seg { int vl, to, co; seg () { co = -1; } } tr[maxn << 1];\nint n, m, tot, pr[maxw], v[maxw];\n\nvoid init(int lim) {\n\tv[1] = 1;\n\tfor (int i = 2; i <= lim; i++) {\n\t\tif (!v[i]) pr[++tot] = i;\n\t\tfor (int j = 1; j <= tot && i * pr[j] <= lim; j++) {\n\t\t\tv[i * pr[j]] = 1;\n\t\t\tif (i % pr[j] == 0) break;\n\t\t} \n\t}\n}\n\n#define ls x << 1\n#define rs x << 1 | 1\n#define mid ((l + r) >> 1)\nbool isp(int c) { return c <= 1e7 && !v[c]; }\nvoid pushup(int x) { tr[x].to = tr[ls].to + tr[rs].to; }\nvoid pushcov(int x, int l, int r, int c) { tr[x].vl = c, tr[x].to = (r - l + 1) * isp(c), tr[x].co = c; }\nvoid pushdown(int x, int l, int r) {\n\tif (tr[x].co == -1) return;\n\tpushcov(ls, l, mid, tr[x].co);\n\tpushcov(rs, mid + 1, r, tr[x].co);\n\ttr[x].co = -1;\n}\n\nvoid update(int l, int r, int p, int c, int x) {\n\tif (l == r) return tr[x].vl += c, tr[x].to = isp(tr[x].vl), void(); \n\tpushdown(x, l, r);\n\tif (p <= mid) update(l, mid, p, c, ls);\n\telse update(mid + 1, r, p, c, rs);\n\tpushup(x);\n}\n\nvoid cover(int l, int r, int s, int t, int c, int x) {\n\tif (s <= l && r <= t) return pushcov(x, l, r, c);\n\tpushdown(x, l, r);\n\tif (s <= mid) cover(l, mid, s, t, c, ls);\n\tif (t > mid) cover(mid + 1, r, s, t, c, rs);\n\tpushup(x);\n}\n\nint query(int l, int r, int s, int t, int x) {\n\tif (s <= l && r <= t) return tr[x].to;\n\tpushdown(x, l, r);\n\tint res = 0;\n\tif (s <= mid) res += query(l, mid, s, t, ls);\n\tif (t > mid) res += query(mid + 1, r, s, t, rs);\n\treturn res;\n}\n\nint qc(int l, int r, int x) {\n\tif (l == r) return write(tr[x].vl), putchar(' ');\n\tpushdown(x, l, r);\n\tqc(l, mid, ls), qc(mid + 1, r, rs);\n} \n\nsigned main() {\n\tn = read(), m = read(), init(1e7);\n\tfor (int i = 1; i <= n; i++) update(1, n, i, read(), 1);\n//\tqc(1, n, 1), puts(\"\");\n\twhile (m--) {\n\t\tchar op; cin >> op;\n\t\tint l = read(), r = read();\n\t\tif (op == 'A') update(1, n, r, l, 1);\n\t\telse if (op == 'Q') write(query(1, n, l, r, 1)), puts(\"\");\n\t\telse cover(1, n, r, read(), l, 1);\n//\t\tqc(1, n, 1), puts(\"\");\n\t}\n\treturn 0;\n}\n/*\n10 10\n7 2 4 12 2 10 5 8 1 11 \nR 6 1 4\nQ 1 9\nQ 4 8\nR 19 9 10\nQ 1 5\nQ 8 9\nA 3 3\nQ 2 7\nA 2 1\nA 7 0\n\n2\n2\n1\n1\n2\n\n*/\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4bciu2ti"
+  },
+  {
+   "lid": "nha7kbg2",
+   "title": "题解 SP19568 PRMQUER - Prime queries",
+   "category": 2,
+   "time": 1644811041,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 186045,
+    "name": "itisover"
+   },
+   "content": "何须ODT？？？线段树即可\n\n维护每个位置是否是符合条件的数 (0/1)，顺便维护每个位置上的值是多少。\n\n对于操作 `'A'`，就是查询这个位置上的值，并判断加上 $V$ 后是否符合条件，如果符合条件就修改为 $1$，反之 $0$，顺带维护每个位置上的值。\n\n对于操作 `'R'`，就是判断赋值的那个数是否符合条件，如果符合就区间改成 $1$，反之 $0$，顺带维护每个位置上的值。\n\n对于操作 `'Q'`，维护区间是否符合条件的数和可以。\n\n对于判断是否符合条件，可以欧筛标记出 $10^7$ 以内的质数。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntemplate <class T>\ninline T read(){\n\tT r=0,f=0;char c=getchar();\n\twhile(!isdigit(c)) f|=c=='-',c=getchar();\n\twhile(isdigit(c)) r=(r<<3)+(r<<1)+(c^48),c=getchar();\n\treturn f?-r:r;\n}\nconst int _=1e5+5,__=1e7+5;\nint n,m,a[_];\nint sum[_<<2],val[_<<2];\nint pr[__],pn;\nbool v[__],lazy[_<<2];\n#define ls x<<1\n#define rs x<<1|1\nbool check(int x){return x>1&&x<=1e7&&!v[x];}\nvoid pushdown(int x,int l,int r,int mid){\n\tif(lazy[x]){\n\t\tsum[ls]=(sum[x]>0)*(mid-l+1),sum[rs]=(sum[x]>0)*(r-mid); \n\t\tval[ls]=val[rs]=val[x]; \t\n\t\tlazy[ls]=lazy[rs]=1;lazy[x]=0;\n\t}\n}\nvoid update(int x,int l,int r,int xl,int xr,int c){\n\tif(xl<=l&&xr>=r){sum[x]=(r-l+1)*check(c),lazy[x]=1,val[x]=c;return;}\n\tint mid=l+r>>1; pushdown(x,l,r,mid);\n\tif(xl<=mid) update(ls,l,mid,xl,xr,c);\n\tif(xr>mid) update(rs,mid+1,r,xl,xr,c);\n\tsum[x]=sum[ls]+sum[rs];\n}\nint query(int x,int l,int r,int xl,int xr){\n\tif(xl<=l&&xr>=r) return sum[x];\n\tint mid=l+r>>1; pushdown(x,l,r,mid);\n\treturn xr<=mid?query(ls,l,mid,xl,xr):xl>mid?query(rs,mid+1,r,xl,xr):query(ls,l,mid,xl,xr)+query(rs,mid+1,r,xl,xr);\n}\nint get(int x,int l,int r,int p){\n\tif(l==r) return val[x];\n\tint mid=l+r>>1; pushdown(x,l,r,mid);\n\treturn p<=mid?get(ls,l,mid,p):get(rs,mid+1,r,p);\n}\nvoid build(int x,int l,int r){\n\tif(l==r){sum[x]=check(a[l]),val[x]=a[l];return;}\n\tint mid=l+r>>1;\n\tbuild(ls,l,mid),build(rs,mid+1,r);\n\tsum[x]=sum[ls]+sum[rs];\n}\nvoid init(){\n\tfor(int i=2;i<=1e7;++i){\n\t\tif(!v[i]) pr[++pn]=i;\n\t\tfor(int j=1;j<=pn&&pr[j]*i<=1e7;++j){v[pr[j]*i]=1; if(i%pr[j]==0) break;}\n\t}\n}\nint main(){\n\tinit();\n\tn=read<int>(),m=read<int>();\n\tfor(int i=1;i<=n;++i) a[i]=read<int>();\n\tbuild(1,1,n);\n\tint x,y,z; char opt[2];\n\twhile(m--){\n\t\tscanf(\"%s\",opt);\n\t\tswitch(opt[0]){\n\t\t\tcase 'A':y=read<int>(),x=read<int>(),z=get(1,1,n,x),update(1,1,n,x,x,z+y);break;\n\t\t\tcase 'R':x=read<int>(),y=read<int>(),z=read<int>(),update(1,1,n,y,z,x);break;\n\t\t\tcase 'Q':x=read<int>(),y=read<int>(),printf(\"%d\\n\",query(1,1,n,x,y));break;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nha7kbg2"
+  },
+  {
+   "lid": "gbxwh88v",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1642406297,
+   "upvote": 4,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 358739,
+    "name": "BFSDFS123"
+   },
+   "content": "一道珂朵莉树的好题，将数据结构和数学巧妙地结合在了一起。\n\n你若不知道珂朵莉树是什么，请移步到[这篇博客](https://www.cnblogs.com/linzhengmin/p/10995150.html)。\n\n---\n\n翻译讲的很清楚了，此题要求我们做三个操作：\n\n1. 单点修改\n2. 区间覆盖\n3. 计算区间内的质数\n\n看到前两个操作你想到了什么？线段树？分块？但第三个操作有点难办。\n\n等等，区间覆盖？我们可以使用珂朵莉树来轻松解决。\n\n珂朵莉树最基本的板子不用说了，那么我们怎么计算区间内的质数呢？\n\n我们可以用素数筛法来预处理出 $10^7$ 以内的所有质数。当然，因为这道题数比较小，所以我们可以直接使用埃氏筛来解决。[线性筛模板题](https://www.luogu.com.cn/problem/P3383)\n\n我们只用修改查询答案那一部分，其他部分与模板没有任何不同。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define inf 0x3f3f3f3f\n//#define LL_inf 1145141919810\n#define ull unsigned long long\n#define ll long long\nusing namespace std;\n#define int long long\nconst int Maxn=1e5+10;\nconst int Maxm=1e7+10;\nint vis[Maxm],prime[Maxm],cnt=0;\nvoid init() //筛素数\n{\n\tvis[0]=1;\n\tvis[1]=1;\n\tfor(int i=2;i<=Maxm-10;i++)\n\t{\n\t\tif(vis[i]==0)\n\t\t{\n\t\t\tprime[++cnt]=i;\n\t\t}\n\t\tfor(int j=1;j<=cnt,i*prime[j]<=Maxm-10;j++)\n\t\t{\n\t\t\tvis[i*prime[j]]=1;\n\t\t\tif(i%prime[j]==0)\n\t\t\t{\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\treturn ;\n}\n//珂朵莉树板子\nstruct Node{\n\tint l,r;\n\tmutable int val;\n\tNode(int L,int R=-1,int Val=0)\n\t{\n\t\tl=L;\n\t\tr=R;\n\t\tval=Val;\n\t} \n\tbool operator<(const Node &rhs)const{\n\t\treturn l<rhs.l; \n\t}\n};\nset<Node> st;\nset<Node>::iterator split(int pos)\n{\n\tset<Node>::iterator it=st.lower_bound(Node(pos));\n\tif(it!=st.end() && it->l==pos)\n\t{\n\t\treturn it;\n\t}\n\t--it;\n\tNode tmp=*it;\n\tst.erase(it);\n\tst.insert(Node(tmp.l,pos-1,tmp.val));\n\treturn st.insert(Node(pos,tmp.r,tmp.val)).first;\n}\nvoid assign(int l,int r,int val)\n{\n\tset<Node>::iterator itr=split(r+1),itl=split(l);\n\tst.erase(itl,itr);\n\tst.insert(Node(l,r,val));\n}\nvoid add(int l,int r,int val)\n{\n\tset<Node>::iterator itr=split(r+1),itl=split(l);\n\tfor(;itl!=itr;itl++)\n\t{\n\t\titl->val+=val;\n\t}\n}\nint query(int l,int r)\n{\n\tset<Node>::iterator itr=split(r+1),itl=split(l);\n\tint cnt=0;\n\tfor(;itl!=itr;itl++) \n\t{\n\t\tint x=itl->val;\n\t\tif(x>1e7) continue; \n\t\tif(vis[x]==0)\n\t\t{\n\t\t\tcnt+=(itl->r-itl->l+1);\n\t\t}\n\t}\n\treturn cnt;\n}\nsigned main()\n{\n\tinit();\n\tint n,T;\n\tscanf(\"%lld%lld\",&n,&T);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x;\n\t\tscanf(\"%lld\",&x);\n\t\tst.insert(Node(i,i,x));\n\t}\n\twhile(T--)\n\t{\n\t\tchar opt;\n\t\tcin>>opt;\n\t\tswitch(opt)\n\t\t{\n\t\t\tcase 'A':{\n\t\t\t\tint val,x;\n\t\t\t\tscanf(\"%lld%lld\",&val,&x);\n\t\t\t\tadd(x,x,val);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tcase 'R':{\n\t\t\t\tint x,l,r;\n\t\t\t\tscanf(\"%lld%lld%lld\",&x,&l,&r);\n\t\t\t\tassign(l,r,x);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tdefault:{\n\t\t\t\tint l,r;\n\t\t\t\tscanf(\"%lld%lld\",&l,&r);\n\t\t\t\tprintf(\"%lld\\n\",query(l,r));\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n//\t\tset<Node>::iterator itr=split(n+1),itl=split(1);\n//\t\tfor(;itl!=itr;itl++)\n//\t\t{\n//\t\t\tprintf(\"%d %d:%d\\n\",itl->l,itl->r,itl->val);\n//\t\t}\n\t}\n\treturn 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gbxwh88v"
+  },
+  {
+   "lid": "ssvzfovk",
+   "title": "SP19568 题解",
+   "category": 2,
+   "time": 1667997734,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 661595,
+    "name": "a2lyaXNhbWUgbWFyaXNh"
+   },
+   "content": "### 前言\n\n有区间推平，第一时间想到的就是珂朵莉树。~~还好数据够水。~~\n\n秉着能写 odt 绝不写线段树的原则，这篇题解诞生了。\n\n### 做法\n\n#### 操作 1\n\n单点修改。当成 l~l 区间修改就行。\n\n#### 操作 2\n\n区间赋值。珂朵莉树基本操作。\n\n#### 重点：操作 3\n\n$10^7$ 的查询范围可以用线性筛。\n\n**但是**，请注意，判断的时候你不能 \n\n```cpp\nif(!f[it->v]&&it->v<=10000000) \n```\n判，会 RE。你得 \n\n```cpp\nif(it->v<=10000000&&!f[it->v]) \n```\n这样判。\n\n因为根据短路的原则（即，对于逻辑与运算，第一个为假就不会继续计算，表达式直接为假；对于逻辑或运算，第一个为真就不会继续计算，表达式直接为真），你才躲掉了毒瘤数据。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define TIPS \"ctjzm\"\n#define IT set<node>::iterator\ntypedef long long TYPE;\n\nint prime[10000007];\nbool f[10000007];\n\nvoid sieve(){\n    int n=10000000;\n    f[0]=f[1]=1;\n\tint cnt=1;\n\tfor(int i=2;i<=n;i++){\n\t\tif(!f[i])\n\t\t\tprime[cnt++]=i;\n\t\tfor(int j=1;j<=cnt&&i*prime[j]<=n;j++){\n\t\t\tf[i*prime[j]]=1;\n\t\t\tif(i%prime[j]==0)break;\n\t\t}\t\n\t}\n}//线性筛\n\nstruct node{\n\tunsigned int l,r;\n\tmutable TYPE v;\n\tnode(unsigned int left,unsigned int right=0,TYPE value=0);\n};\nbool operator<(node a,node b){\n\treturn a.l<b.l;\n}\nnode::node(unsigned int left,unsigned int right,TYPE value){\n\tl=left;\n\tr=right;\n\tv=value;\n}\nset<node>odt; \ninline IT split(unsigned int p){\n\tIT it=odt.lower_bound(node(p));\n\tif(it!=odt.end()&&it->l==p)\n\t\treturn it;\n\t--it;\n\tunsigned r=it->r,l=it->l;\n\tTYPE v=it->v;\n\todt.erase(it);\n\todt.insert(node(l,p-1,v));\n\treturn odt.insert(node(p,r,v)).first;\t\n}//珂朵莉树核心——分裂操作\ninline void assign(int l, int r, int v) {\n\tIT itr=split(r+1),itl=split(l);\n\todt.erase(itl, itr);\n\todt.insert(node(l, r, v));\n}//操作2+珂朵莉树核心——推平操作\n//祖传珂朵莉树模板↑\ninline void update(int p,int v){\n    split(p+1),split(p)->v+=v;\n}//操作 1，单点修改\ninline int getsum(int l,int r){\n    long long sum=0;\n    IT itr=split(r+1),itl=split(l);\n    for(IT it=itl;it!=itr;++it)\n        if(it->v<=10000000&&!f[it->v])\n            sum+=it->r-it->l+1;\n    return sum;        \n}//操作3，统计素数\n\nint n,m,x,y,z;\nchar ch;\nint main(){\n    sieve();//预处理\n    cin>>n>>m;\n    for(unsigned i=1;i<=n;++i){\n        int t;\n        cin>>t;\n        odt.insert(node(i,i,t));\n    }\n    for(unsigned i=1;i<=m;++i){\n        cin>>ch;\n        switch(ch){\n            case 'A':\n                cin>>x>>y;\n                update(y,x);\n            break;\n            case 'R':\n                cin>>x>>y>>z;\n                assign(y,z,x);\n            break;\n            case 'Q':\n                cin>>x>>y;\n                cout<<getsum(x,y)<<endl;\n            break;\n        }\n    }\n    return 0;//好习惯\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ssvzfovk"
+  },
+  {
+   "lid": "53iulbf1",
+   "title": "SP19568 题解",
+   "category": 2,
+   "time": 1664542016,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 406941,
+    "name": "Register_int"
+   },
+   "content": "给定 $n$ 个数，需要支持：  \n1. 单点加\n2. 区间推平\n3. 区间质数个数\n\n看到 $2$ 操作就大概可以知道用什么数据结构维护了。这里用的是颜色均摊段。  \n考虑如何实现 $1,3$ 操作。$1$ 操作很明显，直接将这个点分裂出来，再更新，最后插回去就可以了。$3$ 操作就先筛出所有质数，每次询问先把区间分裂出来，再逐个判断每一个区间是否是质数，最后累加返回答案。  \n时间复杂度 $O(\\text{能过})$。  \n# AC 代码\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\ntypedef long long ll;\n\nconst int MAXN = 5e5 + 10;\nconst int MAXM = 1e7 + 10;\n\nint p[MAXM], tot;\nbool vis[MAXM];\n\ninline \nvoid init(int n) {\n\tvis[1] = 1;\n\tfor (int i = 2; i <= n; i++) {\n\t\tif (!vis[i]) p[++tot] = i;\n\t\tfor (int j = 1; j <= tot; j++) {\n\t\t\tif (i * p[j] > n) break;\n\t\t\tvis[i * p[j]] = 1;\n\t\t\tif (i % p[j] == 0) break;\n\t\t}\n\t}\n}\n\nstruct node {\n\tint l, r;\n\tmutable int v;\n\tbool operator < (const node &rhs) const { return l < rhs.l; }\n};\n\nset<node> s;\n\ninline \nauto split(int pos) {\n\tauto it = s.lower_bound({ pos });\n\tif (it != s.end() && it->l == pos) return it;\n\tit--;\n\tint l = it->l, r = it->r, v = it->v;\n    s.erase(it), s.insert({ l, pos - 1, v });\n    return s.insert({ pos, r, v }).first;\n}\n\ninline \nvoid assign(int l, int r, int v) {\n\tauto end = split(r + 1), begin = split(l);\n\ts.erase(begin, end), s.insert({ l, r, v });\n}\n\ninline \nvoid modify(int x, int k) {\n\tsplit(k + 1);\n\tauto it = split(k); x += it->v;\n\ts.erase(it), s.insert({ k, k, x });\n}\n\ninline \nint query(int l, int r) {\n\tauto end = split(r + 1), begin = split(l);\n\tint res = 0;\n\tfor (auto it = begin; it != end; ++it) {\n\t\tif (it->v <= 1e7 && !vis[it->v]) res += it->r - it->l + 1;\n\t}\n\treturn res;\n}\n\nint n, q, x, y, z;\n\nchar opt[5];\n\nint main() {\n\tinit(1e7);\n\tscanf(\"%d%d%d\", &n, &q, &x), z = 1;\n\tfor (int i = 2; i <= n; i++) {\n\t\tscanf(\"%d\", &y);\n\t\tif (x != y) s.insert({ z, i - 1, x }),z = i;\n\t\tx = y;\n\t}\n\ts.insert({ z, n, x });\n\twhile (q--) {\n\t\tscanf(\"%s%d%d\", opt, &x, &y);\n\t\tif (*opt == 'A') modify(x, y);\n\t\tif (*opt == 'R') scanf(\"%d\", &z), assign(y, z, x);\n\t\tif (*opt == 'Q') printf(\"%d\\n\", query(x, y));\n\t} \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/53iulbf1"
+  },
+  {
+   "lid": "j9gy3ewv",
+   "title": "SP19568 PRMQUER - Prime queries 题解",
+   "category": 2,
+   "time": 1651210403,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 229366,
+    "name": "rai1gun"
+   },
+   "content": "### 1.题意\n\n选择 $a_x$，将 $a_x+k$。\n\n选择区间 $[l,r]$，将这个区间的每个数变成 $k$。\n\n询问区间 $[l,r]$ 中，共有多少个 $\\leq 10^7$ 的质数。\n\n\n### 2.题目思路\n\n这道题确实不难 ~~（但我还是错了）~~。\n\n用线段树维护这个序列即可。\n\n单点修改与区间修改并不难，相信大家都会。\n\n至于质数的话，只需要用欧拉筛一边质数，然后判断即可。\n\n实现还有不少细节，千万不要错了。\n\n线段树里存 $4$ 个变量，左端点，右端点，区间质数个数 $\\texttt{sum}$，以及 $\\texttt{lazytag}$。\n\n### 3.题目代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define INF 0x7f7f7f7f\n#define map unorded_map\n#define re register\n#define ll long long\n#define ull unsigned long long\n#define fi first\n#define se second\n#define Mod 998244353\n#define F1(i,a,b,k) for(re int i=a;i<=b;i+=k)\n#define F2(i,a,b,k) for(re int i=a;i>=b;i-=k)\nnamespace Fast_Io{\n    template<typename T> inline void read(T &t){\n        t=0;\n        char c=getchar();\n        int f=1;\n        while(!isdigit(c)){\n            if(c=='-') f=-f;\n            c=getchar();\n        }\n        while(isdigit(c)){\n            t=(t<<3)+(t<<1)+(c^'0');\n            c=getchar();\n        }\n        t*=f;\n    }\n    template<typename T,typename ... Args> inline void read(T &t,Args&... args){\n        read(t);\n        read(args...);\n    }\n    template<typename T> inline void print(T x,char c='\\0'){\n        if(x<0){\n            x=-x;\n            putchar('-');\n        }\n        if(x>9){\n            print(x/10);\n        }\n        putchar(x%10+'0');\n        if(c!='\\0'){\n            putchar(c);\n        }\n    }\n    template<typename T> inline T abs(T x){return x<0?-x:x;}\n    inline int lowbit(int x){return x&(-x);}\n}\nusing namespace Fast_Io;\nconst int N = 1e5+5;\nint n,m,a[N],sz;\nstruct Tree{\n    int l,r,sum,lazy_tag;\n}tr[N*4];\nconst int M = 1e7+5;\nbool prime[M];\nint loc[M];\ninline void Prime(int n){\n    memset(prime,1,sizeof(prime));\n    prime[0]=prime[1]=0;\n    F1(i,2,n-1,1){\n        if(prime[i]) loc[++sz]=i;\n        for(int j=1;j<=sz && i*loc[j]<=n;j++){\n            prime[i*loc[j]]=0;\n            if(i%loc[j]==0) break;\n        }\n    }\n}\ninline void pushup(int p){tr[p].sum=tr[p*2].sum+tr[p*2+1].sum;}\ninline bool check(int p){return p<=(1e7)&&prime[p];}\ninline void bulid(int p,int l,int r){\n    tr[p].l=l,tr[p].r=r;\n    if(l==r){\n        tr[p].lazy_tag=a[l];\n        tr[p].sum=check(a[l]);\n        return ;\n    }\n    int mid=l+r>>1;\n    bulid(p*2,l,mid);\n    bulid(p*2+1,mid+1,r);\n    pushup(p);\n}\ninline void pushdown(int p){\n    if(tr[p].lazy_tag){\n        int mid=tr[p].l+tr[p].r>>1;\n        tr[p*2].sum=(tr[p].sum>0)*(mid-tr[p].l+1);\n        tr[p*2+1].sum=(tr[p].sum>0)*(tr[p].r-mid);\n        tr[p*2].lazy_tag=tr[p].lazy_tag;\n        tr[p*2+1].lazy_tag=tr[p].lazy_tag;\n        tr[p].lazy_tag=0;\n    }\n    return ;\n}\ninline int query(int p,int ql,int qr){\n    if((ql<=tr[p].l && tr[p].r<=qr) || !tr[p].sum) return tr[p].sum;\n    pushdown(p);\n    int mid=tr[p].l+tr[p].r>>1,ans=0;\n    if(ql<=mid) ans+=query(p*2,ql,qr);\n    if(qr>mid) ans+=query(p*2+1,ql,qr);\n    return ans;\n}\ninline void update(int p,int id,int k){\n    if(tr[p].l==tr[p].r){\n        tr[p].lazy_tag+=k;\n        tr[p].sum=check(tr[p].lazy_tag);\n        return ;\n    }\n    pushdown(p);\n    int mid=tr[p].l+tr[p].r>>1;\n    if(id<=mid) update(p*2,id,k);\n    else update(p*2+1,id,k);\n    pushup(p);\n}\ninline void update2(int p,int ul,int ur,int k){\n    if(ul<=tr[p].l && tr[p].r<=ur){\n        tr[p].sum=(tr[p].r-tr[p].l+1)*check(k);\n        tr[p].lazy_tag=k;\n        return ;\n    }\n    pushdown(p);\n    int mid=tr[p].l+tr[p].r>>1;\n    if(ul<=mid) update2(p*2,ul,ur,k);\n    if(ur>mid) update2(p*2+1,ul,ur,k);\n    pushup(p);\n}\nint main(){\n    Prime(M);\n    read(n,m);\n    F1(i,1,n,1) read(a[i]);\n    bulid(1,1,n);\n    while(m--){\n        int l,r,k;\n        char op;\n        cin>>op;\n        if(op=='A'){\n            read(k,l);\n            update(1,l,k);\n        }else if(op=='R'){\n            read(k,l,r);\n            update2(1,l,r,k);\n        }else{\n            read(l,r);\n            print(query(1,l,r),'\\n');\n        }\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j9gy3ewv"
+  },
+  {
+   "lid": "nkhrz2f7",
+   "title": "题解 SP19568 【PRMQUER - Prime queries】",
+   "category": 2,
+   "time": 1625918418,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 390033,
+    "name": "_caiji_"
+   },
+   "content": "观察题目，发现它说了这么多其实是想让我们写一个数据结构支持：\n- 单点修改（区间长为 $1$ 的区间修改）；\n- 区间赋值；\n- 区间计算 $<10^7$ 的素数个数。\n\n看到\"区间赋值\"这个操作，我们不难想到 [Old Driver Tree](https://www.luogu.com.cn/blog/ACdreamer/solution-cf896c) 这一暴力数据结构。本题数据较水，所以使用 Old Driver Tree 是可以通过的，大胆去写吧。\n\n另外，题目已经说了素数最大 $10^7$，为了更容易通过，最好使用线性筛预处理出所有素数，然后每次 $O(1)$ 判断素数。\n\n下面给出我的代码实现：\n```cpp\n#include <set>\n#include <iostream>\n#include <algorithm>\nusing namespace std;\ntemplate<int N> struct LS{//线性筛板子\n\t//https://www.luogu.com.cn/blog/cicos/notprime\n    int p[N+10],n;\n    bool isnp[N+10];\n    LS(){\n        isnp[0]=isnp[1]=1;\n        for(int i=2;i<=N;i++){\n            if(!isnp[i]) p[++n]=i;\n            for(int j=1;j<=n&&i*p[j]<=N;j++){\n                if(isnp[i*p[j]]=1,i%p[j]==0) break; \n                //上面这个是逗号表达式，固定从左往右，返回最后一个值\n            }\n        }\n    }\n    bool operator()(int x){return !isnp[x];}\n};\nLS<10000000> p;\n//  1234567 个 0 别数错了\ntemplate<class T> struct ODT{\n    struct node{\n        int l,r;\n        mutable T v;\n        operator int()const{return r-l+1;}\n        //https://zh.cppreference.com/w/cpp/language/cast_operator\n        //注意 const 不能少\n        node(int l,int r=-1,T v=0):l(l),r(r),v(v){}\n        bool operator<(const node &b)const{return l<b.l;}\n    }; \n    set<node> s;\n    typedef typename set<node>::iterator IT;\n    void init(int n,T a[]){\n        s.insert(node(n+1,n+1));\n        for(int i=1;i<=n;i++) s.insert(node(i,i,a[i]));\n    }\n    IT split(int pos){\n        IT it=s.lower_bound(node(pos));\n        if(it!=s.end()&&it->l==pos) return it;\n        T v=(--it)->v;\n        //如果你像我一样压行，一定要注意优先级问题，--it 加一对括号\n        int l=it->l,r=it->r;\n        s.erase(it);\n        s.insert(node(l,pos-1,v));\n        return s.insert(node(pos,r,v)).first;\n    }\n    void assign(int l,int r,T v){\n        IT R=split(r+1),L=split(l);\n        s.erase(L,R);\n        s.insert(node(l,r,v));\n    }\n    void add(int l,int r,T v){\n        IT R=split(r+1),L=split(l);\n        for(IT it=L;it!=R;++it) it->v+=v;\n    }\n    int query(int l,int r){\n        int ans=0;\n        IT R=split(r+1),L=split(l);\n        for(IT it=L;it!=R;++it) ans+=p(min(it->v,10000000))*(*it);\n        //同样 (*it) 的括号也不能少\n        return ans;\n    }\n    void output(){\n        for(IT it=s.begin();it!=s.end();++it){\n            for(int i=it->l;i<=it->r;i++){\n                cout<<it->v<<\" |\"[i==it->r];\n            }\n        }\n        cout<<endl;\n    }\n};\nODT<int> a;\nint n,m,ipu[100010];\nint main(){\n    cin>>n>>m;\n    for(int i=1;i<=n;i++) cin>>ipu[i];\n    a.init(n,ipu);\n    for(int i=1;i<=m;i++){char op;\n        cin>>op;\n        //或 scanf(\" %c\",&op)，注意空格\n        if(op=='A'){\n            int l,v;\n            cin>>v>>l;//注意输入格式\n            a.add(l,l,v);\n        }else if(op=='R'){\n            int l,r,v;\n            cin>>v>>l>>r;\n            a.assign(l,r,v);\n        }else{\n            int l,r;\n            cin>>l>>r;\n            cout<<a.query(l,r)<<endl;\n        }\n        //a.output();\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nkhrz2f7"
+  },
+  {
+   "lid": "hr5iesus",
+   "title": "题解 SP19568 【PRMQUER - Prime queries】",
+   "category": 2,
+   "time": 1569499905,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 102473,
+    "name": "Setsugesuka"
+   },
+   "content": "仔细观察题意，发现题目要我们维护下面这些操作。\n\n1. 单点修改\n\n2. 区间赋值\n\n3. 询问区间里小于 $1e7$ 的素数个数\n\n自然地想到用欧拉筛预处理哪些数是素数，然后用 $ODT$ 去维护这些操作。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int MAXN=1e7+10;\n\nstruct node\n{\n    int l,r;\n    mutable long long v;\n    node(int L,int R=-1,long long V=0):l(L),r(R),v(V) {}\n    bool operator <(const node &o) const\n    {\n        return l<o.l;\n    }\n};\n\nint prime[MAXN],tot=0,p[MAXN];\n\ninline void init()\n{\n    prime[1]=prime[0]=1;\n    for(int i=2;i<=MAXN-10;i++)\n    {\n        if(prime[i]==0)\n            p[++tot]=i;\n        for(int j=1;j<=tot&&i*p[j]<=MAXN-10;j++)\n        {\n            prime[i*p[j]]=1;\n            if(i%p[j]==0)\n                break;\n        }\n    }\n}\n\nset<node> s;\n\ninline set<node>::iterator split(int pos)\n{\n    set<node>::iterator it=s.lower_bound(node(pos));\n    if(it!=s.end()&&it->l==pos) return it;\n    --it;\n    int L=it->l,R=it->r;\n    long long V=it->v;\n    s.erase(it);\n    s.insert(node(L,pos-1,V));\n    return s.insert(node(pos,R,V)).first;\n}\n\ninline void assignval(int l,int r,long long v)\n{\n    set<node>::iterator itr=split(r+1),itl=split(l);\n    s.erase(itl,itr);\n    s.insert(node(l,r,v));\n}\n\ninline void add(int l,int r,long long v)\n{\n    set<node>::iterator itr=split(r+1),itl=split(l);\n    for(itl;itl!=itr;itl++)\n    {\n        itl->v+=v;\n    }\n}\n\ninline int query(int l,int r)\n{\n    set<node>::iterator itr=split(r+1),itl=split(l);\n    int ret=0;\n    for(itl;itl!=itr;itl++)\n    {\n        if(itl->v>10000000)\n            continue;\n        else if(!prime[itl->v])\n            ret+=(itl->r-itl->l+1);\n    }\n    return ret;\n}\n\nint n,m;\n\nint main()\n{\n    init();\n    scanf(\"%d %d\",&n,&m);\n    for(int i=1;i<=n;i++)\n    {\n        int sr;\n        scanf(\"%d\",&sr);\n        s.insert(node(i,i,sr));\n    }\n    while(m--)\n    {\n        char op;\n        cin>>op;\n        if(op=='A')\n        {\n            int v,l;\n            scanf(\"%d %d\",&v,&l);\n            add(l,l,v);\n        }\n        else if(op=='R')\n        {\n            int v,l,r;\n            scanf(\"%d %d %d\",&v,&l,&r);\n            assignval(l,r,v);\n        }\n        else\n        {\n            int l,r;\n            scanf(\"%d %d\",&l,&r);\n            cout<<query(l,r)<<endl;\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hr5iesus"
+  },
+  {
+   "lid": "0vs76h5o",
+   "title": "SP19568 PRMQUER - Prime queries",
+   "category": 2,
+   "time": 1659839843,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 345225,
+    "name": "Hanx16Kira"
+   },
+   "content": "# PRMQUER - Prime queries\n\n[SP19568(Luogu)](https://www.luogu.com.cn/problem/SP19568)\n\n## Solution\n\n[SP13015](https://www.luogu.com.cn/problem/SP13015) 双倍经验（甚至还少了单点修改的操作）\n\n既然有区间推平的操作那就用珂朵莉树水一水吧~~（逃~~\n\n区间推平操作是珂朵莉树自带的，所以就不在这里详细阐述了，先来看单点修改怎么做（我最开始看成区间加了所以用区间加实现的）。单点加可以看作一个长度为 $1$ 的区间进行区间加操作，假设点的位置为 $pos$ 那么就可以看作 $[pos,pos]$ 这个区间的区间加操作，直接取出区间对这个区间的 $v$ 值进行加法操作即可。\n\n然后是查询。注意到询问的质数范围是 $(0,10^7]$ 这一数量级的，所以可以先用质数筛法筛出 $10^7$ 内的质数（我用的埃筛实现的），那么对于一个询问区间 $[l,r]$ ，先将这个区间取出，然后依次扫描这个区间内珂朵莉树的节点，如果当前节点的 $v$ 值是符合条件的质数，那么这个区间就会对答案产生 $r-l+1$ 的贡献，统计这个贡献即可。\n\n另外需要注意的是，节点的 $v$ 值可能会超过 $10^7$ ，所以直接调用质数数组可能导致下标越界，所以要先判断。\n\n### Code\n\n```c++\n#include<bits/stdc++.h>\n#define mem(a,b) memset(a,b,sizeof a)\nusing namespace std;\ntemplate<typename T> void read(T &k)\n{\n    k=0;T flag=1;char b=getchar();\n    while (!isdigit(b)) {flag=(b=='-')?-1:1;b=getchar();}\n    while (isdigit(b)) {k=k*10+b-48;b=getchar();}\n    k*=flag;\n}\nconst int _MAXN=1e7,_SIZE=1e5;\nbool prime[_MAXN+5];\nvoid preWork()//埃筛\n{\n    prime[1]=1;\n    for (int i=2;i<=_MAXN;i++)\n        if (!prime[i])\n            for (int j=2;j*i<=_MAXN;j++)\n                prime[j*i]=1;\n}\nstruct NODE{//珂朵莉树\n    int l,r;\n    mutable int v;\n    NODE (int l,int r=0,int v=0) : l(l),r(r),v(v) {}\n    bool operator< (const NODE &a) const {return l<a.l;}\n};\nset <NODE> ctlt;\nauto split(int pos)\n{\n    auto it=ctlt.lower_bound(NODE(pos));\n    if (it!=ctlt.end() && it->l==pos) return it;\n    it--;\n    if (it->r<pos) return ctlt.end();\n    int l=it->l,r=it->r,v=it->v;\n    ctlt.erase(it);\n    ctlt.insert(NODE(l,pos-1,v));\n    return ctlt.insert(NODE(pos,r,v)).first;\n}\nvoid assign(int l,int r,int x)\n{\n    auto itr=split(r+1),itl=split(l);\n    ctlt.erase(itl,itr);\n    ctlt.insert(NODE(l,r,x));\n}\nvoid modify(int l,int r,int v)//区间加（用于实现单点加）\n{\n    auto itr=split(r+1),itl=split(l);\n    for (auto it=itl;it!=itr;it++) it->v+=v;\n}\nint query(int l,int r)//区间查询\n{\n    auto itr=split(r+1),itl=split(l);\n    int res=0;\n    for (auto it=itl;it!=itr;it++)\n        if (it->v<=10000000 && !prime[it->v]) res+=it->r-it->l+1;//需要注意v值可能大于1e7，直接查看数组会导致下标越界，所以先进行判断\n    return res;\n}\nint n,q;\nint a[_SIZE+5];\nint main()\n{\n    preWork();\n    read(n),read(q);\n    for (int i=1;i<=n;i++) read(a[i]),ctlt.insert(NODE(i,i,a[i]));//读入+建树\n    for (int i=1;i<=q;i++)\n    {\n        char op[2];scanf(\"%s\",op);\n        if (op[0]=='A')\n        {\n            int pos,x;\n            read(x),read(pos);\n            modify(pos,pos,x);\n        }\n        else if (op[0]=='R')\n        {\n            int l,r,x;\n            read(x),read(l),read(r);\n            assign(l,r,x);\n        }\n        else\n        {\n            int l,r;\n            read(l),read(r);\n            printf(\"%d\\n\",query(l,r));\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0vs76h5o"
+  },
+  {
+   "lid": "vmqjcq9g",
+   "title": "SP19568 PRMQUER - Prime queries",
+   "category": 2,
+   "time": 1654436214,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 332914,
+    "name": "happybob"
+   },
+   "content": "## 题意\n\n写一种数据结构，支持单点加，区间推平，查找区间质数个数。\n\n## 解放\n\n发现三种操作有一个区间推平操作，果断想到可以 ODT，单点加也是裸的，但是区间质数个数怎么维护呢？\n\n注意到，题目要求的是 $\\leq 10^7$ 的质数，所以可以考虑先用筛法预处理，线性筛和埃氏筛均可。然后套上一个区间求和的 ODT 即可。\n\n注意，其实 ODT 的复杂度不一定是对的，如果数据根本没有区间推平操作，并且特意卡 ODT，那么 ODT 可能会超时，不过这题没卡那么严。\n\n代码（使用埃氏筛）：\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <set>\n#include <cstring>\nusing namespace std;\n\nconst int N = 1e7 + 5;\n\nint n, q;\n\nbool is_prime[N];\n\ninline void Init()\n{\n\tmemset(is_prime, 1, sizeof is_prime);\n\tis_prime[2] = true;\n\tis_prime[1] = is_prime[0] = false;\n\tfor (int i = 2; i <= (int)1e7; i++)\n\t{\n\t\tif (is_prime[i])\n\t\t{\n\t\t\tfor (long long j = (long long)i * i; j <= (long long)1e7; j += i) is_prime[j] = false;\n\t\t}\n\t}\n}\n\nclass Old_Driver_Tree\n{\npublic:\n\tstruct Node\n\t{\n\t\tint l, r;\n\t\tmutable int v;\n\t\tNode(int _l, int _r, int _v) : l(_l), r(_r), v(_v) {}\n\t\tbool operator<(const Node& g) const\n\t\t{\n\t\t\treturn l < g.l;\n\t\t}\n\t};\n\tset<Node> odt;\n\tauto split(int x)\n\t{\n\t\tif (odt.empty()) return odt.begin();\n\t\tif (x > n) return odt.end();\n\t\tauto it = --odt.upper_bound(Node(x, 0, 0));\n\t\tif (it != odt.end() && it->l == x) return it;\n\t\tint l = it->l, r = it->r, v = it->v;\n\t\tif (odt.size()) odt.erase(it);\n\t\todt.insert(Node(l, x - 1, v));\n\t\treturn odt.insert(Node(x, r, v)).first;\n\t}\n\tvoid assign(int l, int r, int v)\n\t{\n\t\tauto itr = split(r + 1), itl = split(l), g = itl;\n\t\tif (odt.size()) odt.erase(g, itr);\n\t\todt.insert(Node(l, r, v));\n\t}\n\tvoid add(int x, int v)\n\t{\n\t\tauto itr = split(x + 1), itl = split(x), g = itl;\n\t\tfor (; itl != itr; ++itl)\n\t\t{\n\t\t\titl->v += v;\n\t\t}\n\t}\n\tint query(int l, int r)\n\t{\n\t\tauto itr = split(r + 1), itl = split(l);\n\t\tint res = 0;\n\t\tfor (; itl != itr; ++itl)\n\t\t{\n\t\t\tif (itl->v <= (int)1e7 && is_prime[itl->v])\n\t\t\t{\n\t\t\t\tres += itl->r - itl->l + 1;\n\t\t\t}\n\t\t}\n\t\treturn res;\n\t}\n};\n\nOld_Driver_Tree odt;\n\nint main()\n{\n\tios::sync_with_stdio(false), cin.tie(nullptr), cout.tie(nullptr);\n\tcin >> n >> q;\n\tInit();\n\tfor (int i = 1; i <= n; i++)\n\t{\n\t\tint v;\n\t\tcin >> v;\n\t\todt.assign(i, i, v);\n\t}\n\twhile (q--)\n\t{\n\t\tint l, r;\n\t\tchar ch;\n\t\tcin >> ch >> l >> r;\n\t\tif (ch == 'A')\n\t\t{\n\t\t\todt.add(r, l);\n\t\t}\n\t\telse if (ch == 'R')\n\t\t{\n\t\t\tint x;\n\t\t\tcin >> x;\n\t\t\todt.assign(r, x, l);\n\t\t}\n\t\telse cout << odt.query(l, r) << \"\\n\";\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vmqjcq9g"
+  },
+  {
+   "lid": "y7t770pq",
+   "title": "SP19568 线段树+欧拉筛模板",
+   "category": 2,
+   "time": 1651410909,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 434929,
+    "name": "Usada_Pekora"
+   },
+   "content": "题意写的很明白了，这里就不讲了。\n\n思路：建一棵线段树，每个节点维护区间内 $\\leq 10^7$ 的质数的个数和，以及当前节点的值。\n\n对于操作 A ，直接线段树单点修改 $i$ 的值，然后判断修改后的数是不是  $\\leq 10^7$ 的质数，一路更新回去。\n\n对于操作 R ，考虑维护一个 Lazytag 表示当前区间是否被覆盖为 $\\leq 10^7$ 的质数，为 $0$ 表示覆盖为条件不符的数，为 $1$ 表示被覆盖为条件符合的数，为 $-1$ 表示没有覆盖。如果当前区间被覆盖了，就下推，子区间的值继承自当前区间， 再分 tag 的情况讨论，tag 为 $1$ ，则将左右子区间的符合条件的个数和设置为区间长度，为 $0$ 则设置为 $0$ 。\n\n对于操作 Q ， 直接对 $[l,r]$ 求和即可，常规的线段树区间查询。\n\n质数处理方面，因为范围是 $10^7$ ，所以直接采用欧拉筛即可，不过似乎埃氏筛或者预处理 $\\sqrt {10^7}$ 范围的质数也可以勉强卡过？\n\n代码如下，一些细节和坑点注释在代码里了。复杂度为 $O(N + Q\\log_2 N)$ 。不开 O2 不卡常数 660ms 还是比较快的。\n\n```cpp\n#include <bits/stdc++.h>\n#define ls (p << 1)\n#define rs (p << 1 | 1)\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef __int128 int128;\ntypedef __uint128_t uint128;\nconst int mod = 1e9 + 7;\nusing namespace std;\ninline int read() {\n\tint x = 0, f = 0, ch = getchar();\n\twhile(ch < '0' || ch > '9') f |= ch == '-', ch = getchar();\n\twhile(ch >= '0' && ch <= '9') x = (x << 1) + (x << 3) + (ch ^ 48), ch = getchar();\n\treturn f ? -x : x;\n}\ninline int readc() {\n\tint ch = getchar();\n\twhile(ch < 'A' || ch > 'Z') ch = getchar();\n\treturn ch;\n}\nconst int N = 1e5 + 5, P = 1e7, inf = 1e9 + 7;\nint sum[N << 2], pcnt, prime[P], tag[N << 2], b[N << 2], a[N], n, m; \n//sum 表示区间符合条件质数个数，tag是lazytag， b是当前区间被覆盖的值，没有被覆盖默认为0（其实最好设置成inf，我懒得设置了，毕竟只有被覆盖了才会下推），a是初始数组\n// prime 要开大，不要吝啬内存，否则会RE\nbool np[P + 1];\ninline void init() { // 欧拉筛预处理质数\n\tfor(int i = 2; i <= P; i++) {\n\t\tif(!np[i]) prime[++pcnt] = i;\n\t\tfor(int j = 1; i * prime[j] <= P && j <= pcnt; j++) {\n\t\t\tnp[i * prime[j]] = true;\n\t\t\tif(!i % prime[j]) break;\n\t\t}\n\t}\n}\ninline int check(int x) {\n\treturn x > 1 && x < P && !np[x];\n}\ninline void pushup(int p) {\n\tsum[p] = sum[ls] + sum[rs];\n}\ninline void build(int p, int l, int r) {\n\ttag[p] = -1;// build赋初值\n\tif(l == r) {\n\t\tsum[p] = check(a[l]);\n\t\tb[p] = a[l];\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(ls, l, mid);\n\tbuild(rs, mid + 1, r);\n\tpushup(p);\n}\ninline void pushdown(int p, int l, int r) {\n\tif(~tag[p]) {\n\t\tint mid = l + r >> 1;\n\t\tsum[ls] = (mid - l + 1) * tag[p];// 区间长度直接乘上是否符合条件，不用if语句判断\n\t\tsum[rs] = (r - mid) * tag[p];\n\t\ttag[ls] = tag[rs] = tag[p];\n\t\tb[ls] = b[rs] = b[p];\n\t\ttag[p] = -1;\n\t}\n}\ninline void modify(int p, int l, int r, int x, int k) {\n\tif(l == r) {\n\t\tsum[p] = check(b[p] + k);//单点加，其实可以写成把[l,l]覆盖成 val[l,l] + k 的格式。\n\t\tb[p] += k;\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tpushdown(p, l, r);\n\tif(x <= mid) modify(ls, l, mid, x, k);\n\telse modify(rs, mid + 1, r, x, k);\n\tpushup(p);\n}\ninline void cover(int p, int l, int r, int L, int R, int k) {\n\tif(L <= l && r <= R) {\n\t\ttag[p] = check(k);\n\t\tsum[p] = (r - l + 1) * tag[p]; \n\t\tb[p] = k;\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tpushdown(p, l, r);\n\tif(L <= mid) cover(ls, l, mid, L, R, k);\n\tif(R > mid) cover(rs, mid + 1, r, L, R, k);\n\tpushup(p);\n}\ninline int query(int p, int l, int r, int L, int R) {\n\tif(L <= l && r <= R) return sum[p];\n\tint mid = l + r >> 1, res = 0;\n\tpushdown(p, l, r);\n\tif(L <= mid) res += query(ls, l, mid, L, R);\n\tif(R > mid) res += query(rs, mid + 1, r, L, R);\n\treturn res;\n}\nsigned main() {\n\tinit();\n\tn = read(), m = read();\n\tfor(int i = 1; i <= n; i++) a[i] = read();\n\tbuild(1, 1, n);\n\tfor(int op, l, r, v; m; m--) {\n\t\top = readc();//注意输入格式，V和LR是反着来的，一开始按照常规思路被坑了好久\n\t\tif(op == 'A') v = read(), l = read(), modify(1, 1, n, l, v);\n\t\telse if(op == 'R') v = read(), l = read(), r = read(), cover(1, 1, n, l, r, v);\n\t\telse l = read(), r = read(), printf(\"%d\\n\", query(1, 1, n, l, r));\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y7t770pq"
+  },
+  {
+   "lid": "gfd8utoe",
+   "title": "【题解】SP19568",
+   "category": 2,
+   "time": 1651325128,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 587248,
+    "name": "wcyQwQ"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/SP19568)\n\n[可能更好的阅读体验](https://chenyu-w.github.io/2022/04/30/SP19568%20PRMQUER/)\n\n## 前言\n\n一道线段树比较板子的题目，应该没有紫，个人评价是蓝。\n\n### 前置芝士\n\n线段树，线性筛\n\n## 分析\n\n题目有一个操作是让我们求出某一个区间内质数的个数，看到 $10^7$ 的范围直接用线性筛预处理出 $1 - 10^7$ 中的所有质数，然后来考虑怎么线段树维护信息。\n\n首先我们来考虑线段树中一个区间的属性，首先我们有查询区间个数的操作，所以我们用 $sum$ 表示一个区间内质数的个数，然后有区间覆盖，再来一个懒标记就可以。\n\n对于每个操作 $A$，我们直接在对应的位置上加上这个数，然后判断新的数是不是质数，如果是质数就把这个区间的 $sum$ 变成 $1$ 反之则是 $0$。\n\n对于每个操作 $R$，我们判断区间覆盖的数是否是质数，如果是就把对应区间的 $sum$ 改为这个区间的长度，反之则是 $0$，注意修改完要 `pushdown` 一下。\n\n对于每个操作 $Q$，直接线段树求和板子即可。\n\n## 代码\n\n```c++\n#include <bits/stdc++.h>\n\nusing namespace std;\nconst int N = 1e5 + 10, M = 1e7 + 10;\nstruct node\n{\n    int l, r, val;\n    int sum;\n} t[N << 2];\nint primes[M], v[M];\nint a[N];\n\ninline void init()\n{\n    memset(v, 1, sizeof v);\n    v[1] = 0;\n    int cnt = 0;\n    for (int i = 2; i < M; i++)\n    {\n        if (v[i])\n            primes[++cnt] = i;\n        for (int j = 1; j <= cnt && primes[j] <= M / i; j++)\n        {\n            v[i * primes[j]] = 0;\n            if (i % primes[j] == 0)\n                break;\n        }\n    }\n}\n\ninline int check(int n)\n{\n    return (n <= 1e7 && v[n]);\n}\n\ninline void pushup(int p)\n{\n    t[p].sum = t[p << 1].sum + t[p << 1 | 1].sum;\n}\n\ninline void pushdown(int p)\n{\n    if (!t[p].val) return;\n    \n    t[p << 1].val = t[p << 1 | 1].val = t[p].val;\n    t[p << 1].sum = (t[p << 1].r - t[p << 1].l + 1) * (t[p].sum > 0);\n    t[p << 1 | 1].sum = (t[p << 1 | 1].r - t[p << 1 | 1].l + 1) * (t[p].sum > 0);\n\n    t[p].val = 0;\n}\n\ninline void build(int p, int l, int r)\n{\n    t[p].l = l;\n    t[p].r = r;\n    if (l == r)\n    {\n        t[p].val = a[l];\n        t[p].sum = check(t[p].val);\n        return;\n    }\n    int mid = (l + r) >> 1;\n    build(p << 1, l, mid);\n    build(p << 1 | 1, mid + 1, r);\n    pushup(p);\n}\n\ninline void modify(int p, int x, int k)\n{\n    if (t[p].l == t[p].r)\n    {\n        t[p].val += k;\n        t[p].sum = check(t[p].val);\n        return;\n    }\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    if (x <= mid) modify(p << 1, x, k);\n    else modify(p << 1 | 1, x, k); \n    pushup(p);\n}\n\ninline void cover(int p, int l, int r, int k)\n{\n    if (l <= t[p].l && t[p].r <= r)\n    {\n        t[p].val = k;\n        t[p].sum = (t[p].r - t[p].l + 1) * check(t[p].val);\n        return;\n    }\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    if (l <= mid) cover(p << 1, l, r, k);\n    if (r > mid) cover(p << 1 | 1, l, r, k);\n    pushup(p);\n}\n\ninline int ask(int p, int l, int r)\n{\n    if (l <= t[p].l && t[p].r <= r) return t[p].sum;\n    pushdown(p);\n    int res = 0;\n    int mid = (t[p].l + t[p].r) >> 1;\n    if (l <= mid) res += ask(p << 1, l, r);\n    if (r > mid) res += ask(p << 1 | 1, l, r);\n    return res;\n}\n\nint main()\n{\n    int n, m;\n    scanf(\"%d%d\", &n, &m);\n    init();\n    for (int i = 1; i <= n; i++)\n        scanf(\"%d\", &a[i]);\n    build(1, 1, n);\n    while (m--)\n    {\n        char op;\n        cin >> op;\n        if (op == 'A')\n        {\n            int x, k;\n            scanf(\"%d%d\", &k, &x);\n            modify(1, x, k);\n        }\n        else if (op == 'R')\n        {\n            int l, r, k;\n            scanf(\"%d%d%d\", &k, &l, &r);\n            cover(1, l, r, k);\n        }\n        else\n        {\n            int l, r;\n            scanf(\"%d%d\", &l, &r);\n            printf(\"%d\\n\", ask(1, l, r));\n        }\n    }\n    return 0;\n}\n```\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gfd8utoe"
+  },
+  {
+   "lid": "takfj0ag",
+   "title": "SP19568",
+   "category": 2,
+   "time": 1649829544,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 262322,
+    "name": "panyanppyy"
+   },
+   "content": "> 这是一个简单的题目\n\n## Problem\n给定 $n\\le10^5$ 个数，$q\\le10^5$ 次操作。\n1. 单点修改第 $l$ 个数加上 $V$。\n\n2. 区间修改 $\\left[l,r\\right]$ 的数都变为 $a$。\n3. 区间查询 $\\left[l,r\\right]$ 小于等于 $10^7$ 的素数有多少个。\n\n## Solution\n欧拉筛 $\\times$ 线段树\n\n第一个想法自然是预处理 $1\\sim10^7$ 内的所有数是否为质数。\n\n**维护区间**：\n\n建立一颗线段树 $t$ 有两个个值：\n\n$sum$ 区间质数个数，$val$ 区间修改后的 $tag$（叶子结点存当前值）。\n1. 单点加：\n\n\t直接加，$sum=$ 加完是质数。\n2. 区间修改：\n\n\t修改记一个 $val$ 区间标记，如果 $val$ 是质数，$sum=$ 区间长度，否则为 $0$。\n3. 区间查询：\n\n\t直接查询区间 $sum$ 即可。\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define ri register\nusing namespace std;\ntemplate<typename T_=int>inline T_ read(){\n\tT_ x=0;bool y=0;char ch=getchar();\n\twhile(!isdigit(ch)){if(ch=='-')y=1;ch=getchar();}\n\twhile(isdigit(ch)){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}\n\treturn y?~(x-1):x;\n}\nconst int N=1e5+1,M=1e7+1;\nvector<int>s;\nbool f[M];\nstruct qjc{\n\tint sum,val;\n}t[N<<2];\nint n,q,a[N];\ninline void prime(){\n\tmemset(f,1,sizeof(f)),f[0]=f[1]=0;\n\tfor(int i=2;i<M;i++){\n\t\tif(f[i])s.emplace_back(i);\n\t\tfor(int j=0;j<(int)s.size()&&i*s[j]<M;j++){\n\t\t\tf[i*s[j]]=0;\n\t\t\tif(!(i%s[j]))break;\n\t\t}\n\t}\n}//欧拉筛\ninline bool ss(int x){return x<M&&f[x];}\ninline void push_up(int rt){t[rt].sum=t[rt<<1].sum+t[rt<<1|1].sum;}\ninline void up(int rt,int k,int x){t[rt].sum=k,t[rt].val=x;}\ninline void push_down(int l,int r,int rt){\n\tif(!t[rt].val)return;\n\tint mid=(l+r)>>1;\n\tup(rt<<1,(mid-l+1)*(t[rt].sum>0),t[rt].val);\n\tup(rt<<1|1,(r-mid)*(t[rt].sum>0),t[rt].val);\n\tt[rt].val=0;\n}\ninline void build(int l,int r,int rt){\n\tif(l==r){\n\t\tt[rt].val=a[l];\n\t\tt[rt].sum=ss(a[l]);\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild(l,mid,rt<<1);\n\tbuild(mid+1,r,rt<<1|1);\n\tpush_up(rt);\n}\ninline void add(int x,int k,int l,int r,int rt){\n\tif(l==r){\n\t\tt[rt].val+=k;\n\t\tt[rt].sum=ss(t[rt].val);\n\t\treturn;\n\t}\n\tpush_down(l,r,rt);\n\tint mid=(l+r)>>1;\n\tif(x<=mid)add(x,k,l,mid,rt<<1);\n\telse add(x,k,mid+1,r,rt<<1|1);\n\tpush_up(rt);\n}\ninline void update(int L,int R,int k,int l,int r,int rt){\n\tif(L<=l&&r<=R)return up(rt,(r-l+1)*ss(k),k);\n\tpush_down(l,r,rt);\n\tint mid=(l+r)>>1;\n\tif(L<=mid)update(L,R,k,l,mid,rt<<1);\n\tif(R>mid)update(L,R,k,mid+1,r,rt<<1|1);\n\tpush_up(rt);\n}\ninline int query(int L,int R,int l,int r,int rt){\n\tif((L<=l&&r<=R)||!t[rt].sum)return t[rt].sum;\n\tpush_down(l,r,rt);\n\tint mid=(l+r)>>1,ans=0;\n\tif(L<=mid)ans+=query(L,R,l,mid,rt<<1);\n\tif(R>mid)ans+=query(L,R,mid+1,r,rt<<1|1);\n\treturn ans;\n}//线段树\nchar op;\nint main(){prime();\n\tn=read(),q=read();\n\tfor(int i=1;i<=n;i++)\n\t\ta[i]=read();\n\tbuild(1,n,1);\n\tfor(int i=1,l,r,k;i<=q;i++){\n\t\tscanf(\" %c\",&op);\n\t\tswitch(op){\n\t\t\tcase'A':\n\t\t\t\tk=read(),l=read();\n\t\t\t\tadd(l,k,1,n,1);\n\t\t\t\tbreak;\n\t\t\tcase'R':\n\t\t\t\tk=read(),l=read(),r=read();\n\t\t\t\tupdate(l,r,k,1,n,1);\n\t\t\t\tbreak;\n\t\t\tcase'Q':\n\t\t\t\tl=read(),r=read();\n\t\t\t\tprintf(\"%d\\n\",query(l,r,1,n,1));\n\t\t\t\tbreak;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/takfj0ag"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP19568",
+ "fetched_at": "2026-12-30T13:48:58+08:00",
+ "source": "luogu.com.cn"
+}

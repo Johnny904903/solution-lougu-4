@@ -1,0 +1,172 @@
+{
+ "pid": "SP7739",
+ "type": "SP",
+ "name": "BOI7SOU - Sound",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 406,
+ "totalAccepted": 165,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   272
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "7 2 0\n0 1 1 2 3 2 2\n",
+   "2\n6\n"
+  ]
+ ],
+ "content": {
+  "name": "BOI7SOU - Sound",
+  "background": "",
+  "description": "求一个序列中，长度为 $m$ 的区间最大值减最小值 $\\le c$ 的区间个数。\n\n\n第二行 $n$ 个整数 $a_i$，为题目中的序列。",
+  "formatI": "",
+  "formatO": "输出共 $m$ 行，每行表示一段静音的起始位置，按照出现的先后顺序输出。如果没有输出 `NONE`。",
+  "hint": "对于 $100\\%$ 的数据，保证：\n\n$$1 \\le n \\le 1000000$$\n$$1 \\le m \\le 10000$$\n$$0 \\le c \\le 10000$$\n$$0 \\le a_i \\le 1000000$$\n\n$$(\\max{a_i, \\cdots , a_i + m - 1}) - (\\min{a_i, \\cdots , a_i + m - 1}) \\le c$$",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ix70x0h3",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1599828632,
+   "upvote": 7,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 291706,
+    "name": "Unordered_AFOer"
+   },
+   "content": "# SP7739 题解\n## 题意\n求一个序列中的长度为 $m$ 的若干个子序列中最大值最小值之差不超过 $c$ 的开始位置。\n\n## 题外话\n[双倍经验，双倍欢乐！](https://www.luogu.com.cn/problem/P4392)\n\n## 建模\n对于这道题，我们暴力模拟是很好做的，直接枚举从 $i$ 开始的长度为 $m$ 的子序列，分别求最大最小值作差即可。\n\n不细讲，直接代码奉上：\n```\nfor(int i=1;i<=n-m+1;i++)\n\tif(max_elem(i,i+m-1)-min_elem(i,i+m-1)<=c)cout<<i<<endl,flag=1;\nif(!flag)puts(\"NONE\");\n```\n\n## 优化\n对于暴力模拟的算法，差的地方就在于求 $\\max$ 与 $\\min$ 太慢了，于是我们就有了新的优化思路：线段树、 $ST$ 表、单调队列、分块……\n\n我们一个个讲。\n\n1. **线段树**。  \n它的原理是把一个区间拆分成若干个长度为 $2^i$ 的区间，然后根据这些区间进行预计算，在调查 $(\\text{query})$ 的时候直接使用这些预计算结果，就能够把暴力 $\\Theta(n)$ 的统计答案变为 $\\Theta(\\log n)$ 的复杂度。从而整体降为 $\\Theta(n \\log n)$ 的复杂度。但是线段树在常数方面会吃亏。\n\n代码：\n```cpp\nstruct Segment_Tree { long long l,r,maxx,minn; } tr[4*N]; // !!!\nlong long n,m,c,a[N],num;\nvoid build_SegmentTree(long long x, long long l, long long r) {\n\tif (l==r) { tr[x]=(Segment_Tree){l, l, a[l], a[l]}; return; } // point\n\tlong long m=(l+r)>>1; // middle\n\n\tbuild_SegmentTree(lson, l, m);\n\tbuild_SegmentTree(rson, m+1, r);\n\t// build segment tree\n\n\ttr[x]=(Segment_Tree){l, r, max(tr[lson].maxx, tr[rson].maxx), min(tr[lson].minn, tr[rson].minn)};\n}\nlong long query_max(long long l, long long r, long long x) {\n\tif (l>tr[x].r || r<tr[x].l) return 0; // cover\n\tif (l<=tr[x].l && r>=tr[x].r) return tr[x].maxx; // cover\n\treturn max(query_max(l,r,lson), query_max(l,r,rson)); // cover a part\n}\nlong long query_min(long long l, long long r, long long x) {\n\tif (l>tr[x].r || r<tr[x].l) return INF; // cover\n\tif (l<=tr[x].l && r>=tr[x].r) return tr[x].minn; // cover\n\treturn min(query_min(l,r,lson), query_min(l,r,rson)); // cover a part\n}\n```\n\n2. $ST$ 表 $(\\text{Sparse Table})$ 稀疏表。  \n本质上这也是一个预计算，但是和线段树有所不同， $ST$ 表是直接预计算**从 $i$ 开始长度为 $2^p$ 的区间内的最大/最小值**。然后继续把问询区间拆分成若干个区间，用预计算的结果来回答。复杂度也是 $\\Theta(\\log n)$ 的。整体复杂度也是 $\\Theta(n \\log n)$ 。  \n而 $ST$ 表则是采用类似 $dp$ 的方法预计算，具体地说， $ST$ 表是把这个长度为 $2^k$ 区间拆分成左边一个 $2^{k-1}$ 区间和右边一个 $2^{k-1}$ 的区间，两个求最大/最小值。\n\n代码：\n```cpp\nvoid Sparse_Table() {\n\tfor (int i=1;i<=15;i++)\n\t\tfor (int j=1;j<=n;j++) {\n\t\t\tif (j+(1<<i-1)>=N) {\n\t\t\t\tmx[j][i]=mx[j][i-1], mn[j][i]=mn[j][i-1];\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tmx[j][i]=max(mx[j][i-1], mx[j+(1<<i-1)][i-1]);\n\t\t\tmn[j][i]=min(mn[j][i-1], mn[j+(1<<i-1)][i-1]);\n\t\t}\n}\nint query(string array_sign, int l, int r) {\n\tint i=log2(r-l+1);\n\tif (array_sign==\"mx\") return max(mx[l][i], mx[r-(1<<i)+1][i]);\n\telse return min(mn[l][i], mn[r-(1<<i)+1][i]);\n}\n```\n\n3. 单调队列  \n这~~又双叒叕~~是一个数据结构，顾名思义，这个队列始终保持单调。如果一个值正在选择是否要插入进单调队列，而这个值可能为最大值，那么我们就把这个值保存下来；而如果这个值不可能为最大值，那么我们就把这个值删除。能够算是一个 $\\texttt{ADT}$ （抽象数据结构）。总复杂度为 $\\Theta(n)$ 。  \n一般在**没有更新操作**的区间题目中如果能用单调队列就尽量用单调队列，不仅空间优，时间复杂度也很可观。  \n下面放一张图更好理解一些：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/lbuq3j3h.png)\n\n代码：  \n求区间最大值\n```cpp\nvoid calc_max(){\n\tfor(int i=0;i<n;i++){\n\t\twhile(head<tail&&i-q[head]>=m)head++;\n\t\twhile(head<tail&&x[i]>x[q[tail-1]])tail--;\n\t\tq[tail++]=i;\n\t\tmax_[i]=x[q[head]];\n\t}\n}\n```\n求区间最小值\n```cpp\nvoid calc_min(){\n\tfor(int i=0;i<n;i++){\n\t\twhile(head<tail&&i-q[head]>=m)head++;\n\t\twhile(head<tail&&x[i]<x[q[tail-1]])tail--;\n\t\tq[tail++]=i;\n\t\tmin_[i]=x[q[head]];\n\t}\n}\n```\n这题就分别把最大最小值求出来就行了，代码：\n```cpp\n// max\nvoid calc_max() {\n\tfor (int i=0;i<n;i++) {\n\t\twhile (head<tail && i-q[head]>=m) head++; // delete left(head)\n\t\twhile (head<tail && x[i]>x[q[tail-1]]) tail--; // delete right(tail)\n\t\tq[tail++]=i; // add right\n\t\tmax_[i]=x[q[head]]; // update max\n\t}\n}\n\n// min\nvoid calc_min() {\n\tfor (int i=0;i<n;i++) {\n\t\twhile (head<tail && i-q[head]>=m) head++; // delet left(head)\n\t\twhile (head<tail && x[i]<x[q[tail-1]]) tail--; // delete right(tail)\n\t\tq[tail++]=i; // add right\n\t\tmin_[i]=x[q[head]]; // update max\n\t}\n}\n```\n4. 分块  \n这~~又双叒叕又双叒叕~~是一个数据结构，其实也算一种优化了的暴力。实质上就是当一次段更新或者段查询的时候，有一些区间被包含在里面，但是却要一次次地更新，而这时我们就可以用**整体区间更新**的思想加速这一次次的更新。然后在一些零散的头和尾执行暴力操作即可；并且，将这些**整体区间**的长度定为 $\\sqrt{n}$ 的时候较优。单次更新复杂度约为 $\\Theta(\\sqrt{n})$ 。代码较好写，但时间复杂度较差。\n\n代码：\n```cpp\nll query_max(ll l, ll r) {\n\tll ans=a[l]; // 先将答案设置为a[l]\n\tif (b[l]==b[r]) ans=*max_element(a+l, a+r+1); // 如果在同一块里\n\telse {\n\t\tfor (ll i=l;b[i]==b[l];i++) ans=max(ans, a[i]); // 处理头\n\t\tfor (ll i=r;b[i]==b[r];i--) ans=max(ans, a[i]); // 处理尾\n\t\tfor (ll k=b[l]+1;k<=b[r]-1;k++) ans=max(ans, block_max[k]); // 处理块\n\t}\n\treturn ans;\n}\nll query_min(ll l, ll r) {\n\tll ans=a[l]; // 先将答案设置为a[l]\n\tif (b[l]==b[r]) ans=*min_element(a+l, a+r+1); // 如果在同一块里\n\telse {\n\t\tfor (ll i=l;b[i]==b[l];i++) ans=min(ans, a[i]); // 处理头\n\t\tfor (ll i=r;b[i]==b[r];i--) ans=min(ans, a[i]); // 处理尾\n\t\tfor (ll k=b[l]+1;k<=b[r]-1;k++) ans=min(ans, block_min[k]); // 处理块\n\t}\n\treturn ans;\n}\n```\n\n注：分块对于此题不一定能过，但是分块可以做很多东西（~~看看 lxl 那毒瘤的 Ynoi 罢~~）。\n\n$$\\texttt{\\large{The End.}}$$\n\n最后求个赞![](https://cdn.jsdelivr.net/gh/xaoxuu/volantis@1.0/img/qq/%E5%8F%AF%E6%80%9C.gif)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ix70x0h3"
+  },
+  {
+   "lid": "5mg9sc00",
+   "title": "SP7739 BOI7SOU - Sound 题解",
+   "category": 2,
+   "time": 1659964765,
+   "upvote": 2,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 534654,
+    "name": "guitarhero_0221"
+   },
+   "content": "### Problem\n\n求满足从 $i$ 往后的 $m$ 个元素中最大值与最小值之差 $\\le c$ 的所有起始位置 $i$，如果没有满足条件的 $i$，输出 `NONE`。\n\n### Preface\n\n[双倍经验美滋滋：P4392 静音问题](https://www.luogu.com.cn/problem/P4392)\n\n做完 [P4392](https://www.luogu.com.cn/problem/P4392) 系统自动推荐过来的……好鸡冻……然后惊奇地发现还能交题解（雾\n\n完全不是一个蓝题的难度，~~建议降红~~。\n\n### Solve1\n\n可以使用线段树维护区间最值，然后这就变成了妥妥的**线段树**模板题。\n\n`mx[i]`，`mn[i]` 分别表示第 $i$ 个节点维护区间的最大值和最小值。\n\n由于并不需要区间修改操作，所以不需要使用 `lazy-tag`。\n\n最后，如果不存在满足条件的 $i$ 时别忘了输出 `NONE`。\n\n**建树操作代码演示：**\n\n```cpp\nvoid pushup(int u) {   // 节点信息向上合并 \n\tmn[u] = min(mn[u * 2], mn[u * 2 + 1]);\n\tmx[u] = max(mx[u * 2], mx[u * 2 + 1]);\n}\nvoid build(int u, int l, int r) {\n\tmn[u] = 1e9, mx[u] = -1e9;\n\tif (l == r) {   // 到达叶结点 \n\t\tmn[u] = mx[u] = a[l];\n\t\treturn;\n\t}\n\tint mid = (l + r) >> 1;\n\tbuild(u * 2, l, mid);   // 递归左子树 \n\tbuild(u * 2 + 1, mid + 1, r);   // 递归右子树\n\tpushup(u);   // 把子树信息合并到当前点 \n}\n```\n\n**区间查询操作代码演示：**\n\n```cpp\nint query_min(int u, int l, int r, int L, int R) {\n\t// [l, r] 表示当前所在区间，[L, R] 表示查询区间 \n\tif (InRange(l, r, L, R))   // 完全包含\n\t\treturn mn[u];\n\telse if (!OutoRange(l, r, L, R)) {   // 有一部分相交\n\t\tint mid = (l + r) >> 1;\n\treturn min(query_min(u * 2, l, mid, L, R), query_min(u * 2 + 1, mid + 1, r, L, R));\n\t} else return 1e9;\n}\nint query_max(int u, int l, int r, int L, int R) {\n\t// [l, r] 表示当前所在区间，[L, R] 表示查询区间 \n\tif (InRange(l, r, L, R))   // 完全包含\n\t\treturn mx[u];\n\telse if (!OutoRange(l, r, L, R)) {   // 有一部分相交\n\t\tint mid = (l + r) >> 1;\n\t\treturn max(query_max(u * 2, l, mid, L, R), query_max(u * 2 + 1, mid + 1, r, L, R));\n\t} else return -1e9;\n}\n```\n\n时间复杂度 $\\mathcal{O}(n\\log n)$，常数较大，最快记录 $2.47$ $\\texttt{s}$。\n\n（另：[P4392](https://www.luogu.com.cn/problem/P4392) 使用线段树需吸氧，不然会 TLE #10）\n\n### Code1\n\n放上高清无水印代码。\n\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\n#define MAXN 1000010\n#define int long long\nint a[MAXN];\nstruct Segment_Tree {\n\tint mn[MAXN * 4], mx[MAXN * 4];\n\tbool InRange(int l, int r, int L, int R) {\n\t\treturn L <= l && R >= r;\n\t}\n\tbool OutoRange(int l, int r, int L, int R) { \n\t\treturn l > R || r < L;\n\t}\n\tvoid pushup(int u) {\n\t\tmn[u] = min(mn[u * 2], mn[u * 2 + 1]);\n\t\tmx[u] = max(mx[u * 2], mx[u * 2 + 1]);\n\t}\n\tvoid build(int u, int l, int r) {\n\t\tmn[u] = 1e9, mx[u] = -1e9;\n\t\tif (l == r) { \n\t\t\tmn[u] = mx[u] = a[l];\n\t\t\treturn;\n\t\t}\n\t\tint mid = (l + r) >> 1;\n\t\tbuild(u * 2, l, mid);\n\t\tbuild(u * 2 + 1, mid + 1, r);\n\t\tpushup(u);\n\t}\n\tint query_min(int u, int l, int r, int L, int R) {\n\t\tif (InRange(l, r, L, R))\n\t\t\treturn mn[u];\n\t\telse if (!OutoRange(l, r, L, R)) {\n\t\t\tint mid = (l + r) >> 1;\n\t\t\treturn min(query_min(u * 2, l, mid, L, R), query_min(u * 2 + 1, mid + 1, r, L, R));\n\t\t} else return 1e9;\n\t}\n\tint query_max(int u, int l, int r, int L, int R) {\n\t\tif (InRange(l, r, L, R))\n\t\t\treturn mx[u];\n\t\telse if (!OutoRange(l, r, L, R)) {\n\t\t\tint mid = (l + r) >> 1;\n\t\t\treturn max(query_max(u * 2, l, mid, L, R), query_max(u * 2 + 1, mid + 1, r, L, R));\n\t\t} else return -1e9;\n\t}\n};\nSegment_Tree tree;\nsigned main() {\n\tint n, m, c;\n\tscanf(\"%lld%lld%lld\", &n, &m, &c);\n\tfor (int i = 1; i <= n; i++) scanf(\"%lld\", &a[i]);\n\ttree.build(1, 1, n);\n\tbool flag = 1;\n\tfor (int i = 1; i + m - 1 <= n; i++) {\n\t\tint mx = tree.query_max(1, 1, n, i, i + m - 1);\n\t\tint mn = tree.query_min(1, 1, n, i, i + m - 1);\n\t\tif (mx - mn <= c) printf(\"%lld\\n\", i), flag = 0;\n\t}\n\tif (flag) cout << \"NONE\" << endl;\n\treturn 0; \n}\n```\n\n### Solve2\n\n可以使用 **ST 表** 维护，然后又变成了 ST 表 模板题（雾\n\n`rmax[i][j]`，`rmin[i][j]` 分别表示从第 $i$ 个位置开始的 $2^j$ 个数中的最大值或最小值。\n\n**预处理操作代码演示：**\n\n```cpp\nvoid init() {   // 预处理 \n\tfor (int i = 2; i <= n; i++)   // 预处理每个区间长度对应的 k \n\t\tlog_2[i] = log_2[i >> 1] + 1;\n\tfor (int i = 1; i <= n; i++)   // 预处理长度为 2 ^ 0 的最大值 / 最小值 \n\t\trmax[i][0] = rmin[i][0] = a[i];\n\tfor (int j = 1; (1 << j) <= n; j++)\n\t\tfor (int i = 1; i <= n - (1 << j) + 1; i++) {\n\t\t\t// 把当前区间拆成左右两个区间并分别取最大值 / 最小值 \n\t\t\trmax[i][j] = max(rmax[i][j - 1], rmax[i + (1 << j - 1)][j - 1]);\n\t\t\trmin[i][j] = min(rmin[i][j - 1], rmin[i + (1 << j - 1)][j - 1]);\n\t\t}\n}\n```\n\n**查询操作代码演示：**\n\n```cpp\nint query_max(int l, int r) {   // 查询 [l, r] 区间内的最大值 \n\tint k = log_2[r - l + 1];\n\treturn max(rmax[l][k], rmax[r - (1 << k) + 1][k]);   // 把拆出来的区间取最大值\n} \nint query_min(int l, int r) {   // 查询 [l, r] 区间内的最小值 \n\tint k = log_2[r - l + 1];\n\treturn min(rmin[l][k], rmin[r - (1 << k) + 1][k]);   // 把拆出来的区间取最小值\n} \n```\n\n整体时间复杂度同样 $\\mathcal{O}(n\\log n)$，$2.58$ $\\texttt{s}$。\n\n### Code\n\n```cpp\n#include <iostream>\n#include <cstdio>\nusing namespace std;\n#define MAXN 1000010\n#define LOGN 20 \n#define int long long\nint n, m, c, a[MAXN], log_2[MAXN], rmax[MAXN][LOGN], rmin[MAXN][LOGN];\nvoid init() {\n\tfor (int i = 2; i <= n; i++)\n\t\tlog_2[i] = log_2[i >> 1] + 1;\n\tfor (int i = 1; i <= n; i++)\n\t\trmax[i][0] = rmin[i][0] = a[i];\n\tfor (int j = 1; (1 << j) <= n; j++)\n\t\tfor (int i = 1; i <= n - (1 << j) + 1; i++) {\n\t\t\trmax[i][j] = max(rmax[i][j - 1], rmax[i + (1 << j - 1)][j - 1]);\n\t\t\trmin[i][j] = min(rmin[i][j - 1], rmin[i + (1 << j - 1)][j - 1]);\n\t\t}\n}\nint query_max(int l, int r) {\n\tint k = log_2[r - l + 1];\n\treturn max(rmax[l][k], rmax[r - (1 << k) + 1][k]);\n} \nint query_min(int l, int r) { \n\tint k = log_2[r - l + 1];\n\treturn min(rmin[l][k], rmin[r - (1 << k) + 1][k]);\n} \nint main() {\n\tcin >> n >> m >> c;\n\tfor (int i = 1; i <= n; i++)\n\t\tcin >> a[i];\n\tinit();\n\tbool flag = 1;\n\tfor (int i = 1; i + m - 1 <= n; i++) {\n\t\tint mx = query_max(i, i + m - 1);\n\t\tint mn = query_min(i, i + m - 1);\n\t\tif (mx - mn <= c) printf(\"%lld\\n\", i), flag = 0;\n\t}\n\tif (flag) cout << \"NONE\" << endl;\n\treturn 0;\n}\n```\n\n### Solve3\n\n不难想到还可以使用 **单调队列** 维护，然后这又变成了单调队列模板题（大雾\n\n我是用的 STL 库中的 `deque` 实现。\n\n**单次模拟区间最小值操作：**\n\n```cpp\n// 模拟最小值 \nfor (int i = 1; i <= n; i++) {\n\twhile (!qu.empty() && qu.front() + k <= i) \n\t\tqu.pop_front();   // 弹出已过期的队首元素\n\twhile (!qu.empty() && a[qu.back()] >= a[i])\n\t\tqu.pop_back();   // 弹出所有比当前元素大的队尾元素 \n\tqu.push_back(i);   // 当前元素标号加入队尾\n\tif (i >= k) ans[i] = a[qu.front()];   // 这时的队首元素就是窗口滑动的最小值 \n}\n```\n\n时间复杂度 $\\mathcal{O}(n)$，吸氧 $1.49$ $\\texttt{s}$。\n\n### Code\n\n```cpp\n#include <iostream>\n#include <deque>\nusing namespace std;\n#define MAXN 1000010\n#define int long long\nint n, k, c, a[MAXN], ans1[MAXN], ans2[MAXN];\ndeque <int> qu;\nsigned main() {\n\tcin >> n >> k >> c;\n\tfor (int i = 1; i <= n; i++)\n\t\tcin >> a[i];\n\tfor (int i = 1; i <= n; i++) {\n\t\twhile (!qu.empty() && qu.front() + k <= i) \n\t\t\tqu.pop_front();\n\t\twhile (!qu.empty() && a[qu.back()] >= a[i])\n\t\t\tqu.pop_back();\n\t\tqu.push_back(i);\n\t\tif (i >= k) ans1[i] = a[qu.front()];\n\t}\n\tqu.clear();\n\tfor (int i = 1; i <= n; i++) {\n\t\twhile (!qu.empty() && qu.front() + k <= i) \n\t\t\tqu.pop_front();\n\t\twhile (!qu.empty() && a[qu.back()] <= a[i])\n\t\t\tqu.pop_back();\n\t\tqu.push_back(i);\n\t\tif (i >= k) ans2[i] = a[qu.front()];\n\t}\n\tbool flag = 1;\n\tfor (int i = k; i <= n; i++) {\n\t\tif (ans2[i] - ans1[i] <= c) {\n\t\t\tcout << i - k + 1 << endl;\n\t\t\tflag = 0;\n\t\t}\n\t}\n\tif (flag) cout << \"NONE\" << endl;\n\treturn 0;\n}\n```\n\n总之，这是一道非常水的题目。非常建议新手练习（~~刷经验~~）。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5mg9sc00"
+  },
+  {
+   "lid": "805ze0gj",
+   "title": "SP7739 BOI7SOU - Sound 题解",
+   "category": 2,
+   "time": 1659970608,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 267428,
+    "name": "yindie"
+   },
+   "content": "## Problem\n给定一个长度为 $n$ 的序列，询问是否存在长度为 $m$ 的连续子区间，使得区间中最大值与最小值之差是否超过 $c$ 。\n\n## Solution\n\n吐槽一下这题难度评级过高......\n\n[不会单调队列的点这里](https://www.luogu.com.cn/problem/P1886)\n\n序列长度 $n\\leq 1 \\times 10^6$ ，爆搜肯定会炸，发现区间的长度固定，所以可以用单调队列优化，实现 $\\mathcal{O}(n)$ 的时间复杂度，比线段树、ST表等数据结构更优。\n\n~~最重要的是好写~~\n\n具体实现时可以开两个 deque 或手动模拟队列存储数组下标，或者开一个结构体把下标和值都存了（不知道为什么我看见的单调队列都是手写的，个人感觉用 deque 更简单一点）。\n\nAC Code:\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n,m,temp,c;\nbool sign=0;\nstruct node\n{\n\tint pos,val;\n}l[1000010],a;\ndeque<node> mx,mn;\nint main()\n{\n\tcin>>n>>m>>c;\n\tfor(int i=1;i<=n;i++) cin>>temp,l[i].val=temp,l[i].pos=i;\n\t\n\tfor(int i=1;i<=n;i++)\n\t{\n        a.pos=l[i].pos,a.val=l[i].val;\n\t\t//维护区间最小值\n\t\tif(!mn.empty())\n\t\t{\n\t\t\tif(i-mn.front().pos>=m) mn.pop_front();\n\t\t\twhile(!mn.empty()&&a.val<=mn.back().val) mn.pop_back();\n\t\t}\n\t\tmn.push_back(a);\n\t\t\n\t\t//维护区间最大值\n\t\tif(!mx.empty())\n\t\t{\n\t\t\tif(i-mx.front().pos>=m) mx.pop_front();\n\t\t\twhile(!mx.empty()&&a.val>=mx.back().val) mx.pop_back();\n\t\t}\n\t\tmx.push_back(a);\n\t\t//判断两者差是否小于c并保证序列长度足够\n\t\tif(mx.front().val-mn.front().val<=c&&i>=m) \n        cout<<i-m+1<<\"\\n\",sign=1;//向前找到序列开始的坐标\n\t}\n\tif(!sign) cout<<\"NONE\";//没有则输出NONE\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/805ze0gj"
+  },
+  {
+   "lid": "21xrqoxu",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1599828762,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 270791,
+    "name": "WanderingTrader"
+   },
+   "content": "### 题目分析\n这题即求对于 $1\\le i\\le n-m+1$ 的任意 $i$，判断 $\\max\\{a_j|i\\le j\\le i+m-1\\}-\\min\\{a_j|i\\le j\\le i+m-1\\}$ 是否 $\\le c$。\n\n那么我们首先得求出这个 $\\max$ 和 $\\min$。\n\n静观 $j$ 的范围，我们发现，每次 $j$ 的区间大小都是一样的。\n\n所以，这不就是~~传说中的~~ **定长滑动窗口最值问题** 么，用[单调队列](/problem/P1886)即可，无需 ST表，线段树，树状数组这类数据结构。\n\n### 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int maxn=1e6+5;\nint a[maxn],q[maxn],MAX[maxn],MIN[maxn];\ninline int read()\n{\n \tint x=0,f=1;\n \tchar c=getchar();\n \twhile(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n \twhile(isdigit(c)){x=(x<<1)+(x<<3)+c-'0';c=getchar();}\n \treturn x*f;\n}\nint main()\n{\n\tint n=read(),m=read(),c=read();\n\tfor(int i=1;i<=n;++i) a[i]=read();\n}\n```\n其中q为维护用的队列（其中存放的是位置而不是值），MAX[i] 和 MIN[i] 为 $[\\max\\{1,i-m+1\\},i]$ 中的最大值和最小值。\n\n为了方便，我们用同一个队列跑两次数组，维护最大值和最小值（而不是用两个队列同时跑）。\n\n设立两个指针l,r，代表单调队列在q数组中的头尾。\n```cpp\nint l=1,r=0;\n```\n每次先检查队头，只要队头的位置与当前位置的差大于m，那么把队头往后移动一位。\n```cpp\nfor(int i=1;i<=n;++i)\n{\n\twhile(q[l]<i-m+1&&l<=r) ++l;\n}\n```\n只要队尾位置上的值比当前位置的值要小，那么就把队尾向前移动一位。因为在i离开队伍之前，当前队尾都不可能成为答案了，惨遭淘汰。\n```cpp\nwhile(a[q[r]]<a[i]&&l<=r) --r;\n```\n移动的时候，需要特判队列为空的情况（即l>r）。\n\n那么此时r一定满足 $q[r]<i$ 且 $a[q[r]]\\le a[i]$（除非队列为空），那么在r后面插入i即可。同时求得答案（即队首元素）\n```cpp\nq[++r]=i;\nMAX[i]=a[q[l]];\n```\n循环结束后，我们将队列清空，同时l,r回到1,0的位置。\n\n维护min的单调队列也同理，就是第二个while中的`<`改成`>`即可。\n\n```cpp\nfor(int i=1;i<=n;++i)\n{\n\twhile(q[l]<i-m+1&&l<=r) ++l;\n\twhile(a[q[r]]>a[i]&&l<=r) --r;\n\tq[++r]=i;\n\tMIN[i]=a[q[l]];\n}\n```\n最后我们将MAX数组和MIN数组都跑一遍即可。注意要从m开始。\n\n```cpp\nbool flag=false;\nfor(int i=m;i<=n;++i)\n{\n\tif(MAX[i]-MIN[i]<=c)\n\t{\n\t\tprintf(\"%d\\n\",i-m+1);\n\t\tflag=true;\n\t}\n}\nif(!flag) printf(\"NONE\\n\");\n```\n全部代码：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int maxn=1e6+5;\nint a[maxn],q[maxn],MAX[maxn],MIN[maxn];\ninline int read()\n{\n \tint x=0,f=1;\n \tchar c=getchar();\n \twhile(!isdigit(c)){if(c=='-')f=-1;c=getchar();}\n \twhile(isdigit(c)){x=(x<<1)+(x<<3)+c-'0';c=getchar();}\n \treturn x*f;\n}\nint main()\n{\n\tint n=read(),m=read(),c=read();\n\tfor(int i=1;i<=n;++i) a[i]=read();\n\tint l=1,r=0;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\twhile(q[l]<i-m+1&&l<=r) ++l;\n\t\twhile(a[q[r]]<a[i]&&l<=r) --r;\n\t\tq[++r]=i;\n\t\tMAX[i]=a[q[l]];\n\t}\n\tfill(q,q+1+r,0);\n\tl=1;r=0;\n\tfor(int i=1;i<=n;++i)\n\t{\n\t\twhile(q[l]<i-m+1&&l<=r) ++l;\n\t\twhile(a[q[r]]>a[i]&&l<=r) --r;\n\t\tq[++r]=i;\n\t\tMIN[i]=a[q[l]];\n\t}\n\tbool flag=false;\n\tfor(int i=m;i<=n;++i)\n\t{\n\t\tif(MAX[i]-MIN[i]<=c)\n\t\t{\n\t\t\tprintf(\"%d\\n\",i-m+1);\n\t\t\tflag=true;\n\t\t}\n\t}\n\tif(!flag) printf(\"NONE\\n\");\n\treturn 0;\n}\n```\n$$\\texttt{The End.}$$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/21xrqoxu"
+  },
+  {
+   "lid": "izzvssbe",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1573607534,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 44835,
+    "name": "wsk_1202"
+   },
+   "content": "单调队列维护区间最值。开两个双端队列，分别维护区间的最大、最小值（为了方便，队列里存的是相应元素的位置）。所以只需线性扫描时及时弹出不符合的元素，当区间最大值 $-$ 最小值 $\\le$ $C$ 就输出答案即可。总复杂度 $O(n)$.\n此处为了方便用了 $STL$ ，需要减小常数可以手写队列。\n```cpp\n#include <cstdio>\n#include <deque>\ntypedef long long ll;\ninline int rd(){\n    int x=0,p=1;\n    char a=getchar();\n    while((a<48||a>57)&&a!='-')a=getchar();\n    if(a=='-')p=-p,a=getchar();\n    while(a>47&&a<58)x=(x<<1)+(x<<3)+(a&15),a=getchar();\n    return x*p;\n}\nconst int N=1000002;\nint n,m,c;\nint a[N],flag=0;\nstd::deque<int> q[2];\nint main(){\n\tn=rd(),m=rd(),c=rd();\n\tfor(int i=1;i<=n;i++)a[i]=rd();\n\tfor(int i=1;i<=n;i++){\n\t\twhile(q[1].size()&&q[1].front()<i-m+1)q[1].pop_front();\n\t\twhile(q[0].size()&&q[0].front()<i-m+1)q[0].pop_front();//不在范围内的弹出\n\t\twhile(q[1].size()&&a[i]>a[q[1].back()])q[1].pop_back();\n\t\twhile(q[0].size()&&a[i]<a[q[0].back()])q[0].pop_back();//不符合单调性的弹出\n\t\tq[1].push_back(i),q[0].push_back(i);\n\t\tif(i<m)continue;//总共没有m个数时显然不行\n\t\tif(a[q[1].front()]-a[q[0].front()]<=c)printf(\"%d\\n\",i-m+1),flag=1;//满足条件，输出区间开始的位置\n\t}\n\tif(!flag)puts(\"NONE\");//注意判无解\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/izzvssbe"
+  },
+  {
+   "lid": "wzwle04t",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1558962701,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 88736,
+    "name": "Sober_Clever"
+   },
+   "content": "ST表求区间最值\n\n由于区间长度为m\n\n因此Max、Min数组的第二维开log2(m)+1即可\n```cpp\n#include<cstdio>\n#include<cmath>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\nconst int MAXN=1000000 + 3;\nint read()\n{\n\tint x=0,w=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')w=-1;c=getchar();}\n\twhile(c>='0'&&c<='9'){x=(x<<3)+(x<<1)+c-48;c=getchar();}\n\treturn x*w;\n}\n\n\nint Max[MAXN][13]={0},Min[MAXN][13]={0},n,m;\ninline int Query1(int l,int r)\n{\n\tint k=log2(m);\n\treturn max(Max[l][k],Max[r-(1<<k)+1][k]);\n}\ninline int Query2(int l,int r)\n{\n\tint k=log2(m);\n\treturn min(Min[l][k],Min[r-(1<<k)+1][k]);\n}\nint main()\n{\n\tn=read(),m=read();\n\tint c=read(),flag=0,t;\n\tt=log2(m)+1;\n\tmemset(Min,123,sizeof(Min));\n\tfor(int i=1;i<=n;i++)\n\t\tMax[i][0]=Min[i][0]=read();\n\n\tfor(int i=1;i<=t;i++)\n\t\tfor(int j=1;j+(1<<i)-1<=n;j++)\n\t\t{\n\t\t\tMin[j][i]=min(Min[j][i-1],Min[j+(1<<(i-1))][i-1]);\n\t\t\tMax[j][i]=max(Max[j][i-1],Max[j+(1<<(i-1))][i-1]);\n\t\t}\n\tint k=log2(m);\n\tfor(int i=1;i+m-1<=n;i++)\n\t\tif(max(Max[i][k],Max[i+m-1-(1<<k)+1][k])-min(Min[i][k],Min[i+m-1-(1<<k)+1][k])<=c)\n\t\t{\n\t\t\tprintf(\"%d\\n\",i);\n\t\t\tif(!flag) flag=1;\n\t\t}\n\tif(!flag) printf(\"NONE\\n\");\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wzwle04t"
+  },
+  {
+   "lid": "giqqrr9s",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1611553118,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 80695,
+    "name": "Jayun"
+   },
+   "content": "# 链接：\n\n[题目](https://www.luogu.com.cn/problem/SP7739)\n\n[博客园](https://www.cnblogs.com/GJY-JURUO/p/14324747.html)\n\n# 题目大意：\n\n求一段数列中，长度为 $m$ 的区间最大值减最小值小于等于 $c$ 的区间有多少个。\n\n# 正文：\n\n毕竟没有修改的操作，是静态的，用线段树或树状数组显然没必要。在这里提供 ST 表的解法。\n\n这题要求最大值和最小值，那么就同时开两个数组，分别存最大和最小就行了。时间复杂度 $O(n\\log m)$。\n\n# 代码：\n\n```cpp\n\nint n, m, c;\nint Max[N][12], Min[N][12];\nint secMax(int l, int r)\n{\n    int k = log2(r - l + 1); \n    return max(Max[l][k], Max[r - (1 << k) + 1][k]); \n}\nint secMin(int l, int r)\n{\n    int k = log2(r - l + 1); \n    return min(Min[l][k], Min[r - (1 << k) + 1][k]); \n}\n\nint main()\n{\n    scanf (\"%d%d%d\", &n, &m, &c);\n    int lg = log2(m);\n    for(int i = 1; i <= n; i++) \n\t\tscanf (\"%d\", &Max[i][0]), Min[i][0] = Max[i][0];\n    for(int j = 1; j <= lg; j++)\n        for(int i = 1; i + (1 << j) - 1 <= n; i++) \n            Max[i][j] = max(Max[i][j - 1], Max[i + (1 << (j - 1))][j - 1]), \n            Min[i][j] = min(Min[i][j - 1], Min[i + (1 << (j - 1))][j - 1]); \n    int flag = 1;\n    for (int i = 1; i + m - 1 <= n; i++)\n    \tif (secMax(i, i + m - 1) - secMin(i, i + m - 1) <= c)\n    \t\tprintf (\"%d\\n\", i), flag = 0;\n    if (flag) printf(\"NONE\\n\");\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/giqqrr9s"
+  },
+  {
+   "lid": "xh2ilu3j",
+   "title": "题解 SP7739 【BOI7SOU - Sound】",
+   "category": 2,
+   "time": 1595248749,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 350415,
+    "name": "ubsan"
+   },
+   "content": "题目大意：\n\n - 给你一个序列，让你找出所有长度为$m$的子段使得 字段最大值 - 字段最小值 $\\le$ $c$\n \n \n \n 固定长度区间最大最小值？我们可以想到[滑动窗口](https://www.luogu.com.cn/problem/P1886)\n \n 所以我们可以直接处理出所有长度为$m$的子段的最大值最小值，然后枚举即可\n \n code:\n \n```cpp\n//\n// Created by swift on 2020/7/20.\n//\n\n#include<bits/stdc++.h>\nusing namespace std;\nstruct node{int x,v;}a[1000001];\nint n,m,c,l=1,r,v[1000001],mi[1000001],mx[1000001];\nint main(){\n    scanf(\"%d%d%d\",&n,&m,&c);\n    for(int i=1;i<=n;i++)scanf(\"%d\",&v[i]);\n    for(int i=1;i<=n;i++){\n        while(l<=r&&a[l].x<=i-m)l++;\n        while(l<=r&&a[r].v<=v[i])r--;\n        a[++r]={i,v[i]};\n        if(i>=m)\n        mx[i-m+1]=a[l].v;\n    }\n    l=1;r=0;\n    for(int i=1;i<=n;i++){\n        while(l<=r&&a[l].x<=i-m)l++;\n        while(l<=r&&a[r].v>=v[i])r--;\n        a[++r]={i,v[i]};\n        if(i>=m)\n        mi[i-m+1]=a[l].v;\n    }\n    bool flag=0;\n    for(int i=1;i<=n;i++){\n        if(i+m-1>n)break;\n        //cout<<i<<\" \"<<mx[i]<<\" \"<<mi[i]<<endl;\n        if(mx[i]-mi[i]<=c){\n            printf(\"%d\\n\",i);\n            flag=1;\n        }\n    }\n    if(!flag){\n        puts(\"NONE\");\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xh2ilu3j"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP7739",
+ "fetched_at": "2026-12-30T13:49:45+08:00",
+ "source": "luogu.com.cn"
+}

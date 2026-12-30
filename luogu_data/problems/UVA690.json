@@ -1,0 +1,60 @@
+{
+ "pid": "UVA690",
+ "type": "UVA",
+ "name": "流水线调度 Pipeline Scheduling",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 292,
+ "totalAccepted": 90,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "7\nX...XX.\n.X.....\n..X....\n...X...\n......X\n0",
+   "34"
+  ]
+ ],
+ "content": {
+  "name": "流水线调度 Pipeline Scheduling",
+  "background": "",
+  "description": "你有一台有  $5$ 个工作单元的计算机，以及  $10$ 个完全相同的程序需要执行，每个程序需要用  $n\\ (n \\le 20)$ 个时间片来执行，程序的执行用一个  $5$ 行  $n$ 列的保留表表示，第  $i$ 行  $j$ 列为  $X$ 表示“当一个程序执行到第  $j$ 个时间片时需要工作单元  $i$ ”。一个工作单元不能同时被多个程序使用，因此需要知道安排这  $10$ 个程序的开始时间，使执行完所有程序所用的时间最短。",
+  "formatI": "**输入包含多组数据。**\n\n每组数据共六行：\\\n第  $1$ 行，一个整数  $n$；\\\n接下来  $5$ 行，每行  $n$ 列，输入“.”或“ $X$”表示保留表，意义如题面所述。\n\n输入以一个  $0$ 结束。",
+  "formatO": "每组数据一行，输出一个整数表示执行所有程序最小用时。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "buwosb59",
+   "title": "题解 UVA690 【流水线调度 Pipeline Scheduling】",
+   "category": 2,
+   "time": 1597335000,
+   "upvote": 4,
+   "replyCount": 7,
+   "favorCount": 0,
+   "author": {
+    "uid": 243364,
+    "name": "Honny"
+   },
+   "content": "# UVA690题解\n\n题目完完全全就是`流水线模拟`,给出指令的时序图,要你算出10条指令并行执行的最优流水线开销,\n\n我在紫书上找到的这道题,刘大爷把它放在了第七章:`暴力求解法`,那我们就来用暴力莽一发\n\n# 怎么模拟?\n\n不管什么流水线调度的高端算法,直接暴力模拟流水线的执行,枚举所有指令的分配情况\n\n那么我们很容易想到: 流水线执行的最坏情况实际上就是所有指令全部串行执行\n\n那么这个时候的开销就是\n\n\n\n$$maxd \\times n$$\n\n\n\n其中$maxd$为指令条数,$n$为单条指令占用的时间片长度\n\n假设$cur$为当前放置指令的时间片标号,那么最后一条指令(也就是第10条指令)的时间片范围为\n\n\n\n$$cur\\in[(maxd-1) \\times n,maxd \\times  n - 1]$$\n\n\n\n那么我们只需要枚举遍历 $[1,(maxd-1)\\times n]$ 的时间片范围,统计出所有可行解,然后输出最小值即可\n\n那么我们到这里就水到渠成的 `TLE` 了\n\n# 最优性剪枝\n假设枚举到第 $d$ 个时间片,那么我们可以大致估算一下随后 $maxd-d$ 的最小开销, 假如这个最小开销加上当前开销都小于最优答案,就剪枝\n\n\n于是就有了如下的估价函数\n\n$$cur+\\operatorname{f}(maxd-d) \\geq best$$\n\n其中$cur$位当前枚举到时间片,$best$ 为*cur*的上界(由上文上界得知  $best$ 初始值为 $(maxd-1)\\times n$), $\\operatorname{f}(maxd-d)$ 为剩余指令最小开销\n\n于是,我们只需要找到这个开销即可,这里可以直接用 IDA* 的模板,当然算法并不是 IDA*,我们可以从算出 $[2,9]$ 的所有最小开销,每算下一个时就用上一个的结果来剪枝\n\n比如: $maxd=4$ 时,我们已经拥有了 $\\operatorname{f}(1),\\operatorname{f}(2),\\operatorname{f}(3)$ 的最小开销,直接用其剪枝即可.用时大概:20ms\n\n**但这多麻烦啊**\n\n先用下面这个莽一发再说，因为我们发现：\n\n$$\\operatorname{f}(maxd-d) \\geq (maxd-d)\\times\\operatorname{f}(1)$$\n\n因为一条指令调入后可能会之前的多条指令抢夺单元部件从而冲突，需要多间隔一些时间片,所以上述条件存在，可以画画图啥的\n\n然后开始莽代码,嗯,然后过了, 1.19s, UVA 的数据还是太弱\n\n# 下面是代码\n~~~C++\n/* *uva690. 暴力搜索版本\n *TLE版本 + 小剪枝 = 过了?\n */\n#include<iostream>\n#include<vector>\n#include<cstring>\n#include<cstdio>\nusing namespace std;\n\nconst int maxn = 21;// 样例最大19\nconst int INF = 220;// 最大是 maxd * n - 1, 反正空间不值钱\nint table[5][INF]; //暴力模拟·保留表·\nint minstep, n, maxd,best;\nvector<int> pos[maxn];// 一个时间片可能使用多个单元部件\n\nvoid print_t()//调试用打印保留表\n{\n    for(int i = 0;  i < 5; ++i)\n    {\n        for(int j = 0; j < 49; ++j) printf(\"%d \",table[i][j]); putchar('\\n');\n    }\n    putchar('\\n');\n}\n\nbool check(int cur)//检查该个时间片内能不能放指令, 可以使用二进制位表示用到的单元\n{\n    for(int i = cur; i < cur + n; ++i)\n        for(const auto now: pos[i-cur]) if(table[now][i] != 0){ /*cout<<\"false\\n\";*/ return false; } \n    return true;\n}\n\nvoid go(int cur,int val)// 放入指令更改保留表,val为0时回溯\n{\n     for(int i = cur; i < cur + n; ++i)\n        for(const auto now: pos[i-cur]) table[now][i] = val;\n}\nvoid dfs(int d,int cur)\n{\n    if(d == maxd + 1 ) { best = min(cur - 1,best); /*printf(\"best:%d\\n\",best);*/ return ; }\n    for(int i = cur; i <= best; ++i)\n    {\n        if(i + (maxd - d) * minstep >= best) return;// 小剪枝，\n        if(!check(i)) continue;\n        go(i,d);\n        dfs(d + 1,i + 1);\n        go(i,0);\n    }\n}\n\nint main(){\n//    freopen(\"in\",\"r\",stdin);\n    while(scanf(\"%d\",&n) == 1  && n)\n    {\n        getchar();\n        memset(table,0,sizeof(table));\n        for(auto && temp: pos) temp.clear();\n        for(int i = 0; i < 5; ++i)\n        {\n            for(int j = 0; j < n; ++j) \n            {\n                char temp; scanf(\"%c\",&temp);\n                if(temp == 'X')  { table[i][j] = 1; pos[j].push_back(i); }// 储存单个时间片用到的所有单元\n            }\n            getchar();\n        }\n        // 最后一段坐标范围 [(maxd - 1) * n, maxd * n -1]\n        for(int i = 1; i <= n; ++i) if(check(i)) { minstep = i; break; } //找到最小步长f(1)\n        best = 9 * n , maxd = 10;        \n        dfs(2,1);\n        printf(\"%d\\n\",best + n );\n    } \n    return 0;\n}\n~~~\n求过,能改的格式都改了",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/buwosb59"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA690",
+ "fetched_at": "2026-12-30T13:51:45+08:00",
+ "source": "luogu.com.cn"
+}

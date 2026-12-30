@@ -1,0 +1,108 @@
+{
+ "pid": "SP11840",
+ "type": "SP",
+ "name": "SEGSQRSS - Sum of Squares with Segment Tree",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 55,
+ "totalAccepted": 20,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1106
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "2\r\n4 5\r\n1 2 3 4\r\n2 1 4\r\n0 3 4 1\r\n2 1 4\r\n1 3 4 1\r\n2 1 4\r\n1 1\r\n1\r\n2 1 1",
+   "Case 1:\r\n30\r\n7\r\n13\r\nCase 2:\r\n1"
+  ]
+ ],
+ "content": {
+  "name": "SEGSQRSS - Sum of Squares with Segment Tree",
+  "background": null,
+  "description": " Segment trees are extremely useful. In particular \"Lazy Propagation\" (i.e. [see here, for example](http://stackoverflow.com/questions/10832954/data-mapping-and-lazy-propagation-in-segment-tree)) allows one to compute sums over a range in O(lg(n)), and update ranges in O(lg(n)) as well. In this problem you will compute something much harder:\n\n**The sum of squares over a range with range updates of 2 types:**\n\n**1) increment in a range**\n\n**2) set all numbers the same in a range.**",
+  "formatI": " There will be **T** (**T** <= 25) test cases in the input file. First line of the input contains two positive integers, **N** (**N** <= 100,000) and **Q** (**Q** <= 100,000). The next line contains **N** integers, each at most 1000. Each of the next **Q** lines starts with a number, which indicates the type of operation:\n\n 2 **st nd** -- return the sum of the squares of the numbers with indices in \\[**st**, **nd**\\] {i.e., from **st** to **nd** inclusive} (1 <= **st** <= **nd** <= **N**).\n\n 1 **st nd x** -- add \"x\" to all numbers with indices in \\[**st**, **nd**\\] (1 <= **st** <= **nd** <= **N**, and -1,000 <= **x** <= 1,000).\n\n 0 **st nd x** -- set all numbers with indices in \\[**st**, **nd**\\] to \"**x**\" (1 <= **st** <= **nd** <= **N**, and -1,000 <= **x** <= 1,000).",
+  "formatO": " For each test case output the “Case <caseno>:” in the first line and from the second line output the sum of squares for each operation of type 2. Intermediate overflow will not occur with proper use of 64-bit signed integer.",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 4,
+ "solutions_fetched": 4,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ihjn27az",
+   "title": "SP11840 SEGSQRSS - Sum of Squares with Segment Tree",
+   "category": 2,
+   "time": 1729057870,
+   "upvote": 18,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 602458,
+    "name": "Rigel"
+   },
+   "content": "## 思路\n\n若将区间 $[l,r]$ 中每个数均修改为 $k$，则 $[l,r]$ 的**平方和**将改为 $(r-l+1)k^2$。\n\n若将区间 $[l,r]$ 每个数均加上 $k$，则 $[l,r]$ 的**平方和**将改为 $\\sum\\limits_{i=l}^r (a_i+k)^2=\\sum\\limits_{i=l}^r a_i^2+2k\\sum\\limits_{i=l}^r a_i+(r-l+1)k^2$。\n\n考虑使用线段树维护。\n\n我们需要维护区间和、区间平方和，以及**修改值**与**增加值**两个懒标记。\n\n将一个区间内的每个数均修改为某个值时，清空该区间增加值的懒标记，再维护修改值的懒标记。\n\n注意到，修改的值 $x\\in[-1000,1000]$，可能为 $0$，故当修改值懒标记为空时，应将其设为该范围以外的值，不应设为 $0$。\n\n下传懒标记时，先下传修改值（注意清空左右儿子的增加值懒标记）、再下传增加值。\n\n对于每个操作 $2$，查询对应区间的平方和即可。\n\n时间复杂度为 $\\mathcal{O}(TQ\\log N)$。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define INF 0x7fffffffffffffff\n#define maxn 100010\nusing namespace std;\nint t,n,q,a[maxn],tr[maxn<<2],ts[maxn<<2],tag1[maxn<<2],tag2[maxn<<2];\ninline int read(){\n\tint ret=0,f=1;char ch=getchar();\n\twhile(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}\n\twhile(ch>='0'&&ch<='9')ret=ret*10+(ch&15),ch=getchar();\n\treturn ret*f;\n}\nvoid mktag1(int now,int l,int r,int k){\n\ttr[now]=(r-l+1)*k;\n\tts[now]=(r-l+1)*k*k;\n\ttag1[now]=k;\n\ttag2[now]=0;\n}\nvoid mktag2(int now,int l,int r,int k){\n\tts[now]+=tr[now]*k*2+(r-l+1)*k*k;\n\ttr[now]+=(r-l+1)*k;\n\ttag2[now]+=k;\n}\nvoid push_down(int now,int l,int r){\n\tint lson=now<<1,rson=(now<<1)|1,mid=(l+r)>>1;\n\tif(tag1[now]!=INF){\n\t\tmktag1(lson,l,mid,tag1[now]);\n\t\tmktag1(rson,mid+1,r,tag1[now]);\n\t\ttag1[now]=INF;\n\t}\n\tmktag2(lson,l,mid,tag2[now]);\n\tmktag2(rson,mid+1,r,tag2[now]);\n\ttag2[now]=0;\n}\nvoid push_up(int now){\n\tint lson=now<<1,rson=(now<<1)|1;\n\ttr[now]=tr[lson]+tr[rson];\n\tts[now]=ts[lson]+ts[rson];\n}\nvoid Build(int now,int l,int r){\n\ttag1[now]=INF,tag2[now]=0;\n\tif(l==r){\n\t\ttr[now]=a[l];\n\t\tts[now]=a[l]*a[l];\n\t\treturn;\n\t}\n\tint lson=now<<1,rson=(now<<1)|1,mid=(l+r)>>1;\n\tBuild(lson,l,mid),Build(rson,mid+1,r);\n\tpush_up(now);\n}\nvoid Update1(int x,int y,int k,int now,int l,int r){\n\tif(x<=l&&r<=y){\n\t\tmktag1(now,l,r,k);\n\t\treturn;\n\t}\n\tpush_down(now,l,r);\n\tint lson=now<<1,rson=(now<<1)|1,mid=(l+r)>>1;\n\tif(x<=mid)Update1(x,y,k,lson,l,mid);\n\tif(mid+1<=y)Update1(x,y,k,rson,mid+1,r);\n\tpush_up(now);\n}\nvoid Update2(int x,int y,int k,int now,int l,int r){\n\tif(x<=l&&r<=y){\n\t\tmktag2(now,l,r,k);\n\t\treturn;\n\t}\n\tpush_down(now,l,r);\n\tint lson=now<<1,rson=(now<<1)|1,mid=(l+r)>>1;\n\tif(x<=mid)Update2(x,y,k,lson,l,mid);\n\tif(mid+1<=y)Update2(x,y,k,rson,mid+1,r);\n\tpush_up(now);\n}\nint Query(int x,int y,int now,int l,int r){\n\tif(x<=l&&r<=y)return ts[now];\n\tpush_down(now,l,r);\n\tint lson=now<<1,rson=(now<<1)|1,mid=(l+r)>>1,ret=0;\n\tif(x<=mid)ret+=Query(x,y,lson,l,mid);\n\tif(mid+1<=y)ret+=Query(x,y,rson,mid+1,r);\n\treturn ret;\n}\nvoid _solve(){\n\tn=read(),q=read();\n\tfor(int i=1;i<=n;i++)a[i]=read();\n\tBuild(1,1,n);\n\twhile(q--){\n\t\tint op=read();\n\t\tif(!op){\n\t\t\tint st=read(),nd=read(),x=read();\n\t\t\tUpdate1(st,nd,x,1,1,n);\n\t\t}\n\t\tif(op==1){\n\t\t\tint st=read(),nd=read(),x=read();\n\t\t\tUpdate2(st,nd,x,1,1,n);\n\t\t}\n\t\tif(op==2){\n\t\t\tint st=read(),nd=read();\n\t\t\tprintf(\"%lld\\n\",Query(st,nd,1,1,n));\n\t\t}\n\t}\n}\nsigned main(){\n\tt=read();\n\tfor(int c=1;c<=t;c++){ \n\t\tprintf(\"Case %lld:\\n\",c);\n\t\t_solve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ihjn27az"
+  },
+  {
+   "lid": "aelcr2xx",
+   "title": "SEGSQRSS - Sum of Squares with Segment Tree 题解",
+   "category": 2,
+   "time": 1673156362,
+   "upvote": 9,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 767096,
+    "name": "TKXZ133"
+   },
+   "content": "[SEGSQRSS - Sum of Squares with Segment Tree](https://www.luogu.com.cn/problem/SP11840)\n\n本题是一道线段树板子，建议评绿。\n\n### 思路：\n\n我们需要完成区间加，区间修改和求区间平方和的操作。\n\n对于前两个操作，我们可以维护 3 个懒标记，分别表示区间加的值，区间是否有修改，区间修改为的值。当然，在这题中，加数和修改的绝对值都不超过一千，所以可以初始时将修改赋为一个绝对值大于一千的数来表示没有被修改过。\n\n对于第三个操作，我们观察一下在加法后区间的平方和发生了什么变化：（下文中的 $c$ 表示要加上的数或要修改为的数）\n\n加法：\n\n$$\\sum_{i=1}^{n}(a_i+c)^2=\\sum_{i=1}^n(a_i^2+2a_ic+c^2)=\\sum_{i=1}^na_i^2+\\sum_{i=1}^n2a_ic+\\sum_{i=1}^nc^2=\\sum_{i=1}^na_i^2+2c\\sum_{i=1}^na_i+nc^2$$\n\n对于修改操作则更简单，此时平方和将变为 $nc^2$。\n\n我们发现，为了 $O(1)$ 得到新的平方和，我们需要在维护平方和的同时维护序列的区间和。\n\n因此，我们需要在线段树中维护懒标记，区间和，区间平方和，再按照上文所说的方法更新就可以了。\n\n### 做法及技巧：\n\n注意一下下放懒标记的顺序，应该先下放修改标记再下放加法标记。\n\n这是因为更新修改标记会清空加法标记。也就是说如果一个区间同时有加法和修改标记，那么这个区间是修改后再被加的，因此要先下放修改标记，防止就加法标记被清空。\n\n多测，记得清空。\n\n### 代码：\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=100100;\ntypedef long long ll;\n\nint n,m,T,in1,in2,in3,op,num;\nint inp[N];//输入的序列\n\nstruct STn{int l,r,len;ll t1,t2,t3,sum,sum2;};\n//区间左，右端点，区间长度，三个懒标记，和，平方和\nstruct ST{\n    STn a[N<<2];\n    void push_up(int p){//上传\n        a[p].sum=a[p<<1].sum+a[p<<1|1].sum;\n        a[p].sum2=a[p<<1].sum2+a[p<<1|1].sum2;\n        return ;\n    }\n    void change_t(int p,int k){//修改某一区间\n        a[p].t1=0;a[p].t2=1;a[p].t3=k;\n        a[p].sum2=a[p].len*k*k;a[p].sum=a[p].len*k;\n        return ;\n    }\n    void add_t(int p,int k){\n        a[p].t1+=k;\n        a[p].sum2=a[p].sum2+2*k*a[p].sum+a[p].len*k*k;\n        a[p].sum+=k*a[p].len;//数据貌似很水，我第一发忘加这句话居然也过了\n        return ;\n    }\n    void push_down(int p){\n        if(a[p].t2){//先下放修改\n            change_t(p<<1,a[p].t3);\n            change_t(p<<1|1,a[p].t3);\n            a[p].t2=a[p].t3=0;\n        }\n        if(a[p].t1){\n            add_t(p<<1,a[p].t1);\n            add_t(p<<1|1,a[p].t1);\n            a[p].t1=0;\n        }\n        return ;\n    }\n    void build(int p,int l,int r){\n        a[p].l=l;a[p].r=r;a[p].len=r-l+1;\n        a[p].t1=a[p].t2=a[p].t3=0;//清空标记\n        if(a[p].l==a[p].r){\n            a[p].sum=inp[a[p].l];\n            a[p].sum2=a[p].sum*a[p].sum;\n            return ;\n        }\n        int mid=(a[p].l+a[p].r)>>1;\n        build(p<<1,l,mid);\n        build(p<<1|1,mid+1,r);\n        push_up(p);return ;\n    }\n    void add_and_change(int p,int l,int r,int k,int f){//整合成了一个函数\n        if(l<=a[p].l&&a[p].r<=r){\n            if(f==1) add_t(p,k);\n            if(f==2) change_t(p,k);\n            return ;\n        }\n        push_down(p);int mid=(a[p].l+a[p].r)>>1;\n        if(l<=mid) add_and_change(p<<1,l,r,k,f);\n        if(r>mid) add_and_change(p<<1|1,l,r,k,f);\n        push_up(p);return ;\n    }\n    ll ask(int p,int l,int r){\n        if(l<=a[p].l&&a[p].r<=r) return a[p].sum2;\n        push_down(p);int mid=(a[p].l+a[p].r)>>1;\n        if(r<=mid) return ask(p<<1,l,r);\n        if(l>mid) return ask(p<<1|1,l,r);\n        return ask(p<<1,l,r)+ask(p<<1|1,l,r);\n    }\n}tree;\n\nint main(){\n    scanf(\"%d\",&T);\n    while(T--){\n        printf(\"Case %d:\\n\",++num);\n        scanf(\"%d%d\",&n,&m);\n        for(int i=1;i<=n;i++) \n            scanf(\"%d\",&inp[i]);\n        tree.build(1,1,n);\n        while(m--){\n            scanf(\"%d%d%d\",&op,&in1,&in2);\n            if(op==0){\n                scanf(\"%d\",&in3);\n                tree.add_and_change(1,in1,in2,in3,2);//修改\n            }   \n            if(op==1){\n                scanf(\"%d\",&in3);\n                tree.add_and_change(1,in1,in2,in3,1);//区间加\n            }\n            if(op==2)\n                printf(\"%lld\\n\",tree.ask(1,in1,in2));\n        }\n    }\n    return 0;\n}\n```\n\n### 其他：\n\n\n与该题类似的题目：[P1471 方差](https://www.luogu.com.cn/problem/P1471)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aelcr2xx"
+  },
+  {
+   "lid": "28xseyc7",
+   "title": "题解：SP11840 SEGSQRSS - Sum of Squares with Segment Tree",
+   "category": 2,
+   "time": 1751164760,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1227991,
+    "name": "FitHar406"
+   },
+   "content": "### 形式化题意：\n\n给定一个序列，实现如下操作：\n\n1. 区间加\n2. 区间赋值\n3. 查询区间平方的和\n\n## 做法：\n\n看到区间操作，考虑使用线段树来维护。\n\n操作 $1$ 和 $2$ 不用多说，[具体可见此题](https://www.luogu.com.cn/problem/P1253)。\n\n唯一需要考虑的是如何维护序列的平方的和。\n\n首先我们都知道完全平方公式：\n\n$$\n(a + b) ^ 2 = a ^ 2 + b ^ 2 + 2ab\n$$\n\n假如说我们把它放到区间 $[l, r]$ 上，就有：\n\n$$\n\\large{\\sum_{i = l}^{r}{(a_i + x) ^ 2 = \\sum_{i = l}^{r}{(a_i ^ 2 + x ^ 2 + 2 a_i x)}}}\n$$\n\n把求和拆分再化简一下就可以的得到：\n\n$$\n\\large{\\sum_{i = l} ^ {r}{a_i ^ 2} + x\\sum_{i = l} ^ {r}{a_i} + \\sum_{i = l} ^ {r}{x ^ 2}}\n$$\n\n不难发现第一个求和就是区间原本的平方的和，第二个求和相当于 $x$ 乘以区间和，第三个求和相当于 $(r - l+ 1)x^2$。\n\n因此，我们只需维护：\n\n1. 区间和\n2. 区间平方的和\n3. 区间加的标记\n4. 区间赋值的标记\n\n即可做出此题。\n\n## 代码：\n\n```cpp\n#include <iostream>\nusing namespace std;\ntypedef long long ll;\n\n#define sq(x) (x * x)\n\nconst int N = 1e5 + 10;\nconst ll INF = 1e9 + 7;\n\nstruct SEG {\n    int l, r;\n    ll sum;       // 区间和\n    ll sum_sq;    // 区间平方的和\n    ll tag_add;   // 区间加的懒标记\n    ll tag_assign;// 区间赋值的懒标记\n} t[N << 2];\n\nint a[N];\n\nvoid pushup(int p) {\n    t[p].sum = t[p << 1].sum + t[p << 1 | 1].sum;\n    t[p].sum_sq = t[p << 1].sum_sq + t[p << 1 | 1].sum_sq;\n}\nvoid push_add(int p, ll val) {\n    t[p].sum_sq += 2 * val * t[p].sum + sq(val) * (t[p].r - t[p].l + 1);\n    t[p].sum += val * (t[p].r - t[p].l + 1);\n    if(t[p].tag_assign == INF) t[p].tag_add += val;\n    else t[p].tag_assign += val;\n}\nvoid push_assign(int p, ll val) {\n    t[p].sum = val * (t[p].r - t[p].l + 1);\n    t[p].sum_sq = sq(val) * (t[p].r - t[p].l + 1);\n    t[p].tag_add = 0;\n    t[p].tag_assign = val;\n}\nvoid pushdown(int p) {\n    if(t[p].tag_add) {\n        push_add(p << 1, t[p].tag_add);\n        push_add(p << 1 | 1, t[p].tag_add);\n        t[p].tag_add = 0;\n    }\n    if(t[p].tag_assign != INF) {\n        push_assign(p << 1, t[p].tag_assign);\n        push_assign(p << 1 | 1, t[p].tag_assign);\n        t[p].tag_assign = INF;\n    }\n}\nvoid build(int p, int l, int r) {\n    t[p].l = l, t[p].r = r;\n    t[p].tag_add = 0;\n    t[p].tag_assign = INF;\n    if(l == r) {\n        t[p].sum = a[l];\n        t[p].sum_sq = sq(t[p].sum);\n        return;\n    }\n    int mid = (l + r) >> 1;\n    build(p << 1, l, mid);\n    build(p << 1 | 1, mid + 1, r);\n    pushup(p);\n}\nvoid change_add(int p, int l, int r, ll val) {\n    if(l <= t[p].l && r >= t[p].r) return push_add(p, val);\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    if(l <= mid) change_add(p << 1, l, r, val);\n    if(r > mid) change_add(p << 1 | 1, l, r, val);\n    pushup(p);\n}\nvoid change_assign(int p, int l, int r, ll val) {\n    if(l <= t[p].l && r >= t[p].r) return push_assign(p, val);\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    if(l <= mid) change_assign(p << 1, l, r, val);\n    if(r > mid) change_assign(p << 1 | 1, l, r, val);\n    pushup(p);\n}\nll query(int p, int l, int r) {\n    if(l <= t[p].l && r >= t[p].r) return t[p].sum_sq;\n    pushdown(p);\n    int mid = (t[p].l + t[p].r) >> 1;\n    ll ret = 0;\n    if(l <= mid) ret += query(p << 1, l, r);\n    if(r > mid) ret += query(p << 1 | 1, l, r);\n    return ret;\n}\n\nint n, m, T, l, r, opt;\nll val;\n\nvoid solve(int num) {\n    cout << \"Case \" << num << \":\\n\";\n    cin >> n >> m;\n    for(int i = 1; i <= n; ++i) cin >> a[i];\n    build(1, 1, n);\n    while(m--) {\n        cin >> opt >> l >> r;\n        switch(opt) {\n            case 0:\n                cin >> val;\n                change_assign(1, l, r, val);\n                break;\n            case 1:\n                cin >> val;\n                change_add(1, l, r, val);\n                break;\n            case 2:\n                cout << query(1, l, r) << '\\n';\n                break;\n        }\n    }\n}\nsigned main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0);\n    cin >> T;\n    for(int i = 1; i <= T; ++i) solve(i);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/28xseyc7"
+  },
+  {
+   "lid": "04aidmkd",
+   "title": "线段树康复训练 P1",
+   "category": 2,
+   "time": 1734006757,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 570700,
+    "name": "Shaoxing_Sun"
+   },
+   "content": "竟然给我碰到了这么个题目。\n\n这道题需要维护区间覆盖和区间加的同时，查询区间平方和。\n\n我们来考虑区间覆盖和区间加。 \n\n对于区间覆盖，显然就是将该区间平方和改为 $(r-l+1)k^2$。\n\n那么对于区间求和，其实这是一个只要熟练掌握线段树的人都能看出来，显然就是将该区间平方和改为 $\t\\sum\\limits_{i=l}^{r} (a_i+k^2) = \\sum\\limits_{i=l}^{r} (a_i^2+2a_ik) + (r-l+1)k^2$。\n\n接下来这道题已经十分简单了。我觉得代码估计不用贴了吧。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/04aidmkd"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP11840",
+ "fetched_at": "2026-12-30T13:48:42+08:00",
+ "source": "luogu.com.cn"
+}

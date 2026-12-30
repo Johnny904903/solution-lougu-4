@@ -1,0 +1,236 @@
+{
+ "pid": "CF1867D",
+ "type": "CF",
+ "name": "Cyclic Operations",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 347,
+ "totalAccepted": 159,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "6\n5 3\n2 3 5 3 4\n4 2\n2 4 3 1\n1 1\n1\n3 1\n1 2 3\n5 3\n5 4 3 2 1\n6 1\n1 2 3 1 5 6",
+   "YES\nNO\nYES\nYES\nNO\nNO"
+  ]
+ ],
+ "content": {
+  "name": "Cyclic Operations",
+  "background": null,
+  "description": "Egor 有一个长度为 $n$ 的数组 $a$，初始时所有元素均为零。但他想将其变为另一个长度为 $n$ 的数组 $b$。\n\n由于 Egor 不喜欢走捷径，他只能使用如下操作（可以不使用，也可以多次使用）：\n\n- 选择一个长度为 $k$ 的数组 $l$（$1 \\leq l_i \\leq n$，所有 $l_i$ 互不相同），然后将每个 $a_{l_i}$ 变为 $l_{(i\\%k)+1}$（$1 \\leq i \\leq k$）。\n\n他想知道，是否有可能仅通过上述操作将数组 $a$ 变为数组 $b$。由于 Egor 还是个初学编程的人，他请求你帮他解决这个问题。\n\n操作中的 $ \\% $ 表示取余，即 $a\\%b$ 等于 $a$ 除以 $b$ 的余数。",
+  "formatI": "输入的第一行包含一个整数 $t$（$1 \\leq t \\leq 10^5$），表示测试用例的数量。\n\n每个测试用例包含两行。第一行包含两个整数 $n$ 和 $k$（$1 \\leq k \\leq n \\leq 10^5$）。\n\n第二行包含数组 $b_1, b_2, \\ldots, b_n$（$1 \\leq b_i \\leq n$）。\n\n保证所有测试用例中 $n$ 的总和不超过 $2 \\cdot 10^5$。",
+  "formatO": "对于每个测试用例，如果存在一种方法仅通过给定的操作将数组 $a$ 变为数组 $b$，输出 \"YES\"（不带引号）；否则输出 \"NO\"（不带引号）。你可以使用任意大小写字母输出答案，例如 \"yEs\"、\"yes\"、\"Yes\" 和 \"YES\" 都会被判为正确答案。",
+  "hint": "我们来看第一个示例：\n\n- 对 $l = [1,2,3]$ 执行操作。此时 $a = [2,3,1,0,0]$。\n- 对 $l = [3,5,4]$ 执行操作。此时 $a = [2,3,5,3,4] = b$。\n\n可以发现，能够通过操作得到数组 $b$，因此答案为 YES。对于第二个示例，可以证明无法得到数组 $b$，因此答案为 NO。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "gftv6bgn",
+   "title": "CF1867D 题解",
+   "category": 2,
+   "time": 1694742086,
+   "upvote": 10,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 812448,
+    "name": "intconstlee"
+   },
+   "content": "## Cyclic Operations 题解\n\n拓扑找环。\n\n### 题意简述\n\n给定一个长为 $n$ 的数组 $a$，初始全为 $0$，可进行如下操作：\n\n构建长为 $k$ 的数组 $l$，将 $a_{l_i}$ 变为 $l_{(i\\bmod k)+1}(1\\le i\\le k)$。\n\n若干操作后可得到数组 $b$，给定 $n,k,b$，求 $b$ 能否由 $a$ 经过上述操作得到。\n\n### 思路分析\n\n从数组 $a$ 的变化过程入手，发现给出 $l$ 以后的变化过程事实上就是使 $a$ 中 $k$ 个位置构成一个环，但操作区间之间可以覆盖，意味着某个环可能被断开，其一部分参与构成另一个环，且原环保留着向该部分的连边，也就是原环剩余部分向新环有连边。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/k9ftv0mh.png)\n\n故经过若干操作后，得到的结构应该是一个内向基环树森林（由 $b_i\\ge 1$ 可知 $a$ 中全部位置均经过操作，不存在无连边的孤点），且基环大小为 $k$，当 $k\\ne 1$ 时对基环树的非基环部分没有要求。\n\n### 实现过程\n\n首先拓扑排序，找出每棵基环树的环，之后对于每个环判断环的大小。特别地，当 $k=1$ 时需要特判，因为这时若存在非环上点会直接无解。\n\n\n给出代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint const N=100005;\nint t,n,k,ans,to[N],dg[N],vis[N];\nvoid topu()\n{\n    queue<int> q;\n    for(int i=1;i<=n;i++) if(dg[i]==0) q.push(i);\n    while(!q.empty())\n    {\n        int u=q.front(); vis[u]=1,q.pop();\n        if(!--dg[to[u]]) q.push(to[u]);\n    }\n}\nvoid findcir(int u)\n{\n    int siz=0;\n    while(!vis[u]) vis[u]=1,u=to[u],siz++;\n    if(siz!=k) ans=0;\n}\nsigned main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    cin>>t;\n    while(t--)\n    {\n        cin>>n>>k,ans=1;\n        memset(dg,0,sizeof(dg)),memset(vis,0,sizeof(vis));\n        for(int i=1;i<=n;i++) cin>>to[i],dg[to[i]]++;\n        if(k==1) for(int i=1;i<=n;i++) if(to[i]!=i) ans=0;\n        if(ans) topu();\n        for(int i=1;i<=n;i++) if(!vis[i]&&ans) findcir(i);\n        cout<<(ans?\"YES\":\"NO\")<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gftv6bgn"
+  },
+  {
+   "lid": "1rlg63he",
+   "title": "Cyclic Operations 题解",
+   "category": 2,
+   "time": 1694665516,
+   "upvote": 8,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 436107,
+    "name": "Creeper_l"
+   },
+   "content": "## 前言\n\n看这道题有好多巨佬都是用 Tarjan 来做的，在这里讲一个自认为比较简单的做法，~~(不到 $30$ 行)~~。\n\n## 题意\n\n题意比较难讲，建议自己去看一下翻译，在这里不多赘述。\n\n## 思路\n\n首先看到题目中间给的一个每一次操作的式子：$a_{l_{i}}=l_{(i\\mod k)+1}$。仔细观察这个式子后会发现，其实每一次操作的目的其实就是将 $a_{i}$ 变为 $(i+1)\\mod k$。再看样例的数组从 $1,2,3$ 变成了 $2,3,1$，于是我们就联想到了环。所以我们可以从 $i$ 向 $a_{i}$ 连一条边，这样就构成了一张图，且图中有若干个环。而每一个环其实就对应着每一次操作，不在环上的点不用考虑，因为随便选一些不在环上的点和一些在环上的点一共凑齐 $k$ 个点之后按要求进行操作就可以达到目标了。\n\n接下来只需要考虑每一个环是否符合要求就行了。因为题目上说了每一次操作选的数的数量必须刚好是 $k$ 个，而每一个环上的点又必须一起选，所以我们只需要判断每一个环上的点数是否刚刚好等于 $k$ 就行了。\n\n注意当 $k=1$ 的情况时需要特判一下。\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\ntypedef pair <int,int> pii;\nconst int MAXN = 2e5 + 10;\nint T,n,k,a[MAXN],num[MAXN],vis[MAXN];\nbool flag;\nsigned main()\n{\n\tcin >> T;\n\twhile(T--)\n\t{\n\t\tflag = true;\n\t\tcin >> n >> k;\n\t\tfor(int i = 1;i <= n;i++) cin >> a[i],flag &= (!(k == 1 && a[i] != i));\n\t\tfor(int i = 1;i <= n;i++)\n\t\t{\n\t\t\tif(vis[i] == true) continue;\n\t\t\tint u = i,cnt = 0;\n\t\t\twhile(vis[u] == false) vis[u] = i,num[u] = ++cnt,u = a[u];\n\t\t\tif(vis[u] != i) continue;\n\t\t\tif(cnt - num[u] + 1 != k) flag = false;\n\t\t}\n\t\tif(flag == false) puts(\"No\");\n\t\telse puts(\"Yes\");\n\t\tfor(int i = 1;i <= n;i++) num[i] = vis[i] = 0;\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1rlg63he"
+  },
+  {
+   "lid": "r43cx1kb",
+   "title": "CF1867D Cyclic Operations 题解",
+   "category": 2,
+   "time": 1755008009,
+   "upvote": 7,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 554470,
+    "name": "Planetary_system"
+   },
+   "content": "## 题面解释：\n通过构造长度为 $k$ 的序列 $l$ (元素不重复) 将 $l_{(i\\bmod k)+1}$ 赋值给 $a_{l_i}$，达成目标序列。\n\n## 思路分析：\n首先式子中最关键的一步是取模后加一，不难发现此处可以转换成环。那么我们考虑建图，$i$ 向 $b_i$ 建立有向边。\n\n考察样例 QWQ，通过手模样例总结规律发现：\n- $k=1$ 时每个点都得是自环，即必须满足 $i=b_i$。\n- 否则任意环的长度应为 $k$。\n\n接下来证明：\n- $k=1$ 时若 $\\exists\\ i\\ne b_i$，那么显然无法时此 $i$ 达成。反之，只需要对于每个 $i$ 单独建立 $1$ 个唯一元素值为 $i$ 的 $l$ 序列即可。\n- 若 $k\\ne1$，如果不在一个环上，即一条链。那么我们可以构造 $l$ 序列使只有末尾一个元素不正确，下次覆盖即可，故而链不考虑。\n- 那么只考虑环，如果一个环长度为 $k$ 那么任意破环成链即可。反之，永远有一个末尾元素无法正确。所以环的长度必须正好是 $k$。\n\n证毕。实现是简单的。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r43cx1kb"
+  },
+  {
+   "lid": "c0ie6h44",
+   "title": "CF1867D 题解",
+   "category": 2,
+   "time": 1695035820,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 302805,
+    "name": "fast_photon"
+   },
+   "content": "Upd 2023/10/2 20:53：题目传送门链接挂了。\n\n**0. 前言**  \n魔怔伪图论[题](/problem/CF1867D)，赛时[写了个倍增](https://codeforces.com/contest/1867/submission/222953100)水过去了。  \n但是赛后回来真的一步一步推结论，还是挺巧妙的。  \n\n**0.5 题意**  \n一个无边图，每次操作选择 $k$ 个点，将它们原有出边删去后顺次连接成环。现给出每个点的出边终点编号，问这张图是否可以通过有限次操作得到。  \n\n**1. 分析**  \n> 每条边在不超过一个环上。  \n\n证明：  \n若一个点不停走向后继能回到自身，它在环上。这样走到后继构成的路径就是这个环。  \n而对于后继唯一的节点构成的图，这样的走法不超过一个。因此每个节点至多在一个环上。而一条边必然与它的起点在相同的环上，则**每条边所在环唯一**。  \n\n每次操作形成一个长度为 $k$ 的环。我们来研究一下能否通过若干操作形成一个其他长度的环。  \n考虑一条环上边 $B\\to C$ 及其环上前驱 $A\\to B$，当 $A\\to B$ 形成时，$B$ 必然在成环序列里。那么 $B$ 的出边就会被刷新。所以任一条边的成边时间不早于其环上前驱。  \n可这是个环啊。我们对环用一圈这个不等式，就变成了一个等式：环上所有边成边时间相同！可是我们又注意到，一次操作只能形成长度为 $k$ 的环。所以**任意环长度必须为 $k$**。  \n\n从一个点开始跳后继，由于每个点的出边不但是唯一而且是存在的，所以可以无限地跳下去。而图中的点有 $n$ 个，跳 $n+1$ 次一定跳到过某个节点多次，即**每个点都能跳到一个环上**。  \n\n考虑环外的边 $A\\to B$ 是如何建立的。若形如 $X\\to A$ 的边已经全部建立完成，那么选择最终状态某个环上任意 $k-2$ 个**异于**$A,B$ 的点，建立一个环即可。因为 $B$ 的出边会在后续操作中被更正，而这次操作也不会影响 $A$ 的入边。  \n而操作中 $A$ 的前驱因为在环上，最后一次操作时会被直接更正，无需操心。因此，**在环信息正确的情况下，任意环外边都是可以被建立的**。  \n\n**2. 坑**  \n如果您还没有发现问题，那恕我直言您的数学感觉不够敏锐。  \n$k-2$ 个节点。$1\\le k$。  \n所以要特判 $1$。推一下发现每个点必须自环。没别的坑了。\n\n**3. 代码**  \n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<string>\n#include<queue>\n#include<vector>\n\nusing namespace std;\n\nint n, k, f[200005], don[200005], ctn[200005];\n\nbool work() {\n\tcin >> n >> k;\n\tfor(int i = 1; i <= n; i++) don[i] = 0;\n\tfor(int i = 1; i <= n; i++) cin >> f[i];\n\tif(k == 1) {\n\t\tfor(int i = 1; i <= n; i++) if(i != f[i]) return false;\n\t\treturn true;\n\t}\n\tfor(int i = 1; i <= n; i++) {\n\t\tif(don[i] == 0) {\n\t\t\tint cnt = 0, r;\n\t\t\tfor(r = i; !don[r]; r = f[r]) {\n\t\t\t\tctn[r] = cnt;\n\t\t\t\tcnt++;\n\t\t\t\tdon[r] = i;\n\t\t\t}\n\t\t\tif(don[r] != i) continue;\n\t\t\tif(cnt - ctn[r] != k) return false;\n\t\t}\n\t}\n\treturn true;\n}\n\nsigned main() {\n\tint _;\n\tcin >> _;\n\twhile(_--) {\n\t\tcout << (work() ? \"Yes\\n\" : \"No\\n\");\n\t}\n}  \n```  ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/c0ie6h44"
+  },
+  {
+   "lid": "wvo8xcqz",
+   "title": "CF1867D题解",
+   "category": 2,
+   "time": 1694740769,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 457809,
+    "name": "uuXiao"
+   },
+   "content": "从基环树的角度考虑。\n\n根据题目中数组的下标和数值很容易想到形成一个环，可以想到构建一个图。因此我们连有向边 $(i,b_i)$，构成内向基环树森林。\n\n考虑如果是合法的数组，最后一步肯定在数组上形成一个 $k$ 元环。因此考虑构造方案。对于在环上的点，如果正好为 $k$ 个，则可以通过一次操作覆盖环上所有点。而如果不为 $k$ 个，则无法覆盖。对于不在环上的点，我们可以将还没有赋值为 $b_i$ 按照离环的距离由远到近每 $k$ 个为一组赋值（可以选环上的点），因为后来的赋值会将前面的赋值覆盖，因此这么做是正确的。所以不需要考虑不在环上的点，总是可以赋成正确的值。\n\n所以本题只需要判断图中的环是否都为 $k$ 元环。不需要建图，因为每个点出度都是 $1$，直接 dfs 即可。注意特判 $k=1$ 和 dfs 剪枝。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint t,ans=1;\nint n,k,a[200005];\nint d[200005],vis[200005];\nvoid dfs(int x,int s){ //x->a[x]\n\tif(!a[x]) return;\n\tif(vis[x]){\n\t\tif(s-d[x]!=k) ans=0;\n\t\treturn;\n\t}\n\tvis[x]=1;\n\td[x]=s;\n\tdfs(a[x],s+1);\n\tvis[x]=0;\n\ta[x]=0;\n}\nvoid print(int x){\n\tif(x) puts(\"YES\");\n\telse puts(\"NO\");\n}\nvoid solve(){\n\tfor(int i=1;i<=n;i++){\n\t\tvis[i]=d[i]=0;\n\t}\n\tans=1;\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++) scanf(\"%d\",a+i);\n\tif(k==1){\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(a[i]!=i){\n\t\t\t\tprint(0);\n\t\t\t\treturn;\n\t\t\t}\n\t\t}\n\t\tprint(1);\n\t\treturn;\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(a[i]==i){\n\t\t\tprint(0);\n\t\t\treturn;\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tif(!vis[i]) dfs(i,0);\n\t}\n\tprint(ans);\n}\nint main(){\n\tcin>>t;\n\twhile(t--){\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wvo8xcqz"
+  },
+  {
+   "lid": "uucgelq2",
+   "title": "题解：CF1867D Cyclic Operations",
+   "category": 2,
+   "time": 1795176483,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 855290,
+    "name": "rrr726"
+   },
+   "content": "先分析答案序列受到操作的影响，对于 $a_{l_i}$，操作将其赋值为 $l_{i \\% k + 1}$，以样例一来举例：\n\n```cpp\n5 3\n2 3 5 3 4\n```\n\n\n对于 $a_1$ 来说，可以逆向翻译为其对应的 $l$ 数组中，有 $l_i$ 为 $1$ 并且 $l_{i \\% 3 + 1}$ 等于 $2$，再注意到 $i \\% k + 1$ 本质上就是将 $l$ 数组视为了一个环，然后取了环上当前位置往后一位的数字，所以回过来看 $a_1$ 我们就可以自然的将他转化为其对应的 $l$ 数组中，$1$ 后面是跟着 $2$ 的，于是考虑图论建模，建边，那么对于每个 $a_i$ 我们依照这样就可以得到一个有向图。\n\n还是以样例一为例子，我们可以建出形如下面的图：\n\n![graph.png](https://cdn.luogu.com.cn/upload/image_hosting/xvmso3z1.webp)\n\n根据我们上述的分析，选择一条边的话可以将前者编号的位置的数字处理好，手玩一下，不看样例解释可以发现，对于 $l$ 数组的构造，可以模拟从图的入度为 $0$ 的点一个点一个点地为起点，然后延伸 $k - 1$ 个点得到，这样的正确性一定是不变的，那如何判断无解？\n\n观察第二个样例建出来的图（图中 $3$ 号节点是自环）：\n\n![graph (1).png](https://cdn.luogu.com.cn/upload/image_hosting/prsfsudp.webp)\n\n这个图不是联通的，先考虑自环，如果是自环的话，那么根据上述推的规律，这种情况下 $l$ 数组中必然需要有两个 $3$ 而题目限制 $l$ 不能有相同的元素，所以这一部分无解，但是有一个特例，当 $k = 1$ 时，$l$ 数组可以直接是这个元素本身，所以对于自环，只要 $k \\ne 1$ 直接判无解，而对于 $k = 1$ 来说，只要图中不全是自环，一定无解。\n\n然后考虑另外一部分的环，直接随便按一个点为起点模拟，发现这个情况下无论如何都无法使环上所有点都满足条件。可以再看下面构造的另外一个无解的环模拟，此时 $k = 3$：\n\n![graph (2).png](https://cdn.luogu.com.cn/upload/image_hosting/k7u8gs8r.webp)\n\n不难想到对于一个 $l$ 数组来说，我们最多同时满足 $k$ 个元素的条件当且仅当首项和末项需要也有一条边连接，而在上述图中，$k = 3$ 无法同时满足 $4$ 个点的条件，故无解，于是得到结论只要图中的环长度不为 $k$，无解（ $k$ 大于环的长度也一定无解毕竟如果大于那么 $l$ 数组中一定会有重复元素）。\n\nstd：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define endl \"\\n\"\n#define cfalse cin.tie(0)->sync_with_stdio(0)\nconst int maxn = 2e5 + 5;\nint n, k, a[maxn], du[maxn], cnt = 0;\nvector<int>mp[maxn];\nbool vis[maxn];\nvoid dfs(int p, int las){\n    cnt++;\n    vis[p] = 1;\n    for(auto i : mp[p]){\n        if(vis[i]) continue;\n        if(du[i] == 0) continue;\n        if(i == las) continue;\n        dfs(i, p);\n    }\n}\nvoid solve(){\n    cin >> n >> k;\n    for(int i = 1; i <= n; i++) mp[i].clear();\n    for(int i = 1; i <= n; i++) du[i] = 0;\n    for(int i = 1; i <= n; i++) vis[i] = 0;\n    for(int i = 1; i <= n; i++){\n        cin >> a[i]; mp[i].push_back(a[i]);\n        du[a[i]]++;\n    }\n    for(int i = 1; i <= n; i++){\n        if(k == 1 && a[i] != i){cout << \"NO\" << endl; return;}\n        if(k != 1 && a[i] == i){cout << \"NO\" << endl; return;}\n    }\n    if(k == 1){cout << \"YES\" << endl; return;}\n    queue<int>q;\n    for(int i = 1; i <= n; i++){\n        if(du[i] == 0) q.push(i);\n    }\n    while(!q.empty()){\n        auto p = q.front();\n        q.pop();\n        for(auto i : mp[p]){\n            du[i]--;\n            if(du[i] == 0) q.push(i);\n        }\n    }\n    cnt = 0;\n    for(int i = 1; i <= n; i++){\n        int pre = cnt;\n        if(du[i] != 0 && !vis[i]){\n            dfs(i, i);\n            if(cnt - pre != k) {cout << \"NO\" << endl; return;}\n        }\n    }\n    cout << \"YES\" << endl;\n}\nsigned main(){\n    cfalse;\n    int T; cin >> T;\n    while(T--) solve();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/uucgelq2"
+  },
+  {
+   "lid": "1oqgsxb3",
+   "title": "题解：CF1867D Cyclic Operations",
+   "category": 2,
+   "time": 1774613615,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 936388,
+    "name": "Suin_tryin"
+   },
+   "content": "事实上每次操作都是找 $k$ 个位置然后编号循环移位。\n\n那么我们从 $i$ 向 $b_i$ 连边，如果是合法的肯定构成若干个环。\n\n由于每次操作找 $k$ 个位置，所以要求环的大小为 $k$。\n\n于是拓扑排序找环，并判环大小即可。\n\n如果 $n=1$，要求所有 $a_i=i$。\n\n::::success[代码如下]\n```cpp\n#include<iostream>\n#include<queue>\nusing namespace std;\nint t, n, k;\nint a[100010];\nint ind[100010];\nint vis[100010];\nqueue<int> q;\nvoid topo() {\n\tfor(int i = 1; i <= n; i ++) if(!ind[i]) q.push(i);\n\twhile(!q.empty()) {\n\t\tint u = q.front(); q.pop();\n\t\tint v = a[u];\n\t\tind[v] --;\n\t\tif(!ind[v]) q.push(v);\n\t}\n}\nvoid solve() {\n\tcin >> n >> k;\n\tfor(int i = 1; i <= n; i ++) vis[i] = ind[i] = 0;\n\tfor(int i = 1; i <= n; i ++) {\n\t\tcin >> a[i]; ind[a[i]] ++;\n\t}\n\tif(k == 1) {\n\t\tfor(int i = 1; i <= n; i ++) if(a[i] != i) {\n\t\t\tcout << \"NO\" << '\\n';\n\t\t\treturn;\n\t\t}\n\t\tcout << \"YES\" << '\\n';\n\t\treturn;\n\t}\n\ttopo();\n\tfor(int i = 1; i <= n; i ++) {\n\t\tif((!ind[i]) || vis[i]) continue;\n\t\tint u = i, cnt = 0;\n\t\tdo {\n\t\t\tu = a[u]; cnt ++;\n\t\t\tvis[u] = 1;\n\t\t}while(u != i);\n\t\tif(cnt != k) {\n\t\t\tcout << \"NO\" << '\\n';\n\t\t\treturn;\n\t\t}\n\t}\n\tcout << \"YES\" << '\\n';\n}\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0); cout.tie(0);\n\tcin >> t;\n\twhile(t --) solve();\n\treturn 0;\n}\n```\n\n::::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1oqgsxb3"
+  },
+  {
+   "lid": "3kf9gqla",
+   "title": "【CF1867D】好题，下次别再出了（bushi",
+   "category": 2,
+   "time": 1694757775,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 456724,
+    "name": "2020kanade"
+   },
+   "content": "考虑每次操作的变换：依次选出若干个下标，将 $a$ 数组中这些选出的下标变成选出的“下一个”下标，注意此处的“下一个”是在环意义上的，最后一个位置的“下一个”位置是第一个位置。容易发现，一次操作后，如果将 $a$ 数组上所有被影响到的位置挑出来，让它们的值指向对应的下标，之后读取下标对应位置上的值接着走，走一圈会发现成了一个环，并且大小等于被影响到的元素个数，对应到原题也就是 $k$。\n\n有了这样的关系，考虑连有向边：$i \\rightarrow b_i$，这样构成的图一定是一个森林，每个联通块要么是一颗内向树要么是一颗内向基环树。如果要判断操作合法的情况，我们根据上面的推理可知，一次操作会成一个大小为 $k$ 的环，考虑再来一次操作进行覆盖，那么结果是，在不影响原有环的情况下，会形成一个新的独立的大小为 $k$ 的环；否则，考虑到原有的环上的点受到的影响，不难发现其出边一定会更换一条，而入边可能是更换一条或者是加一条，这样的话，原有的环会被破坏，形成一个新的大小为 $k$ 的环。\n\n那么，我们得到结论：$b$ 数组能够通过若干次题中所给变换操作得到，当且仅当 $\\forall i \\in [1,n]$，连接有向边 $i\\rightarrow b_i$，此时构成的图是一个内向基环森林，且所有环的大小为 $k$。注意，$k=1$ 时情况较特殊，所有环都是自环，即 $b_i=i$。\n\n对于其他情况，我们直接存下有向边，从 $1$ 号结点开始暴力爬有向边，并对访问过的结点打上标记，如果出点也没有被访问就在并查集上将自己合并到边的出点。一旦发现出点已经被访问，停止跳边，此时可能有两种情况：出点之前被访问且当前点是出点的儿子，或者是加入该条边后成环。\n\n用并查集查询判断：设当前边为 $u\\rightarrow v$，如果并查集操作发现 $find(u)=find(v)$，则加入此边后会成环（原因留给读者思考，并不难），此时直接在环上跑一圈查出大小，将环的并查集上代表元与环的大小一起扔进一个集合中去。否则，正常在并查集上进行合并。注意，此时无论是哪一种情况，此时都应该转到下一个点而不是继续跳边。\n\n同时，跳过被打标记的点的访问，可以保证时间复杂度。\n\n执行完毕后，对每个点用并查集查询其所在环的代表元，然后在集合里看看这个环的大小是不是 $k$。如果每个点都符合条件，则数组合法。\n\n时间复杂度 $\\Theta(n\\alpha(n))$，$\\alpha(n)$ 为并查集操作均摊到单次的复杂度。\n\n```cpp\n//codeforces Round 897 Div2 D\n//written by Codeforces:Amekawa_kanade\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+1;\nint ufs[N];\nint sgs(int u)//sagasu\n{\n\treturn u==ufs[u]?u:ufs[u]=sgs(ufs[u]);\n}\nint to[N],vis[N],cyc[N],t,n,k;\nint main()\n{\n\tcin>>t;\n\twhile(t--)\n\t{\n\t\tcin>>n>>k;\n\t\tfor(int i=1;i<=n;++i) ufs[i]=i,vis[i]=cyc[i]=0,cin>>to[i];\n\t\tif(k==1)\n\t\t{\n\t\t\tbool y=1;\n\t\t\tfor(int i=1;i<=n;++i) if(to[i]!=i)\n\t\t\t{\n\t\t\t\ty=0;break;\n\t\t\t}\n\t\t\tif(!y) cout<<\"NO\"<<endl;\n\t\t\telse cout<<\"YES\"<<endl;\n\t\t\tcontinue;\n\t\t}\n\t\tbool y=1;\n\t\tfor(int i=1;i<=n;++i) if(to[i]==i)\n\t\t{\n\t\t\ty=0;break;\n\t\t}\n\t\tif(!y)\n\t\t{\n\t\t\tcout<<\"NO\"<<endl;continue;\n\t\t}\n\t\tfor(int i=1;i<=n;++i)\n\t\t{\n\t\t\tif(vis[i]) continue;\n\t\t\tint u=i;\n\t\t\twhile(to[u]&&!vis[to[u]]) vis[u]=1,ufs[u]=to[u],u=to[u];vis[u]=1;\n\t\t\tif(!to[u])\n\t\t\t{\n\t\t\t\ty=0;break;\n\t\t\t}\n\t\t\telse if(vis[to[u]])\n\t\t\tif(sgs(u)==sgs(to[u]))\n\t\t\t{\n\t\t\t\tint x=to[u],cnt=0;\n\t\t\t\tfor(;x!=u;x=to[x]) ++cnt;\n\t\t\t\tcyc[sgs(u)]=cnt+1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\telse ufs[u]=to[u];\n\t\t}\n\t\tif(!y)\n\t\t{\n\t\t\tcout<<\"NO\"<<endl;continue;\n\t\t}\n\t\tfor(int i=1;i<=n;++i) if(cyc[sgs(i)]!=k)\n\t\t{\n\t\t\ty=0;break;\n\t\t}\n\t\tif(!y) cout<<\"NO\"<<'\\n';\n\t\telse cout<<\"YES\"<<'\\n';\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3kf9gqla"
+  },
+  {
+   "lid": "2q5poftb",
+   "title": "CF1867D",
+   "category": 2,
+   "time": 1694583230,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 392400,
+    "name": "randrandmew"
+   },
+   "content": "考虑什么样的 $b$ 是合法的。\n\n可以发现每次操作会生成一个基于 $i \\leftrightarrow b_i$ 的大小为 $k$ 的简单环。不同的环可能互相重叠，被覆盖的部分可以视为有一些边被删除，它就断开了，与覆盖了它的环形成一个连通块。对于每个这样的连通块，一定存在至少一个完整的大小为 $k$ 的环，来自最后一次未被其他操作覆盖的操作。可以参考下图理解一个合法的操作过程。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/4wwbpk4b.png)\n\n检查 $b$ 是否由上述过程生成即可，也就是建图后判断每个连通块内是否存在至少一个点数为 $k$ 的简单环。有许多简单的方法，但无聊地复制一个边双连通分量缩点模板也可以通过。\n\n除非 $k=1$，合法的 $b$ 一定满足 $b_i\\neq i$，因此构造的图不存在自环（可以直接判 `NO`）。然而可能存在重边，这主要会影响我们在 $k=2$ 时的判断。\n\n在 tarjan 的过程中，如果遇到超过 1 次父边，就说明这是重边。只需要增加一小段特判即可处理这问题。\n\n```cpp\n#include <bits/stdc++.h>\n#define all(x) x.begin(), x.end()\n#define getchar() (p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 1 << 21, stdin), p1 == p2) ? EOF : *p1++);\nchar buf[1 << 21], *p1 = buf, *p2 = buf;\ninline long long read() { \n  long long x = 0, f = 1; char ch = getchar();\n  while (ch < '0' || ch > '9') { if (ch == '-') f = -1; ch = getchar(); }\n  while (ch >= '0' && ch <= '9') { x = x * 10 + ch - 48; ch = getchar(); }\n  return x * f;\n}\ntemplate <typename T>  //    !! debug only\nstd::ostream& operator<<(std::ostream& os, const std::vector<T>& v) {\n  int n = v.size();\n  for (int i = 0; i < n; ++i)\n    os << v[i] << ' ';\n  return os;\n}\nusing namespace std;\nusing i64 = long long;\n\nint main() {\n  ios::sync_with_stdio(false);\n  cin.tie(nullptr);\n  int T = read();\n  while (T--) {\n    int n = read(), k = read();\n    vector<int> b(n), a(n);\n    for (int i = 0; i < n; ++i)\n      b[i] = read() - 1;\n    iota(all(a), 0);\n    if (k == 1) {\n      if (a != b) {\n        cout << \"NO\\n\";\n      } else {\n        cout << \"YES\\n\";\n      }\n      continue;\n    }\n\n    bool bad = 0;\n    vector<vector<int>> e(n);\n    for (int i = 0; i < n; ++i) {\n      if (i == b[i]) {\n        bad = 1;\n        break;\n      }\n      e[i].push_back(b[i]);\n      e[b[i]].push_back(i);\n    }\n    if (bad) {\n      cout << \"NO\\n\";\n      continue;\n    }\n\n    struct Node {\n      int fa, dfn, low, scc, vis;\n    };\n    vector<Node> g(n);\n    vector<int> stk, sz;\n    int sc = 0, dfscnt = 0;\n    function<void(int, int)> tarjan = [&](int u, int fa) {\n      g[u].dfn = g[u].low = ++dfscnt;\n      g[u].vis = 1;\n      stk.push_back(u);\n      bool multiedge = 0;\n      for (int v : e[u]) {\n        if (v == fa && !multiedge) {\n          multiedge = 1;\n          continue;\n        }\n        if (!g[v].dfn) {\n          tarjan(v, u);\n          g[u].low = min(g[u].low, g[v].low);\n        } else if (g[v].vis) {\n          g[u].low = min(g[u].low, g[v].dfn);\n        }\n      }\n      if (g[u].dfn == g[u].low) {\n        sz.push_back(0);\n        int top;\n        do {\n          top = stk.back();\n          stk.pop_back();\n          g[top].scc = sc;\n          g[top].vis = 0;\n          ++sz.back();\n        } while (top != u);\n        ++sc;\n      }\n    };\n    \n    for (int i = 0, lst = 0; i < n; ++i) {\n      if (!g[i].dfn) {\n        tarjan(i, -1);\n        bool ok = 0;\n        for (; lst < sc; ++lst) {\n          if (sz[lst] == k) {\n            ok = 1;\n          } else if (sz[lst] > k) {\n            ok = 0;\n          }\n        }\n        if (!ok) {\n          bad = 1;\n          break;\n        }\n      }\n    }\n\n    cout << (bad ? \"NO\" : \"YES\") << '\\n';\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2q5poftb"
+  },
+  {
+   "lid": "fcpk0wqj",
+   "title": "CF1867D Cyclic Operations",
+   "category": 2,
+   "time": 1694581803,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 487539,
+    "name": "LCat90"
+   },
+   "content": "把题干转化为 $a[\\ l[i]\\ ]=l[i+1]$，似乎要清晰地多了。很容易看出这是一个环状结构。于是可以发现当这个环的长度为 $k$ 的时候对于环内明显是可以构造的。\n\n建边就是朴素地将 $i$ 和 $b_i$ 相连，即 $(i,b_i)$。\n\n对于不在环上的点，我们先考虑填充它们。选上 $k$ 个数（可以选环上的）使不在换上的点一定满足条件，后面我们最后再覆盖环上的即可。因为顺序后面的优先级更大。\n\n等于的情况满足了，接下来要判断大于或小于的情况。\n\n如果环长小于 $k$，那么在环上的操作中，至少有一个顶点不是来自环上，这意味着环上至少有一个顶点将被一个不在环上下一个顶点的数字所替换。但是因为环上的每个顶点都应该被它后面的下一个顶点所替换，故不行。大于的情况同理不行。故问题即为**判断环长是否等于 $k$**。\n\n注意特判 $1$ 的情况。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fcpk0wqj"
+  },
+  {
+   "lid": "1xhkg8gd",
+   "title": "CF1867D Cyclic Operations",
+   "category": 2,
+   "time": 1694489152,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 86507,
+    "name": "One_JuRuo"
+   },
+   "content": "## 前言\n\n赛时没调出来，赛后调了一个上午，最后发现是有个地方没清零。\n\n## 思路\n\n首先对于位置 $i$，我们必须要保证进行的操作中，最后一次出现 $i$，$i$ 的后面一定是 $a_i$。\n\n那么我们考虑统计所有位置上的要求，用有向边链接，那么就会出现一个有环有向图（一定有环，因为点数等于边数）。\n\n那么，自然想到缩点。\n\n首先，如果有某个环的长度不为 $k$（不讨论长度为 $1$ 的情况），那么一定无解，因为总会剩几个点没办法改，或者为了改最后几个点而导致把最开始的点改了，自己手玩一下应该很好理解。\n\n那么还有不构成环的，也可以理解成长度为 $1$ 的情况，我们可以先满足这些边的要求，这样可能会使得环内得答案不正确，但是我们可以最后再处理环，把之前错误的答案改正确。\n\n所以做法就出来了，先建图，然后 tarjan 缩点，统计每个环的长度，长度要么为 $k$，要么为 $1$，如果存在不是 $k$ 也不是 $1$ 肯定无解，然后再统计长度为 $k$ 的个数，如果没有也肯定无解，否则就是有解。\n\n另外，还有 $k=1$ 的特殊情况，这种情况，必须满足 $a_i=i$，也就是它只能每次选一个值 $l$，那必定是把 $a_l$ 改成 $l$，所以必须满足上述条件。\n\n$k\\neq1$ 则必须满足 $a_i\\neq i$，因为 $l$ 互不相同。\n\n## AC code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint T,n,k,a[100005],e[100005],ne[100005],h[100005],num,idx=1,dcnt,siz[100005],dfn[100005],low[100005],z[100005],top,in_z[100005],ff,flag;\ninline void add(int a,int b){e[idx]=b,ne[idx]=h[a],h[a]=idx++;}\nvoid dfs(int u)\n{\n\tdfn[u]=low[u]=++dcnt,in_z[u]=1,z[++top]=u;\n\tfor(int i=h[u];i;i=ne[i])\n\t{\n\t\tif(!dfn[e[i]]) dfs(e[i]),low[u]=min(low[u],low[e[i]]);\n\t\telse if(in_z[e[i]]) low[u]=min(low[u],dfn[e[i]]);\n\t}\n\tif(dfn[u]==low[u])\n\t{\n\t\t++num;\n\t\twhile(z[top+1]!=u) in_z[z[top--]]=0,++siz[num];//因为这个写法，可能和上一次的进栈的元素相同，导致错误，所以要初始化z数组。\n\t}\n}\ninline bool sol()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n+1;++i) z[i]=siz[i]=h[i]=dfn[i]=0;//因为判断是z[top+1]，所以要多预处理一位\n   //奇怪的是，我在洛谷这么写都没错，难道是洛谷没卡这种情况？\n\tidx=1,num=flag=dcnt=top=0;\n\tif(k==1)\n\t{\n\t\tfor(int i=1;i<=n;++i) scanf(\"%d\",&a[i]);\n\t\tfor(int i=1;i<=n;++i) if(i!=a[i]) return 0;\n\t\treturn 1;\n\t}\n\tfor(int i=1;i<=n;++i) scanf(\"%d\",&a[i]);\n\tfor(int i=1;i<=n;++i) if(i==a[i]) return 0;else add(i,a[i]);\n\tfor(int i=1;i<=n;++i) if(!dfn[i]) dfs(i);\n\tfor(int i=1;i<=num;++i)\n\t{\n\t\tif(siz[i]!=1&&siz[i]!=k) return 0;\n\t\tif(siz[i]==k) flag=1;\n\t}\n\treturn flag;\n}\nint main()\n{\n\tscanf(\"%d\",&T);\n\twhile(T--)\n\t\tif(sol()) puts(\"YES\");\n\t\telse puts(\"NO\");\n\treturn 0;\n}\n \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1xhkg8gd"
+  },
+  {
+   "lid": "9kpv0a6c",
+   "title": "CF1867D题解",
+   "category": 2,
+   "time": 1694509127,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 501470,
+    "name": "_299817_"
+   },
+   "content": "## Part 0: 前言\n为什么最近 CF 总喜欢考一些第一眼看不出来的图论题啊。\n\n~~不是为什么你觉得能一眼看出来~~\n\n## Part 1：主要思路\n首先，我们拿到这道题的第一反应是先暴力。\n\n但是，我们发现，即使暴力是正确的，但是时间复杂度也是 $O(n^2)$ 的，过不了这道题。\n\n这时候，我们开始考虑构造 $l$ 数组，但是这个想法也被否决了，因为复杂度是 $O(nk)$ 的。\n\n于是，我们将目光放到数据上面。\n\n我们再看一眼题目给的公式：$a_{l_i} = l_{(i\\%k)+1}$\n\n这时候，我们可以想到：$a_i$ 与 $i$ 之间有着很大的联系。\n\n于是，我们考虑以 $a_i$ 建图，接着所有边满足这个条件：$i \\to a_i$。\n\n也就是这样：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/epb7iias.png)\n\n所有样例都在里面，包括 $k$ 和答案都和答案都标注了。\n\n不难发现，这个图是一个有 $n$ 个点 $n$ 条边图，于是这张图内必然出现环。\n\n我们观察环与 $k$ 的关系，可以发现：当 $k \\geq 2$ 时，如果环的大小与 $k$ 不同，那么 $a$ 就是合法的，否则 $a$ 就是不合法的。\n\n我们再考虑 $k=1$ 的情况，不难发现，这个时候只有当所有的 $i$ 满足 $a_i=i$ 时 $a$ 才合法。\n\n具体怎么判环，我这里的方法是用 Tarjan 算法，但是其他算法（比如拓扑排序）也可以。\n\n这里说明一下在这里我们怎么用 Tarjan 判环。\n\n因为我们知道，这张图里面，每一个点只有可能有一条出边。\n\n而环的要求就是 $n$ 个点 $n$ 条边，而且每个点都联通。\n\n既然一个强连通分量里面的所有点都联通，且没有出边，不难发现，这个强连通分量就满足上述的两个条件。\n\n## Part 2：完整代码\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<vector>\n#include<cstdlib>\n#include<cmath>\n#include<iomanip>\n#include<cstring>\n#include<unordered_map>\n#include<map>\n#include<queue>\n#include<stack>\n#define sort stable_sort\n#define map unordered_map\nusing namespace std;\ntypedef long long ll;\n\nstruct edge{\n    int from, to;\n    int nxt;\n}; // 边\n\nint T;\nint n, k;\nedge e[100010];\nint head[100010]; // 图\nint low[100010];\nint dfn[100010];\nint ins[100010]; // Tarjan 所需的数组\nint pos[100010]; // 每个点属于哪个强连通分量\nint sz[100010]; // 强连通分量的大小，用于记录环的大小\nint out[100010]; // 每个强连通分量发出边数\nint sccs; // 强连通分量的数量\nint num; // Tarjan 记录遍历顺序\nint cnt; // 图\nstack<int> st; // Tarjan 所需的栈\n\nvoid add(int x, int y){ // 加边\n    e[cnt].from = x;\n    e[cnt].to = y;\n    e[cnt].nxt = head[x];\n    head[x] = cnt;\n    cnt++;\n}\n\nvoid tarjan(int u){ // Tarjan 求强连通分量\n    num++;\n    low[u] = num, dfn[u] = num;\n    ins[u] = 1;\n    st.push(u);\n    for(int i = head[u]; i != -1; i = e[i].nxt){\n        int v = e[i].to;\n        if(dfn[v] == 0){\n            tarjan(v);\n            low[u] = min(low[u], low[v]);\n        }else if(ins[v] != 0){\n            low[u] = min(low[u], dfn[v]);\n        }\n    }\n    if(low[u] == dfn[u]){\n        sccs++; \n        int now, ccnt = 0;\n        do{\n            now = st.top();\n            ins[now] = 0;\n            pos[now] = sccs;\n            ccnt++;\n            st.pop();\n        }while(now != u);\n        sz[sccs] = ccnt;\n    }\n}\n\nvoid init(){ // 注意清空数据\n    cnt = 0;\n    num = 0;\n    for(int i = 1; i <= n; i++){\n        head[i] = -1;\n        low[i] = 0;\n        dfn[i] = 0;\n        ins[i] = 0;\n        pos[i] = 0;\n        out[i] = 0;\n        sz[i] = 0;\n    }\n    sccs = 0;\n    while(st.empty() == 0){\n        st.pop();\n    }\n}\n\nint main(){\n    ios::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    memset(head, -1, sizeof(head));\n    cin >> T;\n    while(T--){\n        init();\n        cin >> n >> k;\n        bool flag0 = 1;\n        for(int i = 1; i <= n; i++){\n            int u;\n            cin >> u;\n            if(k == 1 && u != i){\n                flag0 = 0;\n            }\n            add(i, u);\n        }\n        if(flag0 == 0){ // 特判 k = 1 的情况\n            cout << \"No\" << endl;\n            continue;\n        }\n        for(int i = 1; i <= n; i++){ // Tarjan\n            if(dfn[i] == 0){\n                tarjan(i);\n            }\n        }\n        for(int i = 0; i < cnt; i++){ // 计算每个强连通分量的出边数量\n            if(pos[e[i].from] != pos[e[i].to]){\n                out[pos[e[i].from]]++;\n            }\n        }\n        bool flag = 1;\n        for(int i = 1; i <= sccs; i++){ // 判断环的大小是不是等于 k\n            if(out[i] < 1){\n                if(sz[i] != k){\n                    flag = 0;\n                    break;\n                }\n            }\n        }\n        if(flag == 1){ // 输出\n            cout << \"Yes\" << endl;\n        }else{\n            cout << \"No\" << endl;\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9kpv0a6c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1867D",
+ "fetched_at": "2026-12-30T13:39:48+08:00",
+ "source": "luogu.com.cn"
+}

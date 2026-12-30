@@ -1,0 +1,164 @@
+{
+ "pid": "CF269C",
+ "type": "CF",
+ "name": "Flawed Flow",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  6
+ ],
+ "tagNames": [
+  "图论"
+ ],
+ "totalSubmit": 123,
+ "totalAccepted": 60,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 3\n3 2 10\n1 2 10\n3 1 5\n",
+   "1\n0\n1\n"
+  ],
+  [
+   "4 5\n1 2 10\n1 3 10\n2 3 5\n4 2 15\n3 4 5\n",
+   "0\n0\n1\n1\n0\n"
+  ]
+ ],
+ "content": {
+  "name": "Flawed Flow",
+  "background": null,
+  "description": "Emuskald 认为自己是流算法的大师。现在他完成了他迄今为止最巧妙的程序——它计算了无向图中的最大流。图包含 $n$ 个顶点和 $m$ 条边。顶点从 $1$ 到 $n$ 编号。顶点 $1$ 和 $n$ 分别是源点和汇点。\n\n然而，他的最大流算法似乎有一个小缺陷——它只找到了每条边的流量，而没有找到它们的方向。\n\n你需要帮助他为每条边找到流经此边的方向。请注意，得到的流应该是正确的最大流量。\n\n具体的，给定一个无向图。对于每条无向边 $(a_i , b_i )$，给出了流量 $c_i$。你需要为所有指定一个方向，并满足以下条件：\n\n1. 对于每个顶点 $v (1 < v < n)$，所有入边的 $c_i$ 之和等于所有出边的 $c_i$ 之和；\n\n2. 编号为 $1$ 的顶点没有任何入边；\n\n3. 获得的有向图**没有环**。",
+  "formatI": "输入共计 $m+1$ 行。\n\n第一行两个整数 $n,m$，表示图中的顶点数量以及边数。\n\n接下来 $m$ 行每行三个整数 $a_i,b_i,c_i$，表示 $a_i$ 和 $b_i$ 之间有一条流量为 $c_i$ 的无向边。",
+  "formatO": "输出共计 $m$ 行，每行包含一个整数 $d_i$。具体的，若第 $i$ 条边的方向为 $a_i\\to b_i$，则 $d_i$ 为 $0$。否则，$d_i$ 为 $1$。\n\n数据保证有解。如果存在多个解，可以输出任意一个。",
+  "hint": "**【样例解释】**\n\n对于样例一，有 $10$ 单位流量经过路径 $1\\to2\\to3$，$5$ 单位流量经过路径 $1\\to3$。\n\n**【数据范围】**\n\n  对于全部数据，保证 $2\\le n\\le 2\\times 10^5,n-1\\le m\\le 2\\times 10^5,1\\le a_i,b_i\\le n,a_i\\neq b_i,1\\le c_i\\le 10^4$。保证给出的图联通，且没有重边、自环。\n\n\nTranslated by @[tbdsh](/user/752485).",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "5jcbtzyw",
+   "title": "题解 CF269C 【Flawed Flow】",
+   "category": 2,
+   "time": 1600677313,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 266651,
+    "name": "灵茶山艾府"
+   },
+   "content": "对于非源非汇的点，其入流为其所有边的流量之和的一半。由于题目要求生成的图是一个 DAG，我们完全可以套用拓扑排序的思想，把入流当做入度，跑一遍 BFS 即可得到各个边的方向。\n\nAC 代码 (Golang)：\n\n```go\npackage main\n\nimport (\n\t\"bufio\"\n\t. \"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\tout := bufio.NewWriter(os.Stdout)\n\tdefer out.Flush()\n\n\tvar n, m, v, w, c int\n\tFscan(in, &n, &m)\n\ttype edge struct{ to, i, d, f int }\n\tg := make([][]edge, n+1)\n\tf := make([]int, n+1)\n\tfor i := 0; i < m; i++ {\n\t\tFscan(in, &v, &w, &c)\n\t\tg[v] = append(g[v], edge{w, i, 0, c})\n\t\tg[w] = append(g[w], edge{v, i, 1, c})\n\t\tf[v] += c\n\t\tf[w] += c\n\t}\n\tfor i := range f {\n\t\tf[i] >>= 1\n\t}\n\n\tans := make([]int, m)\n\tfor i := range ans {\n\t\tans[i] = -1\n\t}\n\tq := []int{1}\n\tfor len(q) > 0 {\n\t\tv := q[0]\n\t\tq = q[1:]\n\t\tfor _, e := range g[v] {\n\t\t\tif ans[e.i] == -1 {\n\t\t\t\tans[e.i] = e.d\n\t\t\t\tw := e.to\n\t\t\t\tf[w] -= e.f\n\t\t\t\tif w != n && f[w] == 0 {\n\t\t\t\t\tq = append(q, w)\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tfor _, d := range ans {\n\t\tFprintln(out, d)\n\t}\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5jcbtzyw"
+  },
+  {
+   "lid": "sb4c3tjg",
+   "title": "题解：CF269C Flawed Flow",
+   "category": 2,
+   "time": 1738893835,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672044,
+    "name": "ManCityFC"
+   },
+   "content": "蒟蒻没学过网络流，于是去现学了一下，发现这道题好像只套了个概念，~~好像更加不会了。~~\n\n### 题意\n\n给一个 $n$ 个点，有 $m$ 条边的无向图，你需要规定每一条边的方向使得除 $1$ 与 $n$ 号点之外的所有点的入度边边权等于出度边边权，且不形成环，同时 $1$ 与 $n$ 号点只存在入度或出度。\n\n### 思路\n\n对于除 $1$ 与 $n$ 号点之外的所有点，由于入度边边权等于出度边边权，所以他们出度与入度就是他们连接所有边边权的总和的一半，记为 $flow_i$ 表示。\n\n不难发现根节点连接的所有点中至少有一个点**已知**的入边的数量达到了 $flow_i$ 其余都是出边。原因是若不存在，此时任何边任何的方向都会形成环，但题目中保证了有解，所以成立。\n\n进一步讲，我们最终的图里没有环，且有解，所以我们一定可以拓扑排序，此时由于存在拓扑序，即存在**明确的**父亲儿子关系，可以说明上面正确。\n\n所以我们可以使用广搜从一号点往 $n$ 号点搜，若某一个点实现平衡，则加入队列，此时该点之外的所有点计算，以此类推，若某一个点**已知**的入边的数量达到了 $flow_i$ 时，加入队列，对于其儿子节点 $flow_j-\\operatorname{length}(i,j)$ 以此类推，按广搜访问顺序去记录答案。\n\n### 代码\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define maxn 200005\nusing namespace std;\n\nstruct node{int to,length,ref;};\nint n,m,flow[maxn],ans[maxn];\nvector<node> e[maxn];\nqueue<int> q;\n\nvoid _add_(int u,int v,int w,int i)\n{\n\tnode a,b;\n\ta.to=v,a.length=w,a.ref=i;\n\tb.to=u,b.length=w,b.ref=i+m;\n\te[u].push_back(a);\n\te[v].push_back(b);\n\tflow[u]+=w,flow[v]+=w;\n}\n\nvoid add_ans(int x)\n{\n\tif(x>m)\t      ans[x-m]=1;\t\n\telse if(x<=m) ans[x]=0;\n}\n\nsigned main()\n{\n\tcin>>n>>m;\n\tfor (int i=1; i<=m; i++){\n\t\tint u,v,w;\n\t\tcin>>u>>v>>w;\n\t\t_add_(u,v,w,i);\n\t}\n\tflow[1]=0;\n\tfor (int i=2; i<=n-1; i++) flow[i]/=2;\n\tq.push(1);\n\twhile (!q.empty())\n\t{\n\t\tint x=q.front(); \n\t\tq.pop();\n\t\tint x_size=e[x].size();\n\t\tfor(int i=0;i<x_size;i++)\n\t\t{\n\t\t\tint to=e[x][i].to,length=e[x][i].length,ref=e[x][i].ref;\n\t\t\tif (flow[to]==0) continue;\n\t\t\tadd_ans(ref);\t\t\n\t\t\tflow[to]-=length;\n\t\t\tif(flow[to]==0)\tq.push(to);\n\t\t}\n\t}\n\tfor (int i=1;i<=m;i++) cout<<ans[i]<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sb4c3tjg"
+  },
+  {
+   "lid": "bs9xqc3w",
+   "title": "题解：CF269C Flawed Flow",
+   "category": 2,
+   "time": 1751512132,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 780372,
+    "name": "hoko"
+   },
+   "content": "## [题目传送门](https://www.luogu.com.cn/problem/CF269C)\n\n### 题目大意\n\n给出一个无向图，给出每条边的流量，要求给每条边定向，使得这个图成为一个合格的网络流图。\n\n### 思路\n\n因为最终的图一定是一个有向无环图，所以我们可以使用拓扑排序来解决这个问题。首先，求出经过每条边的流量，因为起点和终点给定，所以我们可以先把起点放入队列，再给与起点相连的点，减去对应的边权，如果减去后等于 $0$，则入队。重复操作，直到队列为空。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1010101;\nll n,m,f[N],ans[N];\nstruct node{ll to,w,id;};\nvector<node>e[N];\nqueue<ll>q;\nint main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0);cout.tie(0);\n    cin>>n>>m;\n    for(int i=1;i<=m;i++){\n        ll u,v,w;\n        cin>>u>>v>>w;\n        e[u].push_back({v,w,i});\n        e[v].push_back({u,w,i+m});\n        f[u]+=w;\n        f[v]+=w;\n    }\n    for(int i=2;i<n;i++)f[i]>>=1;\n    f[1]=0;\n    q.push(1);\n    while(!q.empty()){\n        ll u=q.front();\n        q.pop();\n        for(auto now:e[u]){\n            ll v=now.to;\n            ll w=now.w;\n            ll id=now.id;\n            if(!f[v])continue;\n            f[v]-=w;\n            if(id>m)ans[id-m]=1;\n            else ans[id]=0;\n            if(!f[v])q.push(v);\n        }\n    }\n    for(int i=1;i<=m;i++)cout<<ans[i]<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bs9xqc3w"
+  },
+  {
+   "lid": "txttafu5",
+   "title": "CF269C题解",
+   "category": 2,
+   "time": 1751361145,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 180406,
+    "name": "Aurora_Lights"
+   },
+   "content": "注意到题目保证有解，且不存在环，那么 $1$ 号点出边到达的点中一定存在至少一个点**没有其它入边且流量守恒**（否则就有环了）。只需找到这样的点，继续把它当作新的 $1$ 号点即可。时间复杂度 $O(n+m)$。\n\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<vector>\n#include<queue>\n#define N 500010\nusing namespace std;\nstruct E{\n    int v,w,id,d;\n};\nvector<E>G[N];\nint n,m,nxt,ans[N],vis[N],a[N],b[N];\nint main(){\n    int u,v,w;\n    cin>>n>>m;\n    for(int i=1;i<=m;i++){\n        cin>>u>>v>>w;\n        G[u].push_back({v,w,i,0});\n        G[v].push_back({u,w,i,1});\n        a[u]+=w,a[v]+=w;\n    }\n    queue<int> q;\n    q.push(1);\n    vis[1]=1;\n    while(!q.empty()){\n        nxt=0;\n        int u=q.front();q.pop();\n        if(u==n)continue;\n        for(auto it:G[u]){\n            int v=it.v,w=it.w,id=it.id,d=it.d;\n            if(vis[v])continue;\n            b[v]+=w;ans[id]=d;\n            if(b[v]==a[v]-b[v]&&v!=n){\n                vis[v]=1;\n                q.push(v);\n            }\n        }\n    }\n    for(int i=1;i<=m;i++)\n        cout<<ans[i]<<'\\n';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/txttafu5"
+  },
+  {
+   "lid": "9fdlno81",
+   "title": "题解：CF269C Flawed Flow",
+   "category": 2,
+   "time": 1722002353,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 489890,
+    "name": "SFlyAer"
+   },
+   "content": "比较重要的几点是：\n\n- 你可以确定原点都是出去的。\n\n- 如果你确定了所有的进来的，其他的一定是出去的。\n\n我们发现我们在处理完原点以后，一定有至少一个点进来的部分已经算好了（否则就没有拓扑排序第二个，会有环），因此我们又可以确定这个点的所有情况。\n\n以此类推，我们可以保证每一次都会存在这样的点。用拓扑排序即可。注意 $n=2$ 的情况。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\n\nconst int N = 2e5+5;\n\nstruct node {\n\tint t,c,id;\n};\n\nint n,m,deg[N],ans[N];\nvector<node> g[N];\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\n\tcin>>n>>m;\n\tfor (int i=1; i<=m; i++){\n\t\tint a,b,c;\n\t\tcin>>a>>b>>c;\n\t\tg[a].push_back({b,c,i});\n\t\tg[b].push_back({a,c,i+m});\n\t\tdeg[a]+=c;\n\t\tdeg[b]+=c;\n\t}\n\tfor (int i=1; i<=n-1; i++){\n\t\tdeg[i]/=2;\n\t}\n\tdeg[1]=0;\n\tqueue<int> q;\n\tq.push(1);\n\twhile (!q.empty()){\n\t\tint x=q.front();\n\t\tq.pop();\n\t\tfor (auto p : g[x]){\n\t\t\tint y=p.t,c=p.c,id=p.id;\n\t\t\tif (deg[y]==0){\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tans[(id>m?(id-m):id)]=(id>m);\n\t\t\tdeg[y]-=c;\n\t\t\tif (deg[y]==0){\n\t\t\t\tq.push(y);\n\t\t\t}\n\t\t}\n\t}\n\tfor (int i=1; i<=m; i++){\n\t\tcout<<ans[i]<<\"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9fdlno81"
+  },
+  {
+   "lid": "118tnth3",
+   "title": "CF269C",
+   "category": 2,
+   "time": 1706188479,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 562423,
+    "name": "Eirikr_"
+   },
+   "content": "## 思路\n\n我们记数组 $f_i$ 表示点 $i$ 的流量。那么当且仅当 $f_i=0$ 时该点的收支平衡。源点和汇点的收支我们不管。\n\n那么我们首先可以确定的就是源点出去的边的方向。\n\n我们先假设地把每个 $f_i$ 设置为与 $i$ 相连的所有边的权值和（权值就是该边的流量），那么假设我们要把i的一条边改成出边，我们就把 $f_i$ 减去两倍的其边权即可。\n\n我们使用 bfs，先把源点加入。每一次从队列中取出一个点 $u$，这个点是满足收支平衡的。我们扫描 $u$ 的邻点 $v$ （跳过已经收支平衡的点），边为 $e$，边权为 $w_e$，如果发现 $f_v≠0$，那么就把 $f_v$ 减去 $2\\times w_e$ 并且标记边 $e$ 的方向且标记 $e$ 已经确定了方向，下次访问时就跳过。这样做是标记边 $e$ 从 $v→u$。注意，这样操作是不会影响到 $f_u$ 的，因为原来我们的 $f_u,f_v$ 都加了 $2\\times w_e$，我们把其中一个点（如 $v$）减去 $2\\times w_e$ 就相当于一个点出一个点入，恰好人这条边合法了。如果在操作后我们发现 $v$ 的收支平衡了，就加入队列并标记。\n\n因为最后的图中无环、且每条边都被分配了方向，因此是 DAG，可用拓扑排序解决，所以上述的 bfs 是可以求得最终的答案的。\n\n---\n\n```C++\n\n    q.push(1);\n    while (!q.empty()){\n        int u=q.front();\n        q.pop();\n        vis[u]=true;\n        for (int i=h[u];~i;i=e[i].nxt){\n            edge E=e[i];\n            if (!E.used) continue;\n            int v=E.to;\n            if (vis[v]) continue;\n            flow[v]-=2*E.w;\n            ans[E.id]=E.d;\n            e[i^1].used=false;\n            if (!flow[v]&&v!=n)q.push(v);\n        }\n    }\n\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/118tnth3"
+  },
+  {
+   "lid": "6gjmo87c",
+   "title": "CF269C Flawed Flow题解",
+   "category": 2,
+   "time": 1691923232,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 415773,
+    "name": "OIer_ACMer"
+   },
+   "content": "~~网络流什么时候水成绿题了？！~~。\n\n------------\n这道题刚刚拿到的时候~~一脸懵逼~~，看到了绿色的标识就觉得自己行了，但是仔细读完题目后，不仅觉得这道题很有意义，而且——太难了（建议升蓝或紫）。同时，此题部分思路借鉴[大佬博客](https://blog.csdn.net/qq_43549984/article/details/95786408?ops_request_misc=%257B%2522request%255Fid%2522%253A%2522169192197816800188548017%2522%252C%2522scm%2522%253A%252220140713.130102334..%2522%257D&request_id=169192197816800188548017&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~sobaiduend~default-1-95786408-null-null.142^v92^insert_down28v1&utm_term=Codeforces%20269C%20Flawed%20Flow&spm=1018.2226.3001.4187)。\n\n------------\n## 大致思路：\n题目大意为：“给定一个 $n$ 顶带权无向图，指定 $1$ 和 $n$ 分别为源点和汇点，请你根据流量守恒原则（除源点和汇点外流入等于流出）确定每条边的方向。”说实话，这种题面已经很让人头晕了。但是不慌，慢慢来。想要求出方向，那么就**先预处理好两条边，分别代表两种方向**，由于题目要求要保证**一个点的出流量与入流量相等**，那么之后想要平衡某结点的流量，则在此基础上减去一个二倍的边权，相当于是正号变负号。则结点 $i$ 就流量守恒~~为零了嘛~~。\n\n接着，我们就从出发点向着汇聚点广搜，用队列将那些~~不受管教~~不平衡的点进行维护，维护的方法**用一条预处理好的边去进行平衡，同时，将这个边的反向边去除，并将反向边边定为 false，因为我们没有用**。最后，将得到的结果存入 $dirc$ 数组中。\n\n------------\n## 具体步骤：\n1. 输入数据，建边，还要预处理出这条边的正反方向，同时储存各个节点一开始的流量，用 $liuliang$ 数组存储。\n\n2. bfs，通过队列维护各个点的信息，县全部减去二倍边权，并进行平衡操作，还要将点的 $vis$ 数组赋值为 true，反向边的 $flag$ 标记赋值为 false，将得到的结果存入 $dirc$ 数组中，此外，如果这条边已经确定方向，则不用做别的操作~~懂的都懂~~。\n\n\n\n------------\n## 代码如下：\n\n```c++\n\n#include <bits/stdc++.h>\nusing namespace std;\ninline int read()\n{\n    register int x = 0, f = 1;\n    char ch = getchar();\n    while (ch < '0' || ch > '9')\n    {\n        if (ch == '-')\n        {\n            f = -1;\n        }\n        ch = getchar();\n    }\n    while (ch >= '0' && ch <= '9')\n    {\n        x = x * 10 + ch - '0';\n        ch = getchar();\n    }\n    return x * f;\n}\nconst int MAXN = 2e5 + 10;\nstruct Edge\n{\n    int id, to, next, w;\n    bool d, flag;\n} edge[MAXN << 1];\nint tot;\nint head[MAXN << 1];\nvoid init()\n{\n    tot = 0;\n    memset(head, -1, sizeof(head));\n}\nvoid add(int id, int u, int v, int w)\n{\n    edge[tot] = (Edge){id, v, head[u], w, 0, 1};\n    head[u] = tot++;\n    edge[tot] = (Edge){id, u, head[v], w, 1, 1};\n    head[v] = tot++;\n}\nbool vis[MAXN], dirc[MAXN];\nint liuliang[MAXN];\nint n, m, a, b, c;\nvoid bfs()\n{\n    queue<int> q;\n    q.push(1);\n    while (!q.empty())\n    {\n        int u = q.front();\n        q.pop();\n        vis[u] = true;\n        for (int i = head[u]; ~i; i = edge[i].next)\n        {\n            Edge e = edge[i];\n            if (!e.flag)\n            {\n                continue;\n            }\n            int v = e.to;\n            if (vis[v])\n            {\n                continue;\n            }\n            liuliang[v] -= 2 * e.w; // 将流量减去二倍\n            dirc[e.id] = e.d;\n            edge[i ^ 1].flag = false;\n            if (!liuliang[v] && v != n)\n            {\n                q.push(v);\n            }\n        }\n    }\n}\nint main()\n{\n    init();\n    n = read();\n    m = read();\n    for (int i = 0; i < m; i++)\n    {\n        a = read();\n        b = read();\n        c = read();\n        add(i, a, b, c);\n        liuliang[a] += c;\n        liuliang[b] += c; // 储存各点流量\n    }\n    bfs();\n    for (int i = 0; i < m; i++)\n    {\n        cout << dirc[i] << '\\n';\n    }\n    return 0;\n}\n\n```\n\n[AC记录](https://www.luogu.com.cn/record/120699874)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6gjmo87c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF269C",
+ "fetched_at": "2026-12-30T13:43:57+08:00",
+ "source": "luogu.com.cn"
+}

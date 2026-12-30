@@ -1,0 +1,196 @@
+{
+ "pid": "UVA10587",
+ "type": "UVA",
+ "name": "Mayor's posters",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  78,
+  289
+ ],
+ "tagNames": [
+  "线段树",
+  "离散化",
+  "分块"
+ ],
+ "totalSubmit": 2143,
+ "totalAccepted": 423,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "1\n5\n1 4\n2 6\n8 10\n3 4\n7 10",
+   "4"
+  ]
+ ],
+ "content": {
+  "name": "Mayor's posters",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=17&page=show_problem&problem=1528\n\n[PDF](https://uva.onlinejudge.org/external/105/p10587.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10587/cd78d581a1fc6c9ec2d9b3173f9b68a09424475e.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10587/6436da42b41ec1428b97672792b9d28ec339a310.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA10587/6242da124237600afd35badbcef3a1cefd8b37f9.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "y8zpldvl",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1534746408,
+   "upvote": 12,
+   "replyCount": 9,
+   "favorCount": 0,
+   "author": {
+    "uid": 9287,
+    "name": "LevenKoko"
+   },
+   "content": "先讲一下：dalao @lisuier 发布的前一篇题解严格来讲是有错误的\n\n比如下一组数据：\n\n```\n1\n3\n1 10\n1 4\n7 10\n显然答案是3，然而用lisuier dalao的程序做出来的答案是2（后面会讲错误原因）\n```\n\n## ~~简单~~看出这道题用线段树~~可解~~\n\n# so\n\n## 我们用[离散化+权值线段树（戳这里详解）](https://www.luogu.org/blog/cwr/solution-p1908)\n~~实际上是安利自己博客~~\n\n\n思路：建一棵空数，然后把某一区间的颜色更新为读入的颜色；\n\n# WA,SO EASY\nOK\n那我们先建一棵(10^7*4)的空树\n# 然后\n就MLE了\n\n\n# 正经的处理方法\n\n对区间端点进行**离散化**\n\n接下来\n引用一下的 @lisuier 的话\n\n>离散化，如下面的例子，因为单位1是一个单位长度，将下面的\n\n>  1   2   3   4  6   7   8   10\n\n> —  —  —  —  —  —  —  —\n\n>  1   2   3   4  5   6   7   8\n>离散化 X[1] = 1; X[2] = 2; X[3] = 3; X[4] = 4; X[5] = 6; X[7] =8; X[8] = 10 \n这样我们就优化了空间\n\n\n\n再看这一组数据\n\n```\n1\n3\n1 10\n1 4\n7 10\n```\n\n用该方法离散化后\n\n第二张海报与第三张海报中间的间隔就**消...消失了**\n\n\n处理方法：离散化时，加到临时数组b中的右端点+1也加到临时数组中\n\n看起来是这样的\n```cpp\nint init(){//读入并进行离散处理\n    n = read(); tot=0;\n    for(int i = 1;i <= n;i++) \n        a[i].l = read(),a[i].r = read(),\n        b[++tot] = a[i].l,b[++tot] = a[i].r,b[++tot] = a[i].r + 1;//加入右边的端点+1\n    sort(b + 1,b + tot + 1);\n    int len=unique(b + 1,b + tot + 1) - b - 1;\n    for(int i = 1; i <= n;i++) \n        a[i].l = lower_bound(b + 1,b + len + 1,a[i].l) - b,\n        a[i].r = lower_bound(b + 1,b + len + 1,a[i].r) - b; //下面是正常的离散化\n    return len; //离散化后总共处理多长的墙; \n}\n```\n更新之类的与普通线段树差不多\n\n但是要注意push_down操作和query操作\n\n***比如说询问时已经访问过得颜色要标记一下***\n\n\n# 接下来是\n## 简单易懂\n### 的代码.\n```\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#define M 20005\nusing namespace std;\ninline int read(){\n    char chr=getchar(); int f=1,ans=0;\n    while(!isdigit(chr)) {if(chr=='-') f=-1;chr=getchar();}\n    while(isdigit(chr))  {ans=ans*10;ans+=chr-'0';chr=getchar();}\n    return ans*f;\n}\nint ans = 0;\nstruct segment\n{\nint l,r;\n}a[10005 << 4]; \nbool vis[20005 << 4];\nstruct node\n{\n    int l,r,val,lazy,sum;\n    int mid()\n    {\n        return l + r >> 1;\n    }\n}t[M << 4];\nint b[20005 << 4],n,tot=0,x,y;\nint init()\n{//读入并进行离散处理\n    n = read(); \n    tot = 0;\n    for(int i = 1;i <= n;i++) \n        a[i].l = read(),\n        a[i].r = read(),\n        b[++tot] = a[i].l,\n        b[++tot] = a[i].r,\n        b[++tot] = a[i].r + 1;\n    sort(b + 1,b + tot + 1);\n    int len=unique(b + 1,b + tot + 1) - b - 1;\n    for(int i = 1; i <= n;i++) \n        a[i].l = lower_bound(b + 1,b + len + 1,a[i].l) - b,\n        a[i].r = lower_bound(b + 1,b + len + 1,a[i].r) - b; \n    return len; //离散化后总共处理多长的墙; \n}\nvoid push_down(int i){\n    if(t[i].val == -1)  return;\n    t[i << 1].val = t[i << 1 | 1].val = t[i].val;  \n    t[i].val = -1;\n}\nvoid build(int i,int l,int r)\n{\n    t[i].l = l;\n    t[i].r = r;\n    t[i].val = 0;\n    if(l == r)\n    {\n        return;\n    }\n    int m=t[i].mid();\n    build(i << 1,l,m);\n    build(i << 1 | 1,m + 1,r);\n}\nvoid updata(int i,int l,int r,int x)\n{\n    if(l <= t[i].l && t[i].r <= r)\n    {\n        t[i].val = x;\n        return;\n    }\n    push_down(i);\n    int m = t[i].mid();\n    if(l <= m)  \n        updata(i << 1,l,r,x);\n    if(r > m)\n        updata(i << 1 | 1,l,r,x);\n}\nvoid query(int i,int l,int r)\n{\n    if(t[i].val != -1)\n    {\n    \t if(!vis[t[i].val])\n         {\n            vis[t[i].val] = 1;//做标记\n            ++ans;\n         }\n        return;\n    }\n    query(i << 1,l,r);\n    query(i << 1 | 1,l,r);\n}\n\nint ask(int l,int r)\n{\n    memset(vis,0,sizeof(vis));\n    ans = 0;\n    vis[0] = 1;\n    query(1,l,r);\n    return ans;\n}\n\nint main()\n{\t\n    int T = read();\n    while(T--)\n    {\n        int m=init();   tot=0;//海报染成的颜色\n        build(1,1,m);\n        for(int i = 1;i <= n;i++)\n            updata(1,a[i].l,a[i].r,++tot);\n        printf(\"%d\\n\",ask(1,m));\n    }\n    return 0;\n}\n```\n\n\n\n\n\n\n\n\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y8zpldvl"
+  },
+  {
+   "lid": "0fvbie0k",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1540826708,
+   "upvote": 9,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 36399,
+    "name": "blackjack"
+   },
+   "content": "我来写篇动态开点的。\n### 首先思考暴力线段树怎么写。\n\n这很简单，我们将贴poster视为染色，这样这个问题就抽象成另一个问题，求颜色总数，这样描述更形象，也提醒我们，可以把poster视为不同的颜色，这样，贴poster就可以看成把区间内的所有数字改成另一个数。这样我们只需要知道这个区间是什么，修改成什么数即可，显然这都是给定的。\n\n### 那么怎么统计颜色个数呢？\n我没想到怎么在线统计，但是由于这题只需要我们统计一次，所以我们可以在最后遍历所有叶子节点，用hash标记某个数字代表的颜色出没出现过，没出现过就标记为出现过，然后++ans.\n\n那么我们就有了一个大概的实现方式：线段树节点维护col,lazy-tag，表示这个节点的颜色，这个节点所管理的区间被懒标记标记的颜色。\n\n注意，如果这个节点是叶子节点，则col和lazy-tag都表示这个位置的颜色，如果不是叶子节点，则col表示这个区间的颜色。由于一个区间可能有很多颜色，所以当这个区间只有一个颜色的时候col表示这个区间的颜色，否则col不重要。\n\n那么，对于这个线段树，我们就要开4*坐标范围个节点，这显然是不能接受的。\n\n### 怎么优化呢？\n有两个常用方法，一个是离散化，另一个是动态开点。我更喜欢动态开点，这里对动态开点仔细阐述一下。\n\n动态开点的思想、使用原因等，这里不再叙述。\n\n那么对于这题，我们只需要在贴poster的时候直接访问对应区间，然后像区间求和一样把这个对应区间细分（递归完成，这也和区间求和一样），如果细分出的区间不存在，那么就新建这个区间。\n\n那么还有一个问题，怎么在最后统计数字呢？如果使用了动态开点，叶子节点就有可能不存在，如果像正常线段树一样，在每个需要递归处理的地方都下传标记，那么就要在最后访问的时候把叶子节点全部开出来，就又不符合我们动态开点的目的，又要超空间了。\n\n怎么办呢？我们思考一下，标记下传那个地方的意思是什么?\n\n是这个区间被标记为同一个颜色。\n\n为什么要标记下传？因为标记的是之前的操作，可能对后面的操作有影响，时间有先后，对于相同区间，先标记为a颜色后标记为b颜色与先标记为b颜色后标记为a颜色并不相同。\n\n但是，由于我们只统计一次，所以根本不会对后来造成影响，所以在统计的那个函数中递归完成并不需要同时标记下传。\n\n而对于还有标记的区间，意味着这个区间的所有地方是同一个颜色，我们不必再递归下去了，直接return。\n\n注意我写的count函数，可以写\n\nif (!p) return;\n\n表示这个节点不存在，return;先访问再判断存在不存在。\n\n也可以像我这样，先判断儿子节点存在不存在再访问（不存在的话下标是0，相信学过动态开点的都知道）\n\n具体看代码吧。时间复杂度O(nlog10000000)，空间复杂度O(nlog10000000)，显然可过，这里我空间故意开大了很多。\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\n\nint A[110001][3],root=0,ans=0;\nint vh[110001],js=0;\n\nstruct node{\n   int col;\n   int left,right;\n   int left_son,right_son;\n   int lazy;\n#define l(x)    (tree[x].left)\n#define r(x)    (tree[x].right)\n#define lazy(x) (tree[x].lazy)\n#define col(x)  (tree[x].col)\n#define ls(x)   (tree[x].left_son)\n#define rs(x)   (tree[x].right_son)\n};\n\nnode tree[600001];\nvoid down(int &p){\n   if (!lazy(p))\n      return ;\n   if (!ls(p)){\n      ++js;\n      ls(p)=js;\n      l(ls(p))=l(p);\n      r(ls(p))=(l(p)+r(p))/2;\n   }\n   lazy(ls(p))=lazy(p);\n   col(ls(p))=lazy(p);\n   if (!rs(p)){\n      ++js;\n      rs(p)=js;\n      l(rs(p))=(l(p)+r(p))/2+1;\n      r(rs(p))=r(p);\n   }\n   col(rs(p))=lazy(p);\n   lazy(rs(p))=lazy(p);\n   lazy(p)=0;\n}\n \nvoid set_sec(int &p,int l,int r,int ll,int rr,int d){\n   if (!p){\n      ++js;\n      p=js;\n      l(p)=l;\n      r(p)=r;\n   }\n   if (l(p)>=ll and r(p)<=rr){\n      lazy(p)=d;\n      col(p)=d;\n      return ;\n   }\n   down(p);\n   int mid=(l(p)+r(p))/2;\n   if (ll<=mid)\n      set_sec(ls(p),l,mid,ll,rr,d);\n   if (rr>mid)\n      set_sec(rs(p),mid+1,r,ll,rr,d);\n}\n \nvoid count(int &p){\n   if (lazy(p)){\n      if (col(p) and !vh[col(p)]){\n         ++ans;\n         vh[col(p)]=1;\n      }\n      return ;\n   }\n   if (ls(p))\n      count(ls(p));\n   if (rs(p))\n      count(rs(p));\n}\n \nint main(){\n   freopen(\"test.in\",\"r\",stdin);\n//   freopen(\"test.out\",\"w\",stdout);\n   int t;\n   cin>>t;\n   int n;\n   int minn,maxx;\n   while (t){\n      --t;\n      cin>>n;\n      minn=0x3f3f3f,maxx=0;\n      for (int i=1;i<=n;++i){\n         cin>>A[i][1]>>A[i][2];\n         minn=min(minn,A[i][1]);\n         maxx=max(maxx,A[i][2]);\n      }\n      memset(vh,0,sizeof(vh));\n      memset(tree,0,sizeof(tree));\n      root=1;\n      js=1;\n      l(root)=minn;\n      r(root)=maxx;\n      col(root)=0;\n      lazy(root)=0;\n      for (int i=1;i<=n;++i)\n         set_sec(root,minn,maxx,A[i][1],A[i][2],i);\n      ans=0;\n      count(root);\n      cout<<ans<<endl;\n   }\n   return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0fvbie0k"
+  },
+  {
+   "lid": "odxd75c7",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1567002440,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 132976,
+    "name": "huayucaiji"
+   },
+   "content": "# 这个题居然没人用扫描线！！！！  \n## 经典的扫描线神题，为什么用线段树  \n这道题跟[都市地平线](https://www.luogu.org/problem/P2061)很像，大家可以看看那个题，看看对这个题进行一番思考。\n\n首先，我们可以按平常扫描线的思路走，把每一根线撸出来，放置在数组里，排个序，再把每个海报按起始点排个序，再依次把结构体扔到堆里（堆中按海报编号排序）,最后搞一个堆的懒标记，把已经不影响现在海报的海报移除堆，就结束了QAQ，根本不用线段树。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int maxn=1e4+10;\n\nstruct poster {\n\tint l,r,id;\n\t\n\tbool operator < (const poster &b)const {\n\t\treturn id<b.id;\n\t}\n}a[maxn];\n\nint p[maxn<<1],n;\nbool vis[maxn];\npriority_queue<poster> q;\n\nbool cmp(poster x,poster y) {\n\treturn x.l<y.l;\n}\n\nint main()\n{\n\tios::sync_with_stdio(0);\n\t\n\tint T;\n\tcin>>T;\n\t\n\tint ans;\n\twhile(T--) {\n\t\tans=0;\n\t\tmemset(vis,0,sizeof(vis));\n\t\tcin>>n;\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tcin>>a[i].l>>a[i].r;\n\t\t\ta[i].id=i;\n\t\t\tp[i<<1]=a[i].l;\n\t\t\tp[(i<<1)-1]=a[i].r;\n\t\t}\n\t\t\n\t\tsort(a+1,a+n+1,cmp);\n\t\tsort(p+1,p+(n<<1)+1);\n\t\t\n\t\tint cnt=0;\n\t\t\n\t\tfor(int i=1;i<=(n<<1);i++) {\n\t\t\twhile(!q.empty()&&q.top().r<=p[i]) {\n\t\t\t\tq.pop();\n\t\t\t}\n\t\t\t\n\t\t\twhile(p[i]<=a[cnt+1].l&&a[cnt+1].l<p[i+1]) {\n\t\t\t\tq.push(a[++cnt]);\n\t\t\t}\n\t\t\tif(!q.empty()) {\n\t\t\t\tvis[q.top().id]=1;\n\t\t\t}\n\t\t}\n\t\t\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tans+=(vis[i]);\n\t\t}\n\t\tcout<<ans<<endl;\n\t\twhile(!q.empty()) {\n\t\t\tq.pop();\n\t\t}\n\t}\n\t\n\treturn 0;\n}\n  \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/odxd75c7"
+  },
+  {
+   "lid": "sytvqngv",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1565138566,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 175131,
+    "name": "傅思维666"
+   },
+   "content": "题解：\n离散化+线段树。\n\n因为你开10000000*4的线段树一定会MLE，所以我们这里需要引入离散化。\n\n离散化模板抄的是大佬的。\n\n应该是非常好用的一个模板，在此推荐给大家。\n\n然后就是线段树了/\n\n我在这里要着重讲一下让本蒟蒻痛苦不已的pushdown操作。\n\npushdown操作是线段树的精髓！！\n\n我们假设节点now所表示的区间[L,R]，且tag[now]=id,说明now节点的整个区间都被id覆盖，就不需要再继续往它的儿子节点传递这一信息。只有当我们需要修改这个大区间的某一个子区间的时候，我们才把当前的标记下传到左右子节点，然后把当前的tag[now]清零。\n\n这个过程请大家一定好好理解，非常重要。\n\n最后我们需要统计答案，使用标记数组。\n\nv[i]表示第i号海报是否被遍历过，注意，它有可能只被挡住一部分。\n\n所以我们得出了完整思路：\n\n输入数据，直接离散化，然后按照排好序之后的海报一张一张地开始修改，pushdown，最后依次寻找答案。\n\n代码：\n```cpp\n#include<cstdio>\n#include<algorithm>\n#define lson pos<<1\n#define rson pos<<1|1\nusing namespace std; \nconst int maxn=200004;    \nint tag[maxn<<2],v[maxn<<2],ans;      \nvoid mark(int l,int r,int now,int v) \n{\n    if(r<l) return;  \n    tag[now]=v;      \n}\nvoid pushdown(int l,int r,int now) \n{\n    if(tag[now]) \n    {\n        int mid=(l+r)>>1;  \n        mark(l,mid,now<<1,tag[now]); \n        mark(mid+1,r,now<<1|1,tag[now]); \n        tag[now]=0; \n    }\n}\nvoid update(int l,int r,int now,int L,int R,int id) \n{\n    if(l>=L&&r<=R)\n    {\n        tag[now]=id;  \n        return;   \n    }      \n    pushdown(l,r,now);   \n    int mid=(l+r)>>1;  \n    if(L<=mid) update(l,mid,now<<1,L,R,id); \n    if(R>mid) update(mid+1,r,now<<1|1,L,R,id);  \n} \nvoid getans(int l,int r,int now) \n{\n    if(tag[now]) \n    {\n        if(v[tag[now]]==0) \n        {\n            v[tag[now]]=1, ans++;\n        }\n        return; \n    }    \n    if(l==r) return; \n    int mid=(l+r)>>1; \n    if(mid>=l) getans(l,mid,now<<1); \n    if(r>mid) getans(mid+1,r,now<<1|1);   \n}  \nvoid re(int l,int r,int now) \n{\n    v[tag[now]]=0,tag[now]=0; \n    if(l==r) \n    {\n        return; \n    }\n    int mid=(l+r)>>1;  \n    if(l<=mid) re(l,mid,now<<1); \n    if(r>mid) re(mid+1,r,now<<1|1);  \n}\nint c;    \nint A[10002<<1];   \nstruct tree\n{\n    int l,r,L,R; \n}t[10001<<2];  \nint main()\n{\n    scanf(\"%d\",&c);\n    while(c--)\n    {\n        int n,cnt=0; \n        scanf(\"%d\",&n);\n        for(int i=1;i<=n;i++)\n        {\n            scanf(\"%d%d\",&t[i].l,&t[i].r);  \n            A[++cnt]=t[i].l, A[++cnt]=t[i].r; \n        }\n        sort(A+1,A+1+cnt);  \n        for(int i=1;i<=n;++i) \n        { \n            t[i].L=lower_bound(A+1,A+1+cnt,t[i].l)-A; \n            t[i].R=lower_bound(A+1,A+1+cnt,t[i].r)-A; \n        }    \n        for(int i=1;i<=n;i++) { \n            update(1,cnt,1,t[i].L,t[i].R,i);   \n        }\n        getans(1,cnt,1);   \n        printf(\"%d\\n\",ans);\n        ans=0;  \n        re(1,cnt,1);  \n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sytvqngv"
+  },
+  {
+   "lid": "t9erpowt",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1596599592,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 251723,
+    "name": "Schwarzkopf_Henkal"
+   },
+   "content": "题解里头一水的是离散化+线段树，这篇介绍一下珂朵莉树写法。\n\n珂朵莉树的原名是老司机树（Old Driver Tree），起源[CF896C](https://www.luogu.com.cn/problem/CF896C)，是一种暴力数据结构，特点是会用set就能打，而且自带离散化。稍微推销一下我自己写的[博客](http://175.24.116.241/index.php/2020/07/29/chtholly-tree/)，对珂朵莉树没有啥了解的可以去看看。\n\n我们知道珂朵莉树复杂度正确（某种意义上）的核心就在于那个区间推平 assign 操作。现在这题全是 assign 操作不用珂朵莉树用啥？\n\n那么针对这题的具体实现的话……会给你几个区间，然后我们对于每个区间，把它 assign 到当前区间的编号，最后扫一遍树里面的每一个块，标记一下，然后计数就可以了。具体的话，看代码吧。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,T,mk[10005];\nstruct node{\n    int l,r;\n    mutable int val;\n    friend bool operator<(node a,node b){\n        return a.l<b.l;\n    }\n};\nset<node>odt;\ntypedef set<node>::iterator iter;\niter split(int p){\n    iter it=odt.lower_bound({p,p,0});\n    if(it!=odt.end()&&it->l==p)\n        return it;//左闭右开\n    it--;\n    int l=it->l,r=it->r,val=it->val;\n    odt.erase(it);\n    odt.insert({l,p-1,val});\n    return odt.insert({p,r,val}).first;\n}\nvoid assign(int l,int r,int x){\n    iter itr=split(r+1),itl=split(l);\n    odt.erase(itl,itr);//左闭右开。\n    odt.insert({l,r,x});\n}\nint main(){\n    cin>>T;\n    while(T--){\n        odt.clear();\n        memset(mk,0,sizeof(mk));\n        cin>>n;\n        odt.insert({1,(int)1e8,0});\n        for(int i=1,a,b;i<=n;i++){\n            cin>>a>>b;\n            assign(a,b,i);\n        }\n        for(iter i=odt.begin();i!=odt.end();i++)\n            mk[i->val]=1;\n        int ans=0;\n        for(int i=1;i<=n;i++)\n            if(mk[i])\n                ans++;\n        cout<<ans<<'\\n';\n    }\n}\n```\nI'm Schwarzkopf Henkal.",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t9erpowt"
+  },
+  {
+   "lid": "3w9bjw8x",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1596029679,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 150879,
+    "name": "quest_2"
+   },
+   "content": "**写在最前**：本题解的思路是 $RUI \\_ R$ 大佬给小蒟蒻点拨的，在此先表示感谢， [点此膜大佬](https://www.luogu.com.cn/user/101984)\n\n**UPD**：稍微纠正了一些错误，加上了一些讲解（2020-7-29）\n\n### 题意稍加简述：\n\n其实是 [P3740](https://www.luogu.com.cn/problem/P3740) 的数（shuang）据（bei）加（jing）强（yan）题？这里搬运一波翻译。\n\n$\\mathtt{Bytetown}$ 城市要进行市长竞选，所有的选民可以畅所欲言地对竞选市长的候选人发表言论。为了**统 一 管 理**，城市委员会为选民准备了一个张贴海报的 $\\mathtt{electoral}$ 墙。\n\n**张贴规则如下**：\n\n1. $\\mathtt{electoral}$ 墙是一个长度为N个单位的长方形，每个单位记为一个格子；\n\n1. 所有张贴的海报的高度必须与 $\\mathtt{electoral}$ 墙的高度一致的；\n\n1. 每张海报以“$A\\quad B$”表示，即从第 $A$ 个格子到第 $B$ 个格子张贴海报；\n\n1. 后贴的海报可以覆盖前面已贴的海报或部分海报。\n\n现在请你判断，张贴完所有海报后，在 $\\mathtt{electoral}$ 墙上还可以看见多少张海报。\n\n但是那道绿题能 ${\\color{green}AC}$ 的代码（笔者那时候用的不离散化线段树）在这道紫题未必能过，为什么？~~笔者太蒻~~，一来海报数量增多，二来加入多组数据，增大了 $\\color{black}TLE$ 的可能性。我们需要找到一种更有（bao）效（li）的方法做题。\n\n### 向带伙隆重推荐：珂 朵 莉 树（ $\\mathtt{ODT}$ ）\n珂朵莉树是一种比线段树**更好打**，比树状数组**更易理解**，比分块**更暴力**的和树一点关系没有的数据结构，作为一个名字里带**树**的数据结构，他是用 $set$ 维护的（笑）。\n\n珂朵莉树支持的操作其实不少：区间修改、查找 $k$ 大值、区间赋值、区间询问$\\dots\\dots$其复杂度趋向 $m\\log{n}$ 。为什么？我们随后会讲。我们现在只需要知道，珂朵莉树可以切许许多多标程是线段树的题目，并且时不时**爆踩标程**（雾）。\n\n先来讲解珂朵莉树的有关思想：珂朵莉树的一个重要思想就是找集合里**需要修改的部分推平**（暴力的气息），再**添加**这个被推平区间的新点进入集合。（即把**用不着的清除，留下一个新的代表**）。而从整个集合里找到需要修改的部分，并对其单独修改，靠的是分裂 $\\operatorname{split}$ ：\n\n非常玄学的算法，我们画个图尝试理解流程。\n\n**一、从整个区间里分裂出要修改区间**\n\n首先我们需要找到目标位置所在区间\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ce3qwvey.png)\n这里我们二分找到下一张海报。那么下一张海报的迭代器 $-1$ 就是 $pos$ 所在的这张海报的位置。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/6q6m0pcl.png)\n\n将这张海报分割成 $l->pos-1$ 和 $pos->r$ 两个区间。这样我们就可以单独处理一部分的区间了。具体操作就是直接删掉这整个大块区间，然后再插入两个小块的区间（暴力气息逐渐浓厚）。\n\n**二、暴力赋值要修改的区间**\n\n这才是整个赋值实现里最精彩的部分，不如看一下图。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/swhfdktm.png)\n\n我们要把 $x->y$ 赋值成 $val$ ，倘若我们已经把 $x$ 到他的区间末尾， $y$ 到他的区间头这两段区间单独分离出来了，他们加在一起就是我们要赋值的区间。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/26bnlj5i.png)\n\n对于这两小块，我们暴力推平他们，暴力插入一个新区间，暴力赋值为 $val$ （~~毁灭即重建~~）\n\n这一思想体现在代码里就像下面这样:\n\n```cpp\n#define IT set<node>::iterator//纯粹懒得打\nstruct node\n{\n     int l, r;\n     mutable int val;\n//我们知道set里的普通元素是不能修改的，这里的mutable可以解决这一问题。\n     node(int a=0,int b=0,int c=0)\n     {\n          l = a;\n          r = b;\n          val = c;\n     }\n     bool operator <(const node a)const\n     {\n          return l < a.l;\n     }//重载运算符<，便于处理海报时从左到右处理\n};\nset<node> s;\nIT split(int pos)//将pos所在区间分裂成以pos为界线的两个小区间\n{\n     IT it= s.lower_bound(node(pos, 0, 0));\n     //取下一个海报头的位置，也就是这次要分裂的区间右限\n     if(it!=s.end()&&it->l==pos)\n     {//他不是最后一个海报（指位置），且他自己就是下一个海报的开头\n          return it;\n          //pos已经在我们是要更改的区间*it里了，到时候处理*it自己所在区间\n     }\n     it--;//处理上一个区间，这才是pos所在区间\n     int L = it->l, R = it->r, VAL = it->val;\n     s.erase(it);//这里到下个海报之前的这些位置就先删了\n     s.insert(node(L, pos-1, VAL));\n     //将我们删除的这个区间的前半部分（l~pos-1)加入集合\n     return s.insert(node(pos, R, VAL)).first;\n     //将我们删除的这个区间的后半部分(pos~r)加入集合\n     //不会有人不知道insert是有pair返回值的，而且返回值的first是插入的位置的吧！(yygq)\n}\nvoid assign(int l,int r,int val)\n{\n     IT it2 = split(r + 1), it1 = split(l);\n     //因为我们处理时是默认是左闭右开的区间，所以要找到r+1\n     //先找r+1防的是分离l的时候不小心把r+1所在区间删了\n     s.erase(it1, it2);\n     //这段都扬喽\n     s.insert(node(l, r, val));\n     //插回一个新代表，代表的val是我们要赋的新值\n}\n```\n有了上面这些操作，我们解决这道题已经游刃有余了，贴海报的动作无非就是**区间推平**，再赋上代表这张海报的编号值。我们可以用 $map$ 存最终情况下每种海报**是否已计入总数**，若出现则 $ans+\\!+$ ，$map$ 里对应的值改为 $true$ ，放一个主函数里的代码：\n\n```cpp\nmap<int, int> color;\nint main()\n{\n     ios::sync_with_stdio(0);//cin,cout信仰优化\n     int T;\n     cin >> T;\n     while (T--)\n     {\n          int N;\n          cin >> N;\n          s.clear();\n          color.clear();//清空set和map\n          s.insert(node(0, 1e7 + 7, 0));\n          //开始的时候有一个很大很大的白墙等着贴海报\n          for (int i = 1; i <= N; i++)\n          {\n               int l, r;\n               cin >> l >> r;\n               assign(l, r, i);\n               //区间赋值，覆盖前面的\n          }\n          int res = 0;\n          for (IT i = s.begin(); i != s.end(); i++)\n          {\n               if (i->val >= 1 && i->val <= N && !color[i->val])\n               //倘若这个地方贴过一张海报（val不为0）\n               //并且这张海报还没被统计过\n               {\n                    res++;\n                    color[i->val] = 1;//统计进这张海报\n               }\n          }\n          cout << res << endl;\n     }\n}\n```\n我们再来考虑之前的复杂度问题，为什么珂朵莉树可以逼近甚至超越线段树？其实很好解释，我们的 $set$ 里的元素可不是始终有 $N$ 个，我们经过 $\\operatorname{assign}$ 的**清除元素留代表**的工作，已经在不断地**消减我们的工作量**，最终这里的工作量是趋于 $\\log{n}$ 的（玄学）。\n\n### 代码如下：\n```cpp\n#include <iostream>\n#include <set>\n#include <map>\nusing namespace std;\n#define IT set<node>::iterator\nstruct node\n{\n     int l, r;\n     mutable int val;\n     bool operator<(const node &b) const\n     {\n          return l < b.l;\n     }\n     node(int a = 0, int b = -1, int c = 0)\n     {\n          l = a;\n          r = b;\n          val = c;\n     }\n};\n\nset<node> s;\n\ninline IT split(int pos)\n{\n     IT it = s.lower_bound(node(pos, 0, 0));\n     if (it != s.end() && it->l == pos)\n     {\n          return it;\n     }\n     it--;\n     int L = it->l, R = it->r, V = it->val;\n     s.erase(it);\n     s.insert(node(L, pos - 1, V));\n     return s.insert(node(pos, R, V)).first;\n}\ninline void assign(int l, int r, int val)\n{\n     IT it2 = split(r + 1), it1 = split(l);\n     s.erase(it1, it2);\n     s.insert(node(l, r, val));\n}\nmap<int, int> color;\nint main()\n{\n     ios::sync_with_stdio(0);\n     int T;\n     cin >> T;\n     while (T--)\n     {\n          int N;\n          cin >> N;\n          s.clear();\n          color.clear();\n          s.insert(node(0, 1e7 + 7, 0));\n          for (int i = 1; i <= N; i++)\n          {\n               int l, r;\n               cin >> l >> r;\n               assign(l, r, i);\n          }\n          int res = 0;\n          for (IT i = s.begin(); i != s.end(); i++)\n          {\n               if (i->val >= 1 && i->val <= N && !color[i->val])\n               {\n                    res++;\n                    color[i->val] = 1;\n               }\n          }\n          cout << res << endl;\n     }\n}\n```\n\n其实珂朵莉树的妙处不止止体现在这里，有兴趣的读者可以移步 [CF896C](https://www.luogu.com.cn/problem/CF896C) ，一道黑题，也是珂朵莉树和这个名字发源的地方，可以尝试体验一把。（~~逃~~）",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3w9bjw8x"
+  },
+  {
+   "lid": "q10gpnh6",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1582962700,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 187081,
+    "name": "jockbutt"
+   },
+   "content": "这是一道很经典的线段树+离散化。\n线段树其实没什么变化，按照模板套就行了，这不是重点。\n以下是这道题线段树的代码。\n```cpp\nvoid pushdown(int rt)\n{\n\tif(color[rt]!=-1)\n\t{\n\t\tcolor[rt<<1]=color[rt<<1|1]=color[rt];\n\t\tcolor[rt]=-1;\n\t}\n} \nvoid update(int L,int R,int c,int l,int r,int rt)\n{\n\tif(L<=l&&r<=R)\n\t{\n\t\tcolor[rt]=c;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tpushdown(rt);\n\tif(mid>=L)\tupdate(L,R,c,l,mid,rt<<1);\n\tif(mid<R)\tupdate(L,R,c,mid+1,r,rt<<1|1);\n}\nvoid query(int l,int r,int rt)\n{\n    if(color[rt]!=-1)\n    {\n        if(!hassh[color[rt]]) ans++;\n        hassh[color[rt]]=1;\n        return;\n    }\n    if(l==r) return;\n    int mid=(l+r)>>1;\n    query(l,mid,rt<<1);\n    query(mid+1,r,rt<<1|1);\n}\n```\n接下来（敲黑板，划重点）是离散化。\n\n浅谈离散化：离散化主要是对空间的优化。这道题有1e7的数组，再开个4倍就快爆了。离散化可以大大地减少所需的空间。\n\n离散化思想：用最简短的数组来表示一个很大的数组。就以这道题来说，假设有一个这样的区间：11111111111111111111，需要用20个变量来存，但是，你可以这样表示a[1].weizhi=1,a[1].color=1,a[2].weizhi=20,a[2].color=1这4个变量就存下了。\n\n具体实现有很多方法，以下是其中一种：\n```\nfor(int i=0;i<n;i++)\n\t\t{\n\t\t\tx[res++]=ll[i];\n\t\t\tx[res++]=rr[i];\n\t\t}\n\t\tsort(x,x+res);\n\t\tint ress=1;\n\t\tfor(int i=1;i<res;i++)\n\t\t{\n\t\t\tif(x[i]!=x[i-1])\n\t\t\t{\n\t\t\t\tx[ress++]=x[i];\n\t\t\t}\n\t\t}\n\t\tfor(int i=ress-1;i>0;i--)\n\t\t{\n\t\t\tif(x[i]!=x[i-1]+1)\n\t\t\t{\n\t\t\t\tx[ress++]=x[i-1]+1;\n\t\t\t}\n\t\t}\n\t\tsort(x,x+ress);\n```\n有点饶人。\n\n最后是AC代码：\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <cmath>\n#include <cstring>\n#include <algorithm> \nusing namespace std;\nint color[100100<<2];\nint\thassh[100100];\nint n,x[100100],ll[100100],rr[100100];\nint ans=0;\nvoid pushdown(int rt)\n{\n\tif(color[rt]!=-1)\n\t{\n\t\tcolor[rt<<1]=color[rt<<1|1]=color[rt];\n\t\tcolor[rt]=-1;\n\t}\n} \nvoid update(int L,int R,int c,int l,int r,int rt)\n{\n\tif(L<=l&&r<=R)\n\t{\n\t\tcolor[rt]=c;\n\t\treturn;\n\t}\n\tint mid=(l+r)>>1;\n\tpushdown(rt);\n\tif(mid>=L)\tupdate(L,R,c,l,mid,rt<<1);\n\tif(mid<R)\tupdate(L,R,c,mid+1,r,rt<<1|1);\n}\nvoid query(int l,int r,int rt)\n{\n    if(color[rt]!=-1)\n    {\n        if(!hassh[color[rt]]) ans++;\n        hassh[color[rt]]=1;\n        return;\n    }\n    if(l==r) return;\n    int mid=(l+r)>>1;\n    query(l,mid,rt<<1);\n    query(mid+1,r,rt<<1|1);\n}\nint erfen(int k,int w)\n{\n    int l=0,r=w-1;\n    while(l<=r)\n    {\n        int mid=(l+r)>>1;\n        if(k==x[mid]) return mid;\n        if(k>x[mid]) l=mid+1;\n        else r=mid-1;\n    }\n    return -1;\n}\nint main(){\n\tint t;\n\tscanf(\"%d\",&t);\n\twhile(t--)\n\t{\n\t\tans=0;\n\t\tscanf(\"%d\",&n);\n\t\tmemset(hassh,0,sizeof(hassh));\n\t\tmemset(color,-1,sizeof(color));\n\t\tfor(int i=0;i<n;i++)\n\t\t{\n\t\t\tscanf(\"%d%d\",&ll[i],&rr[i]);\n\t\t}\n\t\tint res=0;\n\t\tfor(int i=0;i<n;i++)\n\t\t{\n\t\t\tx[res++]=ll[i];\n\t\t\tx[res++]=rr[i];\n\t\t}\n\t\tsort(x,x+res);\n\t\tint ress=1;\n\t\tfor(int i=1;i<res;i++)\n\t\t{\n\t\t\tif(x[i]!=x[i-1])\n\t\t\t{\n\t\t\t\tx[ress++]=x[i];\n\t\t\t}\n\t\t}\n\t\tfor(int i=ress-1;i>0;i--)\n\t\t{\n\t\t\tif(x[i]!=x[i-1]+1)\n\t\t\t{\n\t\t\t\tx[ress++]=x[i-1]+1;\n\t\t\t}\n\t\t}\n\t\tsort(x,x+ress);\n\t\tfor(int i=0;i<n;i++)\n\t\t{\n\t\t\tint l=erfen(ll[i],ress);\n\t\t\tint r=erfen(rr[i],ress);\n\t\t\tupdate(l,r,i,0,ress,1);\n\t\t}\n\t\tquery(0,ress,1);\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q10gpnh6"
+  },
+  {
+   "lid": "l1do6gcn",
+   "title": "UVA10587 Mayor's posters",
+   "category": 2,
+   "time": 1580445511,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 48611,
+    "name": "_NoOne"
+   },
+   "content": "本题可离散化，也可动态开点 + 值域线段树，不过要开大概1e4 * 40的空间。\n\n一些设定：\n```cpp\nstruct segTree{\n\tint Lson, Rson; //左右儿子编号\n\tint l, r;\t//对应值域\n\tint color;\t//颜色标记\n};\nvector<segTree>Tree;\n#define Lnode Tree[node].Lson\n#define Rnode Tree[node].Rson\n```\n动态建树：\n```cpp\ninline void build(int &node, int L, int R){\n\tif(node) return;\n\tnode = ++tot;\n\tTree[node].l = L, Tree[node].r = R;\n}\n\nbuild(root, 1, 1e7);\n```\n每贴一张海报（读入l, r），就进行一次区间更新, 开辟左右儿子，对节点打上颜色标记：\n\n```cpp\ninline void change(int L, int R, int color, int node){\n\tif(!node) return;\n\tif(Tree[node].l == L && Tree[node].r == R){ \n\t\tTree[node].color = color;\n\t\treturn;\n\t}\n\tint mid = (Tree[node].l + Tree[node].r) >> 1;\n\tbuild(Lnode, Tree[node].l, mid), build(Rnode, mid + 1, Tree[node].r); \n\t\t//动态开辟左右儿子 左儿子的左右端点分别为父亲结点的l, mid\n\tpushTag(node); //下传标记\n\tif(R <= mid) change(L, R, color, Lnode);\n\telse if(L > mid) change(L, R, color, Rnode);\n\telse change(L, mid, color, Lnode), change(mid + 1, R, color, Rnode);\n}\n```\n最后查询用set即可：\n\n```cpp\nif(!node) return; //不存在结点 直接return\nif(Tree[node].color){ //叶子节点被染色 存入set 根据set的大小判断显示的海报数\n\ts.insert(Tree[node].color);\n\treturn;\n}\n```\nCode:\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN = 1e4 + 4;\nconst int LOG = 40;\ninline int read(){\n\tint x = 0, f = 1;\n\tchar ch = getchar();\n\twhile(!isdigit(ch)) ch = getchar();\n\twhile(isdigit(ch)) x = x * 10 + ch - 48, ch = getchar();\n\treturn x * f;\n}\nstruct segTree{\n\tint Lson, Rson; //左右儿子编号\n\tint l, r;\t//对应值域\n\tint color;\t//颜色标记\n};\nvector<segTree>Tree;\n#define Lnode Tree[node].Lson\n#define Rnode Tree[node].Rson\nint testCase, root, tot;\ninline void build(int &node, int L, int R){\n\tif(node) return;\n\tnode = ++tot;\n\tTree[node].l = L, Tree[node].r = R;\n}\ninline void pushTag(int node){\n\tif(!Tree[node].color) return;\n\tTree[Lnode].color = Tree[Rnode].color = Tree[node].color;\n\tTree[node].color = 0;\n}\ninline void change(int L, int R, int color, int node){\n\tif(!node) return;\n\tif(Tree[node].l == L && Tree[node].r == R){ \n\t\tTree[node].color = color;\n\t\treturn;\n\t}\n\tint mid = (Tree[node].l + Tree[node].r) >> 1;\n\tbuild(Lnode, Tree[node].l, mid), build(Rnode, mid + 1, Tree[node].r); //动态开辟左右儿子\n\tpushTag(node); //下传标记\n\tif(R <= mid) change(L, R, color, Lnode);\n\telse if(L > mid) change(L, R, color, Rnode);\n\telse change(L, mid, color, Lnode), change(mid + 1, R, color, Rnode);\n}\nset<int>s;\ninline void query(int L, int R, int node){\n\tif(!node) return; //不存在结点 直接return\n\tif(Tree[node].color){ //叶子节点被染色 存入set 根据set的大小判断显示的海报数\n\t\ts.insert(Tree[node].color);\n\t\treturn;\n\t}\n\tint mid = (Tree[node].l + Tree[node].r) >> 1;\n\tif(R <= mid) query(L, R, Lnode);\n\telse if(L > mid) query(L, R, Rnode);\n\telse query(L, mid, Lnode), query(mid + 1, R, Rnode); \n}\nint main(){\n\ttestCase = read();\n\twhile(testCase--){\n\t\ts.clear();\n\t\troot = tot = 0;\n\t\tint n = read();\n\t\tTree.clear(), Tree.resize(MAXN * LOG);\n\t\tbuild(root, 1, 1e7);\n\t\tfor(int i = 1; i <= n; i++){\n\t\t\tint l = read(), r = read();\n\t\t\tchange(l, r, i, root);\n\t\t}\n\t\tquery(1, 1e7, root);\n\t\tcout << s.size() << endl;\n\t}\n\treturn 0;\n}\n```\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l1do6gcn"
+  },
+  {
+   "lid": "g3rah6m9",
+   "title": "题解 UVA10587 【Mayor's posters】",
+   "category": 2,
+   "time": 1533783365,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 61442,
+    "name": "lisuier"
+   },
+   "content": "一看线段树没跑了对吧？\n就像染色一样，贴一张海报就把那一段染上新颜色，\n这就是个很裸的区间修改嘛，\n最后统计线段上有多少种不同颜色输出答案，\n完了。\n好吧其实没完\n注意海报长度明显爆内存\n所以要用离散化\n因为海报的张数显然爆不了内存\n关于离散化这是我找的例子\n\n离散化，如下面的例子，因为单位1是一个单位长度，将下面的\n\n      1   2   3   4  6   7   8   10\n\n     —  —  —  —  —  —  —  —\n\n      1   2   3   4  5   6   7   8\n\n离散化  X[1] = 1; X[2] = 2; X[3] = 3; X[4] = 4; X[5] = 6; X[7] = 8; X[8] = 10\n这样我们就优化了空间\n~~~\n#include<cstdio>\n#include<iostream>\n#include<cstring>\n#include<algorithm>\n#define ll long long\nusing namespace std;\nll sum[1000101]={0},add[1000101]={0},a[1001001],ans[1000101]={0};\nint n,m;\nstruct node{\n\tint s,id,id2;\n}e[1000101];\nvoid pushup(ll rt){\n    if(!sum[rt<<1]||!sum[rt<<1|1]||sum[rt<<1]!=sum[rt<<1|1])\n        sum[rt]=0;\n    else\n        sum[rt]=sum[rt<<1|1] ;\n}\nvoid pushdown(ll rt,ll ln,ll rn){\n\tif(add[rt]!=-1){\n\t\tadd[rt<<1]=add[rt];\n\t\tadd[rt<<1|1]=add[rt];\n\t\tsum[rt<<1]=add[rt];\n\t\tsum[rt<<1|1]=add[rt];\n\t\tadd[rt]=-1;\n\t}\n}\nvoid update(ll l,ll r,ll c,ll L,ll R,ll rt){\n\tif(l>=L&&r<=R){\n\t\tsum[rt]=c;\n\t\tadd[rt]=c;\n\t\treturn ;\n\t}\n\tll mid=(l+r)>>1;\n\tpushdown(rt,mid-l+1,r-mid);\n\tif(L<=mid)update(l,mid,c,L,R,rt<<1);\n\tif(R>mid) update(mid+1,r,c,L,R,rt<<1|1);\n\tpushup(rt);\n}\nvoid query(ll l,ll r,ll L,ll R,ll rt){\n\tif(sum[rt]==-1)\n        return ;\n    else if(sum[rt]>0){\n        ans[sum[rt]]=1;\n        return ;\n    }\n\tll mid=(l+r)>>1;\n\tpushdown(rt,mid-l+1,r-mid);\n\tquery(l,mid,L,R,rt<<1);\n\tquery(mid+1,r,L,R,rt<<1|1);\n\tpushup(rt);\n}\nbool cmp(node a,node b){\n\treturn a.s<b.s;\n}\nint main(){\n\tint t;\n\tscanf(\"%d\",&t);\n\twhile(t--){\n\tscanf(\"%d\",&m);\n\tfor(int i=1;i<=m;i++){\n\tscanf(\"%d%d\",&e[i].s,&e[i+m].s);\n\te[i].id=i;e[i+m].id=i+m;\t\n\t}\n\tsort(e+1,e+2*m+1,cmp);\n\t//build(1,n,1);\n\tint temp=-1;\n    n=0;\n    for(int i=1;i<=2*m;i++){\n        if(e[i].s==temp)\n            e[i].id2=n;\n        else{\n            e[i].id2=++n;\n            temp=e[i].s;\n        }\n        a[e[i].id]=e[i].id2;\n    }\n    memset(sum,-1,sizeof(sum));\n    memset(add,-1,sizeof(add));\n    memset(ans,0,sizeof(ans));\n    for(int i=1;i<=m;i++){\n    \tupdate(1,n,i,a[i],a[i+m],1);\n\t}\n\tquery(1,n,1,n,1);\n\tint cnt=0;\n\tfor(int i=1;i<=m;i++){\n\t\tif(ans[i]>0)cnt++;\n\t}\n\tprintf(\"%d\\n\",cnt);\t\n\t}\n    return 0;\n}\n~~~\n完了emm\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/g3rah6m9"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA10587",
+ "fetched_at": "2026-12-30T13:50:14+08:00",
+ "source": "luogu.com.cn"
+}

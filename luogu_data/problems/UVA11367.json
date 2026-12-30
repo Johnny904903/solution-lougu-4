@@ -1,0 +1,244 @@
+{
+ "pid": "UVA11367",
+ "type": "UVA",
+ "name": "Full Tank?",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  126,
+  148,
+  288
+ ],
+ "tagNames": [
+  "广度优先搜索 BFS",
+  "优先队列",
+  "队列"
+ ],
+ "totalSubmit": 2734,
+ "totalAccepted": 809,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "5 5\n10 10 20 12 13\n0 1 9\n0 2 8\n1 2 1\n1 3 11\n2 3 7\n2\n10 0 3\n20 1 4",
+   "170\nimpossible"
+  ]
+ ],
+ "content": {
+  "name": "Full Tank?",
+  "background": null,
+  "description": "有 $N$ 个城市和 $M$ 条双向道路构成一个无向图，通过一条道路的油耗就是该道路的边权。\n\n现在你需要回答 $q$ 个问题，在每个问题中，你需要求出一辆油箱容量为 $c$ 且起始时油箱为空的车从 $s$ 城市到 $e$ 城市至少要花多少钱，或报告无解。",
+  "formatI": "第一行两个整数 $N,M$，分别表示城市数和道路数。\n\n第二行 $N$ 个用空格分隔的整数 $p_0,p_1,\\dots,p_{N-1}$，分别表示每个城市每单位燃油的价格。\n\n接下来 $M$ 行，每行三个整数 $u,v,d$，表示 $u$ 城市和 $v$ 城市之间有一条油耗为 $d$ 的双向道路。\n\n接下来一行一个整数 $q$，表示询问数量。\n\n接下来的 $q$ 行每行三个整数 $c,s,e$，表示询问一辆容量为 $c$ 的车从 $s$ 城市到 $e$ 城市至少要花多少钱。",
+  "formatO": "对于每个询问，输出一行一个整数，表示至少花费的钱。特别地，如果容量为 $c$ 的车无法从 $s$ 城市到 $e$ 城市，输出一行 `impossible`。",
+  "hint": "对于 $100\\%$ 的数据，$1 \\leq N \\leq 10^3$，$0 \\leq M \\leq 10^4$，$1 \\leq p_i,d,c \\leq 100$，$0 \\leq u,v,s,e < N$，$1 \\leq q \\leq 100$。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "4geilc83",
+   "title": "Full Tank 题解",
+   "category": 2,
+   "time": 1675389514,
+   "upvote": 10,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 767096,
+    "name": "TKXZ133"
+   },
+   "content": "[Full Tank](https://www.luogu.com.cn/problem/UVA11367)\n\n### 题目大意\n\n给定一张 $n$ 个点，$m$ 条边的连通无向图，在每个点有一个加油站，油价为该点的点权，每条边的油耗为该边的边权。现给出若干询问，问一辆油箱容量为 $c$ 的车子是否能从 $s$ 开到 $e$，如果可以，求出最小所需的钱。\n\n### 思路分析\n\n看到这种有图有权求最小消耗的题，我们首先考虑最短路。\n\n第一步，观察数据范围。\n\n我们发现 $c$ 较小，$n$ 也不算大，这启示我们可以设计一个由剩余油量和点构成的二维状态，又因为存在多组询问，我们无法接受时间复杂度为 $O(nmT)$ 的 SPFA，所以考虑用 Dijkstra。\n\n第二步，考虑状态转移。\n\n在跑正常的最短路时，对于每一个已经更新完毕的点，我们都借助它来更新其他点，但在这题中，我们设计了二维的状态，在每一个点都有两种操作：扣油去往其他的点或是原地不动花钱加油，我们需要同时考虑这两种操作。\n\n具体的说，对于每一个二维的点 $(x,m)$（$x$ 表示当前位置，$m$ 表示当前油量），我们可以用这个点更新点 $(x,m+1)(m+1\\le c)$ 和所有的 $(y,m-w_{xy})(y\\in \\text{to}_x)$，更新方法类似于 Dijkstra。 \n\n然后就可以轻松写出代码了！\n\n### 代码\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2010,M=20020,C=105;//点数，边数，最大油箱容量\n\nint to[M],nxt[M],head[N],w[M],p[N];//图，边权，点权\nint idx,n,m,c,s,e,in1,in2,in3,ans,Q;\nint vis[N][C],dis[N][C];//二维的点，vis表示是否访问，dis是距离\n\nstruct node{int x,cost,you;}now;\nbool operator < (node a,node b){return a.cost>b.cost;}//在优先队列中按所花的钱排序\npriority_queue <node> q;\n\nvoid add(int u,int v,int c){idx++;to[idx]=v;w[idx]=c;nxt[idx]=head[u];head[u]=idx;}\n\nint bfs(int s){\n    while(!q.empty()) q.pop();//一定要清空！！！\n    memset(vis,0,sizeof vis);//初始化\n    memset(dis,0x3f,sizeof dis);\n    q.push(node{s,0,0});\n    dis[s][0]=0;\n    while(!q.empty()){\n        now=q.top();q.pop();\n        if(now.x==e) return now.cost;//到达终点\n        if(vis[now.x][now.you]) continue;\n        vis[now.x][now.you]=1;\n        if(now.you<c) //如果当前油箱没有满\n        if(dis[now.x][now.you+1]>now.cost+p[now.x]){\n            dis[now.x][now.you+1]=now.cost+p[now.x];//更新状态\n            q.push(node{now.x,now.cost+p[now.x],now.you+1});//加油，入队\n        }\n        for(int i=head[now.x];i;i=nxt[i]){\n            if(now.you<w[i]) continue;//无法通过\n            if(dis[to[i]][now.you-w[i]]>now.cost){//可以通过，更新状态\n                dis[to[i]][now.you-w[i]]=now.cost;\n                q.push(node{to[i],now.cost,now.you-w[i]});//扣油，入队\n            }\n        }\n    }\n    return -1;\n}\n\nint main(){\n    scanf(\"%d%d\",&n,&m);\n    for(int i=1;i<=n;i++)\n        scanf(\"%d\",&p[i]);\n    for(int i=1;i<=m;i++){\n        scanf(\"%d%d%d\",&in1,&in2,&in3);\n        in1++;in2++;//点从0到n-1，我们统一加1\n        add(in1,in2,in3);add(in2,in1,in3);\n    }\n    scanf(\"%d\",&Q);\n    while(Q--){\n        scanf(\"%d%d%d\",&c,&s,&e);\n        s++;e++;\n        ans=bfs(s);\n        if(ans==-1) puts(\"impossible\");//无解\n        else printf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4geilc83"
+  },
+  {
+   "lid": "pxhh3b3p",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1535550661,
+   "upvote": 8,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 56564,
+    "name": "ZiDing_ByronFinlso"
+   },
+   "content": "Full Tank?题解\n\n题意：\n有（1~1000）个城市和M条（1~10000）道路，构成无向图。每个城市都有加油站，不同加油站价格不同。通过一条道路的价值即油耗；请计算油箱容量为C的车，有起点S至终点E至少花费的油钱。如果不能到达输出 impossible 。\n\n处理：\ndp[i][j] 表示 到达 i 点剩余油量为j的时候的最小花费。\n转移的时候只有两种情况：加油或者出发去下一节点。\n加油时候只需要考虑加1升即可。因为如果加两升可以达到最优状态，那么加1升的状态再加1升同样可以扩展到最优状态。\n出发去下一节点的时候，费用不变，剩余油量减少，油量不够不能到达。\n但是不好找到最优状态，所以要用节点存储状态，然后用优先队列，每次弹出的节点一定是最优状态。\n\n使用链式前向星存图（head[x]要从-1开始因为节点可能为0），cost[i]为油价。\n\n其中iny(int x,int y,int z):u(x),d(y),p(z){}代表将u,d,p分别赋值为x,y,z。\n    \n    \n代码如下（C++）\n\n------------\n\n------------\n\n\t#include<iostream>\n\t#include<cstdio>\n\t#include<cstring>\n\t#include<string>\n\t#include<algorithm>\n\t#include<queue>\n\t#include<map>\n\t#include<cmath>\n\t#include<utility>\n\tusing namespace std;\n\tinline int read()\n\t{\n    \tchar ch=getchar();\n\t\tint x=0,f=1;\n\t\twhile((ch>'9'||ch<'0')&&ch!='-')\n    \t\tch=getchar();\n\t\tif(ch=='-')\n\t\t{\n\t\t\tf=-1;\n\t\t\tch=getchar();\n\t\t}\n\t\twhile('0'<=ch&&ch<='9')\n\t\t{\n        \tx=x*10+ch-'0';\n        \tch=getchar();\n    \t}\n\t\treturn x*f;\n\t}\n\tconst int N=1010;\n\tint cost[N],head[N],nxt[2*10*N];\n\tint to[2*10*N],edge[2*10*N];\n\tint dp[N][102];\n\tbool visit[N][102];\n\tint c,s,e,n,m,q,tot=-1;\n\tvoid add(int x,int y,int z)\n\t{\n\t\tto[++tot]=y;\n\t\tnxt[tot]=head[x];\n\t\tedge[tot]=z;\n\t\thead[x]=tot;\n\t\treturn ;\n\t}\n\tstruct iny\n\t{\n\t\tint d,u,p;\n\t\tiny(int x,int y,int z):u(x),d(y),p(z){}\n\t\tfriend bool operator < (iny a,iny b)\n\t\t{\n\t\t\treturn a.p>b.p;\n\t\t}\n\t};\n\tpriority_queue < iny > que;\n\tbool judger(int u,int d)\n\t{\n\t\tif(d+1<=c&&!visit[u][d+1]&&(dp[u][d+1]>dp[u][d]+cost[u]))\n\t\t\treturn 1;\n\t\treturn 0;\n\t}\n\tbool afford(int d,int v,int p,int pi)\n\t{\n      if(d>=p&&!visit[v][d-p]&&dp[v][d-p]>pi)\n\t\t\treturn 1;\n\t\treturn 0;\n\t}\n\tint BFS()\n\t{\n\t\twhile(!que.empty())\n\t\t\tque.pop();\n\t\tmemset(visit,false,sizeof(visit));\n\t\tmemset(dp,0x3f,sizeof(dp));\n\t\tdp[s][0]=0;\n\t\tque.push(iny(s,0,0));\n\t\twhile(!que.empty())\n\t\t{\n\t\t\tiny pre=que.top();\n\t\t\tque.pop();\n\t\t\tint ui=pre.u;\n\t\t\tint di=pre.d;\n\t\t\tint pi=pre.p;\n\t\t\tvisit[ui][di]=true;\n\t\t\tif(ui==e)\n\t\t\t\treturn pi;\n\t\t\tif(judger(ui,di))\n\t\t\t{\n\t\t\t\tdp[ui][di+1]=dp[ui][di]+cost[ui];\n\t\t\t\tque.push(iny(ui,di+1,dp[ui][di+1]));\n\t\t\t}\n\t\t\tfor(int i=head[ui];i!=-1;i=nxt[i])\n\t\t\t{\n\t\t\t\tint v=to[i],p=edge[i];\n\t\t\t\tif(afford(di,v,p,pi))\n\t\t\t\t{\n\t\t\t\t\tdp[v][di-p]=pi;\n\t\t\t\t\tque.push(iny(v,di-p,pi));\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn -1;\n\t}\n\tint main()\n\t{\n\t\tmemset(head,-1,sizeof(head));\n\t\tn=read();m=read();\n\t\tfor(int i=0;i<n;i++)\n\t\t\tcost[i]=read();\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint x,y,z;\n\t\t\tx=read();\n\t\t\ty=read();\n\t\t\tz=read();\n\t\t\tadd(x,y,z);\n\t\t\tadd(y,x,z);\n\t\t}\n\t\tq=read();\n\t\twhile(q--)\n\t\t{\n\t\t\tc=read();\n\t\t\ts=read();\n\t\t\te=read();\n\t\t\tint ans=BFS();\n\t\t\tif(ans==-1)\n\t\t\t\tprintf(\"impossible\\n\");\n\t\t\telse\n\t\t\t\tprintf(\"%d\\n\",ans);\n\t\t}\n\t\treturn 0;\n\t}\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pxhh3b3p"
+  },
+  {
+   "lid": "65viz79z",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1625297581,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 240191,
+    "name": "MY（一名蒟蒻）"
+   },
+   "content": "[UVA11367 Full Tank?](https://www.luogu.com.cn/problem/UVA11367)\n\n题目简述质量很好，不再赘述。\n\n---\n\n相信还是容易看出搜索的，而这种最短路径常规用 BFS 解决。\n\n不满足两段性？\n\n联想到最短路算法，不用 SPFA 一般选择 Dijkstra 。\n\n那么这题可以模仿堆优化的 Dijkstra ，每个点取出时最短路已经确定，这也和符合普通的 BFS 算法特性。\n\n---\n\n接下来考虑如何转移。\n\n记一个三元组 $(u,left,cost)$ 表示现在在 $u$ 城市，剩下 $left$ 升油，花费 $cost$ ； $dis_{u,left}$ 表示表示现在在 $u$ 城市，剩下 $left$ 升油的最小花费。\n\n- 对于三元组 $(u,left,cost)$ ，若 $left \\lt C$ ，则可以加一升油转移到 $(u,left+1,cost+p_u)$\n- 对于三元组 $(u,left,cost)$ ，设从 $u$ 到 $v$ 有一条边，若 $left \\ge W_{u\\ to\\ v}$ ，则可以转移到 $(v,left-W_{u\\ to\\ v},cost)$\n\n每次取出堆中花费最小的点。如果访问过则跳过，否则标记访问，更新 $dis$ 值，并从这个结点进行转移。直到第一次取出终点为止。\n\n结构体内需重载运算符。注意结点编号从 $0$ 开始。\n\n---\n\n代码部分\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <cstring>\n#include <queue>\n\nusing namespace std;\n\nconst int N=1e3+10,M=1e4+10;\n\nint n,p[N],fir[N],dis[N][110],tot,c,s,t;\nstruct edge {int to,w,nex;} e[M << 1];\nbool vis[N][110];\nstruct node\n{\n\tint city,oil,money;\n\tbool operator <(const node &x) const {return money > x.money;}\n} ;//三元组\n//前向星\ninline void add(int u,int v,int w)\n{\n\te[++tot]=(edge) {v,w,fir[u]};\n\tfir[u]=tot; return ;\n}\n//优先队列 BFS\ninline int bfs()\n{\n\tpriority_queue <node> h;\n\tmemset(vis,false,sizeof(vis));\n\tmemset(dis,0x3f,sizeof(dis));\n\th.push((node) {s,0,0});\n\tdis[s][0]=0;\n\tint u,v,k,cost;\n\twhile(!h.empty())\n\t{\n\t\tu=h.top().city; k=h.top().oil; cost=h.top().money;\n\t\th.pop();\n\t\tif(vis[u][k]) continue ;\n\t\tif(u == t) return cost;\n\t\tvis[u][k]=true;\n\t\t\n\t\tif(k < c && cost+p[u] < dis[u][k+1]) h.push((node) {u,k+1,dis[u][k+1]=cost+p[u]});\n\t\tfor(int i=fir[u];i;i=e[i].nex)\n\t\t\tif(e[i].w <= k && cost < dis[v=e[i].to][k-e[i].w])\n\t\t\t\th.push((node) {v,k-e[i].w,dis[v][k-e[i].w]=cost}); \n\t}\n\treturn -1;\n}\n\nint main()\n{\n//\tfreopen(\"work.in\",\"r\",stdin); freopen(\"work.out\",\"w\",stdout);\n\tint m,u,v,w;\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=0;i<n;i++) scanf(\"%d\",&p[i]);\n\twhile(m--)\n\t{\n\t\tscanf(\"%d%d%d\",&u,&v,&w);\n\t\tadd(u,v,w); add(v,u,w);\n\t}\n\tscanf(\"%d\",&m);\n\twhile(m--)\n\t{\n\t\tscanf(\"%d%d%d\",&c,&s,&t);\n\t\tw=bfs();\n\t\tif(~w) printf(\"%d\\n\",w);\n\t\telse puts(\"impossible\");\n\t}\n//\tfclose(stdin); fclose(stdout);\n\treturn 0;\n}\n```\n\n$\\text{Thank you for your reading !}$",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/65viz79z"
+  },
+  {
+   "lid": "r7gvyuae",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1562680642,
+   "upvote": 4,
+   "replyCount": 6,
+   "favorCount": 0,
+   "author": {
+    "uid": 122599,
+    "name": "【天朝】MILK"
+   },
+   "content": "## Full Tank?（POJ3635）\n------------\n#### 题目描述可以作为翻译\n------------\n### Breif Description\n\n\t有N个城市和M条道路，构成一条无向图。\n\n\t在每个城市里边都有一个加油站，不同的加油站的价格都不一样。\n\n\t通过一条道路的油耗就是该道路的边权。\n\n\t现在你需要回答不超过100个问题，在每个问题中，请计算出一条油箱容量为C的车子，从起点S到终点T至少要花多少钱。\n\n### Input\n\n\t第一行两个整数城市数N（1≤N≤1000），道路数M（0≤M≤10000）。\n\n\t接下来的N个整数为每个城市的油的价格A（1≤A≤100）。\n\n\t接下来的M行每行三个整数A,B,V。描述A到B（0≤V<N）有一条油耗为V（1≤V≤100）的道路。\n\n\t接下来的一个整数Q为询问数量（1≤Q≤100）。\n\n\t接下来的Q行每行三个整数C（1≤C≤100）,S,T。询问一辆容量为C的车从S到T至少要花多少钱。\n\n### Output\n\n\t对于每个询问，每一行回答一个数至少花费的钱。如果不能到达输出\"impossible\"。\n\n### Analyze \n\n\t来一波分析，其实看上去他的数据范围不是很友好（感觉不适合搜索），但是先走一步算一步吧。\n\n## Our Ways\n\n### First Way： 爆搜\n\n顾名思义：就是会爆炸的搜索。\n\n哎，**搜不来**。\n\n------------\n\n### Second Way：优先队列搜索\n\n顾名思义：就是**优先队列优化搜索**。\n\n\n**回顾：**\n\n优先队列优化**迪杰特斯拉（DIJKSTRA）**\n\n以小根堆维护当前位置以及距离值。\n\n其实呢，这道题目也**类似**。\n\n使用一个二元组来表示每个状态：(city,oil)\n\n对于每个问题单独进行一次**BFS**。\n\n起始状态为(S,0)。\n\n每个状态的分支有：\n\n1.若oil<C，可以加一升油，(city,oil+1)，费用Price[city]。\n\n2.对于与此城市相连的另一个城市，且油量可以访问，(next,oil-w)。（此处w为边权）\n\n我们不断取出优先队列的堆顶进行扩展，并更新其在D数组的值，直到终点T状态第一次被取出即可停止BFS，输出答案。\n\n**（注：以上第二种方法搬运自《算法竞赛进阶指南》）**\n\n**辣**么，接下来就是算法实现。\n\n\n------------\n### 提醒：\n\n#### 1.注意多组数据!!!\n\n#### 2.注意城市序数是从0到N-1的!!!\n\n#### 3.基础要求：堆·结构体·宽度优先搜索\n\n#### 4.手写堆，有点小丑，请见谅\n\n\n------------\n\n### 代码 \n\n------------\n\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<cmath>\n#include<cstring>\n#include<cstdlib>\n#include<ctime>\n#include<cstdio>\nusing namespace std;\nstruct Heap{int city,oil,money;}D[100005];\nint S,T,C,V[1005][105],Map[1005][1005],N,M,Top,Num[1005];\nvoid AddHeap(int x,int y,int z)//入堆，小根堆\n{\n\tTop++;D[Top].money=x;D[Top].city=y;D[Top].oil=z;\n\tint Now=Top;\n\twhile(Now>1&&D[Now].money<D[Now/2].money)swap(D[Now],D[Now/2]),Now/=2;\n}\nvoid Delete()//删除堆顶\n{\n\tD[1]=D[Top];Top--;\n\tint Now=1,P;\n\twhile(Now*2<=Top)\n\t{\n\t\tif(Now*2==Top||D[Now*2].money<=D[Now*2+1].money)P=Now*2;\n\t\tif(Top>=Now*2+1&&D[Now*2].money>D[Now*2+1].money)P=Now*2+1;\n\t\tif(D[P].money<D[Now].money)swap(D[P],D[Now]),Now=P;else break;\n\t}\n}\nvoid BFS()//宽搜\n{\n\tTop=0;AddHeap(0,S,0);//money,city,oil\n\twhile(Top)\n\t{\n\t\tint City=D[1].city,Money=D[1].money,Oil=D[1].oil;\n\t\tDelete();//Delete Top\n\t\tV[City][Oil]=1;\n\t\tif(City==T){printf(\"%d\\n\",Money);return;}\n\t\tif(Oil<C&&!V[City][Oil+1])AddHeap(Money+Num[City],City,Oil+1);\n\t\tfor(int i=0;i<N;i++)if(Map[City][i]&&Oil>=Map[City][i]&&!V[i][Oil-Map[City][i]])AddHeap(Money,i,Oil-Map[City][i]);\n\t}\n\tprintf(\"impossible\\n\");\n}\nint main()\n{\n\twhile(~scanf(\"%d%d\",&N,&M))\n\t{\n\t\tfor(int i=0;i<N;i++)scanf(\"%d\",&Num[i]);\n\t\tint x,y,z;\n\t\tfor(int i=1;i<=M;i++)\n\t\t{\n\t\t\tscanf(\"%d%d%d\",&x,&y,&z);\n\t\t\tMap[x][y]=z;Map[y][x]=z;//无向图 \n\t\t}\n\t\tint Q;scanf(\"%d\",&Q);\n\t\tfor(int i=1;i<=Q;i++)\n\t\t{\n\t\t\tscanf(\"%d%d%d\",&C,&S,&T);\n\t\t\tBFS();\n\t\t\tmemset(V,0,sizeof(V));\n\t\t}\t\n\t}\n\treturn 0;\n}\n```\n------------\n\n### 友情链接\n\n1. 本[蒟蒻](https://www.luogu.org/blog/xinyueaaaa/)的博客\n\n2. [题目链接](https://www.luogu.org/problemnew/show/UVA11367)\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r7gvyuae"
+  },
+  {
+   "lid": "5148af9h",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1595496351,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 268189,
+    "name": "友利奈緒"
+   },
+   "content": "## bfs+优先队列\n\n题目大意：给出一个无向图，每经过一条权值为x的边就会减少x升油，可以在每个点进行加油（代价不同），对于q次询问，每次求出到达终点所需最小代价\n不难看出这是一个每次扩展时代价不同的最短路问题，一般来说，在解决这种问题时，我们可以考虑SPFA以及优先队列。SPFA的最坏复杂度可以达到N²，这里我们说一下优先队列。\n\n优先队列相当于一个二叉堆，可以每次从队列中取出当前代价最小的状态进行扩展。并且由于该状态已经是队列中代价最小的，所以一旦出队，在后续更新中便不会再被更新。也就是说第一次出队时即为该状态的最小代价\n\n那么，它该如何实现呢？\n\n如果只记录一个状态，可以直接用stl里的优先队列函数\n\n这个函数默认是从大到小排序\n```cpp\npriority_queue<int> que;\n```\n但像这道题，我们要同时记录油量，代价等多个状态，并且还要从小到大排序，于是我们需要一个结构体\n```cpp\nstruct Node \n{\nint pos,oil,sp;//分别是节点编号，油量，以及代价\nbool operator < (const Node & a) const\n    {\n        return sp>a.sp;\n    }\n};\npriority_queue<Node> que;\n```\n至于存边，我比较喜欢用vector数组实现的邻接表实现，因为感觉实现起来比较直观，链式前向星也不是不行\n\n我们用一个二元组(x,y)来表示在x点，油量剩余y时的最少花费，从起始状态(s,0)进行bfs，当油量未满时，可以每次加一升油，更新状态继续bfs。当剩余油量大于等于某条相连边的边权时，可以通过该边，扩展到新状态。\n\n由于优先队列中的点一旦被取出后就为最小代价，所以弹出后可以直接返回值得到答案\n\nAC代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN=1e3+5;\nconst int MAXO=1e2+5;\nconst int MAX=1e8+5;\nstruct miku{\n    int des;//节点 \n    int dist;//耗费 \n};\nstruct Node \n{\nint pos,oil,sp;\nbool operator < (const Node & a) const\n    {\n        return sp>a.sp;\n    }\n};\nint n,m,u,v,d,q,cap,s,e;\nint price[MAXN],vis[MAXN][MAXO],sp[MAXN][MAXO];//sp[i][j]储存在i点，油量为j时的耗费最小值\n//vis[i][j]标记在i点油量为j时是否处理过 \nvector<miku> vect[MAXN];//邻接表 \nvoid add(int a,int b,int c)//加边 \n{\n    miku tem;\n    tem.des=b;\n    tem.dist=c;\n    vect[a].push_back(tem);\n    tem.des=a;\n    tem.dist=c;\n    vect[b].push_back(tem);\n}\nint bfs()\n{\n\tpriority_queue<Node> que;\n\tNode now,next;\n\tnow.pos=s;\n\tnow.oil=0;\n\tnow.sp=0;\n\tsp[s][0]=0;\n\tque.push(now);\n\twhile(!que.empty())\n\t{\n\t\tnow=que.top();\n\t\tque.pop();\n\t\tif(now.pos==e) return now.sp;\n\t\tvis[now.pos][now.oil]=1;//说明该点出队，出队时即为最优结果 \n\t\tif(now.oil+1<=cap&&!vis[now.pos][now.oil+1])\n\t\t{\n\t\t\tsp[now.pos][now.oil+1]=sp[now.pos][now.oil]+price[now.pos];\n            next.pos=now.pos;\n            next.oil=now.oil+1;\n            next.sp=now.sp+price[now.pos];\n            que.push(next);\n\t\t}\n\t\tfor(int i=0;i<(int)vect[now.pos].size();i++)//寻找相连边 \n\t\t{\n\t\t\tint des=vect[now.pos][i].des;\n\t\t\tint tem=now.oil-vect[now.pos][i].dist;\n\t\t\tif(tem>=0&&!vis[des][tem]&&now.sp<sp[des][tem])//判断是否可行且优于之前方案\n\t\t\t{\n\t\t\t\tsp[des][tem]=now.sp;\n\t\t\t\tnext.pos=des;\n\t\t\t\tnext.oil=tem;\n\t\t\t\tnext.sp=now.sp;\n\t\t\t\tque.push(next);\n\t\t\t } \n\t\t}\n\t}\n\treturn -1;//判断是否找到答案\n}\nint main()\n{\n    scanf(\"%d%d\",&n,&m);\n    for(int i=0;i<n;i++)\n        scanf(\"%d\",&price[i]);\n    while(m--)\n    {\n        scanf(\"%d%d%d\",&u,&v,&d);\n\n        add(u,v,d);\n    }\n    scanf(\"%d\",&q);\n    while(q--)\n    {\n        scanf(\"%d%d%d\",&cap,&s,&e);\n        memset(vis,0,sizeof(vis));\n        for(int i=0;i<n;i++)\n            for(int j=0;j<MAXO;j++)\n                sp[i][j]=MAX;//由于要求最小代价，因此初值要赋大\n        int ans=bfs();\n        if(ans<0)\n            printf(\"impossible\\n\");\n        else\n            printf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5148af9h"
+  },
+  {
+   "lid": "91qmgwaq",
+   "title": "UVA11367 Full Tank?",
+   "category": 2,
+   "time": 1625629988,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 390770,
+    "name": "P8107"
+   },
+   "content": "[$\\color{blue}{\\text {pwp }~{\\to\\textbf{My blog}\\gets}}~\\text{qwq}$](https://www.luogu.com.cn/blog/390770/blogcenter)\n\n补充题目数据范围：$1\\leq c \\leq 100$。\n\n## 题解\n\n首先读题，发现有**图**，有**正边权**，求**最少花费**，可以考虑用 dijkstra 求最短路来解决。\n\n可是这道题既有点权（油价）又有边权，怎么解决呢？\n\n在 DP 中，解决后效性的方法之一就是升维。同样，在这一题中，也可以通过升维的方式，表示出每一个状态。\n\n考虑车有什么会变化的状态吗？很容易想到有 $3$ 个状态：**花费、所在城市、剩余油量**，使用一个**三元组** $(cost,city,fuel)$ 表示。\n\n如果跑 dijkstra 的话，需要一个状态作为小根堆排序依据，肯定是花费。\n\n每到一个城市，车有两种选择：**加 $1$ 升油（加多升油可以转化为多次加一升油）、前往下一个城市**。\n\n1. 加油：只有在当前车剩余油量 $<$ 车容量时才可以加油（当然这里写不等于也是可以的，~~想一想，为什么~~），可以从状态 $(cost,city,fuel)$ 扩展到 $(cost+p[city],city,fuel+1)$。\n\n2. 前往下一个城市：这就是普通的 dijkstra 模板了，当**边权 $w$ 小于剩余油量**时可以从状态 $(cost,city,fuel)$ 扩展到 $(cost,next\\_city,fuel-w)$。\n\n然后这道题就结束了。\n\n总的实现过程是：\n\n1. 使用优先队列 BFS（dijkstra），初始状态为 $(0,s,0)$，放入优先队列中。\n\n2. 从队首取出队中 $cost$ 最小的元素，考虑加 $1$ 升油或前往下一个城市，并把可扩展到的状态放入队列。\n\n3. 不断重复第二步，直到取出的三元组 $city=e$，这时的 $cost$ 即为答案（因为 BFS 保证第一次取出的就是最优解）。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/91qmgwaq"
+  },
+  {
+   "lid": "hdtvkxw0",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1594546700,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 50925,
+    "name": "EternalEpic"
+   },
+   "content": "本题为分层图最短路。\n\n考虑dis[u][f]为当前在u处，油量为f的最小代价。使用Dijkstra在分层图上跑。有两种选择，一种是原地加1单位的油，然后重新放入优先队列中，另一种是扣油，跑到能去的地方。当然前提是要满足dis松弛条件。\n\n如果仅仅是这样，还可能会TLE。我们考虑，它一次一步在分层图上跑，而且优先队列取出来的是dis最小的那个。所以只要一旦u等于e，就可以直接输出答案。如果所有的dis[e][0 ~ c]为最大值，表示走不通，输出impossible。\n\ncode:\n\n```cpp\n// Program written by Liu Zhaozhou ~~~\n#include <bits/stdc++.h>\n\n#define lowbit(x) x & -x\n#pragma GCC optimize(2)\n#pragma GCC optimize(\"Ofast,inline\")\n\nusing namespace std;\n\nnamespace Base {\n\tinline char gc(void)\n\t{\n\t\tstatic char buf[100000], *p1 = buf, *p2 = buf;\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf, 1, 100000, stdin), p1 == p2) ? EOF : *p1++;\n\t}\n\n\t#define gc() getchar()\n\n\ttemplate <class T> inline void read(T &x)\n\t{\n\t\tT flag = (T) 1; x = 0; static char ch = gc();\n\t\tfor (; ch > '9' || ch < '0'; ch = gc())\n\t\t\tflag = ch == '-' ? -1 : 1;\n\t\tfor (; ch >= '0' && ch <= '9'; ch = gc())\n\t\t\tx = (x << 1) + (x << 3) + (ch & 15);\n\t\tx *= flag; return;\n\t}\n\n\tinline void readstr(string&x) {\n\t\tx = \"\"; static char ch;\n\t\twhile (isspace(ch = gc()));\n\t\twhile (x += ch, !isspace(ch = gc()));\n\t}\n\n\tinline void readstr(char *s) {\n\t\tdo *s = gc(); while ((*s == ' ') || (*s == '\\n') || (*s == '\\r'));\n\t\tdo *(++s) = gc(); while ((~*s) && (*s != ' ') && (*s != '\\n') && (*s != '\\r'));\n\t\t*s = 0; return;\n\t}\n\n\tinline void printstr(string x, int num = 0, char ch = '\\n') {\n\t\tfor (int i = num; i < x.size(); ++i)\n\t\t\tputchar(x[i]); putchar(ch);\n\t}\n\n\tinline void readch(char&x) { while (isspace(x = gc())); }\n\n\tchar pf[100000], *o1 = pf, *o2 = pf + 100000;\n\t#define ot(x) (o1 == o2 ? fwrite(pf, 1, 100000, stdout), *(o1 = pf) ++= x : *o1 ++= x)\n\ttemplate <class T>\n\tinline void println(T x, char c = '\\n') {\n\t\tif (x < 0) ot(45), x = -x;\n\t\tstatic char s[15], *b; b = s;\n\t\tif (!x) *b ++= 48;\n\t\tfor (; x; * b ++= x % 10 + 48, x /= 10);\n\t\tfor (; b-- != s; ot(*b)); ot(c);\n\t}\n\n\ttemplate <class T> inline void write(T x) {\n\t\tif (x < 0) putchar('-'), x = -x;\n\t\tif (x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0'); return;\n\t}\n\n\ttemplate <class T> inline void writeln(T x) { write(x); puts(\"\"); }\n\ttemplate <class T> inline void writeln(T x, char c) { write(x); putchar(c); }\n\ttemplate <class T> inline void writeln(char c, T x) { putchar(c); write(x); }\n\n\ttemplate <class T> inline void chkmax(T &x, const T y) { x > y ? x = x : x = y; }\n\ttemplate <class T> inline void chkmin(T &x, const T y) { x < y ? x = x : x = y; }\n\ttemplate <class T> inline T max(const T&x, const T&y, const T&z) {\n\t\treturn x > y ? (x > z ? x : z) : (y > z ? y : z);\n\t}\n\n\ttypedef long long ll;\n\ttypedef unsigned long long ull;\n\ttypedef long double ld;\n\n\t#define Ms(arr, opt) memset(arr, opt, sizeof(arr))\n\t#define Mc(arr, opt) memcpy(arr, opt, sizeof(opt))\n\t#define Mp(x, y) make_pair(x, y)\n\n\tinline void file(string str) {\n\t\tfreopen((str + \".in\").c_str(), \"r\", stdin);\n\t\tfreopen((str + \".out\").c_str(), \"w\", stdout);\n\t}\n\n\tstruct Vector {\n\t\tdouble x, y;\n\t\tVector(double _x = 0, double _y = 0) : x(_x), y(_y) {}\n\n\t\tinline Vector Vary(void) { return Vector(x, -y); }\n\n\t\tinline bool operator < (const Vector&rhs)\n\t\tconst { return x == rhs.x ? y < rhs.y : x < rhs.x; }\n\t\tinline Vector operator - (const Vector&rhs)\n\t\tconst { return Vector(x - rhs.x, y - rhs.y); }\n\t\tinline Vector operator + (const Vector&rhs)\n\t\tconst { return Vector(x + rhs.x, y + rhs.y); }\n\n\t\tinline Vector operator * (const double&rhs)\n\t\tconst { return Vector(x * rhs, y * rhs); }\n\t\tinline Vector operator / (const double&rhs)\n\t\tconst { return Vector(x / rhs, y / rhs); }\n\n\t\tinline Vector operator * (const Vector&rhs)\n\t\tconst { return Vector(x * rhs.x - y * rhs.y, x * rhs.y + y * rhs.x); }\n\t}; typedef Vector Complex;\n}\n\nusing namespace Base;\n\nconst int Maxn = 1005, Maxm = 2e4 + 5;\nint n, m, c, s, e, q, cnt = 0, ans, p[Maxn];\nint head[Maxn], ver[Maxm], nxt[Maxm], edge[Maxm];\ninline void AddEdge(int u, int v, int w) {\n\tver[++cnt] = v, edge[cnt] = w, nxt[cnt] = head[u], head[u] = cnt;\n\tver[++cnt] = u, edge[cnt] = w, nxt[cnt] = head[v], head[v] = cnt;\n}\n\nstruct state {\n\tint u, d, f;\n\tstate(void) { u = d = f = 0; }\n\tstate(int _u, int _d, int _f) : u(_u), d(_d), f(_f) {}\n\tinline bool operator < (const state&rhs) const { return d > rhs.d; }\n};\n\nint dis[Maxn][105]; bool vis[Maxn][105];\ninline int Dijkstra(void) {\n\tint ret = 0x3f3f3f3f; priority_queue <state> q;\n\tMs(dis, 0x3f), Ms(vis, false);\n\tdis[s][0] = 0; q.push(state(s, 0, 0));\n\twhile (!q.empty()) {\n\t\tint u = q.top().u, f = q.top().f; q.pop();\n\t\tif (u == e) return dis[u][f];\n\t\tif (vis[u][f]) continue; vis[u][f] = true;\n\t\tif (f + 1 <= c && dis[u][f + 1] > dis[u][f] + p[u]) {\n\t\t\tdis[u][f + 1] = dis[u][f] + p[u]; q.push(state(u, dis[u][f + 1], f + 1));\n\t\t}\n\t\t\n\t\tfor (int i = head[u]; i; i = nxt[i]) {\n\t\t\tif (f >= edge[i] && dis[ver[i]][f - edge[i]] > dis[u][f]) {\n\t\t\t\tdis[ver[i]][f - edge[i]] = dis[u][f];\n\t\t\t\tq.push(state(ver[i], dis[ver[i]][f - edge[i]], f - edge[i]));\n\t\t\t}\n\t\t}\n\t} for (int i = 0; i <= c; i++) chkmin(ret, dis[e][i]); return ret;\n}\n\nsigned main(void) {\n//\tfile(\"\");\n\tread(n), read(m);\n\tfor (int i = 1; i <= n; i++) read(p[i]);\n\tfor (int i = 1, u, v, w; i <= m; i++)\n\t\tread(u), read(v), read(w), AddEdge(u + 1, v + 1, w);\n\tfor (read(q); q; q--) {\n\t\tread(c), read(s), read(e); ++s, ++e; ans = Dijkstra();\n\t\tif (ans == 0x3f3f3f3f) puts(\"impossible\"); else writeln(ans);\n\t}\n//\tfwrite(pf, 1, o1 - pf, stdout);\n\treturn 0;\n}\n\n/**/\n\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hdtvkxw0"
+  },
+  {
+   "lid": "odtwfpc5",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1552378665,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 114556,
+    "name": "SimonSu"
+   },
+   "content": "# **Full Tank？**\n\n这道题目就算法而言用的还都是比较简单的算法 \n\n大致是结构是用 bfs+优先队列+前向星\n\n需要特别注意的地方是题目给点的时候包含了‘0’ 将每一个节点的编号++ 就可以了ヾ(@^▽^@)ノ 并且存边的结构体大小应该为两倍\n\n其他都是在bfs队列里优先进行选择（注意：出队的时候才应该进行标记，因为priority_queue 的特点是在加入时使用你自定义的比较函数 所以遇到新的也需要放进去）\n\n另外的话就是从往下走与加油之间选择 也就很清楚了\n\n上代码：\n\n```cpp\n#include<stdio.h>\n#include<iostream>\n#include<string.h>\n#include<cmath>\n#include<algorithm>\n#include<queue>\n#include<stack>\n#define LL long long\n#define ULL unsigned long long\n#define debug cout<<\"bug\"<<endl;\nusing namespace std;\nconst int maxn=1010;\nint n,m;\nint price[maxn];\nint tot=0,head[maxn];\nstruct node{\n\tint v,w,nxt;\n}e[maxn*20];\n\nstruct point{\n\tint oil,u,cost;\n};\nint v[maxn][105];\ninline void add(int x,int y,int z)\n{\n\ttot++;\n\te[tot].v =y;\n\te[tot].nxt =head[x];\n    e[tot].w =z;\n    head[x]=tot;\n}\nstruct cmp{\n\tbool operator ()(const point &a,const point &b)\n\t{\n\t\treturn a.cost>b.cost;\n\t}\n};\n\ninline void bfs(int full,int b,int en)\n{\n\tmemset(v,0,sizeof v);\n\tpriority_queue<point,vector<point>,cmp>q;\n\t\n\tpoint s;\n\ts.u =b;\n\ts.oil =0;\n\ts.cost =0;\n\tq.push(s);\n\twhile(!q.empty())\n\t{\n\t\tpoint now=q.top();\n\t\tq.pop();\n\t\tint u=now.u;\n\t\tv[u][now.oil]=1;\n\t\tif(u==en)\n\t\t{\n\t\t\tprintf(\"%d\\n\",now.cost);\n\t\t\treturn;\n\t\t}\n\t\tif(now.oil <full && !v[u][now.oil +1])\n\t\t{\n\t\t\tpoint tmp;\n\t\t\ttmp.u=u;\n\t\t\ttmp.oil =now.oil +1;\n\t\t\ttmp.cost =now.cost + price[u];\n\t\t\tq.push(tmp);\n\t\t}\n\t\tfor(int i=head[u] ; i ;i = e[i].nxt)\n\t\t{\n\t\t\tif(now.oil>=e[i].w&&!v[e[i].v][now.oil-e[i].w])\n\t\t\t{\n\t\t\t\tpoint tmp;\n\t\t\t\ttmp.cost =now.cost ;\n\t\t\t\ttmp.oil=now.oil -e[i].w;\n\t\t\t\ttmp.u =e[i].v ;\n\t\t\t\tq.push(tmp);\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"impossible\\n\");\n}\n\nint main()\n{\n\twhile(~scanf(\"%d%d\",&n,&m))\n\t{\n\t\tint a,b,c;\n\t\tmemset(head,0,sizeof head); tot=0;\n\t\tfor(int i=1;i<=n;i++) scanf(\"%d\",&price[i]);\n\t\tfor(int i=1;i<=m;i++) \n\t\t    scanf(\"%d%d%d\",&a,&b,&c),a++,b++,add(a,b,c),add(b,a,c);\n\t\tscanf(\"%d\",&m);\n\t\twhile(m--)\n\t\t{\n\t\t    scanf(\"%d%d%d\",&a,&b,&c);\n\t\t    b++,c++;\n\t\t    bfs(a,b,c);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/odtwfpc5"
+  },
+  {
+   "lid": "72ufa04r",
+   "title": "UVA11367 Full Tank? 题解",
+   "category": 2,
+   "time": 1652678459,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 421265,
+    "name": "eastcloud"
+   },
+   "content": "## UVA11367 Full Tank? 题解\n\n### 题目分析\n\n题目求的是从一个点到另一个点所花费的最少油钱，由于是在图上进行，每个点的油的价值有不一样，所以我们可以采用广搜的方式对答案进行搜索。\n\n对于状态的确定，我们则关注车行驶时改变的量分别为位置与剩余油量，我们便可以采用两个变量表示现在汽车的状态。\n\n但问题在于整个广搜队列不满足单调性，会导致答案不一定为最优解，这启发我们加入单调队列。\n\n### 具体实现\n\n将队列改为一个小根堆并多记录一个花费的状态，每次将队列中花费最小的状态取出操作，可以发现每个状态第一次出队时便为当前状态的最少代价（因为能被更新的状态的花费都较大）。\n\n每次状态的具体操作则分为两种情况：\n\n1. 如果容量没满，把加一升油后的状态加入队列。\n\n2. 如果到相邻的一个城市的油够，把前往相邻城市后的状态加入队列。\n\n最后记得还要记录每一个状态，每次状态出队时如果前面已经操作过就不再进行操作。\n\n### 代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#include<queue>\n#include<vector>\nusing namespace std;\nstruct Node{\n\tint mon,left,loc;\n};\nstruct road{\n\tint c,v;\n};\nbool operator <(const Node &a,const Node &b){\n\treturn a.mon>b.mon;\n}\npriority_queue<Node> t;\nvector<road> l[1001];\nint cost[1001];\nint vis[1001][1001];\nint main(){\n\tint n,m,x,y,q,c,u,v,d;\n\tcin>>n>>m;\n\tfor(int i=0;i<n;i++) cin>>cost[i];\n\tfor(int i=1;i<=m;i++){\n\t\tcin>>x>>y>>d;\n\t\tl[x].push_back((road){d,y});\n\t\tl[y].push_back((road){d,x});\n\t}\n\tcin>>q;\n\twhile(q--){\n\t\tint flag=0;\n\t\tmemset(vis,0,sizeof(vis));\n\t\tcin>>c>>u>>v;\n\t\twhile(!t.empty()) t.pop();\n\t\tt.push((Node){0,0,u});\n\t\twhile(!t.empty()){\n\t\t\tint mon=t.top().mon,left=t.top().left,u=t.top().loc;\n\t\t\tt.pop();\n\t\t\tif(vis[u][left]) continue;\n\t\t\tvis[u][left]++;\n\t\t\tif(u==v){\n\t\t\t\tcout<<mon<<endl;\n\t\t\t\tflag=1;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tif(left!=c){\n\t\t\t\tt.push((Node){mon+cost[u],left+1,u});\n\t\t\t}\n\t\t\tfor(int i=0;i<l[u].size();i++){\n\t\t\t\tif(l[u][i].c>left) continue;\n\t\t\t\tt.push((Node){mon,left-l[u][i].c,l[u][i].v});\n\t\t\t}\n\t\t}\n\t\tif(!flag) cout<<\"impossible\"<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/72ufa04r"
+  },
+  {
+   "lid": "rqvds1gd",
+   "title": "UVA11367题解",
+   "category": 2,
+   "time": 1638670247,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 138106,
+    "name": "yqs9311"
+   },
+   "content": "*本题是《算法竞赛进阶指南》上的例题\n \n提供一个不需要 $dis$ 数组的解法\n\n可以发现，对于每一个状态，我们关心的只有它所在的位置，它已经花费的钱数，现在油箱里还有多少油，\n\n那么我们可以用一个三元组 $(money,oil,u)$ 来表示它，而每一步我们可以做出的决策只有两种：(设 $price[i]$ 为加油花费，$c$ 为油箱容量, $E$ 为边集, $len[(u,v)]$ 为边长）\n\n1. $\\forall oil<c,(money,oil,u)\\Rightarrow (money+price[u],oil+1,u)$\n\n2. $\\forall (u,v)\\in E \\wedge oil\\geq len[(u,v)],(money,oil,u) \\Rightarrow (money,oil-len[(u,v)],v)$\n\n初始状态：$(0,0,s)$\n\n目标状态：$(/,/,e)$\n\n我们可以用优先队列 bfs 解决，以 $money$ 为关键字排序，对于某一个状态，第一次取出的 $money$ 一定就是其最优解(同样，第一次访问某个点也一定是该点最优解），后面访问到可以直接忽略\n\n故打上 $vis[u][oil]$ 标记,而第一次访问到 $e$ 时直接返回输出答案（因为在该状态出队前，比它 $money$ 少的一定全部出队，就算后面还能再更新，也一定花费比 $money$ 大）\n\n代码：\n```cpp\n#include<bits/stdc++.h>\n#include<bits/extc++.h>\n#include<ext/rope>\nusing namespace std;\nusing namespace __gnu_pbds;\nusing namespace __gnu_cxx;\nnamespace FAST_IO\n{\n\ttemplate<typename T> void read(T &a)\n\t{\n\t\ta=0;\n\t\tint f=1;\n\t\tchar c=getchar();\n\t\twhile(!isdigit(c))\n\t\t{\n\t\t\tif(c=='-')\n\t\t\t{\n\t\t\t\tf=-1;\n\t\t\t}\n\t\t\tc=getchar();\n\t\t}\n\t\twhile(isdigit(c))\n\t\t{\n\t\t\ta=a*10+c-'0';\n\t\t\tc=getchar();\n\t\t}\n\t\ta=a*f;\n\t}\n\ttemplate <typename T> void write(T a)\n\t{\n\t\tif(a<0)\n\t\t{\n\t\t\ta=-a;\n\t\t\tputchar('-');\n\t\t}\n\t\tif(a>9)\n\t\t{\n\t\t\twrite(a/10);\n\t\t}\n\t\tputchar(a%10+'0');\n\t}\n\ttemplate <typename T> void writeln(T a)\n\t{\n\t\twrite(a);\n\t\tputs(\"\");\n\t}\n}\nconst int maxn=1005,maxm=10005;\nint n,m;\nint price[maxn];\nvector<pair<int,int> > g[maxn];\nint c,s,e,ans=INT_MAX;\nint vis[maxn][105];\nstruct node\n{\n\tint money,oil,pos;\t\n};\nbool operator < (node a,node b)\n{\n\treturn a.money>b.money;\n}\nvoid bfs()\n{\n\tstd::priority_queue<node> q;\n\tq.push((node){0,0,s});\n\t//vis[s][0]=true;\n\twhile(q.size())\n\t{\n\t\tnode x=q.top();\n\t\tq.pop();\n\t\tif(vis[x.pos][x.oil])\n\t\t{\n\t\t\tcontinue;\n\t\t}\n\t\tvis[x.pos][x.oil]=true;\n\t\t//cout<<x.money<<\" \"<<x.oil<<\" \"<<x.pos<<endl;\n\t\t\n\t\tif(x.pos==e)\n\t\t{\n\t\t\tans=x.money;\n\t\t\treturn; \n\t\t}\n\t\tif(!vis[x.pos][x.oil+1]&&x.oil<c)\n\t\t{\n\t\t\t//vis[x.pos][x.oil+1]=1;\n\t\t\tq.push((node){x.money+price[x.pos],x.oil+1,x.pos});\n\t\t}\n\t\t//cout<<\"?\"<<g[x.pos].size()<<endl;\n\t\tfor(int i=0;i<g[x.pos].size();i++)\n\t\t{\n\t\t\tint to=g[x.pos][i].first,len=g[x.pos][i].second;\n\t\t\t//cout<<\"d\"<<to<<\" \"<<len<<endl;\n\t\t\tif(x.oil<len)\n\t\t\t{\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif(!vis[to][x.oil-len])\n\t\t\t{\n\t\t\t\t//vis[to][x.oil-len]=true;\n\t\t\t\tq.push((node){x.money,x.oil-len,to});\n\t\t\t}\n\t\t}\n\t}\n}\nvoid init()\n{\n\tans=INT_MAX;\n\tfor(int i=0;i<maxn;i++)\n\t{\n\t\tfor(int j=0;j<105;j++)\n\t\t{\n\t\t\tvis[i][j]=0;\n\t\t}\n\t}\n}\nint main()\n{\n\tcin>>n>>m;\n\tfor(int i=0;i<n;i++)\n\t{\n\t\tcin>>price[i];\n\t}\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tint from,to,len;\n\t\tcin>>from>>to>>len;\n\t\t//cout<<from<<\" \"<<to<<\" \"<<len;\n\t\tg[from].push_back(make_pair(to,len));\n\t\tg[to].push_back(make_pair(from,len));\n\t}\n\tint q;\n\tcin>>q;\n\twhile(q--)\n\t{\n\t\tinit();\n\t\tcin>>c>>s>>e;\n\t\tbfs();\n\t\tif(ans==INT_MAX)\n\t\t{\n\t\t\tcout<<\"impossible\";\n\t\t}\n\t\telse\n\t\t{\n\t\t\tcout<<ans;\n\t\t}\n\t\tcout<<endl;\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rqvds1gd"
+  },
+  {
+   "lid": "8odzkicu",
+   "title": "题解 UVA11367 【Full Tank?】",
+   "category": 2,
+   "time": 1579938986,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 205344,
+    "name": "さらばだ"
+   },
+   "content": "这道题的主要思路是BFS+优先队列。\n\n题目要我们求给定起点和终点，最少花费多少油钱。油钱由两部分组成，即加油量*油价。\n\n在BFS中，我们最关键的一点就是搞清楚队列中的状态应该如何设定。因为本题中汽车有油箱容量，每到达一个地点，如果油箱中的油够开往下一个地点，或许我们就可以将开往下一个地点作为新的状态扩展到队列中，同时油量相应的减少。这提示我们在设计结点状态的时候，要有当前汽车的剩余油量，其次还要有当前汽车到达的城市(这是必须的)。最后，若我们采用普通队列的话，队列中的元素不满足目标函数值的单调性，因此要用优先队列维护。也就是构建一个小根堆，每次取出队头元素即花费油价最小的那个结点，以此为基础进行扩展。\n\n所以我们知道队列中一个结点的状态由三点构成：走到当前城市当前油量下的最小花费cost，当前城市编号city，当前汽车中的剩余油量cap。\n\n每个状态有两个分支：\n\n1.如果cap小于油箱容量，那么加一升油，花费相应的油钱(与城市有关)。注意加两升油或多升油是不必要的，因为后续也可以扩展到相应位置。不过也可以一直加知道油箱满，每次加油都先进行相应判断，然后再出队的时候一定要检查当前结点是否被访问，否则的话会入队很多相同的结点。\n\n2.如果当前油箱容量足够驶向下一城市，那么开往下一城市，扩展到新的状态。\n\n当目标城市第一次被取出的时候，返回相应的最小花费即可。\n\n```cpp\n#include<cstdio>\n#include<queue>\n#include<algorithm>\n#include<utility>\n#include<vector>\n#include<cstring>\nusing namespace std;\n\nint n, m;\nconst int maxn = 1e3 + 100;\nvector<pair<int,int> > G[maxn];\nint d[maxn][maxn];\nbool vis[maxn][maxn] = {false};//vis[city][fuel]\nint w[maxn];//price of the oil\nstruct rec{\n    int cost, city, fuel;\n    rec(int a,int b,int c):cost(a),city(b),fuel(c){}\n    friend bool operator<(rec a,rec b)\n    {\n        return a.cost > b.cost;//小根堆是大于号\n    }\n};\npriority_queue<rec> q;\nint capacity, st, ed;\nvoid init()\n{\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 0; i < n;i++)\n    {\n        scanf(\"%d\", &w[i]);\n    }\n    for (int i = 0; i < m;i++)\n    {\n        int u, v, d;\n        scanf(\"%d%d%d\", &u, &v, &d);\n        G[u].push_back(make_pair(v, d));\n        G[v].push_back(make_pair(u, d));\n    }\n}\nint BFS()\n{\n    memset(d, 0x3f, sizeof(d));\n    while (q.size())\n    {\n        q.pop();\n    }\n    q.push(rec(0, st, 0));\n    d[st][0] = 0;\n    while (q.size())\n    {\n        int now = q.top().city;\n        int cap = q.top().fuel;\n        int cost = q.top().cost;\n        q.pop();\n        if(vis[now][cap]==true)\n            continue;\n        vis[now][cap] = true;\n        if(now==ed)\n        {\n            return cost;\n        }\n        if(cap+1<=capacity&&vis[now][cap+1]==false&&d[now][cap+1]>d[now][cap]+w[now])//加一升油\n        {\n            d[now][cap + 1] = d[now][cap] + w[now];\n            q.push(rec(d[now][cap + 1], now, cap+1));\n        }\n        for (int i = 0; i < G[now].size();i++)\n        {\n            int tmp = G[now][i].first;\n            int dis = G[now][i].second;\n            if(cap>=dis&&d[tmp][cap-dis]>d[now][cap]&&vis[tmp][cap-dis]==false)//判断是否开往下一个城市\n            {\n                d[tmp][cap - dis] = d[now][cap];\n                q.push(rec(cost,tmp, cap - dis));\n            }\n        }\n    }\n    return -1;\n}\nint main()\n{\n    init();\n    int t;\n    scanf(\"%d\", &t);\n    while (t--)\n    {\n        scanf(\"%d%d%d\", &capacity, &st, &ed);\n        memset(vis, 0, sizeof(vis));\n        int ans = BFS();\n        if(ans==-1)\n            printf(\"impossible\\n\");\n        else\n        {\n            printf(\"%d\\n\", ans);\n        }\n    }\n    return 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8odzkicu"
+  },
+  {
+   "lid": "ins15iti",
+   "title": "四月二十一 周日练习",
+   "category": 2,
+   "time": 1555846679,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 104738,
+    "name": "countryhope_lzc"
+   },
+   "content": "# 上午三题：\n          1. A [Full Tank?] \n           (https://www.luogu.org/problemnew/show/UVA11367)\n          2. B [送礼物]  \n           (http://192.168.1.20/contest/54/problem/287)\n           （垃圾学校网的）\n          3. C [Freda的传呼机]\n           (http://192.168.1.20/contest/54/problem/288)\n           （依然校网）\n              \n\n------------\n## A题\n          利用BFS与优先队列以及dp数组的巧妙结合（玄学技巧），\n    最终搜出最优解。\n   vis数组在出队时才标记的原因：\n   \n   因为优先队列的存在，花费是按升序排列的，\n   如果在进队的时候标记，则将来不会有更优的\n   解来更新。那么是否这样就意味着不用标记了\n   呢？显然不是（其实只有一个dp数组就可以了应该）\n   ，会有更坏的状态过来想入队，所以vis要在出队的\n   时候标记一下。\n   \n   搜到终点即可返回答案的原因：\n   \n   因为有优先队列嘛，\n   可以用反证法证明，不会存在可行解先于最优解到\n   达终点，这里就不在赘述。\n   \n   下面代码，参考了1楼。。。。。\n\n```c\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nconst int N = 10005;\n\nstruct E {\n    int next, to, w;\n} edge[N << 1];\nint head[1005], cnt = -1;\n\nvoid add(int u, int to, int w) {\n    edge[++cnt].next = head[u];\n    edge[cnt].to = to;\n    edge[cnt].w = w;\n    head[u] = cnt;\n}\nint n, m;\nint G[1005];\nint s, t, c;\nint dp[1005][105];\nbool vis[1005][105];\n\nstruct node {\n    int u, rom, cost;\n    node(int x, int y, int z) : u(x), rom(y), cost(z) {}\n    friend bool operator<(node a, node b) { return a.cost > b.cost; }\n};\n\nint bfs() {\n    priority_queue<node> q;\n    memset(vis, false, sizeof(vis));\n    memset(dp, 0x3f, sizeof(dp));\n    dp[s][0] = 0;\n    q.push(node(s, 0, 0));\n    while (!q.empty()) {\n        node temp = q.top();\n        q.pop();\n        int x = temp.u;\n        int romi = temp.rom;\n        int costi = temp.cost;\n        vis[x][romi] = true;\n        if (x == t)\n            return costi;\n        if (romi + 1 <= c && !vis[x][romi + 1] && (dp[x][romi + 1] > dp[x][romi] + G[x])) {\n            dp[x][romi + 1] = dp[x][romi] + G[x];\n            q.push(node(x, romi + 1, dp[x][romi + 1]));\n        }\n        for (int i = head[x]; i != -1; i = edge[i].next) {\n            int v = edge[i].to, p = edge[i].w;\n            if (romi >= p && !vis[v][romi - p] && dp[v][romi - p] > costi) {\n                dp[v][romi - p] = costi;\n                q.push(node(v, romi - p, costi));\n            }\n        }\n    }\n    return -1;\n}\n\nint main() {\n    //\tfreopen(\"123.txt\",\"r\",stdin);\n    memset(head, -1, sizeof(head));\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &G[i]);\n    for (int i = 1; i <= m; i++) {\n        int x, y, z;\n        scanf(\"%d%d%d\", &x, &y, &z);\n        add(x, y, z);\n        add(y, x, z);\n    }\n    int q;\n    scanf(\"%d\", &q);\n    for (int i = 1; i <= q; i++) {\n        scanf(\"%d%d%d\", &c, &s, &t);\n        int ans = bfs();\n        if (ans == -1)\n            printf(\"impossible\\n\");\n        else\n            printf(\"%d\\n\", ans);\n    }\n    return 0;\n}\n```   ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ins15iti"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11367",
+ "fetched_at": "2026-12-30T13:50:35+08:00",
+ "source": "luogu.com.cn"
+}

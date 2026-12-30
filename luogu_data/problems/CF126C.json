@@ -1,0 +1,60 @@
+{
+ "pid": "CF126C",
+ "type": "CF",
+ "name": "E-reader Display",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 80,
+ "totalAccepted": 52,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "5\n01110\n10010\n10001\n10011\n11110\n",
+   "4\n"
+  ]
+ ],
+ "content": {
+  "name": "E-reader Display",
+  "background": "",
+  "description": "给定一个 $n \\times n$ 的正方形，初始时每个点都是 `0`。当接收到 $(x,y)$ 的命令时，$(x,x) \\rarr (x,y)$ 和 $(x,y) \\rarr (y,y)$ 段（包括两端点）中的每个点均发生反转（`1` 变 `0`，`0` 变 `1`）。 计算使输入的表每个点都变为 0 所需的最少命令数 $s$，并输出。",
+  "formatI": "第一行一个正整数 $n$，接下来 $n$ 行描述一个 $n \\times n$ 的由 ```0``` 或 ```1``` 组成的矩形。",
+  "formatO": "一行一个整数，表示把矩形改为全 ```0``` 的最少操作步数。",
+  "hint": "$1 \\leq n \\leq 2 \\times 10^3$，输入的数组只由 ```0``` 或 ```1``` 组成。",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ksdusnkk",
+   "title": "CF126C E-reader Display 题解",
+   "category": 2,
+   "time": 1667900291,
+   "upvote": 3,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 288716,
+    "name": "lzqy_"
+   },
+   "content": "遇到这种01矩阵翻转成目标矩阵的最优性决策，一般套路都是找到一种遍历方式，使得当遍历到点 $(x,y)$ 时，能影响 $(x,y)$ 的操作只有一种，且该操作能影响到的点都是未被遍历到的。\n\n用人话说就是找到没有后效性的遍历方式。\n\n对于这道题，看到 $(x,x),(y,y)$，考虑先把对角线画出来：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/okfyq148.png?x-oss-process=image/resize,m_lfit,h_170,w_225)\n\n如果用点对 $(x,y)$ 来唯一描述一个翻转操作，那么该操作就是从 $(x,y)$ 扩展到对角线上的两段翻转，大概长这样：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ewh9to00.png?x-oss-process=image/resize,m_lfit,h_170,w_225)\n\n考虑将对角线，对角线左侧，对角线右侧分开处理。只需要先处理完对角线两侧，然后对于对角线上仍然不为 $0$ 的地方单独进行操作即可。\n\n大致的遍历顺序如下：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/x26tipqs.png?x-oss-process=image/resize,m_lfit,h_170,w_225)\n\n即左侧从左往右、从下到上，右侧从右往左、从上到下。\n\n至于维护当前点是否为 $1$，由于操作没有后效性，所以只需要记录当前行、列分别被翻转了多少次即可。\n\n但是本人非常愚蠢地用 $2n^2$ 个树状数组维护了区间异或和，警钟撅烂。\n\n```cpp\n#include<bits/stdc++.h>\n#define il inline\nusing namespace std;\nconst int maxn=2010;\nil int read(){\n\tint x=0;\n\tchar c=getchar();\n\tfor(;!(c>='0'&&c<='9');c=getchar());\n\treturn c-'0';\n}\nint n,ans;\nint Tree1[maxn][maxn];\nint Tree2[maxn][maxn];\nil int Sum1(int t,int k,int sum=0){for(;k;k-=k&-k)sum^=Tree1[t][k];return sum;}\nil int Sum2(int t,int k,int sum=0){for(;k;k-=k&-k)sum^=Tree2[t][k];return sum;}\nil void Add1(int t,int k,int x){for(;k<=n+1;k+=k&-k) Tree1[t][k]^=x;}\nil void Add2(int t,int k,int x){for(;k<=n+1;k+=k&-k) Tree2[t][k]^=x;}\nil void Addh(int t,int l,int r){Add1(t,r+1,1),Add1(t,l,1);}\nil void Addl(int t,int l,int r){Add2(t,r+1,1),Add2(t,l,1);}\nint Query(int x,int y){return Sum1(x,y)^Sum2(y,x);}\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=n;j++)\n\t\t\tif(read()) Addh(i,j,j);\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=n;j>i;j--)\n\t\t\tif(Query(i,j))\n\t\t\t\tAddh(i,i,j),Addl(j,i,j),ans++;\n\tfor(int i=n;i;i--)\n\t\tfor(int j=1;j<i;j++)\n\t\t\tif(Query(i,j))\n\t\t\t\tAddh(i,j,i),Addl(j,j,i),ans++;\n\tfor(int i=1;i<=n;i++)\n\t\tif(Query(i,i)) ans++;\n\tprintf(\"%d\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ksdusnkk"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF126C",
+ "fetched_at": "2026-12-30T13:35:02+08:00",
+ "source": "luogu.com.cn"
+}

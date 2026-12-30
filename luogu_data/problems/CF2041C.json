@@ -1,0 +1,240 @@
+{
+ "pid": "CF2041C",
+ "type": "CF",
+ "name": "Cube",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  464
+ ],
+ "tagNames": [
+  "状压 DP"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "3\n1 2 3\n4 5 6\n7 8 9\n1 1 1\n2 2 2\n3 3 3\n4 3 0\n2 1 4\n9 8 9",
+   "5"
+  ]
+ ],
+ "content": {
+  "name": "Cube",
+  "background": "",
+  "description": "你有一个边长为 $n$ 的三维立方体，里面有 $n^3$ 个整数。现在你的任务是从中挑选出 $n$ 个数，并且使得它们的总和最小。然而，选择的数不能位于同一个平面上。也就是说，在三维坐标系中，不能从相同的 $x$ 坐标、$y$ 坐标或 $z$ 坐标中选择两个数。",
+  "formatI": "输入首先是一个整数 $n$，表示立方体的大小。接下来是 $n^3$ 个整数，这些数按照 $n$ 个二维矩阵的形式给出，每个矩阵代表立方体的一层。具体来说，输入会有 $n^2$ 行，每行有 $n$ 个数。对于每个位置 $(x, y, z)$，其对应的数在第 $((x-1) \\times n + y)$ 行的第 $z$ 列。\n\n- $2 \\leq n \\leq 12$\n- 立方体中的整数范围在 $0$ 到 $2 \\times 10^7$ 之间。",
+  "formatO": "输出为一个整数，表示根据规则从立方体中选择的 $n$ 个数的最小和。\n\n **本翻译由 AI 自动生成**",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 12,
+ "solutions_fetched": 12,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "qa58jf0f",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1753874014,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 708516,
+    "name": "AeeE5x"
+   },
+   "content": "很好的状态压缩 dp 练习题。\n\n思路详解\n---\n\n在 $n\\times n\\times n$ 的正方体中选 $n$ 个数，同层、行、列中能且只能选一个，使选的数之和最小。\n\n观察题意，出现了一个很明显的阶段“层”。考虑动态规划。\n\n观察数据范围，$n\\leq 12$，瞬间想到状态压缩。\n\n因此，以层作为阶段，用两个二进制串来表示此层之前行和列的使用情况，$1$ 表示已经被占用，$0$ 表示没有被占用。\n\n用 $a_{i,j,k}$ 表示第 $i$ 层、第 $j$ 行、第 $k$ 列上的数的值。\n\n定义状态 $dp_{i,row,col}$ 代表当前在第 $i$ 层，从 $1$ 到 $i-1$ 层中行的使用情况为 $row$，列的使用情况为 $col$。\n\n每次转移即枚举删去一对 $row$ 和 $col$ 中为 $1$ 的二进制位，取最小值。\n\n$$dp_{i,row,col}=\\begin{cases} 0 , i=0\\\\ \\min\\{dp_{i-1,row',col'}+a_{i,pr,pc}\\},i\\neq 0\\end{cases}$$\n\n其中 $0\\leq row'<row\\leq2^n-1$，且 $row=row'|2^{pr-1}$。\n\n其中 $0\\leq col'<col\\leq2^n-1$，且 $col=col'|2^{pc-1}$。\n\n或者说，$row'$ 和 $col'$ 分别为 $row$ 和 $col$ 去掉一个二进制位的数。也就是从没有被选择的行和列中选择一行和一列。\n\n除此之外，还有一个很显然的性质：在转移时，第 $i$ 层的 $row$ 和 $col$ 在二进制下 $1$ 的个数一定为 $i$。\n\n因此我们按照二进制下 $1$ 的个数将 $[0,2^n-1]$ 的所有数全部分类，在转移时只需遍历对应的位置即可。\n\n最终答案即为 $dp_{n,2^n-1,2^n-1}$。\n\n---\n\nCode:\n\n```cpp\n#include<bits/stdc++.h>\n//#include<owni/usefs.h>\n#define inf 0x3f3f3f3f\n#define lb(x) (x&(-x))\nusing namespace std;\n\nint n;\nint mp[14][14][14];\nint dp[14][4096][4096];\n\nint ct(long long x){\n\tint rs=0;\n\twhile(x){\n\t\tif(x&1) rs++;\n\t\tx>>=1;\n\t}\n\treturn rs;\n}\n\nvector<int> ve[14];\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n//\tfreopen(\"divide.in\",\"r\",stdin);\n//\tfreopen(\"divide.out\",\"w\",stdout);\n\t\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t\tfor(int j=1;j<=n;j++)\n\t\t\tfor(int k=1;k<=n;k++) cin>>mp[i][j][k];\n\t\n\tfor(int i=0;i<(1<<n);i++) ve[ct(i)].push_back(i);\n\t\n\tmemset(dp,0x3f,sizeof dp);\n\tdp[0][0][0]=0;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=0;j<ve[i].size();j++){\n\t\t\tfor(int k=0;k<ve[i].size();k++){\n\t\t\t\tint row=ve[i][j];\n\t\t\t\tint col=ve[i][k];\n\t\t\t\t\n\t\t\t\tfor(int p1=0;p1<n;p1++)\n\t\t\t\t\tfor(int p2=0;p2<n;p2++)\n\t\t\t\t\t\tif((row&(1<<p1))&&(col&(1<<p2))) dp[i][row][col]=min(dp[i][row][col],dp[i-1][row^(1<<p1)][col^(1<<p2)]+mp[i][p1+1][p2+1]);\n\t\t\t}\n\t\t}\n\t}\n\t\n\tcout<<dp[n][(1<<n)-1][(1<<n)-1];\t\n\t\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qa58jf0f"
+  },
+  {
+   "lid": "5pz9zunh",
+   "title": "CF2041C",
+   "category": 2,
+   "time": 1772759796,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1063832,
+    "name": "_tzhengqing_"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF2041C)\n\n~~Duel 时跳到这题还是比对手慢了四分钟，我已急哭~~\n\n朴素 dp 很难去重，又 $n \\le 12$，考虑状压。\n\n设 $dp_{i,j,k}$ 表示枚举到第 $i$ 面，第 $l$ 行是否已经填了格子（若 $j$ 二进制下从右往左数第 $l$ 位为 $1$ 表示填过，否则表示没填过），第 $m$ 列是否已经填了格子（若 $k$ 二进制下从右往左数第 $m$ 位为 $1$ 表示填过，否则表示没填过），那么可以得到转移方程\n\n```cpp\nint j2 = j - (1 << (l - 1)),k2 = k - (1 << (m - 1));\ndp[i][j][k] = min(dp[i][j][k],dp[i - 1][j2][k2] + a[i][l][m]);\n```\n\n但是因为前 $i$ 面会填 $i$ 个格子，需要注意 $j$ 和 $k$ 二进制位都恰好是 $i$ 个 $1$，并且 $j$ 二进制下从右往左数第 $l$ 位与 $k$ 二进制下从右往左数第 $m$ 位也都是 $1$。\n\n那么复杂度理应是 $\\mathcal{O}(n^3 \\times 2^{2n})$，但是有了那么多剪枝后一定跑不满，可以在八九百毫秒的时间内跑过这道题。\n\n```cpp\n#include <iostream>\n#include <algorithm>\n#include <queue>\n#include <vector>\n#include <cstring>\n#define lowbit(x) x&(-x)\nusing namespace std;\nint n,a[55][55][55],dp[13][4098][4098],ans;\nsigned main()\n{\n\tcin >> n;\n\tmemset(dp,0x3f,sizeof(dp));\n\tdp[0][0][0] = 0;\n\tfor(int i = 1;i <= n;i ++)\n\t{\n\t\tfor(int j = 1;j <= n;j ++)\n\t\t\tfor(int k = 1;k <= n;k ++)cin >> a[i][j][k];\n\t}\n\tfor(int i = 1;i <= n;i ++)\n\t{\n\t\tfor(int j = 0;j < (1 << n);j ++)\n\t\t{\n\t\t\tif(__builtin_popcount(j) != i)continue ;//可以算某个数二进制位中1的个数\n\t\t\tfor(int k = 0;k < (1 << n);k ++)\n\t\t\t{\n\t\t\t\tif(__builtin_popcount(k) != i)continue ;\n\t\t\t\tfor(int l = 1;l <= n;l ++)\n\t\t\t\t{\n\t\t\t\t\tif((j >> (l - 1)) % 2 == 0)continue ;\n\t\t\t\t\tfor(int m = 1;m <= n;m ++)\n\t\t\t\t\t{\n\t\t\t\t\t\tif((k >> (m - 1)) % 2 == 0)continue ;\n\t\t\t\t\t\tint j2 = j - (1 << (l - 1)),k2 = k - (1 << (m - 1));\n\t\t\t\t\t\tdp[i][j][k] = min(dp[i][j][k],dp[i - 1][j2][k2] + a[i][l][m]);//状态转移\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout << dp[n][(1 << n) - 1][(1 << n) - 1];\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5pz9zunh"
+  },
+  {
+   "lid": "x5fzkxl4",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1772248368,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 844860,
+    "name": "CommandSR"
+   },
+   "content": "## Solution\n\n难点在复杂度分析。\n\n先讲做法。看到 $n\\le 12$ 想到状压，设 $f_{i,s,t}$ 表示考虑前 $i$ 个面，当前 $y$ 坐标用过的集合为 $s$，$z$ 坐标用过的集合为 $t$ 的最小价值和。\n\n每次从没用过的坐标取点，转移方程：\n\n```\nf[i][s][t] = min(f[i][s][t], f[i-1][s^(1<<(u-1))][t^(1<<(v-1))] + a[i][u][v]);\n```\n\n空间上可以滚动数组优化。\n\n时间上需要枚举 $s$ 中的一个元素 $u$ 和 $y$ 中的一个元素 $v$，看似是 $O(n^32^{2n})$ 的。\n\n实际上观察到满足 $s$ 和 $t$ 的集合大小等于 $i$，所以直接把 $\\operatorname{popcount}(s)=s$ 的集合丢进 `vector` 中。枚举 $s$ 和 $t$ 时从 $i$ 对应的 `vector` 找。\n\n这样看时间复杂度是 $O(n^2\\sum_{i=1}^{n}\\binom{n}{i}^2)\\approx O(n^22^{2n})$，实际上跑不满，极限数据下的运算量亲测为 $101582208$。\n\n## Code\n\n代码输出了运算量。\n\n```cpp\n// Code By CommandSR (uid 844860)\n#include <bits/stdc++.h>\n#define int long long\n#define pb push_back\n#define F(i,a,b) for (int i=(a);i<=(b);++i)\n#define D(i,a,b) for (int i=(a);i>=(b);--i)\n#define TM cerr<<fabs(&Med-&Mbe)/1048576.0<<\"MB \"<<1.0*clock()/CLOCKS_PER_SEC*1000<<\"ms\\n\";\n#define FIO ios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\nusing namespace std;\nbool Mbe;\nvoid ckmin(int &x,int y) {if(y<x)x=y;}\n#define full ((1<<n)-1)\nconst int inf = 0x3f3f3f3f3f3f3f3f;\nint n, f[2][(1<<12)+5][(1<<12)+5];\nint a[15][15][15];\nvector<int> g[(1<<12)+5], h[15];\nvoid sol() {\n\tcin >> n;\n\tF(i, 1, n) F(j, 1, n) F(k, 1, n) cin >> a[i][j][k];\n\tF(i, 0, full) {\n\t\th[__builtin_popcount(i)].pb(i);\n\t\tF(j, 1, n) if (i & (1<<(j-1))) g[i].pb(j);\n\t}\n\tf[0][0][0] = 0;\n\tint o = 0, cnt = 0;\n\tF(i, 1, n) {\n\t\to ^= 1;\n\t\tF(s, 0, full) F(t, 0, full) f[o][s][t] = inf;\n\t\tfor (int s : h[i]) for (int u : g[s]) {\n\t\t\tfor (int t : h[i]) for (int v : g[t]) {\n\t\t\t\tif (f[o^1][s^(1<<(u-1))][t^(1<<(v-1))] != inf) {\n\t\t\t\t\tckmin(f[o][s][t], f[o^1][s^(1<<(u-1))][t^(1<<(v-1))] + a[i][u][v]);\n\t\t\t\t\t++cnt;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout << f[o][full][full] << '\\n';\n\tcerr << cnt << '\\n';\n}\nbool Med;\nsigned main() {\n\tFIO\n\tint T = 1; \n\tF(_, 1, T) sol();\n//\tTM\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x5fzkxl4"
+  },
+  {
+   "lid": "z7xtcmwf",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1759451650,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 726139,
+    "name": "残阳如血"
+   },
+   "content": "状压 DP。下面称所有 $z=i$ 的点构成的平面为第 $i$ 层。\n\n令 $f(i,S,T)$ 表示考虑前 $i$ 层选择了 $n$ 个点，其中 $x$ 坐标被选取集合为 $S$，$y$ 坐标被选取集合为 $T$，那么就可以得到状态转移方程：\n\n$$\nf(i,S,T)=\\min\\limits_{x\\in S\\land y\\in T}\\{f(i-1,S\\setminus x,T\\setminus y)+a_{i,x,y}\\}\n$$\n\n注意到枚举第 $i$ 行的 $S,T$ 时必然有 $\\mathrm{popcount}(S)=\\mathrm{popcount}(T)=i$，那么预处理出每一行的合法状态就可以加速转移。\n\n时间复杂度为\n\n$$\nO\\left(n^3+2^n+n^2\\sum_{i=1}^{n}\\dbinom{n}{i}^2\\right)=O\\left(n^2\\dbinom{2n}{n}\\right)\n$$\n\n可以通过本题，[AC Link](https://codeforces.com/contest/2041/submission/341570130)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z7xtcmwf"
+  },
+  {
+   "lid": "djgb7qi3",
+   "title": "CF2041C Cube",
+   "category": 2,
+   "time": 1742883586,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1038826,
+    "name": "wusixuan"
+   },
+   "content": "注意到 $n \\le 12$，于是乎考虑使用**状压 DP**。\n\n根据常见的套路，考虑将三维中的两维状压。\n\n不妨设 $dp_{i,st1,st2}$ 表示前 $i$ 层已经选了恰好 $i$ 个点（从题面可以看出每一层仅可能选 $1$ 个点），这 $i$ 个点占用 $y$ 轴方向的状态为 $st1$，占用 $z$ 轴方向的状态为 $st2$。\n\n---\n\n首先有一种朴素的思路：直接枚举 $i$ 和**上一层**的 $st1$ 和 $st2$，然后枚举这一层选择的点。\n\n设目前枚举的第 $i$ 层选择的点为 $(i,x,y)$，状压之后为 $wx=2^x$ 和 $wy=2^y$，默认 $x,y$ 从 $0$ 开始。\n\n转移方程很好写：\n\n$$\ndp_{i,st1|wx,st2|wy}=\\min(dp_{i,st1|wx,st2|wy},dp_{i-1,st1,st2}+a_{i,x,y})\n$$\n\n枚举 $i,x,y$ 需要 $O(n^3)$，然后 $st1$ 和 $st2$ 又是 $O(2^{2n})$。合起来是过不去的。\n\n需要优化。\n\n---\n\n我们考虑优化枚举范围：发现 $st1$ 实际上取不到那么多，$st2$ 也是。具体算一下，在 $i$ 固定的情况下，可能的种数正好是 $C_{n}^i$。\n\n于是考虑将 $i$ 对应的所有情况都存起来，到时候直接取即可。\n\n```cpp\nfor (int i = 1; i < (1 << n); i++)//枚举所有的状态\n\t\tv[__builtin_popcount(i) - 1].push_back(i);//存起来\n```\n\n`__builtin_popcount()` 是数一个数二进制下的 $1$ 的位数。\n\n于是我们发现 $O(n^3 \\times 2^{2n})$ 在这种实现方法下是跑不满的，因为 $C_{n}^i$ 的和总共也就 $2^n$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nint n;\nconst int N = 12;\nint dp[N][(1 << N) + 5][(1 << N) + 5];//注意空间\nvector<int> v[N];\nint a[N][N][N];\n\nint main() {\n\tcin >> n;\n\tfor (int i = 0; i < n; i++)\n\t\tfor (int j = 0; j < n; j++)\n\t\t\tfor (int k = 0; k < n; k++)\n\t\t\t\tcin >> a[i][j][k];\n\tfor (int i = 1; i < (1 << n); i++)\n\t\tv[__builtin_popcount(i) - 1].push_back(i);\n\tfor (int i = 0; i < n; i++)\n\t\tfor (int j = 0; j < (1 << n); j++)\n\t\t\tfor (int k = 0; k < (1 << n); k++)\n\t\t\t\tdp[i][j][k] = 1e9;\n\tfor (int i = 0; i < n; i++) {\n\t\tif (i == 0) {//注意特判\n\t\t\tfor (int j = 0, wj = 1; j < n; j++, wj *= 2)\n\t\t\t\tfor (int k = 0, wk = 1; k < n; k++, wk *= 2)\n\t\t\t\t\tdp[i][wj][wk] = min(a[i][j][k], dp[i][wj][wk]);\n\t\t} else {\n\t\t\tfor (auto p1 : v[i - 1])\n\t\t\t\tfor (int j = 0, wj = 1; j < n; j++, wj *= 2) {\n\t\t\t\t\tif (p1 & wj)\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\tfor (auto p2 : v[i - 1])\n\t\t\t\t\t\tfor (int k = 0, wk = 1; k < n; k++, wk *= 2) {\n\t\t\t\t\t\t\tif (p2 & wk)\n\t\t\t\t\t\t\t\tcontinue;\n\t\t\t\t\t\t\tdp[i][p1 | wj][p2 | wk] = min(dp[i - 1][p1][p2] + a[i][j][k], dp[i][p1 | wj][p2 | wk]);\n\t\t\t\t\t\t}\n\t\t\t\t}\n\t\t}\n\t}\n\tcout << dp[n - 1][(1 << n) - 1][(1 << n) - 1];\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/djgb7qi3"
+  },
+  {
+   "lid": "obq5bkbl",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1733289612,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 516346,
+    "name": "沉石鱼惊旋"
+   },
+   "content": "## C. Cube\n\n有 $n\\times n\\times n$ 的立方体，选 $n$ 个点，使得没有任意两点在同一平面，最小化点权。\n\n对于点 $(x_1,y_1,z_1)$ 和点 $(x_2,y_2,z_2)$，在同一平面当且仅当 $x_1=x_2\\lor y_1=y_2\\lor z_1=z_2$。\n\n$1\\leq n\\leq 12$，$0\\leq a_{i,j,k}\\leq 2\\times 10^7$\n\n---\n\n敢写，敢交。\n\n限制等价于所有点的 $x,y,z$ 坐标互不相同。\n\n把 $x$ 互不相同拎出来，改成在 $1$ 到 $n$ 依次选择。\n\n$n$ 范围很小，考虑状压 DP。\n\n$f_{i,Sj,Sk}$ 表示 $x$ 坐标选到了 $i$，此时 $y$ 坐标集合为 $Sj$，$z$ 坐标集合为 $Sk$。\n\n转移枚举合法的集合，枚举不在集合里的数即可。\n\n看起来这非常的暴力，复杂度粗略一算是 $\\mathcal O(2^{2n}n^3)$ 的。理论复杂度 $2\\times 10^{10}$。\n\n但其实精细表示一下，这个运算量其实是 $\\sum \\limits_{i=0}^n \\binom{n}{i}^2 (n-i)^2$。当 $n=12$ 的时候其实是 $10^8$ 左右的运算量。3s 的时限随便过。\n\n<https://codeforces.com/contest/2041/submission/294597429>",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/obq5bkbl"
+  },
+  {
+   "lid": "tvmbeofn",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1785758177,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1308563,
+    "name": "_O_u_O_"
+   },
+   "content": "$n \\le 12$，直接模拟退火。\n\n#### 什么是模拟退火\n\n> 模拟退火的原理也和金属退火的原理近似：将热力学的理论套用到统计学上，将搜寻空间内每一点想像成空气内的分子；分子的能量，就是它本身的动能；而搜寻空间内的每一点，也像空气分子一样带有“能量”，以表示该点对命题的合适程度。演算法先以搜寻空间内一个任意点作起始：每一步先选择一个“邻居”，然后再计算从现有位置到达“邻居”的概率。——百度百科\n\n他的核心思想就是先随机一组解，如果解比现在的情况优秀，我们就使用这组解，否则我们以一定的概率去使用这组解，而这个概率是 $e^{\\frac{-dt}{t}}$，$e$ 是自然常数，$dt$ 是现在和新的解的差，$t$ 是当前温度。\n\n当你在跑结束一次退火后，如果你还有时间可以多跑，当然你可以这样写，但请保证你的单次退火时间加上你设的上限最后不会超时。\n\n```cpp\nwhile(clock() * 1.0 / CLOCKS_PER_SEC <= 0.99){\n\t\tg();\n}\n```\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 50;\nint a[N][N][N];\nint n;\nstruct node{\n    int x,y,z;\n}team[N];\nint ans = 1e18,kk;\nint g(){\n    int sum = 0;\n    for(int i = 1;i <= n;i++){\n        sum += a[team[i].x][team[i].y][team[i].z];\n    }\n    if(ans >= sum){\n        ans = sum;\n    }\n    return sum;\n}\ndouble randd(){\n    return rand() * 1.0 / RAND_MAX;\n}\nvoid f(){\n    node back[N];\n    memcpy(back, team, sizeof(team));\n    for(double t = 1e5;t >= 1e-4;t *= 0.999){\n        memcpy(team, back, sizeof(team));\n        int tp = rand() % 3 + 1;\n        int xx = rand() % n + 1, yy = 0;\n        do{\n            yy = rand() % n + 1;\n        }while(yy == xx);\n        int dx = xx, dy = yy;\n        if(tp == 1){\n            swap(team[dx].x, team[dy].x);\n        }\n        else if(tp == 2){\n            swap(team[dx].y, team[dy].y);\n        }\n        else if(tp == 3){\n            swap(team[dx].z, team[dy].z);\n        }\n        int cnt = g();\n        int dt = cnt - kk;\n        if(dt < 0 || exp(-dt / t) > randd()){\n            kk = cnt;\n            memcpy(back, team, sizeof(team));\n        }\n    }\n}\nsigned main(){\n    ios::sync_with_stdio(0);\n    cin.tie(nullptr);\n    cin >> n;\n    srand(time(nullptr));\n    for(int x = 1; x <= n; x++){\n        for(int y = 1; y <= n; y++){\n            for(int z = 1; z <= n; z++){\n                cin >> a[x][y][z];\n            }\n        }\n    }\n    for(int i = 1; i <= n; i++){\n        team[i] = {i, i, i};\n    }\n    random_shuffle(team + 1, team + n + 1);\n    kk = g();\n    while((double)clock() / CLOCKS_PER_SEC < 2.95){\n        f();\n    }\n    cout << ans;\n    return 0;\n}\n```\n\n[记录](https://codeforces.com/contest/2041/submission/343984619)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tvmbeofn"
+  },
+  {
+   "lid": "gzhnb3is",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1763785862,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1529169,
+    "name": "Little_Cake_qwq"
+   },
+   "content": "一看 $n\\le12$ ~~和标签~~，就知道是状压了。  \n设状态 $dp_{i,p1,p2}$ 表示选完第 $i$ 层的数后行的状态为 $p1$，列的状态为 $p2$ 的最小值，则有转移方程：\n$$dp_{i,p1|j,p2|k}=\\min(dp_{i-1,p1,p2}+a_{j,k})$$\n时间复杂度 $O(n^3\\times 2^{2\\times n})$，需要优化。  \n可以发现在枚举 $p1,p2$ 的时候会浪费很多时间复杂度，所以用一个 $v_i$ 预处理一下选了 $i$ 个数后的状态，便能跑过此题。\n```cpp\n#include <bits/stdc++.h>\n#define pb(x) push_back(x)\nusing namespace std;\nint n;\nint a[13][13][13];\nint dp[13][1<<12][1<<12];\nvector<int> v[13];\nint main()\n{\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tfor(int k=1;k<=n;k++)\n\t\t\t{\n\t\t\t\tcin>>a[i][j][k];\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<(1<<n)-1;i++)\n\t{\n\t\tv[__builtin_popcount(i)].pb(i);//预处理\n\t}\t\n\tmemset(dp,0x3f3f3f3f,sizeof(dp));\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tdp[1][1<<(i-1)][1<<(j-1)]=a[1][i][j];//初始化\n\t\t}\n\t}\n\tfor(int i=2;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tfor(int k=1;k<=n;k++)\n\t\t\t{\n\t\t\t\tfor(int p1:v[i-1])\n\t\t\t\t{\n\t\t\t\t\tfor(int p2:v[i-1])\n\t\t\t\t\t{\n\t\t\t\t\t\tif(p1&(1<<(j-1))) continue;\n\t\t\t\t\t\tif(p2&(1<<(k-1))) continue;\n\t\t\t\t\t\tdp[i][p1|(1<<(j-1))][p2|(1<<(k-1))]=min(dp[i][p1|(1<<(j-1))][p2|(1<<(k-1))],\n\t\t\t\t\t\t\t\tdp[i-1][p1][p2]+a[i][j][k]);//转移\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tcout<<dp[n][(1<<n)-1][(1<<n)-1];\n\treturn 0;\n}\n```\n**辛苦管理员审核！**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/gzhnb3is"
+  },
+  {
+   "lid": "hil4s1k9",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1755506035,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1071328,
+    "name": "wzhm54nr"
+   },
+   "content": "标签：基础状压 DP。  \n设 $f_{i,s1,s2}$ 表示考虑到第 $i$ 层，前 $i$ 层对于另外两维的占用情况为 $s1$ 和 $s2$。枚举 $j$ 和 $k$，如果都没被占用就更新答案。暴力枚举 $s1$ 和 $s2$ 好像卡不过去，于是我们预处理出二进制下 $1$ 的个数为 $i$ 的所有数扔进一个桶里，这样就做完了。\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=15;\nint n,a[N][N][N];\nvector<int> v[N];\nint f[N][1<<12][1<<12];// 一点都不能开大，否则会 MLE\nsigned main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++)for(int j=1;j<=n;j++)for(int k=1;k<=n;k++)\n\t\tscanf(\"%d\",&a[i][j][k]);\n\tfor(int i=0;i<(1<<n);i++)  v[__builtin_popcount(i)].push_back(i);\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int s1:v[i-1])for(int s2:v[i-1]){\n\t\t\tfor(int j=1;j<=n;j++)if(!(s1&(1<<(j-1)))) {\n\t\t\t\tfor(int k=1;k<=n;k++)if(!(s2&(1<<(k-1)))){\n\t\t\t\t\tint s3 = s1 | (1<<(j-1)), s4 = s2 | (1<<(k-1));\n\t\t\t\t\tf[i][s3][s4] = max(f[i][s3][s4], f[i-1][s1][s2] + a[i][j][k]);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",f[n][(1<<n)-1][(1<<n)-1]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hil4s1k9"
+  },
+  {
+   "lid": "t81bgisj",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1752047973,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 770891,
+    "name": "RiverBird208"
+   },
+   "content": "看到 $n\\le12$，考虑不是爆搜就是状压。\n\n爆搜炸了，于是状压 DP。\n\n先转化一下题意，就是选 $n$ 个 $x,y,z$ 互不相同的点，使得 $a$ 的和最小。\n\n$x$ 一定从 $1$ 取到 $n$，考虑按 $x$ 从小到大处理。\n\n定义 $dp_{i,S,T}$ 为到 $x=i$，现有的 $y$ 构成集合 $S$，现有的 $z$ 构成集合 $T$ 的 $a$ 的和的最小值。\n\n转移直接枚举当前的 $y$ 和 $z$ 即可。\n\n粗估时间复杂度是 $\\Theta(n^32^{2n})$，感觉过不了，但实际上没有这么大，应该是 $\\Theta\\left(\\sum\\limits_{i=1}^n\\left(\\begin{array}{cc}n\\\\i\\end{array}\\right)^2n^2\\right)$，是能过的。\n\n代码：https://codeforces.com/contest/2041/submission/328195558",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t81bgisj"
+  },
+  {
+   "lid": "9e565pji",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1734779537,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 681941,
+    "name": "Mingzhou13"
+   },
+   "content": "### $n \\le 5$ 时解法：\n\n暴力 DFS。\n\n时间复杂度：$O(\\prod _ {i=1} ^ n i^3)$。\n\n[Code（TLE on test 6）](https://codeforces.com/contest/2041/submission/296520959)\n\n### $n \\le 7$ 时解法：\n\n注意到每层只能选 1 个数，我们不用枚举层，只需枚举行和列。\n\n时间复杂度：$O(\\prod _ {i=1} ^ n i^2)$\n\n[Code（TLE on test 8）](https://codeforces.com/contest/2041/submission/296540216)\n\n### $n \\le 10$ 时解法：\n\n考虑到 $n$ 极小，尝试用状压 DP。\n\n设 $dp_{i,j,k}$ 表示当前是第 $i$ 层，已选的行状态为 $j$，列状态为 $k$ 的最小值。\n\n初始值：$dp_{0,0,0}=0$。\n\n状态转移：$dp_{i,j,k}=dp_{{i-1},j',k'}+a_{i,l,m}(j'=j \\oplus 2^l,k'= k \\oplus 2^m)$\n\n时间复杂度：$O(2^{2n} \\times n^3)$。\n\n空间复杂度：$O(n \\times 2^{2n})$。\n\n[Code（TLE on test 23）](https://codeforces.com/contest/2041/submission/297650523)\n\n### 正解\n\n由于第 $i$ 层时行（列）只有 $(_n^i)$ 种状态，所以我们先预处理出每一层的状态，每次去枚举这一层可能的状态即可。\n\n时间复杂度：$O(\\sum _{i=0} ^{n-1} ((_n^i)^2))$\n\n空间复杂度：$O(n \\times 2^{2n})$。\n\n[Code（Accepted 931ms 769MB）](https://codeforces.com/contest/2041/submission/297649988)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9e565pji"
+  },
+  {
+   "lid": "hy0kuqdb",
+   "title": "题解：CF2041C Cube",
+   "category": 2,
+   "time": 1732593982,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 728746,
+    "name": "LittleDrinks"
+   },
+   "content": "## [C. Cube](https://codeforces.com/contest/2041/problem/C)\n\n赛时差点想直接写暴力了，还好被队友拦下来了。\n\n如果直接暴力 dfs，第 $i$ 层剩下 $n-i+1$ 个位置可以选择，状态数是 $(n-i+1)^3$，总复杂度 $O(\\prod_{k=1}^nk^3)$，直接爆炸。\n\n考虑 DP。按照 $x$ 把这个魔方分成 $n$ 个 $n\\times n$ 的矩形，每个矩形上面都要选一个数 $a[i][j][k]$，因此可以从左往右枚举 $x$，之前出现过的 $y,z$ 都不能再用了，用状压维护即可。状态转移方程：\n\n$$\ndp(i+1,stat_1|2^j,stat_2|2^k)\\overset{\\min}{\\leftarrow} dp(i,stat_1,stat_2)+a[i+1][j][k]\n$$\n\n其中，$stat_1\\ \\&\\ 2^j=0$，$stat_2\\ \\&\\ 2^k=0$。\n\n这样直接实现的时间复杂度是 $O(n^32^n)$，由于本题数据范围比较极限，会 `TLE on 23`。\n\n但其实，第 $i$ 层所枚举的 $stat$ 二进制位上只能有 $i$ 个数，这就导致每层实际有用的 $stat$ 不足 $2^n$，实现时为避免无用的枚举，可以将 $[1,2^n-1]$ 内的所有数（即 $stat$ 的可能取值）按照二进制位上 $1$ 的个数存入 `vector[cnt]` 中，转移时从 `vector` 中枚举即可。\n\n#### [AC 代码]()\n\n```cpp\n#include <bits/stdc++.h>\n#define inf 0x7f7f7f7f\n\nusing namespace std;\n\nint main()\n{\n    int n;\n    cin >> n;\n    vector a(n+1, vector(n+1, vector<int>(n+1)));\n    vector stat(n+1, vector<int>());\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            for (int k = 1; k <= n; ++k) {\n                cin >> a[i][j][k];\n            }\n        }\n    }\n    for (int i = 1; i <= ((1<<n)-1); ++i) {\n        stat[__builtin_popcount(i)].push_back(i);\n    }\n    vector dp(2, vector((1<<n)+1, vector((1<<n)+1, inf)));\n    for (int j = 1; j <= n; ++j) {\n        for (int k = 1; k <= n; ++k) {\n            dp[1][1<<(j-1)][1<<(k-1)] = a[1][j][k];\n        }\n    }\n    for (int i = 1; i < n; ++i) {\n        for (int j: stat[i]) {\n            for (int k: stat[i]) {\n                for (int jj = 1; jj <= n; ++jj) {\n                    if (j & (1<<(jj-1))) { continue; }\n                    for (int kk = 1; kk <= n; ++kk) {\n                        if (k & (1<<(kk-1))) { continue; }\n                        int *x = &dp[(i+1)%2][j|(1<<(jj-1))][k|(1<<(kk-1))];\n                        *x = min(*x, dp[i%2][j][k]+a[i+1][jj][kk]);\n                    }\n                }\n            }\n        }\n    }\n    cout << dp[n%2][(1<<n)-1][(1<<n)-1] << \"\\n\";\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hy0kuqdb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2041C",
+ "fetched_at": "2026-12-30T13:41:32+08:00",
+ "source": "luogu.com.cn"
+}

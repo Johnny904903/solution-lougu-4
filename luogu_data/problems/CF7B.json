@@ -1,0 +1,160 @@
+{
+ "pid": "CF7B",
+ "type": "CF",
+ "name": "Memory Manager",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  1
+ ],
+ "tagNames": [
+  "模拟"
+ ],
+ "totalSubmit": 2052,
+ "totalAccepted": 497,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   64000
+  ]
+ },
+ "samples": [
+  [
+   "6 10\nalloc 5\nalloc 3\nerase 1\nalloc 6\ndefragment\nalloc 6\n",
+   "1\n2\nNULL\n3\n"
+  ]
+ ],
+ "content": {
+  "name": "Memory Manager",
+  "background": "",
+  "description": "第一个国家级操作系统——BerlOS就要发布了。但是，它的一些功能还没有完善，比如内存管理系统。在开发者的计划里，第一版里的内存管理系统是简单并且是线性的。它将会支持以下操作：\n\n    alloc n —— 在内存中分配n字节的空间。此命令将返回已分配的内存块的编号x。\n\n    erase x —— 释放编号为x的内存块。\n    defragment —— 碎片整理，将所有内存块全部向内存的起点靠拢并且不改变它们的顺序。\n\n整条内存一共有m个字节，每个字节依次编号为1,2,...,m。\n\n操作 alloc 有一个参数n，表示需要分配n字节大小的内存块。在执行这个操作时，系统将把一块最靠近内存起点的，长度为n的连续空闲字节分配到一个内存块（这块内存块内的所有字节将被标记为“已使用”）。这个操作的返回值为这块内存块的编号。如果没有符合条件的内存块，返回 NULL 。\n\n操作 erase 有一个参数x，表示需要释放的内存块的编号。它将释放这个内存块（这块内存块内的所有字节将被标记为“空闲”）。如果成功释放，不返回值；如果编号为x的内存块不存在，返回 ILLEGAL\\_ERASE\\_ARGUMENT 。\n\n操作 deflagment 没有任何参数。它只是将所有内存块向前依次（编号小的地方）挪动直到它们紧挨在一起。（不改变它们的顺序）\n\n你将用连续的正整数（1,2,...）作为每一个内存块的编号。比如，第i次分配的内存块编号为i。你的任务是依次输出所有 alloc 指令的返回值，以及所有执行失败的 erase 指令的返回值。",
+  "formatI": "输入文件的第一行包括两个正整数 t 和 m 。 t 表示操作次数， m 表示内存大小（为m字节）。接下来的t行为每一次的命令。命令有以下三种：alloc 命令，后接一个整数 n ； erase 命令，后接一个整数 x ； defragment 命令。",
+  "formatO": "输出文件的每一行依次为每次执行的 alloc 函数的返回值或执行失败的 erase 函数返回的 ILLEGAL\\_ERASE\\_ARGUMENT 。\n\ntranslated by 星烁晶熠辉",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "8vurycxh",
+   "title": "CF7B Memory Manager",
+   "category": 2,
+   "time": 1630417500,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 242473,
+    "name": "GreenKite"
+   },
+   "content": "### **一、原题**\n\n[**原题传送门**](https://www.luogu.com.cn/problem/CF7B)\n\n主要输入有三种操作，如下：\n\n$\\texttt{alloc}$ $n$—— 在内存中插入 $n$ 字节的空间且使首地址最小，返回编号 $x$ 或 $\\texttt{NULL}$。\n\n$\\texttt{erase}$ $x$—— 清空编号为 $x$ 的内存块。\n\n$\\texttt{defragment}$—— 碎片整理，将所有内存块全部向内存的起点靠拢并且不改变它们的顺序。\n\n### 二、分块解析\n\n先放一段主要变量的定义。\n\n```cpp\nstruct node{ int s,l,id; }p[N];\nint t,m,cnt,mark[N];\n```\n其中，$t$、$m$ 如题意介绍，$cnt$ 记录当前最大编号。\n\n结构体 $p$ 数组储存每一个内存块的信息，表示编号为 $p_{i}.id$ 的内存块的起始位置是 $p_{i}.s$（$s$ 即 $start$），长度是 $p_{i}.l$（$l$ 即 $length$）。\n\n$mark$ 数组标记编号为 $i$ 的内存块是否存在。\n\n主要思路是每次插入一块内存块就在 $p$ 数组中新开辟一个位置，然后标记一下（删除和重新排序思路就比较简单了，下面会讲到）。\n\n#### 1.$\\texttt{alloc}$\n\n如果 $n$ 大于总长 $m$，那么显然是不能实现的。\n\n接下来定义一个变量 $le$，表示当前正在尝试位置 $le$。所谓的“连续空闲空间”就是指**内存条与内存条或边界之间的空间**。\n\n因此，直接 $for$ 循环一遍，$le$ 开头的最大空间为 **下一个内存条的首地址 $-le$**。\n\n如果可以放就放，然后标记一下。如果不行的话，就更新一下 $le$。\n\n下面是可以放的情况。\n\n```cpp\nif(p[i].s-le>=n)\n{\n\tp[++cnt]={le,n,cnt};\n\tprintf(\"%d\\n\",cnt);\n\tmark[cnt]=1;\n\treturn;\n}\n```\n要注意几个特殊情况：\n\n- 如果当前正在尝试的内存块不存在，就跳过。\n\n- 如果循环结束后发现压根就没有内存块，要在循环外特判。\n\n完整的 $\\texttt{alloc}$ 代码如下。\n\n```cpp\nvoid alloc()\n{\n\tint n,le=1,flag=0;//flag标记有没有内存条\n\tscanf(\"%d\",&n);\n\tif(n>m)  { printf(\"NULL\\n\"); return; }\n\tfor(int i=1;i<=cnt;i++)\n\t{\n\t\tif(!mark[p[i].id])  continue;\n\t\tflag=1;\n\t\tif(p[i].s-le>=n)\n\t\t{\n\t\t\tp[++cnt]={le,n,cnt};\n\t\t\tprintf(\"%d\\n\",cnt);\n\t\t\tmark[cnt]=1;\n\t\t\tsort(p+1,p+1+cnt,cmp);\n\t\t\treturn;\n\t\t}\n\t\telse  le=p[i].s+p[i].l;//更新le\n\t}\n\tif(!flag || m-le+1>=n)//如果整条内存都是空的或者最后一个内存块和末边界之间的空间可以放\n\t{\n\t\tp[++cnt]={le,n,cnt};\n\t\tprintf(\"%d\\n\",cnt);\n\t\tmark[cnt]=1;\n\t\tsort(p+1,p+1+cnt,cmp);\n\t\treturn;\n\t}\n\telse  printf(\"NULL\\n\");\nreturn;\n}\n```\n大家可能有一点疑惑，为什么要额外记录 $id$ 而不是直接用 $p_{id}$ 记录查找呢？因为在一些特殊数据下，编号小的不一定在编号大的前面，这样循环的时候会有一些问题，因此需要 $sort$ 一遍，按首地址的优先级排序。\n\n```cpp\nbool cmp(node x,node y)  { return x.s<y.s; }\n```\n\n#### 2.$\\texttt{erase}$\n\n这块非常简单，只需要看一看要清空的 $x$ 存不存在，存在**且没有越界**的话就把 $mark_{x}$ 标记为 $false$。\n\n```cpp\nvoid erase()\n{\n\tint x;\n\tscanf(\"%d\",&x);\n\tif(x<=0 || x>100)  { printf(\"ILLEGAL_ERASE_ARGUMENT\\n\"); return; }\n\tif(!mark[x])  { printf(\"ILLEGAL_ERASE_ARGUMENT\\n\"); return; }\n\telse  mark[x]=0;\nreturn;\n}\n```\n这里也有一个注意点：\n\n- 小心越界\n\n有些恶心的数据会存在 $x\\le 0$ 或者 $x\\ge cnt$ 的情况，直接放到 $mark$ 里就会 $RE$（~~就像我~~）。\n\n#### 3.$\\texttt{defragment}$\n\n这个操作也非常简单，只需要把每个内存块取出来改一下首地址就可以啦。\n\n```cpp\nvoid defragment()\n{\n\tint le=1;//le这里记录最小的空闲地址\n\tfor(int i=1;i<=cnt;i++)\n\t{\n\t\tif(!mark[p[i].id])  continue;\n\t\tp[i]={le,p[i].l,p[i].id};\n\t\tle+=p[i].l;//更新le\n\t}\nreturn;\n}\n```\n#### 4.主函数\n\n没什么可说的，直接调用就好了。\n\n```cpp\nint main()\n{\n\tscanf(\"%d %d\",&t,&m);\n\tfor(int i=1;i<=t;i++)\n\t{\n\t\tscanf(\"%s\",s+1);//s是字符数组\n\t\tif(s[1]=='a')  alloc();\n\t\telse if(s[1]=='e')  erase();\n\t\telse if(s[1]=='d')  defragment();//每条命令只需判断首字母就行了\n\t}\nreturn 0;\n}\n```\n\n### 三、完整代码\n\n其实看前面的应该已经够了吧......\n\n完整代码看[这里](https://www.luogu.com.cn/paste/7eyadfge)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8vurycxh"
+  },
+  {
+   "lid": "x5au2sqw",
+   "title": "题解 CF7B 【Memory Manager】",
+   "category": 2,
+   "time": 1595120909,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 121995,
+    "name": "EyanDZ"
+   },
+   "content": "这道题目的主要思路就是**模拟**。\n\n发现 $T,n\\le 100$ ，于是考虑 $O(Tn^2)$ 时间复杂度的**朴素~~暴力~~算法**。\n\n当然也可以优化成 $O(Tn)$ 的时间复杂度。\n\n# 1.$\\texttt{alloc}$操作实现\n\n我们先探究 $\\texttt{alloc}$ 操作：\n\n> 在内存里分配长度为 $x$ 的空间。\n\n考虑这是线性的，于是枚举每个 $i$ ，判断 $i$ 至 $i+x-1$ 是否全为空。如果全为空直接分配空间得了，直接退出。\n\n第一层为 $O(n)$ ，第二层为 $O(x)$ 。\n\n这个暴力算法真的能水过数据，不超过 $O(n^2)$ 。\n\n```cpp\nint l[101],r[101],n,x,t,cnt;\nbool a[101],al[101];\nbool canput(int l,int r)\n{\n\tFu(i,l,r)if(a[i])return 0;\n\treturn 1;\n}\nvoid alloc()\n{\n\tcin>>x;\n\tFu(i,1,n-x+1)\n\t{\n\t\tif(canput(i,i+x-1))\n\t\t{\n\t\t\tprintf(\"%d\\n\",++cnt);\n\t\t\tl[cnt]=i,r[cnt]=i+x-1;\n\t\t\tFu(j,l[cnt],r[cnt])a[j]=1;\n\t\t\tal[cnt]=1;\n\t\t\treturn;\n\t\t}\n\t}\n\tprintf(\"NULL\\n\");\n}\n```\n\n实际上可以通过前缀和优化成 $O(n)$ 。\n\n就是首先预处理前缀和，接着再循环一遍，判断这段区间的使用情况和为多少。\n\n大致思想看代码。\n\n```cpp\nvoid alloc()\n{\n\tcin>>x;\n\tint s[101]={};\n\tFu(i,1,n)s[i]=s[i-1]+a[i];\n\tFu(i,1,n-x+1)if(s[i+x-1]-s[i-1]==0)\n\t给这段区间赋值，跳出循环;\n\tprintf(\"NULL\\n\");\n}\n```\n\n时间复杂度 $O(n)$ 。\n\n# 2.$\\texttt {erase}$ 操作实现\n\n\n```cpp\nvoid erase()\n{\n\tcin>>x;\n\tif(x>cnt||x<1||!al[x]){printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");return;}\n\tFu(j,l[x],r[x])a[j]=0;\n\tl[x]=r[x]=0;\n\tal[x]=0;\n}\n```\n\n没什么好说的， $O(n)$ 直接删除。\n\n把这段区间的内存使用值全部清空，时间复杂度 $O(n)$。\n\n# 3.$\\texttt{deflagment}$ 操作实现\n\n每次申请内存时，即在内存区间序列里的末尾插入这一个区间。\n\n删除同理。\n\n然后每个区间往前移动只需要移动左右端点即可，但是还要移动里面的数据。\n\n时间复杂度$O(\\sum^{cnt} _{i=1} (r_i-l_i))$，因为这些区间不重叠，所以时间复杂度约等于 $O(n)$ 。\n\n```\nvoid deflagment()\n{\n\tFu(i,1,cnt)\n\tif(al[i])\n\t{\n\t\tFu(j,l[i],r[i])a[j]=0;\n\t\twhile(a[l[i]-1]==0&&l[i]>1)--l[i],--r[i];\n\t\tFu(j,l[i],r[i])a[j]=1;\n\t}\n}\n\n```\n\n# 4.完整代码（$O(Tn^2)$）\n\n```cpp\n\n#include<bits/stdc++.h>\n#define F(i,a,b,c) for(register int i=(a);(b);i=(c))\n#define Fu(i,a,b) F(i,(a),i<=(b),i+1)\n#define Fd(i,a,b) F(i,(a),i>=(b),i-1)\n#define inf 1073741823\n#define LL long long\nint Fl,ch;template<typename t>int in(t&a){a=0;ch=getchar();Fl=1;while(((ch<'0')||(ch>'9'))&&ch!=EOF)Fl=(ch=='-')?-Fl:Fl,ch=getchar();if(ch==EOF)return 0;while((ch>='0')&&(ch<='9'))a=a*10+ch-'0',ch=getchar();a*=Fl;return 1;}template<typename t,typename ...ARGS>int in(t&a,ARGS&...args){return in(a)+in(args...);}\nusing namespace std;\nint l[101],r[101],n,x,t,cnt;\nbool a[101],al[101];\nbool canput(int l,int r)\n{\n\tFu(i,l,r)if(a[i])return 0;\n\treturn 1;\n}\nvoid alloc()\n{\n\tcin>>x;\n\tFu(i,1,n-x+1)\n\t{\n\t\tif(canput(i,i+x-1))\n\t\t{\n\t\t\tprintf(\"%d\\n\",++cnt);\n\t\t\tl[cnt]=i,r[cnt]=i+x-1;\n\t\t\tFu(j,l[cnt],r[cnt])a[j]=1;\n\t\t\tal[cnt]=1;\n\t\t\treturn;\n\t\t}\n\t}\n\tprintf(\"NULL\\n\");\n}\nvoid erase()\n{\n\tcin>>x;\n\tif(x>cnt||x<1||!al[x]){printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");return;}\n\tFu(j,l[x],r[x])a[j]=0;\n\tl[x]=r[x]=0;\n\tal[x]=0;\n}\nvoid deflagment()\n{\n\tFu(i,1,cnt)\n\tif(al[i])\n\t{\n\t\tFu(j,l[i],r[i])a[j]=0;\n\t\twhile(a[l[i]-1]==0&&l[i]>1)--l[i],--r[i];\n\t\tFu(j,l[i],r[i])a[j]=1;\n\t}\n}\nint main()\n{\n\tin(t,n);\n\tFu(i,1,t)\n\t{\n\t\tstring s;cin>>s;\n\t\tif(s[0]=='a')alloc();\n\t\tif(s[0]=='e')erase();\n\t\tif(s[0]=='d')deflagment();\n\t}\n\treturn 0;\n}\n//BY 线段树蒟蒻\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x5au2sqw"
+  },
+  {
+   "lid": "jaurl8od",
+   "title": "CF7B Memory Manager 题解",
+   "category": 2,
+   "time": 1624431740,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225991,
+    "name": "_lxy_"
+   },
+   "content": "### 分析\n一道大模拟。每次操作分别处理即可。\n#### alloc 实现\n从 $1$ 向 $m$ 找，如果从这个点开始有长度大于等于 $n$ 的空间没有被利用过，就将这里的每一个点标记为用过，如果循环完还没有能放的空间，就说明放不下。\n```cpp\nif(s==\"alloc\")\n{\n    scanf(\"%d\",&x);\n    int c=0,pos=0;\n    for(i=1;i<=m;i++)\n    {\n        j=i;c=0; //j记录i之后循环到点的位置，c记录目前空间的大小\n        while(!vis[j]&&j<=m) j++,c++; //连续的空间没被用过\n        if(c>=x) //放得下\n        {\n            pos=i;\n            break;\n        }\n    }\n    if(c>=x) //能放下\n    {\n        for(j=pos;j<=pos+x-1;j++) //将新开的内存中每个点都标记成用过\n        {\n            vis[j]=true;\n        }\n        printf(\"%d\\n\",++cnt); //cnt记录当前放入内存的编号\n        flag[cnt]=true;\n        a.push_back(make_pair(pos,pos+x-1)); //记录这段内存的头和尾\n        continue;\n    }\n    else //放不下\n    {\n        printf(\"NULL\\n\"); \n        continue;\n    }\n}\n```\n#### erase 实现\n如果要删除的内存编号大于此时最大的编号或者之前释放过，就说明不能释放，否则将这段内存中的每一个点标记成没用过。\n```cpp\nif(s==\"erase\")\n{\n    scanf(\"%d\",&x);\n    if(x<0||x>inf) //特判编号过小或过大，防止溢出\n    {\n        printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");\n        continue;\n    }\n    if(!flag[x]) //此时没有占用编号x的内存\n    {\n        printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");\n        continue;\n    }\n    int s=a[x].first,t=a[x].second;\n    flag[x]=false; //标记为目前没有编号为x的内存\n    a[x]=make_pair(-1,-2); //标记头尾\n    for(i=s;i<=t;i++) //标记区间内的每一个点为未使用\n    {\n        vis[i]=false;\n    }\n    continue;\n}\n```\n#### defragment 实现\n按照当前每个内存块的位置从 $1$ 开始，每个内存块大小不变，重新依次分配空间即可。\n```cpp\nif(s==\"defragment\")\n{\n    mem(vis,0);\n    j=1;\n    vector<int>tmp; //记录按当前内存块顺序排的内存块编号\n    tmp.clear();\n    for(i=1;i<=m;i++)\n    {\n        for(j=1;j<a.size();j++)\n        {\n            if(!flag[j]) continue;\n            if(a[j].first<=i&&a[j].second>=i&&(tmp.empty()||tmp.back()!=j)) //i属于j号内存\n            {\n                tmp.push_back(j);\n                break;\n            }\n        }\n    }\n    j=1;\n    for(int ii=0;ii<tmp.size();ii++)\n    {\n        i=tmp[ii];\n        if(!flag[i]) continue;\n        int s=j;\n        for(k=a[i].first;k<=a[i].second;k++)\n        {\n            vis[j++]=true; //标记新区间内的每个点\n        }\n        a[i].first=s;a[i].second=j-1; //重新记录左右端点\n    }\n}\n```\n### 完整代码\n```cpp\n#include <bits/stdc++.h>\n#define mem(a,b) memset(a,b,sizeof(a));\n#define elif else if\n#define puchar putchar\nusing namespace std;\ntypedef pair<int,int> Pair;\nconst int inf=2139062143;\nconst int MAXN=107;\nint n,m,x,tail,cnt;\nstring s;\nvector<Pair>a;\nbool vis[MAXN];\nbool flag[MAXN];\nint main()\n{\n    scanf(\"%d%d\",&n,&m);\n    a.push_back(make_pair(0,0));\n    while(n--)\n    {\n        int i,j,k;\n        cin>>s;\n        if(s==\"alloc\")\n        {\n            scanf(\"%d\",&x);\n            int c=0,pos=0;\n            for(i=1;i<=m;i++)\n            {\n                j=i;c=0;\n                while(!vis[j]&&j<=m) j++,c++;\n                if(c>=x)\n                {\n                    pos=i;\n                    break;\n                }\n            }\n            if(c>=x)\n            {\n                for(j=pos;j<=pos+x-1;j++)\n                {\n                    vis[j]=true;\n                }\n                printf(\"%d\\n\",++cnt);\n                flag[cnt]=true;\n                a.push_back(make_pair(pos,pos+x-1));\n                continue;\n            }\n            else\n            {\n                printf(\"NULL\\n\");\n                continue;\n            }\n        }\n        if(s==\"erase\")\n        {\n            scanf(\"%d\",&x);\n            if(x<0||x>inf)\n            {\n                printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");\n                continue;\n            }\n            if(!flag[x])\n            {\n                printf(\"ILLEGAL_ERASE_ARGUMENT\\n\");\n                continue;\n            }\n            int s=a[x].first,t=a[x].second;\n            // cout<<a[x].first<<\" \"<<a[x].second<<endl;\n            flag[x]=false;\n            a[x]=make_pair(-1,-2);\n            for(i=s;i<=t;i++)\n            {\n                vis[i]=false;\n            }\n            continue;\n        }\n        if(s==\"defragment\")\n        {\n            mem(vis,0);\n            j=1;\n            int sum=0;\n            vector<int>tmp;\n            tmp.clear();\n            for(i=1;i<=m;i++)\n            {\n                for(j=1;j<a.size();j++)\n                {\n                    if(!flag[j]) continue;\n                    if(a[j].first<=i&&a[j].second>=i&&(tmp.empty()||tmp.back()!=j))\n                    {\n                        tmp.push_back(j);\n                        break;\n                    }\n                }\n            }\n            j=1;\n            for(int ii=0;ii<tmp.size();ii++)\n            {\n                i=tmp[ii];\n                if(!flag[i]) continue;\n                int s=j;\n                for(k=a[i].first;k<=a[i].second;k++)\n                {\n                    vis[j++]=true;\n                }\n                a[i].first=s;a[i].second=j-1;\n            }\n        }\n    }\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jaurl8od"
+  },
+  {
+   "lid": "59cv40zf",
+   "title": "题解CF7B",
+   "category": 2,
+   "time": 1607592820,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 307143,
+    "name": "一铭君一"
+   },
+   "content": "~~感觉这题存在谔评~~\n\n我以为这题是某数据结构，想了半天，想起来看数据范围（因为中文题面里没有），一看，其实**模拟**就可以过本题。\n\n~~建议翻译大大把数据范围也翻译上~~\n\n------------\n\n其实给大家带来困扰的应该是有些迷惑的英文题面，这里再简单的复述一下。\n\n你需要在一个长度为$m$的段上，支持以下三种操作：\n\n1、找到一段连续的没有标记过的段，把这一段标记为编号$n$。\n\n2、找到编号为$x$的段，清除该段的标记。\n\n3、把所有有标记的段之间的，没有标记的段移到序列末尾。\n\n## 模拟思路\n\n可以考虑开一个长度为$m$的数组`memory`，其中`memory[i]`表示第$i$个内存标记的编号。\n\n然后设计三个函数分别对应三种操作即可，具体操作见下。\n\n## 操作1\n\n对于操作1，可以扫描整个长度为$m$的段，找到连续的符合条件的段。\n\n**代码实现**\n\n```cpp\ninline void alloc(const int x){\n\tint find=0,st=0;//find表示找到的连续的段长\n\tfor(int i=1;i<=m;i++){\n\t\tif(memory[i]==0 && find==0)//连续空闲空间的第一个地址是st \n\t\t\tfind++,st=i;\n\t\telse if(memory[i]==0)\n\t\t\tfind++;\n\t\telse find=0;//空闲空间断了 \n\t\t//以上找空闲空间 \n\t\tif(find>=x){//找到了第一个符合条件的连续段\n\t\t\tfor(int j=st;j<=i;j++)\n\t\t\t\tmemory[j]=it;//赋值编号\n\t\t\twrite(it,'\\n');\n\t\t\tit++;//下一次分配的编号+1\n\t\t\treturn;\n\t\t}\n\t}\n\tprintf(\"NULL\\n\");//没找到，输出NULL\n}\n```\n\n## 操作2\n\n对于操作2，可以扫描整个长度为$m$的段，找到编号为$x$的段，清除标记。\n\n具体一点，就是`if(memory[i]==x) memory[i]=0`。\n\n**代码实现**\n\n```cpp\ninline void erase(const int x){\n\tif(x<1 || x>it){\n\t\tprintf(\"ILLEGAL_ERASE_ARGUMENT\\n\");\n\t\treturn;//判断一下是否合法，否则会被hack\n\t}\n\tfor(int i=1;i<=m;i++)//扫描数组，找到所要删除的段\n\t\tif(memory[i]==x){\n\t\t\tint p=i;\n\t\t\twhile(memory[p]==x)//循环删除\n\t\t\t\tmemory[p++]=0;\n\t\t\treturn;\n\t\t}\n\tprintf(\"ILLEGAL_ERASE_ARGUMENT\\n\");//没有对应的段，报错\n}\n```\n\n## 操作3\n\n对于操作3，这里介绍一种复制暴力实现。\n\n既然要求把没有标记的段放到末尾，可以考虑copy一份原数组。\n\n但是copy的时候，不copy未标记的段。\n\n然后把copy的数组，重新赋值到原数组中，这样，没标记的段就移到了末尾。\n\n**代码实现**\n\n```cpp\ninline void defragment(){\n\tstd::queue<int>Q;\n\tfor(int i=1;i<=m;i++)\n\t\tif(memory[i]!=0)//利用队列循环实现\n\t\t\tQ.push(memory[i]);\n//这样，数组就copy到队列中\n\tint i=1;\n\tmemset(memory,0,sizeof(memory));//直接清空原数组\n\twhile(Q.size()){//从1到队列大小重新复制到原数组中\n\t\tmemory[i++]=Q.front();\n\t\tQ.pop();\n\t}\n}\n```\n\n## 主函数\n\n读入相应的数据，调用相应的函数维护即可。\n\n```cpp\nsigned main(){\n\tt=read(),m=read();\n\tfor(int i=1;i<=t;i++){\n\t\tstd::string st;\n\t\tstd::cin>>st;\n\t\tif(st==\"alloc\")\n\t\t\talloc(read());\n\t\tif(st==\"erase\")\n\t\t\terase(read());\n\t\tif(st==\"defragment\")\n\t\t\tdefragment();\n\t}\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/59cv40zf"
+  },
+  {
+   "lid": "5d6buial",
+   "title": "题解 CF7B 【Memory Manager】",
+   "category": 2,
+   "time": 1520239197,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 59062,
+    "name": "小闸蟹"
+   },
+   "content": "```cpp\n// 这是一道模拟题，其中有一些小细节要注意\n// 具体见代码和注释\n#include <iostream>\n#include <string>\n#include <array>\n\nint main()\n{\n    std::array<int, 100> Arr{ 0 };\n    int t, m;\n    std::cin >> t >> m;\n\n    int id = 1; // 标记着最远的编号，从1开始\n    std::string Command;\n    while (t--)\n    {\n        std::cin >> Command;\n        if (Command[0] == 'a')  // \"alloc\"\n        {\n            int p;\n            std::cin >> p;\n\n            int cnt = 0, idx = 0;\n            bool OK = false;\n            for (int i = 0; i < m; ++i)\n            {\n                if (!Arr[i])\n                {\n                    ++cnt;  // 去找有多少个连续的0\n                }\n                else\n                {\n                    cnt = 0;    // 中断了就清零重来\n                    idx = i + 1;\n                }\n\n                if (cnt == p)   // 依题意，找到了第一个能存放p个单位的就立马跳出\n                {\n                    OK = true;\n                    break;\n                }\n            }\n\n            if (OK)\n            {   // 从idx开始涂连续的p个\n                for (int i = idx; i < idx + p; ++i)\n                {\n                    Arr[i] = id;\n                }\n\n                // 这里要加一了\n                std::cout << id++ << std::endl;\n            }\n            else\n            {\n                std::puts(\"NULL\");\n            }\n        }\n        else if (Command[0] == 'e') // \"erase\"\n        {\n            int p;\n            std::cin >> p;\n\n            if (p > id || p <= 0)   // 删除最大标号以外的或者删除1以下的均为非法\n            {\n                std::puts(\"ILLEGAL_ERASE_ARGUMENT\");\n            }\n            else\n            {\n                int f = false;\n                int i;\n                for (i = 0; i < m; ++i)\n                {\n                    if (Arr[i] == p)    // 去找要被删去的第一个数的下标\n                    {\n                        break;\n                    }\n                }\n\n                while (Arr[i] == p)\n                {\n                    Arr[i] = 0; // 清零即是删除\n                    ++i;\n                    f = true;   // 标记删除操作被执行了\n                }\n\n                if (!f) // 如果这一次删除没有做任何操作，那么这个删除也是无效的\n                {\n                    std::puts(\"ILLEGAL_ERASE_ARGUMENT\");\n                }\n            }\n        }\n        else   // \"defragment\"\n        {\n            int idx = 0;\n            for (int i = 0; i < m; ++i)\n            {\n                if (Arr[i]) // 如果非零，则存放在前面\n                {\n                    Arr[idx++] = Arr[i];\n                }\n            }\n            for (int i = idx; i < m; ++i)   // 后面那部分都是零\n            {\n                Arr[i] = 0;\n            }\n        }\n    }\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5d6buial"
+  },
+  {
+   "lid": "5m3jhpvz",
+   "title": "题解 CF7B 【Memory Manager】",
+   "category": 2,
+   "time": 1558232807,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 63720,
+    "name": "brealid"
+   },
+   "content": "这道题，是一道不算太难的模拟题。\n\n做法很容易想到。\n\n[原题链接 CF7B Memory Manager](https://www.luogu.org/problemnew/show/CF7B)\n\n## 思路及时间复杂度\n\n对于每个内存块，记录两个参数 $l[i]$ 和 $r[i]$，代表的是其在内存中的开始位置和结束位置（左闭右闭）\n\n再开一个数组 $from[i]$，记录当前数组的状态。第 $i$ 位若为 $0$ ，则代表该位置没有被分配。若不为 $0$，则代表其属于内存块的编号。\n\n```cpp\nint from[107], size; // size 即内存大小\nint l[107], r[107], top; // top 即已有内存块数量\n```\n\n### $alloc$\n\n1. 找到第一块空闲的内存块。  \n   方法：暴力找，并且使用类似于 KMP 的方法进行优化。优化前复杂度 $O(n^2)$，优化后复杂度 $O(n)$。   \n    ```cpp\n    void alloc(int n)\n    {\n        bool isSuccess = 0;\n        for (int i = 1; i <= size - n + 1; i++) {\n            bool couldUse = 1;\n            for (int j = 0; j < n; j++) {\n                if (from[i + j]) {\n                    couldUse = 0;\n                    i = i + j; // 优化\n                    break;\n                }\n            }\n            if (couldUse) {\n                top++;\n                l[top] = i;\n                r[top] = i + n - 1;\n                for (int j = l[top]; j <= r[top]; j++) {\n                    from[j] = top;\n                }\n                isSuccess = 1;\n                break;\n            }\n        }\n        if (isSuccess) {\n            write(top, '\\n');\n        } else {\n            puts(\"NULL\");\n        }\n        #ifdef debugTAG\n        for (int i = 1; i <= size; i++) {\n            write(from[i], 32);\n        }\n        putchar(10);\n        #endif\n    }\n    ```  \n2. 如果找到了，就存储；  \n   否则，输出 ``NULL``。\n   \n### $erase$\n1. 特殊判断  \n   若为负数，为0，大于已有内存块数量或者已经被删除就输出 ``ILLEGAL_ERASE_ARGUMENT``   \n   否则，删除；\n2. 将 $l[i]$ 标为 $-1$，并清除内存\n\t```cpp\n    void erase(int x)\n    {\n        if (x <= 0 || x > top || l[x] == -1) {\n            puts(\"ILLEGAL_ERASE_ARGUMENT\");\n            return;\n        }\n        for (int j = l[x]; j <= r[x]; j++) {\n            from[j] = 0;\n        }\n        l[x] = -1;\n        #ifdef debugTAG\n        for (int i = 1; i <= size; i++) {\n            write(from[i], 32);\n        }\n        putchar(10);\n        #endif\n    }\n    ```\n    \n时间复杂度 $O(n)$\n    \n### $defragment$\n\n我的做法是利用 $priority\\_queue$\n\n不太好说，直接看代码吧\n\n```cpp\nvoid defragment()\n{\n    priority_queue<LR> pq;\n    for (int i = 1; i <= top; i++) {\n        if (l[i] != -1) {\n            pq.push(LR(l[i], r[i], i));\n        }\n    }\n    memset(from, 0, sizeof(from));\n    int Rwall = 0;\n    while (!pq.empty()) {\n        LR f = pq.top();\n        pq.pop();\n        l[f.idx] = Rwall + 1;\n        r[f.idx] = Rwall + f.length;\n        Rwall += f.length;\n        for (int i = l[f.idx]; i <= r[f.idx]; i++) {\n            from[i] = f.idx;\n        }\n    }\n    #ifdef debugTAG\n    for (int i = 1; i <= size; i++) {\n        write(from[i], 32);\n    }\n    putchar(10);\n    #endif\n}\n```\n\n其中 $LR$ 是我自己定义的结构体。\n\n声明如下：\n\n```cpp\nstruct LR {\n    int l, r, idx;\n    int length;\n    LR(int L = 0, int R = 0, int IDX = 0) : l(L), r(R), idx(IDX), length(r - l + 1) {}\n    bool operator < (const LR &other) const\n    {\n        return l > other.l;\n    }\n};\n```\n\n时间复杂度 $O(nlog_{2}n)$  \n实际运行中更快，大约 $O(n)$\n\n### 总时间复杂度\n\n$O(n^2log_2n)$，完全可以过掉\n\n## 代码\n\n```cpp\n/*************************************\n * problem:      CF7B Memory Manager.\n * user ID:      63720.\n * user name:    Jomoo.\n * time:         2019-05-19.\n * language:     C++.\n * upload place: Luogu.\n*************************************/ \n\n#include <bits/stdc++.h>\nusing namespace std;\n\ntemplate <typename Int>\ninline Int read()       \n{\n    Int flag = 1;\n    char c = getchar();\n    while ((!isdigit(c)) && c != '-') c = getchar();\n    if (c == '-') flag = -1, c = getchar();\n    Int init = c & 15;\n    while (isdigit(c = getchar())) init = (init << 3) + (init << 1) + (c & 15);\n    return init * flag;\n}\n\ntemplate <typename Int>\ninline void write(Int x)\n{\n    if (x < 0) putchar('-'), x = ~x + 1;\n    if (x > 9) write(x / 10);\n    putchar((x % 10) | 48);\n}  \n\ntemplate <typename Int>\ninline void write(Int x, char nextch)\n{\n    write(x);\n    putchar(nextch);\n}  \n\n#define int long long\n\nstruct LR {\n    int l, r, idx;\n    int length;\n    LR(int L = 0, int R = 0, int IDX = 0) : l(L), r(R), idx(IDX), length(r - l + 1) {}\n    bool operator < (const LR &other) const\n    {\n        return l > other.l;\n    }\n};\n\nstruct Memory_Manager {\n    int from[107], size;\n    int l[107], r[107], top;\n\n    Memory_Manager() : top(0)\n    {\n        memset(from, 0, sizeof(from));\n    }\n\n    void alloc(int n)\n    {\n        bool isSuccess = 0;\n        for (int i = 1; i <= size - n + 1; i++) {\n            bool couldUse = 1;\n            for (int j = 0; j < n; j++) {\n                if (from[i + j]) {\n                    couldUse = 0;\n                    i = i + j;\n                    break;\n                }\n            }\n            if (couldUse) {\n                top++;\n                l[top] = i;\n                r[top] = i + n - 1;\n                for (int j = l[top]; j <= r[top]; j++) {\n                    from[j] = top;\n                }\n                isSuccess = 1;\n                break;\n            }\n        }\n        if (isSuccess) {\n            write(top, '\\n');\n        } else {\n            puts(\"NULL\");\n        }\n        #ifdef debugTAG\n        for (int i = 1; i <= size; i++) {\n            write(from[i], 32);\n        }\n        putchar(10);\n        #endif\n    }\n\n    void erase(int x)\n    {\n        if (x <= 0 || x > top || l[x] == -1) {\n            puts(\"ILLEGAL_ERASE_ARGUMENT\");\n            return;\n        }\n        for (int j = l[x]; j <= r[x]; j++) {\n            from[j] = 0;\n        }\n        l[x] = -1;\n        #ifdef debugTAG\n        for (int i = 1; i <= size; i++) {\n            write(from[i], 32);\n        }\n        putchar(10);\n        #endif\n    }\n\n    void defragment()\n    {\n        priority_queue<LR> pq;\n        for (int i = 1; i <= top; i++) {\n            if (l[i] != -1) {\n                pq.push(LR(l[i], r[i], i));\n            }\n        }\n        memset(from, 0, sizeof(from));\n        int Rwall = 0;\n        while (!pq.empty()) {\n            LR f = pq.top();\n            pq.pop();\n            l[f.idx] = Rwall + 1;\n            r[f.idx] = Rwall + f.length;\n            Rwall += f.length;\n            for (int i = l[f.idx]; i <= r[f.idx]; i++) {\n                from[i] = f.idx;\n            }\n        }\n        #ifdef debugTAG\n        for (int i = 1; i <= size; i++) {\n            write(from[i], 32);\n        }\n        putchar(10);\n        #endif\n    }\n} BerlOS;\n\nint t, m;\nchar buf[20], n;\n\nsigned main()\n{\n    t = read<int>();\n    m = read<int>();\n    BerlOS.size = m;\n    while (t--) {\n        scanf(\"%s\", buf);\n        switch(buf[0]) {\n            case 'a' :\n                BerlOS.alloc(read<int>());\n                break;\n            case 'e' :\n                BerlOS.erase(read<int>());\n                break;\n            case 'd' :\n                BerlOS.defragment();\n                break;\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5m3jhpvz"
+  },
+  {
+   "lid": "mss94930",
+   "title": "题解 CF7B 【Memory Manager】",
+   "category": 2,
+   "time": 1592136253,
+   "upvote": 0,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 194902,
+    "name": "iiawaKL"
+   },
+   "content": "# ~~首先在看题解前，先大喊一声：内存条将会臭名昭著！~~\n\n好了话不多说开始我的表演。\n\n很简单这题是个纯模拟（但是MLE和TLE随时出现），而且，这题很不好写，虽然是个模拟。\n\n好了话不多说上代码~~\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nint d[111],n,m,z,i,j,k,l;\nint cnt=0;\nstring s;\nint main()\n{\n\tcin>>n>>m;\n\tfor(k=0;k<n;k++)\n\t{\n\t\tcin>>s;\n\t\tif(s==\"alloc\")\n\t\t{\n\t\t\tcin>>z;\n\t\t\tfor(i=0,j=-1;i<m;i++)\n\t\t\t{\n\t\t\t\tif(i-j==z&&!d[i])break;\n\t\t\t\telse if(d[i])j=i;\n\t\t\t}\n\t\t\tif(i-j==z&&i<m)\n\t\t\t{\n\t\t\t\tcnt++;\n\t\t\t\tcout<<cnt<<endl;\n\t\t\t\tfor(l=j+1;l<=i;l++)d[l]=cnt;\n\t\t\t}\n\t\t\telse cout<<\"NULL\"<<endl;\n\t\t}\n\t\tif(s==\"erase\")\n\t\t{\n\t\t\tcin>>z;\n\t\t\tint p=0;\n\t\t\tfor(int i=0;i<m;i++)\n\t\t\t{\n\t\t\t\tif(d[i]==z&&z!=0)\n\t\t\t\t{\n\t\t\t\t\td[i]=0;\n\t\t\t\t\tp=1;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(p==0)cout<<\"ILLEGAL_ERASE_ARGUMENT\"<<endl;\n\t\t}\n\t\tif(s==\"defragment\")\n\t\t{\n\t\t\tfor(int i=0,j=0;i<m;i++)\n\t\t\t{\n\t\t\t\tif(d[i])\n\t\t\t\t{\n\t\t\t\t\tl=d[j];\n\t\t\t\t\td[j]=d[i];\n\t\t\t\t\td[i]=l;\n\t\t\t\t\tj++;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\n```\n\n完",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mss94930"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF7B",
+ "fetched_at": "2026-12-30T13:47:20+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,338 @@
+{
+ "pid": "CF380C",
+ "type": "CF",
+ "name": "Sereja and Brackets",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  233
+ ],
+ "tagNames": [
+  "线段树",
+  "可持久化线段树"
+ ],
+ "totalSubmit": 920,
+ "totalAccepted": 465,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "())(())(())(\n7\n1 1\n2 3\n1 2\n1 12\n8 12\n5 11\n2 10\n",
+   "0\n0\n2\n10\n4\n6\n6\n"
+  ]
+ ],
+ "content": {
+  "name": "Sereja and Brackets",
+  "background": null,
+  "description": "Sereja 有一个括号序列 $s_{1},s_{2},...,s_{n}$，换句话说，就是一个长度为 $n$ 的字符串 $s$，只包含字符“(”和“)”。\n\nSereja 需要回答 $m$ 个询问，每个询问用两个整数 $l_{i},r_{i}$ $(1 \\leq l_{i} \\leq r_{i} \\leq n)$ 描述。第 $i$ 个询问的答案是序列 $s_{l_{i}},s_{l_{i}+1},...,s_{r_{i}}$ 中，最大合法括号子序列的长度。请你帮助 Sereja 回答所有的询问。\n\n你可以在“提示”部分找到对子序列和合法括号序列的定义。",
+  "formatI": "第一行为一个长度为 $n$ 的字符串 $s_{1},s_{2},...,s_{n}$，$(1 \\leq n \\leq 10^{6})$，字符串中不包含空格。每个字符只可能是“(”或“)”。\n第二行为一个整数 $m$ $(1 \\leq m \\leq 10^5)$，表示询问的个数。\n接下来的 $m$ 行，每行两个整数，第 $i$ 行为 $l_{i}, r_{i}$ $(1 \\leq l_{i} \\leq r_{i} \\leq n)$，表示第 $i$ 个询问。",
+  "formatO": "对于每个询问，输出答案，每个答案占一行。按照输入顺序输出。",
+  "hint": "长度为 $|x|$ 的字符串 $s = s_{1}s_{2}\\dots s_{|s|}$ 的子序列是指字符串 $x = s_{k_1}s_{k_2}\\dots s_{k_{|x|}}$，其中 $1 \\leq k_1 < k_2 < \\dots < k_{|x|} \\leq |s|$。\n\n一个合法的括号序列是指，可以通过在字符串的字符之间插入字符“1”和“+”后，转化为一个合法的算术表达式的括号序列。例如，括号序列“()()”、“(())”是合法的（分别对应的表达式为“(1)+(1)”、“((1+1)+1)”），而“)(”和“(”都不是合法的。\n\n对于第三个询问，所需的括号序列为“()”。\n\n对于第四个询问，所需的括号序列为“()(())(())”。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 18,
+ "solutions_fetched": 18,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "jmdm9x3r",
+   "title": "题解 CF380C 【Sereja and Brackets】",
+   "category": 2,
+   "time": 1583132210,
+   "upvote": 29,
+   "replyCount": 14,
+   "favorCount": 0,
+   "author": {
+    "uid": 108949,
+    "name": "Meatherm"
+   },
+   "content": "被昨天的比赛锤爆了，于是只能找点简单的数据结构题做做。\n\n在 Codeforces 的 Problemset 找 $2100+$ 的数据结构题居然第一道就是这个，点开一看诶这不是[我出的题](https://www.luogu.com.cn/problem/U96295)么？果然随便出道题都能被找原题，自闭了。\n\n-----\n\n考虑线段树维护两个东西：区间 $[l,r]$ 内不能匹配的左括号数量 $Lsum_k$ 和右括号数量 $Rsum_k$。\n\n对于叶节点，若原序列的这一位是 `(`，则 $Lsum_k=1,Rsum_k=0$；否则 $Lsum_k=0,Rsum_k=1$。\n\n对于非叶子节点，设其左儿子为 $lc$，右儿子为 $rc$，则有：\n\n$$Lsum_k=Lsum_{lc}+Lsum_{rc}-\\min\\{Lsum_{lc},Rsum_{rc}\\}$$\n\n$$Rsum_k=Rsum_{lc}+Rsum_{rc}-\\min\\{Lsum_{lc},Rsum_{rc}\\}$$\n\n若不能产生任何新的匹配，则不能匹配的左括号数量等于左右儿子不能匹配的左括号之和。观察到左儿子不能匹配的左括号可以和右儿子不能匹配的右括号可以匹配，所以应该减去可以匹配的数量 $\\min\\{Lsum_{lc},Rsum_{rc}\\}$。对于右括号同理。\n\n时间复杂度 $O(m \\log n)$。\n\n```cpp\n# include <bits/stdc++.h>\n# define rr register\nconst int N=1000010;\nstruct Tree{\n    int Lsum,Rsum;\n}tree[N<<2];\nchar s[N];\nint n,m;\ninline int lc(int x){\n    return x<<1;\n}\ninline int rc(int x){\n    return x<<1|1;\n}\ninline void pushup(int k){\n    int New=std::min(tree[lc(k)].Lsum,tree[rc(k)].Rsum);\n    tree[k].Lsum=tree[lc(k)].Lsum+tree[rc(k)].Lsum-New;\n    tree[k].Rsum=tree[lc(k)].Rsum+tree[rc(k)].Rsum-New;\n    return;\n}\nvoid build(int k,int l,int r){\n    if(l==r){\n        if(s[l]=='(')\n            tree[k].Lsum=1;\n        if(s[r]==')')\n            tree[k].Rsum=1;\n        return;     \n    }\n    int mid=(l+r)>>1;\n    build(lc(k),l,mid);\n    build(rc(k),mid+1,r);\n    pushup(k);\n    return;\n}\nTree ask(int k,int l,int r,int L,int R){\n    if(L<=l&&r<=R){\n        return tree[k];\n    }\n    int mid=(l+r)>>1;\n    if(L<=mid&&!(mid<R))\n        return ask(lc(k),l,mid,L,R);\n    if(!(L<=mid)&&mid<R)\n        return ask(rc(k),mid+1,r,L,R);\n    Tree Lc=ask(lc(k),l,mid,L,R),Rc=ask(rc(k),mid+1,r,L,R),Ans;\n    int New=std::min(Lc.Lsum,Rc.Rsum);\n    Ans.Lsum=Lc.Lsum+Rc.Lsum-New;\n    Ans.Rsum=Lc.Rsum+Rc.Rsum-New;\n    return Ans;\n}\nint main(void){\n    scanf(\"%s\",s+1);\n    n=strlen(s+1);\n    build(1,1,n);\n    scanf(\"%d\",&m);\n    int l,r;\n    while(m--){\n        scanf(\"%d%d\",&l,&r);\n        Tree Ans=ask(1,1,n,l,r);\n        printf(\"%d\\n\",(r-l+1)-Ans.Lsum-Ans.Rsum);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jmdm9x3r"
+  },
+  {
+   "lid": "dnsargdt",
+   "title": "题解 - CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1653976787,
+   "upvote": 16,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 478829,
+    "name": "hopeful_imitation"
+   },
+   "content": "# CF380C Sereja and Brackets 题解\n\n## 题意\n\n每次询问一个区间的最大合法括号子序列长度。\n\n## 分析\n\n一般遇到合法括号序列，很多时候可以直接转化：\n\n**每个左括号视为 $1$，右括号视为 $-1$。合法的序列中每个前缀和不为负数，且以 $0$ 结束。**\n\n所以对于一段前缀和，先考虑是否存在负数，如果存在，就去掉相应数量的右括号。\n\n不以 $0$ 结束，就去掉相应数量的左括号。\n\n## 实现\n\n一开始就直接维护整体的前缀和。那么，把单个区间的前缀和拎出来也就简单了。\n\n默认是整个区间长度。查找负数直接用 RMQ 找个最小值即可。\n\n注意，去掉右括号时要对整个区间的前缀和做对应的处理。\n\n如果此时还不以 $0$ 结尾，就再去掉对应的左括号。\n\n那么，这道题就被转化成了一个简单 RMQ！\n\n假设区间长度是 $n$。$r=-\\min(0,\\min_{i=l}^{r}\\{a_i\\})$，而（未经变化的）整个区间的前缀和是 $s$。\n\n那我的结论就是 $n-r-(s+r)$。\n\nST 表时间复杂度 $O(n\\log n+m)$，线段树可以做到 $O(n+m\\log n)$。\n\n## 代码\n\nST 表都可以跑过去。更怪异的是，如果写错 ST 表，取 $r$ 的时候不考虑最后一个元素，那么只要在 $s+r$ 那里加上绝对值也可以过（具体可以推一推式子，错解我就不赘述了）。笑死了。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MXN = 1000005;\nconst int MXLG = 20;\nint st[MXN][MXLG], lg[MXN];\nchar str[MXN];\nint N, M;\n\ninline int query(int l, int r) {\n\tint g(lg[r - l + 1]);\n\treturn min(st[l][g], st[r - (1 << g) + 1][g]);\n}\n\nint main() {\n\tcin >> (str + 1);\n\tN = strlen(str + 1);\n\tlg[1] = 0;\n\tfor (int i(2); i <= N; ++i) lg[i] = lg[i >> 1] + 1;\n\tfor (int i(1); i <= N; ++i) {\n\t\tif (str[i] == '(') st[i][0] = st[i - 1][0] + 1;\n\t\telse st[i][0] = st[i - 1][0] - 1;\n\t}\n\tfor (int i(1); (1 << i) <= N; ++i) {\n\t\tfor (int j(1); j + (1 << (i - 1)) <= N; ++j) {\n\t\t\tst[j][i] = min(st[j][i - 1], st[j + (1 << (i - 1))][i - 1]);\n\t\t}\n\t}\n\tcin >> M;\n\tfor (int l(0), r(0); M--; ) {\n\t\tcin >> l >> r;\n\t\tint nmin(-min(query(l, r) - st[l - 1][0], 0));\n\t\tcout << (r - l + 1) - nmin - (st[r][0] - st[l - 1][0] + nmin) << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dnsargdt"
+  },
+  {
+   "lid": "rkxjkw65",
+   "title": "题解 CF380C 【Sereja and Brackets】",
+   "category": 2,
+   "time": 1554080612,
+   "upvote": 7,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 51815,
+    "name": "LJC00118"
+   },
+   "content": "考虑一个括号序列，我们把能匹配的括号全都删掉，剩下的括号一定形如 ))))))((((((((\n\n我们考虑用线段树来维护一个区间内，左边有几个 )，右边有几个 (，能匹配几对括号，然后区间合并的时候计算一下能多匹配几对括号即可\n\n```cpp\n#include <bits/stdc++.h>\n#define Fast_cin ios::sync_with_stdio(false), cin.tie(0);\n#define rep(i, a, b) for(register int i = a; i <= b; i++)\n#define per(i, a, b) for(register int i = a; i >= b; i--)\n#define DEBUG(x) cerr << \"DEBUG\" << x << \" >>> \" << endl;\nusing namespace std;\n\ntypedef unsigned long long ull;\ntypedef pair <int, int> pii;\ntypedef long long ll;\n\ntemplate <typename _T>\ninline void read(_T &f) {\n    f = 0; _T fu = 1; char c = getchar();\n    while(c < '0' || c > '9') { if(c == '-') fu = -1; c = getchar(); }\n    while(c >= '0' && c <= '9') { f = (f << 3) + (f << 1) + (c & 15); c = getchar(); }\n    f *= fu;\n}\n\ntemplate <typename T>\nvoid print(T x) {\n    if(x < 0) putchar('-'), x = -x;\n    if(x < 10) putchar(x + 48);\n    else print(x / 10), putchar(x % 10 + 48);\n}\n\ntemplate <typename T>\nvoid print(T x, char t) {\n    print(x); putchar(t);\n}\n\ntemplate <typename T>\nstruct hash_map_t {\n    vector <T> v, val, nxt;\n    vector <int> head;\n    int mod, tot, lastv;\n    T lastans;\n    bool have_ans;\n\n    hash_map_t (int md = 0) {\n        head.clear(); v.clear(); val.clear(); nxt.clear(); tot = 0; mod = md;\n        nxt.resize(1); v.resize(1); val.resize(1); head.resize(mod);\n        have_ans = 0;\n    }\n\n    bool count(int x) {\n        int u = x % mod;\n        for(register int i = head[u]; i; i = nxt[i]) {\n            if(v[i] == x) {\n                have_ans = 1;\n                lastv = x;\n                lastans = val[i];\n                return 1;\n            }\n        }\n        return 0;\n    }\n\n    void ins(int x, int y) {\n        int u = x % mod;\n        nxt.push_back(head[u]); head[u] = ++tot;\n        v.push_back(x); val.push_back(y);\n    }\n\n    int qry(int x) {\n        if(have_ans && lastv == x) return lastans;\n        count(x);\n        return lastans;\n    }\n};\n\nconst int N = 1e6 + 5;\n\nint n, m;\n\nstruct ele {\n    int ans, left, right;\n    ele (int a = 0, int b = 0, int c = 0) : ans(a), left(b), right(c) {}\n};\n\nele merge(ele a, ele b) {\n    ele ans;\n    int val = min(a.right, b.left);\n    a.right -= val; b.left -= val;\n    ans.ans = a.ans + b.ans + val;\n    ans.left = a.left + b.left;\n    ans.right = a.right + b.right;\n    return ans;\n}\n\nstruct node_t {\n    int l, r;\n    ele val;\n} p[N << 2];\n\nchar c[N];\nvoid build(int u, int l, int r) {\n    p[u].l = l; p[u].r = r;\n    if(l == r) {\n        p[u].val = ele(0, c[l] == ')', c[l] == '(');\n        return;\n    }\n    int mid = (l + r) >> 1;\n    build(u << 1, l, mid); build(u << 1 | 1, mid + 1, r);\n    p[u].val = merge(p[u << 1].val, p[u << 1 | 1].val);\n}\n\nele query(int u, int l, int r) {\n    if(l <= p[u].l && p[u].r <= r) return p[u].val;\n    int mid = (p[u].l + p[u].r) >> 1; ele ans;\n    if(mid >= l) ans = merge(ans, query(u << 1, l, r));\n    if(mid + 1 <= r) ans = merge(ans, query(u << 1 | 1, l, r));\n    return ans;\n}\n\nint main() {\n    scanf(\"%s\", c + 1); n = strlen(c + 1);\n    build(1, 1, n);\n    read(m); while(m--) {\n        int l, r; read(l); read(r);\n        print(query(1, l, r).ans << 1, '\\n');\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rkxjkw65"
+  },
+  {
+   "lid": "jl33f7za",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1736167976,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 469672,
+    "name": "pldzy"
+   },
+   "content": "补药线段树了！！发现题解区大多都是线段树的题解云云，所以来一篇经典折线模型（？）的题解。\n\n~~顺便逼自己证明一下~~。\n\np.s. 关于下文提到的那个 01 串排序问题，其实也不难，不过想知道的友友可以私信找我要一下。这里就不加长篇幅了。\n\n## Solution\n\n就我目前所见，除了括号序列之外，还有 01 串排序问题也可以用折线模型抽象。左括号 $1$，右括号 $-1$。\n\n考虑这个区间括号抽象出来的折线。显然的前置结论就是，**合法括号序列的折线必定是全部位于水平线之上的，且必定是从水平处出发，水平处结束**。水平线就是 $0$，也即我描灰的线。\n\n所以如下图染绿色的部分所示，这些绿色三角必定本身是一个合法括号序列了，我们可以直接删掉它们，把剩下的折线合并到一起。也即我描红的折线。\n\n一直重复这个过程，直到折线不存在尖角向上的三角形。此时的折线要么是一条直线，要么是尖角向下的三角形。发现剩下的部分我们再怎么样也无法继续匹配了。\n\n所以最后的答案就是区间长度 减去 剩下无法继续匹配的折线的长度。\n\n这个长度是什么？左侧的直线长度是 $-\\min(0,mn)$，右侧的直线长度是 $h_r-mn$，$h_r$ 是结尾的折线高度，$mn$ 是折线的最低谷。也即我描蓝的部分。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/ibcy5n91.png)\n\n所以用 st 表维护一下区间最小值就好了。\n\n## Code\n\n````cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define rep(i, a, b) for(int i = (a); i <= (b); ++i)\n#define per(i, a, b) for(int i = (a); i >= (b); --i)\n\nconst int maxn = 1e6 + 5;\n\nint n, s[maxn], st[21][maxn];\n\ninline int qry(int l, int r){\n\tint k = log2(r - l + 1);\n\treturn min(st[k][l], st[k][r - (1 << k) + 1]); \n}\n\nsigned main(){\n\tios_base::sync_with_stdio(0); cin.tie(NULL);\n\tstring str; cin >> str;\n\tn = str.length(); str = \" \" + str;\n\trep(i, 1, n) s[i] = s[i - 1] + (str[i] == '(' ? 1 : -1), st[0][i] = s[i]; \n\t\n\tfor(int j = 1; (1 << j) <= n; ++j) for(int i = 1; i + (1 << j) - 1 <= n; ++i)\n\t\tst[j][i] = min(st[j - 1][i], st[j - 1][i + (1 << j - 1)]);\n\t\n\tint m; cin >> m;\n\twhile(m--){\n\t\tint l, r; cin >> l >> r;\n\t\tint ans = r - l + 1, mn = min(qry(l, r) - s[l - 1], 0);\n\t\tans -= s[r] - s[l - 1] - mn * 2;\n\t\tcout << ans << '\\n';\n\t}\n\treturn 0;\n}\n````\n\n## Proof\n\n如果放完代码就结束了，可能得被喷。\n\n为什么这样贪心是对的？\n\n考虑调整法。如果某一次删除向上三角形时，我们留下了可以匹配的一对括号，没有直接匹配。\n\n容易发现因为我们删除的都是尖角向上的三角形，画图就能发现在这个三角形内，不论是左括号还是右括号，和它匹配到的都是**最近的、能和它匹配的右/左括号**（说的不严谨，其实并不是严格最近，而是相对这个三角形以外的其他可匹配括号最近的）。\n\n如果后面把它匹配了，匹配括号一定相对更远，所以运用调整法，把它调整到同一个三角内匹配，一定不劣。\n\n其实线段树的底层思维也是这个啊，只是看起来自然所以没有啥题解真的去证明而已。\n\n~~证得貌似不咋好，凑合一下~~。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jl33f7za"
+  },
+  {
+   "lid": "kpisye56",
+   "title": "CF380C题解",
+   "category": 2,
+   "time": 1642922025,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 141599,
+    "name": "sinsop90"
+   },
+   "content": "题目大意:给定一个括号字符串, 进行 m 次查询, 每次查询一个区间中最长的合法括号子序列。\n\n考虑将括号序列进行一次变换, 如果我们设 $($ 的权值为 $1$, $)$ 的权值为 $-1$, 我们会得到下面一个序列:\n\n$())(())(())($ 变为 $1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1$。\n\n那这有什么用呢?如果我们对这个序列做个前缀和 $pre$, 并数形结合一下, 我们或许能发现一些性质:\n\n![](https://s2.loli.net/2022/01/23/E3ZBy85QdxGfTXe.png)\n\n在这张图上, 如果我们选出一个在黑线之下的点, 它前面的右括号数量比左括号多。\n\n同理, 黑线之上的点, 前面的右括号数量比左括号少。\n\n也就是说, 如果我们任意选出两个点 $l, r$, 我们可以通过 $pre_l, pre_r$ 来确定区间内各种括号的数量。\n\n接下来我们来关注这样一个问题:在下面这个区间中, 我们最多能选出多长的合法括号子序列呢?\n\n![](https://s2.loli.net/2022/01/23/ZxQrYsmoc5lBCRN.png)\n\n不妨设我们取出了 $x$ 个 $($ , $y$ 个 $)$, 而这个区间里有 $a$ 个 $($, $b$ 个 $)$。\n\n我们有什么结论呢?显然 $x≥y$, $a≤b$, $x≤a$, $y≤b$。\n\n整理得 $y ≤ a$, 当 $y$ 取最大值时, 还剩下 $b-a = h$ 个\n\n所以说, 我们最多选出长度为 $2b$ 的合法括号子序列.\n\n那如果在这个区间里 $)$ 的数量大于 $($ 呢？\n\n同理得最多选出 $2a$ 个合法括号子序列, 也还剩下 $h$ 个 $($ 没有被选到。\n\n那么, 这有什么用呢?\n\n我们回到原本的那张图中:\n\n![](https://s2.loli.net/2022/01/23/E3ZBy85QdxGfTXe.png)\n\n如果我们现在要求区间 $[1, 10]$ 中的最长合法括号子序列。\n\n这时我们选出 $7$ 这个点, 注意这是这个区间中的最低点。\n\n我们发现, 区间 $[1,7]$ 和 $[8,10]$ 不就是我们刚刚所求出的问题吗?\n\n因此对于 $[1,7]$ , $h$ 为 $1$, 因此可以选出 $7 - 1=6$ 长度的合法括号子序列。\n\n对于 $[8,10]$ , $h$ 为 $1$, 因此可以选出 $3-1=2$ 长度的合法括号子序列。\n\n注：对于区间的 $l$, 我们要看的是线段的起点, 而对于区间的 $r$, 我们要看的是终点。\n\n我们将这两个答案加起来, $8$ 就是最终的答案。\n\n你可能会问, 那如果前后舍弃的括号又拼成了合法括号子序列怎么办?\n\n事实上, 前面我们只舍弃了右括号, 而后面我们只舍弃了左括号, 不可能拼成新的合法括号子序列。\n\n因此我们只需要维护区间最小值得到 $h$ 即可。代码如下:\n\n```\n#include <bits/stdc++.h>\n#define maxn 4000005\nusing namespace std;\nchar mp[maxn];\nint n, minn[maxn], m;\nint pre[maxn];\nint ls(int p) {\n\treturn p << 1;\n}\nint rs(int p) {\n\treturn p << 1 | 1;\n}\nvoid pushup(int p) {\n\tminn[p] = min(minn[ls(p)], minn[rs(p)]);\n}\nvoid build(int p, int l, int r) {\n\tint mid = (l + r) >> 1;\n\tif(l == r) {\n\t\tminn[p] = pre[l];\n\t\treturn;\n\t}\n\tbuild(ls(p), l, mid);\n\tbuild(rs(p), mid + 1, r);\n\tpushup(p);\n}\nint querymin(int l, int r, int p, int nl, int nr) {\n\tif(nl <= l && r <= nr) return minn[p];\n\tint mid = (l + r) >> 1, res = 2147483647;\n\tif(nl <= mid) res = min(res, querymin(l, mid, ls(p), nl, nr));\n\tif(nr > mid) res = min(res, querymin(mid + 1, r, rs(p), nl, nr));\n\treturn res;\n}\nint main() {\n\tcin >> mp + 1;\n\tn = strlen(mp + 1);\n\tfor(int i = 1;i <= n;i++) {\n\t\tif(mp[i] == '(') pre[i] = pre[i - 1] + 1;\n\t\telse pre[i] = pre[i - 1] - 1;//前缀和\n\t}\n\tbuild(1, 1, n);\n\tscanf(\"%d\", &m);\n\tfor(int i = 1;i <= m;i++) {\n\t\tint l, r;\n\t\tscanf(\"%d%d\", &l, &r);\n\t\tint k = querymin(1, n, 1, l, r);//线段树维护最小值\n\t\tprintf(\"%d\\n\", r - l + 1 - abs(pre[r] - k) - abs(pre[l - 1] - k));\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/kpisye56"
+  },
+  {
+   "lid": "f286umy2",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1732548322,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 734703,
+    "name": "naroto2022"
+   },
+   "content": "# CF380C 题解\n\n### 题面\n\n[原题传送门（洛谷）](http://luogu.com.cn/problem/CF380C)\n\n[原题传送门](https://codeforces.com/problemset/problem/380/C)\n\n### 题意\n\n给定一个长度为 $n$ 括号序列和 $q$ 个询问区间 $[l,r]$，对于每一个询问的区间中，要求出长度最长的为合法括号串的子串的长度。\n\n### 思路\n\n看到这种时间复杂度允许在 $O(n\\log n)$ 的，有许多区间的题目自然想到线段树。\n\n但是进一步思考发现维护区间最大合法括号序列似乎有点困难，于是考虑利用正难则反的思想，考虑线段树每个节点维护的节点维护区间中不合法的左括号数 $lsum$ 和不合法的右括号数 $rsum$。\n\n如果想到这一步的话，那这道题基本就解决了。\n\n首先先考虑初始化。\n\n对于线段树中的叶子结点，单独一个肯定是不合法的，所以有如下两种情况。\n\n- 若原序列中的位置为 `(`，则此节点 $lsum\\gets1,rsum\\gets0$。\n- 若原序列中的位置为 `)`，则此节点 $lsum\\gets0,rsum\\gets1$。\n\n接下来考虑如何区间合并。\n\n其实也很简单，左儿子区间和右儿子区间中原本单独拿出来不合法的括号数合并起来可以凑成 $\\min(lsum_{ls},rsum_{rs})$ 对合法的括号，所以在合并的区间中，左右括号的不合法数就要减去它，所以就有。\n\n- $lsum_p\\gets lsum_{ls}+lsum_{rs}-\\min(lsum_{ls},rsum_{rs})$。\n\n- $rsum_p\\gets rsum_{ls}+rsum_{rs}-\\min(lsum_{ls},rsum_{rs})$。\n\n（其中 $p$ 是当前节点的编号。）\n\n统计答案的时候也是同样的道理，最后输出询问区间的长度减去不合法括号数即可。\n\n于是，就可以过了这道题啦。\n\n### 代码\n\n[AC记录](https://codeforces.com/problemset/submission/380/293218276)\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\n#include<cmath>\n#define ll long long\n#define ls p<<1\n#define rs p<<1|1\nusing namespace std;\nconst int MN=1e6+5;\nll n,q;\nstruct tree{\n    ll lsum,rsum,l,r;\n    void clear(){lsum=rsum=0;}\n}t[MN<<2];\nchar ch[MN];\nvoid write(ll n){if(n<0){putchar('-');write(-n);return;}if(n>9)write(n/10);putchar(n%10+'0');}\nll read(){ll x=0,f=1;char ch=getchar();while(ch<'0'||ch>'9'){if(ch=='-')f=-1;ch=getchar();}while(ch>='0'&&ch<='9'){x=(x<<1)+(x<<3)+(ch^48);ch=getchar();}return x*f;}\nvoid update(ll p){\n    ll num=min(t[ls].lsum,t[rs].rsum);\n    t[p].lsum=t[ls].lsum+t[rs].lsum-num;\n    t[p].rsum=t[ls].rsum+t[rs].rsum-num;\n}\nvoid build(ll p, ll l, ll r){\n    t[p].l=l;t[p].r=r;\n    if(l==r){\n        if(ch[l]=='(') t[p].lsum=1;\n        else t[p].rsum=1;\n        return;\n    }\n    ll mid=l+r>>1;\n    build(ls,l,mid);build(rs,mid+1,r);\n    update(p);\n}\ntree query(ll p, ll l, ll r){\n    if(l<=t[p].l&&t[p].r<=r) return t[p];\n    ll mid=(t[p].l+t[p].r)>>1;tree res;res.clear();\n    if(r<=mid) return query(ls,l,r);\n    if(l>mid) return query(rs,l,r);\n    tree lc=query(ls,l,r),rc=query(rs,l,r);\n    ll num=min(lc.lsum,rc.rsum);\n    res.lsum=lc.lsum+rc.lsum-num;\n    res.rsum=lc.rsum+rc.rsum-num;\n    return res;\n}\nint main(){\n    scanf(\"%s\",ch+1);n=strlen(ch+1);\n    build(1,1,n);\n    q=read();while(q--){\n        ll l=read(),r=read();\n        tree ans=query(1,l,r);\n        write((r-l+1)-ans.lsum-ans.rsum);putchar('\\n');\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f286umy2"
+  },
+  {
+   "lid": "etp1lmpo",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1731485838,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 752953,
+    "name": "sLMxf"
+   },
+   "content": "居然让我一遍过了......\n# Pro\n查询区间内最长合法序列。\n# Sol\n定义 $w1_u$ 表示不可匹配左括号，$w2_u$ 同理。\n\n那么考虑如何从 $w1_l$ 和 $w1_r$ 推出 $w1_u$。\n\n最容易想到的是 $w1_u=w1_l+w1_r$，但是作为一道不是板子题的题，怎么可能这么简单？\n\n容易发现，我们遗漏了两边括号可以合并的括号对，这里一共有 $\\min\\{w1_l,w2_r\\}$。\n\n所以 $w1_u=w1_l+w2_r-\\min\\{w1_l,w2_r\\}$。\n\n然后查询时用同样的套路即可。\n# Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n;\nstruct Segment_tree{\n\tstring s;\n\tint w1[4*1000005],w2[4*1000005];\n\tvoid pushup(int u)\n\t{\n\t\tw1[u]=w1[u*2]+w1[u*2+1]-min(w1[u*2],w2[u*2+1]);\n\t\tw2[u]=w2[u*2]+w2[u*2+1]-min(w1[u*2],w2[u*2+1]);\n\t}\n\tvoid build(int u=1,int l=1,int r=n)\n\t{\n\t\tif(l==r)\n\t\t{\n\t\t\tw1[u]=(s[l]=='(');\n\t\t\tw2[u]=(s[l]==')');\n\t\t\treturn;\n\t\t}\n\t\tint mid=(l+r)/2;\n\t\tbuild(u<<1,l,mid);\n\t\tbuild(u<<1|1,mid+1,r);\n\t\tpushup(u);\n\t}\n\tbool InRangeOf(int L,int R,int l,int r)\n\t{\n\t\treturn (l<=L)&&(R<=r);\n\t}\n\tbool OutRangeOf(int L,int R,int l,int r)\n\t{\n\t\treturn (L>r)||(R<l);\n\t}\n\tpair<int,int> query(int l,int r,int u=1,int L=1,int R=n)\n\t{\n\t\tif(InRangeOf(L,R,l,r)) return make_pair(w1[u],w2[u]);\n\t\telse if(!OutRangeOf(L,R,l,r))\n\t\t{\n\t\t\tint mid=(L+R)/2;\n\t\t\tpair<int,int> ls=query(l,r,u*2,L,mid),\n\t\t\t\t\t\t  rs=query(l,r,u*2+1,mid+1,R);\n\t\t\treturn make_pair((ls.first+rs.first-min(ls.first,rs.second)),(ls.second+rs.second-min(ls.first,rs.second)));\n\t\t}\n\t\telse return make_pair(0,0);\n\t}\n}a;\nint main()\n{\n\tcin>>a.s;\n\tn=a.s.size();\n\ta.s=\" \"+a.s;\n\ta.build();\n\tint q;\n\tcin>>q;\n\twhile(q--)\n\t{\n\t\tint l,r;\n\t\tcin>>l>>r;\n\t\tcout<<(r-l+1-a.query(l,r).first-a.query(l,r).second)<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/etp1lmpo"
+  },
+  {
+   "lid": "9bdmyxao",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1739504362,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 989571,
+    "name": "_ayaka_"
+   },
+   "content": "### 思路\n\n随便找的题，直接爆锤了。\n\n考虑一个区间的构成是由已匹配到的括号，未匹配到的左括号和未匹配到的右括号三部分组成。然后可以发现这样的构成是可以区间合并的，加上询问的也是一段区间，遂考虑线段树。\n\n线段树维护三个值，已匹配到的括号的数量 $sum$，未匹配到的左括号数量 $lef$ 和未匹配到的右括号 $rig$。对于左区间 $l$ 和右区间 $r$ 合并成区间 $k$，定义可新匹配的括号数量为 $p=\\min(lef_l,rig_r)$，公式是这样的：\n\n$$sum_k=sum_l+sum_r+p$$\n\n$$lef_k=lef_l+lef_r-p$$\n\n$$rig_k=rig_l+rig_r-p$$\n\n然后就维护这三个式子，就做完了。\n\n### 代码\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define mid ((l+r)>>1)\n#define ll (k<<1)\n#define rr (k<<1|1)\nstring s;\nint n, m, a, b;\nstruct tree {\n\tint l, r, sum, lef, rig;\n} t[4000005];\ninline void pushup(int k) {\n\tt[k].sum = t[ll].sum + t[rr].sum;\n\tt[k].sum += min(t[ll].lef, t[rr].rig);\n\tt[k].lef = t[ll].lef - min(t[ll].lef, t[rr].rig) + t[rr].lef;\n\tt[k].rig = t[rr].rig - min(t[ll].lef, t[rr].rig) + t[ll].rig;\n\treturn ;\n}\nvoid build(int k, int l, int r) {\n\tt[k].l = l, t[k].r = r;\n\tif (l == r) {\n\t\tif (s[l] == '(') t[k].lef++;\n\t\telse t[k].rig++;\n\t\treturn ;\n\t}\n\tbuild(ll, l, mid);\n\tbuild(rr, mid + 1, r);\n\tpushup(k);\n}\ntree query(int k, int l, int r) {\n\tif (t[k].l > r || t[k].r < l) return {0, 0, 0, 0, 0};\n\tif (t[k].l >= l && t[k].r <= r) {\n\t\treturn t[k];\n\t}\n\ttree le = query(ll, l, r), ri = query(rr, l, r), re;//分别对应上文的 l，r，k\n\tre.sum = le.sum + ri.sum;\n\tre.sum += min(le.lef, ri.rig);\n\tre.lef = le.lef - min(le.lef, ri.rig) + ri.lef;\n\tre.rig = ri.rig - min(le.lef, ri.rig) + le.rig;\n\treturn re;\n}\nsigned main() {\n\tcin >> s;\n\tn = s.length();\n\ts = ' ' + s;\n\tbuild(1, 1, n);\n\tcin >> m;\n\tfor (int i = 1; i <= m; i++) {\n\t\tcin >> a >> b;\n\t\tcout << query(1, a, b).sum * 2 << \"\\n\";\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9bdmyxao"
+  },
+  {
+   "lid": "apiwwfri",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1734231055,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1226952,
+    "name": "Cosine_Func"
+   },
+   "content": "挺板子的 RMQ。\n\n考虑用 $1$ 和 $-1$ 来处理括号序列，维护这一序列的前缀和。对于一段前缀和，先考虑是否存在负数，如果存在，就去掉相应数量的右括号。容易得到查询的答案为 $(r-l+1)+2\\times\\min_{i=l}^r a_i-\\sum_{i=l}^r a_i$。显然可以使用线段树或 ST 表维护，时间复杂度分别为 $O(N+M\\times\\log N)$ 和 $O(N\\times\\log N+M)$。这里使用 ST 表。\n\n[参考代码](https://codeforces.com/problemset/submission/380/296503784)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/apiwwfri"
+  },
+  {
+   "lid": "n1eylczp",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1731639937,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 578029,
+    "name": "ivyjiao"
+   },
+   "content": "看标签，$2000$ 的 DS，考虑线段树。\n\n考虑维护什么东西，显然维护拼不上的左括号数量和拼不上的右括号数量。\n\n考虑合并左右区间，设 $b_u$ 为 $u$ 区间拼不上的左括号数量，$c_u$ 为 $u$ 区间拼不上的右括号数量，那么显然有 $b_u=b_{ls}+b_{rs},c_u=c_{ls}+c_{rs}$，再想到左儿子区间拼不上的左括号可能和右儿子拼不上的右括号拼上，数量为 $\\min(b_{ls},c_{rs})$，所以得到：\n\n$$b_u=b_{ls}+b_{rs}-\\min(b_{ls},c_{rs})$$\n$$c_u=c_{ls}+c_{rs}-\\min(b_{ls},c_{rs})$$\n\n查找的时候就把 $b$ 和 $c$ 改成左儿子和右儿子返回的答案，然后把这个式子在建树和查找的时候 pushup 一下就行了。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define PII pair<int,int>\n#define fi first\n#define se second\n#define ls u*2\n#define rs u*2+1\nusing namespace std;\nconst int N=4e6+1;\nchar a[N];\nint n,q,b[N],c[N],x,y;\nvoid build(int u,int l,int r){\n    if(l==r){\n        if(a[l]=='(') b[u]=1;\n        else c[u]=1;\n        return;\n    }\n    int mid=l+r>>1;\n    build(ls,l,mid);\n    build(rs,mid+1,r);\n    b[u]=b[ls]+b[rs]-min(b[ls],c[rs]);\n    c[u]=c[ls]+c[rs]-min(b[ls],c[rs]);\n}\nPII query(int u,int l,int r,int L,int R){\n    if(L<=l&&r<=R) return {b[u],c[u]};\n    int mid=l+r>>1;\n    PII ans={0,0},x={0,0},y={0,0};\n    if(L<=mid) x=query(ls,l,mid,L,R);\n    if(R>mid) y=query(rs,mid+1,r,L,R);\n    ans.fi=x.fi+y.fi-min(x.fi,y.se);\n    ans.se=x.se+y.se-min(x.fi,y.se);\n    return ans;\n}\nint main(){\n    scanf(\"%s\",a+1);\n    n=strlen(a+1);\n    build(1,1,n);\n    cin>>q;\n    while(q--){\n        cin>>x>>y;\n        PII p=query(1,1,n,x,y);\n        cout<<y-x+1-p.fi-p.se<<endl;\n    }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n1eylczp"
+  },
+  {
+   "lid": "tlmp4or9",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1731480207,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 926886,
+    "name": "kind_Ygg"
+   },
+   "content": "这题应该不只绿吧，也有可能是我太菜了。\n## 大意\n给定长度为 $n$ 的括号序列，并给出 $q$ 个询问，对于每个询问，输入 $l$ 和 $r$，求 $[l,r]$ 中最长合法括号序列的长度。  \n括号序列的定义：  \n1. **空串**是合法括号序列。\n2. 当 $a$ 为一个合法序列时，$(a)$ 也是一个合法括号序列。比如：`()(())` 是一个合法括号序列，那么 `(()(()))` 也是。\n3. 当 $a$ 和 $b$ 都是合法括号序列时，$ab$ 也是。比如：`()` 和 `(())` 都是合法的，所以 `()(())` 是合法的（$ab$ 指的是两个序列拼起来，不是相乘）。\n## 思路\n个人认为这个思路有点难想，我们将 $treel_i$ 定义为编号为 $i$ 的节点，有多少个左括号不能匹配，$treer_i$ 同理。\n\n由于左子树不能匹配的 `(` 一定可以与右子树不能匹配的 `)` 配对，所以在向上传递时还要减去 $\\min(treel_l,treer_r)$。\n\n在 query 函数中同理。\n## Code\n\n```\n#include<bits/stdc++.h>\n#define int long long \nusing namespace std;\nstring a;\nint n,ll,rr;\nconst int N=1e6+5;\nint treel[N<<2],treer[N<<2];\nint ls(int x){return x<<1;}\nint rs(int x){return x<<1|1;}\nstruct node{int l,r;};\nnode lll,rrr;\nvoid push_up(int p)\n{\n\ttreel[p]=treel[ls(p)]+treel[rs(p)] -min(treel[ls(p)],treer[rs(p)]);\n\ttreer[p]=treer[ls(p)]+treer[rs(p)]- min(treel[ls(p)],treer[rs(p)]);\n}\nvoid build(int s,int t,int p)\n{\n\tif(s==t)\n\t{\n\t\tif(a[s]=='(') treel[p]=1,treer[p]=0;\n\t\telse treel[p]=0,treer[p]=1;\n\t\treturn;\n\t}\n\tint mid=s+((t-s)>>1);\n\tbuild(s,mid,ls(p));\n\tbuild(mid+1,t,rs(p));\n\tpush_up(p);\n}\nnode query(int l,int r,int s,int t,int p)\n{\n\tif(l<=s and t<=r) return (node){treel[p],treer[p]};\n\tint mid=s+((t-s)>>1);\n\tif(l<=mid and mid>=r) return query(l,r,s,mid,ls(p));\n\telse if(mid+1<=r and l>mid) return query(l,r,mid+1,t,rs(p));\n\telse\n\t{\n\t\tnode lll=query(l,r,s,mid,ls(p));\n\t\tnode rrr=query(l,r,mid+1,t,rs(p));\n\t\tnode ans=(node){lll.l+rrr.l-min(lll.l,rrr.r),lll.r+rrr.r-min(lll.l,rrr.r)};\n\t\treturn ans;\n\t}\n}\nsigned main()\n{\n\tcin>>a>>n;\n\tint len=a.size();\n\ta=' '+a;\n\tbuild(1,len,1);\n\twhile(n--)\n\t{\n\t\tcin>>ll>>rr;\n\t\tnode s=query(ll,rr,1,len,1);\n\t\tcout<<rr-ll+1-s.l-s.r<<'\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tlmp4or9"
+  },
+  {
+   "lid": "qwdyiylp",
+   "title": "题解：CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1731460851,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 853792,
+    "name": "JoeZYQ"
+   },
+   "content": "[传送门](https://www.luogu.com.cn/problem/CF380C)\n### 思路分析\n我的第一篇线段树题解！\n\n考虑用线段树维护 $l$ 表示这段区间内**不能匹配**的左括号数，$r$ 表示这段区间内的**不能匹配**的右括号数。\n\n那么我们很容易得出转移：\n\n```cpp\ntree[x].l=tree[ls(x)].l+tree[rs(x)].l\ntree[x].r=tree[ls(x)].r+tree[rs(x)].r\n```\n但是这样是错误的，因为左右儿子可能造成括号匹配，所以还应减去成功括号匹配的个数，更改后如下：\n```cpp\ntree[x].l=tree[ls(x)].l+tree[rs(x)].l-min(tree[ls(x)].l,tree[rs(x)].r);\ntree[x].r=tree[ls(x)].r+tree[rs(x)].r-min(tree[ls(x)].l,tree[rs(x)].r);\n```\n随后就简单了，由于是字符串是静态，所以接下来我们来考虑答案。\n\n很明显，既然一段区间内只有 $l$ 和 $r$ 不能匹配，那么就意味着其余已经匹配了，所以得出答案为：$(R-L+1)-l-r$。\n### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\n#define ls(x) (x*2)\n#define rs(x) (x*2+1)\n#define mid (l+r)/2\nconst int N=4e6+4;\nint a[N],n,lan[N];\nstruct nn{\n\tint l,r;\n}tree[N];\nstring s;\nvoid up(int x){\n\ttree[x].l=tree[ls(x)].l+tree[rs(x)].l-min(tree[ls(x)].l,tree[rs(x)].r);\n\ttree[x].r=tree[ls(x)].r+tree[rs(x)].r-min(tree[ls(x)].l,tree[rs(x)].r);\n}\nvoid build(int x,int l,int r){\n\tif(l==r){\n\t\tif(s[l]=='(')tree[x].l=1;\n\t\telse tree[x].r=1;\n\t\treturn;\n\t}\n\tbuild(ls(x),l,mid);\n\tbuild(rs(x),mid+1,r);\n\tup(x);\n}\nnn get(int x,int l,int r,int L,int R){\n\tif(L<=l&&r<=R){\n\t\treturn tree[x];\n\t}\n\tif(L<=mid&&mid+1>R){\n\t\treturn get(ls(x),l,mid,L,R);\n\t}\n\telse if(mid+1<=R&&L>mid){\n\t\treturn get(rs(x),mid+1,r,L,R);\n\t}\n\tnn ls=get(ls(x),l,mid,L,R);\n\tnn rs=get(rs(x),mid+1,r,L,R);\n\tnn ans;\n\tans.l=ls.l+rs.l-min(ls.l,rs.r);\n\tans.r=ls.r+rs.r-min(ls.l,rs.r);\n\treturn ans;\n}\nmain(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0),cout.tie(0);\n\tcin>>s;\n\tn=s.size();\n\ts=\"#\"+s;\n\tbuild(1,1,n);\n\tint T;\n\tcin>>T;\n\twhile(T--){\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tnn ans=get(1,1,n,x,y);\n\t\tcout<<(y-x+1)-ans.l-ans.r<<\"\\n\";//答案\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qwdyiylp"
+  },
+  {
+   "lid": "lb8gegsg",
+   "title": "CF380C Sereja and Brackets 题解",
+   "category": 2,
+   "time": 1696464136,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 675223,
+    "name": "RegisterFault"
+   },
+   "content": "## 题意\n\n给定括号序列，求区间最长合法括号**子序列**长度。\n\n## 分析\n\n对于一段括号串，将其中能匹配的都去掉，就只剩下了形如 $\\texttt{)))))(((((}$ 的形式。然后发现可以将两个括号串合并，得到一个新的括号串。方法即将第一段的 $\\texttt{(}$ 和第二段的 $\\texttt{)}$ 一起抠掉。这个显然可以用分块 / 线段树处理一下。时间复杂度 $O(n \\log n)$ 或者 $O(n \\sqrt n)$。\n\n机房有学弟问能不能分块。所以我写的是分块实现。\n\n```cpp\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <cmath>\nusing namespace std;\n\nconst int N = 1000010;\nconst int M = 100010;\nconst int INF = 2e9;\nint pre[M], nxt[M], n, m;\nint S[N], l[N], r[N], len[N], B;\nchar s[N];\n\nint get(int x) {\n\treturn x / B;\n}\nint init(int L, int R, int id) {\n\tint a = 0, b = 0, sum = 0;\n\tfor (int i = L; i <= R; i ++ ) {\n\t\tif (s[i] == ')') {\n\t\t\tif (!a) b ++ ;\n\t\t\telse a -- , sum ++ ;\n\t\t} else a ++ ;\n\t}\n\tpre[id] = b, nxt[id] = a;\n\treturn sum;\n}\nint query(int L, int R) {\n\tint lc = get(L), rc = get(R);\n\tif (lc == rc) {\n\t\treturn init(L, R, get(n) + 1);\n\t} int sum = 0;\n\tsum += init(L, r[lc], get(n) + 1);\n\tsum += init(l[rc], R, get(n) + 2);\n\tint a = pre[get(n) + 1], b = nxt[get(n) + 1];\n\tfor (int i = lc + 1; i <= rc - 1; i ++ ) {\n\t\tsum += S[i]; sum += min(b, pre[i]);\n\t\tint tmp = pre[i]; int t = min(b, tmp);\n\t\ttmp -= t, b -= t;\n\t\ta += tmp, b += nxt[i];\n\t}\n\tsum += min(b, pre[get(n) + 2]); return sum;\n}\nint main() {\n\tscanf(\"%s\", s + 1); n = strlen(s + 1);\n\tscanf(\"%d\", &m);\n\tB = (int)sqrt(n);\n\tfor (int i = 0; i < M; i ++ )\n\t\tl[i] = INF, r[i] = -INF;\n\tfor (int i = 1; i <= n; i ++ ) {\n\t\tint c = get(i); len[c] ++ , l[c] = min(l[c], i), r[c] = max(r[c], i);\n\t}\n\tfor (int i = get(1); i <= get(n); i ++ )\n\t\tS[i] = init(l[i], r[i], i);\n\twhile (m -- ) {\n\t\tint L, R; scanf(\"%d%d\", &L, &R);\n\t\tprintf(\"%d\\n\", query(L, R) << 1);\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lb8gegsg"
+  },
+  {
+   "lid": "t3xsd9wh",
+   "title": "Sereja and Brackets",
+   "category": 2,
+   "time": 1695141270,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 575994,
+    "name": "Hisaishi_Kanade"
+   },
+   "content": "对于这个题我们可以考虑把合法的括号序列抽出来，会剩下什么？\n\n很显然是形如 `)))..)))(((...(((` 的串，显然如果有其他的情况可以再匹配几对。\n\n原题完全可以理解为对于一个区间 $[l,r]$，维护抽去合法的子序列之后剩下的这种序列有 $lv$ 个左括号，$rv$ 个右括号，匹配了 $vv$ 组括号，其中必然满足 $lv+rv+2vv=r-l+1$。\n\n如何维护？我们重载 `+` 操作表示合并两个区间的答案。`)...)(...()...)(...(` 这样的区间，必然先将中间的抽掉，即多了 $\\min(rv_1,lv_2)$ 的匹配数。然后更新一下 $lv,rv$ 即可，这里可以自己手推。\n\n具体地，原来失配的右括号有 $lv_1+lv_2$ 个，此时有匹配了 $\\min(rv_1,lv_2)$ 个，故为 $lv_1+lv_2-\\min(rv_1,lv_2)$。\n\n同理，失配的左括号为 $rv_1+rv_2-\\min(rv_1,lv_2)$。\n\n统计答案显然可以使用线段树做的。\n\n```cpp \n#define lc(id) (id<<1)\n#define rc(id) (id<<1|1)\n#define mid (l+r>>1)\n#define ls lc(id), l, mid\n#define rs rc(id), mid+1, r\nconst int N=3e5+5, inf=2e9;\nconst ll illf=1e18;\nint a[N];\nint qt, n, i, j, k, l, r, m;\nclass echi\n{\npublic:\n\tint l, r, lv, rv, vv;\n\tbool fl;\n} tr[N<<2], res, EMPTY;\nchar str[N];\ninline const echi &operator+(const echi &x, const echi &y)\n{\n\tif(x.fl) return y;\n\tif(y.fl) return x;\n\tint vv=min(x.rv, y.lv);\n\tres.vv=x.vv+y.vv+vv;\n\tres.l=x.l; res.r=y.r;\n\tres.lv=x.lv+y.lv-vv;\n\tres.rv=x.rv+y.rv-vv;\n//\tprintf(\"%d %d %d %d %d\\n\", x.lv, x.rv, y.lv, y.rv, vv);\n\treturn res;\n}\ninline void build(int id, int l, int r)\n{\n\ttr[id].l=l; tr[id].r=r;\n\tif(l==r)\n\t{\n\t\tif(str[l]==')') tr[id].lv=1;\n\t\tif(str[l]=='(') tr[id].rv=1;\n\t\treturn ;\n\t}\n\tbuild(ls); build(rs);\n\ttr[id]=tr[lc(id)]+tr[rc(id)];\n//\tprintf(\"%d %d\\n\", id, tr[id].vv);\n}\ninline echi query(int id, int l, int r, int ql, int qr)\n{\n\tif(r<ql || qr<l) return EMPTY;\n\tif(ql<=l && r<=qr) return tr[id];\n\treturn query(ls, ql, qr)+query(rs, ql, qr);\n}\nint main()\n{\n\tEMPTY.fl=true;\n\tscanf(\"%s\", str+1); n=strlen(str+1);\n\tbuild(1, 1, n);\n\tm=read();\n\twhile(m--)\n\t{\n\t\tl=read(); r=read();\n\t\tprintf(\"%d\\n\", 2*query(1, 1, n, l, r).vv);\n\t}\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t3xsd9wh"
+  },
+  {
+   "lid": "tourj9kh",
+   "title": "CF380C Sereja and Brackets 题解",
+   "category": 2,
+   "time": 1660960891,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 502702,
+    "name": "ABookCD"
+   },
+   "content": "# CF380C Sereja and Brackets 题解\n\n小清新线段树题。\n\n\n题目大意：给定一个括号序列，有 $m$ 个询问，对于每个询问，给出一个区间，求区间最长合法括号序列。\n\n区间询问，容易想到线段树。\n\n显然可以发现，从左右区间答案推出当前区间答案时，需要维护左右区间内左右括号的数量，用来计算新合成的合法序列。 \n\n所以总共要维护 $3$ 个量：\n\n$lans,rans,ans$\n\n其中 $lans$ 表示当前区间内含有的未匹配的左括号数量，$rans$ 同理。\n\n$ans$ 就是当前区间的答案。\n\n考虑 pushup 操作，新区间内 $lans$ 就是左右区间 $lans$ 之和减去匹配成功的左括号个数。$rans$ 同理。\n\n那么怎么求在 pushup 中计算匹配成功的括号个数呢？\n\n答案是显然的：$\\min(t[ls].lans,t[rs].rans)$，即左区间左括号和右区间右括号的最小值。\n\n所以 pushup 操作代码就很好写出：\n\n```cpp\nvoid pushup(int id){\n\tt[id].lans=t[id<<1].lans+t[id<<1|1].lans-min(t[id<<1].lans,t[id<<1|1].rans);\n\tt[id].rans=t[id<<1].rans+t[id<<1|1].rans-min(t[id<<1].lans,t[id<<1|1].rans);\n\tt[id].ans=t[id<<1].ans+t[id<<1|1].ans+min(t[id<<1].lans,t[id<<1|1].rans)*2; \n\treturn ;\n} \n```\n\n\n\nquery 操作有一点小细节，见代码吧（看了就很好理解）。\n\nCode:\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\nstruct node{\n\tint l,r,lans,rans,ans;\n}t[400010];\nchar s[400010]; \nvoid pushup(int id){\n\tt[id].lans=t[id<<1].lans+t[id<<1|1].lans-min(t[id<<1].lans,t[id<<1|1].rans);\n\tt[id].rans=t[id<<1].rans+t[id<<1|1].rans-min(t[id<<1].lans,t[id<<1|1].rans);\n\tt[id].ans=t[id<<1].ans+t[id<<1|1].ans+min(t[id<<1].lans,t[id<<1|1].rans)*2; \n\treturn ;\n} \nvoid build(int id,int l,int r){\n\tt[id].l=l;\n\tt[id].r=r;\n\tif(l==r){\n\t\tif(s[l]=='(') t[id].lans=1;\n\t\telse t[id].rans=1;\n\t\tt[id].ans=0;\n\t\treturn ;\n\t}\n\tint mid=(l+r)>>1;\n\tbuild(id<<1,l,mid);\n\tbuild(id<<1|1,mid+1,r);\n\tpushup(id);\n}\nnode query(int id,int x,int y){\n\tif(x<=t[id].l&&t[id].r<=y){\n\t\treturn t[id];\n\t}\n\tint mid=(t[id].l+t[id].r)>>1;\n\tnode l,r,u;\n\tif(y<=mid) return query(id<<1,x,y);\n\tif(x>mid) return query(id<<1|1,x,y);\n\tl=query(id<<1,x,y);\n\tr=query(id<<1|1,x,y);\n\tu.l=l.l;\n\tu.r=r.r;\n\tu.lans=l.lans+r.lans-min(l.lans,r.rans);\n\tu.rans=l.rans+r.rans-min(l.lans,r.rans);\n\tu.ans=l.ans+r.ans+min(l.lans,r.rans)*2; \n\treturn u;\n}\nint main(){\n\tscanf(\"%s\",s+1);\n\tint n=strlen(s+1);\n\tbuild(1,1,n);\n\tint q;\n\tscanf(\"%d\",&q);\n\twhile(q--){\n\t\tint l,r;\n\t\tscanf(\"%d%d\",&l,&r);\n\t\tprintf(\"%d\\n\",query(1,l,r).ans);\n\t}\n} \n```\n\n## 后记：\n\n这题可以用 0-1 RMQ 优化到 $O(1)$ 询问，但我不会。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tourj9kh"
+  },
+  {
+   "lid": "3wzxv3c3",
+   "title": "CF380C Sereja and Brackets",
+   "category": 2,
+   "time": 1648990090,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 430409,
+    "name": "Coros_Trusds"
+   },
+   "content": "[更好的阅读体验](https://www.cnblogs.com/Coros-Trusds/p/16097295.html)\n\n线段树模板题。\n\n# 题目分析\n\n给定一个括号串和 $m$ 次操作，每次操作求区间 $[l,r]$ 内最长合法括号**子序列**的长度。\n\n# 题目分析\n\n我们可以在普通线段树上再记录两个变量 $lnum,rnum$，分别表示区间内未匹配的左括号的数量和未匹配的右括号的数量。\n\n于是有：\n\n```cpp\ninline void pushup(int p) {\n\tnode[p].lnum = node[lson].lnum + node[rson].lnum - min(node[lson].lnum,node[rson].rnum);\n\tnode[p].rnum = node[lson].rnum + node[rson].rnum - min(node[lson].lnum,node[rson].rnum);\n}\n```\n\n对于左括号的统计：\n\n设一非叶子节点为 $p$，其左儿子为 $ls$，右儿子为 $rs$，那么 $lnum_p=lnum_{ls}+lnum_{rs}$，但是我们会发现，如果两个区间合并到一起，这两个区间中没有合并成功的括号可能会再次合并成功。\n\n举个例子：$ls$ 代表的区间子串为 `()((`，$rs$ 代表的区间子串为 `))()`，那么两个区间合并在一起后会变成 `()(())()`，会发现此时没有匹配失败的括号了，所以我们应该再减去能够匹配的括号数，显然只要有两个不同方向的括号就能匹配成功，所以应减去 $\\min\\{lnum_{ls},rnum_{rs}\\}$。\n\n右括号的统计同理。\n\n# 代码\n\n```cpp\n//2022/2/12\n//2022/4/3\n#define _CRT_SECURE_NO_WARNINGS\n#include <iostream>\n#include <cstdio>\n#include <climits>//need \"INT_MAX\",\"INT_MIN\"\n#include <cstring>//need \"memset\"\n#include <numeric>\n#include <algorithm>\n#define enter putchar(10)\n#define debug(c,que) cerr << #c << \" = \" << c << que\n#define cek(c) puts(c)\n#define blow(arr,st,ed,w) for(register int i = (st);i <= (ed); ++ i) cout << arr[i] << w;\n#define speed_up() ios::sync_with_stdio(false),cin.tie(0),cout.tie(0)\n#define mst(a,k) memset(a,k,sizeof(a))\n#define Abs(x) ((x) > 0 ? (x) : -(x))\n#define stop return(0)\nconst int mod = 1e9 + 7;\ninline int MOD(int x) {\n\tif(x < 0) x += mod;\n\treturn x % mod;\n}\nnamespace Newstd {\n\tchar buf[1 << 21],*p1 = buf,*p2 = buf;\n\tinline int getc() {\n\t\treturn p1 == p2 && (p2 = (p1 = buf) + fread(buf,1,1 << 21,stdin),p1 == p2) ? EOF : *p1 ++;\n\t}\n\tinline int read() {\n\t\tint ret = 0,f = 0;char ch = getc();\n\t\twhile (!isdigit(ch)) {\n\t\t\tif(ch == '-') f = 1;\n\t\t\tch = getc();\n\t\t}\n\t\twhile (isdigit(ch)) {\n\t\t\tret = (ret << 3) + (ret << 1) + ch - 48;\n\t\t\tch = getc();\n\t\t}\n\t\treturn f ? -ret : ret;\n\t}\n\tinline void write(int x) {\n\t\tif(x < 0) {\n\t\t\tputchar('-');\n\t\t\tx = -x;\n\t\t}\n\t\tif(x > 9) write(x / 10);\n\t\tputchar(x % 10 + '0');\n\t}\n}\nusing namespace Newstd;\nusing namespace std;\n\nconst int N = 1e6 + 5;\nchar str[N];\nint n,m;\nstruct Segment_Tree {\n\tstruct Node {\n\t\tint l,r;\n\t\tint lnum,rnum;\n\t\t//lnum:左括号多余的数量,rnum:有括号多余的数量\n\t} node[N << 2];\n\t#define lson (p << 1)\n\t#define rson (p << 1 | 1)\n\tinline void pushup(int p) {\n\t\tnode[p].lnum = node[lson].lnum + node[rson].lnum - min(node[lson].lnum,node[rson].rnum);\n\t\tnode[p].rnum = node[lson].rnum + node[rson].rnum - min(node[lson].lnum,node[rson].rnum);\n\t}\n\tinline void build(int p,int l,int r) {\n\t\tnode[p].l = l,node[p].r = r;\n\t\tif (l == r) {\n\t\t\tif (str[l] == '(') {\n\t\t\t\tnode[p].lnum = 1,node[p].rnum = 0;\n\t\t\t} else {\n\t\t\t\tnode[p].lnum = 0,node[p].rnum = 1;\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\t\tint mid = l + r >> 1;\n\t\tbuild(lson,l,mid),build(rson,mid + 1,r);\n\t\tpushup(p);\n\t}\n\tinline Node query(int x,int y,int p) {\n\t\tif (x <= node[p].l && node[p].r <= y) {\n\t\t\treturn node[p];\n\t\t}\n\t\tint mid = node[p].l + node[p].r >> 1;\n\t\tif (x <= mid && mid < y) {\n\t\t\tNode lans = query(x,y,lson),rans = query(x,y,rson),ans;\n\t\t\tans.lnum = lans.lnum + rans.lnum - min(lans.lnum,rans.rnum);\n\t\t\tans.rnum = lans.rnum + rans.rnum - min(lans.lnum,rans.rnum);\n\t\t\treturn ans;\n\t\t}\n\t\tif (x <= mid) return query(x,y,lson);\n\t\tif (y > mid) return query(x,y,rson);\n\t}\n\tinline int getans(int l,int r) {\n\t\tNode ans = query(l,r,1);\n\t\treturn r - l + 1 - ans.lnum - ans.rnum;\n\t}\n\t#undef lson\n\t#undef rson\n} seg;\nint main(void) {\n#ifndef ONLINE_JUDGE\n\tfreopen(\"in.txt\",\"r\",stdin);\n#endif\n\tcin >> str + 1 >> m;\n\tn = strlen(str + 1);\n\tseg.build(1,1,n);\n\twhile (m -- ) {\n\t\tint l,r;\n\t\tcin >> l >> r;\n\t\tcout << seg.getans(l,r) << \"\\n\";\n\t}\n\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3wzxv3c3"
+  },
+  {
+   "lid": "8u0sqgpj",
+   "title": "题解 CF380C【Sereja and Bracket】",
+   "category": 2,
+   "time": 1633356822,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 143271,
+    "name": "HohleFeuerwerke"
+   },
+   "content": "[引流。](https://www.cnblogs.com/AllWeKnow/p/15367413.html)\n\n## 题目大意\n\n维护一段长度 $|s|\\leq 10^6$ 的括号串，需要回答 $m\\leq 10^5$ 次询问，每次询问给定区间 $[l,r]$，求 $[l,r]$ 的**子序列**中最长的合法括号串长度。\n\n## 分析\n\n考虑一个括号串的子序列中最长的合法括号串长度，不妨分别计算其中没有匹配的左括号和右括号个数。\n\n不妨分治计算其中左半子串与右半子串中没有匹配的左括号个数和右括号个数。\n\n显然左半子串中没有匹配的左括号可以和右半子串中没有匹配的右括号进行匹配。进行合并时减掉即可。\n\n由于是对于一个括号串的子串进行询问，自然而然地可以想到 Segment Tree。两个区间合并的过程实际上即 pushup 的过程。\n\n如果说的不够清楚，可以用式子表示一下。下标 $l$ 表示未匹配的左括号，$r$ 表示未匹配的右括号。\n\n$$\\begin{cases}\\text{tot}_l=\\text{left son}_l+\\text{right son}_l-\\min(\\text{left son}_l,\\text{right son}_r)\\\\\\text{tot}_r=\\text{left son}_r+\\text{right son}_r-\\min(\\text{left son}_l,\\text{right son}_r)\\end{cases}$$\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define HohleFeuerwerke using namespace std\n#pragma GCC optimize(3,\"Ofast\",\"-funroll-loops\",\"-fdelete-null-pointer-checks\")\n#pragma GCC target(\"ssse3\",\"sse3\",\"sse2\",\"sse\",\"avx2\",\"avx\")\n#define int long long\nHohleFeuerwerke;\ninline int read(){\n\tint s=0,f=1;char c=getchar();\n\tfor(;!isdigit(c);c=getchar()) if(c=='-') f=-1;\n\tfor(;isdigit(c);c=getchar()) s=s*10+c-'0';\n\treturn s*f;\n}\ninline void write(int x){\n\tif(x<0) putchar('-'),x=-x;\n\tif(x>=10) write(x/10);\n\tputchar('0'+x%10);\n}\nconst int MAXN=1e6+5;\nint n,T;\nchar str[MAXN];\nstruct node{\n\tint l,r;\n\tint lsum,rsum;\n}t[MAXN*4];\ninline void update(int i){\n\tt[i].lsum=t[i*2].lsum+t[i*2+1].lsum-min(t[i*2].lsum,t[i*2+1].rsum);\n\tt[i].rsum=t[i*2].rsum+t[i*2+1].rsum-min(t[i*2].lsum,t[i*2+1].rsum);\n\t//由于左右区间合并时不能保证每一个左半区间没有匹配的左括号都对应右边没有匹配的右括号，做减法时取的是较小值。\n}\ninline void build(int i,int l,int r){\n\tt[i].l=l,t[i].r=r;\n\tif(l==r){\n\t\tif(str[l]=='(') t[i].lsum=1;\n\t\tif(str[l]==')') t[i].rsum=1;\n\t\treturn;\n\t}\n\tint mid=(l+r)/2;\n\tbuild(i*2,l,mid); build(i*2+1,mid+1,r);\n\tupdate(i);\n}\ninline node query(int i,int l,int r){\n\tif(t[i].l>=l&&t[i].r<=r){\n\t\treturn t[i];\n\t}\n\tint mid=(t[i].l+t[i].r)/2;\n\tif(l>mid) return query(i*2+1,l,r);//待查区间完全在 mid 右侧\n\tif(r<=mid) return query(i*2,l,r);//待查区间完全在 mid 左侧\n\t//注意这里和普通线段树只需要有交集就查的区别\n\t//如果待查区间在两边内都有\n\tnode tl=query(i*2,l,r),tr=query(i*2+1,l,r);\n\tnode ans;\n\tans.lsum=tl.lsum+tr.lsum-min(tl.lsum,tr.rsum);\n\tans.rsum=tl.rsum+tr.rsum-min(tl.lsum,tr.rsum);\n\t//实际上即合并左右子区间\n\treturn ans;\n}\nsigned main()\n{\n\tscanf(\"%s\",str+1);\n\tn=strlen(str+1);\n\tbuild(1,1,n);\n\tT=read();\n\twhile(T--){\n\t\tint l=read(),r=read();\n\t\tnode tmp=query(1,l,r);\n\t\twrite((r-l+1)-tmp.lsum-tmp.rsum);\n\t\t//所求的是匹配的子序列长度。可以用总长-没有匹配的左括号个数-没有匹配的右括号个数来计算 \n\t\tputs(\"\");\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8u0sqgpj"
+  },
+  {
+   "lid": "dvj3nks1",
+   "title": "题解 CF380C 【Sereja and Brackets】",
+   "category": 2,
+   "time": 1605253135,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 103023,
+    "name": "Cylete"
+   },
+   "content": "首先$[l,r]$中合法的括号串长度就等于$r - l + 1 -$ 未匹配的$'(' - $ 未匹配的$')'$\n\n考虑线段树维护一个区间内有多少未匹配的左括号和未匹配的右括号\n\n合并的时候减去新匹配的括号数，即：\n\n$tl[o] = tl[lson] + tl[rson] - min(tl[lson], tr[rson])$\n\n$tr[o] = tr[lson] + tr[rson] - min(tl[lson], tr[rson])$\n\n其中lson为左儿子rson为右儿子\n\n每段区间处理完后等于删掉匹配的括号，只剩下类似 $))))(((($ 的（左右括号可有可无）\n\n```cpp\ninline void into() { ios::sync_with_stdio(false); }\n\n#define int long long\n#define mid ((l+r)>>1)\n#define lson (o<<1)\n#define rson (o<<1|1)\n#define R register\n#define PP pair<int, int>\n#define mp(x, y) make_pair(x, y)\n\nconst int N = 1e6 + 10;\n\nchar s[N];\nint n, m;\n//tl未未匹配的左括号数，tr为未匹配的右括号数\nint tl[N << 2], tr[N << 2];\n//合并\ninline void pushup(int o)\n{\n\ttl[o] = tl[lson] + tl[rson] - min(tl[lson], tr[rson]);\n\ttr[o] = tr[lson] + tr[rson] - min(tl[lson], tr[rson]);\n}\n\ninline void build(int o, int l, int r)\n{\n\tif(l == r)\n\t{\n\t\tif(s[l] == '(') tl[o] = 1;\n\t\telse tr[o] = 1;\n\t\treturn;\n\t}\n\tbuild(lson, l, mid);\n\tbuild(rson, mid + 1, r);\n\tpushup(o);\n}\n\ninline PP ask(int o, int l, int r, int ql, int qr)\n{\n\tif(ql <= l && r <= qr) return mp(tl[o], tr[o]);\n\tif(qr <= mid) return ask(lson, l, mid, ql, qr);\n\tif(ql > mid) return ask(rson, mid + 1, r, ql, qr);\n\tPP ls = ask(lson, l, mid, ql, qr), rs = ask(rson, mid + 1, r, ql, qr), res;\n\tres.first = ls.first + rs.first - min(ls.first, rs.second);\n\tres.second = ls.second + rs.second - min(ls.first, rs.second);\n\treturn res;\n}\n\nint x, y;\n\nsigned main()\n{\n\tinto();\n\tcin >> s + 1;\n\tn = strlen(s + 1);\n\tbuild(1, 1, n);\n\tcin >> m;\n\twhile(m--)\n\t{\n\t\tcin >> x >> y;\n\t\tPP ans = ask(1, 1, n, x, y);\n\t\tcout << (y - x + 1) - ans.first - ans.second << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dvj3nks1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF380C",
+ "fetched_at": "2026-12-30T13:44:36+08:00",
+ "source": "luogu.com.cn"
+}

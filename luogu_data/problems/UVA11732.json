@@ -1,0 +1,132 @@
+{
+ "pid": "UVA11732",
+ "type": "UVA",
+ "name": "\"strcmp()\" Anyone?",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  2,
+  266,
+  300
+ ],
+ "tagNames": [
+  "字符串",
+  "概率论",
+  "字典树 Trie"
+ ],
+ "totalSubmit": 2207,
+ "totalAccepted": 394,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "2\na\nb\n4\ncat\nhat\nmat\nsir\n0",
+   "Case 1: 1\nCase 2: 6"
+  ]
+ ],
+ "content": {
+  "name": "\"strcmp()\" Anyone?",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=117&page=show_problem&problem=2832\n\n[PDF](https://uva.onlinejudge.org/external/117/p11732.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11732/f9f4156b815a0febb856755194643aee4268928f.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11732/eb2d36585a3a7d37aed581131a6ea2ce899370cb.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11732/8c26b864fca1312c55a0ae313d6d122bb1a75557.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "i6niyg7h",
+   "title": "UVA11732 \"strcmp()\" Anyone? 题解",
+   "category": 2,
+   "time": 1637150712,
+   "upvote": 7,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 137603,
+    "name": "zhiyangfan"
+   },
+   "content": "挺好的一道 $\\rm Trie$ 上计数问题，写篇题解记录一下。\n### 题意\n共 $T$ 组数据，每组数据给出 $n$ 个字符串 $S_i$。对于每组数据，询问 $\\sum_{i=1}^n\\sum_{j=i+1}^n cnt(\\operatorname{strcmp}(i,j))$ 的值。其中 $cnt(\\operatorname{strcmp}(i,j))$ 表示对 $S_i,S_j$ 执行一次 $\\operatorname{strcmp}$ 函数需要的比较次数，$\\operatorname{strcmp}$ 的实现如下：\n```cpp\nint strcmp(char *s, char *t)\n{\n    int i;\n    for (i=0; s[i]==t[i]; i++)\n        if (s[i]=='\\0')\n            return 0;\n    return s[i] - t[i];\n}\n```\n($1\\le T\\le 10,1\\le n\\le4\\times10^3,1\\le |S|\\le10^3,\\sum=\\{\\mathtt{a\\sim z},\\mathtt{A\\sim Z},\\mathtt{0\\sim 9}\\}$，其中 $\\sum$ 表示可能在 $S$ 中出现的字符集合)\n### 题解\n注意到两个字符串的比较次数是与它们在哪一位开始不同相关的，比如 $\\tt ababa$ 和 $\\tt abaaa$，则它们的比较次数是一个关于第一个不相同位置 $p=4$ 的式子：$2p-1$（特别地，如果两个字符串相等则比较次数为 $2n+2$，其中 $n$ 表示字符串长度）。所以现在我们的问题变为了求出字符串之间两两第一个不同位置。\n\n直接暴力搞是 $\\mathcal{O}(n^2|S|)$ 的，显然无法接受，所以我们要考虑优化。注意到两个字符串会在 $p$ 处不同，当且仅当它们有一个长为 $p-1$ 的公共前缀。想到公共前缀就能往跟前缀有关的字符串 DS，也就是 $\\rm Trie$ 上思考了。\n\n发现 $\\rm Trie$ 树上结点的分叉很有意思，这里分叉了就表示这两拨字符串开始不一样了，并且之后也不可能再相遇，所以我们处理结点的分叉就可以一次处理一拨字符串的第一个不同位置，大大提高了原来一个个比较的效率。\n\n具体来讲，对于每个结点 $u$，我们记录经过这个结点的字符串个数 $times_u$，当当前字符串 $S_i$ 从这个结点往下走时，会有 $times_u-times_{u_{S_{i,j}}}$ 个字符串和 $S_i$ 在 $j$ 处不同，其中 $j$ 为当前处理到的 $S_i$ 下标，$u_{S_{i,j}}$ 表示 $u$ 结点对应 $S_{i,j}$ 的儿子，把答案加上对应的贡献即可。当 $S_i$ 处理完毕后，要特判一下相同字符串的贡献和 $S_i$ 与把 $S_i$ 包括住的字符串贡献，后者的个数即为 $times_{end_S}-tag_{end_S}$，其中 $end_S$ 表示 $S$ 走到的结束结点，$tag_u$ 表示在 $u$ 结束的字符串数量。然后这题就结束了，简单注意一下输入输出格式即可，时间复杂度 $\\mathcal{O}(n|S|)$。\n```cpp\n#include <cstdio>\n#include <cstring>\nconst int N = 4e3 + 10, M = 4e6 + 10; typedef long long ll;\nint cnt = 1, idx; ll ans; char s[N]; \nint times[M], ch[M][100], tag[M], to[300], a[N];\ninline void clear()\n{\n    for (int i = 1; i <= cnt; ++i) \n    {\n        times[i] = tag[i] = 0;\n        for (int j = 1; j <= idx; ++j) ch[i][j] = 0;\n    }\n    cnt = 1; ans = 0;\n}\ninline void insert(int n)\n{   \n    int now = 1;\n    for (int i = 1; i <= n; ++i)\n    {\n        if (!ch[now][a[i]])\n        {\n            ch[now][a[i]] = ++cnt;\n            ans += times[now] * (2 * i - 1);\n        }\n        else ans += (times[now] - times[ch[now][a[i]]]) * (2 * i - 1);\n        ++times[now]; now = ch[now][a[i]];\n    }\n    ans += tag[now] * 2 * (n + 1);\n    ans += (times[now] - tag[now]) * (2 * n + 1);\n    ++times[now]; ++tag[now];\n}\nint main()\n{\n    int n, id = 1; scanf(\"%d\", &n);\n    for (int i = 'a'; i <= 'z'; ++i) to[i] = ++idx;\n    for (int i = 'A'; i <= 'Z'; ++i) to[i] = ++idx;\n    for (int i = '0'; i <= '9'; ++i) to[i] = ++idx;\n    while (n > 0)\n    {\n        for (int i = 1, len; i <= n; ++i)\n        {\n            scanf(\"%s\", s + 1); len = strlen(s + 1);\n            for (int j = 1; j <= len; ++j) a[j] = to[s[j]];\n            insert(len);\n        }\n        printf(\"Case %d: %lld\\n\", id++, ans);\n        clear(); scanf(\"%d\", &n);\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/i6niyg7h"
+  },
+  {
+   "lid": "4y3ve4q9",
+   "title": "题解 UVA11732 【\"strcmp()\" Anyone?】",
+   "category": 2,
+   "time": 1581775288,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 234497,
+    "name": "Y_J_Y"
+   },
+   "content": "主要是为了自己搞了这么久的心得吧\n## 看到题解里的其他大佬的代码都没有解析\n只好自己上网查找\n最后看到一篇然后加上自己YY出的注释\n### 希望有一些帮助\n\n\n------------\n\n 根据题目数据量的范围，肯定不能用简单模拟，然后就想到比较时建Trie树，关键是考虑怎么计数，例如than和that它们比较的次数就是7次，因为他们是在a之后出现不同，就是要记录比较结束的位置，来进行计算即可，那么我们就来一个val数组代表计数器就好了，代表经过该节点的单词个数。\n\n```\n\n#include <cstdio>\n#include <iostream>\n#include <queue>\n#include <string.h>\n#include <vector>\nusing namespace std;\nconst int maxn=4000001;\nint sz;\nint trie[maxn][62],time[maxn],isend[maxn];\n//time=k 表示第i个节点经过k个单词\n//isend=k 表示以j结束的单词有k个 \nlong long ans;\nint getid(char c) {\n\tif(c>='0'&&c<='9') {\n\t\treturn c-'0';\n\t}\n\telse if(c>='A'&&c<='Z') return c-55;\n\telse return c-61;\n} \nvoid insert(char temp[]) {\n\tint u=0,id;\n\tfor(int i=0;temp[i];i++) {\n\t\tid=getid(temp[i]);\n\t\tif(!trie[u][id]) {\n\t\t\tmemset(trie[sz],0,sizeof(trie[sz]));\n\t\t\ttrie[u][id]=sz++;\n\t\t\tans+=time[u]*(2*i+1);\n\t\t\t//这种情况是u结点下有多个子结点，\n\t\t\t//设此时有n个子结点，当出现新的子结点时\n\t\t\t////新的子结点需要与其它n个结点比较，总的比较次数为n*(2*i+1),\n\t\t\t//i为新结点在temp串的位置\n\t\t}\n\t\telse ans+=(time[u]-time[trie[u][id]])*(2*i+1);\n\t\t//父节点 出现的次数减去子结点出现的次数（经过父结点出去temp串的串的个数）\n\t\t//乘以子结点在temp串的位置就是比较次数\n\t\ttime[u]++;\n\t\tu=trie[u][id];\n\t}\n\tint l=strlen(temp);\n\tans+=isend[u]*2*(l+1);//特判相同字符串 \n\tans+=(time[u]-isend[u])*(2*l+1);//一个字符包含在另一个单词里需要比较的次数 \n\ttime[u]++;\n\tisend[u]++;\n}\nint main() {\n\tint n;\n\tint cas=1;\n\twhile(scanf(\"%d\",&n)&&n) {\n\t\tmemset(time,0,sizeof(time));\n\t\tmemset(isend,0,sizeof(isend));\n\t\tchar temp[1000];//读入数组 \n\t\tmemset(trie[0],0,sizeof(trie[0]));\n\t\tsz=1;//节点 \n\t\tans=0;//答案 \n\t\tfor(int i=0;i<n;i++) {\n\t\t\tscanf(\"%s\",temp);\n\t\t\tinsert(temp);\n\t\t}\n\t\tprintf(\"Case %d: %lld\\n\",cas++,ans);\n\t}\n}\n```\n好久没打了\n希望来一个~~题解一次过~~\n\nwww~~~\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4y3ve4q9"
+  },
+  {
+   "lid": "1mflo2m7",
+   "title": "uva11732的题解",
+   "category": 2,
+   "time": 1634391351,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 225436,
+    "name": "mafengfa"
+   },
+   "content": "这道题的思路如下｡\n\n提示一:我们需要快速统计出两两比较的次数,暴力来跑的话是$O(1000*n^2)$, 显然是过不了这道题的,需要我们去思考如何加速这个过程.\n\n提示二:不难发现前缀相同的单词族很容易算出比较次数,比如如果有$10$个a为前缀的单词,光计算前缀的比较次数,很显然为$10*9 $次,那么问题就开始明朗了,有关前缀和字符串的数据结构,很容易让人联想到Trie树.\n\n正式题解:相同前缀的已经在提示二说明了,对于不同前缀的,解决方案就是直接把加上不同的单词数就好了,因为不同的单词只需要比较一次,所以Trie的权值的意义可以改为经过该节点的单词数｡另外我提一句,对于相同的单词,比如aa和aa,其实需要比较六次,所以我在每个单词的结尾放上了一个不会被用到的字符去处理这种情况.\n\n\n```cpp\n#include<queue>\n#include<cstdio>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n#include<stack>\n#include<set>\nusing namespace std;\ntypedef long long LL;\nusing namespace std;\n\nconst int maxnode = 4000005; \nconst int sigma_size = 62;\n\nLL res = 0;\n\nstruct Trie{\n  int ch[maxnode][sigma_size];\n  LL val[maxnode];\n  int sz;\n  Trie(){sz = 1;memset(ch[0],0,sizeof ch[0]);}\n  void clear(void){\n    sz = 1;memset(ch[0],0,sizeof ch[0]);\n    val[0] = 0;\n    return;\n  }\n  int idx(char c){\n    if(c>='a'&&c<='z')return c-'a';\n    if(c>='A'&&c<='Z')return c-'A'+26;\n    if(c>='0'&&c<='9')return c-'0'+52;\n    return -1;\n  }\n  //v表述经过该节点的单词数量\n  void insert(char *s){\n    int u = 0;\n    //val[0]++;\n    for(int i=0;s[i]!='\\0';i++){\n      int c = idx(s[i]);\n      if(!ch[u][c]){\n        memset(ch[sz],0,sizeof ch[sz]);\n        val[sz] = 0;\n        ch[u][c] = sz++;\n      }\n      long long t = val[u];\n      u = ch[u][c];\n      res += val[u]*2;\n      res += t - (val[u]);\n    }\n    if(u!=0){\n      for(int i=0;i<61;i++){\n        if(ch[u][i]!=0){\n          res += val[ch[u][i]];\n        }\n      }\n    }\n    u = 0;\n    val[u]++;\n    for(int i=0;s[i]!='\\0';i++){\n      int c = idx(s[i]);\n      u = ch[u][c];\n      val[u]++;\n    }\n  }\n};\n\nTrie a;\nchar s[1005];\n\nint main(){\n  int kase = 1; \n  int n;\n  while(scanf(\"%d\",&n)==1&&n){\n    res = 0;\n    a.clear();\n    for(int i=1;i<=n;i++){\n      scanf(\"%s\",s);\n      int size = strlen(s);\n      //在结尾空置一个字符\n      s[size] = '[';\n      s[size+1] = '\\0';\n      a.insert(s);\n    }\n    printf(\"Case %d: %lld\\n\",kase++,res);\n  }\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1mflo2m7"
+  },
+  {
+   "lid": "5txbmui1",
+   "title": "UVA11732",
+   "category": 2,
+   "time": 1690614599,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 409774,
+    "name": "Maysoul"
+   },
+   "content": "## 简述思路：\n\n题目叫做 \"strcmp()\" Anyone？ 但我们显然不能对每一个都执行 `strcmp()`,这种思路是 $O(n^{2}S)$ 的，我们考虑优化。\n \n我们直接对 `strcmp()` 函数进行观察，发现所谓的比较次数和两个字符串的公共前缀长度有关。对于字符串 $s1$ 和 $s2$，如果他们的公共前缀长度为 $k$,那么他们的比较次数就是 $2k+1$。\n\n这个题意里没有说明，但是从英文题面给出的样例中可以看出来。\n\n特殊的，如果 $s1$ 和 $s2$ 完全一致，则比较次数应该是 $2k+2$ 次。原因是它们对末尾的 `\\0` 也进行了比对。\n\n对于多个字符串找公共前缀的问题，我们自然而然的联想到了 Trie 树。\n\n带着建立 Trie 的思路继续深入，我们可以从没有前缀的时候开始思考。\n\n公共前缀长度 $k=0$ 的时候，每个字符串都比较了一次，也就是说，在往 Trie 里加入字符串的时候，每加入一个，都要和之前的字符串比较一次。也就是说，在加入第 $ a $ 个字符串的时候，多比较了 $ a-1 $ 次。\n\n那么存在公共前缀的时候，就加上它的公共前缀长度 $ \\times 2$ 就可以了。\n\n当有多个字符串存在相同的公共前缀的时候，因为新加入的字符串会和每个字符串都进行比较，所以还需要记录这个公共前缀被走过的次数。\n\n特殊的，因为完全相同的和有公共前缀的计算公式不一样，我们还要特判一下是否存在一样的字符串。\n\n所以对于第 $a$ 个字符串真正的公式应该为：前缀长度 $ \\times $ 该前缀出现次数 $+$ 与当前完全相同的串数 $+ \\ a-1$。\n\n反应到 Trie 上，就是在插入字符串的时候，统计这个路径上的权值和，并将这个点的权值 $+1$ ，注意统计应该在先，因为与自己的前缀不应包括自己。然后按照公式处理即可。\n\n## Code:\n\n```cpp\n//2023/7/28\n//别着急，先通读一遍题目\n//别忘了开long long\n//写完先看一遍怎么降复杂度\n//要么开全局变量要么给定初值\n//想想看，有什么情况需要特判\n//看看数组开的够不够大\n//std::ios::sync_with_stdio(false), cin.tie(0), cout.tie(0);\n#include<bits/stdc++.h>\nusing namespace std;\nconst int MAXN=1e6+10;\nlong long num,ans;\nstruct tiretree{\n\tint cnt=0;\n\tint flag=0;\n\tint child[70]={0};\n}trie[MAXN*3];\nlong long  tcnt=0;\nvoid insert(string &s,int cnt)\n{\n\tlong long tot=0;\n\tlong long rootid=0;\n\tfor (char c:s)\n\t{\n\t\tint cid;\n\t\tif(c>='A'&&c<='Z')\tcid=c-'A';\n\t\tif(c>='a'&&c<='z')\tcid=c-'a'+26;\n\t\tif(c>='0'&&c<='9')  cid=c-'0'+52;\n\t\t//cout<<cid<<endl;\n\t\tif(trie[rootid].child[cid]==0)\ttrie[rootid].child[cid]=++tcnt;\n\t\telse tot+=trie[trie[rootid].child[cid]].cnt;\n\t\ttrie[rootid].cnt++;\n\t\trootid=trie[rootid].child[cid];\n\t\t\n\t}\n\ttrie[rootid].cnt++;\n\tans+=tot*2+cnt+trie[rootid].flag;\n\t//cout<<tot<<\" \"<<cnt<<\" \"<<trie[rootid].flag<<endl;\n\ttrie[rootid].flag++;\n\t//cout<<rootid<<endl;\n}\nvoid sweep()//多测要清空\n{\n\tfor (int i=0;i<=tcnt;i++){\n\t\tmemset(trie[i].child,0,sizeof(trie[i].child));\n\t\ttrie[i].cnt=0;\n\t\ttrie[i].flag=0;\n\t}\n\ttcnt=0;ans=0;\n}\nsigned main()\n{\n\t//std::ios::sync_with_stdio(false), cin.tie(0), cout.tie(0);\n\tint n;\n\tstring s;\n\twhile(1){\n\t\tcin>>n;\n\t\tif(n==0) return 0;\n\t\tnum++;\n\t\tfor (int i=1;i<=n;i++){\n\t\t\tcin>>s;\n\t\t\tinsert(s,i-1);\n\t\t}\n\t\tcout<<\"Case \"<<num<<\": \"<<ans<<'\\n';\n\t\tsweep();\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5txbmui1"
+  },
+  {
+   "lid": "3vcdmx9h",
+   "title": "题解 UVA11732 【\"strcmp()\" Anyone?】",
+   "category": 2,
+   "time": 1545638384,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 13117,
+    "name": "Ouaoan"
+   },
+   "content": "题目：\"strcmp()\" Anyone?\n\n---\n\n[更好阅读体验？](https://blog.csdn.net/rabbit_ZAR/article/details/78890737)\n\n---\n\n思路：\n\n字典树模板题。\n\n将所有单词记入trie中，再查找。\n\n---\n \n\n注意：\n\n1、用 long long 。\n\n2、在插入时，应在字符串后多插入一个\\0，不然 \"there\" 和 \"the\" 这种会有问题。\n\n---\n\n代码：\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <algorithm>\n#include <stack>\n#include <queue>\n#include <deque>\n#include <set>\n#include <cstring>\n#include <map>\nusing namespace std;\n \n#define maxn 4000\n#define maxm 1000\n#define maxnode maxm*maxn\n \nint n;\n \nstruct Trie{\n\tint head[maxnode+5];\n\tint next[maxnode+5];\n\tchar ch[maxnode+5];\n\tint sum[maxnode+5];\n\tint sz;\n\tlong long ans;\n\t\n\tvoid clear(){\n\t\tmemset(head,0,sizeof(head));\n\t\tmemset(next,0,sizeof(next));\n\t\tmemset(ch,0,sizeof(ch));\n\t\tmemset(sum,0,sizeof(sum));\n\t\tsz=1,ans=0;\n\t}\n\t\n\tvoid insert(char* s){\n\t\tlong long y=0;\n\t\tint u=0,Size=strlen(s);\n\t\tsum[0]++;\n\t\tfor(int i=0;i<=Size;i++){ \n\t\t\tbool flag=false;\n\t\t\tchar x=s[i];\n\t\t\tint j;\n\t\t\tfor(j=head[u];j;j=next[j]){ \n\t\t\t\tif(ch[j]==x) {\n\t\t\t\t\tflag=true;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(flag==false){\n\t\t\t\tch[++sz]=x;\n\t\t\t\tnext[sz]=head[u];\n\t\t\t\thead[u]=sz;\n\t\t\t\tj=sz;\n\t\t\t}\n\t\t\tu=j,sum[u]++;\n\t\t}\n\t\tans+=y;\n\t}\n\t\n\tlong long cnt(int d,int u){\n\t\tif(head[u]==0) return ans=ans+sum[u]*(sum[u]-1)*d;\n\t\tlong long s=0;\n\t\tfor(int i=head[u];i;i=next[i]){\n\t\t\ts+=sum[i]*(sum[u]-sum[i]);\n\t\t}\n\t\ts=s/2*(2*d+1);\n\t\tans+=s;\n\t\tfor(int i=head[u];i;i=next[i]){\n\t\t\tcnt(d+1,i);\n\t\t}\n\t\treturn ans;\n\t}\n};\n \nTrie trie;\n \nint main() {\n\t\n\tint T=0;\n\twhile(~scanf(\"%d\",&n)&&n!=0){\n\t\ttrie.clear();\n\t\tchar s[maxm+5];\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tscanf(\"%s\",s);\n\t\t\ttrie.insert(s);\n\t\t}\n\t\tprintf(\"Case %d: %lld\\n\",++T,trie.cnt(0,0));\n\t}\n \n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3vcdmx9h"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11732",
+ "fetched_at": "2026-12-30T13:50:44+08:00",
+ "source": "luogu.com.cn"
+}

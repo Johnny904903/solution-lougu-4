@@ -1,0 +1,194 @@
+{
+ "pid": "SP17247",
+ "type": "SP",
+ "name": "PR003004 - Digit Sum",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  141
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "数位 DP"
+ ],
+ "totalSubmit": 2467,
+ "totalAccepted": 765,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "3\r\n0 10\r\n28 31\r\n1234 56789",
+   "46\r\n28\r\n1128600"
+  ]
+ ],
+ "content": {
+  "name": "PR003004 - Digit Sum",
+  "background": "",
+  "description": "For a pair of integers a and b, the digit sum of the interval \\[a,b\\] is defined as the sum of all digits occurring in all numbers between (and including) a and b. For example, the digit sum of \\[28, 31\\] can be calculated as:",
+  "formatI": "On the first line one positive number: the number of test cases, at most 100.\n\nAfter that per test case:\n\n- one line with two space-separated integers, a and b (0 <= a <= b <= 10^15).",
+  "formatO": "Per test case:\n\n- one line with an integer: the digit sum of \\[a,b\\];",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "s6c5rc3i",
+   "title": "SP17247 PR003004 - Digit Sum 题解",
+   "category": 2,
+   "time": 1668766815,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 393767,
+    "name": "bmatrix"
+   },
+   "content": "[题面](https://www.luogu.com.cn/problem/SP17247)\n\n我的方法好像和大家都不一样诶，那我就写个题解吧。\n\n### 约定：\n记 $[a,b]$ 为区间 $[a,b]$ 中每个数的数字和的和，$[a,b)$ 为区间 $[a,b)$ 中每个数的数字和的和。\n\n### 分析：\n首先将区间问题转化为前缀和问题，即 $[a,b]=[0,b]-[0,a-1]=[0,b+1)-[0,a)$。\n\n也就是说我们只需要能求出任意的 $[0,n]=[0,n+1)$ 就可以了。\n\n下面考虑如何求 $[0,n)$。\n\n### 求解：\n不难发现，如果我们把 $n$ 的按每一位拆开，比如如果 $n=4325$，则显然有 $[0,4325)=[0,4000)+[4000,4300)+[4300,4320)+[4320,4325)$。\n\n形式化地说，如果令 $n=\\sum\\limits_{i=0}^{\\left\\lfloor\\lg n\\right\\rfloor}a_i10^i\\,\\,(a_i\\in\\mathbb N^*)$，则必然有：\n$$[0,n)=\\sum_{i=0}^{\\left\\lfloor\\lg n\\right\\rfloor}[n-\\sum_{j=0}^ia_i,n-\\sum_{j=0}^{i-1}a_i)$$\n~~（好像有点太形式化了）~~\n\n我们考虑如何求 $[43000,43200)$：\n$$\\begin{aligned}\n    [43000,43200)&=(4+3+0+0+0)+(4+3+0+0+1)+\\dots+(4+3+1+9+9)\n    \\\\&=2\\times 100\\times(4+3)+2\\times(0+1+2+\\dots99)+10\\times(0+1)\n    \\\\&=2\\times 100\\times(4+3)+2\\times[0,100)+100\\times[0,1]\n\\end{aligned}$$\n我们发现，只要预处理求出 $\\{a\\},[0,10^i)$ 和 $[0,i]\\,(0\\le i\\le 9)$，然后按从例子中发现的规律，从高往低挨位处理，就可以快速求出 $[0,n)$ 的值了。\n### 代码：\n代码中有更明确的计算方式，可能更好理解吧。\n```cpp\n#include<bits/stdc++.h>\n#define endl '\\n'\n#define rep(i, s, e) for(int i = s; i <= e; ++i)\n#define per(i, s, e) for(int i = s; i >= e; --i)\n#define F first\n#define S second\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef __int128_t i128;\ntypedef __uint128_t u128;\ntypedef pair<int, int> pii;\nll pw10[20], g[10], s0[20]; // pw10[i]: 10的i次幂，g[i]: [0,i]或[0,i+1)，s0[i]: [0,10^i)\nvoid init() {\n    pw10[0] = 1;\n    rep(i, 1, 15) pw10[i] = pw10[i - 1] * 10;\n    rep(i, 1, 9) g[i] = g[i - 1] + i;\n    s0[1] = 45;\n    rep(i, 1, 15) s0[i] = s0[i - 1] * 10 + 45 * pw10[i - 1]; // [0,9]=45\n}\nll calc(ll x) {\n    ll dg[20] = {}, ans = 0, j = 0;\n    while(x) {\n        dg[j++] = x % 10;\n        x /= 10;\n    }\n    ll s = 0;\n    per(i, j, 1) { // 核心部分\n        s += dg[i];\n        ans += s * dg[i - 1] * pw10[i - 1];\n        ans += dg[i - 1] * s0[i - 1];\n        if(dg[i - 1]) ans += g[dg[i - 1] - 1] * pw10[i - 1];\n    }\n    return ans;\n}\nint main() {\n#ifdef ONLINE_JUDGE\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n#endif\n    init();\n    int t; cin >> t;\n    while(t--) {\n        ll a, b; cin >> a >> b;\n        cout << calc(b + 1) - calc(a) << endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s6c5rc3i"
+  },
+  {
+   "lid": "6mmnebbm",
+   "title": "题解 SP17247 【PR003004 - Digit Sum】",
+   "category": 2,
+   "time": 1599898661,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 278481,
+    "name": "Link_Space"
+   },
+   "content": "看到这道题的第一眼就知道这是一道毫无悬念的数位DP题，写法与大多数位DP写法都相同，相信做到这道题的大佬们都已经对数位DP十分熟悉了，我就不赘述了。\n\n来思考一下这道题的本身，要求一个区间内所有数码的和，我们可以转化为分别求出0-9的数码个数，然后把每个数码乘上相应的值，最终就可以得到所有数码的和了，总的来说这道紫题还是比较水的。\n\n以下是AC代码\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\ntypedef long long ll;\nconst int N = 100;\nll dp[N][100][100];//dp[i][j][k]表示以j为最高位的i位数含有多少个k数码\nll ksm(ll a,ll b)\n{\n\tll res=1;\n\twhile(b)\n\t{\n\t\tif(b&1)\n\t\t\tres*=a;\n\t\ta*=a;\n\t\tb >>= 1;\n\t}\n\treturn res;\n}//快速幂板子\nvoid init()\n{\n\tfor (int i = 0; i <= 9;i++)\n\t\tdp[1][i][i] = 1;\n\tfor (int i = 2; i < N;i++)\n\t{\n\t\tfor (int j = 0; j <= 9;j++)\n\t\t{\n\t\t\tfor (int k = 0; k <= 9;k++)\n\t\t\t{\n\t\t\t\tfor (int r = 0; r <= 9;r++)\n\t\t\t\t{\n\t\t\t\t\tdp[i][j][r] += dp[i - 1][k][r] ;//从次高位转移过来\n\t\t\t\t}\n\t\t\t}\n\t\t\tdp[i][j][j] += ksm(10, i - 1);//加上最高位的数码\n\t\t}\n\t}\n}\nll make(ll n,ll search)//近乎模板的数位DP，n为范围，search为要找的数码\n{\n\tll digit[N];\n\tll len = 0;\n\tmemset(digit, 0, sizeof digit);\n\twhile(n)\n\t{\n\t\tdigit[++len] = n % 10;\n\t\tn/=10;\n\t}\n\tll res = 0;\n\tfor (int i =1;i<len;i++)\n\t{\n\t\tfor (int j = 1; j <= 9;j++)\n\t\t{\n\t\t\tres += dp[i][j][search];\n\t\t}\n\t}//枚举位数不足len的数中含有多少个search数码\n\tfor (int i = 1; i < digit[len];i++)\n\t{\n\t\tres += dp[len][i][search];//加上位数为len的数中的search数码\n\t}\n\tfor (int i = len-1; i >= 1;i--)\n\t{\n\t\tll x = digit[i];\n\t\tfor (int j = 0; j < x;j++)\n\t\t\tres += dp[i][j][search];\n\t\tfor (int j = len; j > i ;j--)\n\t\t{\n\t\t\tif(digit[j]==search)\n\t\t\t\tres += digit[i] * ksm(10, i - 1);\n\t\t}\n\t}\n\treturn res;//返回所有search数码的数量\n}\nint main()\n{\n\tinit();\n\tint t;\n\tscanf(\"%d\", &t);\n\twhile(t--)\n\t{\n\t\tll l,r;\n\t\tscanf(\"%lld%lld\", &l, &r);\n\t\tll ans = 0;\n\t\tfor (int i = 1; i <= 9;i++)\n\t\t{\n\t\t\tans+=(make(r+1, i) - make(l, i))*i;//累加答案即可\n\t\t}\n\t\tprintf(\"%lld\\n\", ans);\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6mmnebbm"
+  },
+  {
+   "lid": "d1qsrntv",
+   "title": "题解 SP17247 【PR003004 - Digit Sum】",
+   "category": 2,
+   "time": 1587440825,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 150064,
+    "name": "Gokix"
+   },
+   "content": "能做这个题，说明你已经在数位DP上有一定的造诣，那么开始吧。\n\n如果我猜错了，你可以看下面这一部分。否则请直接跳转到147行。\n\n## 给不会数位DP的初学者看的一部分:\n\n例题：\n\n找 $1-n$ 之间不含有 $1$ 的数。\n\n$n \\le 2^{63}-1$\n\n------------\n\n这暴力肯定跑不了几个分，$O(n)$ 都妥妥地T飞。\n\n所以就有了数位DP。\n\n思考把这个数拆开，放进 $a$ 数组里。\n\n然后 $\\operatorname{dfs}$ 记忆化搜索。\n\n快的飞起。\n\n------------\n\n声明一下变量：$a[]$ 是被拆分的原数，$len$ 是搜索到当前第几位，$p$ 是是否搜到上限，$f[i]$ 表示 $i$ 位数中没有 $1$ 的数的个数 , $numlim$ 是当前搜索的上界。\n\n```cpp\nlong long dfs(long long len,bool p)\n{\n\tif(len==0)\n\t{\n\t\treturn 1;\n\t}\n\tif(!p && f[len]!=-1)\n\t{\n\t\treturn f[len][last];\n\t}\n\tlong long numlim=p?a[len]:9,ans=0,i,j;\n\tfor(i=0;i<=numlim;i++)\n\t{\n\t\tif(i!=1)\n\t\t{\n\t\t\tans+=dfs(len-1,p&&i==numlim);\n\t\t}\n\t}\n\tif(!p)\n\t{\n\t\tf[len]=ans;\n\t}\n\treturn ans;\n}\nlong long calc(long long n)\n{\n\tlong long len=0;\n\tmemset(a,0,sizeof(a));\n\tmemset(f,-1,sizeof(f));\n\twhile(n)\n\t{\n\t\tlen++;\n\t\ta[len]=n%10;\n\t\tn/=10;\n\t}\n\treturn dfs(len,1);\n}\nint main()\n{\n\tlong long i,j,u,v;\n\tcin>>n;\n\tu=calc(n);\n\tcout<<u<<endl;\n\treturn 0;\n}\n```\n\n学会了吧，开始下一题的介绍。\n\n------------\n\n## 前置题目\n\n[AT1483](https://www.luogu.com.cn/problem/AT1483)\n\n统计 $1-n$ 中出现了几个 $1$ 。\n\n这种题与前面的题不同之处在于这是**统计有多少个** $\\mathbf{1}$ ，而不是有多少个数字有 $1$。例如 $\"11\"$ 在原来的题中贡献是 $1$ ，而在本题中贡献是 $2$。\n\n我们需要在 $\\operatorname{dfs}$ 中新增一个变量 $sum$，表示现在有几个 $1$。\n\n如果 $i=1$ ，我们在下一次的搜索中把 $sum+1$，否则不变。\n\n然后就愉快地结束了:\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\nlong long t,n,a[110],f[110][110];\nlong long dfs(long long len,long long sum,bool p)\n{\n\tif(len==0)\n\t{\n\t\treturn sum;\n\t}\n\tif(!p && f[len][sum]!=-1)\n\t{\n\t\treturn f[len][sum];\n\t}\n\tlong long numlim=p?a[len]:9,ans=0,i,j;\n\tfor(i=0;i<=numlim;i++)\n\t{\n\t\tans+=dfs(len-1,sum+(i==1),p && i==numlim);\n\t}\n\tif(!p)\n\t{\n\t\tf[len][sum]=ans;\n\t}\n\treturn ans;\n}\nlong long calc(long long n)\n{\n\tlong long len=0;\n\tmemset(a,0,sizeof(a));\n\tmemset(f,-1,sizeof(f));\n\twhile(n)\n\t{\n\t\tlen++;\n\t\ta[len]=n%10;\n\t\tn/=10;\n\t}\n\treturn dfs(len,0,1);\n}\nint main()\n{\n\tlong long i,j,u,v;\n\tcin>>n;\n\tcout<<calc(n)<<endl;\n\treturn 0;\n}\n```\n\n------------\n\n## 终于来到本题了\n\n[SP17247](https://www.luogu.com.cn/problem/SP17247)\n\n现在不只要统计 $1$ 了，$0-9$ 都要统计。\n\n$1-9$ 都是一样的，问题就在于 $0$。\n\n很明显，这题有前导0。会影响到0的统计。\n\n注意 $000000000000000000$ 和 $0$，是一个数，所以你要特判一下。\n\n引入一个变量 $zero$ 表示你当前搜到的值是否有一大堆的前导0，如果有一堆的前导0并且你现在搜到的 $i$ 也是0，那么 $sum$ 是不能变的。\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\nlong long t,n,m,a[110],f[110][110],gx,zkw;\nlong long dfs(long long len,long long sum,bool zero,bool p)\n{\n\tif(len==0)\n\t{\n\t\treturn sum;\n\t}\n\tif(!p && f[len][sum]!=-1)\n\t{\n\t\treturn f[len][sum];\n\t}\n\tlong long numlim=p?a[len]:9,ans=0,i,j;\n\tfor(i=0;i<=numlim;i++)\n\t{\n\t\tans+=dfs(len-1,sum+((i||zero)&&(i==gx)),zero||i,p&&(i==numlim));//仔细理解一下这两句话\n\t}\n\tif(!p && zero)\n\t{\n\t\tf[len][sum]=ans;\n\t}\n\treturn ans;\n}\nlong long calc(long long n)\n{\n\tlong long len=0,i;\n\tmemset(a,0,sizeof(a));\n\tmemset(f,-1,sizeof(f));\n\twhile(n)\n\t{\n\t\tlen++;\n\t\ta[len]=n%10;\n\t\tn/=10;\n\t}\n\treturn dfs(len,0,0,1);\n}\nint main()\n{\n\tlong long i,j,u,v,ans=0;\n\tcin>>t;\n\twhile(t--)\n\t{\n\t\tcin>>n>>m;\n\t\tans=0;\n\t\tfor(gx=0;gx<=9;gx++)\n\t\t{\n\t\t\tu=((calc(m)-calc(n-1)))*gx;\n\t\t\tans=(ans+u);\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n\t\n\treturn 0;\n}\n```\n\n------------\n\n完结撒花！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d1qsrntv"
+  },
+  {
+   "lid": "a8ft9hz3",
+   "title": "题解 SP17247 【PR003004 - Digit Sum】",
+   "category": 2,
+   "time": 1597725777,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 123802,
+    "name": "chihik"
+   },
+   "content": "每个数的数字和的和其实就是所有数字与它出现次数的积的和。\n\n那么对于 $0-9$ ，依次像 [P2602 [ZJOI2010]数字计数](https://www.luogu.com.cn/problem/P2602) 统计出现次数就可以了。\n\n具体做法也很简单，记录前 $pos$ 位某个数字出现次数 $sum$，记忆化搜索即可通过。\n\n最后附上双倍经验：[P4999 烦人的数学作业](https://www.luogu.com.cn/problem/P4999)\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#define int long long\n\nconst int MAXN = 15;\nint a[ MAXN + 5 ] , len , dp[ MAXN + 5 ][ MAXN + 5 ];\n\nint dfs( int pos , int lead , int limit , int sum , int digt ) {\n\tif( pos == len + 1 ) return sum;\n\tif( ~dp[ pos ][ sum ] && !lead && !limit ) return dp[ pos ][ sum ];\n    \n\tint Ans = 0 , Mbit = limit ? a[ len - pos + 1 ] : 9;\n\tfor( int i = 0 ; i <= Mbit ; i ++ ) {\n\t\tif( lead && i == 0 ) Ans += dfs( pos + 1 , 1 , limit & ( i == Mbit ) , sum , digt );\n        else                 Ans += dfs( pos + 1 , 0 , limit & ( i == Mbit ) , sum + ( i == digt ) , digt );\n\t}\n\tif( !lead && !limit ) dp[ pos ][ sum ] = Ans;\n\treturn Ans;\n}\nint Solve( int digt , int x ) {\n    if( x < 0 ) return 0;\n\tlen = 0; for( ; x ; x /= 10 ) a[ ++ len ] = x % 10;\n\tmemset( dp , -1 , sizeof( dp ) );\n\treturn dfs( 1 , 1 , 1 , 0 , digt );\n}\n\nint t , l , r , Ans;\nsigned main( ) {\n    scanf(\"%lld\",&t);\n    while( t -- ) {\n        scanf(\"%lld %lld\",&l,&r);\n        Ans = 0;\n        for( int i = 0 ; i <= 9 ; i ++ ) Ans += i * ( Solve( i , r ) - Solve( i , l - 1 ) );\n        printf(\"%lld\\n\", Ans );\n    }\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a8ft9hz3"
+  },
+  {
+   "lid": "mw90ql65",
+   "title": "SP17247 PR003004 - Digit Sum 题解",
+   "category": 2,
+   "time": 1681804211,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 734533,
+    "name": "#SUSPENDED#"
+   },
+   "content": "这道题和[那道题](https://www.luogu.com.cn/problem/P4999)一模一样……\n\n## 分析\n\n**【总体思路】**\n\n我们在搜索函数中定义一个变量来存当前选择的数的总和。对于每一位的所有能够取到的值，都枚举一遍即可。注意的是，这道题并不需要判断是否含有前导零哦。当然，判断一下前导零也没有什么问题。\n\n**【记忆化搜索】**\n\n首先，在搜索函数中，我们需要定义以下几个变量：目前寻找的是第几位；目前的数字之和；能选择的数是否有上界。\n\n函数如：\n```\nint dfs(int now,int ans,bool if_l)\n```\n\n其次，在特判一些情况时，我们直接套模板就行了，只需注意在最后一位时，我们返回的值是数字的总和，而不是别的。\n\n最后，在枚举这一位选择的所有情况时，我们直接将原来的和加上这一位选定的值就行了。\n\n最终函数如下：\n\n```cpp\nint dfs(int now,int ans,bool if_l)\n{\n\tif(!now) return ans;//最后一位 \n\telse\n\t{\n\t\tif(!if_l&&f[now][ans]!=-1) return f[now][ans];//找过了 \n\t\telse\n\t\t{\n\t\t\tint ans_s=0,up=if_l?a[now]:9;\n\t\t\tfor(int i=0;i<=up;i++)\n\t\t\t\tans_s+=dfs(now-1,ans+i,if_l&&i==up);//累加ans的值 \n\t\t\treturn if_l?ans_s:f[now][ans]=ans_s;\n\t\t}\n\t}\n}\n```\n\n**【主函数】**\n\n我们按照前缀和的思想进行寻找，输出就行。\n\n## 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=20,M=200;\nint a[N],f[N][M];//位数不超过16，各位之和不超过9*15 \nint l,r;\nint dfs(int now,int ans,bool if_l)\n{\n\tif(!now) return ans;\n\telse\n\t{\n\t\tif(!if_l&&f[now][ans]!=-1) return f[now][ans];\n\t\telse\n\t\t{\n\t\t\tint ans_s=0,up=if_l?a[now]:9;\n\t\t\tfor(int i=0;i<=up;i++)\n\t\t\t\tans_s+=dfs(now-1,ans+i,if_l&&i==up);\n\t\t\treturn if_l?ans_s:f[now][ans]=ans_s;\n\t\t}\n\t}\n}\nint check(int x)\n{\n\tmemset(f,-1,sizeof(f));\n\tint len=0;\n\twhile(x) a[++len]=x%10,x/=10;\n\treturn dfs(len,0,1);\n}\nsigned main()\n{\n\tint t;cin>>t;\n\twhile(t--)\n\t{\n\t\tcin>>l>>r;\n\t\tcout<<check(r)-check(l-1)<<endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mw90ql65"
+  },
+  {
+   "lid": "1rvzvva6",
+   "title": "SP17247 题解",
+   "category": 2,
+   "time": 1679755205,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 679936,
+    "name": "sunkuangzheng"
+   },
+   "content": "**【题目分析】**\n\n从多倍经验看过来的，~~惊讶的发现可以水题解。~~\n\n这道题是数位 dp 模板题之一，我们边看代码边讲。\n\n首先确定总体思路：一次性统计出十个数字的出现频率较难，因此我们分开处理每一个数字的出现次数。\n\n- 第一部分 搜索\n\n采取搜索的方式，`pos` 代表搜到了哪一位，`numi` 代表这一次选定的数字（参数 `k`）出现的次数，`lim` 表示当前位是否有限制（$1$ 表示有限制），`pre` 表示当前位是否为前导零（$1$ 表示是）。\n\n```cpp\nint dfs(int pos,int numi,bool lim,bool pre,int k){\n\tif(pos == 1) return numi;\n\tint up = lim ? num[pos-1]:9;\n\tint ans = 0;\n\tfor(int i = 0;i <= up;i ++){\n\t\tans += dfs(pos-1,numi + (k == 0?(!pre && i == k):(i == k)),(lim && i == up),(pre && i == 0),k);\n\t}\n\treturn ans;\n}\n```\n`up` 的含义是**当前枚举位的最高限制**，是为了让枚举的数字不超过给定数字。\n\n`numi + (k == 0?(!pre && i == k):(i == k))` 的意思是如果我们在统计 $0$ 的数量，那么如果是前导零计数器就不能增加；否则只要这一位与统计的数字相等，计数器自增。\n\n`(lim && i == up)` 是指如果之前有限制，并且这一位还与上界相等，那么限制依然存在。为什么用与运算而不用或运算？举个例子，我们的枚举上限是 $114514$，目前枚举到的是 $1045$，此时虽然 $5$ 这一位相等，但是不论以后怎么枚举，我们枚举的数字一定小于 $114514$。\n\n`(pre && i == 0)` 是指如果这一位是前导零，并且枚举的还是 $0$，那么前导零状态就要延续。\n\n至此本题的重点——搜索部分就写完了。\n\n但是纯暴力搜索复杂度是不优的，因此我们需要采用**记忆化搜索**。\n\n- 第二部分 记忆化搜索\n\n我们直接选取 `dfs` 函数的参数当作状态，设 `f[pos][numi][lim][pre]` 表示艘至第 `pos` 位，当前数字出现了 `numi` 次，限制和前导零状态分别为 `lim` 和 `pre` 时的答案，初始化为 `-1`。在搜索函数中添加判断语句，如果当前状态下 $f \\ne -1$，则直接返回该值。每次搜索完毕后，将答案赋给 $f$ 数组。\n\n代码如下：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nint f[15][15][2][2],num[15],n,l,r;\nint dfs(int pos,int numi,bool lim,bool pre,int k){\n\tif(f[pos][numi][lim][pre] != -1) return f[pos][numi][lim][pre];\n\tif(pos == 1) return numi;\n\tint up = lim ? num[pos-1]:9;\n\tint ans = 0;\n\tfor(int i = 0;i <= up;i ++){\n\t\tans += dfs(pos-1,numi + (k == 0?(!pre && i == k):(i == k)),(lim && i == up),(pre && i == 0),k);\n\t}\n\treturn f[pos][numi][lim][pre] = ans;\n}\nint work(int x,int k){\n\tmemset(f,-1,sizeof(f));\n\tint u = 0;\n\twhile(x){\n\t\tnum[++u] = x % 10;\n\t\tx /= 10;\n\t}\n\tn = u;\n\treturn dfs(n+1,0,1,1,k);\n}\n\n```\n\n输出时，枚举 $0\\sim 9$ 的数字，记数字 $i$ 出现的数量为 $g(i)$，则最后所求答案为 $\\sum\\limits^{9}_{i=1}i\\times g(i)$。\n\n结尾闲话：其实本题毫无统计数字 $0$ 的必要（",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1rvzvva6"
+  },
+  {
+   "lid": "fwbi2y1o",
+   "title": "题解 SP17247 【PR003004 - Digit Sum】",
+   "category": 2,
+   "time": 1626939699,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 57421,
+    "name": "fls233666"
+   },
+   "content": "首先我们发现，我们要求的数字和范围很大 $(0 \\le a \\le b \\le 10^{15})$,直接暴力显然会爆掉。但是，从另一方面来看，我们要统计数字和的数字最多只有 $15$ 位。如果我们能按数位计算共享，则一定能快速得到答案。这时候就要使用**数位DP**了。\n\n首先我们来设计状态。根据题意，我们可以设 $f(i,j,0/1)$ 表示当前已经计算了前 $i$ 位，数字和为 $j$，是否达到上边界。看起来这个状态就很合理，我们可以来考虑下一步了。\n\n本来我们应该开始写转移方程了。但有一种更暴力的更简单直接的做法——**记忆化搜索**。根据我们设计得到的状态，我们记忆化搜索，搜到数位超过边界时返回数位和即可。于是有了以下搜索函数：\n\n```cpp\nll work(int di,ll sum,bool ckmax){\n\tif(di==lmax)\n\t\treturn sum; //搜到边界返回数字和\n\tif(f[di][sum][ckmax]!=-1)\n\t\treturn f[di][sum][ckmax];  //搜过当前状态直接返回\n\tint top=ckmax?9:maxnum[di];  //判断边界\n\tf[di][sum][ckmax]=0;\n\tfor(rgt i=0;i<=top;i++){\n\t\tf[di][sum][ckmax]=f[di][sum][ckmax]+work(di+1,sum+i,(i<top)||ckmax); //暴力枚举当前位该填的数字进行搜索\n\t} \n\treturn f[di][sum][ckmax];  //返回结果\n}\n```\n\n再加上主函数的初始化，这题的代码就完成了。\n\n另外，有以下两点需要提醒：\n\n1. 题目要我们求的是 $[a,b]$ 内数字的数字和，而我们的搜索求的是 $[1,R]$ 的数字和。我们运用前缀和的知识，分别求出 $[1,b]$ 与 $[1,a-1]$ 两部分的数字和，相减即可得到答案；\n2. 可以发现，题目要我们求的数字和的左边界 $a$ 是可以取到 $0$ 的。那么 $a-1$ 会变成 $-1$，导致代码出错。需要特判。\n\n完整版代码放上：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<algorithm>\n#define ll long long\n#define rgt register ll\nusing namespace std;\n\nll f[18][158][2];\nll ans,inl,inr;\nll maxnum[18],lmax;\n\nll work(int di,ll sum,bool ckmax){\n\tif(di==lmax)\n\t\treturn sum; //搜到边界返回数字和\n\tif(f[di][sum][ckmax]!=-1)\n\t\treturn f[di][sum][ckmax];  //搜过当前状态直接返回\n\tint top=ckmax?9:maxnum[di];  //判断边界\n\tf[di][sum][ckmax]=0;\n\tfor(rgt i=0;i<=top;i++){\n\t\tf[di][sum][ckmax]=f[di][sum][ckmax]+work(di+1,sum+i,(i<top)||ckmax); //暴力枚举当前位该填的数字进行搜索\n\t} \n\treturn f[di][sum][ckmax];  //返回结果\n}\n\nint main(){\n\tint test;\n\tscanf(\"%d\",&test);\n\twhile(test--){\n\tscanf(\"%lld%lld\",&inl,&inr);//数据读入\n\t\n   inl--;\n\tlmax=0;\n\tfor(rgt i=0;i<=16;i++)\n\t\tfor(rgt j=0;j<=140;j++)\n\t\t\tfor(rgt k=0;k<2;k++)\n\t\t\t\tf[i][j][k]=-1;\n   //初始化f数组\n   \n\twhile(inr){\n\t\tmaxnum[lmax]=inr%10;\n\t\tlmax++;\n\t\tinr/=10;\n\t}  //拆分边界数字用于搜索判断边界\n\treverse(maxnum,maxnum+lmax);  //拆得的数字是反过来的，要翻转\n    \n\tans=work(0,0,false);//算 [1,b] 答案\n\tif(inl>=1){  //老特判了\n    \n\t\tfor(rgt i=0;i<=16;i++)\n\t\t\tfor(rgt j=0;j<=140;j++)\n\t\t\t\tfor(rgt k=0;k<2;k++)\n\t\t\t\t\tf[i][j][k]=-1;\n\t\tlmax=0;\n\t\twhile(inl){\n\t\t\tmaxnum[lmax]=inl%10;\n\t\t\tlmax++;\n\t\t\tinl/=10;\n\t\t}\n\t\treverse(maxnum,maxnum+lmax); \n      //重新初始化和拆边界数字\n        \n\t\tans=ans-work(0,0,false);//算 [1,a-1] 答案并得到最终答案\n\t\t}\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fwbi2y1o"
+  },
+  {
+   "lid": "bkq5ciaw",
+   "title": "题解-SP17247 PR003004 - Digit Sum",
+   "category": 2,
+   "time": 1615692889,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 347813,
+    "name": "cherubim"
+   },
+   "content": "（竟然还有多倍经验可以交题解！）\n\n分析题目：第一眼看到思维那当然就是暴力，直接枚举并写函数来分解每一个数，然后用一个数组乘起来统计最后输出。思路当然是简单的，可是一看这数据范围就给吓傻了QAQ\n\n暴力不行，那就必须得用其他思路来写了\n\n可是蒟蒻不会数位DP啊QAQ，这可怎么办呢\n\n~~这时候就应该用数位DP的思想来混子了~~\n\n数位dp其实就是两个部分。初始化、求解。那我们可以大致了解一下思路后，用一种稍微高一点的时间复杂度的方式按照数位dp的思路来枚举。\n\n这个题要输出的答案我们可以发现是每一个数字出现的次数乘这个数字本身再相加的结果。求 $a$ 到 $b$ ，那么就用 $solve(b + 1) - solve(a）$ 来计算。\n\n我们不妨可以设 $f[i][j][k]$ 表示第i位，最高位为j，k有多少个。\n那么我们就可以用f数组来表示我们的每一个数位。\n\n稍微分析一下就可以知道，第i位上k出现的次数为 $\\sum\\limits_{l=0}^ f[i-1][l][k] $ +这个数在i位上出现的次数 。 i-1 来继承上一位统计的这个数字出现的次数。那么，怎么计算这个数在这个数位出现了多少次呢?\n\n简单分析一下：如果 $j < k$ 或 $j > k$ ，那就没有。\n\n当 j==k时， 举个栗子，比如说 $[100,199]$ , 可以看出数字1肯定出现了100次，那么就可以推出：$f[i][j][j]+=10^{i-1}$。\n\n那么接下来只要注意处理前导0的情况，按照位数依次统计就行了。\n\n\n### CODE\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define N 1000010\n#define INF 1<<30\n#define mod 100000007\n\nusing namespace std;\n\nint a,b;\nint f[110][110][110]; \n\nint solve(int x,int num){\n\tint kkk[1000];\n\tint ans=0,len=0;\n\tmemset(kkk,0,sizeof(kkk));\n\twhile(x!=0){\n\t\tkkk[++len]=x%10;\n\t\tx/=10;\n\t}\n\tfor(int i=1;i<len;i++){\n\t\tfor(int j=1;j<=9;j++){\n\t\t\tans+=f[i][j][num];\n\t\t}\n\t}\n\t\n\tfor(int i=1;i<kkk[len];i++)  //统计位数与原数一样，但最高位较小的数，不能有前导零；\n\t\tans+=f[len][i][num];\n    for(int i=len-1;i>=1;i--){\n    \tint x_x=kkk[i];\n    \tfor(int j=0;j<x_x;j++)\n    \t\tans+=f[i][j][num];\n\t\tfor(int j=len;j>i;j--)\n\t\t\tif(kkk[j]==num) ans+=kkk[i]*pow(10,i-1);\n\t}\n\treturn ans;\n}\nsigned main()\n{\n\t//初始化\n\tfor(int i=0;i<=9;i++) f[1][i][i]=1;\n\tfor(int i=2;i<=100;i++){//总共的位数 \n\t\tfor(int j=0;j<=9;j++){ //此位数 \n\t\t\tfor(int l=0;l<=9;l++){//上位数 \n\t\t\t\tfor(int r=0;r<=9;r++){ //统计 \n\t\t\t\t\tf[i][j][r]+=f[i-1][l][r]; \n\t\t\t\t}\n\t\t\t}\n\t\t\tf[i][j][j]+=pow(10,i-1);\n\t\t}\n\t}\n\t \n\tint T;\n\tcin>>T;\n\twhile(T--){\n\t\tscanf(\"%lld %lld\",&a,&b);\n\t\tint ans=0;\n\t\tfor(int i=0;i<=9;i++)\n\t\t\tans+=(solve(b+1,i)-solve(a,i))*i;\t\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\t\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bkq5ciaw"
+  },
+  {
+   "lid": "2uxnirwt",
+   "title": "题解 SP17247 【PR003004 - Digit Sum】",
+   "category": 2,
+   "time": 1575528803,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 83564,
+    "name": "hovny"
+   },
+   "content": "## [题面](https://www.luogu.com.cn/problem/SP17247)\n\n## 解题思路\n\n**数位 $DP$**\n\n### 分析\n\n关于数的相关计算，很容易使人想到数位 $DP$，直接记搜即可\n\n如何 $DP$？\n\n众所周知，这里我们只要先把每个数拆成几个数字，然后 $dfs$ 的时候记录 $k,st,op$，分别表示当前是从最低位开始的第 $k$ 位，$st$ 表示当前已枚举的前几位的和，$op$ 表示是否前几位是否达到上界，开数组记忆化即可\n\n### Warning\n\n1、传值的时候注意 $long\\ long$\n\n2、注意数组 $st$ 那维的大小\n\n## Code\n\n```cpp\n#include<bits/stdc++.h>\n#define rgt register\n#define rint rgt int\n#define LL long long\n#define rll rgt LL\n#define inf 0x7f7f7f7f\nusing namespace std;\ntemplate<class K>inline bool cmax(K&a,const K&b){return (a<b)?a=b,1:0;}\ntemplate<class K>inline bool cmin(K&a,const K&b){return (a>b)?a=b,1:0;}\nint num[19],t,nm,T;\nLL f[19][191][2],l,r;\ninline LL dfs(rint k,rint st,rint op) {\n\tif(!k) return st;\n\tif(~f[k][st][op]) return f[k][st][op];\n\trint i,t=op?num[k]:9;rll res=0;\n\tfor(i=0;i<=t;i++) res+=dfs(k-1,st+i,op&(i==t));\n\treturn f[k][st][op]=res;\n}\ninline LL solve(rll c) {\n\tt=0;while(c) num[++t]=c%10,c/=10;\n\tmemset(f,-1,sizeof(f));//记得初始化为0\n\treturn dfs(t,0,1);\n}\nint main() {\n\tscanf(\"%d\",&T);\n\twhile(T--)\n\t\tscanf(\"%lld%lld\",&l,&r),l=max(l-1,0ll),//不能为-1\n\t\tprintf(\"%lld\\n\",solve(r)-solve(l));//差分\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2uxnirwt"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP17247",
+ "fetched_at": "2026-12-30T13:48:54+08:00",
+ "source": "luogu.com.cn"
+}

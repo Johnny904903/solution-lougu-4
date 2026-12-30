@@ -1,0 +1,138 @@
+{
+ "pid": "CF877D",
+ "type": "CF",
+ "name": "Olya and Energy Drinks",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  126,
+  128
+ ],
+ "tagNames": [
+  "广度优先搜索 BFS",
+  "剪枝"
+ ],
+ "totalSubmit": 2039,
+ "totalAccepted": 490,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 4 4\n....\n###.\n....\n1 1 3 1\n",
+   "3"
+  ],
+  [
+   "3 4 1\n....\n###.\n....\n1 1 3 1\n",
+   "8"
+  ],
+  [
+   "2 2 1\n.#\n#.\n1 1 2 2\n",
+   "-1"
+  ]
+ ],
+ "content": {
+  "name": "Olya and Energy Drinks",
+  "background": null,
+  "description": "Olya 喜欢能量饮料。她非常喜欢，以至于她的房间里到处都是喝完的饮料罐。\n\n形式化地说，她的房间可以用一个 $n \\times m$ 的网格表示，每个格子要么是空的，要么被饮料罐占据。\n\nOlya 喝了很多能量饮料，现在她每秒可以跑 $k$ 米。每一秒她可以选择四个方向之一（上、下、左或右），然后在该方向上连续跑 $1$ 到 $k$ 米。当然，她只能经过空的格子。\n\n现在 Olya 需要从格子 $(x_{1},y_{1})$ 跑到格子 $(x_{2},y_{2})$。如果她以最优方式移动，最少需要多少秒？\n\n保证 $(x_{1},y_{1})$ 和 $(x_{2},y_{2})$ 这两个格子都是空的，这两个格子可以是同一个。",
+  "formatI": "第一行包含三个整数 $n$、$m$、$k$（$1 \\leq n, m, k \\leq 1000$）——表示房间的大小和 Olya 的速度。\n\n接下来 $n$ 行，每行包含 $m$ 个字符，第 $i$ 行第 $j$ 个字符是 \"\\#\"，表示格子 $(i, j)$ 被饮料罐占据，否则是 \".\"，表示格子是空的。\n\n最后一行包含四个整数 $x_{1},y_{1},x_{2},y_{2}$（$1 \\leq x_{1}, x_{2} \\leq n$，$1 \\leq y_{1}, y_{2} \\leq m$），表示起点和终点的坐标。",
+  "formatO": "输出一个整数，表示 Olya 从 $(x_{1},y_{1})$ 到 $(x_{2},y_{2})$ 所需的最少时间（秒）。\n\n如果无法从 $(x_{1},y_{1})$ 到达 $(x_{2},y_{2})$，输出 $-1$。",
+  "hint": "在第一个样例中，Olya 第一秒向右跑 $3$ 米，第二秒向下跑 $2$ 米，第三秒向左跑 $3$ 米。\n\n在第二个样例中，Olya 需要向右跑 $3$ 秒，然后向下跑 $2$ 秒，再向左跑 $3$ 秒。\n\nOlya 不推荐大家喝能量饮料，并且认为这其实并不好。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "eav768rk",
+   "title": "题解 CF877D 【Olya and Energy Drinks】",
+   "category": 2,
+   "time": 1523694877,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 54160,
+    "name": "Prurite"
+   },
+   "content": "## 思路\n网络上的很多题的题解都是用 $O(nmk)$ 的方法加剪枝做的，我就来分享一下我的 $O(nm)$ 的做法吧。（虽然事实上剪枝后[他们的方法](http://codeforces.com/contest/877/submission/31703739)比我的还快）\n\n对于一个二维的地图，我们可以用BFS（洪水填充）方便地知道从一个点到另一个点的最短路径。这里我们就只需特判一下k的问题。\n\n实现：我采用的是一种类似于并查集的方法，比如假设k>=2，1,2,3号格子同在一行上且相邻，从1号格子走到2号格子，再从2号格子走到3号格子的过程可以看成从1号格子直接走到3号格子，这样可以节省1秒的行走时间。\n\n注意这样子做要特判十字路口的情况，否则如\n```\n....#\n.##.#\n.....\n###.#\n```\n这样的数据可能会挂掉（我第一次就是因为这个WA了）\n\n具体看代码吧，有注释详细讲解。\n\n## 代码\n```cpp\n#include <cstdio>\n#include <queue>\nusing std::scanf;\nusing std::printf;\nusing std::queue; //using防重名\n#define rint register int \n\nconst int MAXN=1000+10, INF=1e9;\nint n, m, k;\nstruct cell \n{\n\tbool empty;\n\tint from[5], fcnt;\n\tint dis, time;\n\tbool isfrom( int direction )\n\t{\n\t\tfor ( int i=1; i<=fcnt; i++ )\n\t\t\tif ( from[i]==direction )\n\t\t\t\treturn 1;\n\t\treturn 0;\n\t}\n//\tempty记录是否能通行\n//\tfrom记录当前格子是从哪个方向来的，1,2,3,4分别是左，上，右，下\n//\tdis记录从上次重新出发开始走了多久，\n//\ttime记录到达这个点所需的最短时间 \n} map[MAXN][MAXN]; //行-列 \nint go[5][2]={ 0,0, 0,1, -1,0, 0,-1, 1,0 }; //向右，向下，向左，向上 \n\ninline void reset( );\ninline int bfs( int sx, int sy, int tx, int ty );\n\nint main( )\n{\n\tscanf( \"%d %d %d\", &n, &m, &k );\n\tfor ( rint i=1; i<=n; i++ )\n\t{\n\t\tgetchar( );\n\t\tfor ( rint j=1; j<=m; j++ )\n\t\t{\n\t\t\tchar c=getchar( );\n\t\t\tif ( c=='.' )\n\t\t\t\tmap[i][j].empty=1;\n\t\t\telse if ( c=='#' )\n\t\t\t\tmap[i][j].empty=0;\n\t\t}\n\t}\n\tint x1, y1, x2, y2;\n\tscanf( \"%d %d %d %d\", &x1, &y1, &x2, &y2 );\n\treset( );\n\tint ans=bfs( x1, y1, x2, y2 );\n\tprintf( \"%d\\n\", ans!=INF?ans:-1 );\n\treturn 0;\n}\n\ninline void reset( )\n{\n\tfor ( rint i=1; i<=n; i++ )\n\t\tfor ( rint j=1; j<=m; j++ )\n\t\t\tmap[i][j].time=INF, map[i][j].dis=0, map[i][j].from[1]=0, map[i][j].fcnt=0;\n\tfor ( rint i=1; i<=n; i++ )\n\t\tmap[i][0].empty=0, map[i][m+1].empty=0;\n\tfor ( rint i=1; i<=m; i++ )\n\t\tmap[0][i].empty=0, map[n+1][i].empty=0;\n\treturn;\n}\n\nqueue<int> qx, qy;\ninline int bfs( int sx, int sy, int tx, int ty )\n{\n\tqueue<int> emptyq;\n\tqx=qy=emptyq;\n\tmap[sx][sy].dis=0, map[sx][sy].from[1]=0, map[sx][sy].fcnt=1, map[sx][sy].time=0;\n\tqx.push( sx ), qy.push( sy );\n\twhile ( !qx.empty() )\n\t{\n\t\tint nx=qx.front(), ny=qy.front();\n\t\tqx.pop(), qy.pop();\n\t\tcell nowc=map[nx][ny]; //nowc表示现在在的格子 \n\t\tif ( nx==tx && ny==ty )\n\t\t\tbreak; //如果已经到达直接break \n\t\tfor ( int i=1; i<=4; i++ )\n\t\t{\n\t\t\tint gox=nx+go[i][0], goy=ny+go[i][1];\n\t\t\tcell &goc=map[gox][goy]; //goc表示当前前往的格子 \n\t\t\tif ( goc.empty==0 ) //是墙，跳过 \n\t\t\t\tcontinue;\n\t\t\tif ( goc.time==INF ) //这个点没有被访问过\n\t\t\t\tqx.push( gox ), qy.push( goy ); \n\t\t\tcell temp;\n//\t\t\t新建一个临时点，表示如果从当前点更新后目标点的状态 \n\t\t\ttemp.from[1]=i;\n\t\t\tif ( nowc.isfrom( i ) && nowc.dis<k-1 )\n//\t\t\t如果这个点原来可以方向i更新过来 ，并且从之前走过来时已经走了不多于k-1步 \n\t\t\t\ttemp.dis=nowc.dis+1, temp.time=nowc.time;\n//\t\t\t\t可以理解为是一口气从一开始格子直接走过来 ，已走距离++，所用时间不变 \n\t\t\telse\n\t\t\t\ttemp.dis=0, temp.time=nowc.time+1;\n//\t\t\t\t有转向或者已经走了k步了，必须重新出发，重置已走距离和所用时间 \n\t\t\tif ( temp.time<goc.time )\n\t\t\t\tgoc.time=temp.time, goc.dis=temp.dis, goc.from[1]=temp.from[1], goc.fcnt=1;\n//\t\t\t\t如果这样更新过来时间更小，重置为从当前点更新 \n\t\t\tif ( temp.time==goc.time )\n\t\t\t\tgoc.from[++goc.fcnt]=temp.from[1];\n//\t\t\t\t如果相等，就加入可以从当前方向更新 \n\t\t}\n\t}\n\treturn map[tx][ty].time;\n}\n```\n[提交记录 用时: 2408ms / 内存: 39672KB](https://www.luogu.org/record/show?rid=6795430)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eav768rk"
+  },
+  {
+   "lid": "qgbl9sx3",
+   "title": "题解：CF877D Olya and Energy Drinks",
+   "category": 2,
+   "time": 1748850879,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 1,
+   "author": {
+    "uid": 1101262,
+    "name": "Ashankamiko"
+   },
+   "content": "# 题目简述\n### 题意\n给定一个 $N \\times M$ 的地图和起点、终点的坐标，每次能向四周移动 $1$ 到 $k$ 步，都耗时 $1$ 秒，求最少几秒能从起点到终点。在迷宫中，`#` 表示障碍，`.` 表示空地，只可以移动到空地。\n### 思路\n做这一题想起了：[P10998 蓝桥杯 2023 国 Python A 走方格](https://www.luogu.com.cn/problem/P10988)，这一题的移动要求类似于本题，都可以向四周移动任意步都只花费 $1$ 秒。那么我们这题只需按照写 P10998 写法写本题即可，无非就是在扩展时多写一重循环，表示向第 $i$ 个方向移动 $j$ 步。\n\n~~其他的代码还用我说吗。~~\n\n但是要注意以下问题：\n- 在循环 $k$ 步的移动时，如果遇到 `#` 要直接跳出循环，不然可能会导致穿墙。\n- 注意起点等于终点的情况。~~这也是本题坑死我十几次的原因。~~\n- 有些人的代码为了减少内存并提高效率会把 $maps_{tx,ty}$ 设为 `#`，以此达到防止重复入队的效果，但对于这一题，由于我们在跑 $k$ 步的时候，遇到 `#` 就跳出循环，可能会导致这个点是之前跑过的点但被我们设为了 `#` 而导致跳出循环然后错误。\n\n如果在搜索的过程中到达了终点，直接输出当前的步数并结束程序。\n\n如果广搜结束后仍然没有到达终点，输出 `-1` 完美 AC。\n\n### 广搜优化技巧（个人经验）\n总结以下技巧：\n- 入队后立马标记，防止在取出该状态前有新的元素入队，既浪费时间又浪费空间。\n- 如果在入队前就已经判定这是最终状态，直接输出并结束程序，没必要浪费多余的时间等这个状态被取出后再输出。\n## AC 代码\n![](https://cdn.luogu.com.cn/upload/image_hosting/yzl1qjt7.png)\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define in cin\n#define out cout\nconst int N = 1e3 + 5;\nint n, m, k, dx[4] = {-1, 1, 0, 0}, dy[4] = {0, 0, 1, -1}, sx, sy, ex, ey;\nchar maps[N][N]; //地图\nbool vis[N][N]; //标记数组\nstruct node {\n\tint x, y; //坐标\n    int r; //步数\n};\nqueue<node> q;\n\nint main() {\n\tios::sync_with_stdio(false), in.tie(nullptr), out.tie(nullptr);\n\tin >> n >> m >> k;\n\tfor (int i = 0; i < n; i++) //输入地图\n\t\tfor (int j = 0; j < m; j++)\n\t\t\tin >> maps[i][j];\n\tin >> sx >> sy >> ex >> ey;\n\tsx--, sy--, ex--, ey--, q.push({sx, sy, 0}),  //初始化vis[sx][sy] = true;\n\twhile (!q.empty()) {\n\t\tint ux = q.front().x, uy = q.front().y, ur = q.front().r;\n\t\tq.pop();\n\t\tif (ux == ex && uy == ey) { //如果到达了终点，不写这段会被终点等于起点的数据hack\n\t\t\tout << ur;\n\t\t\treturn 0;\n\t\t}\n\t\tfor (int i = 0; i < 4; i++)\n\t\t\tfor (int j = 1; j <= k; j++) {\n\t\t\t\tint tx = dx[i] * j + ux, ty = uy + dy[i] * j;\n\t\t\t\tif (vis[tx][ty]) //已经走过了\n\t\t\t\t\tcontinue;\n\t\t\t\tif (tx >= 0 && ty >= 0 && tx < n && ty < m && maps[tx][ty] == '.') //合法\n\t\t\t\t\tif (tx == ex && ty == ey) { //到达终点\n\t\t\t\t\t\tout << ur + 1;\n\t\t\t\t\t\treturn 0;\n\t\t\t\t\t} else\n\t\t\t\t\t\tvis[tx][ty] = true, q.push({tx, ty, ur + 1}); //否则入队继续扩展\n\t\t\t\telse\n\t\t\t\t\tbreak; //撞墙了，跳出循环\n\t\t\t}\n\t}\n\tout << \"-1\"; //无解\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qgbl9sx3"
+  },
+  {
+   "lid": "nxf357s1",
+   "title": "题解：CF877D Olya and Energy Drinks",
+   "category": 2,
+   "time": 1764849343,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1436148,
+    "name": "Sum_Fpy"
+   },
+   "content": "此题解使用的是朴素的剪枝。\n\n首先直接想到 BFS，每次出队列要转移 $k$ 次，注意判断边界和撞墙，也可以再加一个标记数组判断是否走过，时间复杂度是 $O(nmk)$ 的。\n\n想一下怎么剪。\n\n搞一个数组 $dis$，表示到这个点的答案，出队列后，从这个点 $(x,y)$ 开始往外找，假如到了 $(x_1,y_1)$，如果 $(x_1,y_1)$ 的 $dis$ 值本来就小于等于  $(x,y)$ 的 $dis$ 值，直接不管他了，我们求的一直是最小值，注意要先赋极大值。\n\n**代码**\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define R register\n#define il inline\nusing namespace std;\n#define rep(x,l,r) for(R int x=l;x<=r;++x)\n#define per(x,l,r) for(R int x=l;x>=r;--x)\n#define linf LLONG_MAX\n#define N 2010\nil ll read() {\n\tll k=0,f=1;char c=getchar();\n\twhile(c<'0'||c>'9') {if(c=='-') f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9') {k=(k<<1)+(k<<3)+(c^48);c=getchar();}return f*k;\n}int n,m,k,sx,sy,ex,ey,ans[N][N];\nchar a[N][N];\nstruct node{\n\tint x,y;\n}temp;\nint dx[4]={1,-1,0,0};\nint dy[4]={0,0,1,-1};\nil void bfs(){\n\tqueue<node>mine;\n\tmine.push({sx,sy});\n\tmemset(ans,0x3f,sizeof ans);\n\tans[sx][sy]=0;\n\twhile(!mine.empty()){\n\t\ttemp=mine.front();\n\t\tmine.pop();\n\t\tint x=temp.x,y=temp.y;\n\t\tif(x==ex&&y==ey){\n\t\t\tprintf(\"%d\\n\",ans[x][y]);\n\t\t\texit(0);\n\t\t}\n\t\trep(i,0,3){\n\t\t\trep(p,1,k){\n\t\t\t\tint xx=x+p*dx[i];\n\t\t\t\tint yy=y+p*dy[i];\n\n\t\t\t\tif(xx<1||xx>n||yy<1||yy>m) break;\n\t\t\t\tif(ans[xx][yy]<=ans[x][y]) break;\n\t\t\t\tif(a[xx][yy]=='#') break;\n\t\t\t\tif(ans[xx][yy]==0x3f3f3f3f){\n\t\t\t\t\tans[xx][yy]=ans[x][y]+1;\n\t\t\t\t\tmine.push({xx,yy});\n\t\t\t\t}\n\t\t\t\t\n\t\t\t}\n\t\t}\n\t}puts(\"-1\");\n}\nint main() {\n\tn=read();m=read();k=read();\n\trep(i,1,n){\n\t\tscanf(\"%s\",a[i]+1);\n\t}\n\tsx=read();sy=read();\n\tex=read();ey=read();\n\tbool flag=0;\n\trep(i,1,n){\n\t\trep(j,1,m){\n\t\t\tif(a[i][j]=='#'){\n\t\t\t\tflag=1;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}if(flag) break;\n\t}\n\tif(!flag){\n\t\tll ans=0;\n\t\tans+=abs(sx-ex)/k;\n\t\tif(abs(sx-ex)%k) ans++;\n\t\tans+=abs(sy-ey)/k;\n\t\tif(abs(sy-ey)%k) ans++;\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\telse bfs();\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nxf357s1"
+  },
+  {
+   "lid": "929m84uj",
+   "title": "题解：CF877D Olya and Energy Drinks",
+   "category": 2,
+   "time": 1736561209,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1380111,
+    "name": "easy42"
+   },
+   "content": "### 思路\n看很多人是用 BFS 或剪枝做的，我有一种更快的方法，使用了 A * 算法，我写的代码算是比较快的了。\n\n具体来说，其实就是普通的 BFS，使用优先队列，剩下就是一模一样的广搜，只不过在上面加了优化。\n\n算法具体步骤：\n\n1. 判断是否已经结束，如果结束直接跳出。\n2. 初始化，准备各项基本工作，定义起点 $s$，终点 $t$，从起点（初始状态）开始的距离函数 $g(x)$，到终点（最终状态）的距离函数 $h(x)$，$h^*(x)$，以及每个点的估价函数 $f(x)=g(x)+h(x)$。\n3. 开始搜索，用了代价估计，首先记录当前代价（已经走的路程），再估计一个到终点代价，加起来就是代价估计，然后把队列改成优先队列，然后就秒了。\n### 关于 A * 算法\nA * 搜索算法（英文：A*search algorithm，A * 读作 A-star），简称 A * 算法，是一种在图形平面上，对于有多个节点的路径求出最低通过成本的算法。它属于图遍历（英文：Graph traversal）和最佳优先搜索算法（英文：Best-first search），亦是 BFS 的改进。\n\n[_OI-WIKI_](https://oi-wiki.org/search/astar/)\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1010;\nint n,sx,sy,ex,ey,m,k,fx[4][2]= {{1,0},{0,1},{-1,0},{0,-1}},minn=INT_MAX,cnt;\nchar a[N][N];\nbool vis[N][N],flag=true,vvis[N][N],fflag=true;\nint dis[N][N]; \nstruct node {\n\tint f,x,y,g,h;//f=g+h,g已经移动了多少步,f估计还要多少步\n\tbool operator <(const node &a)const {\n\t\treturn a.f<f;\n\t}\n};\npriority_queue<node>q;\nint jl(int x,int y,int nx,int ny) {\n\treturn ceil(abs(x-nx)*1.0/(k*1.0))+ceil(abs(y-ny)*1.0/(k*1.0));//曼哈顿距离\n}\nint Astar() {\n\tvis[sx][sy]=true;\n\tif(sx==ex&&sy==ey){\n\t\tprintf(\"0\");\n\t\texit(0);//直接结束\n\t} \n\tnode t;\n\tt.x=sx;\n\tt.y=sy;\n\tt.g=0;\n\tt.h=jl(sx,sy,ex,ey);\n\tt.f=t.g+t.h;\n\tq.push(t);\n\twhile(!q.empty()) {\n\t\tt=q.top();\n\t\tq.pop();\n\t\tvvis[t.x][t.y]=true;\n\t\tfor(int j=0; j<4; j++) {\n\t\t\tfor(int i=1; i<=k; i++) {\n\t\t\t\tnode tt;\n\t\t\t\ttt.x=t.x+fx[j][0]*i;\n\t\t\t\ttt.y=t.y+fx[j][1]*i;\n\t\t\t\tif(!(tt.x>=1&&tt.y>=1&&tt.x<=n&&tt.y<=m&&a[tt.x][tt.y]!='#')) {\n\t\t\t\t\tbreak;//跳出循环\n\t\t\t\t}\n\t\t\t\tif(tt.x==ex&&tt.y==ey) {\n\t\t\t\t\tflag=false;\n\t\t\t\t\tcnt++;\n\t\t\t\t\tminn=min(minn,t.g+1);\n\t\t\t\t\t\tfflag=false;\n\t\t\t\t\t\tprintf(\"%d\",minn);\n\t\t\t\t\t\treturn 0;\n\t\t\t\t}\n\t\t\t\tif(tt.x>=1&&tt.y>=1&&tt.x<=n&&tt.y<=m&&a[tt.x][tt.y]!='#'&&(vis[tt.x][tt.y]==false||t.g+1<dis[tt.x][tt.y])) {\n\t\t\t\t\tvis[tt.x][tt.y]=true;\n\t\t\t\t\tdis[tt.x][tt.y]=t.g+1;\n\t\t\t\t\ttt.g=t.g+1;\n\t\t\t\t\ttt.h=jl(tt.x,tt.y,ex,ey);\n\t\t\t\t\ttt.f=tt.g+tt.h;\n\t\t\t\t\tq.push(tt);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn 0;\n}\nint main() {\n\tscanf(\"%d%d%d\",&n,&m,&k);\n\tchar x;\n\tfor(int i=1; i<=n; i++) {\n\t\tfor(int j=1; j<=m; j++) {\n\t\t\tcin>>a[i][j];//读入\n\t\t}\n\t}\n\tscanf(\"%d%d%d%d\",&sx,&sy,&ex,&ey);\n\tAstar();\n\tif(flag) {\n\t\tprintf(\"-1\");\n\t}else{\n\t\tif(fflag==true){\n\t\t\tprintf(\"%d\",minn);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/929m84uj"
+  },
+  {
+   "lid": "auflayz5",
+   "title": "题解：CF877D Olya and Energy Drinks",
+   "category": 2,
+   "time": 1736909294,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 672044,
+    "name": "ManCityFC"
+   },
+   "content": "### 思路\n$n$ 和 $k$ 和 $m$ 都小于 $1000$ 好像暴力也能过，直接洪水填充再在方向里面加一维即可。\n\n注意要判断这个点有没有搜索过，如果没搜索过或有更优解再更新。\n\n### 代码\n```\n//请使用C++20，否则会TLE\n#include <bits/stdc++.h>\n#define int long long\n#define maxn 2025\n#define INF 2e17\nusing namespace std;\n\nint n, m, k, xt, yt, xe, ye;\nchar a[maxn][maxn];\nint d[maxn][maxn];\nint xx[4] = {0, 0, -1, 1};\nint yy[4] = {-1, 1, 0, 0};\n\n\nvoid bfs()\n{\n\td[xt][yt] = 0;\n\tqueue<pair<int, int> > q;\n\tq.push({xt, yt});\n\twhile(!q.empty())\n\t{\n\t\tint x = q.front().first;\n\t\tint y = q.front().second;\n\t\tq.pop();\n\t\tfor(int mv = 0; mv < 4; mv++)\n\t\t{\n\t\t\tfor(int st = 1; st <= k; st++)\n\t\t\t{\n\t\t\t\tint nx=x+xx[mv]*st,\n\t\t\t\tny= y+yy[mv]*st;\t\t\t\t\n\t\t\t\tif(a[nx][ny] == '#'||nx < 1 || nx > n||ny < 1 || ny > m) break;\t\t\t\t\n\t\t\t\tif(nx == xe && ny == ye)\n\t\t\t\t{\n\t\t\t\t\td[nx][ny] = d[x][y] + 1;\n\t\t\t\t\treturn;\n\t\t\t\t}\t\t\t\t\n\t\t\t\tif(d[nx][ny] > d[x][y] + 1)\n\t\t\t\t{\n\t\t\t\t\td[nx][ny] = d[x][y] + 1;\n\t\t\t\t\tq.push({nx, ny});\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\nsigned main()\n{\n\tcin >> n >> m >> k;\n\tfor(int i = 1; i <= n; i++)\n\t\tfor(int j = 1; j <= m; j++)\n\t\t\tcin >> a[i][j];\n\tcin >> xt >> yt >> xe >> ye;\n\tfor(int i = 1; i <= n; i++)\n\t\tfor(int j = 1; j <= m; j++)\n\t\t\td[i][j] = INF;\n\t\n\tbfs();\n\tif(d[xe][ye] == INF) cout << -1;\n\telse cout << d[xe][ye];\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/auflayz5"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF877D",
+ "fetched_at": "2026-12-30T13:47:49+08:00",
+ "source": "luogu.com.cn"
+}

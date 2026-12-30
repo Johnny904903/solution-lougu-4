@@ -1,0 +1,198 @@
+{
+ "pid": "CF612D",
+ "type": "CF",
+ "name": "The Union of k-Segments",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  78,
+  330
+ ],
+ "tagNames": [
+  "离散化",
+  "差分"
+ ],
+ "totalSubmit": 642,
+ "totalAccepted": 218,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   4000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 2\n0 5\n-3 2\n3 8\n",
+   "2\n0 2\n3 5\n"
+  ],
+  [
+   "3 2\n0 5\n-3 3\n3 8\n",
+   "1\n0 5\n"
+  ]
+ ],
+ "content": {
+  "name": "The Union of k-Segments",
+  "background": null,
+  "description": "在一条坐标轴上，给你 $n$ 条线段，再给你一个整数 $k$。如果坐标轴上的一个点至少被 $k$ 条线段覆盖，那么这个点是符合条件的。  \n\n请求出所有在坐标轴上仅包含符合条件的点的极长线段及其数量。",
+  "formatI": "第一行输入整数 $n$ 和 $k$（$1\\le k\\le n\\le 10^6$），分别表示 $n$ 条线段和整数 $k$。  \n接下来 $n$ 行，每行输入整数 $l_i,r_i$（$-10^9\\le l_i\\le r_i\\le 10^9$），分别表示第 $i$ 条线段的起点和终点。这些线段可以相互重叠。",
+  "formatO": "第一行输出整数 $m$ ，表示坐标轴上符合条件的极长线段数。  \n接下来 $m$ 行，每行输出整数 $a_j,b_j$（$a_j\\le b_j$），分别表示第 $j$ 个符合条件的极长线段的起始和末尾。\n\n输出必须按照从小到大（从左到右）的顺序。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "ps49rozu",
+   "title": "解题报告 CF612D 【The Union of k-Segments】",
+   "category": 2,
+   "time": 1573545351,
+   "upvote": 5,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 73687,
+    "name": "He_Ren"
+   },
+   "content": "坐标的范围很大，答案又只和坐标的相对大小有关，所以可以离散化然后差分。贪心统计答案\n\n但是发现出了问题，因为差分会把$[1,2]$和$[3,4]$算作$[1,4]$，但实际区间$(1,2)$是没有被覆盖的。有两种方法\n\n## 方法1\n\n差分时分开计算线段左右端点，在当前点先计算左端点，统计答案后再计算右端点，再统计答案\n\n```cpp\nconst int MAXN = 1e6 + 5;\nconst int MAXP = MAXN*2;\nusing namespace std;\n \nstruct Seg\n{\n\tint l,r;\n}a[MAXN],out[MAXN];\nint ans=0;\n \nint tmp[MAXP],cnt=0;\n \nint b[MAXP],c[MAXP];\n \nint main(void)\n{\n\tint n,m;\n\tscanf(\"%d%d\",&n,&m);\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\tint l,r;\n\t\tscanf(\"%d%d\",&l,&r);\n\t\ta[i] = (Seg){l,r};\n\t\ttmp[++cnt]=l; tmp[++cnt]=r;\n\t}\n\t\n\tsort(tmp+1,tmp+cnt+1);\n\tcnt = unique(tmp+1,tmp+cnt+1)-tmp-1;\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\ta[i].l = lower_bound(tmp+1,tmp+cnt+1,a[i].l)-tmp;\n\t\ta[i].r = lower_bound(tmp+1,tmp+cnt+1,a[i].r)-tmp;\n\t}\n\t\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\t++b[a[i].l];\n\t\t--c[a[i].r];\n\t}\n\t\n\tint tot=0;\n\tbool flag=0;\n\tfor(int i=1; i<=cnt; ++i)\n\t{\n\t\ttot+=b[i];\n\t\tif(tot>=m)\n\t\t{\n\t\t\tif(!flag)\n\t\t\t{\n\t\t\t\tout[++ans].l=i;\n\t\t\t\tflag=1;\n\t\t\t}\n\t\t}\n\t\ttot+=c[i];\n\t\tif(tot<m)\n\t\t{\n\t\t\tif(flag)\n\t\t\t{\n\t\t\t\tout[ans].r=i;\n\t\t\t\tflag=0;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans);\n\tfor(int i=1; i<=ans; ++i)\n\t\tprintf(\"%d %d\\n\",tmp[out[i].l],tmp[out[i].r]);\n\treturn 0;\n}\n```\n\n## 方法2\n\n将每条线段的两端各$0.5$的未被覆盖的部分加入离散化，比如，在计算线段$[1,2]$时，实际上把$0.5,1,2,2.5$加入离散化，然后正常差分就行了。在实现中，将坐标乘$2$，就可以避免小数问题了\n\n```cpp\nusing namespace std;\nconst int MAXN = 1e6 + 5;\nconst int MAXP = MAXN*4;\n \nstruct Seg\n{\n\tint l,r;\n}a[MAXN],ans[MAXN];\nint acnt=0;\n \nint dsc[MAXP],cnt=0;\nint b[MAXP];\n \nint main(void)\n{\n\tint n,d;\n\tscanf(\"%d%d\",&n,&d);\n\tfor(int i=1; i<=n; ++i) scanf(\"%d%d\",&a[i].l,&a[i].r);\n\t\n\tfor(int i=1; i<=n; ++i)\n\t{\n\t\ta[i].l*=2; a[i].r*=2;\n\t\tdsc[++cnt]=a[i].l; dsc[++cnt]=a[i].r;\n\t\tdsc[++cnt]=a[i].l-1; dsc[++cnt]=a[i].r+1;\n\t}\n\tsort(dsc+1,dsc+cnt+1);\n\tcnt = unique(dsc+1,dsc+cnt+1)-dsc-1;\n\tfor(int i=1; i<=n; ++i)\n\t\ta[i].l = lower_bound(dsc+1,dsc+cnt+1,a[i].l)-dsc,\n\t\ta[i].r = lower_bound(dsc+1,dsc+cnt+1,a[i].r)-dsc;\n\t\n\tfor(int i=1; i<=n; ++i)\n\t\t++b[a[i].l], --b[a[i].r+1];\n\t\n\tint now=0;\n\tbool flag=0;\n\tfor(int i=1; i<=cnt; ++i)\n\t{\n\t\tnow+=b[i];\n\t\tif(now>=d)\n\t\t{\n\t\t\tif(!flag) ans[++acnt].l = dsc[i]/2;\n\t\t\tflag=1;\n\t\t}\n\t\tif(now<d)\n\t\t{\n\t\t\tif(flag) ans[acnt].r = dsc[i-1]/2;\n\t\t\tflag=0;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",acnt);\n\tfor(int i=1; i<=acnt; ++i) printf(\"%d %d\\n\",ans[i].l,ans[i].r);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ps49rozu"
+  },
+  {
+   "lid": "nffocmkr",
+   "title": "停止吟唱暮色与想念",
+   "category": 2,
+   "time": 1720503483,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 766517,
+    "name": "Loop1st"
+   },
+   "content": "### CF612D The Union of k-Segments\n一道练习离散化的好题。本题解适合离散化并不熟练的同学观看。\n#### Step1：暴力 + 差分\n首先我们可以想到一个非常暴力的解法：对于每条线段，采用差分思想，差分数组左端点加一，（右端点 $+1$ ）减一，然后对每个坐标 $\\ge -1 \\times 10^9,\\le 1 \\times 10^9$ 的点，给差分数组做一遍前缀和判断被覆盖的区间是否有 $k$ 个，如果有就加入到答案中。时间复杂度 $O(n + V)$，$V$ 为线段值域。\n#### Step2：差分 + 优化\n我们发现，差分数组的前缀和只会在每个左端点，右端点加一处改变，所以我们可以枚举每个左端点和右端点加一，并计算前缀和，看看是否 $\\ge k$，如果是则加入答案，这题就做完了。而在具体实现中我们可以将每个端点排序，方便统计答案。\n#### Step3：离散化\n我们发现如果只这样做，差分数组会爆（坐标最大为 $1 \\times 10^9$ 且会是负数），解决方法就是离散化，可以使用 map，也可以将每个点的坐标改成他在端点排序后的排名，再进行差分运算。在实现中，我们发现这样的话，右端点加一就很难直接用差分加了，我们可以这样考虑：差分中直接让右端点减一，当枚举到这个右端点时，如果做完前缀和发现被覆盖个数小于 $k$ 了，说明这个点是最后一个满足的，往后 $+1$ 就不满足了，直接将这个点当成答案线段的右端点即可。\n时间复杂度 $O(n \\log n)$。\n\nCode：\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1e6 + 10;\ntypedef long long ll;\ntypedef pair<int, int> pii;\nint n, k, p[N << 1], cnt, c1[N << 1], c2[N << 1], tot;\npii a[N], ans[N];\nint main() {    \n    scanf(\"%d%d\", &n, &k);\n    for (int i = 1; i <= n; i++) {\n        int l, r; scanf(\"%d%d\", &l, &r);\n        p[++cnt] = l, p[++cnt] = r;\n        a[i] = {l, r};\n    }\n    sort(p + 1, p + cnt + 1);\n    for (int i = 1; i <= n; i++) {\n        auto &[l, r] = a[i];\n        l = lower_bound(p + 1, p + cnt + 1, l) - p;\n        r = lower_bound(p + 1, p + cnt + 1, r) - p;\n    }\n    for (int i = 1; i <= n; i++) {\n        c1[a[i].first]++;\n        c2[a[i].second]--;\n    }\n    int now = 0;\n    bool flag = false;\n    for (int i = 1; i <= cnt; i++) {\n        now += c1[i];\n        if (now >= k && !flag) ans[++tot].first = i, flag = true;\n        now += c2[i];\n        if (now < k && flag) ans[tot].second = i, flag = false;\n    }\n    printf(\"%d\\n\", tot);\n    for (int i = 1; i <= tot; i++) printf(\"%d %d\\n\", p[ans[i].first], p[ans[i].second]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nffocmkr"
+  },
+  {
+   "lid": "r8zwmnjr",
+   "title": "「CF612D」题解",
+   "category": 2,
+   "time": 1626873129,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 333152,
+    "name": "StranGePants"
+   },
+   "content": "## Description\n\n给定 $n$ 条线段，符合被至少 $k$ 条线段的点合法，求最少的线段集使得包含所有合法点，并且不包含其他点。\n\n\n---\n## Solution\n本题正解是 $\\Theta(n\\log n)$ 的差分，这里介绍一种常数略大的 $\\Theta(n\\log n)$ 做法。\n\n考虑一条线段对于一个点何时做贡献，如图（样例 1）\n![](https://cdn.luogu.com.cn/upload/image_hosting/npff3c2i.png)\n设当前点为 $a$，其右边有 $y$ 个右端点，$x$ 个左端点。\n\n右端点在其右边的可能会包含它，但是如果左端点也在它右边就无法覆盖它，两者数量相减即为它被多少个区间包含。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/8cdfnmkg.png)\n\n左，右端点比 $a$ 大即为值比它大，可以用离散化+树状数组做到 $\\Theta(n\\log n)$ 维护。\n\n因为一段答案线段必定结束于 $n$ 条线段中某一条线段的右端点，所以离散化后的答案正确。\n\n如果一个点既处在一条线段的右端点，又存在于一条线段的左端点，此时他是被两条线段包含的，所以统计答案时，右端点的范围为 $[a,cnt]$,左端点的范围为 $[a+1,cnt]$($cnt$为离散化后的元素个数)。\n\n我们发现当出现上图绿色和蓝色线段中间有 $(2,3)$ 的空缺时，不好直接维护中间的个数，所以我们把离散化后的元素乘 2 再减 1，就可以保证空缺的答案正确，且不会与上一个点以及下一个点一起被记入一条答案线段。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/qf3mkboq.png)\n\n此时新的答案线段的左端点为 5。\n\n## Code:\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<cmath>\n#include<algorithm>\n#include<cstring>\nusing namespace std;\nint n,k,b[4000005],m,cnt;\nint vis[4000005],BIT1[4000005],BIT2[4000005],tot=1,Max=-1;\nconst int INF=0x3f3f3f3f;\nint lowbit(int x)\n{\n\treturn x&-x;\n}\nvoid update1(int x,int k)\n{\n\tfor(int i=x;i<=cnt*2-1;i+=lowbit(i))\n\t{\n\t\tBIT1[i]+=k;\n\t}\n}\nint Ans1(int x)//统计左节点\n{\n\tint ans=0;\n\tfor(int i=x;i>0;i-=lowbit(i))\n\t{\n\t\tans+=BIT1[i];\n\t}\n\treturn ans;\n}\nvoid update2(int x,int k)\n{\n\tfor(int i=x;i<=cnt*2-1;i+=lowbit(i))\n\t{\n\t\tBIT2[i]+=k;\n\t}\n}\nint Ans2(int x)//统计右节点\n{\n\tint ans=0;\n\tfor(int i=x;i>0;i-=lowbit(i))\n\t{\n\t\tans+=BIT2[i];\n\t}\n\treturn ans;\n}\nstruct ren{\n\tint l,r;\n}a[4000005],Ans[4000005];\nbool cmp(ren x,ren y)\n{\n\treturn x.l==y.l?x.r<y.r:x.l<y.l;\n}\nint main()\n{\n\tmemset(vis,-INF,sizeof(vis));\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d%d\",&a[i].l,&a[i].r);\n\t\tb[++m]=a[i].l;\n\t\tb[++m]=a[i].r;\n\t}\n\tsort(a+1,a+1+n,cmp);\n\tsort(b+1,b+1+m);\n\tcnt=unique(b+1,b+1+m)-b-1;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x=lower_bound(b+1,b+1+cnt,a[i].l)-b,y=lower_bound(b+1,b+1+cnt,a[i].r)-b;\n\t\tx=x*2-1;\n\t\ty=y*2-1;\n\t\tvis[x]=a[i].l;\n\t\tvis[y]=a[i].r;\n\t\ta[i].l=x;\n\t\ta[i].r=y;\n\t\tMax=max(Max,a[i].r);\n\t\tupdate1(a[i].l,1);\n\t\tupdate2(a[i].r,1);\n\t}\n\tfor(int i=1;i<=cnt*2-1;i++)\n\t{\n\t\tAns[i].l=Ans[i].r=-INF;\n\t}\n\tfor(int i=a[1].l;i<=Max;i++)\n\t{\n\t\tint x=Ans2(cnt*2-1)-Ans2(i-1),y=Ans1(cnt*2-1)-Ans1(i);\n\t\tif(x-y>=k&&vis[i]!=-INF)\n\t\t{\n\t\t\tif(Ans[tot].l==-INF){\n\t\t\t\tAns[tot].l=vis[i];\n\t\t\t\tAns[tot].r=vis[i];\n\t\t\t\twhile(Ans2(cnt*2-1)-Ans2(i-1)-Ans1(cnt*2-1)+Ans1(i)>=k&&Max)\n\t\t\t\t{\n\t\t\t\t\tif(vis[i]!=-INF)\n\t\t\t\t\t{\n\t\t\t\t\t\tAns[tot].r=vis[i];\n\t\t\t\t\t}\n\t\t\t\t\ti++;\n\t\t\t\t}\n\t\t\t\ti--;\n\t\t\t\ttot++;\n\t\t\t}\n\t\t}\n\t}\n\ttot--;//多加了一次，固减去\n\tprintf(\"%d\\n\",tot);\n\tfor(int i=1;i<=tot;i++)\n\t{\n\t\tprintf(\"%d %d\\n\",Ans[i].l,Ans[i].r);\n\t}\n\treturn 0;\n}//实际上比差分只慢100ms左右\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/r8zwmnjr"
+  },
+  {
+   "lid": "xnnfiby6",
+   "title": "题解 CF612D",
+   "category": 2,
+   "time": 1606823954,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 119042,
+    "name": "djh233"
+   },
+   "content": "**题意：**\n\n给定 $n$ 条在数轴上线段，第 $i$ 条线段起点为 $l_i$ ，终点为 $r_i$ ，问所有被不少于 $k$ 条线段覆盖的区域。\n\n**数据范围：** $1\\le k\\le n\\le 10^6 , -10^9\\le l\\le r\\le 10^9$ 。\n\n**做法：**\n\n统计出所有点的位置并由小到大排序，使用map套一个vector储存每个点被当过多少次起点和终点的信息，然后从左到右遍历每一个线段的端点。\n\n对于每一个端点：\n- 先遍历一遍它作为起点的信息，然后统计到目前为止没有匹配终点的起点的个数 $tot$ ，如果统计之前 $tot<k$ 并且统计之后 $tot\\ge k$ ，那么把 $lst$ 设为该点的位置。\n- 再遍历一遍它作为终点的信息，然后更改到目前为止没有匹配终点的起点的个数 $tot$，如果统计之前 $tot\\ge k$ 并且统计之后 $tot<k$ ，那么说明从 $lst$ 到当前位置 $pos$ 的所有点被至少 $k$ 条线段覆盖，那么就直接将其存到答案里。\n\n这题还有很多细节需要注意，我就在一个细节上卡了很久。如果有多个重复的点，那么只统计一次该点对 $tot$ 的影响即可，若多次统计会导致 $tot$ 算错，然后就锅了。\n\n**时间复杂度：** $O(n\\log_2n)$ 。\n\n$Code:$\n\n```cpp\n\n#include <bits/stdc++.h>\n#define pii pair<int,int>\n\nusing namespace std;\n\nmap<int,vector<int> > mmp;\nint point[1000010];\npii ans[1000010];\n\nvoid solve()\n{\n    int n,k,cnt=0;\n    scanf(\"%d%d\",&n,&k);\n    for(int i=1;i<=n;i++)\n    {\n        int l,r;\n        scanf(\"%d%d\",&l,&r);\n        mmp[l].push_back(1); mmp[r].push_back(2);\n        point[++cnt]=l; point[++cnt]=r;\n    }\n    sort(point+1,point+cnt+1);\n\n    int tot=0,lst=-1e9;\n    int jishu=0;\n    for(int i=1;i<=cnt;i++)\n    {\n        if(i!=1 && point[i-1]==point[i]) continue;\n\n        int lst_tot=tot;\n        int dian=point[i];\n\n        for(int j=0;j<mmp[dian].size();j++)\n            if(mmp[dian][j]==1) tot++;\n        \n        if(lst_tot<k && tot>=k) lst=dian;\n        lst_tot=tot;\n\n        for(int j=0;j<mmp[dian].size();j++)\n            if(mmp[dian][j]==2) tot--;\n\n        if(lst_tot>=k && tot<k)\n        {\n            ans[++jishu].first=lst;\n            ans[jishu].second=dian;\n        }\n    }\n\n    printf(\"%d\\n\",jishu);\n    for(int i=1;i<=jishu;i++) printf(\"%d %d\\n\",ans[i].first,ans[i].second);\n}\n\nint main()\n{\n    solve();\n    return 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xnnfiby6"
+  },
+  {
+   "lid": "cxej4k4r",
+   "title": "CF612D",
+   "category": 2,
+   "time": 1643034491,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 429147,
+    "name": "hxhhxh"
+   },
+   "content": "## 大意\n\n给定数轴上的 $ n $ 条线段和一个整数 $ k $ ，求所有被至少 $ k $ 条线段同时覆盖的所有极长的线段。\n\n## 思路\n\n将 $ 2n $ 个端点从左到右排序，然后从左到右扫一遍，途中需要记录当前层数。\n\n每遇到一个左端点，将当前层数`++`；如果正好加到 $ k $ 层，将它记录为新的极长的线段的左端点。\n\n每遇到一个右端点，将当前层数`--`；如果减之前正好只剩 $ k $ 层，新增一条左端点为记录值，右端点为当前值的答案线段。\n\n注意：同位置先处理左端点。\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint t,n,k;\nqueue<pair<int,int> > ans;\npair<int,int>a[2000006];\nint main(){\n\tcin>>n>>k;\n\tfor (int i=1,j,k;i<=n;i++){\n\t\tscanf(\"%d %d\",&j,&k);\n\t\ta[i*2-1]=(pair<int,int>){j,0};\n\t\ta[i*2]=(pair<int,int>){k,1};\n\t}\n\tsort(a+1,a+n*2+1);\n\tfor(int i=1,l=0;i<=n*2;i++){\n\t\tpair<int,int>nw=a[i];\n\t\tif(nw.second==1){\n\t\t\tif(t==k) ans.push((pair<int,int>){l,nw.first});\n\t\t\tt--;\n\t\t}\n\t\telse{\n\t\t\tt++;\n\t\t\tif(t==k) l=nw.first;\n\t\t}\n\t}\n\tcout<<ans.size()<<endl;\n\twhile(!ans.empty()){\n\t\tprintf(\"%d %d\\n\",ans.front().first,ans.front().second);\n\t\tans.pop();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cxej4k4r"
+  },
+  {
+   "lid": "f7u2p9tu",
+   "title": "朴素扫描线",
+   "category": 2,
+   "time": 1564821211,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 48324,
+    "name": "detect"
+   },
+   "content": "还没人写题解，那我来一波~\n\n```\n给你 n 条线段，再给你一个整数 k。如果一个点至\n少被 k 条线段覆盖，那么这个点是符合条件的，如果符合条件的点可以不间断的连起来组成\n一条条的线段（注：线段中间是不能有断开的），并且要求符合条件的线段数越少越好。 （注：\n只有一点也可以）。 换句话说就是让你将覆盖 k 次及 k 次以上所有的区间都找出来，如果两\n个区间能够合并，那么输出他们合并的结果，例如：k=1,区间[0-3],[3-5]可以合并成[0-5]，但\n是 k=1,区间[0-3][4-5]，是不能合并的，因为他们两个区间没有重叠部分。\n【输入格式】\n第一行输入整数 n 和 k（1≤k≤n≤10^6），分别表示 n 条线段和 k 值。\n接下来 n 行，每行输入整数 li，ri（-10^9≤li≤ri≤10^9），分别表示第 i 条线段的起点和\n终点。这些线段可以相互重叠和交叉。\n【输出格式】\n第一行输入整数 m ，表示最小的区间数。\n接下来 m 行，每行输入整数 aj，bj（aj≤bj），分别表示第 j 段区间的起始和末尾。输出\n必须按照从小到大（从左到右）的顺序。\n【输入输出样例】\n样例输入 1 1 样例输入 2 2\n3 2\n0 5\n-3 2\n3 8\n3 2\n0 5\n-3 3\n3 8\n样例输出 1 1 样例输出 2 2\n2\n0 2\n3 5\n1\n0 5\n\n```\n\n\n------------\n\n第一眼差分，但数据范围到了1e9，不好处理，因为段与段之间没用，可以压缩，使用扫描线。\n\n具体做法：用vector存储左右端位置，排序，然后扫一遍，如果是左端点则cnt++，如果是右端点则cnt--，如果cnt==k就用ans数组保存答案，因为只要次数到了k，且在次数再到k之前必定>=k。\n\n更多细节看代码：\n\n------------\n```cpp\n#include<bits/stdc++.h>\n#pragma GCC optimize(2)\nusing namespace std;\nint getint(){//必须用读优\nint summ=0,f=1;\nchar ch;\nfor(ch=getchar();!isdigit(ch)&&ch!='-';ch=getchar());\nif(ch=='-')\n{\n    f=-1;\n    ch=getchar();\n}\nfor(;isdigit(ch);ch=getchar())\n    summ=(summ<<3)+(summ<<1)+ch-48;\nreturn summ*f;\n}\nint n,m,k;\nvector < pair<int,int > > v;//pair自动按一二关键字顺序排序\nvector < int > ans;//记录答案\nint main()\n{\n\tcin>>n>>k;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint x,y;\n\t\tx=getint();\n\t\ty=getint();\n\t\tv.push_back(make_pair(x,0));\n\t\tv.push_back(make_pair(y,1));\n\t}\n\tsort(v.begin(),v.end());\n\tint cnt=0;\n\tfor(int i=0;i<v.size();i++)\n\t{\n\t\tif(v[i].second==0)\n\t\t{\n\t\t\tcnt++;\n\t\t\tif(cnt==k) ans.push_back(v[i].first);//刚刚到\n\t\t}\t\t\n\t\telse{\n\t\t\tif(cnt==k) ans.push_back(v[i].first);//退回k-1\n\t\t\tcnt--;\n\t\t}\n\t}\n\tcout<<(ans.size())/2<<endl;\n\tfor(int i=0;i<(ans.size())/2;i++)\n\t{\n\t\tcout<<ans[i*2]<<\" \"<<ans[i*2+1]<<endl;//按顺序输出，自动解决合并问题\n\t}\n\treturn 0;\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f7u2p9tu"
+  },
+  {
+   "lid": "8vkvjq3k",
+   "title": "The Union of k-Segments",
+   "category": 2,
+   "time": 1702721701,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 247949,
+    "name": "xuan_gong_dong"
+   },
+   "content": "## 题面\n[The Union of k-Segments](https://www.luogu.com.cn/problem/CF612D)\n## 分析\n我们用一个结构体储存两个参数：位置与是否为区间末。然后对于每个区间，直接存储首尾两个节点就好了，然后按照位置排序，再从前往后枚举这 $2 \\times n$ 个点，并定义一个 $\\texttt{step}$ 表示当前层数，如果为头，则 $\\texttt{step} $ 增加 $1$；如果为末，则 $\\texttt{step}$ 减少 $1$，同时定义一个 $l$ 表示如果当前 $\\texttt{step}$ 刚好等于 $k$ 的时候，这个区间的左端点在哪里，然后存储答案。\n\n然后就没了，复杂度是排序的 $n \\log n$。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nstruct node\n{\n\tint id;\n\tint flag;\n}a[2000010];\nint tot;\nint n,k;\nbool cmp(node tx,node ty)\n{\n\tif(tx.id!=ty.id)\n\t\treturn tx.id<ty.id;\n\treturn tx.flag<ty.flag;\n}\nnode ans[2000010];\nint num;\nint main()\n{\n\tscanf(\"%d%d\",&n,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tint t1,t2;\n\t\tscanf(\"%d%d\",&t1,&t2);\n\t\ta[++tot].id=t1;\n\t\ta[++tot].id=t2;\n\t\ta[tot].flag=1;\n\t}\n\tn*=2;\n\tsort(a+1,a+n+1,cmp);\n\tint step=0,l=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tif(a[i].flag==0)\n\t\t{\n\t\t\tstep++;\n\t\t\tif(step==k)l=a[i].id;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tif(step==k)ans[++num]=(node){l,a[i].id};\n\t\t\tstep--;\n\t\t}\n\t}\n\tprintf(\"%d\\n\",num);\n\tfor(int i=1;i<=num;i++)\n\t\tprintf(\"%d %d\\n\",ans[i].id,ans[i].flag);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8vkvjq3k"
+  },
+  {
+   "lid": "t6the2jc",
+   "title": "【题解】CF612D The Union of k-Segments",
+   "category": 2,
+   "time": 1656401815,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544860,
+    "name": "linyihdfj"
+   },
+   "content": "## D.The Union of k-Segments ##\n[博客食用效果更佳](https://www.cnblogs.com/linyihdfj/p/16419311.html)\n### 题目描述： ###\n[原题面](https://codeforces.com/contest/612/problem/D)\n### 题目分析： ###\n我们发现：只要我们知道了每个位置被覆盖了多少次那么从前到后扫一遍就能得到最后的答案。\n\n这其实就相当于多次修改一次查询，那么使用差分与前缀和就能 $O(n)$ 的时间内维护这些地方的信息，要注意的是因为区间范围很大所以需要进行离散化后操作。\n\n但是这样就会出现一个问题，假设 $a_i$ 被覆盖了 $k$ 次，$a_{i+1}$ 也被覆盖了 $k$ 次，但是不代表 $[i,i+1]$ 被覆盖了 $k$ 次。这样也很好办那就在两个点之间插入一个新点，可以将位置设为 $\\frac{l+r}{2}$，这样只有这个点被覆盖了 $k$ 次扫的时候才会将下一个点统计入当前的区间，所以就很好地解决了这个问题。\n\n因为浮点数不好处理，所以可以考虑将位置全部乘二，这样最后再除回来，因为被临时加入的点不可能成为我们答案区间的左端点或右端点，所以不用考虑其他情况。\n### 代码详解： ###\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long MAXN = 2e6+5;\nconst long long INF = 1e18+5;\nstruct node{\n\tlong long l,r;\n\tnode(){}\n\tnode(long long _l,long long _r){\n\t\tl = _l,r = _r;\n\t}\n}a[MAXN];\nlong long b[4 * MAXN],cnt,sum[4 * MAXN];\nvector<node> ans;\nint main(){\n\tlong long n,k;\n\tscanf(\"%lld%lld\",&n,&k);\n\tfor(long long i=1; i<=n; i++){\n\t\tscanf(\"%lld%lld\",&a[i].l,&a[i].r);\n\t\tb[++cnt] = a[i].l * 2;\n\t\tb[++cnt] = a[i].r * 2;\n\t\tb[++cnt] = a[i].l * 2 - 1;\n\t\tb[++cnt] = a[i].r * 2 + 1;\n\t}\n\tsort(b+1,b+cnt+1);\n\tlong long sz_b = unique(b+1,b+cnt+1) - b - 1;\n\tfor(int i=1; i<=n; i++){\n\t\ta[i].l = lower_bound(b+1,b+sz_b+1,a[i].l * 2) - b;\n\t\ta[i].r = lower_bound(b+1,b+sz_b+1,a[i].r * 2) - b;\n\t}\n\tfor(long long i=1; i<=n; i++){\n\t\tsum[a[i].l] ++;\n\t\tsum[a[i].r + 1] --;   //因为这个值肯定是有就是 a[i].r + 0.5 的位置，所以直接加没问题 \n\t}\n\tfor(long long i=1; i<=sz_b; i++){\n\t\tsum[i] += sum[i-1];\n\t}\n\tlong long l= -INF,r = -INF;\n\tfor(long long i=1; i<=sz_b; i++){\n\t\tif(sum[i] < k){\n\t\t\tif(l!=-INF && r!=-INF)\n\t\t\t\tans.push_back(node(l,r));\n\t\t\tl = -INF;\n\t\t\tr = -INF;\n\t\t}\n\t\telse if(sum[i] >= k){\n\t\t\tif(l == -INF){\n\t\t\t\tl = b[i]/2;  //先乘 2 这里还原回去要除二 \n\t\t\t}\n\t\t\tr = b[i]/2;\n\t\t}\n\t}\n\tcout<<ans.size()<<endl;\n\tfor(long long i = 0; i<ans.size(); i++){\n\t\tprintf(\"%lld %lld\\n\",ans[i].l,ans[i].r);\n\t}\n\treturn 0;\n}\n\n```\n\n需要注意数组大小开四倍，因为一个区间对应拆出来了四个点",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t6the2jc"
+  },
+  {
+   "lid": "zpz0dnv1",
+   "title": "题解 CF612D 【The Union of k-Segments】",
+   "category": 2,
+   "time": 1585397964,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 38636,
+    "name": "寒冰大大"
+   },
+   "content": "题解貌似没有用我这种方式来搞差分的，来交一波\n\n这道题的难度就是平常我们处理[1,2]与[3,4]+1的时候，得到的结果一般要求是[1,4]都加上1，但是这个显然不行，解决的办法就是每个点分成两份，分后的点前面那个处理+差分后面处理-差分\n\n比如 现在[1,2]+1我们的处理的方法就是\n\n先把每个点分成两份\n\n1 1' 2 2'\n\n然后1这个点+1，2'这个点-1\n同时这样处理还有个好处，比如我们让4号点+1，这样4 4'分别会+1和-1，扫描的过程中直接被抵消了（相当于没做，但是你不能忽略，下面说原因）\n\n1 3 \n4 5\n2 4\n\n\n比如这里的4如果忽略的话，那么程序就会根据差分数组得出4只被覆盖一次。\n\n这点处理完了后，就可以按照一般差分的思路来做了\n\n\n```cpp\n#include<touwenjian.h>\n\nusing namespace std;\n\nint p[4002000];\nint c[8000200];\nint tot,n,m,cnt;\n\nstruct que{\n    int l,r;\n}q[2002000];\n\nque ans[2002000];\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin>>n>>m;\n    int i,j;\n    for(i=1;i<=n;i++) cin>>q[i].l>>q[i].r,p[++tot]=q[i].l,p[++tot]=q[i].r;\n    sort(p+1,p+tot+1);\n    tot=unique(p+1,p+tot+1)-p-1;\n    for(i=1;i<=n;i++)\n    {\n        int l,r;\n        l=lower_bound(p+1,p+tot+1,q[i].l)-p;\n        r=lower_bound(p+1,p+tot+1,q[i].r)-p;\n        l=l*2-1;\n        r=r*2;\n        c[l]++; c[r]--;\n    }\n    int st,ed;\n    int tmp=0,bj=0,lok=1;\n    i=1;\n    que t;\n    i=1;\n    while(i<=tot*2)\n    {\n        tmp+=c[i];\n        if(tmp>=m) cnt++,ans[cnt].l=(i+1)/2,bj=1;\n        while(tmp>=m&&i<=tot*2)\n        {\n            i++;\n            tmp+=c[i];\n        }\n        if(bj)\n        {\n            ans[cnt].r=(i+1)/2;\n            bj=0;\n        }\n        i++;\n    }\n    cout<<cnt<<endl;\n    for(i=1;i<=cnt;i++)\n    {\n        cout<<p[ans[i].l]<<\" \"<<p[ans[i].r]<<endl;\n    }\n    return 0;\n}\n\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zpz0dnv1"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF612D",
+ "fetched_at": "2026-12-30T13:46:10+08:00",
+ "source": "luogu.com.cn"
+}

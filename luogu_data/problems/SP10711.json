@@ -1,0 +1,65 @@
+{
+ "pid": "SP10711",
+ "type": "SP",
+ "name": "NAGAY1 - VUK",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  6,
+  45,
+  126,
+  158
+ ],
+ "tagNames": [
+  "图论",
+  "二分",
+  "广度优先搜索 BFS",
+  "图遍历"
+ ],
+ "totalSubmit": 58,
+ "totalAccepted": 22,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   100
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "NAGAY1 - VUK",
+  "background": "",
+  "description": "Vjekoslav the Wolf is running away from a bunch of blood hungry hunters. The hunters are smart and hide behind trees. Vjekoslav knows this, but doesn't know which trees. He would like to run to his comfortable, civilized cottage (as opposed to the hunters quite uncivilized den, yes I am rooting for the Wolf here) staying as far away as possible from any trees.\n\nThe forest can be represented as a N by M gird. Let us mark empty meadow patches with '.', patches with a tree in the middle with '+', Vjekoslav's current position with 'V' and the position of his cottage with 'J'. Vjekoslav can run from his current patch to any other patch north, east, south or west from him, even if it contains a tree.  \nIf Vjekoslav is standing in R-th row and C-th column on the grid and there is a tree in the A-th row and B-th column then the distance between Vjekoslav and that tree is:\n\n|R-A| + |C-B|\n\nHelp Vjekoslav find the best route to his cottage. The best route is any route that maximizes the minimal distance between Vjekoslav and all trees at any given moment. Note that Vjekoslav's cottage doesn't occupy the entire patch so that patch must also be included in the route.",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "qmf2geue",
+   "title": "题解：SP10711 NAGAY1 - VUK",
+   "category": 2,
+   "time": 1756036550,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1188782,
+    "name": "_cbw"
+   },
+   "content": "## Solution\n\n首先考虑如何快速得到每个点与最近的树的距离。\n\n比较朴素的想法是直接枚举每一个点，再枚举每一棵树更新距离。但是距离是曼哈顿距离，因此直接使用多源 BFS 即可。\n\n现在问题转换成：每个点上有点权，一条路径的权值定义为这条路径上点的最小点权，求从起点到终点可行路径中的最大权值。\n\n这其实就是[最大瓶颈生成树问题](https://oi-wiki.org/graph/mst/#%E7%93%B6%E9%A2%88%E7%94%9F%E6%88%90%E6%A0%91)，而任何最大生成树都一定是最大瓶颈生成树。因此，只需求出最大生成树即可，而答案即是树上两点路径的权值。\n\n在这里使用 Kruskal 略繁琐，需要显式地存边，而堆优化的 [Prim](https://oi-wiki.org/graph/mst/#prim-%E7%AE%97%E6%B3%95) 则更加合适，因为如果以题目中的起点作为 Prim 算法中选择的起点的话，那么算法中的距离数组就已经对应了答案了。\n\n时间复杂度 $\\Theta(nm \\log nm)$，空间复杂度 $\\Theta(nm)$。\n\n## Code\n\n```cpp\n#include <algorithm>\n#include <cstdio>\n#include <queue>\n#include <utility>\n#define MAXN 503\n#define IMX 0x3f3f3f3f\nusing namespace std;\nusing PII = pair<int, int>;\nconstexpr PII dpos[4] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};\n\nstruct Node\n{\n    int x, y, d;\n    bool operator<(const Node &other) const\n    {\n        return d < other.d;\n    }\n};\nchar mp[MAXN][MAXN];\nint n, m, dis[MAXN][MAXN];\nint dis2[MAXN][MAXN];\nqueue<PII> que1;\n\ninline bool valixy(const int &x, const int &y)\n{\n    return x > 0 && x <= n && y > 0 && y <= m;\n}\ninline void bfs()\n{\n    int ux, uy, ud, cx, cy;\n    while (!que1.empty())\n    {\n        ux = que1.front().first, uy = que1.front().second, ud = dis[ux][uy] + 1;\n        que1.pop();\n        for (const PII &p : dpos)\n        {\n            cx = ux + p.first, cy = uy + p.second;\n            if (valixy(cx, cy) && dis[cx][cy] == IMX)\n                dis[cx][cy] = ud, que1.emplace(cx, cy);\n        }\n    }\n}\ninline void prim(const int &stx, const int &sty)\n{\n    priority_queue<Node> que2;\n    dis2[stx][sty] = dis[stx][sty], que2.push({stx, sty, dis2[stx][sty]});\n    Node u;\n    int cx, cy;\n    while (!que2.empty())\n    {\n        u = que2.top(), que2.pop();\n        if (u.d != dis2[u.x][u.y])\n            continue;\n        for (const PII &p : dpos)\n        {\n            cx = u.x + p.first, cy = u.y + p.second;\n            if (valixy(cx, cy) && min(u.d, dis[cx][cy]) > dis2[cx][cy])\n                dis2[cx][cy] = min(u.d, dis[cx][cy]), que2.push({cx, cy, dis2[cx][cy]});\n        }\n    }\n}\n\nint main()\n{\n    int stx = 0, sty = 0, edx = 0, edy = 0;\n    scanf(\"%d%d\", &n, &m);\n    for (int i = 1; i <= n; ++i)\n    {\n        scanf(\"%s\", mp[i] + 1);\n        for (int j = 1; j <= m; ++j)\n        {\n            dis2[i][j] = -1;\n            if (mp[i][j] == '+')\n            {\n                que1.emplace(i, j);\n                continue;\n            }\n            dis[i][j] = IMX;\n            if (mp[i][j] == 'V')\n                stx = i, sty = j;\n            else if (mp[i][j] == 'J')\n                edx = i, edy = j;\n        }\n    }\n    bfs();\n    prim(stx, sty);\n    printf(\"%d\", dis2[edx][edy]);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qmf2geue"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP10711",
+ "fetched_at": "2026-12-30T13:48:38+08:00",
+ "source": "luogu.com.cn"
+}

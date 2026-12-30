@@ -1,0 +1,322 @@
+{
+ "pid": "CF427D",
+ "type": "CF",
+ "name": "Match & Catch",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  101,
+  235,
+  303
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "后缀自动机 SAM",
+  "哈希 hashing",
+  "后缀数组 SA"
+ ],
+ "totalSubmit": 1996,
+ "totalAccepted": 611,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "apple\npepperoni\n",
+   "2\n"
+  ],
+  [
+   "lover\ndriver\n",
+   "1\n"
+  ],
+  [
+   "bidhan\nroy\n",
+   "-1\n"
+  ],
+  [
+   "testsetses\nteeptes\n",
+   "3\n"
+  ]
+ ],
+ "content": {
+  "name": "Match & Catch",
+  "background": null,
+  "description": "警察总部正在监控不同频率的信号。他们从两个不同的频率获取了两条疑似加密的字符串 $s_{1}$ 和 $s_{2}$ 作为信号。他们怀疑这两个字符串分别来自两个不同的罪犯，且这些罪犯正在策划某些恶行。\n\n现在，他们尝试在这两个字符串中找到最短的公共子串。该子串在 $s_{1}$ 和 $s_{2}$ 中都必须只出现一次。\n\n给定两个仅由小写拉丁字母组成的字符串 $s_{1}$ 和 $s_{2}$，请找出最短的长度的公共子串 $p$，其中 $p$ 在 $s_{1}$ 中唯一，且在 $s_{2}$ 中也唯一。关于子串和唯一性的正式定义见下方提示。",
+  "formatI": "第一行为字符串 $s_{1}$，第二行为字符串 $s_{2}$，满足 $1 \\leq |s_{1}|, |s_{2}| \\leq 5000$。两个字符串均只包含小写拉丁字母。",
+  "formatO": "输出最短长度的公共唯一子串的长度。如果不存在这样的子串，输出 $-1$。",
+  "hint": "设有字符串 $a = a_1a_2a_3...a_{|a|}$，其中 $|a|$ 表示字符串 $a$ 的长度，$a_i$ 表示字符串 $a$ 的第 $i$ 个字母。\n\n我们称 $a_{l}a_{l+1}a_{l+2}...a_{r}$ $(1\\leq l\\leq r\\leq |a|)$ 为字符串 $a$ 的子串 $[l, r]$。\n\n如果且仅如果不存在一对 $l_1, r_1$，使得 $l_1 \\neq l$ 并且 $a_{l_1}a_{l_1+1}...a_{r_1}$ 等于 $a_{l}a_{l+1}...a_{r}$，则称子串 $[l, r]$ 在 $a$ 中是唯一的。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 16,
+ "solutions_fetched": 16,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "e2c9gxtt",
+   "title": "题解 CF427D 【Match and Catch】",
+   "category": 2,
+   "time": 1611110216,
+   "upvote": 11,
+   "replyCount": 5,
+   "favorCount": 0,
+   "author": {
+    "uid": 56825,
+    "name": "oisdoaiu"
+   },
+   "content": "提供一种不用广义$SAM$的做法\n\n对$s$建$SAM$，然后用$t$去跑匹配，对于当前$i$，匹配到的节点为$cur$，匹配长度为$nowlen$\n- 若$cur$不是$SAM$的$parent$树叶子节点，则continue\n- 否则说明$t$中$len\\in[len(fa(cur))+1,nowlen]$，$r=i$的这些子串都满足**同时在两个串中出现，且在$s$中仅出现一次**\n\n然后对于$t$再建$SAM$，对于当前$i$，$SAM$树上对应节点为$pos$\n\n- 若$pos$不是$SAM$的$parent$树叶子节点，则continue\n- 否则说明$t$中$len\\in[len(fa(pos))+1,len(pos)],r=i$的这些子串都满足**在$t$中仅出现一次**\n\n然后对于每个$r$都可以求出对应的满足条件的$len$的区间（即上面两个区间的交），然后取最小$len$更新答案\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\ntemplate<typename T>\ninline void Read(T &n){\n    char ch; bool flag=false;\n    while(!isdigit(ch=getchar()))if(ch=='-')flag=true;\n    for(n=ch^48;isdigit(ch=getchar());n=(n<<1)+(n<<3)+(ch^48));\n    if(flag)n=-n;\n}\n\nconst int MAXN = 5005;\n\nstruct SAM{\n    struct node{\n        int son[26], fa, len;\n        #define son(x,opt) t[x].son[opt]\n        #define fa(x) t[x].fa\n        #define len(x) t[x].len\n    }t[MAXN<<1];\n    int node_cnt=1, prv=1;\n\n    inline int insert(int v){\n        int x = ++node_cnt; len(x) = len(prv)+1;\n        while(prv and !son(prv,v)) son(prv,v) = x, prv = fa(prv);\n        if(!prv) fa(x) = 1;\n        else{\n            int p = son(prv,v);\n            if(len(p) == len(prv)+1) fa(x) = p;\n            else{\n                int new_p = ++node_cnt; len(new_p) = len(prv)+1;\n                fa(new_p) = fa(p); fa(p) = fa(x) = new_p;\n                copy(t[p].son,t[p].son+26,t[new_p].son);\n                while(prv and son(prv,v)==p) son(prv,v) = new_p, prv = fa(prv);\n            }\n        }\n        return prv=x;\n    }\n\n    char mk[MAXN<<1];\n    inline void Unique(){for(register int i=1; i<=node_cnt; i++) mk[fa(i)] = true;}\n}S,T;\n\nchar a[MAXN];\nint pos[MAXN];\n\nint main(){\n    scanf(\"%s\",a+1); int n = strlen(a+1);\n    for(register int i=1; i<=n; i++) S.insert(a[i]-'a'); S.Unique();\n    scanf(\"%s\",a+1); n = strlen(a+1);\n    for(register int i=1; i<=n; i++) pos[i] = T.insert(a[i]-'a'); T.Unique();\n    int ans = INT_MAX;\n    for(register int i=1, cur=1, len=0; i<=n; i++){\n        while(cur and !S.son(cur,a[i]-'a')) cur = S.fa(cur), len = S.len(cur);\n        if(!cur) cur = 1, len = 0;\n        else{\n            cur = S.son(cur,a[i]-'a'), len++;\n            if(S.mk[cur] or T.mk[pos[i]]) continue;\n            if(len <= T.len(T.fa(pos[i]))) continue;\n            if(T.len(pos[i]) <= S.len(S.fa(cur))) continue;\n            ans = min(ans,max(S.len(S.fa(cur))+1,T.len(T.fa(pos[i]))+1));\n        }\n    }\n    cout<<(ans==INT_MAX?-1:ans)<<endl;\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/e2c9gxtt"
+  },
+  {
+   "lid": "dhg11kbn",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1610178285,
+   "upvote": 10,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 107231,
+    "name": "zombie462"
+   },
+   "content": "来一篇简单易懂的 hash 表的题解。\n\n从小到大枚举字符串长度 $l$，再依次将两个字符串中长度为 $l$ 的字符串丢进 hash 表，如果都丢完了发现存在一个 hash 值恰好被两个字符串使用了一次，那么 $l$ 就是答案。\n\n时间复杂度 $O(n^2)$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define uLL unsigned long long\nconst int mod=12227;\nconst int N=10010;\nstruct HashMap{ //hash 表\n\tint eb[N],ec[mod],tot[N][2],etot;\n\tuLL ea[N];\n\tvoid init(){\n\t\tetot=0;memset(ec,0,sizeof(ec));\n\t}\n\tbool insert(uLL hashVal,bool tp){ //插入，tp 表示这是哪个字符串的贡献\n\t\tint x=hashVal%mod;\n\t\tfor (int i=ec[x];i;i=eb[i]){ //寻找已有的 hash 值里有没有要插入的那个\n\t\t\tif (hashVal==ea[i]){\n\t\t\t\ttot[i][tp]++; //如果有就原地插入\n\t\t\t\treturn 1;\n\t\t\t}\n\t\t}\n\t\tetot++; //如果没有就新建\n\t\tea[etot]=hashVal;eb[etot]=ec[x];ec[x]=etot;\n\t\ttot[etot][tp]=1;tot[etot][tp^1]=0;\n\t\treturn 0;\n\t}\n\tbool check(){\n\t\tfor (int i=1;i<=etot;++i){ //枚举每一个 hash 值，如果恰好两边都用了一次，就合法\n\t\t\tif (tot[i][0]==tot[i][1] && tot[i][0]==1) return 1;\n\t\t}\n\t\treturn 0;\n\t}\n}hashTable;\nchar S[N],T[N];\nconst int basis=13331;\nuLL A[N],B[N],P[N];\n//以下两个函数求子串的 hash 值\nuLL getHashA(int l,int r){\n\treturn A[r]-A[l-1]*P[r-l+1];\n}\nuLL getHashB(int l,int r){\n\treturn B[r]-B[l-1]*P[r-l+1];\n}\nint read(){\n\tint x=0,f=1;\n\tchar ch=getchar();\n\twhile (ch<'0' || ch>'9'){\n\t\tif (ch=='-') f=-f;\n\t\tch=getchar();\n\t}\n\twhile (ch>='0' && ch<='9'){\n\t\tx=x*10+ch-48;\n\t\tch=getchar();\n\t}\n\treturn x*f;\n}\nsigned main(){\n\tscanf(\"%s%s\",S,T);\n\tint n=strlen(S),m=strlen(T);\n    //以下三行预处理 hash 值\n\tP[0]=1;for (int i=1;i<=N-1;++i) P[i]=P[i-1]*basis;\n\tA[0]=0;for (int i=1;i<=n;++i) A[i]=A[i-1]*basis+S[i-1];\n\tB[0]=0;for (int i=1;i<=m;++i) B[i]=B[i-1]*basis+T[i-1];\n\tbool flag=0;\n\tfor (int i=1;i<=min(n,m);++i){ //枚举长度\n\t\thashTable.init();\n\t\tfor (int j=i;j<=n;++j) hashTable.insert(getHashA(j-i+1,j),0); //将 S 长度为 i 的所有子串丢进 hash 表\n\t\tfor (int j=i;j<=m;++j) hashTable.insert(getHashB(j-i+1,j),1); //同理\n\t\tif (hashTable.check()){\n\t\t\tprintf(\"%d\\n\",i);flag=1;break; //找到了就结束\n\t\t}\n\t}\n\tif (!flag) puts(\"-1\");\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dhg11kbn"
+  },
+  {
+   "lid": "ecr2oov7",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1585229323,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118826,
+    "name": "2018LZY"
+   },
+   "content": "题意:\n>在两个串中各出现一次的最短公共子串.\n\n# 方法1:$SAM$\n~~简直是裸题.~~\n\n其实用SAM的做法可以不用基数排序,直接跳后缀链接遍历所有的后缀就行了.\n\n定义$f[x],g[x]$分别表示$x$在$A,B$的出现次数.\n\n$ans=min(len[x]) ~~if(f[x]=g[x]=1)$\n\n重点是要加一个小剪枝:\n>while(x&&cnt[x]<=1) cnt[x]++,x=tr[x].fa;\n\n$cnt[x]>1$直接跳过就行啦,因为上面全部被贡献过了,肯定也>1.\n\n这里虽然是两个串,但是并不用按照广义后缀自动机那样打,因为这样仅仅是多了几个空节点而已.\n\n\n代码很短哦~:\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst int N=2e4+10;\n\nint n,last=1,tot=1,f[N],g[N],ans=N; char s[N];\nstruct node{int fa,len,v[26];}tr[N];\nvoid add(int c,int *cnt) {\n\tint p=last,x=last=++tot; tr[x].len=tr[p].len+1;\n\tfor(\t;p&&tr[p].v[c]==0;p=tr[p].fa) tr[p].v[c]=x;\n\tif(!p)  tr[x].fa=1;\n\telse {\n\t\tint q=tr[p].v[c],y;\n\t\tif(tr[p].len+1==tr[q].len) tr[x].fa=q;\n\t\telse {\n\t\t\ttr[y=++tot]=tr[q]; f[y]=f[q]; g[y]=g[q];\n\t\t\ttr[y].len=tr[p].len+1;\n\t\t\ttr[q].fa=tr[x].fa=y;\n\t\t\tfor(\t;p&&tr[p].v[c]==q;p=tr[p].fa) tr[p].v[c]=y;\n\t\t}\n\t}\n\tx=last;\n\twhile(x&&cnt[x]<=1) cnt[x]++,x=tr[x].fa;\n}\n\n\nint main() {\n\tscanf(\"%s\",s+1);last=1;for(int i=1;s[i];i++) add(s[i]-'a',f);\n\tscanf(\"%s\",s+1);last=1;for(int i=1;s[i];i++) add(s[i]-'a',g);\n\tfor(int i=2;i<=tot;i++) if(f[i]==g[i]&&f[i]==1) ans=min(ans,tr[tr[i].fa].len+1);\n\tif(ans==N) puts(\"-1\");\n\telse printf(\"%d\\n\",ans);\n\treturn 0;\n}\n```\n# 方法2:$SA$\n[思路来源](https://bubbleioa.blog.luogu.org/solution-cf427d)\n\n那里的复杂度是$O(n^2)$,但是我发现可以优化为$O(n)$.\n\n**具体做法**:\n\n按照SA常规操作,用一个特殊字符(如'#')把两个串先连接起来.\n\n首先,显然子串为一个后缀的前缀,所以答案对应的串即为两个串的后缀(设为$x,y$)的前缀啦.\n\n要满足在两个串都唯一出现,后缀$x,y$一定在排序后相邻,否则设中间有一个后缀$z$,$x,y$选择长度为$l$的前缀,那么$z$与$x,y$的公共前缀也一定$\\ge l$.\n\n如果我们枚举答案$k$,并对$height$进行分组的话.\n只有一组内正好有一个来自A,一个来自B,那么就可行.\n\n这是一个$O(n^2)$的做法:\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst int N=1e4+10;\n\nchar s[N];\nint n,m,mid,ans,sa[N],wa[N],wb[N],wv[N],c[N],height[N],rk[N],f[N];\nvoid DA() {\n\tint *x=wa,*y=wb,i,j,p,k;\n\tfor(i=1;i<=m;i++) c[i]=0;\n\tfor(i=1;i<=n;i++) c[x[i]=s[i]]++;\n\tfor(i=2;i<=m;i++) c[i]+=c[i-1];\n\tfor(i=n;i>=1;i--) sa[c[x[i]]--]=i;\n\tfor(j=p=1;p<n;m=p,j*=2) {\n\t\tfor(p=0,i=n-j+1;i<=n;i++) y[++p]=i;\n\t\tfor(i=1;i<=n;i++) if(sa[i]>j) y[++p]=sa[i]-j;\n\t\tfor(i=1;i<=n;i++) wv[i]=x[y[i]];\n\t\tfor(i=1;i<=m;i++) c[i]=0;\n\t\tfor(i=1;i<=n;i++) c[wv[i]]++;\n\t\tfor(i=2;i<=m;i++) c[i]+=c[i-1];\n\t\tfor(i=n;i>=1;i--) sa[c[wv[i]]--]=y[i];\n\t\tswap(x,y); p=x[sa[1]]=1;\n\t\tfor(i=2;i<=n;i++)\n\t\t\tx[sa[i]]=(y[sa[i-1]]==y[sa[i]]&&y[sa[i-1]+j]==y[sa[i]+j])?p:++p;\n\t}\n\tfor(i=1;i<=n;i++) rk[sa[i]]=i;\n\tfor(i=1,k=0;i<=n;height[rk[i++]]=k)\n\t\tfor(k?k--:0,j=sa[rk[i]-1];s[i+k]==s[j+k];k++);\n}\n\nbool check(int k) {//答案是否>=k \n\tint c1,c2; c1=c2=0;\n\tfor(int i=2;i<=n;i++) {//排名为1的为#\n\t\tif(height[i]<k) {\n\t\t\tif(c1==1&&c2==1) return 1;\n\t\t\tc1=c2=0; \n\t\t\tif(sa[i]<mid) c1=1;//A\n\t\t\telse c2=1;\n\t\t\tcontinue;\n\t\t}\n\t\tif(sa[i]<mid) c1++;\n\t\telse c2++;\n\t}\n\treturn c1==1&&c2==1;\n}\n\nvoid solve() {\n\tint ans=-1;\n\tfor(int i=1;i<mid;i++)\n\t\tif(check(i)) {ans=i; break;}\n\tprintf(\"%d\\n\",ans);\n}\n\nint main() {\n\tscanf(\"%s\",s+1); mid=strlen(s+1); s[++mid]='#';\n\tscanf(\"%s\",s+mid+1); n=mid+strlen(s+mid+1); m=122;\n\tDA(); solve(); return 0;\n}\n```\n\n这样当答案为-1时,判断的代价过高,我们考虑进行优化.\n\n假设我们知道$k$,并且分组情况为$[i,i+1]$,则有:\n$\\begin{cases}\nheight[i]<k\\\\\nheight[i+1]>=k\\\\\nheight[i+2]<k\\\\\n((sa[i]<mid)\\operatorname{xor}(sa[i+1]<mid))==1\n\\end{cases}$\n\n(mid为中间'#'的位置,上面这句话表示一个是A串,一个是B串).\n\n所以我们可以反过来,有$[i,i+2]$的关系来求出最小的$k$.\n\n容易知道:\n$ k\\in (max(height[i],height[i+2]),height[i+1]) [if~~~i,i+1$来自不同串$]$\n\n所以我们$O(n)$扫描即可求出最小的$k$啦.\n\n如果用$O(n)$求SA,整个算法就$O(n)$啦.~~(然而我并不想打)~~\n\n如果字符总数多达1e7,字符集有很大,就能顺利把$SAM$卡掉啦.\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst int N=1e4+10;\n\nchar s[N];\nint n,m,mid,ans,sa[N],wa[N],wb[N],wv[N],c[N],height[N],rk[N],f[N];\nvoid DA() {\n\tint *x=wa,*y=wb,i,j,p,k;\n\tfor(i=1;i<=m;i++) c[i]=0;\n\tfor(i=1;i<=n;i++) c[x[i]=s[i]]++;\n\tfor(i=2;i<=m;i++) c[i]+=c[i-1];\n\tfor(i=n;i>=1;i--) sa[c[x[i]]--]=i;\n\tfor(j=p=1;p<n;m=p,j*=2) {\n\t\tfor(p=0,i=n-j+1;i<=n;i++) y[++p]=i;\n\t\tfor(i=1;i<=n;i++) if(sa[i]>j) y[++p]=sa[i]-j;\n\t\tfor(i=1;i<=n;i++) wv[i]=x[y[i]];\n\t\tfor(i=1;i<=m;i++) c[i]=0;\n\t\tfor(i=1;i<=n;i++) c[wv[i]]++;\n\t\tfor(i=2;i<=m;i++) c[i]+=c[i-1];\n\t\tfor(i=n;i>=1;i--) sa[c[wv[i]]--]=y[i];\n\t\tswap(x,y); p=x[sa[1]]=1;\n\t\tfor(i=2;i<=n;i++)\n\t\t\tx[sa[i]]=(y[sa[i-1]]==y[sa[i]]&&y[sa[i-1]+j]==y[sa[i]+j])?p:++p;\n\t}\n\tfor(i=1;i<=n;i++) rk[sa[i]]=i;\n\tfor(i=1,k=0;i<=n;height[rk[i++]]=k)\n\t\tfor(k?k--:0,j=sa[rk[i]-1];s[i+k]==s[j+k];k++);\n}\n\nvoid solve() {\n\tint ans=N;\n\tfor(int i=2;i<n;i++) if((sa[i]<mid)^(sa[i+1]<mid)) {\n\t\tint a=max(height[i],height[i+2]),b=height[i+1];//k属于(a,b]\n\t\tif(a<b) ans=min(ans,a+1);\n\t}\n\tif(ans==N) puts(\"-1\");\n\telse printf(\"%d\\n\",ans);\n}\n\nint main() {\n\tscanf(\"%s\",s+1); mid=strlen(s+1); s[++mid]='#';\n\tscanf(\"%s\",s+mid+1); n=mid+strlen(s+mid+1); m=122;\n\tDA(); solve(); return 0;\n}\n```\n\n\n\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ecr2oov7"
+  },
+  {
+   "lid": "sa5s06pk",
+   "title": "解题报告 CF427D 【Match & Catch】",
+   "category": 2,
+   "time": 1565705197,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 73687,
+    "name": "He_Ren"
+   },
+   "content": "z算法\n\n枚举$S_1$的每一个后缀$T_i$\n\n设\n\n$$ S = T_i + \\# + S_1 + \\$ +S_2 $$\n\n这样，S的每一个长度小于$T_i$的前缀就是$S_1$的一个子串（即每个后缀的每个前缀）\n\n使用z算法，求出$z_i$\n\n如何找可行解？\n\n把原来$T$的位置的$z$忽略掉\n\n然后寻找$z$最大的元素\n\n如果这个元素唯一，那么这就是一个答案\n\n_想一想，为什么？_\n\n但是不难发现，这个答案不是最小的\n\n**新的思路可有类比原来思路得出**\n\n想一想为什么要寻找$z$最大的元素？\n\n因为如果小于最大值，那么最大值就会包含这个序列\n\n所以答案就是，一个元素，没有z值比这个元素大的，自然就是要选z的最大值\n\n从上述思路，寻找如何让答案尽量小\n\nz的次大值自然是不行的\n\n但是发现次大值+1是满足条件的\n\n一方面，它比最大值小，所以被唯一的最大值包含；\n\n另一方面，它比次大值大，所以**仅**被最大值包含\n\n所以可证，次大值+1也是唯一的\n\n所以，按如上方法，对$S_1$的每一个后缀求最大值和次大值，再用次大值更新答案\n\n\n```cpp\n#include<cstdio>\n#include<iostream>\n#include<string>\nconst int MAXL = 5e3 + 5;\nconst int inf = 0x3fffffff;\nusing namespace std;\n\ninline int min(int a,int b){ return a<b? a: b;}\n\nstring s1,s2,s;\nint z[MAXL*3];\n\ninline void calc_z(void)\n{\n\tint l=0, r=0;\n\tfor(int i=1; i<(int)s.size(); ++i)\n\t{\n\t\tz[i]=0;\n\t\tif(i<r) z[i] = min(r-i, z[i-l]);\n\t\twhile(r<(int)s.size() && s[z[i]] == s[i+z[i]]) ++z[i];\n\t\tif(i+z[i] > r) l=i, r=i+z[i];\n\t}\n}\n\nint main(void)\n{\n\tcin>>s1>>s2;\n\t\n\tint ans = inf;\n\tfor(int i=0; i<(int)s1.size(); ++i)\n\t{\n\t\ts = s1.substr(i,s1.size()-i) + '#' + s1 + '$' + s2;\n\t\tcalc_z();\n\t\tz[s1.size()+1] = 0;\n\t\tcout<<s<<\"\\t\";\n\t\tint tmp=0, tmp2=0;\n\t\tbool flag=0;\n\t\tint pos = -1;\n\t\tfor(int j=1; j<(int)s.size(); ++j)\n\t\t{\n\t\t\tif(z[j] > tmp)\n\t\t\t{\n\t\t\t\ttmp2=tmp;\n\t\t\t\ttmp=z[j];\n\t\t\t\tpos=j;\n\t\t\t\tflag=1;\n\t\t\t}\n\t\t\telse if(z[j]==tmp) flag=0;\n\t\t\telse if(z[j] > tmp2) tmp2=z[j];\n\t\t}\n\t\tif(flag && pos > 2*(int)s1.size() - i + 1)\n\t\t\tans = min(ans, tmp2+1);\n\t}\n\t\n\tif(ans==inf) printf(\"-1\");\n\telse printf(\"%d\",ans);\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sa5s06pk"
+  },
+  {
+   "lid": "ld4x8bde",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1613402162,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 132976,
+    "name": "huayucaiji"
+   },
+   "content": "我其实很疑惑，为什么全网没人用 SA？这个题用 SA 不是巨水吗？~~我洗个澡就做出来了~~\n\n我们可以用传统拼接字符串的方式拼接一下字符串，求一遍 SA 和 `height` 数组。\n\n然后呢？其实很简单，题目让我们求的是最短的满足各只出现一次的连续公共字串。好，我们知道对于 `height` 数组，如果一个子串只在两个串中各出现一次，一定是一个“峰值”，即如 $height_{x-1}<height_x>height_{x+1}$。那么这时候我们可以取到的最短的串是多长？我们只要比两边的串长一点就够了，因此是 $\\max(height_{x-1},height_{x+1})+1$。一句话答案：\n\n$$ans=\\min\\limits_{x\\in (1,n)\\operatorname{and}height_{x-1}<height_x>height_{x+1}} {\\{\\max(height_{x-1},height_{x+1})+1}\\}$$\n\n没有满足条件的 $x$，就输出 $-1$。\n\n时间复杂度 $O(n \\log n+n)$。\n\n```cpp\n//Don't act like a loser.\n//This code is written by huayucaiji\n//You can only use the code for studying or finding mistakes\n//Or,you'll be punished by Sakyamuni!!!\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n\nint read() {\n\tchar ch=getchar();\n\tint f=1,x=0;\n\twhile(ch<'0'||ch>'9') {\n\t\tif(ch=='-')\n\t\t\tf=-1;\n\t\tch=getchar();\n\t}\n\twhile(ch>='0'&&ch<='9') {\n\t\tx=x*10+ch-'0';\n\t\tch=getchar();\n\t}\n\treturn f*x;\n}\n\nconst int MAXN=2e5+10; \n\nint n,m;\nint sa[MAXN],rnk[MAXN],height[MAXN],tmp[MAXN],a[MAXN],b[MAXN],cnt[MAXN],calc[MAXN],bel[MAXN];\nchar s[MAXN];\n\nvoid bucket_sort(int v[]) {\n\tfill(cnt,cnt+m+1,0);\n\tfor(int i=1;i<=n;i++) {\n\t\tcnt[v[i]+1]++;\n\t}\n\tfor(int i=1;i<=m;i++) {\n\t\tcnt[i]+=cnt[i-1];\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\ttmp[++cnt[v[sa[i]]]]=sa[i];\n\t}\n\tfor(int i=1;i<=n;i++) {\n\t\tsa[i]=tmp[i];\n\t}\n}\n\nvoid get_sa() {\n\tfor(int i=1;i<=n;i++) {\n\t\trnk[i]=tmp[i]=s[i];\n\t\tsa[i]=i;\n\t}\n\tsort(tmp+1,tmp+n+1);\n\tm=unique(tmp+1,tmp+n+1)-tmp-1;\n\tfor(int i=1;i<=n;i++) {\n\t\trnk[i]=lower_bound(tmp+1,tmp+m+1,rnk[i])-tmp;\n\t}\n\t\n\tfor(int l=1;l<n;l<<=1) {\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\ta[i]=rnk[i];\n\t\t\tb[i]=(i+l<=n? rnk[i+l]:0);\n\t\t}\n\t\tbucket_sort(b);\n\t\tbucket_sort(a);\n\t\t\n\t\tm=0;\n\t\tfor(int i=1;i<=n;i++) {\n\t\t\tif(a[sa[i]]!=a[sa[i-1]]||b[sa[i]]!=b[sa[i-1]]) {\n\t\t\t\tm++;\n\t\t\t}\n\t\t\trnk[sa[i]]=m;\n\t\t}\n\t}\n}\n\nvoid get_height() {\n\tint h=0;\n\tfor(int i=1;i<=n;i++) {\n\t\tif(h) {\n\t\t\th--;\n\t\t}\n\t\tif(rnk[i]==1) {\n\t\t\tcontinue;\n\t\t}\n\t\t\n\t\tint p=i+h;\n\t\tint q=sa[rnk[i]-1]+h;\n\t\t\n\t\twhile(p<=n&&q<=n&&s[p]==s[q]) {\n\t\t\tp++;\n\t\t\tq++;\n\t\t\th++;\n\t\t}\n\t\theight[rnk[i]]=h;\n\t}\n}\n\nint solve() {\n\tint ans=1e9+10;\n\tbool flag=0;\n\t\n\tfor(int i=2;i<=n;i++) {\n\t\tif(height[i]>height[i-1]&&height[i]>height[i+1]) {\n\t\t\tif(bel[sa[i]]!=bel[sa[i-1]]) {\n\t\t\t\tans=min(max(height[i-1],height[i+1])+1,ans);\n\t\t\t\tflag=1;\n\t\t\t}\n\t\t}\n\t}\n\t\n\treturn flag? ans:-1;\n}\n\nsigned main() {\n\tscanf(\"%s\",s+1);\n\tn=strlen(s+1);\n\tfor(int i=1;i<=n;i++) {\n\t\tbel[i]=1;\n\t}\n\ts[n+1]='$';\n\tscanf(\"%s\",s+n+2);\n\tn=strlen(s+1);\n\tfor(int i=1;i<=n;i++) {\n\t\tif(!bel[i]&&s[i]!='$') {\n\t\t\tbel[i]=2;\n\t\t}\n\t}\n\t\t\n\tget_sa();\n\tget_height();\n\t\n\tprintf(\"%lld\\n\",solve());\n\treturn 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ld4x8bde"
+  },
+  {
+   "lid": "abj24rzq",
+   "title": "题解：CF427D Match & Catch",
+   "category": 2,
+   "time": 1715590371,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 808222,
+    "name": "Tomori_N"
+   },
+   "content": "首先观察到题面和 [LCS](https://www.luogu.com.cn/problem/SP1811) 很像，可以先按照求 LCS 的思路去想。\n\n我们在求 LCS 的时候，先对一个串建立后缀自动机，用另一个串在后缀自动机上进行匹配。\n\n那本题可不可以这样？可以发现，本题的核心是保证子串只出现过一次。然而之前的方法无法保证这一性质。\n\n令给定的两个字符串为 $S_1$ 和 $S_2$。我们定义数组 $f$ 标记某个子串出现的次数。其中 $f[i][0]$ 和 $f[i][1]$ 分别表示后缀自动机上第 $i$ 个节点表示的子串在 $S_1$ 和 $S_2$ 中出现的次数。\n\n由 $f$ 数组的定义可知，在本题中，我们需要把两个字符串都插入到一个后缀自动机上。每插入完一个节点，需要沿着后缀链往上跳，并修改沿途节点的 $f$ 数组。\n\n可以发现，建立后缀自动机实际上是在求解 $f$ 数组。\n\n最后遍历 $f$ 数组，若 $f[i][0]$ 和 $f[i][1]$ 均为 $1$，检查子串长度，取最大值即可。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N = 2e6+10;\nstruct sam{\n\tint len,father,son[30];\n}Trie[N];\nint siz = -1,last,ans = 1e9;\nint f[N][2];\nvoid Newnode(int len){\n\tsiz++;\n\tTrie[siz].len = len;\n\tTrie[siz].father = -1;\n\tmemset(Trie[siz].son,0,sizeof(Trie[siz].son));\n}\nvoid Insert(int c,int opx){\n\tNewnode(Trie[last].len+1);\n\tint p = last,now = siz;\n\twhile(p != -1 && Trie[p].son[c] == 0)\n\t\tTrie[p].son[c] = now,p = Trie[p].father;\n\tif(p == -1) Trie[now].father = 0;\n\telse{\n\t\tint q = Trie[p].son[c];\n\t\tif(Trie[p].len + 1 == Trie[q].len)\n\t\t\tTrie[now].father = q;\n\t\telse{\n\t\t\tNewnode(Trie[p].len+1);\n\t\t\tint cop = siz;\n\t\t\tmemcpy(Trie[cop].son,Trie[q].son,sizeof(Trie[cop].son));\n\t\t\tf[cop][0] = f[q][0];\n\t\t\tf[cop][1] = f[q][1];\n\t\t\tTrie[cop].father = Trie[q].father;\n\t\t\tTrie[now].father = Trie[q].father = cop;\n\t\t\twhile(p != -1 && Trie[p].son[c] == q)\n\t\t\t\tTrie[p].son[c] = cop,p = Trie[p].father;\n\t\t}\n\t}\n\tlast = now,p = last;\n\twhile(p != -1)\n\t\tf[p][opx]++,p = Trie[p].father;\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tstring s,t; cin>>s>>t;\n\tNewnode(0);\n\tint len = s.length();\n\tfor(int i = 0;i<len;i++)\n\t\tInsert(s[i] - 'a',0);\n\tlast = 0,len = t.length();\n\tfor(int i = 0;i<len;i++)\n\t\tInsert(t[i] - 'a',1);\n\tfor(int i = 1;i<=siz;i++)\n\t\tif(f[i][0] == f[i][1])\n\t\t\tif(f[i][0] == 1)\n\t\t\t\tans = min(ans,Trie[Trie[i].father].len+1);\n\tif(ans == 1e9) cout<<-1<<endl;\n\telse cout<<ans<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/abj24rzq"
+  },
+  {
+   "lid": "5jijlxhs",
+   "title": "CF427D",
+   "category": 2,
+   "time": 1680049339,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 202791,
+    "name": "Nuisdete"
+   },
+   "content": "首先单串建 `SAM`，另一个串上去跑发现无法保证另一个串的出现次数为 $1$。\n\n那么双串建出广义 `SAM` ，记两个 $cnt$ 分别统计两个串的子串出现次数，然后暴力扫所有节点用两个 $cnt$ 都是 $1$ 的节点的 `minlen` 更新答案即可。\n\n复杂度是线性的。\n\n代码：[https://codeforc.es/problemset/submission/427/199604071](https://codeforc.es/problemset/submission/427/199604071)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5jijlxhs"
+  },
+  {
+   "lid": "h9472ib4",
+   "title": "CF427D",
+   "category": 2,
+   "time": 1647743528,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 292300,
+    "name": "Kobe303"
+   },
+   "content": "提供一种 $\\Theta(n^2)$ 的 DP 做法。\n\n**思路来自 CF 官方题解**。\n\n这里均默认字符串下标从 $1$ 开始。\n\n我们先对字符串 $s_1$ 求出它本身的 $\\text{LCP}$，并求出对于每一个 $i\\in [1,\\left |s_1 \\right |]$ 它的最短唯一子串的长度。对字符串 $s_2$ 也做这样的操作。\n\n然后我们对于字符串 $s_1$ 和 $s_2$ 求出它们的 $\\text{LCP}$。\n\n最后枚举一遍，统计答案。\n\n具体实现以及细节可以看代码，若觉得上面说的有点抽象也可以通过看代码并手玩几个样例来加深理解。\n\nCode：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 5005, inf = 0x3f3f3f3f;\nint lcp[N][N];\nchar a[N], b[N];\nint mUA[N], mUB[N];\nint ans = inf;\nint n, m;\n\nvoid calcLCP(char a[N], char b[N], int LCP[N][N]) {\n\tn = strlen(a + 1), m = strlen(b + 1);\n\tfor (int i = n; i; --i)\n\t\tfor (int j = m; j; --j) {\n\t\t\tif (a[i] == b[j]) LCP[i][j] = LCP[i + 1][j + 1] + 1;\n\t\t\telse LCP[i][j] = 0;\n\t\t}\n}\n\nint main() {\n\tscanf(\"%s%s\", a + 1, b + 1);\n\tcalcLCP(a, a, lcp);\n\tn = strlen(a + 1);\n\tfor (int i = 1; i <= n; ++i) {\n\t\tint len = 0;\n\t\tfor (int j = 1; j <= n; ++j) {\n\t\t\tif (i == j) continue;\n\t\t\tlen = max(len, lcp[i][j]);\n\t\t}\n\t\t++len;\n\t\tmUA[i] = len;\n\t}\n\tmemset(lcp, 0, sizeof lcp);\n\tcalcLCP(b, b, lcp);\n\tm = strlen(b + 1);\n\tfor (int i = 1; i <= m; ++i) {\n\t\tint len = 0;\n\t\tfor (int j = 1; j <= m; ++j) {\n\t\t\tif (i == j) continue;\n\t\t\tlen = max(len, lcp[i][j]);\n\t\t}\n\t\t++len;\n\t\tmUB[i] = len;\n\t}\n\tmemset(lcp, 0, sizeof lcp);\n\tcalcLCP(a, b, lcp);\n\tfor (int i = 1; i <= n; ++i)\n\t\tfor (int j = 1; j <= m; ++j)\n\t\t\tif (lcp[i][j] >= max(mUA[i], mUB[j]))\n\t\t\t\tans = min(ans, max(mUA[i], mUB[j]));\n\tif (ans == inf) ans = -1;\n\tprintf(\"%d\", ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h9472ib4"
+  },
+  {
+   "lid": "wak09kp8",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1571573064,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 14374,
+    "name": "zhengrunzhe"
+   },
+   "content": "题解里已经有个sam的了，但是他代码不给全\n\n显然那个什么O(n(n+m))的那个显然是不对的，哪里需要那么做..\n\n直接对两个串建个广义sam，然后分别统计两个size，最后对所有节点看是不是满足$size[0]==1 \\&\\& size[1]==1$，然后因为一个节点$p$能表示的最短串长是$len[fa[p]]+1$，对这个玩意取个最小值，没得取判-1即可\n\n```cpp\n#include<cstdio>\n#include<cstring>\ntemplate<class type>inline const void read(type &in)\n{\n\tin=0;char ch=getchar();bool f=0;\n\twhile (ch<48||ch>57){if (ch=='-')f=1;ch=getchar();}\n\twhile (ch>47&&ch<58)in=(in<<3)+(in<<1)+(ch&15),ch=getchar();\n\tif (f)in=-in;\n}\ntemplate<class type>inline const void write(type out)\n{\n\tif (out<0)putchar('-'),out=-out;\n\tif (out>9)write(out/10);\n\tputchar(out%10+48);\n}\ntemplate<class type>inline const void writeln(type out)\n{\n\twrite(out);putchar('\\n');\n}\ntemplate<class type>inline const int min(const type &a,const type &b)\n{\n\treturn a<b?a:b;\n}\nconst int N=5e3+10,M=5e3+10;\ntemplate<int maxn,int maxc>class Suffix_Automaton\n{\n    private:\n        static const int maxs=maxn<<1;\n        int head[maxs],edc,to[maxs],next[maxs];\n        int len[maxs],last,cnt,son[maxs][maxc],size[maxs][2],fa[maxs];\n        inline const void addedge(int u,int v)\n        {\n            next[++edc]=head[u];to[head[u]=edc]=v;\n        }\n        inline const void extend(int id,int c)\n        {\n            int p=last;\n            if (!son[p][c])\n            {\n                int np=++cnt;\n                size[np][id]++;\n                len[last=np]=len[p]+1;\n                for (;p&&!son[p][c];p=fa[p])son[p][c]=np;\n                if (!p)return fa[np]=1,void();\n                int q=son[p][c];\n                if (len[q]==len[p]+1)return fa[np]=q,void();\n                int nq=++cnt;len[nq]=len[p]+1;\n                memcpy(son[nq],son[q],sizeof(son[q]));\n                fa[nq]=fa[q];fa[q]=fa[np]=nq;\n                for (;son[p][c]==q;p=fa[p])son[p][c]=nq;\n                return;\n            }\n            int q=son[p][c];\n            if (len[q]==len[p]+1)return size[last=q][id]++,void();\n            int nq=++cnt;len[nq]=len[p]+1;\n            memcpy(son[nq],son[q],sizeof(son[q]));\n            fa[nq]=fa[q];fa[q]=nq;\n            for (;son[p][c]==q;p=fa[p])son[p][c]=nq;\n            size[last=nq][id]++;\n        }\n        inline const void dfs(int p)\n        {\n            for (int son,i=head[p];i;i=next[i])\n\t\t\t\tdfs(son=to[i]),\n\t\t\t\tsize[p][0]+=size[son][0],\n\t\t\t\tsize[p][1]+=size[son][1];\n        }\n    public:\n        inline Suffix_Automaton():cnt(1){}\n        inline const void insert(int id,char *s)\n        {\n            last=1;\n            int n=strlen(s+1);\n            for (int i=1;i<=n;i++)extend(id,s[i]-'a');\n        }\n        inline const int build()\n        {\n            for (int i=2;i<=cnt;i++)addedge(fa[i],i);\n            dfs(1);int mn=maxn;\n            for (int i=2;i<=cnt;i++)\n                if (size[i][0]==1&&size[i][1]==1)\n                \tmn=min(mn,len[fa[i]]+1);\n            return mn==maxn?-1:mn;\n        }\n};\nSuffix_Automaton<N+M,26>sam;\nchar s[N],t[N];\nint main()\n{\n\tscanf(\"%s%s\",s+1,t+1);\n\tsam.insert(0,s);\n\tsam.insert(1,t);\n\twriteln(sam.build());\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wak09kp8"
+  },
+  {
+   "lid": "sdgbhnb9",
+   "title": "CF427D Match & Catch",
+   "category": 2,
+   "time": 1625919537,
+   "upvote": 2,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 179600,
+    "name": "shao0320"
+   },
+   "content": "### CF427D Match & Catch\n\n考虑暴力到不能再暴力的一个玩意儿。\n\n枚举答案 $i$ ，找出 $S_1$ 中所有长度为 $i$ 的子串，看看它在 $S_1$ 和 $S_2$ 中出现的次数。\n\n咋优化？\n\n可以先枚举一遍，再暴力枚举子串统计，拿个 $\\text{map}$ 存一下。\n\n但还是歇，咋整？\n\n哈希！\n\n但 $O(N^2 \\log N)$还是过不了，咋办？\n\n哈希表！手写个哈希表代替 $\\text{map}$ 就过啦！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sdgbhnb9"
+  },
+  {
+   "lid": "ijfgsubg",
+   "title": "CodeForces 427D - Match & Catch",
+   "category": 2,
+   "time": 1565939143,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 138400,
+    "name": "chenxia25"
+   },
+   "content": ">### [洛谷题目页面传送门](https://www.luogu.org/problem/CF427D) & [CodeForces题目页面传送门](https://codeforces.com/contest/427/problem/D)\n\n>给定$2$个字符串$a,b,|a|=n,|b|=m$，求最长的既在$a$中出现恰好$1$次又在$b$中出现恰好$1$次的非空字符串的长度，如果不存在输出$-1$。\n\n>$n,m\\in[1,5000]$。\n\nemmm，数据范围很不友好，$\\mathrm O(nm)$带$\\log$都不行。。。\n\n考虑枚举$a$的子串。枚举子串可以转化为枚举所有后缀的所有前缀，这样一来就有了“前缀”这个东西可以利用。\n\n我们在枚举$a$的后缀$a_{i\\sim n}$的时候，令$c=a_{i\\sim n}+\\texttt{!}+a+\\texttt{@}+b,s=|c|$。对$c$跑一遍Z算法（如果聪明的读者还不知道Z算法是什么，please点击[这个](https://www.luogu.org/blog/Chenxiao-Yan/Z-algorithm)），就可以知道后缀$a_{i\\sim n}$在$a,b$中的出现情况了。\n\n我们先把$z_{c,n-i+3\\sim 2n-i+2},z_{c,2n-i+4\\sim s}$分别装在$2$个桶$buc1,buc2$里，即$buc1_j$表示使得从$a$的这个位置往后和$a_{i\\sim n}$的前缀匹配最长长度为$j$的位置数，$buc2$类似。可是我们想要的是使得从$a$的这个位置往后和$a_{i\\sim n}$的前缀匹配**最长长度${\\ge j}$**的位置数，也就是使得从$a$的这个位置往后和$a_{i\\sim n}$的前缀**能够匹配$ j$这么长**的位置数。于是我们可以从$j=n-i+1$到$j=1$从大到小枚举即将被check的$a_{i\\sim n}$的前缀的长度$j$，每次若$buc1_j=buc2_j=1$，则check成功，更新答案$ans=\\max(ans,j)$，然后令$buc1_{j-1}=buc1_{j}+buc1_{j-1},buc2_{j-1}=buc2_{j}+buc2_{j-1}$即可。考虑为什么这么从大到小递推是对的：首先$buc1_{n-i+1},buc2_{n-i+1}$本来就有我们想要的意思。每次更新$buc1_{j-1},buc2_{j-1}$都会把它们变成我们想要的意思下的值~~（感性理解理解）~~，于是每到一个$j$，$buc1_j,buc2_j$都会是我们想要的意思咯。（想一想就会发现，上述那个递推就是$[1,buc1_j/buc2_j]$区间$+1$的差分。当然如果想不到差分的话，线段树或树状数组是比较容易想的，但是带$\\log$，过不掉。。。）\n\n这样复杂度就是$\\mathrm O(n(n+m))$~~，侥幸过~~。\n\n下面考虑哈希怎么做。很显然是做不了的。。。最快也就是按上述方法，用哈希+二分求$z$数组，但数据范围不友好啊QWQ\n\n对了，数据不清空，爆零两行泪。每枚举一个$a$的后缀时，都要清空$2$个桶！！！\n\n下面上代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int inf=0x3f3f3f3f;\nconst int N=5000,M=5000;\nint n,m,s;//|a|，|b|，|c| \nchar a[N+5],b[M+5],c[2*N+M+5]/*a的后缀+'!'+a+'@'+b*/;\nint z[2*N+M+1];//z数组 \nvoid z_init(){//Z算法 \n\tint zl=0,zr=0;\n\tfor(int i=2;i<=s;i++)\n\t\tif(zr<i){\n\t\t\tz[i]=0;\n\t\t\twhile(i+z[i]<=s&&c[i+z[i]]==c[1+z[i]])z[i]++;\n\t\t\tif(z[i])zl=i,zr=i+z[i]-1;\n\t\t}\n\t\telse if(i+z[i-zl+1]<=zr)z[i]=z[i-zl+1];\n\t\telse{\n\t\t\tz[i]=zr-i+1;\n\t\t\twhile(i+z[i]<=s&&c[i+z[i]]==c[1+z[i]])z[i]++;\n\t\t\tzl=i;zr=i+z[i]-1;\n\t\t}\n//\tcout<<\"z\";for(int i=2;i<=s;i++)cout<<z[i];puts(\"\");\n}\nint buc1[N+1],buc2[N+1];//2个桶 \nint main(){\n\tcin>>a+1>>b+1;\n\tn=strlen(a+1);m=strlen(b+1);\n\tint ans=inf; \n\tfor(int i=1;i<=n;i++){//枚举后缀的左端点 \n\t\ts=0;\n\t\tfor(int j=i;j<=n;j++)c[++s]=a[j];\n\t\tc[++s]='!';\n\t\tfor(int j=1;j<=n;j++)c[++s]=a[j];\n\t\tc[++s]='@';\n\t\tfor(int j=1;j<=m;j++)c[++s]=b[j];\n\t\tc[s+1]=0;\n\t\t//上面都在造c \n//\t\tcout<<c+1<<\"\\n\";\n\t\tz_init();\n\t\tmemset(buc1,0,sizeof(buc1));memset(buc2,0,sizeof(buc2));//数据不清空，爆零两行泪 \n//\t\tfor(int j=n-i+3;j<=2*n-i+2;j++)cout<<c[j];cout<<\" \";for(int j=2*n-i+4;j<=s;j++)cout<<c[j];puts(\"\");\n\t\tfor(int j=n-i+3;j<=2*n-i+2;j++)buc1[z[j]]++;//装到桶里面 \n\t\tfor(int j=2*n-i+4;j<=s;j++)buc2[z[j]]++;//同上 \n\t\tfor(int j=n-i+1;j;j--){//枚举后缀的前缀的长度 \n//\t\t\tprintf(\"buc1[%d]=%d buc2[%d]=%d\\n\",j,buc1[j],j,buc2[j]);\n\t\t\tif(buc1[j]==1&&buc2[j]==1)ans=min(ans,j);//如果各出现恰好1次，则更新答案 \n\t\t\tbuc1[j-1]+=buc1[j];buc2[j-1]+=buc2[j];//将buc1[j-1],buc2[j-1]变为我们想要的意思 \n\t\t}\n//\t\tputs(\"\");\n//\t\tcout<<\"ans=\"<<ans<<\"\\n\";\n\t}\n\tprintf(\"%d\",ans<inf?ans:-1);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ijfgsubg"
+  },
+  {
+   "lid": "zq30n9ab",
+   "title": "题解：CF427D Match & Catch",
+   "category": 2,
+   "time": 1718974293,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 879496,
+    "name": "I_AK_IoI_2030"
+   },
+   "content": "### 题意\n给定两个字符串，求最短的满足各只出现一次的（连续）公共子串。\n\n### 做法\n提供一种 $O(n^2)$ 的线性 DP 做法。\n\n首先我们可以 $O(n^2)$ 地求出 $s_1$ 与 $s_2$ 的 LCS（最长公共子串）。这是基本模型，不再赘述。\n\n题目要求的子串在 $s_1$ 与 $s_2$ 中均**不重复**，在这里定义 $f_{1,i,j}$ 表示 $s_1$ 到下标 $i$ 为止的前缀与其到下标 $j$ 为止的前缀的后缀 LCS，$fmax_{1,i}$ 表示 $s_1$ 到下标 $i$ 为止的 $s_1$ 前缀与 $s_1$ **其他部分**的后缀 LCS，则有 $fmax_{1,i}=\\max_{j=0}^{|s|-1} f_{1,i,j}(i  \\ne j)$，$f_{2,i}$ 类似。子串不重复，即其长度大于重复子串的最长长度（即 $\\max(fmax_{1,i},fmax_{2,j})$），那么合法的子串长度值域为 $\\{ len \\mid len\n\\in(\\max (fmax_{1,i},fmax_{2,j}),LCS_{i,j}],i\\in [0,|s_1|),j\\in [0,|s_2|) \\}$，所以答案如果存在，就是最小的 $len$。\n\n$f_{1,i,j}$ 与 $f_{2,i,j}$ 亦可以用类似 LCS 的算法求出，算法总时间复杂度为 $O(n^2)$。\n\n附代码如下：\n\n```cpp\n#include<iostream>\n#include<cstring>\nusing namespace std;\nstring s[2];\nint n[2];\nint ans=5010,f[5010][5010];\nint g[2][5010][5010],maxg[2][5010];\nvoid pre_work(int (&gg)[5010][5010],int (&maxgg)[5010],string &ss,int nn){\n\tfor(int i=1;i<=nn;i++){\n\t\tfor(int j=1;j<=nn;j++){\n\t\t\tif(i==j) continue;\n\t\t\tif(ss[i-1]==ss[j-1]) maxgg[i]=max(gg[i][j]=gg[i-1][j-1]+1,maxgg[i]);\n\t\t}\n\t}\n}\nint main(){\n\tcin>>s[0]>>s[1];n[0]=s[0].length(),n[1]=s[1].length();\n\tpre_work(g[0],maxg[0],s[0],n[0]);pre_work(g[1],maxg[1],s[1],n[1]);\n\tfor(int i=1;i<=n[1];i++){\n\t\tfor(int j=1;j<=n[0];j++){\n\t\t\tif(s[1][i-1]==s[0][j-1]){\n\t\t\t\tf[i][j]=f[i-1][j-1]+1;\n\t\t\t\tif(f[i][j]>max(maxg[0][j],maxg[1][i])) ans=min(ans,max(maxg[0][j],maxg[1][i])+1);\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\",ans == 5010 ? -1 : ans);\n\treturn 0;\n}\n```\n\n谢谢阅读。如有可行的优化或者题解出现问题，请私信。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zq30n9ab"
+  },
+  {
+   "lid": "jomy2uvp",
+   "title": "CF427D Match & Catch",
+   "category": 2,
+   "time": 1715078642,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 263112,
+    "name": "Y_ATM_K"
+   },
+   "content": "提供一种简单的 SAM 做法。设 $s(l,r)$ 为字符串 $s$ 第 $l$ 位到第 $r$ 位形成的子串，$len_i$ 为 $i$ 号结点的最大长度，$link_i$ 为 $i$ 号结点的后缀链接。\n\n先对 $s_1$ 建 SAM，对每个 $s_2$ 的每个前缀跑匹配，设匹配到 $s_2$ 第 $i$ 个前缀时对应的 SAM 结点为 $p_i$ ，匹配长度为 $nowlen_i$。\n\n显然 $p_i$ 长度在 $[len_{link_{p_i}}+1,nowlen_i]$ 的后缀与 $s_2(1,i)$ 的后缀匹配。显然可以有多个 $x$ 满足 $s_2(1,x)$ 的后缀与同一结点匹配，设结点 $i$ 与 $s_2$ 的最长匹配长度为 $max1len_{i}$，次长匹配长度为 $max2len_{i}$（可以相等）。\n\n因为符合题意的公共子串要满足在 $s_1$ 中只出现一次，所以只需要考虑所有结束位置只有一个的 $p_i$，也就是 parent 树的叶子结点。\n\n1. 不存在 $j \\not = i,p_j = p_i$，即 $p_i$ 是唯一的。此时 $p_i$ 的所有长度在 $[len_{link_{p_i}}+1,nowlen_i]$ 的后缀均只在 $s_2$ 中出现一次，对答案贡献 $len_{link_{p_i}}+1$。\n2. 存在 $j \\not = i,p_j = p_i$，即 $p_i$ 不唯一，但是 $max1len_{p_i} > max2len_{p_i}$，即最长的匹配只在 $s_2$ 中出现了一次。此时 $p_i$ 的所有长度在 $[max2len_{p_i}+1,max1len_{p_i}]$ 的后缀均只在 $s_2$ 中出现一次，对答案贡献 $max2len_{p_i}+1$。\n3. 存在 $j \\not = i,p_j = p_i$，即 $p_i$ 不唯一，且 $max1len_{p_i} = max2len_{p_i}$，即最长的匹配在 $s_2$ 中出现了多次。此时 $p_i$ 的所有后缀都不满足条件。\n\n直接维护 $max1len,max2len$ 即可。\n\n时间复杂度 $O(|s_1| + |s_2|)$。\n\n[通过记录](https://codeforces.com/problemset/submission/427/259860752)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jomy2uvp"
+  },
+  {
+   "lid": "tgwtulgx",
+   "title": "题解 CF427D",
+   "category": 2,
+   "time": 1650950920,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 94777,
+    "name": "Jsxts_"
+   },
+   "content": "SAM 裸题。\n\n对 $S$ 和 $T$ 都建出 SAM，由于这题允许 $O(n^2)$，就在 $S$ 中枚举左端点，然后再枚举右端点，在 $S$ 和 $T$ 的 SAM 中同时匹配，右端点往右就往后跳一个字符。如果出现次数都是 $1$ 就更新答案然后跳出循环，如果在 $T$ 中的出现次数为 $0$ 就直接跳出循环。\n\n求 SAM 每个状态的出现次数可以参考模板。\n\n实在看不懂的话，就看代码理解好了，非常简单易懂。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ninline int read() {\n\tint s = 0,f = 1;char ch = getchar();\n\twhile (!isdigit(ch)) f = ch == '-' ? -1 : 1, ch = getchar();\n\twhile (isdigit(ch)) s = (s << 3) + (s << 1) + ch - '0', ch = getchar();\n\treturn s*f;\n}\nchar s[5010],t[5010];\nstruct Suffix_Automaton {\n\tstruct node {\n\t\tint len,link;\n\t\tint nxt[26];\n\t}st[10010];\n\tint sum[10010],cnt[10010],pre[10010];\n\tint sz,last;\n\tSuffix_Automaton() {\n\t\tsz = last = 1;\n\t}\n\tvoid insert(char ch) {\n\t\tint x = ++sz,p = last; last = x;\n\t\tst[x].len = st[p].len + 1;\n\t\tsum[x] = 1;\n\t\tfor (;!st[p].nxt[ch];p = st[p].link) st[p].nxt[ch] = x;\n\t\tif (!p) st[x].link = 1;\n\t\telse {\n\t\t\tint q = st[p].nxt[ch];\n\t\t\tif (st[p].len + 1 == st[q].len) st[x].link = q;\n\t\t\telse {\n\t\t\t\tint y = ++sz;\n\t\t\t\tst[y] = st[q], st[y].len = st[p].len + 1;\n\t\t\t\tfor (;st[p].nxt[ch] == q;p = st[p].link) st[p].nxt[ch] = y;\n\t\t\t\tst[x].link = st[q].link = y;\n\t\t\t}\n\t\t}\n\t}\n\tvoid init() {\n\t\tfor (int i = 1;i <= sz;i ++ ) cnt[st[i].len] ++;\n\t\tfor (int i = 1;i <= sz;i ++ ) cnt[i] += cnt[i-1];\n\t\tfor (int i = 1;i <= sz;i ++ ) pre[cnt[st[i].len]--] = i;\n\t\tfor (int i = sz;i >= 1;i -- ) {\n\t\t\tint x = pre[i];\n\t\t\tsum[st[x].link] += sum[x];//求在这个状态中每个子串的出现次数\n\t\t}\n\t}\n}S,T;\nint main() {\n\tscanf(\"%s%s\",s+1,t+1);\n\tint ls = strlen(s+1),lt = strlen(t+1);\n\tfor (int i = 1;i <= ls;i ++ ) S.insert(s[i] - 'a');\n\tfor (int i = 1;i <= lt;i ++ ) T.insert(t[i] - 'a');\n\tS.init(); T.init();\n\tint ans = 2e9;\n\tfor (int i = 1;i <= ls;i ++ ) {\n\t\tint us = 1,ut = 1;//同时在 SAM 上 匹配\n\t\tfor (int j = i;j <= ls;j ++ ) {\n\t\t\tus = S.st[us].nxt[s[j] - 'a'];\n\t\t\tif (!T.st[ut].nxt[s[j] - 'a']) break;\n\t\t\tut = T.st[ut].nxt[s[j] - 'a'];\n\t\t\tif (S.sum[us] == 1 && T.sum[ut] == 1) {\n\t\t\t\tans = min(ans,j - i + 1);//更新答案\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t}\n\tprintf(\"%d\\n\",ans == 2e9 ? -1 : ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tgwtulgx"
+  },
+  {
+   "lid": "nqa2nze9",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1570001192,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 154957,
+    "name": "qiyue7"
+   },
+   "content": "广义SAM裸题   \n\n直接插入双串以后暴力枚举所有节点即可\n\n\n细节看主代码：\n\n```cpp\n\n \nint main()\n{\n\tios::sync_with_stdio(false);\n\tEXSAM part;\n\tstring a, b;\n\tcin >> a >> b;\n\tpart.init();\n\tfor (auto &s : a)\n\t\tpart.Insert(s - 'a', 0);\n\tpart.last = part.root;\n\tfor (auto &s : b)\n\t\tpart.Insert(s - 'a', 1);\n\tpart.topo();\n\tint cnt = part.cur - EXSAM_Pool;\n\tfor (int i = cnt - 1; i >= 1; i--)\n\t{\n\t\tEXpool[i]->pre->cnt[0] += EXpool[i]->cnt[0];\n\t\tEXpool[i]->pre->cnt[1] += EXpool[i]->cnt[1];\n\t}\n\tint ans = 100000;\n\tfor (int i = cnt - 1; i >= 1; i--)\n\t{\n\t\tif (EXpool[i]->cnt[0] == 1 && EXpool[i]->cnt[1] == 1)\n\t\t{\n\t\t\tans = min(ans, EXpool[i]->pre->step+1);\n\t\t}\n\t}\n\tif (ans != 100000)\n\t\tcout << ans << endl;\n\telse\n\t\tcout << -1 << endl;\n\treturn 0;\n}\n \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nqa2nze9"
+  },
+  {
+   "lid": "cyx9jq8c",
+   "title": "题解 CF427D 【Match &amp; Catch】",
+   "category": 2,
+   "time": 1556879472,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 61150,
+    "name": "冒泡ioa"
+   },
+   "content": "> [博客链接](http://bubbleioa.top/archives/915)\n## 题解\n题目大意：求最小不重复相同子串。\n\n考虑把两个字符串合并起来，求出sa，rk和Height数组。\n\n我们可以从小到大枚举子串长度k，然后再枚举后缀。  \n具体来说，我们是根据子串字典序从小到大枚举后缀的  \n如果Height[i]不小于k（即第i-1个子串和第i个子串的最长公共前缀不小于k），  \n并且如果此后缀的起始点在第一个字符串，cnt1++  \n否则cnt2++\n\ncnt1和cnt2分别代表最长公共子串出现在第一个字符串和第二个字符串的次数，由于是连续更新的，所以假如上一轮cnt1=1，现在更新cnt2=1那么说明这两个子符串有相同的长度大于k的公共子串，但是不是唯一还不知道。  \n也就是说这个数字只在两轮更新中有用，如果cnt1>1或cnt2>1都没有价值了（要么没有公共子串，要么有重复的）。  \n如果要确保唯一性，就要当Height[i]枚举到小于k的时候，如果此时cnt1==1&&cnt2==1的话，则有解。\n\n\n## 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nstring s1,s2,str;\nint len1,tot,m;\nconst int MAXN=10004;\nint a[MAXN],Height[MAXN],tax[MAXN],tp[MAXN],sa[MAXN],rk[MAXN];\n\nvoid RSort(){\n    for(int i=1;i<=m;i++)tax[i]=0;\n    for(int i=1;i<=tot;i++)tax[rk[i]]++;\n    for(int i=1;i<=m;i++)tax[i]+=tax[i-1];\n    for(int i=tot;i>=1;i--)sa[tax[rk[tp[i]]]--]=tp[i];\n}\n\n\nbool cmp(int *f,int x,int y,int w){\n    return f[x]==f[y]&&f[x+w]==f[y+w];\n}\n\nvoid Suffix(){\n    m=127;\n    for(int i=1;i<=tot;i++)rk[i]=a[i],tp[i]=i;\n    int p=0;RSort();\n    for(int w=1;p<tot;w+=w,m=p){\n        p=0;for(int i=tot-w+1;i<=tot;i++)tp[++p]=i;\n        for(int i=1;i<=tot;i++)if(sa[i]>w)tp[++p]=sa[i]-w;\n        RSort();swap(rk,tp);rk[sa[1]]=p=1;\n        for(int i=2;i<=tot;i++)rk[sa[i]]=cmp(tp,sa[i],sa[i-1],w)?p:++p;\n    }\n    int j=0,k=0;\n    for(int i=1;i<=tot;Height[rk[i++]]=k){\n        for(k=k?k-1:k,j=sa[rk[i]-1];a[i+k]==a[j+k];k++);\n    }\n}\n\nbool solve(int k,int div){\n    int cnt1=0,cnt2=0;\n    for(int i=1;i<=tot;i++){\n        if(Height[i]<k){\n            if(cnt1==1&&cnt2==1){\n                return true;    \n            }\n            cnt1=0;cnt2=0;\n            if(sa[i]<=div)cnt1++;\n            else if(sa[i]>=div)cnt2++;\n            continue;\n        }\n        if(sa[i]<=div)cnt1++;\n        else if(sa[i]>=div)cnt2++;\n    }\n    return cnt1==1&&cnt2==1;//如果枚举完了也要判断一下\n}\n\nint main(){\n    cin>>s1>>s2;\n    len1=s1.length();\n    str=s1+'#'+s2;//将两个字符串隔开来，避免sa等数组重叠\n    tot=len1+s2.length()+1;\n    for(int i=1;i<=tot;i++)a[i]=str[i-1]; \n    Suffix();//后缀数组\n    int ans=-1;\n    for(int i=1;i<=len1;i++){//枚举长度\n        if(solve(i,len1)){\n            ans=i;break;\n        }\n    }\n    printf(\"%d\\n\",ans);\n    return 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cyx9jq8c"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF427D",
+ "fetched_at": "2026-12-30T13:44:50+08:00",
+ "source": "luogu.com.cn"
+}

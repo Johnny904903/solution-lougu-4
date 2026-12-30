@@ -1,0 +1,150 @@
+{
+ "pid": "AT_aalc001_j",
+ "type": "AT",
+ "name": "長い 01 列",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  42,
+  78
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "8\r\n2 1 10\r\n1 3 7\r\n2 1 10\r\n1 5 12\r\n2 4 9\r\n2 3 12\r\n1 1 4\r\n2 1 12",
+   "0\r\n5\r\n3\r\n7\r\n7"
+  ],
+  [
+   "6\r\n1 999999999999999998 1000000000000000000\r\n2 999999999999999997 1000000000000000000\r\n1 1 1000000000000000000\r\n2 1 1000000000000000000\r\n2 999999999999999997 1000000000000000000\r\n2 1 1",
+   "3\r\n999999999999999997\r\n1\r\n1"
+  ]
+ ],
+ "content": {
+  "name": "長い 01 列",
+  "background": null,
+  "description": "有一个长度为 $10^{18}$ 的字符串 $S$，由字符 `0` 和 `1` 组成。记 $S_i$ 表示 $S$ 的第 $i$ 个字符。\n\n最开始，$S$ 的所有字符都是 `0`。\n\n现有 $Q$ 个操作。每个操作有以下两种类型之一：\n\n- `1 l r`：翻转 $S_l,S_{l+1},\\ldots,S_r$，即将每个 `0` 变为 `1`，每个 `1` 变为 `0`。\n- `2 l r`：输出 $S_l,S_{l+1},\\ldots,S_r$ 中 `1` 的数量。",
+  "formatI": "输入通过标准输入给出，格式如下：\n\n> $Q$\n> $\\mathrm{query}_1$\n> $\\mathrm{query}_2$\n> $\\vdots$\n> $\\mathrm{query}_Q$\n\n每个操作满足下列两种格式之一：\n\n> $1\\ l\\ r$\n\n> $2\\ l\\ r$",
+  "formatO": "设有 $q$ 个类型为 $2$ 的操作。你需要输出 $q$ 行，第 $j$ 行输出第 $j$ 个类型为 $2$ 的操作的答案。",
+  "hint": "### 示例解释 1\n\n初始时，$S$ 的所有字符均为 `0`。\n\n执行完第 $2$ 个操作后，字符 $S_3,S_4,S_5,S_6,S_7$ 被翻转为 `1`。\n\n执行完第 $4$ 个操作后，字符 $S_3,S_4,S_8,S_9,S_{10},S_{11},S_{12}$ 被翻转为 `1`。\n\n### 数据范围\n\n- $1 \\leq Q \\leq 2 \\times 10^5$\n- $1 \\leq l \\leq r \\leq 10^{18}$\n- 输入中的所有数值均为整数。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6inavni9",
+   "title": "题解：AT_aalc001_j 長い 01 列",
+   "category": 2,
+   "time": 1791883678,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1617786,
+    "name": "XsIeEiKcEk"
+   },
+   "content": "使用线段树维护每个区间的答案，反转时记录 $tag$，再将答案变成被区间长度的结果（即 $ans \\gets len - ans$）即可。\\\n但是注意到 $l, r$ 很大，然而我又不想离散化，考虑动态开点，可以先做[【模板】线段树 1.5](https://www.luogu.com.cn/problem/P13825)。\\\n但是又发现，线段树数组开大了 MLE，开小了 RE，最后开 $3 \\times 10 ^ 7$ 过了 /hec。\n\n:::success[Code]{open}\n```cpp\n#include <iostream>\nusing namespace std;\nusing ll = long long;\n\nconstexpr ll V = 1e18;\n\nstruct SegmentTree {\n    ll sum; bool tag; int lson, rson;\n    SegmentTree() {sum = tag = lson = rson = 0;}\n} tree[30000010];\nint q, tot = 0, root = 0;\n\n#define ls tree[u].lson\n#define rs tree[u].rson\n#define mid (l + r >> 1)\n\ninline void push_up(int u) {\n    tree[u].sum = 0;\n    if (ls) tree[u].sum += tree[ls].sum;\n    if (rs) tree[u].sum += tree[rs].sum;\n}\n\ninline void push_down(int u, ll l, ll r) {\n    if (!tree[u].tag) return ;\n    if (!ls) ls = ++tot; if (!rs) rs = ++tot;\n    tree[ls].tag ^= 1, tree[ls].sum = (mid - l + 1) - tree[ls].sum, tree[rs].tag ^= 1, tree[rs].sum = (r - mid) - tree[rs].sum, tree[u].tag = 0;\n}\n\ninline void update(int &u, ll l, ll r, ll L, ll R) {\n    if (!u) u = ++tot;\n    if (L <= l && r <= R) return tree[u].tag ^= 1, tree[u].sum = (r - l + 1) - tree[u].sum, void();\n    push_down(u, l, r);\n    if (L <= mid) update(ls, l, mid, L, R);\n    if (R > mid) update(rs, mid + 1, r, L, R);\n    push_up(u);\n}\n\ninline ll query(int u, ll l, ll r, ll L, ll R) {\n    if (!u) return 0;\n    if (L <= l && r <= R) return tree[u].sum;\n    ll res = 0;\n    push_down(u, l, r);\n    if (L <= mid) res += query(ls, l, mid, L, R);\n    if (R > mid) res += query(rs, mid + 1, r, L, R);\n    return res;\n}\n\nint main() {\n    ios :: sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n    cin >> q;\n\n    while (q--) {\n        int op; ll l, r;\n        cin >> op >> l >> r;\n        if (op == 1) update(root, 1, V, l, r);\n        else cout << query(root, 1, V, l, r) << '\\n';\n    }\n\n    return 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6inavni9"
+  },
+  {
+   "lid": "ne20na0x",
+   "title": "AT_aalc001_j 题解",
+   "category": 2,
+   "time": 1791979476,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1024213,
+    "name": "albertting"
+   },
+   "content": "### AAL Contest 001: Let's use Treap!\n\n节点维护一整个区间，翻转的时候会把一个区间劈成两个，这时候取出这两个边界块进行分裂再放回去。区间 flip 可以用懒标记维护，仿照线段树的手法。查询时同样会查询到不完整的边界块，不管是把块分裂开还是直接查询不分裂块都时间复杂度是正确的，只不过前者会多至多两倍查询次数个节点。\n\n### Code\n\n```cpp\n// Author: albertting\n// Time: 2026/10/12 14:44:14\n#include <bits/stdc++.h>\n#define __Made return\n#define in 0\n#define China__ ;\n#define ll long long\n#define ld long double\n#define lll __int128\n#define pb push_back\n#define uset unordered_set\n#define umap unordered_map\nusing namespace std;\n\nstruct FHQTreap {\n    struct Node {\n        int l, r;\n        ll tl, tr;\n        int val;\n        int lazy;\n        unsigned pri;\n        ll sz;\n        ll cnt;\n    };\n\n    vector<Node> tr;\n    vector<int> reuse;\n    int tot, root;\n\n    static unsigned rng() {\n        static uint64_t x = chrono::steady_clock::now().time_since_epoch().count();\n        x += 0x9e3779b97f4a7c15ULL;\n        uint64_t z = x;\n        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;\n        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;\n        return (unsigned)(z ^ (z >> 31));\n    }\n\n    FHQTreap(ll n, int cap) { init(n, cap); }\n\n    void init(ll n, int cap) {\n        tot = root = 0;\n        tr.reserve(cap), reuse.reserve(cap);\n        tr.pb(Node{0, 0, 0, 0, 0, 0, 0, 0, 0});\n        root = newNode(1, n, 0);\n    }\n\n    void flip(ll L, ll R) {\n        int a, b, c;\n        split(root, L - 1, a, b);\n        split(b, R, b, c);\n        if (b) applyFlip(b);\n        root = merge(merge(a, b), c);\n    }\n\n    ll query(ll L, ll R) {\n        int a, b, c;\n        split(root, L - 1, a, b);\n        split(b, R, b, c);\n        ll ans = tr[b].cnt;\n        root = merge(merge(a, b), c);\n        return ans;\n    }\n\nprivate:\n    ll len(const Node &u) { return u.tr - u.tl + 1; }\n\n    int newNode(ll L, ll R, int v) {\n        int u;\n        if (!reuse.empty()) {\n            u = reuse.back();\n            reuse.pop_back();\n        } else {\n            tr.pb(Node());\n            u = ++tot;\n        }\n        tr[u].l = tr[u].r = 0;\n        tr[u].tl = L, tr[u].tr = R;\n        tr[u].val = v;\n        tr[u].lazy = 0;\n        tr[u].pri = rng();\n        tr[u].sz = R - L + 1;\n        tr[u].cnt = v ? tr[u].sz : 0;\n        return u;\n    }\n\n    void pushUp(int u) {\n        ll self = len(tr[u]);\n        tr[u].sz = self + tr[tr[u].l].sz + tr[tr[u].r].sz;\n        tr[u].cnt = (tr[u].val ? self : 0) + tr[tr[u].l].cnt + tr[tr[u].r].cnt;\n    }\n\n    void applyFlip(int u) {\n        tr[u].val ^= 1;\n        tr[u].lazy ^= 1;\n        tr[u].cnt = tr[u].sz - tr[u].cnt;\n    }\n\n    void pushDown(int u) {\n        if (!tr[u].lazy) return;\n        if (tr[u].l) applyFlip(tr[u].l);\n        if (tr[u].r) applyFlip(tr[u].r);\n        tr[u].lazy = 0;\n    }\n\n    void split(int u, ll key, int &l, int &r) {\n        if (!u) { l = r = 0; return; }\n\n        if (tr[u].tr <= key) {\n            pushDown(u);\n            l = u;\n            split(tr[u].r, key, tr[u].r, r);\n            pushUp(l);\n        } else if (tr[u].tl > key) {\n            pushDown(u);\n            r = u;\n            split(tr[u].l, key, l, tr[u].l);\n            pushUp(r);\n        } else {\n            pushDown(u);\n            int oldR = tr[u].r;\n            int v = newNode(key + 1, tr[u].tr, tr[u].val);\n            tr[v].r = oldR;\n            tr[u].tr = key;\n            tr[u].r = 0;\n            pushUp(u);\n            pushUp(v);\n            l = u, r = v;\n        }\n    }\n\n    int merge(int l, int r) {\n        if (!l || !r) return l + r;\n        if (tr[l].pri > tr[r].pri) {\n            pushDown(l);\n            tr[l].r = merge(tr[l].r, r);\n            pushUp(l);\n            return l;\n        } else {\n            pushDown(r);\n            tr[r].l = merge(l, tr[r].l);\n            pushUp(r);\n            return r;\n        }\n    }\n};\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(0), cout.tie(0), clog.tie(0);\n    \n    int q;\n    cin >> q;\n    FHQTreap tr(1e18, q * 2 + 5);\n    while(q--) {\n        int op;\n        cin >> op;\n        if(op == 1) {\n            ll l, r;\n            cin >> l >> r;\n            tr.flip(l, r);\n        } else {\n            ll l, r;\n            cin >> l >> r;\n            cout << tr.query(l, r) << '\\n';\n        }\n    }\n    __Made in China__\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ne20na0x"
+  },
+  {
+   "lid": "l2dakp2j",
+   "title": "题解：AT_aalc001_j 長い 01 列",
+   "category": 2,
+   "time": 1791900636,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1684892,
+    "name": "huashao_139"
+   },
+   "content": "以下内容来自我的[线段树学习笔记](https://www.luogu.com.cn/paste/2l6er18t)。\n\n---\n\n动态开点，就是动态地分配每个节点，具体思想是如果遍历到某个点再建立这个节点。\n\n普通的线段树需要在维护序列前调用 `build` 函数，并且树的大小是线性的。  \n对于动态开点，不难发现其空间复杂度大约在 $\\mathrm O(q \\log V)$ 的。实际由于 `push_down` 函数的影响，需要开到这个数的 $2$ 到 $3$ 倍。\n\n注意：对于每个根节点，都要引用地下传。\n\n讲完了。\n\n### AALC001J Long Binary String\n\n[链接](https://atcoder.jp/contests/aalc001/tasks/aalc001_j)。\n\n运用上面讲的东西，写就行了。\n\n注意这里 `Sgt` 结构体中的 `l, r` 是左、右儿子，而非区间的左右端点，区间的左右端点在递归的过程中下传。\n\n:::info[代码]\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\n#define int long long\n\nconst int N = 200010, MaxN = 1e18;\n\nint a[N];\nnamespace Segment_Tree\n{\n\t#define ls (sgt[u].l)\n\t#define rs (sgt[u].r)\n\t\n\tstruct Sgt { int l, r, w, rev; inline void push_rev (const int &len) { rev ^= 1; w = len - w; } } sgt[160 * N];\n\tint idx;\n\t\n\tinline void push_up (const int &u) { sgt[u].w = sgt[ls].w + sgt[rs].w; }\n\tinline void push_down (const int &u, const int &len)\n\t{\n\t\tif (sgt[u].rev)\n\t\t{\n\t\t\tif (ls == 0) ls = ++idx;\n\t\t\tif (rs == 0) rs = ++idx;\n\t\t\tsgt[ls].push_rev(len - len / 2); sgt[rs].push_rev(len / 2);\n\t\t\tsgt[u].rev = 0;\n\t\t}\n\t}\n\t\n\tinline void update (int &u, const int &ql, const int &qr, const int &l, const int &r)\n\t{\n\t\tif (u == 0) u = ++idx;\n\t\tif (l <= ql && qr <= r) { sgt[u].push_rev(qr - ql + 1); return ; }\n\t\tpush_down(u, qr - ql + 1);\n\t\tint mid = ql + qr >> 1;\n\t\tif (l <= mid) update(ls, ql, mid, l, r);\n\t\tif (r > mid)  update(rs, mid + 1, qr, l, r);\n\t\tpush_up(u);\n\t}\n\tinline int query (const int &u, const int &ql, const int &qr, const int &l, const int &r)\n\t{\n\t\tif (u == 0) return 0;\n\t\tif (l <= ql && qr <= r) return sgt[u].w;\n\t\tpush_down(u, qr - ql + 1);\n\t\tint mid = ql + qr >> 1, Ans = 0;\n\t\tif (l <= mid) Ans += query(ls, ql, mid, l, r);\n\t\tif (r > mid)  Ans += query(rs, mid + 1, qr, l, r);\n\t\treturn Ans;\n\t}\n}\nusing namespace Segment_Tree;\n\nint q, rt;\nsigned main ()\n{\n//\tfreopen(\"test.in\", \"r\", stdin);\n\tscanf(\"%lld\", &q);\n\twhile (q--)\n\t{\n\t\tint opt, l, r; scanf(\"%lld %lld %lld\", &opt, &l, &r);\n\t\tif (opt == 1) update(rt, 1, MaxN, l, r);\n\t\telse printf(\"%lld\\n\", query(rt, 1, MaxN, l, r));\n\t}\n\treturn 0;\n}\n```\n\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l2dakp2j"
+  },
+  {
+   "lid": "x8fhr5bq",
+   "title": "题解：AT_aalc001_j 長い 01 列",
+   "category": 2,
+   "time": 1795177855,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1799062,
+    "name": "lmz_2030"
+   },
+   "content": "# 题目评级\n\n洛谷评级：绿\n\nAt评级：1300\n\n# 题目链接\n\n[洛谷](https://www.luogu.com.cn/problem/AT_aalc001_j)\n\n[Atcoder](https://atcoder.jp/contests/aalc001/tasks/aalc001_j)\n\n# 正文\n\n看到区间修改和区间查询，自然想到了线段树处理。\n\n但是注意到 $n$ 的取值范围，直接做肯定是会炸的。\n\n于是，本题要用到的便是**动态开点线段树**。\n\n动态开点，顾名思义，就是不提前建树，而是只在访问到的时候，若这个点没有建出来，就现建一个点。\n\n这样的话，我们对于一个点，就不能把他的左右儿子设为 `p*2` 和 `p*2+1`，也不能存储它的左右边界了，我们要给每个点一个编号，然后存储它左右儿子的编号，若它的哪个儿子编号为 $0$，即暂未建出这个点，就给它一个编号，并把那个父亲节点的儿子编号设为这个编号。\n\n至于每个点的左右边界，放到函数里下传就好啦。\n\n这样空间复杂度就对了。\n\n不过要好好想想开多少，因为本题开小越界，开大点爆空间。\n\n个人感觉 $4\\times 10^7$ 是好的。\n\n处理完这一点，就很简单了，维护区间内 $1$ 的个数，若进行翻转操作，就让这个值等于区间长度减去原值。\n\n然后这道动态开点板子就做完啦。\n\n**[我的提交记录](https://atcoder.jp/contests/aalc001/submissions/80018357)**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/x8fhr5bq"
+  },
+  {
+   "lid": "zmuprl9r",
+   "title": "题解：AT_aalc001_j 長い 01 列",
+   "category": 2,
+   "time": 1791865070,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1308563,
+    "name": "_O_u_O_"
+   },
+   "content": "## 题意\n\n有一个长度为 $10^{18}$ 的全 `0` 字符串 $S$，支持两种操作：\n\n- `1 l r`：将 $S_l,\\dots,S_r$ 翻转（`0`↔`1`）\n- `2 l r`：查询 $S_l,\\dots,S_r$ 中 `1` 的个数\n\n$l,r \\le 10^{18}$。\n\n## 做法\n\n注意到有用的点**只有查询 / 修改涉及的端点**，所以先离散化。\n\n用线段树维护区间 $0,1$ 的个数，然后就是线段树板子了。\n\n$O(q \\log q)$。\n\n## AC code\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define endl '\\n'\nusing namespace std;\nconst int N = 5e5 + 5;\nvector<int>lxy;\nint n;\nstruct node{\n\tint cnt1;\n\tint len;\n\tbool tag;\n\tnode(){\n\t\tcnt1 = 0,len = 0,tag = 0;\n\t}\n}tree[N << 2];\nvoid pushup(int u){\n\ttree[u].cnt1 = tree[u << 1].cnt1 + tree[u << 1 | 1].cnt1;\n}\nvoid build(int u,int l,int r){\n\tif(l == r){\n\t\ttree[u].len = lxy[l + 1] - lxy[l];\n\t\treturn;\n\t}\n\tint mid = l + r >> 1;\n\tbuild(u << 1,l,mid);\n\tbuild(u << 1 | 1,mid + 1,r);\n\ttree[u].len = tree[u << 1].len + tree[u << 1 | 1].len;\n}\nvoid pushdown(int u){\n\tif(!tree[u].tag) return;\n\ttree[u << 1].cnt1 = tree[u << 1].len - tree[u << 1].cnt1;\n\ttree[u << 1].tag ^= 1;\n\ttree[u << 1 | 1].cnt1 = tree[u << 1 | 1].len - tree[u << 1 | 1].cnt1;\n\ttree[u << 1 | 1].tag ^= 1;\n\ttree[u].tag = 0;\n}\nvoid update(int u,int l,int r,int L,int R){\n\tif(r < L || l > R) return;\n\tif(L <= l && r <= R){\n\t\ttree[u].cnt1 = tree[u].len - tree[u].cnt1;\n\t\ttree[u].tag ^= 1;\n\t\treturn;\n\t}\n\tpushdown(u);\n\tint mid = l + r >> 1;\n\tupdate(u << 1,l,mid,L,R);\n\tupdate(u << 1 | 1,mid + 1,r,L,R);\n\tpushup(u);\n}\nint query(int u,int l,int r,int L,int R){\n\tif(r < L || l > R) return 0;\n\tif(L <= l && r <= R){\n\t\treturn tree[u].cnt1;\n\t}\n\tpushdown(u);\n\tint mid = l + r >> 1;\n\treturn query(u << 1,l,mid,L,R) + query(u << 1 | 1,mid + 1,r,L,R);\n}\nstruct Node{\n\tint t,l,r;\n}qs[N];\nint q;\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(nullptr);\n\tcin >> q;\n\tlxy.push_back(0);\n\tfor(int i = 1;i <= q;i++){\n\t\tint t,l,r;\n\t\tcin >> t >> l >> r;\n\t\tqs[i] = {t,l,r};\n\t\tlxy.push_back(l);\n\t\tlxy.push_back(r + 1);\n\t}\n\tsort(lxy.begin() + 1,lxy.end());\n\tlxy.erase(unique(lxy.begin() + 1,lxy.end()),lxy.end());\n\tn = lxy.size() - 2;\n\tbuild(1,1,n);\n\tfor(int i = 1;i <= q;i++){\n\t\tint t = qs[i].t,l = qs[i].l,r = qs[i].r;\n\t\tint li = lower_bound(lxy.begin() + 1,lxy.end(),l) - lxy.begin();\n\t\tint ri = lower_bound(lxy.begin() + 1,lxy.end(),r + 1) - lxy.begin();\n\t\tif(t == 1){\n\t\t\tupdate(1,1,n,li,ri - 1);\n\t\t}else{\n\t\t\tcout << query(1,1,n,li,ri - 1) << endl;\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zmuprl9r"
+  },
+  {
+   "lid": "2ek3sb4l",
+   "title": "题解：AT_aalc001_j 長い 01 列",
+   "category": 2,
+   "time": 1791934504,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1348272,
+    "name": "_Sorasaki_Hina_"
+   },
+   "content": "区间异或，区间查 $1$ 的个数。\n\n我们线段树内维护区间 $1$ 个数 $sum$。\n\n修改很简单，把 $sum$ 变成 $len - sum$ 就行了。  \n打 $tag$ 也是简单的，因为打两次相当于没打。\n\n然后就是数列很大，可以动态开点，也可以离散化左右端点。\n\n### code\n\n```cpp\nconst int N = 5e5 + 5 ;\nint q,m ;\nll p[N] ;\nstruct node {\n\tint op ;\n\tll l,r ;\n}ask[N] ;\nclass ST {\nprivate :\n#define mid ((l + r) >> 1)\n#define ls(x) ((x) << 1)\n#define rs(x) ((x) << 1 | 1)\n\tstruct st {\n\t\tll sum,len ;\n\t\tint tag ;\n\t\tst () {sum = len = tag = 0 ;}\n\t}t[N << 2] ;\n\tinline void maketag (fi u) {\n\t\tt[u].sum = t[u].len - t[u].sum ;\n\t\tt[u].tag ^= 1 ;\n\t}\n\tinline void pushdown (fi u) {\n\t\tif (!t[u].tag) return ;\n\t\tmaketag(ls(u)),maketag(rs(u)) ;\n\t\tt[u].tag = 0 ;\n\t}\n\tinline void pushup (fi u) {\n\t\tt[u].sum = t[ls(u)].sum + t[rs(u)].sum ;\n\t\tt[u].len = t[ls(u)].len + t[rs(u)].len ;\n\t}\npublic :\n\tinline void build (fi u,fi l,fi r) {\n\t\tt[u].tag = 0 ;\n\t\tif (l == r) {\n\t\t\tt[u].len = p[l + 1] - p[l] ;\n\t\t\tt[u].sum = 0 ;\n\t\t\treturn ;\n\t\t}\n\t\tbuild(ls(u),l,mid),build(rs(u),mid + 1,r) ;\n\t\tpushup(u) ;\n\t}\n\tinline void update (fi u,fi l,fi r,fi L,fi R) {\n\t\tif (L <= l && r <= R) return maketag(u) ;\n\t\tpushdown(u) ;\n\t\tif (L <= mid) update(ls(u),l,mid,L,R) ;\n\t\tif (R > mid) update(rs(u),mid + 1,r,L,R) ;\n\t\tpushup(u) ;\n\t}\n\tinline ll query (fi u,fi l,fi r,fi L,fi R) {\n\t\tif (L <= l && r <= R) return t[u].sum ;\n\t\tpushdown(u) ;\n\t\tre ll res = 0 ;\n\t\tif (L <= mid) res += query(ls(u),l,mid,L,R) ;\n\t\tif (R > mid) res += query(rs(u),mid + 1,r,L,R) ;\n\t\treturn res ;\n\t}\n#undef mid\n#undef ls\n#undef rs\n} ;\nST T ;\ninline void solve () {\n\tread(q) ;\n\tfor (re int i = 1 ; i <= q ; ++i) {\n\t\tread(ask[i].op,ask[i].l,ask[i].r) ;\n\t\tp[++m] = ask[i].l ;\n\t\tp[++m] = ask[i].r + 1 ;\n\t}\n\tsort(p + 1,p + m + 1) ;\n\tm = unique(p + 1,p + m + 1) - (p + 1) ;\n\tT.build(1,1,m - 1) ;\n\tfor (re int i = 1 ; i <= q ; ++i) {\n\t\tre int L = lower_bound(p + 1,p + m + 1,ask[i].l) - p ;\n\t\tre int R = lower_bound(p + 1,p + m + 1,ask[i].r + 1) - p - 1 ;\n\t\tif (ask[i].op == 1) {\n\t\t\tT.update(1,1,m - 1,L,R) ;\n\t\t}\n\t\tif (ask[i].op == 2) {\n\t\t\twrite(T.query(1,1,m - 1,L,R),endl) ;\n\t\t}\n\t}\n}\nsigned main () {\n\tsolve() ;\n\treturn 0 ;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2ek3sb4l"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_aalc001_j",
+ "fetched_at": "2026-12-30T12:58:12+08:00",
+ "source": "luogu.com.cn",
+ "tagNames": [
+  "线段树",
+  "离散化"
+ ]
+}

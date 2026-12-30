@@ -1,0 +1,170 @@
+{
+ "pid": "AT_abc451_e",
+ "type": "AT",
+ "name": "[ABC451E] Tree Distance",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  166,
+  211
+ ],
+ "tagNames": [
+  "生成树",
+  "最近公共祖先 LCA"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   6000
+  ],
+  "memory": [
+   1048576
+  ]
+ },
+ "samples": [
+  [
+   "4\r\n2 5 4\r\n3 2\r\n5",
+   "Yes"
+  ],
+  [
+   "4\r\n2 5 4\r\n3 2\r\n6",
+   "No"
+  ],
+  [
+   "10\r\n1039 1802 3781 231 5828 1944 392 262 1481\r\n763 2742 1270 4789 905 1431 1301 442\r\n1979 2033 5552 142 2194 2064 1205\r\n4012 7531 2121 4173 4043 3184\r\n6059 2175 161 493 1712\r\n5694 6220 6090 5231\r\n2336 2206 1347\r\n654 1873\r\n1743",
+   "Yes"
+  ]
+ ],
+ "content": {
+  "name": "[ABC451E] Tree Distance",
+  "background": null,
+  "description": "判断是否存在一棵有 $N$ 个结点的无向带权树，满足以下条件：\n\n- 对于任意的整数 $i$ 和 $j$，其中 $1 \\le i < j \\le N$，结点 $i$ 到结点 $j$ 的距离为 $A_{i,j}$。\n\n这里，结点 $i$ 到结点 $j$ 的距离定义为连接这两个结点的唯一简单路径上所有边权的和。",
+  "formatI": "输入按以下格式从标准输入给出：\n\n> $N$   $A_{1,2}$   $A_{1,3}$   $\\ldots$   $A_{1,N}$   $A_{2,3}$   $\\ldots$   $A_{2,N}$   $\\vdots$   $A_{N-1,N}$",
+  "formatO": "如果存在满足条件的树，输出 `Yes`；否则输出 `No`。",
+  "hint": "### 样例解释 1\n\n例如，下述边集的树满足条件：\n\n- 边 $(1, 2)$ 的权重为 $2$。\n- 边 $(2, 3)$ 的权重为 $3$。\n- 边 $(2, 4)$ 的权重为 $2$。\n\n因此，输出 `Yes`。\n\n### 样例解释 2\n\n不存在满足条件的树。因此，输出 `No`。\n\n### 数据范围\n\n- $2 \\le N \\le 3000$\n- $1 \\le A_{i,j} \\le 9999$\n- 所有输入值均为整数。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 7,
+ "solutions_fetched": 7,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "20d1bna4",
+   "title": "E - Tree Distance",
+   "category": 2,
+   "time": 1774704833,
+   "upvote": 5,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 705058,
+    "name": "BGM114514"
+   },
+   "content": "## 题意（转化？）\n\n给定一个无向完全图，求是否存在一个原图的生成树，使得概述的任两个点距离与原图中的两点间**直接**距离相同。\n\n## 思路\n\n其实看完转化就秒了，想象一个删边得到生成树的方法，每次删的边都要满足剩下的边和所有 $N$ 个点组成的生成子图中连接两个点的简单路径中有**至少一条**边权和等于该边边权。\n\n那删的边肯定不能小于剩余边最小值，否则由于边权为正数，剩下的大边凑不出小边。即剩下的都是**能组成树的**最小边。\n\n所以剩下的边组成的生成树是什么？对了，就是最小生成树。\n\n综上，唯一可能符合条件的树就是最小生成树。\n\n于是求出最小生成树，进行判定。\n\n怎么判呢？一些大手子可能想到直接 $\\mathcal{O}(\\log n)$ 求最近公共祖先，然而这样是 $\\mathcal{O}(n^2\\log n)$ 的，不够优秀。\n\n其实我们可以像点分治那样进行一遍 dfs，枚举子树中以当前点作为最近公共祖先的点对，这样可以做到 $\\mathcal{O}(n^2)$，可以通过本题。\n\n具体实现看代码，这里不再赘述。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n//#define int long long\nusing namespace std;\nconst int maxn=3005;\nint a[maxn][maxn],f[maxn][maxn];\nint n;\nint fa[maxn];\nint find(int x){return (fa[x]==x)?x:fa[x]=find(fa[x]);}\nstruct edge{\n\tint u,v,w;\n\tbool operator<(edge &tmp){return w<tmp.w;}\n}e[maxn*maxn/2];\nvector<int> G[maxn];\nint cnt=0,num=0,dep[maxn];\nvector<int> son[maxn];//每个点子树的点集\nbool ok=1;\nvoid dfs(int u,int fa){\n\t//u 自身在自身的点集中\n\tson[u].push_back(u);\n\tfor(int v:G[u]){\n\t\tif(v==fa)continue;\n\t\tdep[v]=dep[u]+max(a[u][v],a[v][u]);\n\t\tdfs(v,u);\n\t\t//判定\n\t\tfor(int node1:son[v]){\n\t\t\tfor(int node2:son[u]){\n\t\t\t\tif(dep[node1]+dep[node2]-2*dep[u]!=max(a[node1][node2],a[node2][node1]))ok=0;\n\t\t\t}\n\t\t}\n\t\t//更新当前点集\n\t\tfor(int node:son[v])son[u].push_back(node);\n\t}\n}\nvoid solve(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tfa[i]=i;\n\t\tfor(int j=i+1;j<=n;j++)cin>>a[i][j],e[++cnt].u=i,e[cnt].v=j,e[cnt].w=a[i][j];\n\t}\n\tsort(e+1,e+cnt+1);\n\t//最小生成树\n\tfor(int i=1;i<=cnt;i++){\n\t\tint u=e[i].u,v=e[i].v;\n\t\tint fu=find(e[i].u),fv=find(e[i].v);\n\t\tif(fu==fv)continue;\n\t\tfa[fu]=fv;\n\t\tG[u].push_back(v);\n\t\tG[v].push_back(u);\n\t\tnum++;\n\t\tif(num==n-1)break;\n\t}\n\t//判定\n\tdfs(1,0);\n\tif(ok)cout<<\"Yes\\n\";\n\telse cout<<\"No\\n\";\n}\nsigned main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tint t=1;\n\t//cin>>t;\n\twhile(t--)solve();\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/20d1bna4"
+  },
+  {
+   "lid": "ryih8izw",
+   "title": "[Solution]「ABC451-E」Tree Distance",
+   "category": 2,
+   "time": 1774743815,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1784986,
+    "name": "MindOnFeet_"
+   },
+   "content": "不妨令根节点为 $1$。\n\n考虑从 $1$ 出发遍历整棵树时，若点 $i$ 在 $1$ 到 $j$ 的路径上，显然有：\n$$a_{1,j}=a_{1,i}+a_{i,j}$$\n并且从 $1$ 到 $i$ 的路径一定全部在 $1$ 到 $j$ 的路径上。\n\n考虑节点 $u$ 的父节点 $f_u$，由上我们可以得到：\n$$a_{1,u}=a_{1,f_u}+a_{f_u,u}$$\n我们可以先枚举出所有满足上式的点，接下来考虑哪个点作为 $u$ 的父节点最合适。\n\n由于 $a_i$ 是正数，所以在 $1$ 到 $u$ 的路径上经过的所有点（此处不含 $u$）中，$f_u$ 必然是离 $1$ 号点最远的点。故把这个点找出来，并将它们连边。注意，此时的边权 $a_{1,u}-a_{1,f_u}$ 必须 $> 0$，否则也是不可行的。\n\n最后再 DFS 判断一下即可。由于 $n\\le 3\\times 10^3$，所以可以对每个点都跑一次 DFS，时间复杂度 $O(n^2)$，可通过。\n\n参考代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=3e3+5;\nint n,a[N][N],fa[N],w[N],dis[N];\nvector<pair<int,int>>g[N];\nbool vis[N];\nvoid dfs(int s,int u,int d){\n    dis[u]=d;\n    for(auto [v,w]:g[u]){\n        if(!vis[v]){\n            vis[v]=1;\n            dfs(s,v,d+w);\n        }\n    }\n}\nsigned main(){\n    ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n    cin>>n;\n    for(int i=1;i<=n;++i) for(int j=i+1;j<=n;++j) cin>>a[i][j],a[j][i]=a[i][j];\n    for(int i=1;i<=n;++i) a[i][i]=0;\n    fa[1]=0;\n    for(int i=2;i<=n;++i){\n        int best=1;\n        for(int j=1;j<=n;++j){\n            if(j!=i){\n                if(a[1][i]==a[1][j]+a[j][i]) if(a[1][j]>a[1][best]) best=j;\n            }\n        }\n        fa[i]=best;\n        w[i]=a[1][i]-a[1][best];\n        if(w[i]<=0){cout<<\"No\"; return 0;}\n        g[best].push_back({i,w[i]});\n        g[i].push_back({best,w[i]});\n    }\n    for(int s=1;s<=n;++s){\n        memset(vis,0,sizeof vis);\n        memset(dis,0,sizeof dis);\n        vis[s]=1;\n        dfs(s,s,0);\n        for(int t=1;t<=n;++t){\n            if(dis[t]!=a[s][t]){cout<<\"No\"; return 0;}\n        }\n    }\n    cout<<\"Yes\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ryih8izw"
+  },
+  {
+   "lid": "4rd5tlw8",
+   "title": "题解：AT_abc451_e [ABC451E] Tree Distance",
+   "category": 2,
+   "time": 1774966467,
+   "upvote": 4,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 715948,
+    "name": "small_lemon_qwq"
+   },
+   "content": "注意到点 $u,v$ 在树中有边的条件为 $\\min\\limits_{k\\neq u,k\\neq v}A_{u,k}+A_{v,k}>A_{u,v}$，其中 $j<i$ 时，$A_{i,j}=A_{j,i}$，原因是如果不是树边，那么 $k$ 只要是 $u,v$ 路径上的点即可，否则一定会走弯路。\n\n这样做是 $\\operatorname{O}(n^3)$ 的，我们注意到数据范围区区 $3000$，而时限有足足六秒，显然可以通过，实现时只要交换循环顺序，使得访问连续化，然后再在代码开头加一个 `#pragma GCC optimize(\"Ofast\")` 即可通过。\n\n最后如果建出了树，求一遍全源最短路，与 $A$ 比较即可。\n\n[AC 记录](https://atcoder.jp/contests/abc451/submissions/74489895)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4rd5tlw8"
+  },
+  {
+   "lid": "qdzfyw4s",
+   "title": "题解：AT_abc451_e [ABC451E] Tree Distance",
+   "category": 2,
+   "time": 1774945711,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 935896,
+    "name": "Shellchen"
+   },
+   "content": "注意到 $A_{1,i}+A_{i,j}=A_{1,j}$ 时，$i$ 是 $j$ 的祖先。于是把所有的点按 $A_{1,i}$ 从小到大排序，额外维护一下深度，扫一遍所有点，每次往前找，找到深度最大的祖先，这个点就是当前点的祖先。这样就能 $O(n^2)$ 确定树的结构。\n\n接下来，通过倍增（或者其它方法）对于所有 $(i,j)$ 求出 $\\operatorname{lca}(i,j)$，判断是否满足 $A_{i,j}=A_{1,i}+A_{1,j}-2A_{1,\\operatorname{lca}(i,j)}$ 即可。如果这里也满足了那这棵树就是对的，直接 `Yes` 就行了。\n\n我写的是倍增 LCA，6s 的时限对于 $O(n^2 \\log n)$ 的复杂度还是比较轻松的。因为我懒得粘代码所以 [Submission](https://atcoder.jp/contests/abc451/submissions/74489665)。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qdzfyw4s"
+  },
+  {
+   "lid": "q4qrx7v9",
+   "title": "题解：AT_abc451_e [ABC451E] Tree Distance",
+   "category": 2,
+   "time": 1774911240,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 768530,
+    "name": "Expert_Dream"
+   },
+   "content": "首先注意到，将边的边权从小到大排序后，去跑一遍最小生成树，对于目前未连通的 $(u,v)$ 他必定是以一条形式出现，而不是路径。所以构造的最小生成树实际上就是题目目标的树。那对于剩下的其他就是路径的距离，所以只需要去对于每一个节点为根，去搜一下判断即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/q4qrx7v9"
+  },
+  {
+   "lid": "73zshx8p",
+   "title": "ABC451E 题解",
+   "category": 2,
+   "time": 1774965305,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 617688,
+    "name": "FXLIR"
+   },
+   "content": "### 思路\n可以发现，我们连边时，在保证是树的情况下，连的肯定是最小的 $n-1$ 个 $A_{i,j}$ 对应的边，因为其它边的权值都大于 $A_{i,j}$，绕路走的话最后的距离不可能符合要求。\n\n然后我们发现，如果按照以上的连边策略，连完边后的图一定是最小生成树。因此可以通过 Kruskal 算法进行连边。 \n\n连完边后，考虑如何判断这个图是否合法。由于 $n \\leq 3000$，对每个点跑一轮 dfs，求出两两之间的距离并判断是否符合条件即可。\n### 代码\n```cpp\n#include<vector>\n#include<cstring>\n#include<iostream>\n#include<algorithm>\n//#define int long long\nusing namespace std;\nconst int N=3e3+5,INF=1e9;\nstruct node{\n\tint x,y,dat;\n\tfriend bool operator <(node ax,node bx){\n\t\treturn ax.dat<bx.dat;\n\t}\n}t[N*N];\nstruct edge{\n\tint v,w;\n};\nbool flag;\nvector<edge> to[N];\nint n,a[N][N],tot,sum,fa[N],dis[N];\nvoid init(){\n\tfor(int i=1;i<=n;i++){\n\t\tfa[i]=i;\n\t}\n}\nint find_fa(int x){\n\treturn fa[x]==x?x:fa[x]=find_fa(fa[x]);\n}\nvoid uni(int x,int y){\n\tint i=find_fa(x),j=find_fa(y);\n\tif(i!=j){\n\t\tfa[i]=j;\n\t}\n}\nvoid dfs(int x,int fa,int qs){\n\tfor(auto v:to[x]){\n\t\tif(v.v!=fa){\n\t\t\tdis[v.v]=dis[x]+v.w;\n\t\t\tif(dis[v.v]!=a[min(qs,v.v)][max(qs,v.v)]){\n\t\t\t\tflag=1;\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tdfs(v.v,x,qs);\n\t\t}\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=i+1;j<=n;j++){\n\t\t\tcin>>a[i][j];\n\t\t\tt[++tot]={i,j,a[i][j]};\n\t\t}\n\t}\n\tsort(t+1,t+tot+1);\n\tinit();\n\tfor(int i=1;i<=tot&&sum<n-1;i++){\n\t\tif(find_fa(t[i].x)!=find_fa(t[i].y)){\n\t\t\tuni(t[i].x,t[i].y);\n\t\t\tto[t[i].x].push_back({t[i].y,a[t[i].x][t[i].y]});\n\t\t\tto[t[i].y].push_back({t[i].x,a[t[i].x][t[i].y]});\n\t\t}\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tmemset(dis,0,sizeof dis);\n\t\tdfs(i,0,i);\n\t\tif(flag){\n\t\t\tcout<<\"No\";\n\t\t\treturn 0;\n\t\t}\n\t}\n\tcout<<\"Yes\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/73zshx8p"
+  },
+  {
+   "lid": "eafz5o6n",
+   "title": "[ABC451E] Tree Distance",
+   "category": 2,
+   "time": 1774946859,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 711859,
+    "name": "Seqfrel"
+   },
+   "content": "# [ABC451E] Tree Distance\n\n## 思路\n\n构造一棵树，对于一棵树中相邻的三个点 $i,j,k$，我们令 $k$ 代表 $i,j$ 中间的点。\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/qqiz67o8.png)\n\n这棵树中 $\\operatorname{dis}(i,j)$ 即为 $A_{i,k}+A_{k,j}$。仅当 $\\operatorname{dis}(i,j)=A_{i,j}$ 时树才合法。\n\n那么 $A_{i,j}$ 要成为 $A_{i,k}$ 与 $A_{k,j}$ 的和，首先得是三个权里最大的。\n\n对于任意三个点也是一样的，不连边的距离要等于连了边的距离和。所以我们去连小的边，留下最大的边，也就是构造**最小生成树**保证最优。\n\n然后跑 $n$ 轮 DFS 求出两两点之间的距离，判断他们是否等于 $A_{i,j}$ 即可。这部分的时间复杂度为 $O(n^2)$。\n\n## 实现\n\n用 Kruskal 实现的时间复杂度为 $O(n^2\\log n^2)$。用 Prim 可以达到 $O(n^2\\log n)$。均可通过此题。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=3010;\nint n,tot;\nint g[N][N];\nstruct Node{\n    int from,to,w;\n}e[N*N];\nstruct eNode{\n    int to,nxt,w;\n}e2[N*N];\nint h[N],toth;\nvoid Add(int u,int v,int w){\n    toth++;\n    e2[toth].to=v;\n    e2[toth].w=w;\n    e2[toth].nxt=h[u];\n    h[u]=toth;\n}\nbool cmp(Node x,Node y){\n    return x.w<y.w;\n}\nint fa[N];\nint Find(int x){\n    if(fa[x]==x) return x;\n    else return fa[x]=Find(fa[x]);\n}\nvoid Merge(int x,int y){\n    x=Find(x),y=Find(y);\n    fa[x]=y;\n}\nvoid Kruskal(){\n    for(int i=1;i<=n;i++) fa[i]=i;\n    int num=0;\n    for(int i=1;i<=tot;i++){\n        int u=e[i].from,v=e[i].to,w=e[i].w;\n        int fu=Find(u),fv=Find(v);\n        if(fu!=fv){\n            Merge(fu,fv);\n            Add(u,v,w),Add(v,u,w);\n            num++;  \n            if(num==n-1) return ;\n        }\n    }\n}\nint dis[N][N];\nvoid dfs(int s,int u,int fa){\n    for(int i=h[u];i;i=e2[i].nxt){\n        int v=e2[i].to;\n        if(v==fa) continue;\n        dis[s][v]=dis[s][u]+e2[i].w;\n        dfs(s,v,u);\n    }\n}\nsigned main(){\n    ios::sync_with_stdio(false);\n    cin.tie(0),cout.tie(0);\n    cin>>n;\n    for(int i=1;i<=n-1;i++){\n        for(int j=i+1;j<=n;j++){\n            int w;\n            cin>>w;\n            e[++tot]=(Node){i,j,w};\n            g[i][j]=w;\n        }\n    }\n    sort(e+1,e+1+tot,cmp);\n    Kruskal();\n    for(int i=1;i<=n;i++) dfs(i,i,0);\n    for(int i=1;i<n;i++){\n        for(int j=i+1;j<=n;j++){\n            if(dis[i][j]!=g[i][j]){\n                cout<<\"No\";\n                return 0;\n            }\n        }\n    }\n    cout<<\"Yes\";\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/eafz5o6n"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_abc451_e",
+ "fetched_at": "2026-12-30T13:29:17+08:00",
+ "source": "luogu.com.cn"
+}

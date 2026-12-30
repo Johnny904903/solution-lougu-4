@@ -1,0 +1,290 @@
+{
+ "pid": "CF2018C",
+ "type": "CF",
+ "name": "Tree Pruning",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  208
+ ],
+ "tagNames": [
+  "贪心",
+  "树的遍历"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n7\n1 2\n1 3\n2 4\n2 5\n4 6\n4 7\n7\n1 2\n1 3\n1 4\n2 5\n3 6\n5 7\n15\n12 9\n1 6\n6 14\n9 11\n8 7\n3 5\n13 5\n6 10\n13 15\n13 6\n14 12\n7 2\n8 1\n1 4",
+   "2\n2\n5"
+  ]
+ ],
+ "content": {
+  "name": "Tree Pruning",
+  "background": null,
+  "description": "你有一棵以 $1$ 号节点为根的树，共有 $n$ 个节点。在本题中，叶子节点指的是度数为 $1$ 且不是根节点的节点。\n\n每次操作，你可以移除一个叶子节点及其与树相连的那条边（这样可能会产生新的叶子节点）。你需要进行最少多少次操作，才能使得这棵以 $1$ 号节点为根的树的所有叶子节点都处于距离根节点相同的位置？",
+  "formatI": "每个测试点包含多组测试用例。第一行包含一个整数 $t$（$1 \\le t \\le 10^4$），表示测试用例的数量。\n\n每个测试用例的第一行包含一个整数 $n$（$3 \\leq n \\leq 5 \\cdot 10^5$），表示节点数。\n\n接下来的 $n-1$ 行，每行包含两个整数 $u$ 和 $v$（$1 \\leq u, v \\leq n$，$u \\neq v$），表示一条连接 $u$ 和 $v$ 的边。保证给出的边构成一棵树。\n\n保证所有测试用例中 $n$ 的总和不超过 $5 \\cdot 10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数，表示达到目标所需的最小操作次数。",
+  "hint": "在前两个示例中，树的结构如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF2018C/46789adad3b93ca642b297f7ca0ca574c7f98f60.png)\n\n在第一个示例中，通过移除边 $(1, 3)$ 和 $(2, 5)$，最终树的所有叶子节点（节点 $6$ 和 $7$）都处于距离根节点（节点 $1$）为 $3$ 的位置。答案为 $2$，即最少需要移除的边数。\n\n在第二个示例中，移除边 $(1, 4)$ 和 $(5, 7)$ 后，所有叶子节点（节点 $4$ 和 $5$）都处于距离根节点（节点 $1$）为 $2$ 的位置。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "u66go84c",
+   "title": "CF2019E题解",
+   "category": 2,
+   "time": 1727494632,
+   "upvote": 10,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 821481,
+    "name": "Enoch_xm"
+   },
+   "content": "代码附有详细的注释，建议题解和代码相互对应着看。\n\n默认根节点 $1$ 深度为 $0$，假设**当前**维护的树满足叶子的深度都为 $dep$，不难发现从深度 $dep$ 转移到深度 $dep+1$ 是一个 bfs 的过程。\n\n![](https://s21.ax1x.com/2024/09/28/pA1prr9.jpg)\n\n考虑维护 bfs 每一层的点，转移时遇到没有儿子的点（如图右从点 $4$ 转移到下一层）就删去，且递归地考虑父亲是否该删除（如图左从点 $5$ 转移到下一层，只删去点 $5$ 而不删去还有另外儿子的点 $2$，假如 $2, 5$ 中间还有若干点也将一并删除）。\n\n遍历所有的深度，得到合法树的最大点数即可求出最小删点次数。\n\n```cpp\n// by xm\n// 2024.9.27\n#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nusing ull = unsigned long long;\nconst ll N = 5e5 + 5, Inf = 1e18;\n\nll T = 1, n, fa[N], de[N]; // fa:父亲, de:度数(无向图)\nvector<ll> G[N];\n\nvoid solution() {\n\tcin >> n;\n\tfor(int i = 1; i <= n; i++) de[i] = fa[i] = 0, G[i].clear();\n\tfor(int i = 1, u, v; i < n; i++) {\n\t\tcin >> u >> v;\n\t\tG[u].push_back(v); G[v].push_back(u);\n\t\tde[u]++, de[v]++;\n\t}\n\tvector<ll> lst = {1}; // bfs的上一层, 初始 {1}\n\tll ans = 0, tot = 1; // ans:最大点数, tot:当前树点数\n\tfor(ll dep = 1; dep <= n; dep++) {\n\t\tvector<ll> q; // bfs当前层\n\t\tfor(auto u : lst) {\n\t\t\tfor(auto v : G[u]) { // bfs出lst的下一层\n\t\t\t\tif(v == fa[u]) continue;\n\t\t\t\tfa[v] = u;\n\t\t\t\tq.push_back(v);\n\t\t\t\ttot++; // 点数+1\n\t\t\t}\n\t\t\twhile(u != 1 && de[u] - 1 == 0) { // 非根节点的儿子个数等于度数-1\n\t\t\t\tde[fa[u]]--, de[u]--; // u没有儿子, 删掉(u, fa[u])\n\t\t\t\ttot--; // 点数-1\n\t\t\t\tu = fa[u]; // 递归处理fa[u], 要求删掉一条连续的链\n\t\t\t}\n\t\t}\n\t\tans = max(ans, tot); // 最大点数\n\t\tlst = q; // 记录上一层\n\t}\n\tcout << n - ans << \"\\n\"; // 最小删点次数\n}\n\ndouble ST, ED;\nint main() {\n\tios::sync_with_stdio(false), cin.tie(nullptr);\n\tST = clock(); cin >> T; while(T--) solution(); ED = clock();\n\tcerr << 1000 * (ED - ST) / CLOCKS_PER_SEC << \"ms\\n\";\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u66go84c"
+  },
+  {
+   "lid": "scvaxs4q",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728032913,
+   "upvote": 6,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 1342106,
+    "name": "TianTianChaoFang"
+   },
+   "content": "# 分析\n\n好像官方题解是反向求解的，这里提供一个正向求解的思路，即直接求出最后所有叶节点到根的距离相同为 $x$ 时需要删除的结点数 $ans_x$ 。\n\n如果我们最后到根的相同距离为 $x$，那么答案有两个组成部分。\n\n第一个部分，若到根距离为 $x$ 的结点是一个中间结点，也就是说这个结点还有子节点，那么直接把比这个点更深的子树都删掉即可。\n\n第二个部分，对于每一个分枝，若这个分支的最深深度小于 $x$ ，那么这一整个分支都得删掉。因为这个分枝只要有剩余，它的叶节点到根的距离一定小于 $x$ 。只有被完全剪掉，才会不剩余叶节点，才会没有到根距离小于 $x$ 的叶节点。\n\n因此，我们只需要处理出所有剪完后叶节点到根的距离的删减数，再所有答案取最小就行了，而这个过程，也只需要一次 **DFS** 就能完成。\n\n对于第一个部分，只需要在 DFS 的过程维护一下**下方子树的大小**，在每一层加上所有下方子树大小即可。\n\n对于第二个部分，对于每一个点，我们记录一下这个点所代表的子树的**最深深度**，那么想一下，是不是只要最后要保留的叶节点到根的距离大于这个结点的深度，这个结点就得被删掉。\n\n所以，我们可以用 **差分数组** 来维护这一件事。\n记 $mx_i$ 为结点 $i$ 的子树的最深深度，$z$ 数组是第二部分的答案数组的差分数组，因此每一个点对第二部分的答案数组贡献就是对 $z_{mx_i + 1} + 1$ 。\n\n最后，把两部分的答案加一下就行了，然后对所有情况的答案取最小即可。\n\n上代码！\n\n# AC CODE\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define inf INT64_MAX\n#define ull unsigned long long\n\nusing namespace std;\n\nconst int N = 6e5 + 9;\nint d[N], k[N], sz[N], z[N];\n//d：当前结点深度  k：保留的距离要减掉的结点数  sz：当前结点代表的子树大小  z：第二部分答案的差分数组\nint mx[N];//当前结点最深深度\nint dmx;\n\nvector<int> g[N];\n\nvoid dfs(int st, int pre)//st：当前结点  pre：父节点\n{\n\tif(st != 1)d[st] = d[pre] + 1;\n\tdmx = max(dmx, d[st]);//求出整棵树的最深深度\n\t\n\tsz[st] = 1;\n\t\n\tif(g[st].size() == 1 && st != 1)\n\t{\n\t\tmx[st] = d[st];\n\t}\n\t \n\tfor(auto &i : g[st])\n\t{\n\t\tif(i == pre)continue;\n\t\t\n\t\tdfs(i, st);\n\t\tk[d[st]] += sz[i];//第一部分答案\n\t\tsz[st] += sz[i];\n\t\tmx[st] = max(mx[st], mx[i]);\n\t}\n\t\n\tif(st != 1)z[mx[st] + 1] ++;//给第二部分答案做贡献\n}\n\nvoid init(int n)\n{\n\tfor(int i = 1;i <= n + 10;i ++)\n\t{\n\t\tg[i].clear();\n\t\tk[i] = 0;\n\t\tsz[i] = 0;\n\t\tz[i] = 0;\n\t\tmx[i] = 0;\n\t}\n\tdmx = 0;\n}\n\nvoid solve()\n{\n\tint n;cin >> n;\n\t\n\tinit(n);\n\t\n\tfor(int i = 1;i < n;i ++)\n\t{\n\t\tint u, v;cin >> u >> v;\n\t\tg[u].push_back(v);\n\t\tg[v].push_back(u);\n\t}\n\t\n\td[1] = 0;\n\tdfs(1, -1);\n\t\n\tfor(int i = 1;i <= dmx;i ++)z[i] += z[i - 1];//差分数组前缀和求出第二部分的答案\n\tfor(int i = 1;i <= dmx;i ++)k[i] += z[i];//两部分答案求和\n\t\n\tint ans = inf;\n\t\n\tfor(int i = 1;i <= dmx;i ++)ans = min(ans, k[i]);\n\t\n\tcout << ans << '\\n';\n}\n\nsigned main()\n{\n    ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n\n    int t = 1;cin >> t;\n    while(t --)solve();\n\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/scvaxs4q"
+  },
+  {
+   "lid": "ql6fw6rg",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728020116,
+   "upvote": 5,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 766339,
+    "name": "Crazyouth"
+   },
+   "content": "## 分析\n\n~~为什么要写树剖啊。~~\n\n首先枚举最终所有叶子所在的层数 $h$，显然对于所有大于 $h$ 层的节点需要全部删除，并且如果有某一个不到 $h$ 层的子树，该子树需要全部删除。记录一下每层的节点数，每个节点子树内的最大深度，以及它们分别的前缀和即可。\n\n~~赛时本题唯一难点在于发现它不难。~~\n\n## AC Code\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=5e5+10;\nint dep[N],depcnt[N],mxdep[N],mxcnt[N],summx[N],h,sumdep[N];\nvector<int> G[N];\nvoid dfs(int u,int fa)\n{\n\tdepcnt[dep[u]]++;\n\tmxdep[u]=dep[u];\n\tfor(auto v:G[u])\n\t{\n\t\tif(v==fa) continue;\n\t\tdep[v]=dep[u]+1;\n\t\tdfs(v,u);\n\t\tmxdep[u]=max(mxdep[u],mxdep[v]); \n\t}\n\tmxcnt[mxdep[u]]++;\n}\nvoid solve()\n{\n\tint n;\n\tcin>>n;\n\tfor(int i=1;i<=n;i++) G[i].clear(),G[i].shrink_to_fit();\n\tfor(int i=1;i<n;i++)\n\t{\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tG[u].push_back(v);\n\t\tG[v].push_back(u);\n\t}\n\tfor(int i=1;i<=n;i++) dep[i]=mxdep[i]=depcnt[i]=mxcnt[i]=summx[i]=sumdep[i]=0;\n\tsumdep[n+1]=0;\n\tdfs(1,0);\n\th=mxdep[1];\n\tfor(int i=1;i<=h;i++) summx[i]=summx[i-1]+mxcnt[i];\n\tfor(int i=h;i;i--) sumdep[i]=sumdep[i+1]+depcnt[i];\n\tint ans=1e9;\n\tfor(int i=1;i<=h;i++) ans=min(ans,sumdep[i+1]+summx[i-1]);\n\tcout<<ans<<'\\n';\n}\nint main()\n{\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tint t;\n\tcin>>t;\n\twhile(t--) solve();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ql6fw6rg"
+  },
+  {
+   "lid": "pg8kv3oj",
+   "title": "CF2018C Tree Pruning 题解",
+   "category": 2,
+   "time": 1727964583,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 1,
+   "author": {
+    "uid": 475329,
+    "name": "Larryyu"
+   },
+   "content": "## _Description_\n\n给定一棵有 $n$ 个点的以 $1$ 为根的树，在此问题中，叶子节点被定义为非根的度数为一的点。\n\n每次操作可以删去一个叶子节点及其相连的边，你需要求出最小的操作次数，使得操作后所有叶子节点到根节点的距离相同。\n\n## _Solution_\n\n考虑一条边什么情况下不会被删去。\n\n对于 $(x,y)$ 这条边，设 $y$ 为深度较大的那个点，$z$ 为 $y$ 子树内深度最大的点，那么只要操作完后的叶子深度在 $[dep_y,dep_z]$ 范围内，那么这条边就不会被删去，对区间 $[dep_y,dep_z]$ 加 $1$ 即可。\n\n最后叶子深度则为所有可能深度中被加次数最大的那个深度，答案为边数减去其被加的次数。\n\n发现这是区间加，单点查询，你可以用你喜欢的数据结构维护，如线段树、树状数组、分块等。\n\n代码用线段树实现，复杂度 $O(n\\log n)$。\n\n## _Code_\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long\n#define ls x<<1\n#define rs x<<1|1\nint t;\nint n,tot;\nint head[1000010],dep[1000010];\nstruct edge{\n\tint to,next;\n}e[1000010];\nvoid add(int x,int y){\n\te[++tot]=edge{y,head[x]};\n\thead[x]=tot;\n}\nstruct tree{\n\tint sum;\n}tr[2000020];\nvoid build(int x,int l,int r){\n\ttr[x].sum=0;\n\tif(l==r) return ;\n\tint mid=l+r>>1;\n\tbuild(ls,l,mid);\n\tbuild(rs,mid+1,r);\n}\nvoid update(int x,int l,int r,int L,int R){\n\tif(l>=L&&r<=R){\n\t\ttr[x].sum++;\n\t\treturn ;\n\t}\n\tint mid=l+r>>1;\n\tif(L<=mid) update(ls,l,mid,L,R);\n\tif(R>=mid+1) update(rs,mid+1,r,L,R);\n}\nint query(int x,int l,int r,int k){\n\tif(l==r) return tr[x].sum;\n\tint mid=l+r>>1,ans=tr[x].sum;\n\tif(k<=mid) return ans+query(ls,l,mid,k);\n\telse return ans+query(rs,mid+1,r,k);\n}\nint dfs(int x,int fax){\n\tdep[x]=dep[fax]+1;\n\tint maxn=dep[x];\n\tfor(int i=head[x];i;i=e[i].next){\n\t\tint y=e[i].to;\n\t\tif(y==fax) continue;\n\t\tint z=dfs(y,x);\n\t\tupdate(1,1,n,dep[x]+1,z);\n\t\tmaxn=max(maxn,z);\n\t}\n\treturn maxn;\n}\nvoid init(){\n\ttot=0;\n\tfor(int i=1;i<=n;i++){\n\t\thead[i]=0;\n\t}\n\tbuild(1,1,n);\n}\nvoid solve(){\n\tcin>>n;\n\tinit();\n\tfor(int i=1;i<n;i++){\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tadd(x,y),add(y,x);\n\t}\n\tdfs(1,0);\n\tint ans=0;\n\tfor(int i=1;i<=n;i++){\n\t\tans=max(ans,query(1,1,n,i));\n\t}\n\tcout<<n-1-ans<<'\\n';\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(nullptr);\n\tcin>>t;\n\twhile(t--){\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pg8kv3oj"
+  },
+  {
+   "lid": "ulrpyort",
+   "title": "CF2018C Tree Pruning 题解",
+   "category": 2,
+   "time": 1728124945,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 481893,
+    "name": "Super_Cube"
+   },
+   "content": "# Solution\n\n题意：一棵树，每次可以删除一个叶子，问最少几次可使所有叶子到 $1$ 的距离相等。\n\n若最后每个叶子到 $1$ 的距离为 $d$，那么需要删除的节点要不然自身深度 $>d$，要不然子树内最大深度 $<d$。从大到小枚举 $d$ 以做到快速更新当前答案。\n\n# Code\n\n```cpp\n#include<bits/stdc++.h>\nstd::vector<int>v[500005];\nint g[500005],w[500005];\nint dep[500005];\nint val[500005];\nvoid dfs(int p,int dad){\n\tdep[p]=dep[dad]+1;\n\t++w[dep[p]];\n\tval[p]=dep[p];\n\tfor(const int&i:v[p])\n\t\tif(i!=dad)dfs(i,p),val[p]=std::max(val[p],val[i]);\n\t++g[val[p]];\n}\nint T,n,ans,pre,suf;\nint main(){\n\tscanf(\"%d\",&T);\n\twhile(T--){\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<=n;++i)\n\t\t\tv[i].clear(),g[i]=w[i]=0;\n\t\tfor(int i=1,x,y;i<n;++i)\n\t\t\tscanf(\"%d%d\",&x,&y),\n\t\t\tv[x].push_back(y),v[y].push_back(x);\n\t\tv[1].push_back(0);\n\t\tpre=n;suf=0;\n\t\tdfs(1,0);\n\t\tans=n-1;\n\t\tfor(int i=n;i!=1;--i){\n\t\t\tpre-=g[i];\n\t\t\tans=std::min(ans,pre+suf);\n\t\t\tsuf+=w[i];\n\t\t}\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ulrpyort"
+  },
+  {
+   "lid": "vot502r4",
+   "title": "题解 CF2018C【Tree Pruning】",
+   "category": 2,
+   "time": 1727701958,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 137242,
+    "name": "Diaоsi"
+   },
+   "content": "[Tree Pruning](https://codeforces.com/contest/2018/problem/C)\n\n~~怎么没人写长剖呢~~\n\n首先有一个显然的 DP，设 $f_{x,i}$ 表示使 $x$ 子树内的叶子节点深度都为 $i$ 所需要的最少操作次数。\n\n发现第二维状态跟深度有关，可以用长链剖分优化转移。沿用重链剖分的定义，设儿子中子树深度最大的儿子为重儿子，否则为轻儿子。重儿子构成的链则称为长链。\n\n不难发现对于任意一个节点 $x$ ，其所有轻儿子对应的长链深度都不会比 $x$ 所在长链的深度更大。记 $x$ 的重儿子为 $s_x$，将轻重儿子分开合并，合并重儿子时直接继承：\n\n$$\n\\begin{aligned}\nf_{x,i}\\ &\\leftarrow\\ f_{s_x,i-1}\\,,\\quad i>1\\\\\nf_{x,1}\\ &\\leftarrow\\ \\big|\\mathrm{sub}(x)\\big|-1\n\\end{aligned}\n$$\n\n其中 $\\big|\\mathrm{sub}(x)\\big|$ 表示 $x$ 子树的大小。\n\n合并轻儿子时将对应的深度相加，记儿子 $y$ 所在的长链深度为 $l$：\n\n$$\n\\begin{aligned}\nf_{x,i}\\ &\\leftarrow\\ f_{x,i}+f_{y,i-1},\\quad 1<i\\leq l\\\\\nf_{x,i}\\ &\\leftarrow\\ f_{x,i}+|\\mathrm{sub}(y)|,\\quad l<i\n\\end{aligned}\n$$\n\n分析一下转移的时间复杂度，$s_x$ 的继承可以做到 $\\mathcal{O}(1)$。$y$ 的转移分为两部分，第一部分的暴力转移的操作次数为 $y$ 子树的深度，同时对应着 $y$ 长链的深度。$y$ 所在的长链不会比 $s_x$ 延伸下去的长链更长，所以可以认为每条长链只会在链顶被合并一次。单次时间复杂度为 $\\mathcal{O}(l)$，总时间复杂度为 $\\mathcal{O}\\big(\\sum l\\big)=\\mathcal{O}(n)$。\n\n第二部分的转移需要支持区间加，这部分可以用线段树维护，但是我们并不关心区间信息，所以直接在长链上打 tag 就可以了。由于每条长链上的节点在 DFS 序上都是连续的，直接对 DFS 做 DP 即可。\n\n时间复杂度 $\\mathcal{O}(n)$，代码非常好写，基本没有细节。\n\n\n```cpp\n#include<bits/stdc++.h>\n#define fi first\n#define se second\n#define mp make_pair\n#define pb push_back\ntypedef long long ll;\ntypedef long double ld;\nusing namespace std;\nconst int N=500010,M=5000010,INF=0x3f3f3f3f;\nint T,n,num,ans,d[N],f[N],ff[N],id[N],mx[N],sz[N],ed[N],son[N],tag[N];\nvector<int> h[N];\nvoid add(int x,int y){\n\th[x].pb(y);\n}\nvoid dfs1(int x,int fa){\n\td[x]=d[fa]+1;\n\tff[x]=fa;\n\tmx[x]=d[x];\n\tsz[x]=1;\n\tfor(int y:h[x]){\n\t\tif(y==fa)continue;\n\t\tdfs1(y,x);\n\t\tsz[x]+=sz[y];\n\t\tif(mx[y]>mx[son[x]])mx[x]=mx[y],son[x]=y;\n\t}\n}\nvoid dfs2(int x,int fa){\n\tid[x]=++num;\n\tif(son[x])dfs2(son[x],fa),ed[x]=ed[son[x]];\n\telse ed[x]=x;\n\tfor(int y:h[x]){\n\t\tif(y==ff[x]||y==son[x])continue;\n\t\tdfs2(y,y);\n\t}\n}\nvoid dfs(int x,int fa){\n\tif(son[x]){\n\t\tdfs(son[x],x);\n\t\tf[id[x]]=sz[x]-1;\n\t}\n\tfor(int y:h[x]){\n\t\tif(y==fa||y==son[x])continue;\n\t\tdfs(y,x);\n\t\tfor(int j=0,t=0;j<=id[ed[y]]-id[y];j++){\n\t\t\tint u=id[x]+j+1,v=id[y]+j;\n\t\t\tt+=tag[v],f[u]+=f[v]+t;\n\t\t}\n\t\ttag[id[x]+id[ed[y]]-id[y]+1+1]+=sz[y];\n\t}\n}\nvoid solve(){\n\tcin>>n;\n\tans=n;num=0;\n\tfor(int i=1;i<=n;i++){\n\t\th[i].clear();\n\t\tf[i]=tag[i]=0;\n\t\tff[i]=ed[i]=son[i]=0;\n\t}\n\tfor(int i=1;i<n;i++){\n\t\tint x,y;\n\t\tcin>>x>>y;\n\t\tadd(x,y);add(y,x);\n\t}\n\tdfs1(1,0);\n\tdfs2(1,1);\n\tdfs(1,0);\n\tfor(int i=id[1],t=0;i<=id[ed[1]];i++)\n\t\tt+=tag[i],ans=min(ans,f[i]+t);\n\tcout<<ans<<'\\n';\n}\nint main(){\n\tios::sync_with_stdio(false);cin.tie(0);cout.tie(0);\n\tcin>>T;\n\twhile(T--)solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vot502r4"
+  },
+  {
+   "lid": "5eklhi8s",
+   "title": "CF2018C Tree Pruning - Solution",
+   "category": 2,
+   "time": 1728030518,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 551861,
+    "name": "strcmp"
+   },
+   "content": "看到题很快就会了。\n\n显然的枚举最后叶子的深度都为 $d$，将所有深度恰好为 $d$ 的结点拉出来钦定它们是叶子。除了它们到根的链并之外其它结点都必须删完。\n\n于是答案就是枚举深度，计算相同深度的结点到根的链并的最大值，然后用 $n$ 减去它即可。\n\n计算链并最傻瓜的做法就是按 dfs 序排序然后用深度和减去相邻结点 lca 的深度。（ZJOI 语言的结论）\n\n因为笔者完全不想思考于是直接倍增套了这个结论做了，当然实际上是可以 bfs 序线性维护好它的 lca 的。\n\n时间复杂度 $\\Theta(Tn\\log n)$，可以通过。\n\n```cpp\n#include <bits/stdc++.h>\n#define X first\n#define Y second\n#define rep(i, a, b) for (int i = a; i <= b; i++)\n#define per(i, a, b) for (int i = a; i >= b; i--)\n#define pb push_back\nusing namespace std;\ntypedef long long int ll;\nusing pii = pair<int, int>;\nconst int maxn = 5e5 + 10, mod = 1e9 + 7;\nint T, n, q[maxn], hd, tl, d[maxn], dfn[maxn], tot = 0, fa[maxn][21]; vector<int> g[maxn], b[maxn];\nvoid dfs(int u, int f) {\n\tfa[u][0] = f; dfn[u] = ++tot; d[u] = d[f] + 1;\n\trep(i, 1, 20) fa[u][i] = fa[fa[u][i - 1]][i - 1];\n\tfor (int v : g[u]) if (v != f) dfs(v, u);\n}\ninline int lca(int x, int y) {\n\tif (x == y) return x;\n\tper(i, 20, 0) if (fa[x][i] != fa[y][i]) x = fa[x][i], y = fa[y][i];\n\treturn fa[x][0];\n}\nint main() {\n\tscanf(\"%d\", &T);\n\twhile (T--) {\n\t\tscanf(\"%d\", &n);\n\t\tfor (int i = 1, x, y; i < n; i++) scanf(\"%d%d\", &x, &y), g[x].pb(y), g[y].pb(x);\n\t\tdfs(1, 0); int ans = n;\n\t\trep(i, 1, n) b[d[i]].pb(i);\n\t\trep(i, 1, n) {\n\t\t\tif (!b[i].empty()) {\n\t\t\t\tsort(b[i].begin(), b[i].end(), [&](int i, int j) { return dfn[i] < dfn[j]; }); \n\t\t\t\tint sum = 0; for (int v : b[i]) sum += d[v];\n\t\t\t\trep(j, 0, (int)b[i].size() - 2) sum -= d[lca(b[i][j], b[i][j + 1])]; ans = min(ans, n - sum);\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\", ans);\n\t\tfor (int i = 1; i <= n; i++) g[i].clear(), b[i].clear(); tot = 0;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5eklhi8s"
+  },
+  {
+   "lid": "d2y0g1z1",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728013549,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 304534,
+    "name": "qnqfff"
+   },
+   "content": "### 思路\n\n考虑从大到小枚举最后树的高度 $h$，显然深度大于 $h$ 的点都要删，考虑剩下哪些点要删，将深度等于 $h$ 的点的到根链标记，则剩下的没标记的点都要删，答案取每个 $h$ 对应要删的点个数的 $\\min$ 即可，因为每个点只会被标记一次，所以时间复杂度是 $O(n)$ 的。\n\n### 代码\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\n#define getchar() (p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<23],*p1=buf,*p2=buf,ubuf[1<<23],*u=ubuf;\nint read(){int p=0,flg=1;char c=getchar();while(c<'0'||c>'9') {if(c=='-') flg=-1;c=getchar();}while(c>='0'&&c<='9') {p=p*10+c-'0';c=getchar();}return p*flg;}\nint T,n,dep[500010],f[500010],flg[500010];vector<int>e[500010],d[500010];\nvoid dfs(int u,int fa){dep[u]=dep[fa]+1;f[u]=fa;d[dep[u]].push_back(u);for(auto v:e[u]) if(v^fa) dfs(v,u);}\nvoid solve(){\n\tn=read();for(int i=1;i<=n;i++) e[i].clear(),d[i].clear(),flg[i]=0;for(int i=1;i<n;i++){int u=read(),v=read();e[u].push_back(v);e[v].push_back(u);}dfs(1,0);flg[1]=1;\n\tint ans=n-1,res=1;for(int i=n,sum=0;i>=1;i--){for(auto u:d[i]){while(!flg[u]) {flg[u]=1;res++;u=f[u];}}ans=min(ans,n-res+sum);sum+=d[i].size();}cout<<ans<<'\\n';\n}\nsigned main(){\n\tT=read();while(T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/d2y0g1z1"
+  },
+  {
+   "lid": "arawhny9",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1727946156,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 820837,
+    "name": "__3E24AC7002AD9292__"
+   },
+   "content": "这 Div2 E 比 C 还简单，虽然我都场切了。\n\n考虑枚举最终结果里叶子深度 $dep$，我们考虑枚举的时候，把原来超过深度 $dep$ 的点全部剪掉，不足 $dep$ 深度的叶子一块剪掉。\n\n首先考虑把超过部分剪掉，这个很简单，只需要处理每个点的深度并计算 $\\leq dep$ 的节点个数即可。\n\n然后不足的部分，假设上次枚举 $dep-1$ 保留了某个叶子 $u$，其深度为 $dep-1$，那么可以考虑让 $u$ 不断跳父亲节点 $fa$，并不断删掉 $fa$ 的子树，直到跳到了某个节点 $v$，且 $v$ 的子树存在节点的深度为 $dep$，此时保留 $v$ 以及其祖先节点。\n\n这个过程可以使用广搜轻松实现，时间复杂度均摊 $\\Theta(n)$。\n\n```cpp\nwhile (1){\n\twhile (!q.empty()){\n\t\tint x=q.front().fr,fa=q.front().sc,t=0;\n\t\tq.pop();\n\t\tfor (auto y:e[x])\n\t\t\tif (y!=fa){\n\t\t\t\tc[x]++;\n\t\t\t\tffa[y]=x;\n\t\t\t\tq2.push({y,x});\n\t\t\t\tt=1;\n\t\t\t}\n\t\tif (!t) q3.push({x,fa});\n\t}\n\tif (q2.empty()) break;\n\ts+=q2.size();\n\twhile (!q2.empty()){\n\t\tq.push(q2.front());\n\t\tq2.pop();\n\t}\n\twhile (!q3.empty()){\n\t\tint x=q3.front().fr,fa=q3.front().sc;\n\t\tq3.pop();\n\t\tif (c[x]||vis[x]) continue;\n\t\tvis[x]=1;\n\t\ts--,c[fa]--,q3.push({fa,ffa[fa]});\n\t}\n\tans=min(ans,n-s);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/arawhny9"
+  },
+  {
+   "lid": "v57hxd5m",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1727939342,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 222865,
+    "name": "StеlІаwіnD"
+   },
+   "content": "从小到大枚举深度 $D$，那么深度小于 $D$ 的叶子再也没有用了，全部直接摘掉，这部分可以优先队列维护。深度大于 $D$ 的所有结点全部留不住，直接 DFS 预处理深度后缀和即可。答案就是两个部分相加求最小值。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v57hxd5m"
+  },
+  {
+   "lid": "m7scq9hd",
+   "title": "CF2018C 题解",
+   "category": 2,
+   "time": 1728638253,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 326172,
+    "name": "Wuming_Shi"
+   },
+   "content": "# CF2018C 题解\n## 题意\n给定一个 $n$ 个结点的树，根为 $1$，每次操作可以删除一个叶子结点及其连到父亲的边，问至少多少次能使每个叶子结点到根的距离都相同。\n## 思路\n先说一下大体的思路。\n\n枚举最终的深度 $d$，则所有深度小于 $d$ 的叶子结点必须删掉，以及所有深度大于 $d$ 的结点（无论是否是叶子）也都要删掉。注意第一种情况可能会产生新的叶子节点，这种结点也要删掉。求出对于每个 $d$ 答案取最小值即可。\n\n### 实现细节\n\n首先需要一个 `sum1` 变量（作用下文说明），一个 `cnt` 数组用来统计每个结点的子结点个数。\n\n考虑从小到大枚举 $d$，用一个 `vector` 存储深度为 $d$ 的所有结点。初始时 `vector` 内只有根。在增加 $d$ 时，要做这两件事：\n1. 枚举 `vector` 内的结点，如果它是叶子节点，就删掉，并跳到它的父亲，将父亲的 `cnt` 减一。如果这时父亲的 `cnt` 变成零，即变为叶子结点，就把它删掉，接着往上跳。每删掉一个数就把 `sum1` 加一，这是上文第一种情况的贡献。\n2. 将 `vector` 内所有结点的所有儿子都放进来，把原来的结点都清掉。用变量 `sum2` 统计新加入的结点的子树大小（不包括它自己），这是上文第二种情况的贡献。\n\n那么深度为 $d$ 时的答案即为 `sum1+sum2`。注意 `sum1` 在每次循环中不需要清零，而 `sum2` 需要。\n\n## 代码\n~~~cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 5e5 + 10;\nint t, n;\nstruct Edge {\n    int to, nxt;\n}edge[MAXN << 1]; int tot, head[MAXN];\nint sz[MAXN], fa[MAXN];\nvector<int> pnt, tmp;\nint cnt[MAXN];\n\nvoid addedge(int u, int v) {\n    edge[++tot] = {v, head[u]};\n    head[u] = tot;\n}\n\nvoid dfs(int pos, int f) {\n    fa[pos] = f;\n    for (int i = head[pos]; i; i = edge[i].nxt) {\n        int to = edge[i].to;\n        if (to == f) continue;\n        dfs(to, pos);\n        sz[pos] += sz[to] + 1;\n        ++cnt[pos];\n    }\n}\n\nvoid solve() {\n    cin >> n;\n    for (int i = 1; i < n; i++) {\n        int u, v; cin >> u >> v;\n        addedge(u, v); addedge(v, u);\n    }\n    dfs(1, 0);\n    pnt.push_back(1);\n    int ans = sz[1], sum1 = 0;\n    while (pnt.size()) {\n        int sum2 = 0;\n        for (int i : pnt) {\n            bool bb = 0;\n            for (int j = head[i]; j; j = edge[j].nxt) {\n                int to = edge[j].to;\n                if (to == fa[i]) continue;\n                bb = 1;\n                tmp.push_back(to);\n                sum2 += sz[to];\n            }\n            if (!bb) {\n                int p = i;\n                while (p) {\n                    if (cnt[p]) break;\n                    cnt[fa[p]]--;\n                    p = fa[p];\n                    ++sum1;\n                }\n            }\n        }\n        pnt = tmp; tmp.clear();\n        ans = min(ans, sum1 + sum2);\n    }\n\n    cout << ans << endl;\n}\n\nvoid init() {\n    pnt.clear(); tmp.clear();\n    for (int i = 1; i <= n; i++) {\n        sz[i] = fa[i] = 0;\n        head[i] = 0;\n    }\n    tot = 0;\n}   \n\nsigned main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0); cout.tie(0);\n\n    cin >> t;\n    while (t--) {\n        solve();\n        init();\n    }\n\n    return 0;\n}\n~~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m7scq9hd"
+  },
+  {
+   "lid": "qcbc8772",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728310317,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 525375,
+    "name": "Richard_Whr"
+   },
+   "content": "无脑做法：\n\n直接枚举深度 $d$，然后留下的最大结点数量就是所有深度 $=d$ 的结点和根构成的虚树大小。\n\n做完了。\n\n复杂度 $O(n \\log n)$。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=5e5+10;\nvector<int> e[N];\nvector<int> D[N];\nint n;\nint dfn[N],sz[N],seq[N],top[N],fa[N],son[N],ts;\nint dep[N];\nint T;\n\nvoid dfs(int u,int p)\n{\n\tdep[u]=dep[p]+1,sz[u]=1,fa[u]=p;\n\tfor(auto v:e[u])\n\t{\n\t\tif(v==p) continue;\n\t\tdfs(v,u);\n\t\tsz[u]+=sz[v];\n\t\tif(sz[v]>sz[son[u]]) son[u]=v;\n\t}\n}\n\nvoid Dfs(int u,int t)\n{\n\tdfn[u]=++ts,top[u]=t,seq[ts]=u;\n\tif(son[u]) Dfs(son[u],t);\n\tfor(auto v:e[u])\n\t{\n\t\tif(v==fa[u] || v==son[u]) continue;\n\t\tDfs(v,v);\n\t}\n}\n\nint lca(int a,int b)\n{\n\twhile(top[a]!=top[b])\n\t{\n\t\tif(dep[top[a]]<dep[top[b]]) swap(a,b);\n\t\ta=fa[top[a]];\n\t}\n\tif(dep[a]<dep[b]) swap(a,b);\n\treturn b;\n}\n\nbool cmp(int x,int y)\n{\n\treturn dfn[x]<dfn[y];\n}\n\nint build(vector<int> &vec)\n{\n\tvec.push_back(1);\n\tint sz=vec.size();\n\tsort(vec.begin(),vec.end(),cmp);\n\tvec.erase(unique(vec.begin(),vec.end()),vec.end());\n\t\n\tvector<int> Vc=vec;\n\tfor(int i=1;i<sz;i++)\n\t{\n\t\tint u=vec[i-1],v=vec[i];\n\t\tVc.push_back(lca(u,v));\n\t}\n\t\n\tsort(Vc.begin(),Vc.end(),cmp);\n\tVc.erase(unique(Vc.begin(),Vc.end()),Vc.end());\n\t\n\tint res=Vc.size();\n\tfor(int i=1;i<Vc.size();i++)\n\t{\n\t\tint u=Vc[i-1],v=Vc[i];\n\t\tint p=lca(u,v);\n\t\tres+=dep[v]-dep[p]-1;\n\t}\n\treturn res;\n}\n\nvoid solve()\n{\n\tcin>>n;\n\tfor(int i=1,a,b;i<n;i++)\n\t{\n\t\tcin>>a>>b;\n\t\te[a].push_back(b),e[b].push_back(a);\n\t}\n\t\n\tdfs(1,0);\n\tDfs(1,1);\n\t\n\tint mx=0;\n\tfor(int i=1;i<=n;i++) D[dep[i]].push_back(i),mx=max(mx,dep[i]);\n\t\n\tint res=0;\n\tfor(int i=1;i<=mx;i++)\n\t{\n\t\tres=max(res,build(D[i]));\n\t}\n\t\n\tcout<<n-res<<\"\\n\";\n\t\n\tfor(int i=1;i<=n;i++) e[i].clear(),D[i].clear();\n\tts=0;\n\tfor(int i=1;i<=n;i++) son[i]=0;\n}\n\nsigned main()\n{\n\tios::sync_with_stdio(false),cin.tie(0),cout.tie(0);\n\t\n\tcin>>T;\n\twhile(T--) solve();\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/qcbc8772"
+  },
+  {
+   "lid": "ayfg73ks",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728267179,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 743048,
+    "name": "ran_qwq"
+   },
+   "content": "来个无脑虚树做法。\n\n设要把所有叶子深度变为 $d$。删边过程肯定是先把深度为 $d$ 节点下面的子树删掉。对于一条边 $(u,v)$（$u$ 是 $v$ 的父亲），若 $v$ 子树没有深度等于 $d$ 的节点，则整个 $v$ 子树包括 $(u,v)$ 这条边都要被剪掉，如果有就留着。\n\n即求所有深度为 $d$ 的点，它们与根节点路径的并集就是删完的树。这是一个虚树经典问题，建出虚树把所有边长度加起来即可。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ayfg73ks"
+  },
+  {
+   "lid": "culwv8et",
+   "title": "CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728232255,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 544520,
+    "name": "Departure_"
+   },
+   "content": "## [Tree Pruning](https://www.luogu.com.cn/problem/CF2018C)\n\n若钦定最后的深度 $dep=x$，显然需要将 $dep\\ne x$ 的所有叶子删去。分成两部分考虑：$dep>x$，$dep<x$。第一部分是好做的，显然为 $dep>x$ 的点数；而第二部分不容易的地方在于删去叶子后可能会有新的叶子出现，那么类似 topo 的方法，当一个点所有儿子删完后这个点也应该被删，用队列维护即可，于是我们得到一个 $O(n^2)$ 的做法。\n\n考虑优化，注意到对于每个 $x$，$dep\\in[1,x)$ 的点都需要进行这样的一次操作，于是考虑从小到大记录删去每个 $dep$ 的次数，前缀和即可。\n\n时间复杂度 $O(n)$。\n\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<queue>\n#include<functional>\nusing namespace std;\n\n#define int long long\n#define pii pair<int,int>\n#define fi first\n#define se second\n\nsigned main(){\n\t// freopen(\"1.in\",\"r\",stdin);\n\t// freopen(\"1.out\",\"w\",stdout);\n\tios::sync_with_stdio(0);cin.tie(0);cout.tie(0);\n\t\n\tint cse;for(cin>>cse;cse--;){\n\t\tint n;\n\t\tcin>>n;\n\t\tvector<vector<int>> G(n+5); \n\t\tfor(int i=2;i<=n;i++){\n\t\t\tint u,v;\n\t\t\tcin>>u>>v;\n\t\t\tG[u].push_back(v);\n\t\t\tG[v].push_back(u);\n\t\t}\n\t\tvector<int> dep(n+5),son(n+5),fa(n+5);\n\t\tfunction<void(int,int)> dfs=[&](int u,int lst){\n\t\t\tdep[u]=dep[lst]+1;\n\t\t\tfa[u]=lst;\n\t\t\tfor(auto v:G[u])if(v!=lst){\n\t\t\t\tdfs(v,u);\n\t\t\t\tson[u]++;\n\t\t\t}\n\t\t};\n\t\tdfs(1,0);\n\t\tvector<vector<int>> a(n+5);\n\t\tvector<int> cnt(n+5);\n\t\tfor(int i=2;i<=n;i++){\n\t\t\tcnt[dep[i]]++;\n\t\t\tif(son[i]==0){\n\t\t\t\ta[dep[i]].push_back(i);\n\t\t\t}\n\t\t}\n\t\tvector<int> res(n+5);\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tqueue<int> q;\n\t\t\tfor(auto x:a[i])q.push(x);\n\t\t\twhile(q.size()){\n\t\t\t\tint x=q.front();\n\t\t\t\tq.pop();\n\t\t\t\tres[i]++;\n\t\t\t\tson[fa[x]]--;\n\t\t\t\tif(son[fa[x]]==0)q.push(fa[x]);\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;i++)res[i]+=res[i-1];\n\t\tfor(int i=n;i>=1;i--)cnt[i]+=cnt[i+1];\n\t\tint ans=1e9;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tans=min(ans,res[i-1]+cnt[i+1]);\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t}\n\texit(0);\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/culwv8et"
+  },
+  {
+   "lid": "xptq5em4",
+   "title": "题解：CF2018C Tree Pruning",
+   "category": 2,
+   "time": 1728115751,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 658884,
+    "name": "Wei_Han"
+   },
+   "content": "会 E 不会 D，唐的。\n\n我们发现这个删点不好维护，不如考虑保留某些点，假设我们现在枚举了当前保留的叶子节点深度 $k$，那么每个深度为 $k$ 的点到根路径上的点都不能删掉，反之，没有被任何一个节点保留的点就是一定需要删除的，现在就转化成区间覆盖，区间查询的问题了，无脑树剖，枚举深度时提前开 ```vector``` 把所有深度的点扔到一块，然后一个一个深度做，复杂度是 $O(n\\log^2 n)$。\n\n[submission](https://codeforces.com/contest/2019/submission/283232645)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xptq5em4"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2018C",
+ "fetched_at": "2026-12-30T13:41:14+08:00",
+ "source": "luogu.com.cn"
+}

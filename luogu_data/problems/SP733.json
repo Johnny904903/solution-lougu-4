@@ -1,0 +1,172 @@
+{
+ "pid": "SP733",
+ "type": "SP",
+ "name": "MTWALK - Mountain Walking",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 403,
+ "totalAccepted": 118,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   164
+  ],
+  "memory": [
+   1536000
+  ]
+ },
+ "samples": [
+  [
+   "5\r\n1 1 3 6 8\r\n1 2 2 5 5\r\n4 4 0 3 3\r\n8 0 2 3 4\r\n4 3 0 2 1",
+   "2"
+  ]
+ ],
+ "content": {
+  "name": "MTWALK - Mountain Walking",
+  "background": null,
+  "description": "题意简述：现在给一个 $N \\times N$ 的矩阵，找一条路径从左上角走到右下角，每次可以向上下左右四个方向中某个方向走。要求走过的点中，数字最大的减去最小的。要求值越小越好。现在就是要求这个值。",
+  "formatI": "第一行给出一个数字 $N$（$2 \\le N \\le 100$）,代表矩阵的大小。接下来一个 $N$ 行 $N$ 列的矩阵，里面每个数字的值在 $[0,110]$ 之间。",
+  "formatO": "一个数字，如翻译中所述。",
+  "hint": null,
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "sz0d5dx9",
+   "title": "SP733 题解",
+   "category": 2,
+   "time": 1658722274,
+   "upvote": 5,
+   "replyCount": 8,
+   "favorCount": 0,
+   "author": {
+    "uid": 367488,
+    "name": "liangbowen"
+   },
+   "content": "## 前言\n\n[题目传送门！](https://www.luogu.com.cn/problem/SP733)\n\n[更好的阅读体验？](https://www.luogu.com.cn/blog/liangbowen/solution-sp733)\n\n校内比赛题。赶紧补篇题解。\n\n## 思路\n\n经典的**二分加搜索**。\n\n由于 $h_{i, j}$ 范围很小，考虑二分答案。\n\n二分答案的范围应该是 $[0, 110]$。\n\n对于 $\\texttt{check()}$ 函数，可以暴力枚举所有差为 $\\texttt{mid}$ 的数对，并使用 bfs 强行搜索检验。\n\nbfs 比较容易实现，重点在于 $\\texttt{check()}$ 的枚举。\n\n我们明显可以枚举所有数对的较小值 $k$，较大值自然就是 $(k + \\texttt{mid})$。\n\n但是直接这样枚举太过鲁莽，可以剪枝。\n\n注意到 $h_{1, 1}$ 与 $h_{n, n}$ 是必定会经过的。\n\n数对较大值的最小值，应该是 $\\max(h_{1, 1}, h_{n, n})$。\n\n因此可得，数对较小值的最小值，应该是 $\\max(h_{1, 1}, h_{n, n}) - \\texttt{mid}$。\n\n再来看数对较小值的最大值，它是 $\\min(h_{1, 1}, h_{n, n})$。这个稍微有点难想。\n\n## 完整代码\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <queue>\n#include <cstring>\n#define N 105\nusing namespace std;\nint n, a[N][N];\nint Max, Min;\nvoid Input()\n{\n\tscanf(\"%d\", &n);\n\tif (n == 1) //关键特判。\n\t{\n\t\tprintf(\"0\");\n\t\texit(0);\n\t}\n\tfor (int i = 1; i <= n; i++)\n\t\tfor (int j = 1; j <= n; j++)\n\t\t\tscanf(\"%d\", &a[i][j]);\n\tMax = max(a[1][1], a[n][n]);\n\tMin = min(a[1][1], a[n][n]);\n}\nstruct Node\n{\n\tint x, y;\n};\nint dict[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};\nbool vis[N][N];\nbool bfs(int minn, int maxn) //非常模板的 bfs 只是要判一下数的范围。\n{\n\tmemset(vis, false, sizeof(vis)); //切记清空数组！\n\tqueue <Node> Q;\n\tQ.push( (Node){1,1} );\n\tvis[1][1] = true;\n\twhile (!Q.empty())\n\t{\n\t\tint x = Q.front().x, y = Q.front().y;\n\t\tQ.pop();\n\t\tif (x == n && y == n) return true;\n\t\tfor (int i = 0; i < 4; i++)\n\t\t{\n\t\t\tint dx = x + dict[i][0], dy = y + dict[i][1];\n\t\t\tif (!(1 <= dx && dx <= n && 1 <= dy && dy <= n)) continue;\n\t\t\tif (vis[dx][dy]) continue;\n\t\t\tif (minn <= a[dx][dy] && a[dx][dy] <= maxn) //唯一和板子不一样的地方。\n\t\t\t{\n\t\t\t\tvis[dx][dy] = true;\n\t\t\t\tQ.push( (Node){dx, dy} );\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\nbool chk(int ans) //较难理解。\n{\n\tint l = Max - ans, r = Min;\n\tfor (int i = l; i <= r; i++)\n\t\tif (bfs(i, i + ans))\n\t\t\treturn true;\n\treturn false;\n}\nint FIND()\n{\n\tint pos = -1, L = 0, R = 110;\n\twhile (L < R)\n\t{\n\t\tint mid = (L + R) >> 1;\n\t\tif (chk(mid)) R = mid, pos = R; //答案求最大值，pos 应该在 R 这一边更新。\n\t\telse L = mid + 1;\n\t}\n\treturn pos;\n}\nint main()\n{\n\tInput();\n\tprintf(\"%d\", FIND());\n\treturn 0;\n}\n```\n\n希望能帮助到大家！",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sz0d5dx9"
+  },
+  {
+   "lid": "re0d42v5",
+   "title": "题解 SP733 MTWALK - Mountain Walking",
+   "category": 2,
+   "time": 1630065789,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 166410,
+    "name": "漠寒"
+   },
+   "content": "## 分析\n\n看到题目所求的是一个最大差值，很快想到二分答案，对于一个二分到的 $mid$，我们枚举满足要求的最小值和最大值，表示我们路径只能经过权值在二者之间的点，这样走一个 $dfs$，用 $vis$ 数组判断起点终点是否连通就可以了。\n\n这样二分的正确性也容易证明了，当一个答案可行时，更大的答案只会增加可行的点的位置，所以满足二分答案的性质，这样此题就解决了。\n\n### 代码（将枚举放在前面，效果是一样的）\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline void read(int &res){\n\tchar c;\n\tint f=1;\n\tres=0;\n\tc=getchar();\n\twhile(c<'0'||c>'9'){if(c=='-')f=-1;c=getchar();}\n\twhile(c>='0'&&c<='9')res=(res<<1)+(res<<3)+c-48,c=getchar();\n\tres*=f;\n}\nint n;\nint mp[105][105];\nint vis[105][105];\nint ans=1e9;\nvoid dfs(int x,int y,int l,int r){\n\tif(mp[x][y]>r||mp[x][y]<l)return;//不满足范围 \n\tif(vis[x][y])return;//到达过 \n\tvis[x][y]=1;\n\tdfs(x+1,y,l,r);\n\tdfs(x-1,y,l,r);\n\tdfs(x,y+1,l,r);\n\tdfs(x,y-1,l,r);\n\treturn;\n}\nint main()\n{\n\tread(n);\n    for(int i=0;i<=n;i++)mp[i][0]=mp[i][n+1]=mp[0][i]=mp[n+1][i]=-1;//处理边界 \n    for(int i=1;i<=n;i++){\n    \tfor(int j=1;j<=n;j++){\n    \t\tread(mp[i][j]);\n\t\t}\n\t}\n\tfor(int i=0;i<=110;i++){//枚举最小值 \n\t\tint l=i,r=110;//二分答案 \n\t\twhile(l<=r){\n\t\t\tint mid=(l+r)>>1;\n\t\t\tmemset(vis,0,sizeof(vis));\n\t\t\tdfs(1,1,i,mid);\n\t\t\tif(vis[n][n]){\n\t\t\t\tans=min(ans,mid-i);\n\t\t\t\tr=mid-1;\n\t\t\t}\n\t\t\telse l=mid+1;\n\t\t}\n\t}\n\t\n\tcout<<ans;\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/re0d42v5"
+  },
+  {
+   "lid": "lod403h0",
+   "title": "题解 SP733 【MTWALK - Mountain Walking】",
+   "category": 2,
+   "time": 1596128007,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 236099,
+    "name": "H_D_NULL"
+   },
+   "content": "#### 二分 + ~~一点点奇技淫巧~~\n\n\n------------\n\n#### 初步分析方法\n\n首先，分析题目。题面中要求的答案只是路径经过的最大值和最小值的差，与路径的长度甚至形状都无关。对于这种明摆着求最大（最小）值的题，我们很容易想到二分答案。\n\n既然二分的是答案，那肯定是二分这个差值的最小值。那么问题来了，如何验证？\n乍一看：$N$小于等于$100$，起点终点固定；且（感性）证明得，在最优情况下一个点没必要访问第二次，所以得到了初步方法——$DFS$，用回溯的方法，动态记录每个分支的目前最大值和最小值，用二分的那个值判断能否拓展下一步。这样，这个问题的正确性就得到了保证——~~然后T了2个点，所以我们不能只是这么做。~~\n\n\n------------\n\n#### 优化方案\n\n我们发现，在搜索到同一个点时，已有的最大和最小值极大程度上地影响了这个点的拓展情况。而从不同的路线到达则会有不同的最大最小值，造成了很多重复搜索。我们不禁抱怨：要是最大最小值始终确定就好了！\n\n冷静分析一下，我们事先虽然不知道最大最小值，但是每条路径的最大（小）值最多只有$N * N$种情况，我们不妨枚举这个最大（小）值（为了方便，我们选择最小值）。这样，在枚举这个最小值后再$DFS$，比这个最小值小的点直接淘汰（显然），比这个最小值加上二分的差值大的点也淘汰，这样就起到了很好的剪枝效果。实际的图中，枚举的很多最小值很快就会（因为太离谱而）不能拓展，所以不会达到极限复杂度，这样就可以$AC$了。\n\n*Talk is cheap,show me the code.*\n\n```cpp\n#include<bits/stdc++.h>\n#define re register\nusing namespace std;\n\ninline int read(){\n\tre int ret=0;\n\tre char c=getchar();\n\twhile(c<'0'||c>'9') c=getchar();\n\twhile(c>='0'&&c<='9') ret=(ret<<1)+(ret<<3)+c-'0',c=getchar();\n\treturn ret;\n}\n\nint X[]={0,0,1,-1};\nint Y[]={1,-1,0,0};\n\nint N,L=0,R=110,Mid,Maxx,Minn;\nint V[105][105];\nint w[10005],cnt;\n\nbool Vis[105][105];\n\nbool DFS(int x,int y,int Min){\n\tif(x==N&&y==N) return 1;\n\tVis[x][y]=1;\n\tfor(re int i=0,xx,yy;i<4;i++){\n\t\txx=x+X[i]; yy=y+Y[i];\n\t\tif(xx<1||xx>N||yy<1||yy>N||Vis[xx][yy]||V[xx][yy]-Min>Mid||V[xx][yy]<Min) continue;\n\t\tif(DFS(xx,yy,Min)) return 1;\n\t}\n\treturn 0;\n}\n\nbool cmp(int xxx,int yyy){\n\treturn xxx>yyy;\n}\n\nint main(){\n\tN=read();\n\tfor(re int i=1;i<=N;i++){\n\t\tfor(re int j=1;j<=N;j++){\n\t\t\tV[i][j]=read();\n\t\t\tw[++w[0]]=V[i][j];\n\t\t}\n\t}\n\tsort(w+1,w+1+w[0],cmp);\n\tcnt=1;\n\tfor(re int i=2;i<=w[0];i++) if(w[i]!=w[i-1]) w[++cnt]=w[i];\n\tR=w[1]-w[cnt];\n\twhile(L<R){\n\t\tMid=(L+R)>>1;\n\t\tre bool x=false;\n\t\tfor(re int i=1;i<=cnt;i++){\n\t\t\tmemset(Vis,0,sizeof(Vis));\n\t\t\tif(V[1][1]<w[i]||V[1][1]-w[i]>Mid||V[N][N]<w[i]||V[N][N]-w[i]>Mid) continue;\n\t\t\tif(DFS(1,1,w[i])){\n\t\t\t\tx=true;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif(x) R=Mid;\n\t\telse L=Mid+1;\n\t}\n\tprintf(\"%d\",L);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lod403h0"
+  },
+  {
+   "lid": "n12ud9ax",
+   "title": "SP733 MTWALK - Mountain Walking 题解",
+   "category": 2,
+   "time": 1552221533,
+   "upvote": 1,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 116659,
+    "name": "wxwoo"
+   },
+   "content": "[$$\\color{#0e90d2}\\huge{\\texttt{my blog}}$$](https://wxwoo.github.io/2019/03/13/solution-sp733/)\n\n******\n\n[原题目链接](https://www.luogu.org/problemnew/show/SP733)\n\n看到题目就想到了$dfs\\;+$剪枝\n\n然后就想到了$dfs$有问题\n\n例如这组数据\n```\n4-9-12\n| | |\n2-4-10\n```\n从$4$开始，到$10$结束\n\n$dfs$会走$4 \\to 2 \\to 4 \\to 10$，答案为$8$\n\n然而很明显走$4 \\to 9 \\to 4 \\to 10$更优，答案为$6$\n\n当然你加一大堆玄学优化也是可以搜出正确答案的\n\n这里不再多讲，而是提供另一种思路：\n\n# 二分\n\n$Q:$二分什么呢？\n\n$A:$二分答案啊……这不是废话吗……\n\n$Q:$我还不知道二分答案啊！关键是$check$函数怎么写！\n\n$A:$这个时候我们就要祭出$dfs$大法了！\n\n~~刚才还说dfs有问题现在就用~~\n\n> - check函数循环最小值，最大值用最小值+答案计算出\n\n> - 对整张表dfs，标记数值在最小值到最大值区间内的格子\n\n> - 若目标点被标记，返回true，否则继续循环，直到循环结束，返回false\n\n代码如下\n\n```cpp\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\nusing namespace std;\nconst int N=110,move[4][2]={{0,1},{0,-1},{1,0},{-1,0}};\nint m[N][N],n,ans=0;\nbool visit[N][N];\ntemplate<typename T>inline void read(T &x)//快读\n{\n\tchar ch=getchar();\n\tT f=1;\n\tx=0;\n\twhile(!('0'<=ch&&ch<='9'))\n\t{\n\t\tif(ch=='-')\n\t\t\tf=-1;\n\t\tch=getchar();\n\t}\n\tdo\n\t{\n\t\tx=(x<<3)+(x<<1)+ch-48;\n\t\tch=getchar();\n\t}while('0'<=ch&&ch<='9');\n\tx*=f;\n}\nvoid dfs(int x,int y,const int& sml,const int& big)//sml即为最小值，big即为最大值\n{//dfs板子，不作过多解释\n\tif(visit[x][y])\n\t\treturn;\n\tvisit[x][y]=true;\n\tfor(int i=0;i<4;i++)\n\t{\n\t\tint nx=x+move[i][0],ny=y+move[i][1];\n\t\tif(nx<1||nx>n||ny<1||ny>n)\n\t\t\tcontinue;\n\t\tif(m[nx][ny]<sml||m[nx][ny]>big)//若不在最小值到最大值区间内，则continue\n\t\t\tcontinue;\n\t\tdfs(nx,ny,sml,big);\n\t}\n}\ninline bool check(int x)//x即为要检验的答案\n{\n\tfor(int i=max(0,max(m[1][1],m[n][n])-x);i<=min(110-x,min(m[1][1],m[n][n]));i++)\n    //最小值的初值：从起点和终点里取最大的（不然其中一个点必然不被标记），减去x，并且不为负数（和0取max）\n    //退出循环判断：从起点和终点里取最小的（不然其中一个点必然不被标记），并和110-x取最小值（不然最大值就超出数据范围了），如果i大于这个值，则退出循环\n\t{\n\t\tmemset(visit,0,sizeof(visit));\n\t\tdfs(1,1,i,x+i);//i为最小值，x+i为最大值\n\t\tif(visit[n][n])//如果终点被标记，则返回true\n\t\t\treturn true;\n\t}\n\treturn false;//若所有区间均尝试过仍没有返回，则返回false\n}\nint main()\n{\n\tread(n);\n\tfor(int i=1;i<=n;++i)\n\t\tfor(int j=1;j<=n;++j)\n\t\t\tread(m[i][j]);\n\tint l=0,r=N;//二分模板\n\twhile(l<=r)\n\t{\n\t\tint mid=l+r>>1;\n\t\tif(check(mid))\n\t\t{\n\t\t\tans=mid;\n\t\t\tr=mid-1;\n\t\t}\n\t\telse\n\t\t\tl=mid+1;\n\t}\n\tprintf(\"%d\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n12ud9ax"
+  },
+  {
+   "lid": "956wxfg4",
+   "title": "SP733 MTWALK - Mountain Walking",
+   "category": 2,
+   "time": 1671428006,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 739274,
+    "name": "AbsMatt"
+   },
+   "content": "## [题目传送器](https://www.luogu.com.cn/problem/SP733)\n\n# 题意\n题目讲的很清楚，这里不过多解释了。\n\n# 思路\n本题使用的算法是**二分答案+bfs**。\n题意给出海拔范围（$0\\le$ 任意高度$\\le 110$），因此高度差也在此范围内。二分海拔的高度，判断最大高度差为 $x$ 时，是否可达 $(n,n)$ ，此时影响高度可取范围的点只有已知必经的 $a_{1,1}$ 和 $a_{n,n}$ 两点。\n\n此时，保证 $a_{1,1}$ 和 $a_{n,n}$ 数值在可取高度范围内，则高度区间的左端点 $l=0$，右端点为 $r=110$。check 函数写成一个 bfs 就行了。本题的时间复杂度由于有一个 bfs 所以不太好算，但也是能过的。分析完这些后，二分答案和 bfs 都是很板的了，就没有什么困难了。\n\n### 注：把 bfs 换成 dfs 应该也能过\n\n## AC Code\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int maxn=120;\nint n,min1=112,max1=-1000,ans;\nint a[maxn][maxn],dir[4][2]={{1,0},{0,1},{-1,0},{0,-1}};\nbool vis[maxn][maxn];\nstruct pos{\n\tint x,y;\n};\nstruct DP{\n\tint max1,min1;\n}dp[maxn][maxn];\nbool check1(int x,int y){\n\treturn (x>0&&y>0&&x<=n&&y<=n);\n}\nqueue<pos> q;\nbool bfs(int mina,int maxa){  // check 函数（bfs）\n\twhile(!q.empty())\tq.pop();\n\tmemset(vis,0,sizeof(vis)); \n\tpos s={1,1};\n\tq.push(s);\n\tvis[s.x][s.y]=1;\n\twhile(!q.empty()){\n\t\tpos now=q.front();\n\t\tfor(int i=0;i<4;i++){\n\t\t\tint x=now.x+dir[i][0],y=now.y+dir[i][1];\n\t\t\tif(check1(x,y)&&a[x][y]>=mina&&a[x][y]<=maxa&&!vis[x][y]){\n\t\t\t\tq.push({x,y});\n\t\t\t\tvis[x][y]=1;\n\t\t\t\tif(x==n&&y==n)\treturn 1;\n\t\t\t}\n\t\t}\n\t\tq.pop();\n\t}\n\treturn 0;\n}\nbool check(int x){\n\tfor(int i=max1-x;i<=min1;i++){\n\t\tif(bfs(i,i+x))\treturn 1;\n\t}\n\treturn 0;\n}\nsigned main(){\n\tscanf(\"%lld\",&n);  // 输入\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tscanf(\"%lld\",&a[i][j]);\n\t\t}\n\t}\n\tmin1=min(a[1][1],a[n][n]);\n\tmax1=a[1][1]+a[n][n]-min1;\n\tint l=0,r=110;\n\twhile(l<=r){  // 二分答案\n\t\tint mid=(l+r)>>1;\n\t\tif(check(mid)){\n\t\t\tans=mid;\n\t\t\tr=mid-1;\n\t\t}\n\t\telse\tl=mid+1;\n\t}\n\tprintf(\"%lld\",ans);  // 输出\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/956wxfg4"
+  },
+  {
+   "lid": "zwodt3gg",
+   "title": "U F D S",
+   "category": 2,
+   "time": 1633166921,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 250637,
+    "name": "UnyieldingTrilobite"
+   },
+   "content": "首先肉眼可见值域这么小显然可以枚举限制经过点的值的范围然后建图判连通更新答案。\n\n那我们现在先枚举左端点，再枚举右端点的过程中，我们发现其实是可以增量式建图的，也就是对于区间 $[l,r+1]$ 建出来的图其实就是在 $[l,r]$ 建出来的图的基础上加上了这些边：两端点值均至多 $r+1$，且恰有一端点权值等于 $r+1$。容易发现 $O(n^2)$ 条边均至多被加入一次，于是加边次数就控制在 $O(n^2w)$ 了（$w$ 为值域）。\n\n然后快速判连通这个事显然可以并查集莽一发，事实上用了并查集之后我们连图都不用显示建出了。联通操作次数上限上面已经分析了，而查询操作显然至多 $O(w^2)$（对于枚举的每个区间都查一次），那最后总复杂度就是三次方带 $\\alpha$ 的，事实上可以过。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconstexpr int N = 119;\nvector<pair<int, int>> val[N];\nint num[N][N];\nint n, beg, ed, ans = N, mn = N, mx;\nint fa[N * N], sz[N * N];\nint id(int x, int y) { return (x - 1) * n + y; }\nint findf(int x) { return x == fa[x] ? x : fa[x] = findf(fa[x]); }\nvoid unite(int u, int v) {\n  if ((u = findf(u)) != (v = findf(v))) {\n    if (sz[u] > sz[v]) swap(u, v);\n    fa[u] = v, sz[v] += sz[u];\n  }\n}\nvoid join(int x, int y, int l, int r) {\n  int pos = id(x, y);\n  if (x > 1 && num[x - 1][y] >= l && num[x - 1][y] <= r)\n    unite(pos, id(x - 1, y));\n  if (y > 1 && num[x][y - 1] >= l && num[x][y - 1] <= r)\n    unite(pos, id(x, y - 1));\n  if (x < n && num[x + 1][y] >= l && num[x + 1][y] <= r)\n    unite(pos, id(x + 1, y));\n  if (y < n && num[x][y + 1] >= l && num[x][y + 1] <= r)\n    unite(pos, id(x, y + 1));\n}\nint main() {\n  cin >> n;\n  beg = id(1, 1), ed = id(n, n);\n  for (int i = 1; i <= n; ++i)\n    for (int j = 1, v; j <= n; ++j) {\n      cin >> v, mn = min(mn, v), mx = max(mx, v);\n      val[num[i][j] = v].emplace_back(i, j);\n    }\n  for (int l = mn; l <= mx; ++l) {\n    for (int i = beg; i <= ed; ++i) sz[fa[i] = i] = 1;\n    for (int r = l; r <= mx && r < l + ans; ++r) {\n      for (auto [x, y] : val[r]) join(x, y, l, r);\n      if (findf(beg) == findf(ed)) {\n        ans = r - l;\n        break;\n      }\n    }\n  }\n  cout << ans << endl;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/zwodt3gg"
+  },
+  {
+   "lid": "z44l0ea5",
+   "title": "SP733 MTWALK - Mountain Walking 题解",
+   "category": 2,
+   "time": 1566187069,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 116853,
+    "name": "STILL_ALONE"
+   },
+   "content": "~~泥萌都太强了，最短路径用bfs不好么~~  \n但是显然，bfs会爆掉，所以如何优化呢？  \n> * 看一眼题，想到先拍个二分，就是写个check函数\n> * ~~泥萌都来做这种鬼题，二分应该都会写吧~~\n\n于是就出现了这以下一段蒟蒻的代码\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <cmath>\n#include <cstring>\n#include <queue>//别问我为什么有那么多头文件\nusing namespace std;\nint n;\nint a[105][105];\nint vis[105][105];\nint dr[]={1,0,-1,0};\nint dc[]={0,1,0,-1};//定义方向\nstruct Node\n{\n\tint r,c;\n\tNode(int r,int c):r(r),c(c){}//这个结构体定义有点奇怪\n};\nbool bfs(int low,int up)//标准bfs，为了配合二分，参数改成了low,up\n{\n\tif(a[1][1]<low||a[1][1]>up) return false;\n\tqueue<Node> q;\n\tq.push(Node(1,1));\n\tvis[1][1]=0;\n\twhile(!q.empty())\n\t{\n\t\tNode node=q.front();\n\t\tq.pop();\n\t\tint r=node.r;\n\t\tint c=node.c;\n\t\tfor(int i=0;i<4;i++)\n\t\t{\n\t\t\tint nr=r+dr[i];\n\t\t\tint nc=c+dc[i];\n\t\t\tif(nr>=1&&nr<=n&&nc>=1&&nc<=n&&vis[nr][nc]==0)\n\t\t\t{\n\t\t\t\tvis[nr][nc]=1;\n\t\t\t\tif(a[nr][nc]>=low&&a[nr][nc]<=up)\n\t\t\t\t{\n\t\t\t\t\tq.push(Node(nr,nc));\n\t\t\t\t\tif(nr==n&&nc==n) return true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\nbool check(int d)//二分函数，注意110的范围\n{\n\tfor(int low=0;low+d<=110;low++)\n    {\n\t   memset(vis,0,sizeof(vis));\n\t   if(bfs(low,low+d)) return true;\n    }\n    return false;\n}\n\nint main()\n{\n\t//freopen(\"mtwalk.in\",\"r\",stdin);\n\t//freopen(\"mtwalk.out\",\"w\",stdout);\n\tcin>>n;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tfor(int j=1;j<=n;j++)\n\t\t{\n\t\t\tcin>>a[i][j];\n\t\t}\n\t}\n\tint L=0,R=110;\n\twhile(L<R)\n\t{\n\t\tint mid=(L+R)/2;\n\t\tif(check(mid)) R=mid;\n\t\telse L=mid+1;\n\t}\n\tcout<<R<<endl;//完美结束\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/z44l0ea5"
+  },
+  {
+   "lid": "3ow0nwz2",
+   "title": "题解 SP733 【MTWALK - Mountain Walking】",
+   "category": 2,
+   "time": 1552568660,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 136816,
+    "name": "hhhwg07"
+   },
+   "content": "首先可以想到硬搜，但因为无法剪掉很多分支，所以一定超时。\n\n我们可以二分差值，去尝试这个差值最大最小值的所有情况，尝试时可以用搜索（可以剪掉很多分支），我在这里使用DFS\n\n代码：\n```cpp\n#include<iostream>\n#include<cstring>\nusing namespace std;\nint g[101+3][101+3];//图\nbool v[101+3][101+3];//是否访问\nint n;\nint maxn=-100,minn=1e9;\nint dx[]={ 0, 0,-1, 1};\nint dy[]={ 1,-1, 0, 0};\nvoid dfs(int x,int y,int minx,int maxx){\n\tif(x<1||x>n||y<1||y>n)return;//出界\n\tif(v[x][y])return;//已被访问，不用继续搜索\n\tif(g[x][y]>maxx||g[x][y]<minx)return;//超过数值边界，舍弃\n\tv[x][y]=true;\n\tfor(int i=0;i<4;i++){\n\t\tdfs(x+dx[i],y+dy[i],minx,maxx);\n\t} \n}\nbool check(int s){\n\tfor(int i=maxn;i>=s;i--){//枚举最大\n\t\tint k=i-s;//算出最小\n\t\tmemset(v,false,sizeof(v));\n\t\tdfs(1,1,k,i);\n\t\tif(v[n][n]){\n\t\t\treturn true;\n\t\t}\n\t}\n\treturn false;\n}\nint main(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tcin>>g[i][j];\n\t\t\tmaxn=max(maxn,g[i][j]);\n\t\t\tminn=min(minn,g[i][j]);\n\t\t}\n\t}\n\tint l=0,r=maxn-minn,m,ans=1e9;\n\twhile(l<=r){//二分\n\t\tm=(l+r)/2;\n\t\tif(check(m)){\n\t\t\tr=m-1;\n\t\t\tans=m;\n\t\t}\n\t\telse{\n\t\t\tl=m+1;\n\t\t}\n\t}\n\tcout<<ans<<endl;\n} \n```\n当然，搜索也可以使用BFS",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3ow0nwz2"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/SP733",
+ "fetched_at": "2026-12-30T13:49:43+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,226 @@
+{
+ "pid": "CF1970E2",
+ "type": "CF",
+ "name": "Trails (Medium)",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  3,
+  149
+ ],
+ "tagNames": [
+  "动态规划 DP",
+  "矩阵加速"
+ ],
+ "totalSubmit": 116,
+ "totalAccepted": 66,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3 2\n1 0 1\n0 1 1",
+   "18"
+  ]
+ ],
+ "content": {
+  "name": "Trails (Medium)",
+  "background": null,
+  "description": "哈利·波特正在日内瓦湖周围的阿尔卑斯山徒步旅行。在这个区域有 $m$ 个小屋，编号为 $1$ 到 $m$。每个小屋都通过一条或多条小路与湖边的中央集合点相连。每条小路要么是短路，要么是长路。第 $i$ 个小屋通过 $s_i$ 条短路和 $l_i$ 条长路与湖相连。\n\n每天，哈利会从他当前所在的小屋走一条小路到日内瓦湖，然后再从湖边走一条小路到任意一个小屋（包括他出发的小屋）。不过，由于他必须在一天内完成徒步，所选的两条小路中至少有一条必须是短路。\n\n如果哈利从小屋 1 出发，连续走 $n$ 天，他一共可以有多少种不同的路线组合？\n\n请将答案对 $10^9 + 7$ 取模。",
+  "formatI": "第一行包含两个整数 $m$ 和 $n$。\n\n第二行包含 $m$ 个整数 $s_1, \\dots, s_m$，其中 $s_i$ 表示第 $i$ 个小屋与湖之间的短路数量。\n\n第三行包含 $m$ 个整数 $l_1, \\dots, l_m$，其中 $l_i$ 表示第 $i$ 个小屋与湖之间的长路数量。\n\n数据范围：\n\n$0 \\le s_i, l_i \\le 10^3$。\n\n$1 \\le m \\le 10^2$。\n\n$1 \\le n \\le 10^9$。",
+  "formatO": "输出路线组合的总数，对 $10^9 + 7$ 取模。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 11,
+ "solutions_fetched": 11,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "df6mfc7j",
+   "title": "CF1970E2 Trails (Medium) 题解",
+   "category": 2,
+   "time": 1714913255,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 556366,
+    "name": "FFTotoro"
+   },
+   "content": "[点这里前往游记。](https://www.luogu.com.cn/article/u3edqf6r)\n\n考虑 E1 做法，此时 $n,m$ 很小，所以考虑如下简单 DP。因为一天至少要走一条短的小路，令 $f_{i,j}$ 表示在第 $i$ 天时的终点为 $j$ 的方案数，则有：\n\n$$f_{i,j}\\leftarrow f_{i,j}+f_{i-1,k}(s_js_k+s_jl_k+s_kl_j)$$\n\n边界条件 $f_{0,1}=1$。\n\n考虑 E2 做法，此时 $n\\le 10^9$，$m$ 仍然 $\\le 10^3$。发现对于每一对 $(j,k)$，转移时乘上的系数都是一定的，为 $s_js_k+s_jl_k+s_kl_j$。这是个矩阵乘法的形式，于是考虑建出转移矩阵 $A$ 满足 $a_{i,j}=s_is_j+s_il_j+s_jl_i$，使用矩阵快速幂处理出 $A^n$。根据上面 DP 的边界条件，初始时有一个序列（向量）$V=\\{1,0,0,\\ldots,0,0\\}$，令 $R=V\\times A^n$，则答案为 $\\sum R_i$。\n\n放代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ntypedef vector<vector<int> > matrix;\nconst int p=1e9+7;\ninline void add(int &x,int y){\n  if((x+=y)>=p)x-=p;\n} // 模意义下的加法，比 (x+=y)%=p 快很多\nmatrix operator *(matrix &a,matrix &b){\n  matrix c(a.size(),vector<int>(b[0].size()));\n  for(int i=0;i<a[0].size();i++)\n    for(int j=0;j<a.size();j++)\n      for(int k=0;k<b[0].size();k++)\n        add(c[j][k],a[j][i]*b[i][k]%p);\n  return c;\n} // 矩阵乘法\nmain(){\n  ios::sync_with_stdio(false);\n  int m,n,c=0; cin>>m>>n;\n  vector<int> s(m),l(m);\n  for(auto &i:s)cin>>i;\n  for(auto &i:l)cin>>i;\n  matrix a(m,vector<int>(m)),b=a,w(1,vector<int>(m));\n  for(int i=0;i<m;i++)\n    for(int j=0;j<m;j++)\n      b[i][j]=(i==j),a[i][j]=((s[i]+l[i])*s[j]%p+s[i]*l[j]%p)%p;\n  w[0][0]=1;\n  while(n){\n    if(n&1)b=b*a;\n    a=a*a,n>>=1;\n  } // 进行矩阵快速幂\n  w=w*b;\n  for(auto i:w)for(int j:i)add(c,j); // 统计答案\n  cout<<c<<endl;\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/df6mfc7j"
+  },
+  {
+   "lid": "2riudtf2",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1715761736,
+   "upvote": 4,
+   "replyCount": 5,
+   "favorCount": 1,
+   "author": {
+    "uid": 482728,
+    "name": "Engulf"
+   },
+   "content": "思路参考[官方题解](https://codeforces.com/contest/1970/attachments/download/25401/contest-41026-en-tutorial-v2.pdf)。\n\n令 $t_i = s_i + l_i$，即联通小屋 $i$ 的总路径数。\n\n因为至少要走一条短路，考虑容斥，从小屋 $i$ 到小屋 $j$ 的合法方案数就是总方案数减去都走长路的方案也就是 $t_it_j-l_il_j$。\n\n考虑一个 dp，设 $f_{i, j}$ 为第 $i$ 天停留在 $j$ 的方案数。状态转移方程为\n\n$$f_{i, j} = \\sum_{k=1}^{m}f_{i - 1,k}\\cdot (t_kt_j - l_kl_j)$$\n\n可以矩阵快速幂进行优化，设\n\n$$f_i = [f_{i, 1}, f_{i, 2} \\dots f_{i, m}]$$\n\n$$A = \\begin{bmatrix}\nt_1t_1-l_1l_1  & t_1t_2-l_1l_2 &  \\dots  & t_1t_m-l_1l_m \\\\\nt_2t_1-l_2l_1  &  &  &  &\\\\\n  &  & t_it_j-l_il_j  &  & \\\\\n  &  &  & t_mt_m-l_ml_m &\n\\end{bmatrix}$$\n\n即，$A_{i,j} = t_it_j - l_il_j$。\n\n那么，$f_0 = [1, 0, \\dots 0]$，$f_n = f_0 \\times A^n$，答案为 $\\sum\\limits_{j = 1}^n f_{n,j}$。\n\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing pii = pair<int, int>;\n\n#ifdef ONLINE_JUDGE\n#define debug(...) 0\n#else\n#define debug(...) fprintf(stderr, __VA_ARGS__), fflush(stderr)\n#endif\n\nconst int M = 105, mod = 1e9 + 7;\n\nint n, m;\n\nint s[M], l[M], t[M];\n\nint f[M][M];\n\nint A[M][M];\n\nvoid mul(int c[][M], int a[][M], int b[][M]) {\n    static int t[M][M];\n    memset(t, 0, sizeof t);\n    for (int k = 1; k <= m; k++)\n        for (int i = 1; i <= m; i++)\n            for (int j = 1; j <= m; j++)\n                t[i][j] = (t[i][j] + 1ll * a[i][k] * b[k][j]) % mod;\n    memcpy(c, t, sizeof t);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    cin >> m >> n;\n    for (int i = 1; i <= m; i++) cin >> s[i];\n    for (int i = 1; i <= m; i++) cin >> l[i], t[i] = s[i] + l[i];\n\n    f[1][1] = 1;\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= m; j++)\n            A[i][j] = (1ll * t[i] * t[j] - 1ll * l[i] * l[j] + mod) % mod;\n\n    while (n) {\n        if (n & 1) mul(f, f, A);\n        mul(A, A, A);\n        n >>= 1;\n    }\n\n    int ans = 0;\n    for (int i = 1; i <= m; i++) ans = (ans + f[1][i]) % mod;\n\n    cout << ans << \"\\n\";\n\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/2riudtf2"
+  },
+  {
+   "lid": "8rvxnhjz",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1753802305,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1199908,
+    "name": "GeXiaoWei"
+   },
+   "content": "# CF1970E2 Trails (Medium)\n## 解析\n首先可以想到用动态规划。设 $dp_{i,j}$ 表示在第 $i$ 天到达第 $j$ 的方案数，则可以得到：\n$$\ndp_{i,j}=\\sum_{k=1}^n dp_{i-1,k}\\times((s_j+l_j)\\times(s_k+l_k)−l_j\\times l_k)\n$$\n为什么呢？因为我们可以从任意一个小屋走到第 $i$ 号小屋，记着用乘法原理统计从某号小屋到第 $i$ 号小屋的方案数。即用总方案数 $(s_j+l_j)\\times(s_k+l_k)$ 减去不成立的方案数 $l_j\\times l_k$，即 $(s_j+l_j)\\times(s_k+l_k)−l_j\\times l_k$。\n\n注意**所选的两条小径中至少有一条必须是短小径**！\n\n但这个代码的时间复杂度是 $O(nm^2)$，无法通过本题，所以我们需要优化。\n\n怎么优化呢？矩阵快速幂。\n\n设\n$$\nf_i=\n\\begin{pmatrix}\n  dp_{i,1}\\ dp_{i,2}\\dots dp_{i,m}\n\\end{pmatrix}\n\\\\ f_{i+1}=\n\\begin{pmatrix}\n  dp_{i+1,1}\\ dp_{i+1,2}\\dots dp_{i+1,m}\n\\end{pmatrix}\n$$\n满足 $f_i\\times A=f_{i+1}$，则将方程化简后结合之前推的动态规划转移方程，设 $t_i=s_i+l_i$，则\n$$\nA=\n\\begin{pmatrix}\nt_1t_1−l_1l_1\\ \\ \\ t_1t_2 −l_1l_2\\ \\ \\ \\dots\\ \\ \\ t_1t_m-l_1l_m\\\\\nt_2t_1−l_2l_1\\ \\ \\ t_2t_2 −l_2l_2\\ \\ \\ \\dots\\ \\ \\ t_2t_m-l_2l_m\\\\\n\\dots\\\\\nt_mt_1−l_ml_1\\ \\ \\ t_mt_2 −l_ml_2\\ \\ \\ \\dots\\ \\ \\ t_mt_m-l_ml_m\\\\\n\\end{pmatrix}\n$$\n带入 $f_i\\times A=f_{i+1}$ 得 $f_n=f(0)\\times  A^n$，此时 $\\sum_{i=1}^ndp_{n,i}$ 为所求。\n\n此时时间复杂度为 $O(m^3\\log n)$。\n## 代码\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int N=1e3+5;\nconst ll mod=1e9+7;\nint n,m;\nll s[N],l[N];\nstruct Mat{\n\t#define int long long \n\tint a[105][105];\n\tint r,c;\n\tMat(int _r=0,int _c=0){\n\t\tr=_r,c=_c;memset(a,0,sizeof(a));\n\t\tif(c==0) c=r;\n\t}\n\tvoid unit(){\n\t\tmemset(a,0,sizeof(a));\n\t\tfor(int i=1;i<=r;i++) a[i][i]=1;\n\t}\n\tMat operator*(const Mat t)const{\n\t\tMat ans(r,t.c);\n\t\tint n=r,m=t.c;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\tfor(int k=1;k<=c;k++){\n\t\t\t\t\tans.a[i][j]=(ans.a[i][j]+a[i][k]*t.a[k][j]%mod)%mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn ans;\n\t}\n\tvoid putout(){\n\t\tfor(int i=1;i<=r;i++){\n\t\t\tfor(int j=1;j<=c;j++) printf(\"%d \",a[i][j]);\n\t\t\tprintf(\"\\n\");\n\t\t}\n\t}\n\tMat pow(int b){\n\t\tMat ans(r,c),a=*this;\n\t\tans.unit();\n\t\twhile(b){\n\t\t\tif(b&1) ans=ans*a;\n\t\t\ta=a*a;\n\t\t\tb>>=1;\n\t\t}return ans;\n\t}\n\t#undef int\n};\nint main(){\n\tscanf(\"%d%d\",&m,&n);\n\tfor(int i=1;i<=m;i++) scanf(\"%d\",&s[i]);\n\tfor(int i=1;i<=m;i++) scanf(\"%d\",&l[i]);\n\tMat A(m),B(m);\n\tA.a[1][1]=1;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tB.a[i][j]+=((s[i]*s[j]%mod+s[i]*l[j]%mod)%mod+s[j]*l[i]%mod)%mod;\n\t\t\tB.a[i][j]%=mod;\n\t\t}\n\t}A=A*B.pow(n);\n\tll ans=0;\n\tfor(int i=1;i<=m;i++) ans=(ans+A.a[1][i])%mod;\n\tprintf(\"%lld\",ans);\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8rvxnhjz"
+  },
+  {
+   "lid": "ownc62qo",
+   "title": "CF1970E2",
+   "category": 2,
+   "time": 1748056065,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 696391,
+    "name": "TheChariot"
+   },
+   "content": "# 神化题意：\n```\n“旅行者”近日收到一封来自提瓦特大陆的神秘信件：在蒙德与璃月交界处的秘境里，散落着 $m$ 个风之瞳所在的神龛。编号 $1$ 到 $m$ 的每个神龛都通过风之通道和岩之通道与秘境中心的“涌泉之眼”相连。神龛 $i$ 到“涌泉之眼”分别有 $s_i$ 条风之通道 和 $l_i$ 条岩之通道。\n\n每天黎明，旅行者都会从所在的神龛出发，沿任意一条通道抵达涌泉之眼，随后再从涌泉之眼开启另一段通道前往目标神龛（也可返回原点）。为了保证元素气流的稳定转换，**这两段通道中至少要有一段为风之通道**。已知旅行者第一天从神龛 $1$ 出发，连续走 $n$ 天，共有多少种不同的通行方案？请将结果对 $10^9+7$ 取模。\n```\n~~以上是团队模拟赛原题面。~~\n\n进入正题，不难想到 dp。从节点 $i$ 到 $j$ 共有 $s_i\\times(s_j+t_j)+t_i\\times s_j$ 种路径，可以考虑预处理出数组 $s_{i,j}$ 记录从节点 $i$ 到节点 $j$ 的路径数。\n\n定义 $dp_{i,j}$ 为第 $i$ 天停止在节点 $j$ 的方案数，则有转移如下：\n\n$$dp_{i,j}=\\sum^{k \\leq m}_{k=1} dp_{i-1,k}\\times s_{k,j}$$\n注意：回到原点也需要先到达湖中再返回。\n\n观察数据范围，发现转移次数 $n\\leq 10^9$，空间与时间一起爆。\n\n其实看到这里，聪明的同学们都发现了：之前预处理出的转移数组 $s$ 在每次转移中没有变化。\n\n到这里就可以用~~我新学的~~矩阵快速幂来加速 dp 咯，时间复杂度 $O(m^3\\times \\log n)$。\n\n下面提供本人的矩阵快速幂，马蜂良好（你哪来的自信）。\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int N=1e2+5;\nconst int P=1e9+7;\nstruct matrix{\n\tint s[N][N];\n\tmatrix(){memset(s,0,sizeof(s));}\n\tmatrix operator*(const matrix& T) const{\\\\矩阵乘法\n\t\tmatrix res;\n\t\tfor(int i=1;i<N;i++){\n\t\t\tfor(int k=1;k<N;k++){\n\t\t\t\tint r=s[i][k];\n\t\t\t\tfor(int j=1;j<N;j++){\n\t\t\t\t\tres.s[i][j]=(res.s[i][j]+T.s[k][j]*r)%P;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn res;\n\t}\n\tmatrix operator^(int x) const{//快速幂\n\t\tmatrix res,bas;\n\t\tfor(int i=1;i<N;i++) res.s[i][i]=1;\n\t\tfor(int i=1;i<N;i++)\n\t\t\tfor(int j=1;j<N;j++)\n\t\t\t\tbas.s[i][j]=s[i][j]%P;\n\t\tint b=x;\n\t\twhile(b){\n\t\t\tif(b&1) res=res*bas;\n\t\t\tbas=bas*bas;\n\t\t\tb>>=1;\n\t\t}\n\t\treturn res;\n\t}\n};\nint n,t,sum;\nint a[N],b[N];\nsigned main(){\n\tcin>>n>>t;\n\tmatrix zo,ans;\n\tfor(int i=1;i<=n;i++) cin>>a[i];\n\tfor(int i=1;i<=n;i++) cin>>b[i];\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tzo.s[j][i]=(a[i]+b[i])*a[j]+b[j]*a[i];\n\t\t}\n\t}\n\tzo=zo^t;\n\tans.s[1][1]=1;\n\tans=ans*zo;\n\tfor(int i=1;i<=n;i++) sum=(sum+ans.s[1][i])%P;\n\tcout<<sum;\n\treturn 0;\n}\n```\n~~教练不要再神化题意了。~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ownc62qo"
+  },
+  {
+   "lid": "9nzvvmwq",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1783999401,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 735607,
+    "name": "Chronomia_phi"
+   },
+   "content": "## [CF1970E2](https://www.luogu.com.cn/problem/CF1970E2)\n\n比较模板的矩阵加速 dp。\n\n回顾 E1 的做法：用 $dp_{i,j}$ 表示第 $i$ 天以第 $j$ 个房子为终点的方案数。转移是显然的：\n\n$$dp_{i,j} = \\sum_{k=1}^m dp_{i-1,k}\\times (t_jt_k - l_jl_k)$$\n\n\n其中 $t_i$ 表示 $s_i + l_i$。\n\n现在 $n\\le10^9$，再枚举天数显然时间空间上都无法接受。但是我们可以发现 $t_jt_k - l_jl_k$ 这部分是不会随着转移而改变的，所以我们可以构造下面两个矩阵：\n$$A_i= \\begin{bmatrix}dp_{i,1} & dp_{i,2} & \\cdots & dp_{i,m} \\end{bmatrix}$$\n$$B= \\begin{bmatrix}t_1t_1-l_1l_1 & t_1t_2-l_1l_2 & \\cdots & t_1t_m - l_1l_m \\\\ t_2t_1 - l_2l_1 & t_2t_2-l_2l_2 & \\cdots & t_2t_m-l_2l_m\\\\ \\cdots \\\\ \\cdots & t_it_j - l_il_j & \\cdots \\\\ & & & t_mt_m-l_ml_m\\end{bmatrix}$$\n\n由上面的推导可知：\n$$A_i = A_{i-1}\\times B$$\n$$A_0 = \\begin{bmatrix}1&0&\\cdots&0 \\end{bmatrix}$$\n$$A_n = A_0 \\times B^n$$\n\n用矩阵快速幂解决即可。\n\n:::info[代码]\n```\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod = 1e9 + 7;\nconst int N = 105;\nint m, n, s[N], l[N];\nstruct matrix{\n\tint a[N][N];\n\tmatrix(){\n\t\tmemset(a, 0, sizeof(a));\n\t}\n\tvoid one(){\n\t\tfor(int i = 1; i <= m; i++) a[i][i] = 1;\n\t}\n}a, b;\ninline int add(int x, int y){\n\treturn (x + y >= mod) ? (x + y - mod) : (x + y);\n}\nmatrix operator * (matrix a, matrix b){\n\tmatrix c;\n\tfor(int i = 1; i <= m; i++){\n\t\tfor(int j = 1; j <= m; j++){\n\t\t\tfor(int k = 1; k <= m; k++){\n\t\t\t\tc.a[i][j] = add(c.a[i][j], a.a[i][k] * b.a[k][j] % mod);\n\t\t\t}\n\t\t}\n\t}\n\treturn c;\n}\nmatrix qpow(matrix a, int b, int mod){\n\tmatrix m;\n\tm.one();\n\tfor(; b; b >>= 1){\n\t\tif(b & 1) m = m * a;\n\t\ta = a * a;\n\t}\n\treturn m;\n}\nsigned main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tcin >> m >> n;\n\tfor(int i = 1; i <= m; i++) cin >> s[i];\n\tfor(int i = 1; i <= m; i++) cin >> l[i];\n\tfor(int i = 1; i <= m; i++){\n\t\tfor(int j = 1; j <= m; j++){\n\t\t\tb.a[i][j] = (add(s[i], l[i]) * add(s[j], l[j]) % mod - l[i] * l[j] % mod) % mod;\n\t\t}\n\t}\n\ta.a[1][1] = 1;\n\tb = qpow(b, n, mod);\n\ta = a * b;\n\tint ans = 0;\n\tfor(int i = 1; i <= m; i++){\n\t\tfor(int j = 1; j <= m; j++){\n\t\t\tans = add(ans, a.a[i][j]);\n\t\t}\n\t}\n\tcout << ans << '\\n';\n\treturn 0;\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9nzvvmwq"
+  },
+  {
+   "lid": "j671hurv",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1750855315,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 911013,
+    "name": "songge888"
+   },
+   "content": "## CF1970E2 Trails (Medium)\n\n### 题意\n\n有 $m$ 个小屋，每个小屋通过若干条短路径和长路径与湖边的集合点相连。哈利每天从一个小屋出发，先走一条路径到湖边，再走一条路径到另一个小屋（可是同一个小屋），但这两条路径中至少有一条必须是短路径。已知哈利从小屋 $1$ 出发，连续走 $n$ 天，问有多少种不同的路线，结果对 $10^9+7$ 取模。\n\n### 数据范围\n\n$m \\le 100,n \\le 10^9$。\n\n### 思路\n\n这个题对比[简化版](https://www.luogu.com.cn/problem/CF1970E1)的区别就是 $n$ 的大小从 $10^3$ 到了 $10^9$。\n\n先想一下简化版的思路。\n\n令 $t_i$ 是小屋 $i$ 到湖边的路径数量和（也就是 $s_i+l_i$）。\n\n$f_{i,j}$ 表示第 $i$ 天到小屋 $j$ 的路线数，可以由 $f_{i-1,k}$ 转移而来（$1 \\le k \\le m$），所有的路径数为 $t_j \\times t_k$，但是不能全部是短路径，所以要减去 $s_j \\times s_k$，则转移方程如下：\n$$\nf_{i,j}= \\sum_{k=1}^{m} f_{i-1,k}\\times(t_j \\times t_k-s_j \\times s_k)\n$$\n\n发现系数 $t_j \\times t_k-s_j \\times s_k$ 是不变的，考虑矩阵加速。\n\n我们可以一个矩阵 $A$：\n$$\nA_i=[f_{i,1},f_{i,2},\\dots,f_{i,m}]\n$$\n另外有一个矩阵 $B$，满足：\n$$\nA_{i+1}=A_i \\times B\n$$\n可以推出 $B$：\n$$\nB=\\left[\n\\begin{array}{cccc}\nt_1 t_1 - l_1 l_1 & t_1 t_2 - l_1 l_2 & \\cdots & t_1 t_m - l_1 l_m \\\\\nt_2 t_1 - l_2 l_1 & t_2 t_2 - l_2 l_2 & \\cdots & t_2 t_m - l_2 l_m \\\\\n\\vdots & \\vdots & \\ddots & \\vdots \\\\\nt_m t_1 - l_m l_1 & t_m t_2 - l_m l_2 & \\cdots & t_m t_m - l_m l_m \\\\\n\\end{array}\n\\right]\n$$\n最后 $A_n=A_0 \\times B^n$，答案就是 $\\sum_{i=1}^{m} f_{n,i}$。\n\n### 代码\n\n```cpp\n//矩阵的两维和题解中是相反的\n#include<bits/stdc++.h>\n#define int long long\n#define double long double\n#define bug cout<<\"___songge888___\"<<'\\n';\nusing namespace std;\nconst int MOD=1e9+7;\nint n,m;\nint s[105],l[105];\nint t[105];\n\nstruct Matrix{\n    int m[105][105],n;\n    void init(int size){\n        n=size;\n        for(int i=1;i<=n;i++){\n            for(int j=1;j<=n;j++){\n                m[i][j]=(i==j);\n            }\n        }\n    }\n    Matrix operator*(const Matrix &b)const{\n        Matrix res;\n        res.n=n;\n        for(int i=1;i<=n;i++){\n            for(int j=1;j<=n;j++){\n                res.m[i][j]=0;\n                for(int k=1;k<=n;k++){\n                    res.m[i][j]+=m[i][k]*b.m[k][j];\n                    res.m[i][j]%=MOD;\n                }\n            }\n        }\n        return res;\n    }\n};\nMatrix matrix_qpow(Matrix base,int exp){\n    Matrix res;\n    res.init(base.n);\n    while(exp>0){\n        if(exp&1){\n            res=res*base;\n        }\n        base=base*base;\n        exp>>=1;\n    }\n    return res;\n}\nint ans;\nsigned main(){\n    ios::sync_with_stdio(0),cin.tie(0),cout.tie(0);\n    cin>>m>>n;\n    for(int i=1;i<=m;i++){\n        cin>>s[i];\n    }\n    for(int i=1;i<=m;i++){\n        cin>>l[i];\n        t[i]=s[i]+l[i];\n    }\n    Matrix A,B;\n    A.n=B.n=m;\n    B.m[1][1]=1;\n    for(int i=1;i<=m;i++){\n        for(int j=1;j<=m;j++){\n            A.m[i][j]=t[i]*t[j]-l[i]*l[j];\n            A.m[i][j]%=MOD;\n        }\n    }\n    B=B*matrix_qpow(A,n);\n    for(int i=1;i<=m;i++){\n        ans+=B.m[1][i];\n        ans%=MOD;\n    }\n    cout<<ans;\n    return 0;\n}\n```\n\n[提交记录](https://codeforces.com/contest/1970/submission/325995806)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j671hurv"
+  },
+  {
+   "lid": "7lueupwy",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1750676420,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 579309,
+    "name": "_miss_"
+   },
+   "content": "题意和 <https://www.luogu.com.cn/problem/CF1970E1> 一模一样，唯一不同的是 $n$ 的大小由 $10^3$ 变为 $10^9$。\n\n先考虑 E1 的做法，令 $dp_{i,j}$ 表示第 $i$ 天走到第 $j$ 个小屋的方案数，方程就是 $dp_{i,j}=\\sum_{k=1}^{m}(dp_{i-1,k})\\times [(s_k+l_k)(s_j+l_j)-l_kl_j]$，由于 $n,m$ 都很小，直接转移即可。\n\n再来考虑本题，$n$ 很大，$m$ 依旧很小，这启发我们可以牺牲原先 $m$ 的转移来优化 $n$ 的转移。观察转移方程，发现对于任意 $(j,k)$，转移时的系数都是 $s_js_k+s_jl_k+s_kl_j$，因此可以矩阵加速。构建转移矩阵 $A$ 满足 $a_{i,j}=(s_k+l_k)(s_j+l_j)-l_kl_j=s_js_k+s_jl_k+s_kl_j$，于是把 dp 转移看作一行向量 $[dp(i,1),dp(i,2),\\dots,dp(i,m)]$ 乘 $A$，第 $k$ 项就是 $dp(i+1,k)=\\sum_{j=1}^{m}dp(i,j)\\times A_{j,k}=\\sum_{j=1}^{m}dp(i,j)\\times(s_js_k+s_jl_k+s_kl_j)$。\n\n在这个过程中，第 $i$ 天到第 $i+1$ 天的转移过程就是做一次矩阵乘法 $dp(i+1)=dp(i)\\times A$。总共 $n$ 天，那么 $dp(n)=dp(0)\\times A^n$。这样就把转移每一天的复杂度降到了 $\\log n$。\n\n### Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst int N=1e3+10,mod=1e9+7;\nint n,m,s[N],l[N];\nll ans;\nstruct Mat{\n\tll a[101][101];\n\tint r,c;\n\tMat(int _r=0,int _c=0){\n\t\tr=_r,c=_c;memset(a,0,sizeof(a));\n\t\tif(c==0) c=r;\n\t}\n\tvoid init(){\n\t\tmemset(a,0,sizeof(a));\n\t\tfor(int i=1;i<=r;i++) a[i][i]=1;\n\t}\n\tMat operator*(const Mat t)const{\n\t\tMat res(r,t.c);\n\t\tint n=r,m=t.c;\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tfor(int j=1;j<=m;j++){\n\t\t\t\tfor(int k=1;k<=c;k++){\n\t\t\t\t\tres.a[i][j]+=a[i][k]*t.a[k][j]%mod;\n\t\t\t\t\tres.a[i][j]%=mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn res;\n\t}\n\tMat qpow(ll b){\n\t\tMat res(r,c),a=*this;\n\t\tres.init();\n\t\twhile(b){\n\t\t\tif(b&1) res=res*a;\n\t\t\ta=a*a;\n\t\t\tb>>=1;\n\t\t}\n\t\treturn res;\n\t}\n};\nint main(){\n\tcin>>m>>n;\n\tfor(int i=1;i<=m;++i)\n\t\tcin>>s[i];\n\tfor(int i=1;i<=m;++i)\n\t\tcin>>l[i];\n\tMat A(m),B(m);\n\tA.a[1][1]=1;\n\tfor(int i=1;i<=m;++i){\n\t\tfor(int j=1;j<=m;++j){\n\t\t\tB.a[i][j]+=(s[i]*s[j]+s[i]*l[j]+s[j]*l[i])%mod;\n\t\t\tB.a[i][j]%=mod;\n\t\t}\n\t}\n\tA=A*B.qpow(n);\n\tfor(int i=1;i<=m;++i)\n\t\tans=(ans+A.a[1][i])%mod;\n\tcout<<ans;\n\treturn 0;\n}\n```\n\n时间复杂度 $O(m^3\\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7lueupwy"
+  },
+  {
+   "lid": "9f5cwsrl",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1738935688,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1421662,
+    "name": "huhangqi"
+   },
+   "content": "### 对于 Easy 部分的做法：\n\n很容易想到统计下来每个点的位置，枚举到达的点，然后进行转移统计即可。\n\n时间复杂度 $O(m^2n)$。\n\n由于个人习惯，代码中的 $n$ 和 $m$ 与原题目不同。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint n,m,s[100005],l[100005],t[2][100005];\nsigned main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)cin>>s[i];\n\tfor(int i=1;i<=n;i++)cin>>l[i];\n\tt[0][1]=1;\n\tint cnt=0;\n\tfor(int i=1;i<=m;i++){\n\t\tcnt^=1;\n\t\tfor(int j=1;j<=n;j++)t[cnt][j]=0;\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tfor(int k=1;k<=n;k++){\n\t\t\t\tt[cnt][k]+=((t[cnt^1][j]*s[j])%mod*s[k])%mod;\n\t\t\t\tt[cnt][k]%=mod;\n\t\t\t\tt[cnt][k]+=((t[cnt^1][j]*s[j])%mod*l[k])%mod;\n\t\t\t\tt[cnt][k]%=mod;\n\t\t\t\tt[cnt][k]+=((t[cnt^1][j]*l[j])%mod*s[k])%mod;\n\t\t\t\tt[cnt][k]%=mod;\n\t\t\t}\n\t\t}\n\t}\n\tint sum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+t[cnt][i])%mod;\n\tcout<<sum;\n\treturn 0;\n}\n\n``````\n\n### 对于 Medium 部分的做法：\n\n我们不难发现上一步转移形式很固定，甚至正好是乘上某数再加起来，而且正好每次更新同时更新了所有值。\n\n那么我们很容易想到用矩阵优化。\n\n直接模版把上一步的内容放到矩阵中，快速幂即可。\n\n由于个人习惯，代码中的 $n$ 和 $m$ 与原题目不同。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint n,m,s[100005],l[100005],t[2][100005];\nstruct MT{\n\tint n,m,c[105][105];\n\tMT(){\n\t\tn=m=0;\n\t\tmemset(c,0,sizeof(c));\n\t}\n\tMT friend operator*(MT a,MT b){\n\t\tMT c;\n\t\tc.n=a.n,c.m=b.m;\n\t\tfor(int i=1;i<=a.n;i++){\n\t\t\tfor(int j=1;j<=b.m;j++){\n\t\t\t\tfor(int k=1;k<=a.m;k++){\n\t\t\t\t\tc.c[i][j]+=(a.c[i][k]*b.c[k][j])%mod;\n\t\t\t\t\tc.c[i][j]%=mod;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn c;\n\t}\n}base,be;\nvoid ksm(MT a,int b){\n\twhile(b){\n\t\tif(b&1)be=be*a;\n\t\ta=a*a;\n\t\tb>>=1;\n\t}\n}\nsigned main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)cin>>s[i];\n\tfor(int i=1;i<=n;i++)cin>>l[i];\n\tbe.n=1,be.m=n;\n\tbe.c[1][1]=1;\n\tbase.n=base.m=n;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=n;j++){\n\t\t\tbase.c[i][j]=((s[i]*s[j]%mod+s[i]*l[j]%mod)%mod+l[i]*s[j]%mod)%mod;\n\t\t}\n\t}\n\tksm(base,m);\n\tint sum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+be.c[1][i])%mod;\n\tcout<<sum;\n\treturn 0;\n}\n\n``````\n\n### 对于 Hard 部分的做法：\n\n这里应该才是最难的一步，可以直接将绿题变成紫题。\n\n我们发现矩阵里如果存下所有点的数字，那么矩阵乘法做一次就超时了。\n\n但是这 $n$ 又非常大，也不好直接推导数学做法。\n\n这时候我们想到在第一个点出来以后，我们走到湖中间上时去哪里只受到前面走了什么路的影响。\n\n那么此时有多少种可能的做法就固定了。\n\n走到下一个屋子，还要再回来，那么此时的点也确定了。\n\n我们将这两步放到一起，从湖中间出发再走回来，在矩阵中记录上次走长路和短路的总方案数，这样就可以用矩阵快速求解了。\n\n我们只需要先走到中间，再矩阵求方案数，再枚举回来的点，就可以得到答案了。\n\n关于矩阵的具体推算可以看代码。\n\n由于个人习惯，代码中的 $n$ 和 $m$ 与原题目不同。\n\n代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod=1e9+7;\nint n,m,s[100005],l[100005];\nstruct MT{\n\tint c[5][5],n,m;\n\tMT(){\n\t\tn=m=0;\n\t\tmemset(c,0,sizeof(c));\n\t}\n\tMT friend operator*(MT a,MT b){\n\t\tMT c;\n\t\tc.n=a.n,c.m=b.m;\n\t\tfor(int i=1;i<=a.n;i++){\n\t\t\tfor(int j=1;j<=b.m;j++){\n\t\t\t\tfor(int k=1;k<=a.m;k++)c.c[i][j]=(c.c[i][j]+(a.c[i][k]*b.c[k][j])%mod)%mod;\n\t\t\t}\n\t\t}\n\t\treturn c;\n\t}\n}base,be;\nvoid ksm(MT a,int b){\n\twhile(b){\n\t\tif(b&1)be=be*a;\n\t\ta=a*a;\n\t\tb>>=1;\n\t}\n}\nsigned main(){\n\tcin>>n>>m;\n\tfor(int i=1;i<=n;i++)cin>>s[i];\n\tfor(int i=1;i<=n;i++)cin>>l[i];\n\tbe.n=1,be.m=2;\n\tbe.c[1][1]=s[1],be.c[1][2]=l[1];\n\tbase.n=base.m=2;\n\tint sum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+((l[i]*s[i])%mod+(s[i]*s[i])%mod)%mod)%mod;\n\tbase.c[1][1]=sum;\n\tsum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+(s[i]*s[i])%mod)%mod;\n\tbase.c[2][1]=sum;\n\tsum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+((l[i]*s[i])%mod+(l[i]*l[i])%mod)%mod)%mod;\n\tbase.c[1][2]=sum;\n\tsum=0;\n\tfor(int i=1;i<=n;i++)sum=(sum+(s[i]*l[i])%mod)%mod;\n\tbase.c[2][2]=sum;\n\tksm(base,m-1);\n\tsum=0;\n\tfor(int i=1;i<=n;i++){\n\t\tsum+=(s[i]*be.c[1][1])%mod;\n\t\tsum%=mod;\n\t\tsum+=(l[i]*be.c[1][1])%mod;\n\t\tsum%=mod;\n\t\tsum+=(s[i]*be.c[1][2])%mod;\n\t\tsum%=mod;\n\t}\n\tcout<<sum;\n\treturn 0;\n}\n/*\ns->s\ns l s\ns s s\nl->s\nl s s\ns->l\ns l l\ns s l\nl->l\nl s l\n*/\n\n\n``````",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/9f5cwsrl"
+  },
+  {
+   "lid": "s8r9sn8y",
+   "title": "CF1970E 题解",
+   "category": 2,
+   "time": 1729213657,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 249447,
+    "name": "Shxt_Plus"
+   },
+   "content": "### 题目大意：\n\n小湖有 $m$ 个休息点，小湖中间有一个小岛，每天小 $A$ 要去中间小岛观赏风景，然后去一个休息点休息。每个休息点离中间小岛有 $a_i$ 条短路和 $b_i$ 条长路。每天小 $A$ 至少要走一条短路，问 $n$ 天总共有多少种路径。\n\n### Easy Version：\n\n首先可以想到最朴素的 DP，设 $f_{i,j}$ 为第 $i$ 天走到第 $j$ 个休息点的方案数。\n\n令 $p_i=a_i+b_i$，显然从 $i$ 号休息点走到 $j$ 号休息点有 $p_i\\times p_j-b_i\\times b_j$ 种方案。\n\n则有转移式：\n\n$$ f_{i,j}=\\sum_{k=1}^n f_{i-1,k} \\times (p_j \\times p_k-b_j \\times b_k) $$\n\n复杂度： $O(n\\times m^2)$\n\n因为 $n,m$ 都很小，直接转移即可。\n\n### Middle Version：\n\n显然可以用矩阵快速幂优化。\n\n令 $g_{i,j}=p_i\\times p_j-b_i\\times b_j$。\n\n构造矩阵：\n$$\n\\begin{bmatrix}\n g_{1,1} & g_{1,2} & g_{1,3} & \\cdots\\\\\n g_{2,1} & g_{2,2} & g_{2,3} & \\cdots\\\\\n g_{3,1} & g_{3,2} & g_{3,3} & \\cdots\\\\\n \\cdots & \\cdots & \\cdots & \\cdots\n\\end{bmatrix}\n$$\n\n时间复杂度：$O(m^3 \\times \\log n)$\n\n因为 $m$ 只有 $100$，可以通过此题。\n\n### Hard Version：\n显然 E2 的做法已经难以优化了，考虑从 E1 的做法下手。\n\n首先显然可以把转移式拆成两部分：\n\n$$\n\\begin{aligned}\nf_{i,j}&=\\sum_{k=1}^m f_{i-1,k} \\times p_j \\times p_k -\\sum_{k=1}^m  f_{i-1,k} \\times b_j \\times b_k \\\\\n&=p_j\\times \\sum_{k=1}^m f_{i-1,k} \\times p_k-b_j\\times \\sum_{k=1}^m f_{i-1,k} \\times b_k\n\\end{aligned}\n\n$$\n\n令 $s_i=\\sum_{k=1}^m f_{i,k}\\times p_k$，$g_i=\\sum_{k=1}^m f_{i,k}\\times b_k$。\n\n则 $f_{i,j}=p_j\\times s_i-b_j\\times g_i$。\n\n显然我们只需要求出 $s_{n-1}$，$g_{n-1}$ 就可以求出 $\\sum_{k=1}^m f_{n,k}$ 了。\n\n进一步化式子：\n\n$$\n\\begin{aligned}\ns_i&=\\sum_{k=1}^m f_{i,k}\\times p_k\\\\\n&=\\sum_{k=1}^m p_k\\times p_k \\times s_{i-1}-p_k \\times b_k \\times g_{i-1}\\\\\n&=\\sum_{k=1}^m p_k^2 \\times s_{i-1} -\\sum_{k=1}^m p_k \\times b_k \\times g_{i-1}\\\\\n&=s_{i-1}\\times \\sum_{k=1}^m p_k^2- g_{i-1}\\times \\sum_{k=1}^m p_k \\times b_k\n\\end{aligned}\n$$\n\n$g_i$ 的转移也同理。\n\n显然可以用矩阵快速幂优化。\n\n构造矩阵：\n$$\n\\begin{bmatrix}\n \\sum_{i=1}^m p_i \\times p_i & -\\sum_{i=1}^m p_i \\times b_i\\\\\n \\sum_{i=1}^m p_i \\times b_i & -\\sum_{i=1}^m b_i \\times b_i\\\\\n\\end{bmatrix}\n$$\n\n时间复杂度： $O(2^3 \\log n)$。\n\n[Code](https://codeforces.com/contest/1970/submission/285973377)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/s8r9sn8y"
+  },
+  {
+   "lid": "cejhrkm1",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1723721354,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 519573,
+    "name": "Daniel_yao"
+   },
+   "content": "# Solve\n\n设 $dp_{i,j}$ 表示在第 $i$ 天，最后待在了 $j$ 号房子中的总方案数。\n\n先考虑从 $i$ 号房间走到 $j$ 号房间的方案数如何计算。不考虑限制，单次方案数为 $(s_j+l_j)\\times (s_k+l_k)$，然后由于不能存在同时为长路径的情况，于是把 $(l_j \\times l_k)$ 减掉即可。\n\n枚举回合 $i$，起点 $j$，终点 $k$，于是有：\n\n$$\ndp_{i,j}=\\sum\\limits_{k=1}^m dp_{i-1,k} \\times \\max(0, (s_j+l_j)\\times (s_k+l_k) - (l_j \\times l_k))\n$$\n\n答案为 $\\sum\\limits_{i=1}^m dp_{n,i}$，记得初始化 $dp_{0,1}=1$。\n\n考虑到 $n=10^9$，无法在 $O(nm^2)$ 的时间复杂度下通过此题。\n\n我们令 $r_i=s_i+l_i$，则有：\n\n$$\ndp_{i,j}=\\sum\\limits_{k=1}^m dp_{i-1,k} \\times \\max(0, r_jr_k-l_jl_k)\n$$\n\n发现式子有乘，有加，于是考虑构造矩阵进行加速。\n\n$$\n\\begin{bmatrix}\nr_1r_1-l_1l_1&r_1r_2-l_1l_2&\\cdots&r_1r_m-l_1l_m\\\\\nr_2r_1-l_2l_1&r_2r_2-l_2l_2&\\cdots&r_2r_m-l_2l_m\\\\\n\\vdots&\\vdots&\\ddots&\\vdots\\\\\nr_mr_1-l_ml_1&r_mr_2-l_ml_2&\\cdots&r_mr_m-l_ml_m\n\\end{bmatrix}\n$$\n\n对此矩阵进行快速幂（迭代 $n$ 次）的结果矩阵乘上\n\n$$\n\\begin{bmatrix}\ndp_{1,1}\\\\\ndp_{2,1}\\\\\n\\vdots\\\\\ndp_{m,1}\n\\end{bmatrix}\n$$\n\n得到矩阵\n\n$$\n\\begin{bmatrix}\ndp_{1,n}\\\\\ndp_{2,n}\\\\\n\\vdots\\\\\ndp_{m,n}\n\\end{bmatrix}\n$$\n\n答案便为 $\\sum\\limits_{i=1}^m dp_{i,n}$，记得初始化矩阵 $dp_{1,1}=1$。\n\n时间复杂度 $O(m^3\\log n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long \n#define For(i,l,r) for(int i=l;i<=r;++i)\n#define FOR(i,r,l) for(int i=r;i>=l;--i)\n#define mod 1000000007\n\nusing namespace std;\n\nconst int MM = 105, N = 1005;\n\nint n, m, s[MM], l[MM], ans, r[MM];\n\nstruct Matrix {\n  int M[MM][MM];\n  void clean() {\n    For(i,1,m) For(j,1,m) M[i][j] = 0;\n  }\n  void init() {\n    For(i,1,m) M[i][i] = 1; \n  }\n  Matrix friend operator * (const Matrix a, const Matrix b) {\n    Matrix Ans; Ans.clean();\n    For(i,1,m) {\n      For(j,1,m) {\n        For(k,1,m) {\n          Ans.M[i][j] = (Ans.M[i][j] + (a.M[i][k] % mod * b.M[k][j] % mod) % mod) % mod;\n        }\n      }\n    }\n    return Ans;\n  }\n};\n\nMatrix qpow(Matrix a, int b) {\n  Matrix Ans;\n  Ans.init();\n  for (; b; b >>= 1) {\n    if(b & 1) Ans = Ans * a;\n    a = a * a;\n  }\n  return Ans;\n}\n\nsigned main() {\n  ios::sync_with_stdio(0);\n  cin.tie(0), cout.tie(0);\n  cin >> m >> n;\n  For(i,1,m) {cin >> s[i]; s[i] %= mod;}\n  For(i,1,m) {cin >> l[i]; r[i] = (s[i] + l[i] % mod) % mod;}\n  Matrix T, Ans;\n  Ans.clean();\n  Ans.M[1][1] = 1;\n  For(i,1,m) {\n    For(j,1,m) {\n      T.M[i][j] = max(0ll, (r[i] * r[j]) - (l[i] * l[j]));\n    }\n  }\n  Ans = qpow(T, n) * Ans;\n  For(i,1,m) (ans += Ans.M[i][1]) %= mod;\n  cout << ans << '\\n';\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cejhrkm1"
+  },
+  {
+   "lid": "sd94m4gb",
+   "title": "题解：CF1970E2 Trails (Medium)",
+   "category": 2,
+   "time": 1722940928,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 511959,
+    "name": "_Weslie_"
+   },
+   "content": "## 前置知识\n\nE1：dp。\n\nE2：矩阵快速幂。\n\n## 思路\n\n### 暴力 dp\n\n不难想到一个思路就是暴力 dp。\n\n设 $dp_{i,j}$ 表示走了 $i$ 天，到达点 $j$ 的方案数，显然有方程：\n\n$$dp_{i,j}=\\sum_{k=1}^{n}(sum_j\\times sum_k-l_j\\times l_k)dp_{i-1}{k}$$\n\n其中 $sum_j=l_j+s_j$。\n\n原因很明显：如果没有限制，根据乘法原理，可以有 $sum_j\\times sum_k$ 种。但是有了限制，全选长的就不行，答案就得剪掉全选长的的数量。\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nint n,m;\nlong long s[105],l[105],sum[105],dp[1005][105],ans; \nint main(){\n\tscanf(\"%d%d\",&m,&n);\n\tfor(int i=1;i<=m;i++)scanf(\"%lld\",&s[i]);\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%lld\",&l[i]);\n\t\tsum[i]=l[i]+s[i];\n\t}\n\tdp[0][1]=1;\n\tfor(int i=1;i<=n;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tfor(int k=1;k<=m;k++){\n\t\t\t\tdp[i][j]=(dp[i][j]+((sum[k]*sum[j]-l[k]*l[j])%1000000007)*dp[i-1][k])%1000000007;\n\t\t\t}\n\t\t}\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tans+=dp[n][i];\n\t\tans%=1000000007;\n\t}\n\tprintf(\"%lld\",ans%1000000007);\n\treturn 0;\n}\n```\n\n时间复杂度 $\\operatorname{O}(nm^2)$。\n\n### 矩阵优化\n\n显然对于 E2 上面做法是过不去的。\n\n考虑一下：每次我们转移，对于一个确定的 $k$，我们在 $dp_{i-1,k}$ 前乘的系数是一定的，不难联想到矩阵优化。\n\n因为矩阵有结合律，所以我们可以使用[矩阵快速幂](https://www.luogu.com.cn/problem/P3390)优化。\n\n在矩阵优化题中，最重要的就是构造转移矩阵。这个题的转移矩阵就是 $dp_{i-1,k}$ 的系数，即下面的矩阵：\n\n$$\n\\begin{bmatrix}\nsum_1\\times sum_1-l_1\\times l_1 & sum_2\\times sum_1-l_2\\times l_1 & \\cdots & sum_m\\times sum_1-l_m\\times l_1\\\\\nsum_1\\times sum_2-l_1\\times l_2 & sum_2\\times sum_2-l_2\\times l_2 & \\cdots & sum_m\\times sum_2-l_m\\times l_2\\\\\n\\vdots &\\vdots &\\ddots & \\vdots\\\\\nsum_m\\times sum_1-l_m\\times l_1 &sum_m\\times sum_2-l_m\\times l_2 &\\cdots &sum_m\\times sum_m-l_m\\times l_m\n\\end{bmatrix}\n$$\n\n如果不理解，可以试着去手搓下面柿子的值：\n\n$$\n\\begin{bmatrix}\ndp_{i-1,1} & dp_{i-1,2} & \\cdots & dp_{i-1,m}\n\\end{bmatrix}\n\\times\n\\begin{bmatrix}\nsum_1\\times sum_1-l_1\\times l_1 & sum_2\\times sum_1-l_2\\times l_1 & \\cdots & sum_m\\times sum_1-l_m\\times l_1\\\\\nsum_1\\times sum_2-l_1\\times l_2 & sum_2\\times sum_2-l_2\\times l_2 & \\cdots & sum_m\\times sum_2-l_m\\times l_2\\\\\n\\vdots &\\vdots &\\ddots & \\vdots\\\\\nsum_m\\times sum_1-l_m\\times l_1 &sum_m\\times sum_2-l_m\\times l_2 &\\cdots &sum_m\\times sum_m-l_m\\times l_m\n\\end{bmatrix}\n$$\n\n就会得到：\n\n$$\n\\begin{bmatrix}\ndp_{i,1} & dp_{i,2} & \\cdots & dp_{i,m}\n\\end{bmatrix}\n$$\n\n所以这个矩阵是对的。\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nstruct matrix{\n\tlong long a[105][105];\n};\nint m;\nlong long n;\nmatrix operator *(matrix a,matrix b){\n\tmatrix c;\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tc.a[i][j]=0;\n\t\t}\n\t}\n\tfor(int i=1;i<=m;i++){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\tfor(int k=1;k<=m;k++){\n\t\t\t\tc.a[i][j]+=a.a[i][k]*b.a[k][j];\n\t\t\t\tc.a[i][j]%=1000000007;\n\t\t\t}\n\t\t}\n\t}\n\treturn c;\n}\nmatrix qpow(matrix a,long long b){\n\tmatrix res;\n\tfor(int i=1;i<=m;i++){\n\t\tres.a[1][i]=0;\n\t}\n\tres.a[1][1]=1;\n\twhile(b){\n\t\tif(b&1)res=res*a;\n\t\ta=a*a;\n\t\tb>>=1;\n\t}\n\treturn res;\n}\nlong long s[105],l[105],sum[105],tot;\nmatrix a;\nmatrix ans;\nint main(){\n\tscanf(\"%d%lld\",&m,&n);\n\tfor(int i=1;i<=m;i++)scanf(\"%lld\",&s[i]);\n\tfor(int i=1;i<=m;i++){\n\t\tscanf(\"%lld\",&l[i]);\n\t\tsum[i]=l[i]+s[i];\n\t}\n\tfor(int i=1;i<=m;++i){\n\t\tfor(int j=1;j<=m;j++){\n\t\t\ta.a[i][j]=(sum[i]*sum[j]-l[i]*l[j])%1000000007;\n\t\t}\n\t} \n\tans=qpow(a,n);\n\tfor(int i=1;i<=m;i++){\n\t\ttot=(tot+ans.a[1][i])%1000000007; \n\t}\n\tprintf(\"%lld\",tot);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sd94m4gb"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1970E2",
+ "fetched_at": "2026-12-30T13:40:43+08:00",
+ "source": "luogu.com.cn"
+}

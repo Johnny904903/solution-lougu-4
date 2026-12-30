@@ -1,0 +1,188 @@
+{
+ "pid": "CF1303D",
+ "type": "CF",
+ "name": "Fill The Bag",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 600,
+ "totalAccepted": 277,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n10 3\n1 32 1\n23 4\n16 1 4 1\n20 5\n2 1 16 1 8",
+   "2\n-1\n0"
+  ]
+ ],
+ "content": {
+  "name": "Fill The Bag",
+  "background": null,
+  "description": "你有一个容量为 $n$ 的袋子，同时有 $m$ 个盒子。第 $i$ 个盒子的大小为 $a_i$，其中每个 $a_i$ 都是非负整数的 $2$ 的幂。\n\n你可以将任意一个盒子分成两个大小相等的部分。你的目标是将袋子完全填满。\n\n例如，如果 $n = 10$，$a = [1, 1, 32]$，那么你需要将大小为 $32$ 的盒子分成两个 $16$，再将 $16$ 分成两个 $8$。这样你可以用 $1$、$1$ 和 $8$ 大小的盒子填满袋子。\n\n请计算最少需要分割多少次，才能将容量为 $n$ 的袋子完全填满。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\le t \\le 1000$），表示测试用例的数量。\n\n每个测试用例的第一行包含两个整数 $n$ 和 $m$（$1 \\le n \\le 10^{18}, 1 \\le m \\le 10^5$），分别表示袋子的容量和盒子的数量。\n\n每个测试用例的第二行包含 $m$ 个整数 $a_1, a_2, \\dots, a_m$（$1 \\le a_i \\le 10^9$），表示每个盒子的大小。保证每个 $a_i$ 都是 $2$ 的幂。\n\n保证所有测试用例中 $m$ 的总和不超过 $10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数，表示将容量为 $n$ 的袋子完全填满所需的最小分割次数（如果无法填满，输出 $-1$）。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 9,
+ "solutions_fetched": 9,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "y4dw8yzm",
+   "title": "题解 CF1303D 【Fill The Bag】",
+   "category": 2,
+   "time": 1581864259,
+   "upvote": 5,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 31440,
+    "name": "installb"
+   },
+   "content": "Codeforces官方评分：$\\sf{1800}$  \n\n贪心题，没用到什么前置知识，码量也不大，比较考验思维。  \n\n首先如果 $\\sum a_i<n$ 则一定填不满，否则一定能够填满（拆分至全部为 $1$ 一定可行）  \n\n直接加很难处理，考虑先全部盒子的大小加上去，然后移走一些盒子使得大小之和正好为 $n$，需要移走盒子的大小之和 $s=\\sum a_i-n$。  \n\n考虑到每一个盒子大小都是 $2^i$，考虑把 $s$ 写成二进制形式，如果第 $i$ 位为 $1$ 则需要移走一个大小为 $2^i$ 的盒子。  \n有两种改变盒子大小的方式：  \n- 把两个大小为 $2^i$ 的盒子拼成一个 $2^{i+1}$ 的盒子。\n- 把一个大小为 $2^i$ 的盒子拆成两个 $2^{i-1}$ 的盒子，花费为 $1$。\n\n接下来就是贪心，按位处理，从低位到高位，对于第 $i$ 位，如果这一位需要移走一个 $2^i$ 的盒子，那么要是有对应大小的盒子就直接移走一个，没有的话就先记录，直到遇到一个有盒子的位 $j$，把这一位的盒子一路拆分到有记录的最小的位，这样 $i$ 到 $j-1$ 位每一位会各有一个盒子，而我们其实也只需要一个，**注意这样处理完之后第 $j$ 位可能还需要移走盒子但是没盒子了，没关系，把这位记录下来，然后后面照常做**。  \n处理完上面的事情后，这一位剩余的盒子（如果还有）已经没用了，所以把它们两两拼成 $2^{i+1}$ 的盒子，处理下一位。  \n\n把各对应大小的盒子数量 存个数组记录。\n\n```cpp\n#include <cstdio>\n#include <iostream>\n#include <algorithm>\n#include <cstring>\n#include <string>\n#include <map>\nusing namespace std;\ntypedef long long LL;\n\nmap <LL,LL> mp;\nLL dvd[36],cnt[36],sum;\nLL T,n,m,a[500005];\n\nLL solve(LL x){\n\tfor(LL i = 0;i <= 32;i ++) if((x >> i) & 1) dvd[i] = 1;\n\tLL ret = 0,lst = -1;\n\tfor(LL i = 0;i <= 32;i ++){\n\t\tif(lst != -1 && cnt[i]){ cnt[i] --; ret += (i - lst); lst = -1; }\n\t\tif(dvd[i]){\n\t\t\tif(cnt[i]) cnt[i] --;\n\t\t\telse if(lst == -1) lst = i;\n\t\t}\n\t\tcnt[i + 1] += (cnt[i] >> 1);\n\t\tcnt[i] = cnt[i] & 1;\n\t}\n\treturn ret;\n}\n\nint main(){\n\tios::sync_with_stdio(false);\n\tcin >> T;\n\tfor(LL i = 0;i <= 32;i ++) mp[(1LL << i)] = i;\n\twhile(T --){\n\t\tmemset(cnt,0,sizeof(cnt));\n\t\tmemset(dvd,0,sizeof(dvd));\n\t\tcin >> n >> m; sum = 0;\n\t\tfor(LL i = 1;i <= m;i ++){\n\t\t\tcin >> a[i];\n\t\t\tcnt[mp[a[i]]] ++; sum += a[i];\n\t\t}\n\t\tsum -= n;\n\t\tif(sum < 0){ cout << -1 << endl; continue; }\n\t\tcout << solve(sum) << endl;\n\t}\n\treturn 0;\n}\n```\n我认为这题难度不小，至少比这场比赛的 $\\mathsf{E}$ 题要难。  \n\n知识点400码量600算法应用(好像没有)思维1600",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/y4dw8yzm"
+  },
+  {
+   "lid": "j7dvnsib",
+   "title": "题解 CF1303D 【Fill The Bag】",
+   "category": 2,
+   "time": 1635928611,
+   "upvote": 4,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 57421,
+    "name": "fls233666"
+   },
+   "content": "首先我们看到 $1 \\le n \\le 10^{18}$，那么显然不能用传统的背包 DP 来写这题了。\n\n这时我们不妨来观察题目的其他性质。我们注意到，我们只关心我们用现有的或者划分后的物品是否能把背包填满，而并不关心我们用了多少物品。而且题目的物品大小也很有特点：$a_i$ 是 $2$ 的非负整数次幂。既然涉及到了 $2$ 的次幂，我们又要使用物品填满背包，为什么不考虑**把 $n$ 和 $a_i$ 转化成二进制表示**呢？\n\n那么设 $a_i=2^k(k \\in \\mathbb{N})$。仔细一想，我们发现，如果把 $a_i$ 和 $n$ 都转化为二进制数表示后，原本为 $2^k$ 的 $a_i$ 会转化为 $1\\underbrace{000 \\cdots 000}_{k-1}$ 的形式。换一个方式想，此时的 $a_i$ 能填掉 $n$ 的二进制表示下的第 $k$ 位的 $1$。\n\n再看 $n$ 的范围，我们知道 $2^{60}>10^{18}$，所以 $n$ 拆分后不会超过 $60$ 位。于是我们可以开一个数组当作桶，记录能填掉第 $k$ 位上的 $1$ 的物品有几个。将 $n$ 二进制拆分后，我们可以从低位到高位依次处理二进制表示下的 $n$。如果处理到的位数上的数字是 $1$，就考虑拿物品填掉这一位，如果此时这一位没有对应的能填掉的物品，就直接找更高位上是否有对应的物品。如果有则进行划分，直到有物品把当前位的 $1$ 填上。同时，因为存在 $2^k+2^k=2^{k+1}$，在处理完第 $i$ 位跳到第 $i+1$ 位时，可以把大小为 $2^i$ 的物品两两合并后带到第 $i+1$ 位上计算。这样暴力把 $n$ 的所有二进制表示下的 $1$ 填掉，背包就被正好填满了，此时的划分次数就是答案。\n\n想到了这些，无解的情况也就很容易考虑到了。当 $\\sum_{i=1}^{n} a_i <n$ 时，所有的物品放进背包都无法填满背包，必然无解。**因为无论怎样划分，物品的总大小都是不变的。**\n\n于是这题就在这个 $O(n)$ 的贪心中做完了，下面放上代码：\n\n```cpp\n#include<iostream>\n#include<cstdio>\n#include<cstring>\n#include<algorithm>\n#define ll long long\n#define rgt register int\n#define qmx(a,b) a<b?b:a\nusing namespace std;\n\nconst int mxn = 1e5+5;\nconst int mxht = 60;\n\nint m,ans,wht[62],wxn[62],out_n; \nll n,cake[mxn],mxcake,sumcake;\n\ninline ll getcake(){\n\tchar c=getchar();\n\twhile(c<'0'||c>'9')\n\t\tc=getchar();\n\tll inx = (c^48);\n\tc=getchar();\n\twhile(c>='0'&&c<='9'){\n\t\tinx=inx*10+(c^48);\n\t\tc=getchar();\n\t}\n\treturn inx;\n}  //快速读入\n\n\nint main(){\n\tint test;\n\tscanf(\"%d\",&test);\n\twhile(test--){\n\t\tn=getcake();\n\t\tm=getcake();\n\t\tmxcake=sumcake=out_n=ans=0;\n\t\tmemset(wht,0,sizeof(wht));\n\t\tfor(rgt i=1;i<=m;i++){\n\t\t\tcake[i]=getcake();\n\t\t\tsumcake+=cake[i];\n\t\t\tmxcake=qmx(mxcake,cake[i]);\n\t\t}//读入数据\n        \n\t\tif(sumcake<n){\n\t\t\tprintf(\"-1\\n\");\n\t\t\tcontinue;\n\t\t}//判断无解\n        \n\t\tsort(cake+1,cake+1+m);\n\t\tfor(rgt iwh=1,cntwh=1,i=1;iwh<=mxcake;iwh<<=1,cntwh++){\n\t\t\twhile(i<=m&&cake[i]==iwh){\n\t\t\t\twht[cntwh]++;\n\t\t\t\ti++;\n\t\t\t}\t\t\t\n\t\t}//把每个物品放到对应的桶中\n        \n\t\twhile(n){\n\t\t\tout_n++;\n\t\t\twxn[out_n]=(n&1);\n\t\t\tn>>=1;\n\t\t}//求 n 的二进制表示\n        \n\t\tfor(rgt dti,i=1;i<=out_n;i++){\n\t\t\twht[i]+=wht[i-1]/2;  //填充上一位的物品两两合并后放到下一位的桶中一起计算\n\t\t\tif(wxn[i]){  //当前位是 1，找物品填充。\n\t\t\t\tif(!wht[i]){  //没有物品，去更高位上找物品\n\t\t\t\t\tdti=i+1;\n\t\t\t\t\twhile(!wht[dti])\n\t\t\t\t\t\tdti++;\n\t\t\t\t\twhile(dti>i){\n\t\t\t\t\t\tans++;\n\t\t\t\t\t\twht[dti]--;\n\t\t\t\t\t\twht[dti-1]+=2;\n\t\t\t\t\t\tdti--;\n\t\t\t\t\t}  //找到物品，划分，直到回到第 i 位\n\t\t\t\t}\n\t\t\t\twht[i]--; //用一个物品填上这一位\n\t\t\t}\n\t\t}\n\t\tprintf(\"%d\\n\",ans);  //得到答案\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j7dvnsib"
+  },
+  {
+   "lid": "pphdatse",
+   "title": "题解 CF1303D 【Fill The Bag】",
+   "category": 2,
+   "time": 1612156860,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 217300,
+    "name": "Error_Eric"
+   },
+   "content": "### 前言\n\n估——值——\n\nwtcl\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/o4nppr1u.png)\n\n### 正文\n\n这道题是道思维题。\n\n首先，我们不妨把所有的物品放入背包。\n\n这个时候，如果物品还不够，那么显然是没法满足要求，输出 ``-1`` 的情况了。\n\n如果刚刚好或者超过了背包的大小，显然是有解的，毕竟可以将所有物品拆分成大小为 $1$ 的物品。\n\n所以可以转化为求可否从总数中去掉若干个物品，使得最终的总重刚好为 $n$ 。\n\n然后因为每个物品的大小都是 $2$ 的幂次。所以可以考虑按位枚举。\n\n举个例子：\n\n```\n10 3\n1 32 1\n```\n\n>先将所有的物品塞进背包里。此时背包里总体积为 $34$ 。所以需要减去体积为 $24(11000B)$ 的物品。\n\n>最低位的 $1$ 在第三位上。\n\n>$2^3=8$。没有 $8$ 。\n\n>向上传递 $8$。\n\n>$2^4=16$。没有 $16$。\n\n>显然，如果有一个数拆分之后得到了 $8$ 在这之前一定遗留下了一个 $16$ 。\n\n>向上传递 $8$ 。\n\n>$2^5=32$ 有 $32$ 。\n\n>拆分$32$。拆分到 $8$ 需要拆分两次。\n\n>此时拆分完毕，答案为 $2$ 。\n\n具体实现看代码。\n\n### Code\n\n```cpp\n#include<iostream>\n#include<algorithm>\n#include<stdio.h>\nusing namespace std;\n#define NO -1\n#define int long long //不然 \"WA on test 8\"\nconst int size=100005;\nint t,n,m,a[size],tot,bar[31];\nint log2(int x){//log2,好理解吧。\n\tint ans=0;\n\twhile(x>1)x>>=1,++ans;\n\treturn ans;\n}\nvoid f(int x){//贪心\n\tint ans=0,l=NO;//l表示之前没有减掉的最小为多少。\n\tfor(int i=0;i<30;i++){//按位枚举。\n\t\tif((l!=NO)and(bar[i]!=0))bar[i]--,ans+=(i-l),l=NO;\n\t\tif((x>>i)&1)\n\t\t\tif(bar[i])bar[i]--;//如果这一位要减，而且刚刚好有这个数。\n\t\t\telse if(l==NO)l=i;//不然就等到到了高位在减去。\n\t\tbar[i+1]+=(bar[i]>>1);bar[i]&=1;//更新,把所有的这个体积的合并成更大的。\n\t}\n\tprintf(\"%lld\\n\",ans);//输出结果。\n}\nvoid mian(){\n\tscanf(\"%lld%lld\",&n,&m),tot=0;//输入\n\tfor(int i=0;i<31;i++)bar[i]=0;//一定要记得初始化，循环一定要从0开始，不然\"WA on test 3\"。\n\tfor(int i=1;i<=m;i++)\n\t\tscanf(\"%lld\",&a[i]),tot+=a[i],bar[log2(a[i])]++;//输入，记录总数，统计每个数出现的个数。\n\tif(tot<n)return(void)puts(\"-1\");//如果总数小于背包大小，直接输出-1。\n\telse return f(tot-n);//不然就继续。\n} \t\nsigned main(){\n    scanf(\"%lld\",&t);\n    while(t--)mian();\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pphdatse"
+  },
+  {
+   "lid": "3lgicp8u",
+   "title": "【题解】CF1303D Fill The Bag",
+   "category": 2,
+   "time": 1656731975,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 544860,
+    "name": "linyihdfj"
+   },
+   "content": "## D.Fill The Bag ##\n[博客食用效果更佳](https://www.cnblogs.com/linyihdfj/p/16436837.html)\n### 题目描述： ###\n[原题面](https://codeforces.com/problemset/problem/1303/D)\n### 题目分析： ###\n考虑物品大小都是 $2$ 的非负整数次幂也就可以联想到将 $n$ 二进制拆分，因为这些物品的顺序不影响答案所以就考虑将他们存放到 $cnt$ 数组中去。\n\n考虑如果 $n$ 的当前位我们数组中有那么直接减就好了，很显然这样做最优。而如果没有那么就要考虑是用比当前位小的那些数加和凑出这个位还是从比当前位更大的位拆。\n\n那么这样就意味着我们要维护一个 $sum$ 代表比当前位小的那些数的和，如果这个值大于当前位的值显然就扫一遍比它小的位然后减去这些位的值直到减为 $0$ 就好。\n\n而如果用比它小的数凑不出来当前位那么就找到比当前位大的最小的有值一位，然后从这一位一直拆，拆到当前位然后减掉就好了。\n### 代码详解： ###\n\n```\n#include<bits/stdc++.h>\nusing namespace std;\nconst long long MAXN = 3e5+5;\nlong long cnt[MAXN];\nint main(){\n\tlong long t;\n\tcin>>t;\n\twhile(t--){\n\t\tmemset(cnt,0,sizeof(cnt));\n\t\tlong long flag = 0;\n\t\tlong long n,m;\n\t\tlong long mx = 0;\n\t\tcin>>n>>m;\n\t\tfor(long long i=1; i<=m; i++){\n\t\t\tlong long a;\n\t\t\tcin>>a;\n\t\t\tcnt[int(log2(a))]++;\n\t\t\tmx = max(mx,a);\n\t\t\tflag += a;\n\t\t}\n\t\tif(flag < n){\n\t\t\tprintf(\"-1\\n\");\n\t\t\tcontinue;\n\t\t}\n\t\tlong long sum = 0;\n\t\tlong long now = 0;\n\t\tlong long ans = 0;\n\t\twhile(n){\n\t\t\tif(n & 1){\n\t\t\t\tif(cnt[now]){\n\t\t\t\t\tcnt[now]--;\n\t\t\t\t}\n\t\t\t\telse if(sum >= (1<<now)){  //用低位补 \n\t\t\t\t\tlong long res = (1<<now);\n\t\t\t\t\tfor(long long i=now-1; i>=0 && res; i--){  \n\t\t\t\t\t\tif(cnt[i] * (1<<i) <= res){\n\t\t\t\t\t\t\tsum -= cnt[i] * (1<<i);\n\t\t\t\t\t\t\tres -= cnt[i] * (1<<i);\n\t\t\t\t\t\t\tcnt[i] = 0;\n\t\t\t\t\t\t}\n\t\t\t\t\t\telse{\n\t\t\t\t\t\t\twhile(cnt[i] && (1<<i) <= res){\n\t\t\t\t\t\t\t\tres -= (1<<i);\n\t\t\t\t\t\t\t\tsum -= (1<<i);\n\t\t\t\t\t\t\t\tcnt[i]--;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\telse{  //找到高位拆\n\t\t\t\t\tfor(long long j = now+1; j<=mx; j++){\n\t\t\t\t\t\tif(cnt[j]){\n\t\t\t\t\t\t\tfor(long long k=j; k>now; k--){\n\t\t\t\t\t\t\t\tcnt[k-1] += 2;\n\t\t\t\t\t\t\t\tcnt[k]--;\n\t\t\t\t\t\t\t\tans++;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tcnt[now]--;\n\t\t\t\t}\n\t\t\t}\n\t\t\tn>>=1;\n\t\t\tsum += cnt[now] * (1<<now);\n\t\t\tnow++;\n\t\t}\n\t\tcout<<ans<<endl;\n\t}\n\treturn 0;\n}\n```\n\n注意一开始先判断有无解，也就是所有数加起来能不能大于等于 $n$，若能大于等于显然有解。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/3lgicp8u"
+  },
+  {
+   "lid": "pmvgb95j",
+   "title": "题解 CF1303D 【Fill The Bag】",
+   "category": 2,
+   "time": 1581561580,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 113546,
+    "name": "ix35"
+   },
+   "content": "一道玄学题。\n\n第一步：玄学分析，感觉要把 $n$ 拆成二进制，然后考虑。\n\n第二步：玄学贪心，从低位往高位贪，如果当前位的数的个数不小于 $2$，且 $n$ 在这一位上没有值，那么可以直接进位，例如我有三个 $8$，如果 $n$ 在 $8$ 这一位上是 $0$，那么就可以直接变成 $16$ 和 $8$。\n\n第三步：玄学策略，如果 $n$ 当前这一位上是个 $1$，且没有这个盒子，那么就将离得最近的一个高位上的盒子分解到这一位上来。\n\n感觉是对的，严格证明可能有些麻烦。\n\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\nconst int MAXN=70;\nint t,m;\nll n,sum,ans,powof2[MAXN],x,cnt[MAXN];\nint main () {\n\tscanf(\"%d\",&t);\n\tpowof2[0]=1;\n\tfor (int i=1;i<=60;i++) {powof2[i]=powof2[i-1]*2;}\n\tfor (int ii=1;ii<=t;ii++) {\n\t\tscanf(\"%lld%d\",&n,&m);\n\t\tmemset(cnt,0,sizeof(cnt));\n\t\tsum=ans=0;\n\t\tfor (int i=1;i<=m;i++) {\n\t\t\tscanf(\"%lld\",&x);\n\t\t\tsum+=x;\n\t\t\tfor (int j=0;j<=60;j++) {\n\t\t\t\tif (powof2[j]==x) {cnt[j]++;break;}\n\t\t\t}\n\t\t}\n\t\tif (sum<n) {printf(\"-1\\n\");continue;}\n\t\tfor (int i=0;i<=60;i++) {\n\t\t\tif (n&(1ll<<i)) {\n\t\t\t\tif (cnt[i]) {cnt[i]--;}\n\t\t\t\telse {\n\t\t\t\t\tint cur=i;\n\t\t\t\t\twhile (!cnt[cur]) {cnt[cur]++;cur++,ans++;}\n\t\t\t\t\tcnt[cur]--;\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t}\n\t\t\tcnt[i+1]+=cnt[i]/2;\n\t\t}\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pmvgb95j"
+  },
+  {
+   "lid": "ux4plypc",
+   "title": "CF1303D",
+   "category": 2,
+   "time": 1658994744,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 262322,
+    "name": "panyanppyy"
+   },
+   "content": "## Problem \n给你 $m$ 个形如 $2^x$ 的数，一次操作可以把一个数分成两半，求用最少的操作数分割出若干个数和正好为 $n$（背包容量）。\n## Solution\n不会二进制，贪之。\n\n考虑不用拆的数从大往小取显然更优，那要拆的数是哪些呢？\n\n考虑当你不取这个数时剩下数的和比剩下背包容量小那不取这个数显然不能填满背包，那就只能把他拆了。\n\n那一个贪心就应运而生了：\n\n用大根堆维护一剩下可以取得数，如果要拆，就把它拆成两份继续放入堆中，否则考虑如果它比当前 $n$ 大就扔了，否则放入背包中继续这个过程。\n\n## Code\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define ri register\n#define all(x) (x).begin(),(x).end()\nusing namespace std;\nint T,m,ans;\nll n,s;\npriority_queue<int>q;\ninline void work(){\n\tscanf(\"%lld%d\",&n,&m),ans=s=0;\n\tq=priority_queue<int>();\n\tfor(int i=1,x;i<=m;i++)\n\t\tscanf(\"%d\",&x),q.emplace(x),s+=x;\n\tif(s<n)return puts(\"-1\"),void();\n\twhile(n){\n\t\tint x=q.top();q.pop();\n\t\tif(x<=n)n-=x,s-=x;\n\t\telse if(s-x<n)ans++,q.emplace(x>>1),q.emplace(x>>1);\n\t\telse s-=x;\n\t}\n\tprintf(\"%d\\n\",ans);\n}\nint main(){\n\tscanf(\"%d\",&T);\n\twhile(T--)work();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ux4plypc"
+  },
+  {
+   "lid": "ydjh92tv",
+   "title": "CF1303D Fill The Bag 题解",
+   "category": 2,
+   "time": 1650365837,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 215042,
+    "name": "jiangtaizhe001"
+   },
+   "content": "[可能更好的阅读体验](https://www.cnblogs.com/jiangtaizhe001/p/16166876.html)  \n[题目传送门](https://codeforces.com/problemset/problem/1303/D)\n### 题目大意\n给定一个大小为 $k$ 的背包以及 $n$ 个物体。第 $i$ 个物体的体积为 $a_i$，并且保证 $a_i$ 为 $2$ 的非负整数幂。现在你可以将一些物品切开，变成两个只有体积为原来一半的物体，求能把背包恰好装满至少需要切几次。\n### 题目解析\n不难想到二进制拆分。考虑贪心。  \n二进制拆分后，如果这一位没有大小恰好为 $2^i$ 的物体，那么就去更大的切分。  \n如果从高到低考虑，我们不难发现这是假的，所以考虑从低到高位考虑。  \n\n具体的做法是这样的：  \n从低位到高位考虑，如果这一位恰好有大小为 $2^i$ 的物体，那么就不需要切割，否则就找到最小的更大的物体来切割。  \n\n现在来证明这种做法的正确性和时间复杂度。  \n先证明正确性。不难发现如果将一个大小为 $2^c$ 的物体分割成大小为 $2^a$ 的物体，和把一个大小为 $2^c$ 的物体分割成 $2^b$ 的物体再分割成 $2^a$ 的物体所需的次数是一样的（$a<b<c$）。所以这个做法是正确的。  \n然后证明时间复杂度。如果我们将分割了一个大小为 $2^b$ 的物体到 $2^a$ 的大小，那么就会多出 $2^{a+1},2^{a+2},\\dots,2^{b-2},2^{b-1}$ 这些物体。因此在暴力向上查找最小的更大的物体切割的时候，每个物体最多被搜到一次，所以可以保证时间复杂度为 $\\Theta\\left(n\\right)$。\n\n无解的情况是显然的，因为切割的时候总体积不变，所以只要 $\\sum a_i<k$ 的时候就无解，否则是有解的，因为你可以把所以的物体切成大小为 $1$ 的大小。  \n\n核心代码：\n```cpp\nint n,x,ans,t[39]; ll m,sum;\nvoid work(){\n\tm=read(); n=read(); Me(t,0); sum=0; ans=0; int i,j;\n\tfor(i=1;i<=n;i++) x=read(),sum+=x,t[(int)log2(x)]++;\n\tif(sum<m){ puts(\"-1\"); return; } if(sum==m){ puts(\"0\"); return; }\n\tfor(i=0;i<31;i++){\n\t\tif(!t[i]&&(m&(1<<i))){ j=i; while(!t[j]) j++,ans++; t[j]--; for(j=j-1;j>=i;j--) t[j]++; }\n\t\tif(m&(1<<i)) t[i]--; t[i+1]+=(t[i]>>1);\n\t} print(ans),pc('\\n'); return; \n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ydjh92tv"
+  },
+  {
+   "lid": "pr37ujbn",
+   "title": "题解 CF1303D Fill The Bag",
+   "category": 2,
+   "time": 1634801291,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 132533,
+    "name": "FutaRimeWoawaSete"
+   },
+   "content": "考虑从低位到高位放数。             \n\n显然如果 $\\sum_{i = 1} ^ m a_i < n$ 就直接无解。\n\n如果低位没数就从最近的高位拿一个数放下来就可以了，选后面的高位是不优的因为你可以后面再去选它然而走下来的路径也不会更短。            \n\n时间复杂度 $O(m \\log a_i)$。\n\n```cpp\n#include \"bits/stdc++.h\"\nusing namespace std;\nconst int Len = 2e5 + 5;\nlong long n,sum,ans;\nint m,a[Len],cnt[66];\nint main()\n{\n\t//freopen(\"buy.in\",\"r\",stdin);\n\t//freopen(\"buy.out\",\"w\",stdout);\n\tint T;scanf(\"%d\",&T);\n\twhile(T --)\n\t{\n\t\tmemset(cnt , 0 , sizeof cnt);\n\t\tans = sum = 0;\n\t\tscanf(\"%lld %d\",&n,&m);\n\t\tfor(int i = 1 ; i <= m ; i ++) \n\t\t{\n\t\t\tscanf(\"%d\",&a[i]);\n\t\t\tsum += a[i];\n\t\t\tfor(int j = 0 ; j <= 33 ; j ++) \n\t\t\t{\n\t\t\t\tif((1ll << j) == a[i]) \n\t\t\t\t{\n\t\t\t\t\tcnt[j] ++;\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif(sum < n){puts(\"-1\");continue;}\n\t\tfor(int i = 0 ; i <= 61 ; i ++) \n\t\t{\n\t\t\tif((n >> i) & 1) \n\t\t\t{\n\t\t\t\tif(cnt[i]) cnt[i] --;\n\t\t\t\telse\n\t\t\t\t{\n\t\t\t\t\tfor(int k = i + 1 ; k <= 61 ; k ++) \n\t\t\t\t\t{\n\t\t\t\t\t\tif(cnt[k]) \n\t\t\t\t\t\t{\n\t\t\t\t\t\t\tcnt[k] --;\n\t\t\t\t\t\t\tans += k - i;\n\t\t\t\t\t\t\tfor(int j = k - 1 ; j >= i ; j --) cnt[j] ++;\n\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}cnt[i + 1] += (cnt[i] >> 1);\n\t\t}\n\t\tprintf(\"%lld\\n\",ans);\n\t}\n\treturn 0;\n} \n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pr37ujbn"
+  },
+  {
+   "lid": "aortm4z4",
+   "title": "题解 CF1303D 【Fill The Bag】",
+   "category": 2,
+   "time": 1581690249,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 51971,
+    "name": "syksykCCC"
+   },
+   "content": "我们可以按位贪心。\n\n用 $c_i$ 表示 $a$ 数组中 $2^i$ 出现的个数，记 $sum = \\sum\\limits_{i=1}^{m} a_i$，显然，有解的充要条件是 $sum \\ge n$，反之无解。\n\n我们从 $2^0 \\to 2^{29}$ 贪心，比如现在在考虑 $2^i$ 这一位，如果 $n \\operatorname{and} 2^i=0$（$n$ 不含这一位） ，那显然是没那个必要考虑的。如果是 $1$ 的话，那么用 $tmp$ 来表示用 $a$ 数组中 $2^0 \\sim 2^{i - 1}$ 能拼出来多少个 $2^i$。如果 $tmp \\ge 1$ 的话，直接 $tmp \\gets tmp - 1$ 就行了，表示消耗一个；如果 $tmp = 0$，那我们显然只能借助于 $2^i \\sim 2^{29}$ 来完成这个操作了，这时可以暴力的用 $j$ 从 $i \\to 29$ 枚举，找到第一个 $c_j \\ge 1$ 的，把 $c_j \\gets c_j - 1$，然后把 $c_i \\sim c_{j - 1}$ 都增加 $1$，同时 $ans$ 要累加上 $j - i$（从 $2^j$ 除到 $2^i$ 就是 $j - i$ 次），别忘了 $tmp$ 要变成 $0$。最后按照 $tmp$ 的定义，当我们考虑 $2^{i+1}$ 时，$2^i$ 显然是要累加进去的，所以 $tmp = \\frac{tmp + c_i}{2}$。\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long LL; \nconst int M = 100005;\nLL n, m, a[M], ans;\nint c[50];\nint main()\n{\n\tios::sync_with_stdio(false);\n\tint t;\n\tcin >> t;\n\twhile(t--)\n\t{\n\t\tans = 0;\n\t\tLL sum = 0;\n\t\tmemset(c, 0, sizeof c); \n\t\tcin >> n >> m;\n\t\tfor(int i = 1; i <= m; i++) cin >> a[i];\n\t\tfor(int i = 1; i <= m; i++)\n\t\t{\n\t\t\tint k = 0;\n\t\t\tsum += a[i];\n\t\t\twhile(a[i] > 1) k++, a[i] >>= 1;\n\t\t\tc[k]++;\n\t\t}\n\t\tif(sum < n)\n\t\t{\n\t\t\tcout << \"-1\\n\";\n\t\t\tcontinue;\n\t\t}\n\t\tLL tmp = 0;\n\t\tfor(int i = 0; i < 30; i++)\n\t\t{\n\t\t\tif(n >> i & 1) tmp--;\n\t\t\tif(tmp < 0)\n\t\t\t{\n\t\t\t\tint j;\n\t\t\t\tfor(j = i; !c[j]; j++) c[j] = 1;\n\t\t\t\tc[j]--;\n\t\t\t\tans += j - i;\n\t\t\t\ttmp = 0; \n\t\t\t}\n\t\t\ttmp = tmp + c[i] >> 1;\n\t\t}\n\t\tcout << ans << endl;\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/aortm4z4"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1303D",
+ "fetched_at": "2026-12-30T13:35:19+08:00",
+ "source": "luogu.com.cn"
+}

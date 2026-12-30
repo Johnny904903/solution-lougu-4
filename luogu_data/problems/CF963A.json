@@ -1,0 +1,176 @@
+{
+ "pid": "CF963A",
+ "type": "CF",
+ "name": "Alternating Sum",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 446,
+ "totalAccepted": 172,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "2 2 3 3\n+-+\n",
+   "7\n"
+  ],
+  [
+   "4 1 5 1\n-\n",
+   "999999228\n"
+  ]
+ ],
+ "content": {
+  "name": "Alternating Sum",
+  "background": null,
+  "description": "给定两个整数 $a$ 和 $b$，以及一个序列 $s_0, s_1, \\dots, s_n$。序列 $s$ 中的所有值均为 $1$ 或 $-1$。已知该序列是 $k$ 周期的，并且 $k$ 能整除 $n+1$。换句话说，对于每个 $k \\leq i \\leq n$，都有 $s_i = s_{i - k}$。\n\n请你计算 $\\sum\\limits_{i=0}^{n} s_i a^{n-i} b^i$ 除以 $10^9 + 9$ 的非负余数。\n\n注意，这里的模数是 $10^9 + 9$，与常见的模数不同！",
+  "formatI": "第一行包含四个整数 $n, a, b, k$，满足 $1 \\leq n \\leq 10^9, 1 \\leq a, b \\leq 10^9, 1 \\leq k \\leq 10^5$。\n\n第二行包含一个长度为 $k$ 的仅由字符 '+' 和 '-' 组成的字符串。\n\n如果第 $i$ 个字符（从 $0$ 开始计数）是 '+'，则 $s_i = 1$，否则 $s_i = -1$。\n\n注意，只给出了序列的前 $k$ 项，其余项可根据周期性性质得到。",
+  "formatO": "输出一个整数，表示所给表达式对 $10^9 + 9$ 取模后的值。",
+  "hint": "在第一个样例中：\n\n$\\sum\\limits_{i=0}^{n} s_i a^{n-i} b^i = 2^2 3^0 - 2^1 3^1 + 2^0 3^2 = 7$。\n\n在第二个样例中：\n\n$\\sum\\limits_{i=0}^{n} s_i a^{n-i} b^i = -1^4 5^0 - 1^3 5^1 - 1^2 5^2 - 1^1 5^3 - 1^0 5^4 = -781 \\equiv 999999228 \\pmod{10^9 + 9}$。\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 8,
+ "solutions_fetched": 8,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "yg277tdy",
+   "title": "题解：CF963A Alternating Sum",
+   "category": 2,
+   "time": 1728370782,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1122295,
+    "name": "Public_leda_team"
+   },
+   "content": "这是一道非常简单的题目，同时纪念自己第一次独立切*1800。\n\n考虑将式子拆成 $\\frac{n + 1}{k}$ 段去处理。假设当前这一段的起点为 $x$，那么这一段的和为：\n\n$$\n\\sum_{i = x} ^ {x + k - 1} s_{i - x}a^{n - i}b^i\n$$\n\n下一段即为：\n\n$$\n\\sum_{i' = x + k} ^ {x + 2k - 1} s_{i - x - k}a^{n - i'}b^{i'}\n$$\n\n$s$ 始终相等，我们就先跳过。然后我们发现 $i' = i + k$，那么 $a$ 和 $b$ 在当前段对下一段的贡献即为 $\\frac{b^k}{a^k}$。\n\n这样式子就好推了，直接可以化为：\n\n$$\n\\sum_{i = 0} ^ {\\frac{n + 1}{k} - 1} (\\frac{b^k}{a^k})^i\\sum_{i = 0} ^ {k - 1}s_ia^{n - i}b^i\n$$\n\n发现第一项是一个等比数列形式，完全可以 $O(\\log n)$ 地去求，因此考虑公比：\n\n- 公比为 $1$：显然为：\n\n  $$\n  \\frac{n + 1}{k}\\sum_{i = 0} ^ {k - 1} s_ia^{n - i}b^i\n  $$\n\n- 公比不为 $1$：先设 $x = \\frac{b^k}{a^k}$，然后动用幼儿园学过的等比数列求和公式，转换为：\n\n  $$\n  \\frac{x ^ {\\frac{n + 1}{k}} - 1}{x - 1}\\sum_{i = 0} ^{k - 1}s_ia^{n - i}b^i\n  $$\n\n这样就很简单了，时间复杂度 $O(k \\log P)$。\n\n奉上代码：\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int P = 1e9 + 9;\nint n, k, a, b;\nstring s;\nint power(int a, int b) {\n  int ans = 1;\n  for (; b; b >>= 1, a = a * a % P) {\n    if (b & 1) ans = ans * a % P;\n  }\n  return ans;\n}\nint32_t main() {\n  cin >> n >> a >> b >> k;\n  cin >> s;\n  int sum = 0;\n  for (int i = 0; i < k; ++i) {\n    sum += (s[i] == '-' ? -1 : 1) * power(a, n - i) % P * power(b, i) % P;\n    sum %= P; \n    sum = (sum + P) % P;\n  }\n  sum = (sum + P) % P;\n  int bases = power(b, k) * power(power(a, k), P - 2) % P;\n  int x = (n + 1) / k;\n  int ans;\n  if (bases != 1) ans = (power(bases, x) % P - 1) % P * power(bases - 1, P - 2) % P;\n  else ans = (n + 1) / k;\n  ans %= P;\n  cout << ans * sum % P;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/yg277tdy"
+  },
+  {
+   "lid": "8aw9ars6",
+   "title": "题解：CF963A Alternating Sum",
+   "category": 2,
+   "time": 1728609631,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 659750,
+    "name": "DLYdly1105"
+   },
+   "content": "### CF963A Alternating Sum\n\n数论题。\n\n发现我数学好菜所以补一补（\n\n题意： $\\sum_{i = 0}^{n} s_i a^{n - i}b^i$ 求这个式子模 $10^9+9$ 的值，$s_i$ 的周期为 $k$。\n\n$k\\le10^5$，所以 $0\\sim k-1$ 直接求，对于后面的，你发现前一个周期的和，假设是 $sum$，那么下一个周期的和就是 $sum\\times b^k\\div a^k$。\n\n那么转化成等比数列求和了，注意公比是 $1$ 时要特判，不然就会wa on #9了。\n\n代码：\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+10,mod=1e9+9;\nint n,a,b,k,sum;\nchar s[N];\nint kasumi(int a,int b)\n{\n    a%=mod;\n    int res=1;\n    while(b)\n    {\n        if(b&1)res=1ll*res*a%mod;\n        a=1ll*a*a%mod;\n        b>>=1;\n    }\n    return res;\n}\nint main()\n{\n    scanf(\"%d%d%d%d\",&n,&a,&b,&k);\n    scanf(\"%s\",s);\n    for(int i=0;i<k;i++)\n    {\n        if(s[i]=='+')sum=1ll*(sum+1ll*kasumi(a,n-i)*kasumi(b,i)%mod)%mod;\n        else sum=1ll*(sum+mod-1ll*kasumi(a,n-i)*kasumi(b,i)%mod)%mod;\n    }\n    int d=1ll*kasumi(b,k)*kasumi(kasumi(a,k),mod-2)%mod;\n    if(d==1)printf(\"%d\",1ll*sum*(n+1)%mod*kasumi(k,mod-2)%mod);\n    else printf(\"%d\",1ll*sum*(kasumi(d,(n+1)/k)+mod-1)%mod*kasumi(d-1,mod-2)%mod);\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8aw9ars6"
+  },
+  {
+   "lid": "4g0gbyu8",
+   "title": "CF963A Alternating Sum",
+   "category": 2,
+   "time": 1770700451,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 833737,
+    "name": "Lyw_and_Segment_Tree"
+   },
+   "content": "这是绿？\n\n以下叙述默认 1-indexed.\n\n首先因为原序列具有周期性，很容易想到的是先把最前面 $k$ 项的答案处理出来，然后你发现 $s_i a^{n - i} b^i=(s_{i-k} a^{n+k-i} b^{i-k})(\\frac{b}{a})^k$，其中需 $i>k$，所以你发现对于 $1 \\sim k$ 后面的 $k + 1 \\sim 2k$ 这 $k$ 项的和就是前 $k$ 项和乘上 $(\\frac{b}{a})^k$，进行递推，你发现我们只需要给前 $k$ 项的和 $sum$ 乘上 $1 + (\\frac{b}{a})^k + (\\frac{b}{a})^{2k} + \\dots + (\\frac{b}{a})^{n/k-1}$ 即可，这是个等比数列求和，套公式即可，因为在模意义下所以要算出逆元转化为乘法。\n\n这样就做完了，取模细节比较多，套公式的时候要特判公比为 $1$，代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define db double\n#define vec vector\n#define pb push_back\n#define pll pair<ll,ll>\n#define mkp make_pair\n#define il inline\n#define endl \"\\n\"\nusing namespace std;\nconst ll mod=1e9+9;\nconst ll inf=1e18;\nll n,a,b,k,p[100005],ans=0;string s;\nvoid add(ll &x,ll y){\n\tx+=y,x%=mod,x=(x+mod)%mod;\n}\nll qpow(ll a,ll b){\n\tll ans=1;\n\twhile(b){\n\t\tif(b&1){\n\t\t\tans=ans*a%mod;\n\t\t}\n\t\ta=a*a%mod,b>>=1;\n\t}\n\treturn ans;\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0),cout.tie(0);\n\tcin>>n>>a>>b>>k>>s,n++,s=\" \"+s;\n\tll r1=qpow(a,k),r2=qpow(b,k);\n\tll inva=qpow(r1,mod-2),mul=r2*inva%mod;\n\tfor(ll i=1;i<=k;i++){\n\t\tif(s[i]=='+') p[i]=1;\n\t\telse p[i]=-1;\n\t}\n\tfor(ll i=1;i<=k;i++){\n\t\tadd(ans,p[i]*qpow(a,n-i)%mod*qpow(b,i-1)%mod);\n\t} \n\tans=(ans%mod+mod)%mod;\n\tll rt;\n\tif(mul!=1) rt=((1-qpow(mul,n/k)+mod)%mod)*((qpow(1-mul,mod-2)+mod)%mod)%mod;\n\telse rt=n/k;\n\tcout<<ans*rt%mod<<endl;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/4g0gbyu8"
+  },
+  {
+   "lid": "rz25u09s",
+   "title": "CF963A题解",
+   "category": 2,
+   "time": 1690815498,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 752885,
+    "name": "Tachibana_Kimika"
+   },
+   "content": "### 题目解析\n本题要求\n$$\\sum_{i=0}^na^{n-i}b^it_i$$\n其中 $t$ 为只包含 1 或 -1 的数组，由原题中的 $s$ 转化得来，并且 $t_i=t_{i+k}$。\n\n因为 $t$ 有周期性，我们考虑把原题划分为 $k$ 个不同的子问题求解。对于第 $i$ 个子问题，我们要求\n$$\\sum_{j=0}^{\\left\\lfloor\\frac{n+1}{k}\\right\\rfloor}a^{n-i-jk}b^{i+jk}$$\n显然这个东西是一个等比数列，公比为 $\\frac{b^k}{a^k}$，那么我们直接套用等比数列求和公式 $S_n=\\frac{a_1(q^n-1)}{q-1}$，其中 $a_1$ 为首项，$q$ 为公比，$n$ 为项数。\n\n带回原式，式子变化成\n$$\\sum_{i=0}^{k-1}t_ia^{n-i}b^i\\frac{\\left(\\frac{b^k}{a^k}\\right)^\\frac{n+1}{k}-1}{\\frac{b^k}{a^k}-1}$$\n看着真的好恶心，但是我们发现右边那一坨和 $i$ 无关，可以预处理。\n\n本题要求对 $10^9+9$ 取模，因为模数是质数，所以除法逆元我们考虑用费马小定理解决。\n\n对了对了，当 $q=1$，也就是公比为 1 的时候我们的等比数列公式就寄了（除数为 0）,所以需要特判 $q=1$ 的情况。代码微压行。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int N=2e5+10;\nconst long long p=1e9+9;\nlong long qpow(long long a,long long index){\n\tlong long ans=1;\n\twhile(index){\n\t\tif(index&1) ans=(ans*a)%p;\n\t\ta=(a*a)%p;\n\t\tindex>>=1;\n\t}\n\treturn ans;\n}\nchar s[N];\n\nint main(){\n\tlong long n,a,b,k,tmp,q,ans=0;\n\tcin>>n>>a>>b>>k;\n\tq=qpow(b,k)*qpow(qpow(a,k),p-2)%p;//求公比\n\ttmp=(qpow(q,(n+1)/k)-1)*(qpow(q-1,p-2))%p;//预处理等比数列\n\tif(q==1) tmp=(n+1)/k;//特判，因为公比为1时等比数列每项均相同，所以等比数列的和相当于首项乘项数          \n\tfor(int i=0;i<k;i++) cin>>s[i];\n\tfor(int i=0;i<k;i++)//求答案，注意取模\n\t\tans=(ans+((s[i]=='+')?1:-1)*qpow(a,n-i)*qpow(b,i)%p*tmp%p+p)%p;\n\tcout<<ans<<endl;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rz25u09s"
+  },
+  {
+   "lid": "p41diva3",
+   "title": "CF963A 题解",
+   "category": 2,
+   "time": 1658497551,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 306050,
+    "name": "狂风之息"
+   },
+   "content": "前置知识：逆元&快速幂\n\n题意：求 \n$$\\sum_{i=0}^{n}s_ia^{n-i}b^i$$\n\n其中 $s_{i+xk}=s_i~~(0\\le x < \\frac{n+1}{k})$\n\n记 $\\frac{b^k}{a^k}$ 为 $S$，$s_ia^{n-i}b^i=f(i)$。\n\n对于本题，显然有 $f(i+xk)=f(i)\\times S^x$\n\n故原式等于 \n\n$$\\sum^{k-1}_{i=0}\\sum_{j=0}^{\\frac{n+1}{k}}f(i)S^j$$\n\n提取出 $f(i)$：\n\n$$\\sum^{k-1}_{i=0}f(i)\\sum_{j=0}^{\\frac{n+1}{k}}S^j$$\n\n此时右侧是一个等比数列求和：\n\n$$\\sum^{k-1}_{i=0}f(i)\\frac{S^{\\frac{n+1}{k}}-1}{S-1}$$\n\n显然可以预处理出右侧的值，枚举 $i$ 的值快速幂算 $f(i)$ 即可。\n\n注意特判 $S\\bmod p=1$ 的情况，此时就是对于每个 $f(i)$ 都是取 $\\frac{n+1}{k}$ 次，用同样方法计算即可。\n\n时间复杂度 $O(k\\log n)$。\n\n注意开 long long 和取模。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define mod 1000000009\nusing namespace std;\nint n,a,b,k;\nchar s[100005];\n\nint fpow(int a,int b){\n\tif (!b) return 1;\n\tint tmp=fpow(a,b>>1);\n\tif (b&1) return (tmp*tmp%mod*a%mod+mod)%mod;\n\treturn (tmp*tmp%mod+mod)%mod;\n}\n\nsigned main(){\n\tscanf(\"%lld %lld %lld %lld\",&n,&a,&b,&k);\n\tint S=fpow(fpow(a,mod-2),k)*fpow(b,k)%mod;\n\tint num=(fpow(S,(n+1)/k)-1)*fpow(S-1,mod-2)%mod;\n\tif (!num) num=(n+1)/k;\n\tint ans=0;\n\tscanf(\"%s\",s+1);\n\tfor (int i=1;i<=k;i++)\n\t\tans=(ans+(s[i]=='+'?1:-1)*fpow(a,n-i+1)*fpow(b,i-1)%mod*num%mod)%mod;\n\tprintf(\"%lld\",(ans%mod+mod)%mod);\n} \n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/p41diva3"
+  },
+  {
+   "lid": "jp9ro4nz",
+   "title": "题解 CF963A 【Alternating Sum】",
+   "category": 2,
+   "time": 1572784744,
+   "upvote": 2,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 95366,
+    "name": "Dawn_cx"
+   },
+   "content": "首先推一下本蒟蒻的博客[传送门](blog.csdn.net/dhdhdhx)\n\n这个题是我们考前集训的题 想看完整三道题的请点右边[传送门](blog.csdn.net/dhdhdhx/article/details/102875877)\n\n广告植入完毕 ~~(逃~~\n\n本题由于$s$是循环的，所以我们从循环入手\n\n注意到当下标$i$对于$k$的余数是一样的时候，$s$数组的值也是一样的，并且二者之间相差$(\\frac{b}{a})^k$倍，所以我们可以直接用等比数列求和来做。\n\n等比数列求和公式:\n>数列共有$n$项，首项为$a_1$，公比为$q$，那么等比数列的和为$S_n=a_1\\frac{1-q^n}{1-q}$\n\n所以我们只需要枚举$0-k$中的数就行了，复杂度$O(klog_n)$\n\n注意:\n\n$1.$我小学从学这个公式到现在都不知道为什么要把$1$放前面..写公式时候这么写行，但是写代码咱别上头。\n\n$2.$这个数列之和是$s_i$倍的等比数列和，不要把$s_i$乘到$a_1$里！！！！！！网站上这个可以过但是$cf$上不行！！！！\n\n$3.$公比为$1$的时候公式炸了，所以公比为$1$时得直接算，就是$s_i×a^n$\n\n上代码:\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define N int(1e5+10)\ntypedef long long ll;\nconst ll mod=1e9+9;\ninline ll quickpow(ll x, ll y){\n\twhile(x<0)x+=mod;\n\tll ret=1;\n\twhile(y){\n\t\tif(y&1)(ret*=x)%=mod;\n\t\t(x*=x)%=mod,y>>=1;\n\t}\n\treturn ret;\n}\nll n,a,b,k,ans,sum[N],s[N];\nchar ch;\nint main(){\n\tscanf(\"%lld%lld%lld%lld\",&n,&a,&b,&k);\n\tfor(ll i=1;i<=k;i++){\n\t\tch=getchar();\n\t\twhile(ch!='+'&&ch!='-')ch=getchar();\n\t\tif(ch=='+')s[i-1]=1;\n\t\telse s[i-1]=mod-1;\n\t}\n\tfor(ll i=0;i<k;i++){\n\t\tll a1=quickpow(a,n-i)%mod*quickpow(b,i)%mod;\n\t\tll q=quickpow(b,k)*quickpow(quickpow(a,k),mod-2)%mod;\n\t\tll nown=(n+1)/k;\n\t\tif(q==1)(ans+=s[i]*a1%mod*((n+1)/k)%mod)%=mod;\n\t\telse (ans+=s[i]*(a1*(quickpow(q,nown)-1)%mod*quickpow(q-1,mod-2)%mod)%mod)%=mod;\n\t}\n\tprintf(\"%lld\\n\",ans);\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/jp9ro4nz"
+  },
+  {
+   "lid": "myiogcgi",
+   "title": "CF963A Alternating Sum题解",
+   "category": 2,
+   "time": 1706936996,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 579699,
+    "name": "_Na_OH_"
+   },
+   "content": "好久没写题解了，顺手切一道数论水题吧\n\n[题目传送门](https://www.luogu.com.cn/problem/CF963A)\n\n题目大意不解释了，自己去看翻译吧\n\n------------\n\n## 主要知识点\n\n- ### 快速幂\n\n在这道题中，普通的一个一个乘肯定是会超时的，这就需要用到快速幂了。\n\n快速幂主要代码如下：\n\n```cpp\nint qpow(int x,int y){\n\tint c = 1;\n\twhile(y){\n\t\tif(y & 1) (c *= x) %= mod;\n\t\t(x *= x) %= mod;\n\t\ty >>= 1;\n\t}\n\treturn c;\t\t\n}\n```\n\n快速幂本质其实是**二进制拆分**。\n\n------------\n\n- ### 费马小定理\n\n费马小定理：\n如果 $p$ 是一个质数\n\n而整数 $a$ 不是 $p$ 的倍数\n\n则有$a ^ {p-1} ≡ 1 \\pmod p$\n\n**如何证明？**\n\n对于质数 $p$，$p$ 的完全剩余系为 $\\{1,2,3,…,p-1\\}$\n\n因为 $a$ 和 $p$ 互质,所以 $\\{a,2a,3a,…,(p-1)a\\}$ 也是 $p$ 的完全剩余系\n\n$a \\times 2a \\times 3a \\times \\cdots \\times (p-1)a ≡ 1 \\times 2 \\times 3 \\times \\cdots \\times (p-1) \\pmod p$\n\n$(p-1)! \\times a^{n-1} ≡ (p-1)! \\pmod p$\n\n因为 $(p-1)!$ 和 $p$ 互质，两边同时除以  $(p-1)!$，得证。\n\n------------\n\n## 解题\n\n可以发现题目中有一个等比数列求和，公比为 $\\dfrac{b^n}{a^n}$。\n\n那么我们就可以算出每一项进行累加，要注意判断负数。\n\n代码如下：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod = 1e9 + 9;\nint qpow(int x,int y){//快速幂 \n\tint c = 1;\n\twhile(y){\n\t\tif(y & 1) (c *= x) %= mod;\n\t\t(x *= x) %= mod;\n\t\ty >>= 1;\n\t}\n\treturn c;\t\t\n}\nint n,a,b,k,sum,ans;string s;\nsigned main(){\n\tcin >> n >> a >> b >> k;\n\tint gb = (qpow(b,k) * qpow(qpow(a,k),mod - 2)) % mod;//公比 \n\tint bb = (b * qpow(a,mod - 2)) % mod;//小项的公比 \n\tint first = qpow(a,n);//第一个小项\n\tcin >> s;\n\tfor(int i = 0;i < k;i++){\n\t\t(sum += (s[i] == '+'?1:-1) * first) %= mod;//算出第一大项 \n\t\t(first *= bb) %= mod;//每次乘上小项的公比 \n\t}\n\tfor(int i = 1;i <= (n + 1) / k;i++){\n\t\t(ans += sum) %= mod;//算出结果 \n\t\t(sum *= gb) %= mod;//每次乘上大项的公比 \n\t}\n\tcout << (ans + mod) % mod;//输出注意负数 \n\treturn 0;\n}\n```\n\n时间复杂度 $O(k \\log n + n \\div k \\log k)$。\n\n但还是TLE了，所以我们要用到等比数列求和公式：$S_n = \\dfrac{a_1 \\times (q^n - 1)}{q - 1}$，其中 $a_1$ 为首项，$q$为公比，$n$ 为项数。\n\n要注意特判 $q = 1$ 的情况，带入即可。\n\n最终代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int mod = 1e9 + 9;\nint qpow(int x,int y){//快速幂 \n\tint c = 1;\n\twhile(y){\n\t\tif(y & 1) (c *= x) %= mod;\n\t\t(x *= x) %= mod;\n\t\ty >>= 1;\n\t}\n\treturn c;\t\t\n}\nint n,a,b,k,sum,ans;string s;\nsigned main(){\n\tcin >> n >> a >> b >> k;\n\tint gb = (qpow(b,k) * qpow(qpow(a,k),mod - 2)) % mod;//公比 \n\tint bb = (b * qpow(a,mod - 2)) % mod;//小项的公比 \n\tint first = qpow(a,n);//第一个小项\n\tcin >> s;\n\tfor(int i = 0;i < k;i++){\n\t\t(sum += (s[i] == '+'?1:-1) * first) %= mod;//算出第一大项 \n\t\t(first *= bb) %= mod;//每次乘上小项的公比 \n\t}\n\tif(gb == 1){//特判 \n\t\tans = (((n + 1) / k) * sum) % mod;//每一项相同，乘起来即可 \n\t\tcout << (ans + mod) % mod << endl;//输出注意负数 \n\t\treturn 0;\n\t}\n\tans = (((sum * (qpow(gb,(n + 1) / k) - 1)) % mod) * qpow(gb - 1,mod - 2)) % mod;//等比数列求和公式 \n\tcout << (ans + mod) % mod;//输出注意负数 \n\treturn 0;\n}\n```\n\n时间复杂度 $O(k \\log n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/myiogcgi"
+  },
+  {
+   "lid": "clou3yed",
+   "title": "CF963A Duel 题解-隔着窗 同城市一并模糊了",
+   "category": 2,
+   "time": 1693791261,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 736801,
+    "name": "MspAInt"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/CF963A)\n\nduel bot.duel bot.duel bot.\n\n有循环节先看每节之间的关系。显然这是一个长度为 $\\frac{n+1}{k}$ 的等比数列，比值是 $(\\frac{b}{a})^k$，于是只需要求出第一个循环节的值，然后等比数列求和即可。\n\n答案即为 $(\\sum_{i=1}^{k}s_ia^{n-i}b^{i-1})\\frac{1-(\\frac{b}{a})^k}{1-\\frac{b}{a}}$，除法用费马小定理求逆元，特判公比为 $1$ 的情况，当然写代码时略有不同。\n\nCode:\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N=1e5+10,mod=1e9+9;\nint n,m,s[N],a,b,res,q,ans;\nint qpow(int x,int y){\n    if(x<0)x+=mod;\n    int ret=1;\n    while(y){\n        if(y&1)ret=1ll*ret*x%mod;\n        y>>=1;x=1ll*x*x%mod;\n    }\n    return ret;\n}\nsigned main(){\n    //freopen(\".in\",\"r\",stdin);\n    //freopen(\".out\",\"w\",stdout);\n    scanf(\"%lld%lld%lld%lld\",&n,&a,&b,&m);\n    n++;\n    for(int i=1;i<=m;i++){\n        char ch;cin>>ch;\n        if(ch=='-')s[i]=mod-1;else s[i]=1;\n    }\n    q=1ll*qpow(b,m)*qpow(qpow(a,m),mod-2)%mod;\n    for(int i=1;i<=m;i++)res=(res+1ll*s[i]*qpow(a,n-i)%mod*qpow(b,i-1)%mod)%mod;\n    if(q==1)ans=1ll*res*n/m%mod;\n    else ans=1ll*res*(qpow(q,n/m)-1)%mod*qpow(q-1,mod-2)%mod;\n    printf(\"%lld\\n\",ans);\n    system(\"pause\");\n    return 0;\n}\n\n```\n\n[record](https://www.luogu.com.cn/record/123761096)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/clou3yed"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF963A",
+ "fetched_at": "2026-12-30T13:48:23+08:00",
+ "source": "luogu.com.cn"
+}

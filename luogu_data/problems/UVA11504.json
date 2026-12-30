@@ -1,0 +1,124 @@
+{
+ "pid": "UVA11504",
+ "type": "UVA",
+ "name": "Dominos",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 178,
+ "totalAccepted": 52,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "1\n3 2\n1 2\n2 3",
+   "1"
+  ]
+ ],
+ "content": {
+  "name": "Dominos",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=27&page=show_problem&problem=2499\n\n[PDF](https://uva.onlinejudge.org/external/115/p11504.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11504/7862a79ef2dab6dd0b57dddcd6ab518604e732ff.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11504/41e26e01fbcc39fa91fe7252518b46b3101f663b.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA11504/d7135f705619a1ced4a7ec13577ba25e18b641f4.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 5,
+ "solutions_fetched": 5,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "6xaf6bei",
+   "title": "UVA11504 Dominos 题解",
+   "category": 2,
+   "time": 1656251758,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 547908,
+    "name": "NightTide"
+   },
+   "content": "## PART 1：题目描述\n\n题目是给出 $n$ 块多米诺骨牌的关系，`a b` 表示 `a` 号骨牌能够推到 `b` 号骨牌。要求的是最少推几次才能够推到。\n\n考虑把题意转化建模：给出一个 $n$ 个点的有向图，`a b` 表示有一条从 `a` 到 `b` 的边，求**最少从几个点开始遍历才能够覆盖整个图**。\n\n## PART 2：解题思路\n\n### 简化模型\n\n先不考虑一般的图，考虑一个最简单的 **DAG**。你会用什么方法做？\n\n**并查集行吗？**\n\n本人一开始想到的是这种方法，用并查集维护关系，最后统计总共有几个并查集。如果是双向边的话，这种方法确实可行，但是由于是有向图，需要考虑方向的问题，所以需要在并查集中维护节点之间的父子关系，显然麻烦了，而且最后建出来的并查集就是原来的图，相当于是做无用功。\n\n**怎么做？**\n\n想一想，加入在一个无向图中，我们怎么统计并查集的思路，一般来说可以枚举每个节点看有哪些节点的父节点还是初始值，也就没有父节点。换到有向图中，同样是这个想法。在有向图中，没有父节点的点就是入度为 $0$ 的点，所以我们只要统计 **DAG** 中每个点的入度就可以了，而答案就是入度为 $0$ 的点的数量。其实按照题目意思也可以想到，我们求的是**最少从几个点开始遍历才能够覆盖整个图**。而入度为 $0$ 的点显然不可能从别的点开始遍历然后遍历到。\n\n### 难度加大\n\n刚刚是对于 **DAG** 的情况，现在我们考虑一般的图。\n\n一般的图可就没有 **DAG** 那么友好了，它是有环的。如果你对它的恶意没有体会的话，你可以试着构造一个简单的图，比如整张图只有一个环，那么我们上面得到的结论就显然不成立了。\n\n**怎么办？**\n\n考虑怎么把一张一般的图变成 **DAG**。\n\n看下面的一张图片：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/2e1p8s70.png)\n\n它的答案显然是二，那它会让你想到一张怎样的 **DAG** 图呢？\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/tyt1t0p2.png)\n\n想必是这张。这两张图答案是一样的，实际上性质也很类似。那么下面的图是怎么变过来的呢？你可能会说是把环变成一个点，但实际上，不仅仅是环，只要是一个强连通分量都可以缩成一个点。而强连通分量缩点是可以用 **tarjan** 算法简单完成的。\n\n## PART 3：AC 代码\n\n代码很简单，但注意多组数据。\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 100010\n#define MAXM 100010\nusing namespace std;\nstruct edge{\n    int pre,to;\n};\nedge e[MAXM];\nstack<int> s;\nint t, n, m, cnt, tot, times;\nint head[MAXN], dfn[MAXN], low[MAXN], col[MAXN], deg[MAXN];\nbool vis[MAXN];\nvoid add_edge(int u, int v){\n    e[++cnt].pre = head[u];\n    e[cnt].to = v;\n    head[u] = cnt;\n}\nvoid tarjan(int now){\n    dfn[now] = low[now] = ++times;\n    vis[now] = true; s.push(now);\n    for(int i = head[now]; i; i = e[i].pre){\n        if(!dfn[e[i].to]){\n            tarjan(e[i].to);\n            low[now] = min(low[now], low[e[i].to]);\n        }else if(vis[e[i].to]){\n            low[now] = min(low[now], low[e[i].to]);\n        }\n    }\n    if(low[now] == dfn[now]){\n        col[now] = ++tot; vis[now] = false;\n        while(!s.empty() && s.top() != now){\n            int p = s.top(); s.pop();\n            col[p] = tot; vis[p] = false;\n        }\n        s.pop();\n    }\n}\nint main(){\n    scanf(\"%d\",&t);\n    while(t--){\n        memset(dfn, 0, sizeof(dfn));\n        memset(low, 0, sizeof(low));\n        memset(vis, 0, sizeof(vis));\n        memset(col, 0, sizeof(col));\n        memset(deg, 0, sizeof(deg));\n        memset(head, 0, sizeof(head));\n        tot = 0; cnt = 0; times = 0;\n        scanf(\"%d%d\",&n,&m);\n        for(int i = 1; i <= m; i++){\n            int u, v;\n            scanf(\"%d%d\",&u,&v);\n            add_edge(u, v);   \n        }\n        for(int i = 1; i <= n; i++){\n            if(!dfn[i]) tarjan(i);\n        }\n        for(int p = 1; p <= n; p++){\n            for(int i = head[p]; i; i = e[i].pre){\n                if(col[p] != col[e[i].to]){\n                    deg[col[e[i].to]]++;\n                }\n            }\n        }\n        int ans = 0;\n        for(int i = 1; i <= tot; i++) if(deg[i] == 0) ans++;\n        printf(\"%d\\n\",ans);\n    }\n    return 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/6xaf6bei"
+  },
+  {
+   "lid": "pusdb9st",
+   "title": "题解：UVA11504 Dominos",
+   "category": 2,
+   "time": 1720074994,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 785964,
+    "name": "zzhbpyy"
+   },
+   "content": "### [UVA11504](https://www.luogu.com.cn/problem/UVA11504)\n\n这题几乎是强连通分量模板题，用到了一点点缩点思想。求出强连通分量后统计入度为 $0$ 的强连通分量即可。注意要略过同一强连通分量中的边。\n\n## 完整代码\n\n```c++\n#include<bits/stdc++.h>\nusing namespace std;\nstruct Edge{\n\tint u,v,nxt;\n}a[100005];\nint n,m,ct,head[100005],deg[100005],ans,aa[100005],b[100005];\ninline void add(int u,int v){\n\ta[++ct]={u,v,head[u]};\n\thead[u]=ct;\n}\nint dfn[100005],low[100005],cnt,vis[100005],scc,col[100005];\nstack<int>s;\nvoid tarjan(int u){\n\tdfn[u]=low[u]=++cnt;\n\tvis[u]=true;\n\ts.push(u);\n\tfor(int i=head[u];i;i=a[i].nxt){\n\t\tint v=a[i].v;\n\t\tif(!dfn[v]){\n\t\t\ttarjan(v);\n\t\t\tlow[u]=min(low[u],low[v]);\n\t\t}else if(vis[v])low[u]=min(low[u],dfn[v]);\n\t}\n\tif(dfn[u]==low[u]){\n\t\t++scc;\n\t\twhile(s.top()!=u){\n\t\t\tint v=s.top();s.pop();\n\t\t\tvis[v]=false;col[v]=scc;\n\t\t}\n\t\tint v=s.top();s.pop();vis[v]=false;col[v]=scc;\n\t}\n}\nsigned main(){\n\tios::sync_with_stdio(0),cin.tie(nullptr),cout.tie(nullptr);\n\tint t;cin>>t;\n\twhile(t--){\n\t\tcin>>n>>m;ans=ct=cnt=scc=0;\n\t\tmemset(head,0,sizeof head);\n\t\tmemset(dfn,0,sizeof dfn);\n\t\tmemset(low,0,sizeof low);\n\t\tmemset(vis,0,sizeof vis);\n\t\tmemset(deg,0,sizeof deg);\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tcin>>aa[i]>>b[i];\n\t\t\tadd(aa[i],b[i]);\n\t\t}\n\t\tfor(int i=1;i<=n;i++){\n\t\t\tif(!dfn[i])tarjan(i);\n\t\t}\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tif(col[aa[i]]==col[b[i]])continue;\n\t\t\tdeg[col[b[i]]]++;\n\t\t}\n\t\tfor(int i=1;i<=scc;i++){\n\t\t\tif(!deg[i])ans++;\n\t\t}\n\t\tcout<<ans<<'\\n';\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/pusdb9st"
+  },
+  {
+   "lid": "xu2sgh93",
+   "title": "UVA11504 Dominos 题解",
+   "category": 2,
+   "time": 1679816997,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 691532,
+    "name": "Zaku"
+   },
+   "content": "#### 翻译：\n当把第一张多米诺骨牌推倒时，它会压倒第二张骨牌，第二张骨牌又会压倒第三张，最后整列的骨牌都会倒下。然而有时候，有些骨牌没能倒下，这时需要我们手动将其推倒以便它能够继续推倒其他骨牌。\n\n给定一些骨牌的排列，你的任务是确定要使得所有的骨牌都倒下，需要手动推倒的最少骨牌数。\n\n输入包含多组数据：\n\n第一行两个整数 $n$ 和 $m$， 表示 $n$ 块骨牌，$m$ 对对应关系。\n\n接下来 $m$ 行，每行包含两个整数 $x$ 和 $y$，表示如果骨牌 $x$ 倒下将导致骨牌 $y$ 倒下。\n\n### 分析：\n第一眼看到时，似乎可以用普通的图上 dfs 做，但是由于题目中给出的是有向图，简单的使用 dfs 总有一些无法正确处理的情况。之所以会出现这样的问题，是因为给定的有向图可能会存在闭环，仅靠一次 dfs 无法确定需要手动推倒的骨牌。\n\n考虑两次 dfs。在第一次遍历时借助一个栈记录骨牌倒下的顺序，然后从栈顶开始退栈，如果栈顶元素未被推倒，从栈顶开始进行第二次遍历。\n\n### 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std; \nconst int N = 100010;\nint vis[N];\nvector<int> g[N];\nstack<int> s;\nvoid dfs(int x){// 第一次深度优先遍历，记录骨牌倒下的顺序，先倒下的在栈顶，后倒下的在栈底\n\tvis[x] = 1;\n\tfor (int i = 0; i < g[x].size(); i ++ ){\n\t\tint y = g[x][i];\n\t\tif (!vis[y]) dfs(y);\n\t}\n\ts.push(x);//将顶点入栈 \n}\nvoid rdfs(int x){\n\t// 第二次深度优先遍历，从栈顶开始\n\tvis[x] = 1;\n\tfor (int i = 0; i < g[x].size(); i ++ ){\n\t\tint y = g[x][i];\n\t\tif (!vis[y]) rdfs(y);\n\t}\n}\nint n, m;\nint main(){\n\tint T;\n\tcin >> T;\n\twhile (T --){\n\t\twhile (s.size()) s.pop();\n\t\tfor (int i = 1; i <= n; i ++ ) g[i].clear(), vis[i] = 0;\n\t\tcin >> n >> m;\n\t\t//vector存图，个人觉得很方便 \n\t\twhile (m --){\n\t\t\tint x, y;\n\t\t\tcin >> x >> y;\n\t\t\tg[x].push_back(y);\n\t\t}\n\t\t//第一次dfs\n\t\tfor (int i = 1; i <= n; i ++ )\n\t\t\tif (!vis[i]) dfs(i);\n\t\tint ans = 0;\n\t\t//从栈顶开始退栈，如果栈顶骨牌尚未推倒，表明它是需要手动推倒的骨牌 \n\t\tfor (int i = 1; i <= n; i ++ ) vis[i] = 0;\n\t\twhile (s.size()){\n\t\t\tint t = s.top();\n\t\t\tif (!vis[t]) rdfs(t), ans ++;\n\t\t\ts.pop();\n\t\t}\n\t\tcout << ans << '\\n';\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xu2sgh93"
+  },
+  {
+   "lid": "sap4la8w",
+   "title": "Dominos",
+   "category": 2,
+   "time": 1547115315,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 47757,
+    "name": "dunko"
+   },
+   "content": "## **题目**\n[这是题目](https://www.luogu.org/problemnew/show/UVA11504)\n## **题意**\n给出多组数据，每组数据有一个n和m，表示点数和边数。  \n之后m行，有两个数x和y，表示有一条从x到y的边（有环）  \n求至少要从多少点出发，可以遍历全图\n\n##  **思路**\n这题就是用**Tarjan缩点**，使图变为一个**DAG**，再找**入度为0**的点有几个就可以了。   \n\n如果不会Tarjan就别看了，还有注意是多组数据，要**初始化**。   \n\n这题就是这样，希望不要出现恶意评分！！！\n\n## **代码**\n话不都说，给出代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int maxn=200001;\nstruct node{\n\tint next,to;\n}edge[maxn];//前向星建边\nint n,m,dfn[maxn],tot,low[maxn],co[maxn],coc,cnt,in[maxn],head[maxn];\nstack<int>sta;//这也可以手打，不过我懒\nvoid Tarjan(int x){\n\tdfn[x]=low[x]=++tot;sta.push(x);\n\tfor(int i=head[x];i;i=edge[i].next){\n\t\tint y=edge[i].to;\n\t\tif(!dfn[y]) Tarjan(y),low[x]=min(low[x],low[y]);\n\t\telse if(!co[y]) low[x]=min(low[x],dfn[y]);//注意这里是dfn[y],不是low[y]!!\n\t}\n\tif(dfn[x]==low[x]){\n\t\tco[x]=++coc;//找到一个环了，给点染色\n\t\twhile(sta.top()!=x)//同一个环的点染色\n\t\tco[sta.top()]=coc,sta.pop();\n\t\tsta.pop();//不要忘记这个，我经常错\n\t}\n}\nint main(){\n\tint tt;\n\tscanf(\"%d\",&tt);\n\twhile(tt--){\n\t    cnt=0,coc=0,tot=0;//一大堆初始化\n\t    memset(in,0,sizeof(in));//一大堆初始化\n\t    memset(head,0,sizeof(head));//一大堆初始化\n\t    memset(dfn,0,sizeof(dfn));//一大堆初始化\n\t    memset(low,0,sizeof(low));//一大堆初始化\n\t    memset(co,0,sizeof(co));//一大堆初始化\n\t\tscanf(\"%d%d\",&n,&m);\n\t\tint x,y;\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tscanf(\"%d%d\",&x,&y);\n\t\t\tedge[++cnt]=(node){head[x],y};\n\t\t\thead[x]=cnt;//建边\n\t\t}\n\t\tfor(int i=1;i<=n;i++)\n\t\tif(!dfn[i]) Tarjan(i);//进行Tarjan缩点 \n\t\tint ans=0;\n\t\tfor(int i=1;i<=n;i++)\n\t\t  for(int j=head[i];j;j=edge[j].next)\n\t\t  if(co[i]!=co[edge[j].to]) in[co[edge[j].to]]++;\n          //如果两个点不是同一种颜色，就说明它们不在同一环中，改变入度\n\t\tfor(int i=1;i<=coc;i++) \n\t\tif(!in[i]) ans++;//这里是从coc个缩点中找入度为0的点\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n希望能过，再%一下Venus大佬。\n\n谢谢观看。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sap4la8w"
+  },
+  {
+   "lid": "13jmz5el",
+   "title": "题解 UVA11504 【Dominos】",
+   "category": 2,
+   "time": 1544703243,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 23243,
+    "name": "VenusM1nT"
+   },
+   "content": "强联通分量裸题，直接按输入连一条有向边，然后按环缩点，对原来的每条边，如果两个点在不同强联通分量，往边的终点的强联通分量的入度$+1$最后找有多少个强联通分量的入度为$0$即可\n\n（老年人太久没打$Tarjan$连打错$3$次，心塞）\n\n见代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint cnt,fst[100005],nxt[200005],to[200005],fr[200005];\nint n,m,deg[100005],dfn[100005],low[100005],Index,stk[100005],top,bel[100005],tot;\nbool ins[100005];\nvoid AddEdge(int u,int v)\n{\n\tto[++cnt]=v;\n\tfr[cnt]=u;\n\tnxt[cnt]=fst[u];\n\tfst[u]=cnt;\n}\nvoid Tarjan(int x)\n{\n\tdfn[x]=low[x]=++Index;\n\tstk[++top]=x;\n\tins[x]=1;\n\tfor(int i=fst[x];i;i=nxt[i])\n\t{\n\t\tint v=to[i];\n\t\tif(!dfn[v])\n\t\t{\n\t\t\tTarjan(v);\n\t\t\tlow[x]=min(low[x],low[v]);\n\t\t}\n\t\telse if(ins[v]) low[x]=min(low[x],dfn[v]);\n\t}\n\tif(low[x]==dfn[x])\n\t{\n\t\tint v=0;\n\t\ttot++;\n\t\twhile(v!=x)\n\t\t{\n\t\t\tv=stk[top--];\n\t\t\tbel[v]=tot;\n\t\t\tins[v]=0;\n\t\t}\n\t}\n}\nint main()\n{\n\tint Times;\n\tscanf(\"%d\",&Times);\n\twhile(Times--)\n\t{\n\t\tcnt=tot=top=Index=0;\n\t\tmemset(fst,0,sizeof(fst));\n\t\tmemset(dfn,0,sizeof(dfn));\n\t\tmemset(low,0,sizeof(low));\n\t\tmemset(stk,0,sizeof(stk));\n\t\tmemset(bel,0,sizeof(bel));\n\t\tmemset(deg,0,sizeof(deg));\n\t\tmemset(ins,0,sizeof(ins));\n\t\tscanf(\"%d %d\",&n,&m);\n\t\tfor(int i=1;i<=m;i++)\n\t\t{\n\t\t\tint x,y;\n\t\t\tscanf(\"%d %d\",&x,&y);\n\t\t\tAddEdge(x,y);\n\t\t}\n\t\tfor(int i=1;i<=n;i++) if(!dfn[i]) Tarjan(i);\n\t\tfor(int i=1;i<=m;i++) if(bel[fr[i]]!=bel[to[i]]) deg[bel[to[i]]]++;\n\t\tint ans=0;\n\t\tfor(int i=1;i<=tot;i++) if(!deg[i]) ans++;\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/13jmz5el"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA11504",
+ "fetched_at": "2026-12-30T13:50:37+08:00",
+ "source": "luogu.com.cn"
+}

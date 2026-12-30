@@ -1,0 +1,288 @@
+{
+ "pid": "AT_arc033_3",
+ "type": "AT",
+ "name": "[ARC033C] データ構造",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 63,
+ "totalAccepted": 27,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   262144
+  ]
+ },
+ "samples": [
+  [
+   "5\r\n1 11\r\n1 29\r\n1 89\r\n2 2\r\n2 2",
+   "29\r\n89"
+  ],
+  [
+   "12\r\n1 8932\r\n1 183450\r\n1 34323\r\n1 81486\r\n1 127874\r\n1 114850\r\n1 55277\r\n1 112706\r\n2 3\r\n1 39456\r\n1 52403\r\n2 4",
+   "55277\r\n52403"
+  ]
+ ],
+ "content": {
+  "name": "[ARC033C] データ構造",
+  "background": null,
+  "description": "请处理关于一个数集 $S$ 的以下查询操作。\n\n- 类型 $1$：向 $S$ 中添加一个数 $X$。\n- 类型 $2$：输出 $S$ 中第 $X$ 小的数，并将其从 $S$ 中删除。",
+  "formatI": "输入通过标准输入给出，格式如下：\n\n> $Q$  \n> $T_1\\ X_1$  \n> $T_2\\ X_2$  \n> $\\vdots$  \n> $T_Q\\ X_Q$\n\n- 第 $1$ 行包含一个整数 $Q\\ (1 \\leq Q \\leq 200000)$，表示查询的个数。\n- 接下来的 $Q$ 行，每行包含两个整数 $T_i\\ (1 \\leq T_i \\leq 2)$ 和 $X_i\\ (1 \\leq X_i \\leq 200000)$，用空格分隔，表示第 $i$ 个查询：\n  - 当 $T_i = 1$ 时，表示执行“向 $S$ 中添加 $X_i$”的操作。保证在该操作前 $S$ 中不包含 $X_i$。\n  - 当 $T_i = 2$ 时，表示执行“输出 $S$ 中第 $X_i$ 小的数，并将其从 $S$ 中删除”的操作。保证在该操作前 $S$ 中的元素个数不少于 $X_i$。",
+  "formatO": "假设类型 $2$ 的查询有 $Q_2$ 个，则输出应包含 $Q_2$ 行。第 $i$ 行输出第 $i$ 个类型 $2$ 查询的答案。输出末尾应换行。",
+  "hint": "\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 15,
+ "solutions_fetched": 15,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "o4mwbc2u",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1796370707,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 2,
+   "author": {
+    "uid": 2034190,
+    "name": "Baiyulointh"
+   },
+   "content": "## 题意\n\n一个可重集 $S$，支持两种操作：插入数 $x$ 或者查询第 $k$ 小的数并删除这个数。\n\n\n操作次数 $Q \\le 2 \\times 10^5$，值域 $X \\le 2 \\times 10^5$。\n\n---\n\n## 思路\n\n注意到操作只有三种：插入、删除、查第 $k$ 小。由此不难发现，我们并不关心元素的具体顺序，只关心**某个值出现了几次**。所以自然地想到使用树状数组来维护一个权值数组 $t$。（其中 $t[i]$ 表示数值 $i$ 在集合 $S$ 中出现的次数。）\n\n这样的话，插入和删除的操作就非常简单也很好理解了喵，就是在树状数组中包含当前要插入的数的值的位置进行加一/减一的操作。\n\n那么如何“查询第 $k$ 小”呢？\n我们知道，在权值数组中，第 $k$ 小等价于找到最小的位置 $pos$，使得\n\n$$\\sum_{i=1}^{pos} t[i] \\ge k$$\n\n现在需要考虑的就是怎么快速找到这个位置。\n\n最直接的想法是二分：猜一个 `mid`，查前缀和\n\n$$\\sum_{i=1}^{mid} t[i]$$\n\n和 $k$ 比较，决定往左还是往右。单次查前缀和是 $O(\\log n)$，二分 $O(\\log n)$ 次，总复杂度 $O(\\log^2 n)$。\n\n但注意到其实没必要二分的。树状数组本身就是**按二进制**切区间的，而答案 $pos$ 也能写成二进制，那么其实直接顺着这个结构从高位到低位把 $pos$ 拼出来就行了。所以我们想到了倍增。\n\n这样用倍增把二分的那层复杂度省掉之后，单次查询第 $k$ 小就是 $O(\\log n)$，总复杂度 $O(\\log n)$。\n\n感觉还是比较好懂的喵（挠头。\n\n## code\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int maxn = 2e5;\nint q, op, x;\nint t[maxn + 10]; \n\nint lowbit(int x) {\n\treturn x & (-x); \n}\n\nvoid add(int pos, int val) {\n\twhile (pos <= maxn) {\n\t\tt[pos] += val;\n\t\tpos += lowbit(pos);\n\t}\n}\n\nint query(int cnt) {\n\tint sum = 0, nowx = 0;\n\tfor (int i = 20; i >= 0; i -- ) {\n\t\tint nxt = nowx + (1 << i); \n\t\tif (nxt <= maxn && sum + t[nxt] < cnt) {\n\t\t\tsum += t[nxt];\n\t\t\tnowx = nxt;\n\t\t}\n\t}\n\treturn nowx + 1;\n}\n\nsigned main() {\n\tcin >> q;\n\twhile (q -- ) {\n\t\tcin >> op >> x;\n\t\tif (op == 1) add(x, 1);\n\t\telse {\n\t\t\tint res = query(x);\n\t\t\tcout << res << \"\\n\";\n\t\t\tadd(res, -1);\n\t\t}\n\t} \t\n\treturn 0;\n} \n```\n希望这篇题解可以帮助到你噢喵!\n\n---",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/o4mwbc2u"
+  },
+  {
+   "lid": "8l4dz6s2",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1740199194,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1188782,
+    "name": "_cbw"
+   },
+   "content": "基础权值线段树练习题。\n\n迭代好想捏，迭代好写捏，迭代不容易错捏，迭代快捏，迭代拿最优解捏。\n\n## 做法\n\n注意到题面中有一个重要的条件：$1 \\le X_i \\le 2 \\times 10^5 (1 \\le i \\le q)$。这启发我们用权值线段树加线段树上二分解决这题。\n\n维护一颗线段树，节点上存储的不再是集合的区间信息（因为这题重要的是值而不是位置），而是值在该区间的数的个数。形式化的，线段树上的区间 $[l, r]$ 表示 $|\\{S \\cap [l, r]\\}|$。\n\n下面设操作的值为 $x$，值域为 $V$。\n\n### 操作 1\n\n线段树单点加 $1$。注意是 `update(x)` 而不是 `update(i)`，因为这颗线段树维护的是值。\n\n### 操作 2\n\n考虑在线段树上二分。从代表 $[1, V]$ 的 $1$ 号点开始，走到一个代表 $[l, r]$ 的节点时：\n\n- 首先将该节点存储的值减 $1$，因为答案在此区间，所以个数会减少。\n- 若 $l = r$，则 $l$ 即为所求，返回即可。\n- 否则，若左儿子的值 $\\ge x$，进入左儿子。因为左儿子代表的值域小于右儿子，且其中有解。\n- 否则，令 $x \\gets x - \\mathrm{lsiz}$，进入右儿子。其中 $\\mathrm{lsiz}$ 表示左儿子的值。\n\n## 代码\n\n因为 $1$、$2$ 操作都保证合法，可以提前知道节点的变化值，所以可以使用迭代方法。如果你理解了上面的话应该不难明白这一点。\n\n加不加快读（目前）都比其它提交快得多。\n\n```cpp\n#include <iostream>\n#define MAXN 200000\nusing namespace std;\n\nint tr[MAXN << 2 | 7];\n\ninline void update(const int pos)\n{\n    int id = 1, l = 1, r = MAXN, mid;\n    while (true)\n    {\n        ++tr[id];\n        if (l == r)\n            return;\n        mid = (l + r) >> 1, id <<= 1;\n        if (pos <= mid)\n            r = mid;\n        else\n            id |= 1, l = mid + 1;\n    }\n}\ninline int query(int k)\n{\n    int id = 1, l = 1, r = MAXN, mid;\n    while (true)\n    {\n        --tr[id];\n        if (l == r)\n            return l;\n        mid = (l + r) >> 1, id <<= 1;\n        if (tr[id] >= k)\n            r = mid;\n        else\n            k -= tr[id], l = mid + 1, id |= 1;\n    }\n}\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr), cout.tie(nullptr);\n    int q, op, x;\n    cin >> q;\n    while (q--)\n    {\n        cin >> op >> x;\n        if (op == 1)\n            update(x);\n        else\n            cout << query(x) << '\\n';\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/8l4dz6s2"
+  },
+  {
+   "lid": "k5op79gd",
+   "title": "AT_arc033_3 [ARC033C] データ構造 题解",
+   "category": 2,
+   "time": 1674190007,
+   "upvote": 3,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 560516,
+    "name": "喵仔牛奶"
+   },
+   "content": "## Preface\n\n平衡树模板题怎么可以没有可爱的替罪羊树题解呢![](//图.tk/q)\n\n## Solution\n\n前置芝士：[二叉搜索树](https://www.luogu.com.cn/problem/solution/P5076)。\n\n操作 1、2 可以直接套用二叉搜索树的插入和删除，但是这样最坏复杂度可以卡到 $\\mathcal{O}(n^2)$，和暴力没有区别。\n\n二叉搜索树：[测评记录](https://www.luogu.com.cn/record/100290335)。\n\n为什么呢？试一下这组数据：\n\n```\n200000\n200000 199999 199998 199997 .... 5 4 3 2 1\n```\n\n这样的数据 BST 会一至插入到最左，就退化成了链，我们需要一种操作来保持 BST 的平衡。\n\n### 平衡因子\n\n我们可以通过重构一部分子树来保持 BST 的平衡。\n\n我们引入平衡因子 $\\alpha=\\dfrac{\\max\\{siz_{L_u},siz_{R_u}\\}}{siz_u}$，其中 $u$ 是一个节点，$siz_u$ 表示 $u$ 子树内的树个数，$L_u,R_u$ 表示 $u$ 的左右儿子。平衡因子越大，表示该子树越不平衡。\n\n当平衡因子 $\\alpha$ 大于一个定值（通常取 $0.6\\sim0.9$）时，我们需要重构该子树以保持平衡。\n\n## 重构\n\n由 BST 的性质，我们知道一棵 BST 的任意子树的中序遍历都是不减数列，所以我们先把这个数列记录下来：\n\n```\nint tot, cur[N];\nvoid dfs(int u) {\n\tif (!u) return;\n\tdfs(tree[u].ls);\n\tif (tree[u].cnt) cur[tot ++] = u;\n\tdfs(tree[u].rs);\n}\n```\n\n重构的时候，为了尽可能平衡，一个节点的两个儿子平分这个节点所掌管的区间。这样 $|siz_{L_u}-siz_{R_u}|\\leq1$，非常平衡。\n\n```cpp\nint build(int l, int r) {\n\tint mid = (l + r) >> 1;\n\tif (l >= r) return 0;\n\ttree[cur[mid]].ls = build(l, mid);\n\ttree[cur[mid]].rs = build(mid + 1, r);\n\tpush_up(cur[mid]);\n\treturn cur[mid];\n}\n```\n\n最后套一下。\n\n```cpp\ninline void rebuild(int& u) {\n\ttot = 0, dfs(u);\n\tif (u == rt) rt = u = build(0, tot);\n\telse u = build(0, tot);\n}\n```\n\n### 删除\n\n替罪羊树采用惰性删除，即 `tree[u].cnt --`。\n\n```cpp\nvoid del(int u, int val) {\n\tif (!u) return;\n\tif (tree[u].val == val) tree[u].cnt --;\n\tif (val < tree[u].val) del(tree[u].ls, val);\n\tif (val > tree[u].val) del(tree[u].rs, val);\n\tpush_up(u);\n}\n```\n\n\n但是这样会带来一个问题：大量的空节点会耗费许多时间，还会影响重构。我们需要把重构再加上一个条件：\n\n当 $\\dfrac{tot_{u}}{siz_{u}}$ 小于一个定值（通常取 $0.6\\sim0.9$）时，也进行重构。其中 $tot$ 是 $u$ 子树里非空节点个数。\n\n我们可以写出一个是否需要重构的函数：\n\n```cpp\nbool isBad(int u) {\n\t\treturn tree[u].cnt && \n        \t(alpha * tree[u].tot <= double(max(tree[tree[u].ls].tot, tree[tree[u].rs].tot))\n\t\t\t|| double(tree[u].tsiz) < alpha * tree[u].tot);\n\t}\n```\n\n## Code\n\n替罪羊树，[120ms](https://www.luogu.com.cn/record/100290086)。\n\n```\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N = 1e6 + 5;\nstruct ScapegoatTree {\n\tconst double alpha = 0.6666; // 这里 alpha 是取的那个定值qwq\n\tstruct node {\n\t\tint val, ls, rs, cnt, tot, siz, tsiz;\n\t} tree[N];\n\tint cnt, tot, rt, cur[N];\n\tbool isBad(int u) {\n\t\treturn tree[u].cnt && (alpha * tree[u].tot <= double(max(tree[tree[u].ls].tot, tree[tree[u].rs].tot))\n\t\t\t|| double(tree[u].tsiz) < alpha * tree[u].tot);\n\t}\n\tvoid push_up(int u) {\n\t\ttree[u].tot = tree[tree[u].ls].tot + tree[tree[u].rs].tot + 1;\n\t\ttree[u].siz = tree[tree[u].ls].siz + tree[tree[u].rs].siz + tree[u].cnt;\n\t\ttree[u].tsiz = tree[tree[u].ls].tsiz + tree[tree[u].rs].tsiz + bool(tree[u].cnt);\n\t}\n\tvoid dfs(int u) {\n\t\tif (!u) return;\n\t\tdfs(tree[u].ls);\n\t\tif (tree[u].cnt) cur[tot ++] = u;\n\t\tdfs(tree[u].rs);\n\t}\n\tint build(int l, int r) {\n\t\tint mid = (l + r) >> 1;\n\t\tif (l >= r) return 0;\n\t\ttree[cur[mid]].ls = build(l, mid);\n\t\ttree[cur[mid]].rs = build(mid + 1, r);\n\t\tpush_up(cur[mid]);\n\t\treturn cur[mid];\n\t}\n\tinline void rebuild(int& u) {\n\t\ttot = 0, dfs(u);\n\t\tif (u == rt) rt = u = build(0, tot);\n\t\telse u = build(0, tot);\n\t}\n\tint insert(int u, int val) {\n\t\tif (!u) {\n\t\t\tu = ++ cnt;\n\t\t\tif (!rt) rt = u;\n\t\t\ttree[u].val = val;\n\t\t\ttree[u].siz = tree[u].cnt = 1;\n\t\t} else {\n\t\t\tif (tree[u].val == val) tree[u].cnt ++;\n\t\t\tif (val < tree[u].val) tree[u].ls = insert(tree[u].ls, val);\n\t\t\tif (val > tree[u].val) tree[u].rs = insert(tree[u].rs, val);\n\t\t\tpush_up(u);\n\t\t\tif (isBad(u)) rebuild(u);\n\t\t}\n\t\treturn u;\n\t}\n\tvoid del(int u, int val) {\n\t\tif (!u) return;\n\t\tif (tree[u].val == val) tree[u].cnt --;\n\t\tif (val < tree[u].val) del(tree[u].ls, val);\n\t\tif (val > tree[u].val) del(tree[u].rs, val);\n\t\tpush_up(u);\n\t}\n\tint Kth(int u, int k) {\n\t\tif (!u) return INT_MAX;\n\t\tif (tree[tree[u].ls].siz >= k) return Kth(tree[u].ls, k);\n\t\tif (tree[tree[u].ls].siz + tree[u].cnt >= k) return tree[u].val;\n\t\treturn Kth(tree[u].rs, k - tree[tree[u].ls].siz - tree[u].cnt);\n\t}\n} T;\nint q, opt, u;\nint main() {\n    ios::sync_with_stdio(0);\n    cin.tie(0), cout.tie(0);\n\tcin >> q;\n\tfor (int i = 1; i <= q; i ++) {\n\t\tcin >> opt >> u;\n\t\tif (opt == 1) T.insert(T.rt, u);\n\t\tif (opt == 2) {\n\t\t    int res = T.Kth(T.rt, u);\n\t\t    cout << res << '\\n', T.del(T.rt, res);\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/k5op79gd"
+  },
+  {
+   "lid": "48x7wynx",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1755488906,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1244772,
+    "name": "leixinranYY"
+   },
+   "content": "## 思路\n首先看到这道题的数据范围，$x_{i}\\le2\\times10^{5}$，考虑使用线段树维护每个数出现的次数，在每次 $1$ 操作时，线段树上这个点加 $1$。\n\n问题来了：怎么在线段树上查找第 $k$ 大的元素呢？\n\n其实比较简单，因为我们刚才维护了每个数出现的次数，那么每个节点的值就是当前这个区间 $[l,r]$ 中这个范围的数的总个数。\n\n那么代码怎么写？对于现在的节点 $p$，看他的左儿子和右儿子。如果左儿子的范围内出现的数的总个数小于 $k$，那么答案必在右儿子中，反之答案就必在左儿子中。\n\n## 代码\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=2e5+10;\nstruct node{\n\tint l,r,val;\n}tree[N*4];\nvoid pushup(int p)\n{ tree[p].val=tree[p<<1].val+tree[p<<1|1].val; }\nvoid maketree(int p,int x,int y)\n{\n\ttree[p].l=x;\n\ttree[p].r=y;\n\tif(x==y)\n\t{\n\t\ttree[p].val=0;\n\t\treturn ;\n\t}\n\tint m=x+y>>1;\n\tmaketree(p<<1,x,m);\n\tmaketree(p<<1|1,m+1,y);\n\tpushup(p);\n}\nvoid add(int p,int x,int k)\n{\n\tif(tree[p].l==tree[p].r)\n\t{\n\t\ttree[p].val+=k;\n\t\treturn ;\n\t}\n\tif(x<=tree[p<<1].r) add(p<<1,x,k);\n\tif(x>=tree[p<<1|1].l) add(p<<1|1,x,k);\n\tpushup(p);\n}\nint getans(int p,int k)\n{\n    if(tree[p].l==tree[p].r) return tree[p].l;\n    if(tree[p<<1].val>=k) return getans(p<<1,k);\n    else return getans(p<<1|1,k-tree[p<<1].val);\n}\nint main()\n{\n\tint q;\n\tscanf(\"%d\",&q);\n\tmaketree(1,1,N-10);\n\twhile(q--)\n\t{\n\t\tint op,x;\n\t\tscanf(\"%d%d\",&op,&x);\n\t\tif(op==1) add(1,x,1);\n\t\tif(op==2)\n\t\t{\n\t\t\tint ans=getans(1,x);\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t\tadd(1,ans,-1);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n[AC 记录](https://atcoder.jp/contests/arc033/submissions/68610971)",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/48x7wynx"
+  },
+  {
+   "lid": "lckznz1j",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1744633533,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 692647,
+    "name": "tanghg"
+   },
+   "content": "发现大小只有 $2\\times 10^5$，且值域也只有这么大。所以考虑用树状数组维护一个桶表示 $x$ 的值是否出现。每一次查询就二分，对于一个中点 $x$ 查看桶的前缀和与 $x$ 进行大小比较，也就是现在小于等于 $m$ 的有几个。时间复杂度 $O(n\\log^2 n)$，虽然慢一些但是非常好写且仍能通过。\n```cpp\n#include<bits/stdc++.h>\n#define rep(i,a,b) for(register ll i=(a);i<=(b);++i)\nusing namespace std;\ntypedef int ll;\nconst ll MAXN=2e5+5;\nll n;\nll t[MAXN];\n#define lb(x) (x&(-x))\nvoid add(ll x,ll v){\n    while(x<=200000){\n        t[x]+=v;\n        x+=lb(x);\n    }\n}\nll qry(ll x){\n    ll ans=0;\n    while(x){\n        ans+=t[x];\n        x-=lb(x);\n    }\n    return ans;\n}\nint main(){\n\tios::sync_with_stdio(false);\n\tcin.tie(0);cout.tie(0);\n\tcin>>n;\n\trep(_,1,n){\n\t    ll op,x;\n\t    cin>>op>>x;\n\t    if(op==1){\n\t        add(x,1);\n\t    }else{\n\t        ll l=1,r=200000,ans=0;\n\t        while(l<=r){\n\t            ll mid=(l+r)>>1,val=qry(mid);\n\t            if(val<x){\n\t                l=mid+1;\n\t            }else{\n\t                ans=mid;\n\t                r=mid-1;\n\t            }\n\t        }\n\t        add(ans,-1);\n\t        cout<<ans<<endl;\n\t    }\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lckznz1j"
+  },
+  {
+   "lid": "7297ezfg",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1730102328,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 407007,
+    "name": "Stonkin"
+   },
+   "content": "### 题意：\n\n翻译里面有。\n\n### Solve:\n\n平衡树的解法都被其他人写烂了，写一篇权值线段树的题解。\n\n顾名思义，权值线段树维护的就是数字的值本身，由于题目保证 $x\\leqslant 2\\times 10^5$，因此直接开一个大小为 $2\\times 10^5$ 的权值线段树即可\n\n 首先先要确定权值线段树维护什么：我们令权值线段树每个点维护该点对应区间内有几个数\n\n 这部分的代码如下：\n\n \n```cpp\nstruct Node {\n    int l, r;//区间\n    int val;//数字出现次数\n  };\n```\n\n 接下来实现操作：\n\n 对于操作一：添加一个数，直接找到这个数开始的只包含它本身的区间，把出现次数加一，如下：\n\n \n```cpp\nvoid add(int u, int val, int num) {\n    if (tr[u].l == tr[u].r) {//假如找到了这个长度为1的区间\n      tr[u].val += num;//计数器+tag\n      return;\n    }\n    int mid = (tr[u].l + tr[u].r) >> 1;\n    if (val <= mid)//找这个值应该在哪个区间\n      add(u << 1, val, num);\n    else\n      add(u << 1 | 1, val, num);\n    push_up(u);\n  }\n```\n\n对于操作二：先找到这个数，然后把它删掉。\n\n删掉一个数可以直接用上面的代码，让计数器加 $-1$ 即可。\n\n找数字的代码：\n\n```cpp\nint query_num(int u, int k) {//k是在这个区间内的排名\n    if (tr[u].l == tr[u].r) return tr[u].l;//区间就是值域，找到长为1的区间就找到了这个值\n    int mid = (tr[u].l + tr[u].r) >> 1;\n    if (k <= tr[u << 1].val) return query_num(u << 1, k);//确定这个值应该在哪个区间\n    return query_num(u << 1 | 1, k - tr[u << 1].val);//如果在右区间，就把左区间内的数字数量减去，剩余数字就是在这个区间内的排名\n  }\n```\n\n \n _备注：个人习惯于把线段树封装到结构体里面，不喜勿喷。_ \n\n 最后是你们喜闻乐见的完整代码：\n\n \n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 2e5 + 5;\n\nstruct Segment {\n  struct Node {\n    int l, r;\n    int val;\n  };\n  int n;\n  vector<Node> tr;\n  Segment(int _n) : n(_n), tr(vector<Node>(n << 2)) {}\n\n  void push_up(int u) { tr[u].val = tr[u << 1].val + tr[u << 1 | 1].val; }\n\n  void build(int u, int l, int r) {\n    tr[u].l = l, tr[u].r = r;\n    if (l == r) {\n      tr[u].val = 0;\n      return;\n    }\n    int mid = (l + r) >> 1;\n    build(u << 1, l, mid);\n    build(u << 1 | 1, mid + 1, r);\n    push_up(u);\n  }//如果你不把区间端点写进结构体就不需要这个函数\n\n  void add(int u, int val, int num) {\n    if (tr[u].l == tr[u].r) {\n      tr[u].val += num;\n      return;\n    }\n    int mid = (tr[u].l + tr[u].r) >> 1;\n    if (val <= mid)\n      add(u << 1, val, num);\n    else\n      add(u << 1 | 1, val, num);\n    push_up(u);\n  }\n\n  int query_num(int u, int k) {\n    if (tr[u].l == tr[u].r) return tr[u].l;\n    int mid = (tr[u].l + tr[u].r) >> 1;\n    if (k <= tr[u << 1].val) return query_num(u << 1, k);\n    return query_num(u << 1 | 1, k - tr[u << 1].val);\n  }\n};\n\nint n;\nint main() {\n  ios::sync_with_stdio(false), cin.tie(0);\n  cin >> n;\n  Segment tr(N);//封装进结构体之后要额外召唤一遍线段树\n  tr.build(1, 1, N - 5);\n  for (int i = 1, type, val; i <= n; i++) {\n    cin >> type >> val;\n    if (type == 1)\n      tr.add(1, val, 1);\n    else {\n      int res = tr.query_num(1, val);\n      printf(\"%d\\n\", res);\n      tr.add(1, res, -1);\n    }\n  }\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/7297ezfg"
+  },
+  {
+   "lid": "1fddyfqq",
+   "title": "AT_arc033_3",
+   "category": 2,
+   "time": 1674178286,
+   "upvote": 1,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 526017,
+    "name": "COsm0s"
+   },
+   "content": "## 思路\n\n维护一个**有序**序列。\n\n+ 使用 `vector`，有自带插入和删除函数。\n\n+ 在插入时，使用二分降低复杂度。\n\n+ 在删除时，直接调用 `erase` 函数，$O(n)$ 处理，因为数据量不大，所以可以过。\n\n## Code\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nvector<int> v;\nsigned main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0), cout.tie(0);\n\tint T;\n\tcin >> T;\n\twhile(T --) {\n\t\tint p, x;\n\t\tcin >> p >> x;\n\t\tif(p == 1) v.insert(lower_bound(v.begin(), v.end(), x), x);//lower_bound：二分查找大于等于x的第一个位置。\n\t\telse {\n\t\t\tcout << v[x - 1] << '\\n';\n\t\t\tv.erase(v.begin() + x - 1);//删除函数\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/1fddyfqq"
+  },
+  {
+   "lid": "t4khvrpe",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1723007037,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1340520,
+    "name": "PeppaPig_qwq"
+   },
+   "content": "平衡树模板怎么能没有最好写的 01trie 树呢？\n首先，01trie 树是可以自动排序的。左边小，右边大。\n\n所以，我们在每个节点记录左子树的大小，查询排名就是经过的结点左子树的大小之和。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll Pig = 4e5 + 10;\nstruct BST{\n    ll tr[Pig][2], l_size[Pig], r_size[Pig], cnt = 0;\n    void insert(ll n) {\n        ll p = 0;\n        for (ll i = 63; i >= 0; i--) {\n            if ((n >> i) & 1)\n                r_size[p]++;\n            else\n                l_size[p]++;\n            if (!tr[p][(n >> i) & 1])\n                tr[p][(n >> i) & 1] = ++cnt;\n            p = tr[p][(n >> i) & 1];\n        }\n    }\n    void del(ll n) {\n        ll p = 0;\n        for (ll i = 63; i >= 0; i--) {\n            if ((n >> i) & 1)\n                r_size[p]--;\n            else\n                l_size[p]--;\n            p = tr[p][(n >> i) & 1];\n        }\n    }\n    ll get_rank(ll n) {\n        ll p = 0, res = 0;\n        for (ll i = 63; i >= 0; i--) {\n            if ((n >> i) & 1)\n                res += l_size[p];\n            p = tr[p][(n >> i) & 1];\n            if (!p)\n                break;\n        }\n        return res;\n    }\n    ll get_num(ll n) {\n        ll p = 0, res = 0;\n        for (ll i = 63; i >= 0; i--) {\n            ll flag = 0;\n            if (n > l_size[p]) {\n                res |= (1 << i);\n                n -= l_size[p];\n                flag = 1;\n            }\n            p = tr[p][flag];\n            if (!p)\n                break;\n        }\n        return res;\n    }\n    ll forward(ll n) {\n        return get_num(get_rank(n));\n    }\n    ll backward(ll n) {\n        return get_num(get_rank(n + 1) + 1);\n    }\n};\nBST tr;\nint main() {\n    ios_base::sync_with_stdio(0);\n    cin.tie(0);\n    cout.tie(0);\n    ll q;\n    cin >> q;\n    for (; q; q--) {\n        ll op, x;\n        cin >> op >> x;\n        if (op == 1)\n            tr.insert(x);\n        else {\n            int c = tr.get_num(x);\n            cout << c << endl;\n            tr.del(c);\n        }\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/t4khvrpe"
+  },
+  {
+   "lid": "byjcs1ad",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1716871181,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1045879,
+    "name": "cheng2010"
+   },
+   "content": "# データ構造\n## 思路\n插入？查询排名？删除？平衡树模板啊！如果你还不知道什么是平衡树的话，请点[这里](https://www.luogu.com.cn/problem/P3369)。\n\n现在这题就非常简单了，这里用的是 FHQ-treap。\n\n## code\n```cpp\n#include<bits/stdc++.h>\n#define tp_rt treap.root\n#define INF 2147483647 \nusing namespace std;\nconst int N=1e5+7;\nstruct Treap\n{\n\tint siz,lson,rson,rnd,val;\n}tree[N<<1];\nstruct FHQ_treap\n{\n\tint cnt,root;\n\tinline void change(int x)\n\t{\n\t\ttree[x].siz=tree[tree[x].lson].siz+tree[tree[x].rson].siz+1;\n\t}\n\tinline void split_val(int now,int key,int &x,int &y)\n\t{\n\t\tif(!now)\n\t\t{\n\t\t\tx=y=0;\n\t\t\treturn ;\n\t\t}\n\t\tif(tree[now].val<=key)\n\t\t{\n\t\t\tx=now;\n\t\t\tsplit_val(tree[now].rson,key,tree[now].rson,y);\n\t\t}\n\t\telse\n\t\t{\n\t\t\ty=now;\n\t\t\tsplit_val(tree[now].lson,key,x,tree[now].lson);\n\t\t}\n\t\tchange(now);\n\t}\n\tinline void split_siz(int now,int sz,int &x,int &y)\n\t{\n\t\tif(!now)\n\t\t{\n\t\t\tx=y=0;\n\t\t\treturn ;\n\t\t}\n\t\tif(tree[tree[now].lson].siz<sz)\n\t\t{\n\t\t\tx=now;\n\t\t\tsplit_siz(tree[now].rson,sz-tree[tree[now].lson].siz-1,tree[now].rson,y);\n\t\t}\n\t\telse\n\t\t{\n\t\t\ty=now;\n\t\t\tsplit_siz(tree[now].lson,sz,x,tree[now].lson);\n\t\t}\n\t\tchange(now);\n\t}\n\tinline int merge(int x,int y)\n\t{\n\t\tif(!x||!y) return x|y;\n\t\tif(tree[x].rnd<tree[y].rnd)\n\t\t{\n\t\t\ttree[x].rson=merge(tree[x].rson,y);\n\t\t\tchange(x);\n\t\t\treturn x;\n\t\t}\n\t\ttree[y].lson=merge(x,tree[y].lson);\n\t\tchange(y);\n\t\treturn y;\n\t}\n\tinline int join(int x)\n\t{\n\t\ttree[++cnt]=(Treap){1,0,0,rand(),x};\n\t\treturn cnt;\n\t}\n\tinline void ins(int &rt,int x)\n\t{\n\t\tint r1,r2;\n\t\tsplit_val(rt,x,r1,r2);\n\t\trt=merge(merge(r1,join(x)),r2);\n\t}\n\tinline void del(int &rt,int x)\n\t{\n\t\tint r1,r2,r3;\n\t\tsplit_val(rt,x,r1,r2);\n\t\tsplit_val(r1,x-1,r1,r3);\n\t\tr3=merge(tree[r3].lson,tree[r3].rson);\n\t\trt=merge(merge(r1,r3),r2);\n\t}\n\tinline int rank(int &rt,int x)\n\t{\n\t\tint r1,r2;\n\t\tsplit_val(rt,x-1,r1,r2);\n\t\tint ans=tree[r1].siz;\n\t\trt=merge(r1,r2);\n\t\treturn ans;\n\t}\n\tinline int kth(int &rt,int k)\n\t{\n\t\tk++;\n\t\tint r1,r2,pos;\n\t\tsplit_siz(rt,k,r1,r2);\n\t\tpos=r1;\n\t\twhile(tree[pos].rson)\n\t\t\tpos=tree[pos].rson;\n\t\tmerge(r1,r2);\n\t\treturn tree[pos].val;\n\t}\n\tinline int pre(int &rt,int x)\n\t{\n\t\tint r1,r2,pos;\n\t\tsplit_val(rt,x-1,r1,r2);\n\t\tpos=r1;\n\t\twhile(tree[pos].rson) pos=tree[pos].rson;\n\t\tmerge(r1,r2);\n\t\treturn tree[pos].val;\n\t}\n\tinline int nxt(int &rt,int x)\n\t{\n\t\tint r1,r2,pos;\n\t\tsplit_val(rt,x,r1,r2);\n\t\tpos=r2;\n\t\twhile(tree[pos].lson) pos=tree[pos].lson;\n\t\tmerge(r1,r2);\n\t\treturn tree[pos].val;\n\t}\n\tinline void init()\n\t{\n\t\tsrand(time(NULL));\n\t\troot=cnt=0;\n\t\tins(root,INF);\n\t\tins(root,-INF);\n\t}\n}treap;\nint T;\nint main()\n{\n\tscanf(\"%d\",&T);\n\ttreap.init();\n\twhile(T--)\n\t{\n\t\tint opt,x;\n\t\tscanf(\"%d %d\",&opt,&x);\n\t\tif(opt==1)\n\t\t{\n\t\t\ttreap.ins(tp_rt,x);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint y=treap.kth(tp_rt,x);\n\t\t\tprintf(\"%d\\n\",y);\n\t\t\ttreap.del(tp_rt,y);\n\t\t}\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/byjcs1ad"
+  },
+  {
+   "lid": "fxuq1p75",
+   "title": "题解：AT_arc033_3 [ARC033C] データ構造",
+   "category": 2,
+   "time": 1716356122,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1031878,
+    "name": "yzx3195"
+   },
+   "content": "# 题目大意\n见[这里](https://www.luogu.com.cn/problem/AT_arc033_3)。\n# 方法\n怎么能没有 FHQ 呢？\n\n由于只是添加和查询排名，所以直接用平衡树模板。\n\n~~又是没动脑子的一道题~~。\n\n# Code\n```cpp\n// LUOGU_RID: 159826333\n#include<bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 1e05 * 2 + 7;\n\nint n;\n\nint Root;\n\nint tot;\n\nstruct FHQ_Treap {\n    int siz;\n    int lson, rson;\n    int pri;\n    int key;\n} tree[MAXN];\n\nint create(int key)\n{\n    int root = ++tot;\n    tree[root].lson = tree[root].rson = 0;\n    tree[root].siz = 1;\n    tree[root].pri = rand();\n    tree[root].key = key;\n    return root;\n}\n\nvoid update(int p)\n{\n    return (void) (tree[p].siz = tree[tree[p].lson].siz + tree[tree[p].rson].siz + 1);\n}\n\nvoid Split(int p, int key, int &x, int &y)\n{\n    if(!p)\n    {\n        return (void) (x = y = 0);\n    }\n    if(tree[p].key <= key)\n    {\n        x = p;\n        Split(tree[p].rson, key, tree[p].rson, y);\n    }\n    else\n    {\n        y = p;\n        Split(tree[p].lson, key, x, tree[p].lson);\n    }\n    update(p);\n    return ;\n}\n\nint merge(int x, int y)\n{\n    if(!x or !y)\n    {\n        return x + y;\n    }\n    if(tree[x].pri > tree[y].pri)\n    {\n        tree[x].rson = merge(tree[x].rson, y);\n        update(x);\n        return x;\n    }\n    else\n    {   \n        tree[y].lson = merge(x, tree[y].lson);\n        update(y);\n        return y;\n    }\n}\n\nvoid Insert(int key)\n{\n    int x, y;\n    Split(Root, key - 1, x, y);\n    Root = merge(merge(x, create(key)), y);\n    return ;\n}\n\nvoid Dele(int key)\n{\n    int x, y, z;\n    Split(Root, key, x, z);\n    Split(x, key - 1, x, y);\n    if(y)\n    {\n        y = merge(tree[y].lson, tree[y].rson);\n    }\n    Root = merge(merge(x, y), z);\n    return ;\n}\n\nint Rank(int key)\n{\n    int x, y;\n    int ans;\n    Split(Root, key - 1, x, y);\n    ans = tree[x].siz + 1;\n    Root = merge(x, y);\n    return ans;\n}\n\nint keyans(int rk)\n{\n    int root = Root;\n    while(1)\n    {\n        if(tree[tree[root].lson].siz + 1 == rk)\n        {\n            break;\n        }\n\t\telse if(tree[tree[root].lson].siz + 1 > rk)\n\t\t{\n\t\t\troot = tree[root].lson;\n\t\t}\n\t\telse\n\t\t{\n\t\t\trk -= tree[tree[root].lson].siz + 1;\n\t\t\troot = tree[root].rson;\n\t\t}\n    }\n    return tree[root].key;\n}\n\nint pre(int key)\n{\n    int x, y, root;\n    int ans;\n    Split(Root, key - 1, x, y);\n    root = x;\n    while(tree[root].rson)\n        root = tree[root].rson;\n    ans = tree[root].key;\n    Root = merge(x, y);\n    return ans;\n}\n\nint nxt(int key)\n{\n    int x, y, root;\n    int ans;\n    Split(Root, key, x, y);\n    root = y;\n    while(tree[root].lson)\n        root = tree[root].lson;\n    ans = tree[root].key;\n    Root =  merge(x, y);\n    return ans;\n}\n\nsigned main()\n{\n    // freopen(\"a.out\", \"w\", stdout);\n    scanf(\"%d\", &n);\n    \n    for(int i = 1; i <= n; i++)\n    {\n    \tint type, x;\n    \tscanf(\"%d%d\", &type, &x);\n    \tif(type == 1)\n    \t{\n    \t\tInsert(x);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tint k = keyans(x);\n\t\t\tprintf(\"%d\\n\", k);\n\t\t\tDele(k);\n\t\t}\n\t}\n    \n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/fxuq1p75"
+  },
+  {
+   "lid": "xgpch1bc",
+   "title": "AT_arc033_3",
+   "category": 2,
+   "time": 1681722890,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 451825,
+    "name": "SoiJuIsY"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_arc033_3)\n\n替罪羊树模板题怎么能没有亲爱的 splay 呢？\n\n### 前置芝士\n\nsplay 是一种基于二叉搜索树的算法。\n\n什么是二叉搜索树呢？我们想象有这么一个序列：\n\n\n```\n1 9 4 5 0 8\n```\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/td582bg1.png)\n\n可以发现两点：\n\n1. 二叉搜索树的中序遍历即原序列。\n\n2. 左儿子比爸爸小，右儿子比爸爸大。\n\n可以发现，二叉搜索树的时间复杂度平均优于普通搜索，但是最坏情况下，我们会构造出一种特殊的树：\n\n![](https://cdn.luogu.com.cn/upload/image_hosting/pkzvmal8.png)\n\n它是 $O(n)$ 的，因此，我们需要一种树来让二叉搜索树保持平衡，这就是所谓平衡树。\n\n平衡树有很多种，比如 treap、fhq-treap、替罪羊树等等，但是我们这里要介绍的是 splay。\n\nsplay 的操作很简单，说白了就是依靠把一个结点旋转到另一个节点来保持平衡，具体来说，是把 $x$ 设为他爷爷的儿子，把 $x$ 的一个儿子设为他爸爸的儿子，最后把 $x$ 设为他爸爸的爸爸，这个过程不能乱。\n\n查询时，只需要按照二分的思路查询。\n\n```cpp\nvoid find(int x)\n{\n\tint u=root;\n\tif(!u)return;\n\twhile(T[u].ch[x>T[u].val]&&x^T[u].val)u=T[u].ch[x>T[u].val];\n\tsplay(u,0);\n}\n```\n\n添加时，先二分，再添加。\n\n```cpp\nvoid insert(int x)\n{\n\tint u=root,fa=0;\n\twhile(u&&x^T[u].val)fa=u,u=T[u].ch[x>T[u].val];\n\tif(u)T[u].cnt++;\n\telse\n\t{\n\t\tu=++tot;\n\t\tif(fa)T[fa].ch[x>T[fa].val]=u;\n\t\tT[u].fa=fa;\n\t\tT[u].siz=T[u].cnt=1;\n\t\tT[u].ch[0]=T[u].ch[1]=0;\n\t\tT[u].val=x;\n\t}\n\tsplay(u,0);\n}\n```\n\n\n删除时，先二分，再删除，把子树变个爸爸。\n\n```cpp\nvoid erase(int x)\n{\n\tint last=next_bound(x,0);\n\tint next=next_bound(x,1);\n\tsplay(last,0),splay(next,last);\n\tint del=T[next].ch[0];\n\tif(T[del].cnt>1)T[del].cnt--,splay(del,0);\n\telse T[next].ch[0]=0;\n} \n```\n\n以上操作都需要 splay，把当前结点 splay 到根节点，而 splay 需要把当前的儿子数更改，也就是 update 操作，这个操作类似线段树的 pushup，也就是把自己的儿子树设为左儿子的儿子树和右儿子的儿子树的和加上本身这个数的出现次数。\n\n最后贴代码：\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nint n,root,tot;\nstruct SPLAY\n{\n\tint fa,siz,cnt,val,ch[2];\n}T[111111];\nvoid update(int x)//更新儿子数量\n{\n\tT[x].siz=T[T[x].ch[0]].siz+T[T[x].ch[1]].siz+T[x].cnt; \n}\nvoid rotate(int x)//splay中的旋转操作\n{\n\tint y=T[x].fa;\n\tint z=T[y].fa;\n\tint w=T[y].ch[1]==x;\n\tT[z].ch[T[z].ch[1]==y]=x;\n\tT[x].fa=z;\n\tT[y].ch[w]=T[x].ch[w^1];\n\tT[T[x].ch[w^1]].fa=y;\n\tT[x].ch[w^1]=y;\n\tT[y].fa=x;\n\tupdate(y),update(x);\n}\nvoid splay(int x,int goal)//splay不断把结点往上旋转\n{\n\tfor(;T[x].fa^goal;rotate(x))\n\t{\n\t\tint y=T[x].fa;\n\t\tint z=T[y].fa;\n\t\tif(z^goal)\n\t\t{\n\t\t\tif(T[y].ch[1]^x^T[z].ch[1]^y)rotate(x);\n\t\t\telse rotate(y);\n\t\t}\n\t}\n\tif(!goal)root=x;\n}\nvoid find(int x)\n{\n\tint u=root;\n\tif(!u)return;\n\twhile(T[u].ch[x>T[u].val]&&x^T[u].val)u=T[u].ch[x>T[u].val];\n\tsplay(u,0);\n}\nvoid insert(int x)\n{\n\tint u=root,fa=0;\n\twhile(u&&x^T[u].val)fa=u,u=T[u].ch[x>T[u].val];\n\tif(u)T[u].cnt++;\n\telse\n\t{\n\t\tu=++tot;\n\t\tif(fa)T[fa].ch[x>T[fa].val]=u;\n\t\tT[u].fa=fa;\n\t\tT[u].siz=T[u].cnt=1;\n\t\tT[u].ch[0]=T[u].ch[1]=0;\n\t\tT[u].val=x;\n\t}\n\tsplay(u,0);\n}\nint next_bound(int x,int f)//前驱和后继就是先找到大的/小的，然后反着跳\n{\n\tfind(x);\n\tint u=root;\n\tif(T[u].val>x&&f)return u;\n\tif(T[u].val<x&&(!f))return u;\n\tu=T[u].ch[f];\n\twhile(T[u].ch[f^1])u=T[u].ch[f^1];\n\treturn u;\n}\nvoid erase(int x)\n{\n\tint last=next_bound(x,0);\n\tint next=next_bound(x,1);\n\tsplay(last,0),splay(next,last);\n\tint del=T[next].ch[0];\n\tif(T[del].cnt>1)T[del].cnt--,splay(del,0);\n\telse T[next].ch[0]=0;\n} \nint kelement(int x)//不断判断当前左边的儿子数是否大于k，如果大于则在右子树找，否则在左子树找\n{\n\tint u=root; \n\tif(T[u].siz<x)return 0;\n\twhile(1145)\n\t{\n\t\tint y=T[u].ch[0];\n\t\tif(x>T[y].siz+T[u].cnt)x-=T[y].siz+T[u].cnt,u=T[u].ch[1];\n\t\telse if(T[y].siz>=x)u=y;\n\t\telse return T[u].val;\n\t}\n}\nint main()\n{\n\tcin>>n;\n\tinsert(1e9);\n    insert(-1e9);\n\twhile(n--)\n\t{\n\t\tint x,y;\n\t\tscanf(\"%d %d\",bitand x,bitand y);\n\t\tif(x==1)insert(y);\n\t\tif(x==2)\n\t\t{\n\t\t\tint f=kelement(tot-y);\n\t\t\tprintf(\"%d\\n\",f);\n\t\t\terase(f);\n\t\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xgpch1bc"
+  },
+  {
+   "lid": "rzoo2cud",
+   "title": "データ構造题解",
+   "category": 2,
+   "time": 1667396748,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 595999,
+    "name": "ZXXS"
+   },
+   "content": "データ構造\n\n使用 vector 构造有序序列，名字为 vec 。\n\n加入:\n找大于第二个数的最小数，在其前面插入。\n```ruby\nvec.insert((lower\\_bound(vec.begin(),vec.end(),b)),b);\n```\n查询:\n直接输出第 $b-1$ 项。\n```ruby\nwrite(vec[b-1]);\n```\n代码：\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline void write(int x)//快写\n{\n\tif(x<0)\n\t{\n\t\tputchar('-');\n\t\tx=-x;\n\t}\n\tif(x>9)\n\t\twrite(x/10);\n\tputchar(x%10+'0');\n}\ninline int read()//快读\n{\n\tint x=0,f=1;\n\tchar c=getchar();\n\twhile(c<'0'||c>'9')\n\t{\n\t\tif(c=='-')\n\t\t\tf=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9')\n\t{\n\t\tx=x*10+c-'0';\n\t\tc=getchar();\n\t}\n    return x*f;\n}\nvector<int> vec; //vector动态数组\nint main()\n{\n\tvec.clear();//习惯清空\n\tint T=read();//T次操作\n\twhile(T--)\n\t{\n\t\tint a=read(),b=read();\n\t\tif(a==1)//第一种情况\n\t\t{\n\t\t\tvec.insert((lower_bound(vec.begin(),vec.end(),b)),b);//lower_bound找大于b的最小数，在其前面插入\n\t\t}\n\t\telse//第二种情况\n\t\t{\n\t\t\twrite(vec[b-1]);//输出第b-1项，-1是因为vec从第0项开始存\n\t\t\tvec.erase(vec.begin()+b-1);//删除\n\t\t\tputchar('\\n');//换行\n\t\t}\n\t}\n    return 0;\n}\n\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/rzoo2cud"
+  },
+  {
+   "lid": "dptprcq4",
+   "title": "AT1183题解",
+   "category": 2,
+   "time": 1616668262,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 407604,
+    "name": "Griseo_nya"
+   },
+   "content": "其实这道题可以用平衡树来过，但蒟蒻不太会写平衡树，于是想到了一种可以在某种程度上替代平衡树的方法——维护一个有序的数组。\n\n下面介绍一下用到的 STL 函数：\n\n`deque` : 同 `vector` ,可以理解为动态长度数组。下标从 $0$ 开始。\n\n`lower_bound` : 在有序序列里找到大于等于所给项的第一个数，返回这个数的迭代器（可以理解为指针）。\n\n`vec.erase(vec.begin()+i)` : 删除第 $i+1$ 个数。\n\n`deque::insert()` : 在指定迭代器处添加给定的数。\n\n然后关于代码的讲解就在代码注释里了。\n\n还不懂可以看[这个](https://www.luogu.com.cn/blog/specialflag/solution-p3369)。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ndeque<int> qwq;\nint n;\nint main(){\n\tscanf(\"%d\",&n);\n\tfor(int i=1;i<=n;i++){\n\t\tint op,x;\n\t\tscanf(\"%d%d\",&op,&x);\n\t\tswitch(op){\n\t\t\t\n\t\t\tcase(1):\n\t\t\t\tqwq.insert((lower_bound(qwq.begin(),qwq.end(),x)),x);\t//从 qwq 开头到结尾查询第一个大于等于 x 的数的位置，并把 x 插入到该位置（其余数后移）\n\t\t\t\tbreak;\n\t\t\tcase(2):\n\t\t\t\tprintf(\"%d\\n\",qwq[x-1]);\t\t\t\t\t//输出第 x 小的数\n\t\t\t\tqwq.erase(qwq.begin()+x-1);\t\t\t\t\t\t//删掉第x 小的数\n\t\t\t\tbreak;\n\t}\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dptprcq4"
+  },
+  {
+   "lid": "50dwfbm8",
+   "title": "题解 AT1183 【データ構造】",
+   "category": 2,
+   "time": 1567923735,
+   "upvote": 0,
+   "replyCount": 3,
+   "favorCount": 0,
+   "author": {
+    "uid": 113205,
+    "name": "X_WT"
+   },
+   "content": "搜**上帝造题的七分钟**的时候搜到的，觉得题目描述很简单就想写……\n\n\n------------\n\n\n### 题面：\n\t\n  \t类型1：添加数X;\n\t类型2：输出并删除集合中第x小的数;（保证x小于集合大小）\n    数据范围在N=200000以内……\n   \n   \n\n------------\n\n    \n正好会线段树，~~不如瞎搞一波？~~\n\n用sumv[ i ]表示1到i的数字个数和，维护一下就好了\n\n然后找第x大的数的时候，易证单调性，二分一下就好\n\n上代码吧，细节代码有：\n\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\ninline int read(){\n\tint X=0,w=1;char c=getchar();\n\twhile(c<'0'||c>'9'){\n\t\tif(c=='-')\tw=-1;\n\t\tc=getchar();\n\t}\n\twhile(c>='0'&&c<='9'){\n\t\tX=(X<<3)+(X<<1)+c-'0';\n\t\tc=getchar();\n\t}\n\treturn X*w;\n}//位运算快读\nconst int N=200010;\nint sumv[N<<2],k,x,n,lef,rig,mid,ans;\ninline void pushup(int o){sumv[o]=sumv[o<<1]+sumv[o<<1|1];}\ninline void update(int o,int l,int r,int q,int v){\n\tif(l==r){sumv[o]+=v;return ;}\n\tint mid=(l+r)>>1;\n\tif(q<=mid)\tupdate(o<<1,l,mid,q,v);\n\telse\t\tupdate(o<<1|1,mid+1,r,q,v);\n\tpushup(o);\n}//加入的时候v=1,删除的时候v=-1，毕竟一次改一个数\ninline int querysum(int o,int l,int r,int ql,int qr){\n\tif(ql<=l&&r<=qr)\treturn sumv[o];\n\tint ans=0,mid=(l+r)>>1;\n\tif(ql<=mid)\tans+=querysum(o<<1,l,mid,ql,qr);\n\tif(qr>mid)\tans+=querysum(o<<1|1,mid+1,r,ql,qr);\n\treturn ans;\n}//线段树\nint main(){\n\tn=read();\n\tfor(register int i=1;i<=n;++i){\n\t\tk=read();x=read();\n\t\tif(k==1){\n\t\t\tupdate(1,1,N,x,1);\n\t\t}//加入数字\n\t\telse{\n\t\t\tlef=1;rig=N;ans=N;\n\t\t\twhile(lef<rig){\n\t\t\t\tmid=(lef+rig)>>1;\n\t\t\t\tint tmp=querysum(1,1,N,1,mid);\n\t\t\t\tif(tmp<x){\n\t\t\t\t\tlef=mid+1;\n\t\t\t\t}\n\t\t\t\telse{\n\t\t\t\t\tans=mid;rig=mid;\n\t\t\t\t}\n\t\t\t}\n\t\t\tprintf(\"%d\\n\",ans);\n\t\t\tupdate(1,1,N,ans,-1);//更新一下集合，扔掉一个\n\t\t}\n\t}\n\treturn 0;\n}\n```\n然后似乎数据保证了每个T都不相同？虽然我看不懂日文，但是好像说了什么 **保証される** ……",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/50dwfbm8"
+  },
+  {
+   "lid": "vvgbv94g",
+   "title": "[ARC033C] データ構造 题解",
+   "category": 2,
+   "time": 1739003595,
+   "upvote": 1,
+   "replyCount": 1,
+   "favorCount": 1,
+   "author": {
+    "uid": 760266,
+    "name": "xvl_"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/AT_arc033_3)\n\n一道数据结构题。\n\n我们需要写一个数据结构支持插入、删除与查询第 $k$ 小。我们发现一种叫**平衡树**的数据结构可以支持这些操作。\n\n但是手写平衡树太麻烦了，有没有什么简单快捷的办法呢？\n\n有的兄弟，有的。我们可以使用 pbds 库。\n\n我们先加入加入头文件 `#include <bits/extc++.h>`。再 `using namespace __gnu_pbds;`。\n\npbds 库中的平衡树也就是 `tree` 支持查询排名以及其他杂七杂八的操作，具体有兴趣的可以自行搜索。在这道题中我们只需要用到以下三种操作：\n\n- `insert(x)`：将元素 $x$ 加入平衡树中。\n- `erase(x)`：将元素 $x$ 从平衡树中删除。\n- `find_by_order(k)`：返回平衡树中排名为 $k$ 的元素迭代器。\n\n### Code\n```cpp\n#include <bits/stdc++.h>\n#include <bits/extc++.h>\n\nconst long long IMX = 1ll << 30;\nconst long long LMX = 1ll << 60;\n\nconst long long MOD1 = 998244353;\nconst long long MOD2 = 1000000007;\nconst long long MOD3 = 1000000009;\n\nusing ll = long long;\nusing i128 = __int128;\nusing ld = long double;\nusing f128 = __float128;\n\nnamespace xvl_ {\n    #define SP(n, x) std :: setprecision(n) << std :: fixed << x\n    #define DEBUG(x) std :: cerr << #x << \" = \" << x << '\\n'\n    #define fst first\n    #define snd second\n    template <typename T> T Max(T a, T b) { return a > b ? a : b; } template <typename T, typename... Args> T Max(T a, Args... args) { return a > Max(args...) ? a : Max(args...); }\n    template <typename T> T Min(T a, T b) { return a < b ? a : b; } template <typename T, typename... Args> T Min(T a, Args... args) { return a < Min(args...) ? a : Min(args...); }\n}\nusing namespace std;\nusing namespace xvl_;\nusing namespace __gnu_pbds;\nint q;\ntree <int, null_type, less <int>, rb_tree_tag, tree_order_statistics_node_update> tr;\nint main() {\n    // freopen(\"InName.in\", \"r\", stdin);\n    // freopen(\"OutName.out\", \"w\", stdout);\n    ios :: sync_with_stdio(0);\n    cin.tie(nullptr);\n    cin >> q;\n    while (q--) {\n        int op;\n        cin >> op;\n        if (op == 1) {\n            int x;\n            cin >> x;\n            tr.insert(x);\n        }\n        else {\n            int x;\n            cin >> x;\n            cout << *tr.find_by_order(x - 1) << '\\n';\n            tr.erase(*tr.find_by_order(x - 1));\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/vvgbv94g"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_arc033_3",
+ "fetched_at": "2026-12-30T13:30:28+08:00",
+ "source": "luogu.com.cn"
+}

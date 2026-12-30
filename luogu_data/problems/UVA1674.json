@@ -1,0 +1,204 @@
+{
+ "pid": "UVA1674",
+ "type": "UVA",
+ "name": "闪电的能量 Lightning Energy Report",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 459,
+ "totalAccepted": 144,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "1\n9\n0 1\n1 2\n2 3\n2 4\n2 7\n7 8\n7 6\n6 5\n5\n1 4 10\n3 5 3\n0 8 5\n1 6 10\n4 4 100",
+   "Case #1:\n5\n25\n28\n3\n110\n3\n13\n18\n5"
+  ]
+ ],
+ "content": {
+  "name": "闪电的能量 Lightning Energy Report",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=825&page=show_problem&problem=4549\n\n[PDF](https://uva.onlinejudge.org/external/16/p1674.pdf)",
+  "formatI": "",
+  "formatO": "",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "lk0dhxgx",
+   "title": "UVA1674题解",
+   "category": 2,
+   "time": 1667601516,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 714821,
+    "name": "黑部奈叶香"
+   },
+   "content": "提供一种理论复杂度更优的做法。\n\n首先套用树上差分的的常规套路，对一条路径 $ (u,v) $ 上的增加操作可以改为对 $ u,v $ 打上加标记，对 $ LCA(u,v),fa_{LCA(u,v)} $ 打上减标记，最后一个 dfs 统计子树点权和即可。\n\n现在考虑优化求 LCA 的过程，可以用 Tarjan 算法优化到线性复杂度，[这篇博客](https://www.luogu.com.cn/blog/user20176/solution-p3379) 里有提到这种做法，此处不详述，只说明算法流程：\n\n将询问离线，对于每个有询问的点，优先访问其没有被标记过的子树，则子树内所有询问的回答即为这个点所在集合的代表元素，回溯时将这个点与父亲的集合合并，用一遍 dfs 即可实现。\n\n时间复杂度 $ \\mathcal{O}(n+m) $，可以通过，目前为最优解。\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\nconst int N=5e4+2;\nint T,Q,C,x[N],y[N],z[N],l,f[N][22],d[N],tag[N];\nvector<int>v[N];\ninline int read()\n{\n\tint x=0,f=1;char ch=getchar();\n\twhile (ch<'0'||ch>'9'){if (ch=='-') f=-1;ch=getchar();}\n\twhile (ch>='0'&&ch<='9'){x=x*10+ch-48;ch=getchar();}\n\treturn x*f;\n}\nstruct edge\n{\n    int to,next;\n}e[1000001];\nstruct questions\n{\n    int to,next,same,num;\n    bool flag;\n    questions(){flag=false;}\n}q[1000001];\nbool b[500001];\nint head[500001],que[500001],father[500001];\nint n,m,s,nume=0,numq=0,ans[500001];\ninline void dfs(int i,int fa)\n{\n\tf[i][0]=fa;\n\tfor(int t:v[i])\n    if(t!=fa)\n    d[t]=d[i]+1,dfs(t,i);\n}\nvoid add_edge(int x,int y)\n{\n    e[++nume].to=y;\n    e[nume].next=head[x];\n    head[x]=nume;\n    e[++nume].to=x;\n    e[nume].next=head[y];\n    head[y]=nume;\n}\nvoid add_que(int x,int y,int k)\n{\n    q[++numq].to=y;\n    q[numq].same=numq+1;\n    q[numq].next=que[x];\n    q[numq].num=k;\n    que[x]=numq;\n    q[++numq].to=x;\n    q[numq].same=numq-1;\n    q[numq].next=que[y];\n    q[numq].num=k;\n    que[y]=numq;\n}\nint find(int x)\n{\n    if(father[x]!=x)father[x]=find(father[x]);\n    return father[x];\n}\nvoid unionn(int x,int y)\n{\n    father[find(y)]=find(x);\n}\nvoid LCA(int point,int f)\n{\n    for(int i=head[point];i!=0;i=e[i].next)\n        if(e[i].to!=f&&!b[e[i].to])\n        {\n            LCA(e[i].to,point);\n            unionn(point,e[i].to);\n            b[e[i].to]=1;\n        }\n    for(int i=que[point];i!=0;i=q[i].next)\n        if(!q[i].flag&&b[q[i].to])\n        {\n            ans[q[i].num]=find(q[i].to);\n            q[i].flag=1;\n            q[q[i].same].flag=1;\n        }\n}\ninline void dfs2(int i,int fa)\n{\n\tfor(int t:v[i])\n    if(t!=fa)\n    dfs2(t,i),tag[i]+=tag[t];\n}\nint main()\n{\n\tscanf(\"%d\",&T);\n\tfor(int s=1;s<=T;s++)\n    {\n\t\tscanf(\"%d\",&n);\n        for(int i=1;i<=n;i++)\n        head[i]=0,que[i]=0,b[i]=0;\n        for(int i=1;i<=nume;i++)\n        e[i].to=0,e[i].next=0;\n        for(int i=1;i<=numq;i++)\n        q[i].to=0,q[i].same=0,q[i].next=0,q[i].num=0,q[i].flag=0;\n        nume=numq=0;\n\t\tfor(int i=1;i<=n;i++)\n        v[i].clear(),tag[i]=0;\n\t\tfor(int i=1;i<n;i++)\n        x[i]=read(),y[i]=read(),father[i]=i,x[i]++,y[i]++,v[x[i]].push_back(y[i]),v[y[i]].push_back(x[i]),add_edge(x[i],y[i]);\n        father[n]=n;\n        dfs(1,0);\n\t\tscanf(\"%d\",&Q);\n\t\tfor(int i=1;i<=Q;i++)\n\t\tx[i]=read(),y[i]=read(),z[i]=read(),x[i]++,y[i]++,add_que(x[i],y[i],i);\n        LCA(1,0);\n        for(int i=1;i<=Q;i++)\n        {\n            l=ans[i];\n            if(x[i]==y[i])\n            l=x[i];\n            int zz=z[i];\n\t\t\ttag[x[i]]+=zz,tag[y[i]]+=zz,tag[l]-=zz;\n            tag[f[l][0]]-=zz;\n\t\t}\n\t\tdfs2(1,0);\n        printf(\"Case #%d:\\n\",s);\n\t\tfor(int i=1;i<=n;i++)\n        printf(\"%d\\n\",tag[i]);\n\t}\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lk0dhxgx"
+  },
+  {
+   "lid": "np9dso63",
+   "title": "UVA1674 闪电的能量 Lightning Energy Report",
+   "category": 2,
+   "time": 1665571651,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 367359,
+    "name": "Neil_Qian"
+   },
+   "content": "## UVA1674 闪电的能量 Lightning Energy Report 题解\n### Part I 题意\n[https://onlinejudge.org/external/16/p1674.pdf](https://onlinejudge.org/external/16/p1674.pdf)\n### Part II 解题思路\n#### 暴力\n如果暴力加每一个节点的话，很明显会超时，因为时间复杂度为 $O((n+Q)\\times n)$，而且非常难写。\n#### 正解\n这道题的特性很明显：多次修改、单词询问，当然是差分啊！因为在一棵树上，因此这个算法叫**树上差分**。那么怎么样实现树上差分呢？\n![https://cdn.luogu.com.cn/upload/image_hosting/fz2oz6qe.png](https://cdn.luogu.com.cn/upload/image_hosting/fz2oz6qe.png)\n\n如图，$a$ 和 $b$ 为需要修改的节点，$d$ 为其最近公共祖先，$p$ 是 $d$ 的父亲。特别的，如果 $p$ 为根节点，即没有父亲，则忽略。\n![https://cdn.luogu.com.cn/upload/image_hosting/8d5pjm2s.png](https://cdn.luogu.com.cn/upload/image_hosting/8d5pjm2s.png)\n\n如果按照上图操作，再将每个节点加上其子树的和，会发现符合条件。对于 $a\\to b$ 的路径上任意一点，如果不是 $d$，则刚好 $+c$，如果是 $d$，则 $+c+c-c=c$，刚好其它点没有修改。最后一个求子树和很简单，$O(n)$ 就可以解决。综上，时间复杂度为 $O((n+Q)\\times \\log n)$，可以轻松通过。\n### Part III 提示/避坑\n注意多组数据，数组是否清空？输出的提示是否正确？超时会不会是因为读入或输出？特判没有父亲的情况了吗？\n### Part IV 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;const int N=5e4+2;//小心重复写的时候少0，尽量这样\nint T,n,Q,C,x,y,z,l,f[N][22],d[N],m[N];vector<int> v[N];\ninline void dfs(int i,int fa){//预处理\n\tf[i][0]=fa;\n\tfor(int j=1;j<=C;j++)f[i][j]=f[f[i][j-1]][j-1];//倍增求解\n\tfor(int t:v[i])if(t!=fa)d[t]=d[i]+1,dfs(t,i);\n}\ninline int lca(int a,int b){//LCA 求解\n\tif(a==b)return a;\n\tif(d[a]<d[b])swap(a,b);//形式统一\n\tfor(int j=C;j>=0&&d[a]>d[b];j--)if(d[f[a][j]]>=d[b])a=f[a][j];\n\tfor(int j=C;j>=0;j--)if(f[a][j]!=f[b][j])a=f[a][j],b=f[b][j];\n\treturn a==b?a:f[a][0];\n}\ninline void dfs2(int i,int fa){//最后计算1次即可\n\tfor(int t:v[i])if(t!=fa)dfs2(t,i),m[i]+=m[t];\n}\nint main(){\n\tscanf(\"%d\",&T),d[0]=-1e9;//防止LCA变为0\n\tfor(int s=1;s<=T;s++){//不需要数据组数时可以写成while(T--)\n\t\tscanf(\"%d\",&n),C=log2(n);\n\t\tfor(int i=1;i<=n;i++)v[i].clear(),m[i]=0;\n\t\tfor(int i=1;i<n;i++)scanf(\"%d%d\",&x,&y),x++,y++,//有0就把它干掉\n\t\t\tv[x].push_back(y),v[y].push_back(x);\n\t\tdfs(1,0);\n\t\tscanf(\"%d\",&Q);\n\t\twhile(Q--){\n\t\t\tscanf(\"%d%d%d\",&x,&y,&z),x++,y++,l=lca(x,y);\n\t\t\tm[x]+=z,m[y]+=z,m[l]-=z;//差分处理\n\t\t\tif(l!=1)m[f[l][0]]-=z;//特殊情况下不需要处理父亲\n\t\t}\n\t\tdfs2(1,0),printf(\"Case #%d:\\n\",s);//千万注意格式问题\n\t\tfor(int i=1;i<=n;i++)printf(\"%d\\n\",m[i]);\n\t}\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/np9dso63"
+  },
+  {
+   "lid": "cxk41g8a",
+   "title": "题解：UVA1674 闪电的能量 Lightning Energy Report",
+   "category": 2,
+   "time": 1754978502,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1426124,
+    "name": "Zhangxm2012"
+   },
+   "content": "假设这棵树退化成了一条链，就变成了一个数列上的问题——区间加，n次单点查询。\n\n显然的是，数据并不会这么水，当看到这么频繁地区间加，就会想到~~线段树~~差分（下文中用 LCA 表示两点的最近公共祖先）。\n\n由熟知结论：树上两点的路径必经过 LCA，我们还是联想到线段树，在 LCA 上打标签（懒标记），在输入后下转。如图：\n![](https://cdn.luogu.com.cn/upload/image_hosting/y140lbyf.png)\n随后，我们发现：为保证其他节点不被修改，路径上的每个节点的子节点都要减去对应的值，时间复杂度太高了。\n\n如果是从下往上传递呢？只在两个节点处标记，然后上传，如图：![](https://cdn.luogu.com.cn/upload/image_hosting/o72zbhfv.png)\nLCA 及其父亲节点处被统计了两遍，要减去对应的值，最后只要求一遍子树和即可，这样就只用标记 4 个点，做到真正的 $O(1)$ 修改。\n\n这就是**树上差分**，可见其需要会写倍增 / 树链剖分求 LCA，[传送门](https://www.luogu.com.cn/problem/P3379)。\n代码如下：\n``` cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=50004;\nvector<int>adj[N];\nint Fa[N][20],dep[N],n,q,val[N];\nvoid Dfs(int u,int fa){\n\tdep[u]=dep[fa]+1;\n\tFa[u][0]=fa;\n\tfor(int i=1;i<=19;i++){\n\t\tFa[u][i]=Fa[Fa[u][i-1]][i-1];\n\t}\n\tfor(int v:adj[u]){\n\t\tif(v==fa) continue;\n\t\tDfs(v,u);\n\t}\n}\nint Lca(int u,int v){\n\tif(dep[u]<dep[v]){\n\t\tswap(u,v);\n\t}\n\twhile(dep[u]!=dep[v]){\n\t\tint t=dep[u]-dep[v];\n\t\tint k=log2(t);\n\t\tu=Fa[u][k];\n\t}\n\tif(u==v){\n\t\treturn u;\n\t}\n\tfor(int i=19;i>=0;i--){\n\t\tif(Fa[u][i]!=Fa[v][i]){\n\t\t\tu=Fa[u][i];\n\t\t\tv=Fa[v][i];\n\t\t}\n\t}\n\treturn Fa[u][0];\n}\nvoid dfs(int u,int fa){\n\tfor(int v:adj[u]){\n\t\tif(v==fa) continue;\n\t\tdfs(v,u);\n\t\tval[u]+=val[v];\n\t}\n}\nvoid solve(){\n\tcin>>n;\n\tfor(int i=1;i<=n;i++){\n\t\tadj[i].clear();\n\t}\n\tfor(int i=1;i<=n;i++){\n\t\tdep[i]=0,val[i]=0;\n\t\tfor(int j=0;j<=19;j++){\n\t\t\tFa[i][j]=0;\n\t\t}\n\t}\n\tfor(int i=1;i<n;i++){\n\t\tint u,v;\n\t\tcin>>u>>v;\n\t\tu++,v++;\n\t\tadj[u].push_back(v);\n\t\tadj[v].push_back(u);\n\t}\n\tDfs(1,0);\n\tcin>>q;\n\twhile(q--){\n\t\tint u,v,w;\n\t\tcin>>u>>v>>w;\n\t\tu++,v++;\n\t\tint lca=Lca(u,v);\n\t\tval[u]+=w,val[v]+=w,val[lca]-=w;\n\t\tif(Fa[lca][0]){\n\t\t\tval[Fa[lca][0]]-=w;\n\t\t}\n\t}\n\tdfs(1,0);\n\tfor(int i=1;i<=n;i++){\n\t\tcout<<val[i]<<'\\n';\n\t}\n}\nint main(){\n\tios::sync_with_stdio(0);\n\tcin.tie(0);\n\tcout.tie(0);\n\tint T;\n\tcin>>T;\n\tfor(int i=1;i<=T;i++){\n\t\tcout<<\"Case #\"<<i<<\":\\n\";\n\t\tsolve();\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/cxk41g8a"
+  },
+  {
+   "lid": "h6xcvhdr",
+   "title": "UVA1674 闪电的能量 Lightning Energy Report 题解",
+   "category": 2,
+   "time": 1716693925,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 848964,
+    "name": "hzoi_Shadow"
+   },
+   "content": "[题目传送门](https://www.luogu.com.cn/problem/UVA1674)\n\n# 前置知识\n\n[树链剖分](https://oi-wiki.org/graph/hld/) | [线段树](https://oi-wiki.org/ds/seg/)\n\n# 解法\n\n树链剖分后维护一个支持区间修改，单点查询的线段树即可。\n\n也可以树上差分，同 [146. DFS 序 3，树上差分 1](https://loj.ac/p/146) 的 $1,2$ 操作，时间复杂度比树链剖分更优。\n\n# 代码\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define ll long long \n#define ull unsigned long long\n#define sort stable_sort \n#define endl '\\n'\nstruct node\n{\n    int nxt,to;\n}e[100010];\nint head[100010],c[100010],cc[100010],siz[100010],fa[100010],dep[100010],son[100010],top[100010],dfn[100010],cnt=0,tot=0;\nstruct SMT\n{\n    struct SegmentTree\n    {\n        int l,r,sum,lazy;\n    }tree[200010];\n    int lson(int x)\n    {\n        return x*2;\n    }\n    int rson(int x)\n    {\n        return x*2+1;\n    }\n    void pushup(int rt)\n    {\n        tree[rt].sum=tree[lson(rt)].sum+tree[rson(rt)].sum;\n    }\n    void build(int rt,int l,int r)\n    {\n        tree[rt].l=l;\n        tree[rt].r=r;\n        tree[rt].lazy=0;\n        if(l==r)\n        {\n            tree[rt].sum=cc[l];\n            return;\n        }\n        int mid=(l+r)/2;\n        build(lson(rt),l,mid);\n        build(rson(rt),mid+1,r);\n        pushup(rt);\n    }\n    void pushdown(int rt)\n    {\n        if(tree[rt].lazy!=0)\n        {\n            tree[lson(rt)].sum+=tree[rt].lazy*(tree[lson(rt)].r-tree[lson(rt)].l+1);\n            tree[rson(rt)].sum+=tree[rt].lazy*(tree[rson(rt)].r-tree[rson(rt)].l+1);\n            tree[lson(rt)].lazy+=tree[rt].lazy;\n            tree[rson(rt)].lazy+=tree[rt].lazy;\n            tree[rt].lazy=0;\n        }\n    }\n    void update(int rt,int x,int y,int val)\n    {\n        if(x<=tree[rt].l&&tree[rt].r<=y)\n        {\n            tree[rt].sum+=val*(tree[rt].r-tree[rt].l+1);\n            tree[rt].lazy+=val;\n            return;\n        }\n        pushdown(rt);\n        int mid=(tree[rt].l+tree[rt].r)/2;\n        if(x<=mid)\n        {\n            update(lson(rt),x,y,val);\n        }\n        if(y>mid)\n        {\n            update(rson(rt),x,y,val);\n        }\n    }\n    int query(int rt,int x,int y)\n    {\n        if(x<=tree[rt].l&&tree[rt].r<=y)\n        {\n            return tree[rt].sum;\n        }\n        pushdown(rt);\n        int mid=(tree[rt].l+tree[rt].r)/2,ans=0;\n        if(x<=mid)\n        {\n            ans+=query(lson(rt),x,y);\n        }\n        if(y>mid)\n        {\n            ans+=query(rson(rt),x,y);\n        }\n        return ans;\n    }\n}T;\nvoid add(int u,int v)\n{\n    cnt++;\n    e[cnt].nxt=head[u];\n    e[cnt].to=v;\n    head[u]=cnt;\n}\nvoid dfs1(int x,int father)\n{\n    siz[x]=1;\n    fa[x]=father;\n    dep[x]=dep[father]+1;\n    for(int i=head[x];i!=0;i=e[i].nxt)\n    {\n        if(e[i].to!=father)\n        {\n            dfs1(e[i].to,x);\n            siz[x]+=siz[e[i].to];\n            son[x]=(siz[e[i].to]>siz[son[x]])?e[i].to:son[x];\n        }\n    }\n}\nvoid dfs2(int x,int father,int id)\n{\n    top[x]=id;\n    tot++;\n    dfn[x]=tot;\n    cc[tot]=c[x];\n    if(son[x]!=0)\n    {\n        dfs2(son[x],x,id);\n        for(int i=head[x];i!=0;i=e[i].nxt)\n        {\n            if(e[i].to!=father&&e[i].to!=son[x])\n            {\n                dfs2(e[i].to,x,e[i].to);\n            }\n        }\n    }\n}\nvoid update1(int u,int v,int val)\n{\n    while(top[u]!=top[v])\n    {\n        if(dep[top[u]]>dep[top[v]])\n        {\n            T.update(1,dfn[top[u]],dfn[u],val);\n            u=fa[top[u]];\n        }\n        else\n        {\n            T.update(1,dfn[top[v]],dfn[v],val);\n            v=fa[top[v]];\n        }\n    }\n    if(dep[u]<dep[v])\n    {\n        T.update(1,dfn[u],dfn[v],val);\n    }\n    else\n    {\n        T.update(1,dfn[v],dfn[u],val);\n    }\n}\nint query1(int pos)\n{\n    return T.query(1,dfn[pos],dfn[pos]);\n}\nint main()\n{\n    int t,n,m,u,v,w,i,j;\n    cin>>t;\n    for(j=1;j<=t;j++)\n    {\n        cnt=tot=0;\n        memset(e,0,sizeof(e));\n        memset(head,0,sizeof(head));\n        memset(son,0,sizeof(son));\n        cin>>n;\n        for(i=1;i<=n-1;i++)\n        {\n            cin>>u>>v;\n            u++;\n            v++;\n            add(u,v);\n            add(v,u);\n        }\n        dfs1(1,0);\n        dfs2(1,0,1);\n        T.build(1,1,n);\n        cin>>m;\n        for(i=1;i<=m;i++)\n        {\n            cin>>u>>v>>w;\n            u++;\n            v++;\n            update1(u,v,w);\n        }\n        cout<<\"Case #\"<<j<<\":\"<<endl;\n        for(i=1;i<=n;i++)\n        {\n            cout<<query1(i)<<endl;\n        }\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/h6xcvhdr"
+  },
+  {
+   "lid": "lx66saaq",
+   "title": "UVA1674",
+   "category": 2,
+   "time": 1666666987,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 674901,
+    "name": "freeO3"
+   },
+   "content": "题目大意：\n\n给定一棵树，初始权值为 $0$，有 $c$ 次操作，每一次操作将一个 $a$ 到 $b$ 的简单路径的所有的点权加上 $c$。最后问每一个点的点权。\n\n树剖板子。\n\n一开始建线段树的时候将线段树的每一个节点的点权都设置为 $0$，然后对于每一个修改简单路径的操作就是树剖中的修改一条链的点权操作，最后输出 $i$ 号点点权的时候查询 $i$ 到 $i$ 这一条链的点权的和即可。\n\n时间复杂度 $O(n\\log^2n)$。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/lx66saaq"
+  },
+  {
+   "lid": "n7g5weni",
+   "title": "UVA1674题解",
+   "category": 2,
+   "time": 1652603501,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 714821,
+    "name": "黑部奈叶香"
+   },
+   "content": "这是萌新第一次写题解。\n\n题解里都是树上差分和树剖，没有用 $ \\text{LCT} $ 的啊，那就来补一个。\n\n注意到只有一种操作：把 $ a - b $ 路径上的权值和增加，于是想到了这题 [Tree II](https://www.luogu.com.cn/problem/P1501) ，直接套上 $ \\text{LCT} $ 板子即可。\n\n$ \\text{LCT} $ 支持两种操作：\n\n$ 1 $ ： 将路径 $ u $ , $ v $ 上的权值增加。\n\n$ 2 $ ： 询问路径 $ u $ , $ v $ 上的权值之和。\n\n具体操作的说明见代码。\n\n修改答案拿操作 $ 1 $  ，询问答案时用操作 $ 2 $ 即可。因为不方便对下标 $ 0 $ 进行处理，所以每次操作都自增 $ 1 $ 后才操作（相当于把所有元素移动一位）。\n\n然后这题就做完了。\n\n注意本题多测，每组数据之前要记得清空！\n\n代码：\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n#define int long long\nconst int maxn=1e6+10;\nconst int mod=1e8+10;\nint n,q,u,v,c;\nchar op;\nstruct Splay\n{\n\tint ch[maxn][2],fa[maxn],siz[maxn],val[maxn],sum[maxn],add[maxn],mul[maxn],rev[maxn];\n\tvoid clear(int x)\n\t{\n\t\tch[x][0]=ch[x][1]=fa[x]=siz[x]=val[x]=sum[x]=add[x]=rev[x]=0;\n\t\tmul[x]=1;\n\t}\n\tint getch(int x)\n\t{\n\t\treturn (ch[fa[x]][1]==x);\n\t}\n\tint isroot(int x)\n\t{\n\t\tclear(0);\n\t\treturn ch[fa[x]][0]!=x&&ch[fa[x]][1]!=x;\n\t}\n\tvoid maintain(int x)\n\t{\n\t\tclear(0);\n\t\tsiz[x]=(siz[ch[x][0]]+1+siz[ch[x][1]])%mod;\n\t\tsum[x]=(sum[ch[x][0]]+val[x]+sum[ch[x][1]])%mod;\n\t}\n\tvoid pushdown(int x)\n\t{\n\t\tclear(0);\n\t\tif(mul[x]!=1)\n\t\t{\n\t\t\tif(ch[x][0])\n\t\t\tmul[ch[x][0]]=(mul[x]*mul[ch[x][0]])%mod,val[ch[x][0]]=(val[ch[x][0]]*mul[x])%mod,sum[ch[x][0]]=(sum[ch[x][0]]*mul[x])%mod,add[ch[x][0]]=(add[ch[x][0]]*mul[x])%mod;\n\t\t\tif(ch[x][1])\n\t\t\tmul[ch[x][1]]=(mul[x]*mul[ch[x][1]])%mod,val[ch[x][1]]=(val[ch[x][1]]*mul[x])%mod,sum[ch[x][1]]=(sum[ch[x][1]]*mul[x])%mod,add[ch[x][1]]=(add[ch[x][1]]*mul[x])%mod;\n\t\t\tmul[x]=1;\n\t\t}\n\t\tif(add[x])\n\t\t{\n\t\t\tif(ch[x][0])\n\t\t\tadd[ch[x][0]]=(add[ch[x][0]]+add[x])%mod,val[ch[x][0]]=(val[ch[x][0]]+add[x])%mod,sum[ch[x][0]]=(sum[ch[x][0]]+add[x]*siz[ch[x][0]])%mod;\n\t\t\tif(ch[x][1])\n\t\t\tadd[ch[x][1]]=(add[ch[x][1]]+add[x])%mod,val[ch[x][1]]=(val[ch[x][1]]+add[x])%mod,sum[ch[x][1]]=(sum[ch[x][1]]+add[x]*siz[ch[x][1]])%mod;\n\t\t\tadd[x]=0;\n\t\t}\n\t\tif(rev[x])\n\t\t{\n\t\t\tif(ch[x][0])\n\t\t\trev[ch[x][0]]^=1,swap(ch[ch[x][0]][0],ch[ch[x][0]][1]);\n\t\t\tif(ch[x][1])\n\t\t\trev[ch[x][1]]^=1,swap(ch[ch[x][1]][0],ch[ch[x][1]][1]);\n\t\t\trev[x]=0;\n\t\t}\n\t}\n\tvoid update(int x)\n\t{\n\t\tif(!isroot(x))\n\t\tupdate(fa[x]);\n\t\tpushdown(x);\n\t}\n\tvoid rotate(int x)\n\t{\n\t\tint y=fa[x],z=fa[y],chx=getch(x),chy=getch(y);\n\t\tfa[x]=z;\n\t\tif(!isroot(y))\n\t\tch[z][chy]=x;\n\t\tch[y][chx]=ch[x][chx^1];\n\t\tfa[ch[x][chx^1]]=y;\n\t\tch[x][chx^1]=y;\n\t\tfa[y]=x;\n\t\tmaintain(y);\n\t\tmaintain(x);\n\t\tmaintain(z);\n\t}\n\tvoid splay(int x)\n\t{\n\t\tupdate(x);\n\t\tfor(int f=fa[x];f=fa[x],!isroot(x);rotate(x))\n\t\tif(!isroot(f))\n\t\trotate(getch(x)==getch(f)?f:x);\n\t}\n\tvoid access(int x)\n\t{\n\t\tfor(int f=0;x;f=x,x=fa[x])\n\t\tsplay(x),ch[x][1]=f,maintain(x);\n\t}\n\tvoid makeroot(int x)\n\t{\n\t\taccess(x);\n\t\tsplay(x);\n\t\tswap(ch[x][0],ch[x][1]);\n\t\trev[x]^=1;\n\t}\n\tint find(int x)\n\t{\n\t\taccess(x);\n\t\tsplay(x);\n\t\twhile(ch[x][0])\n\t\tx=ch[x][0];\n\t\tsplay(x);\n\t\treturn x;\n\t}//LCT模板部分\n}st;\nsigned main()\n{\nint T;\ncin>>T;\nfor(int kase=1;kase<=T;kase++)\n{\n\tcin>>n;\n    printf(\"Case #%d:\\n\",kase);\n    for(int i=1;i<=n;i++)\n    st.clear(i),st.val[i]=0,st.maintain(i);\n    for(int i=1;i<n;i++)\n    {\n    int u,v;\n    scanf(\"%lld%lld\", &u, &v);\n    u++,v++;//自增1\n    if (st.find(u) != st.find(v)) \n    st.makeroot(u), st.fa[u] = v;//连边\n    }\n    cin>>q;\n    while (q--) \n    {\n    scanf(\"%lld%lld\", &u, &v);\n    u++,v++;//自增1\n    {\n      scanf(\"%lld\", &c);\n      st.makeroot(u), st.access(v), st.splay(v);\n      st.val[v] = (st.val[v] + c) % mod;\n      st.sum[v] = (st.sum[v] + st.siz[v] * c % mod) % mod;\n      st.add[v] = (st.add[v] + c) % mod;//区间加\n    }\n    }\n    for(int i=1;i<=n;i++)\n    st.makeroot(i), st.access(i), st.splay(i),printf(\"%lld\\n\", st.sum[i]);//单点查询（其实是区间查询两个端点设为相同）。\n  }\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/n7g5weni"
+  },
+  {
+   "lid": "hocz0m0h",
+   "title": "题解 UVA1674 【闪电的能量 Lightning Energy Report】",
+   "category": 2,
+   "time": 1563962675,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 63896,
+    "name": "Santiego"
+   },
+   "content": "~~无脑~~树剖的题解有点少，来发一波\n\n这道题直接套树剖模板，线段树区间修改、单点查询、懒标记。\n\n这里为了方便将题中所有节点编号加一，具体代码见下\n\n\n```cpp\n#include <cstdio>\n#include <cstring>\n#include <algorithm>\n#define MAXN 50005\n#define sl (x<<1)\n#define sr (x<<1|1)\n#define ll long long\nusing namespace std;\nint head[MAXN],vv[MAXN*2],nxt[MAXN*2],tot;\ninline void add_edge(int u, int v){\n\tvv[++tot]=v;\n\tnxt[tot]=head[u];\n\thead[u]=tot;\n}\nint n,q;\nint fa[MAXN],dep[MAXN],sz[MAXN],mxs[MAXN];\nvoid dfs1(int u, int f){\n\tfa[u]=f;\n\tdep[u]=dep[f]+1;\n\tsz[u]=1;\n\tint mxsz=-1;\n\tmxs[u]=0;\n\tfor(int i=head[u];i;i=nxt[i]){\n\t\tint v=vv[i];\n\t\tif(v==f) continue;\n\t\tdfs1(v,u);\n\t\tsz[u]+=sz[v];\n\t\tif(mxsz<sz[v]){\n\t\t\tmxsz=sz[v];\n\t\t\tmxs[u]=v;\n\t\t}\n\t}\n}\nint idx[MAXN],topf[MAXN],cnt;\nvoid dfs2(int u, int top){\n\ttopf[u]=top;\n\tidx[u]=++cnt;\n\tif(mxs[u]==0) return;\n\tdfs2(mxs[u], top);\n\tfor(int i=head[u];i;i=nxt[i]){\n\t\tint v=vv[i];\n\t\tif(v==fa[u]||v==mxs[u]) continue;\n\t\tdfs2(v,v);\n\t}\n}\nstruct nod{\n\tint l,r,val,lazy;\n} tre[MAXN*4];\nvoid buildt(int x, int l, int r){\n\ttre[x].l=l,tre[x].r=r,tre[x].val=0,tre[x].lazy=0;\n\tif(l==r) return;\n\tint mid=(tre[x].l+tre[x].r)>>1;\n\tbuildt(sl, l, mid);\n\tbuildt(sr, mid+1, r);\n}\nvoid push_down(int x){\n\tif(tre[x].lazy==0) return;\n\ttre[sl].lazy+=tre[x].lazy;\n\ttre[sr].lazy+=tre[x].lazy;\n\ttre[sl].val+=tre[x].lazy*(tre[sl].r-tre[sl].l+1);\n\ttre[sr].val+=tre[x].lazy*(tre[sr].r-tre[sr].l+1);\n\ttre[x].lazy=0;\n}\nvoid change(int x, int l, int r, int val){\n\tif(l<=tre[x].l&&tre[x].r<=r){\n\t\ttre[x].val+=val*(tre[x].r-tre[x].l+1);\n\t\ttre[x].lazy+=val;\n\t\treturn;\n\t}\n\tpush_down(x);\n\tint mid=(tre[x].l+tre[x].r)>>1;\n\tif(l<=mid) change(sl, l, r, val);\n\tif(mid<r) change(sr, l, r, val);\n\ttre[x].val=tre[sl].val+tre[sr].val;\n}\nint query(int x, int qx){\n\tif(tre[x].l==tre[x].r) return tre[x].val;\n\tpush_down(x);\n\tint mid=(tre[x].l+tre[x].r)>>1;\n\tif(qx<=mid) return query(sl, qx);\n\telse return query(sr, qx);\n}\nvoid tre_change(int a, int b, int val){\n\twhile(topf[a]!=topf[b]){\n\t\tif(dep[topf[a]]<dep[topf[b]]) swap(a,b);\n\t\tchange(1, idx[topf[a]], idx[a], val);\n\t\ta=fa[topf[a]];\n\t}\n\tif(dep[a]<dep[b]) swap(a,b);\n\tchange(1, idx[b], idx[a], val);\n}\nint tre_query(int x){\n\treturn query(1, idx[x]);\n}\nvoid init(){\n\tmemset(head, 0, sizeof(head));\n\tcnt=tot=0;\n}\nint main()\n{\n\tint T;\n\tscanf(\"%d\", &T);\n\tfor(int z=1;z<=T;++z){\n\t\tprintf(\"Case #%d:\\n\", z);\n\t\tinit();\t\n\t\tscanf(\"%d\", &n);\n\t\tfor(int i=1;i<=n-1;++i){\n\t\t\tint u,v;scanf(\"%d %d\", &u, &v);\n\t\t\t++u,++v;\n\t\t\tadd_edge(u,v);\n\t\t\tadd_edge(v,u);\n\t\t}\n\t\tdfs1(1,1);\n\t\tdfs2(1,1);\n\t\tbuildt(1, 1, n);\n\t\tscanf(\"%d\", &q);\n\t\twhile(q--){\n\t\t\tint a,b,c;scanf(\"%d %d %d\", &a, &b, &c);\n\t\t\t++a,++b;\n\t\t\ttre_change(a,b,c);\n\t\t}\n\t\tfor(int i=1;i<=n;++i) printf(\"%d\\n\", query(1, idx[i]));\n\t}\n\t\n\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/hocz0m0h"
+  },
+  {
+   "lid": "mehqgxhm",
+   "title": "题解 UVA1674 【闪电的能量 Lightning Energy Report】",
+   "category": 2,
+   "time": 1551344106,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 118265,
+    "name": "superMB"
+   },
+   "content": "这道题用树链剖分的话代码又长又不好调，看过题目之后才发现这道题根本不用树链剖分，不如用树上差分。\n\n并且这道题并没有要求强制在线，所以我们就可以用tarjan搞一搞LCA，比倍增跑得快得多，之后再进行普通的树上差分操作，就~~轻松~~搞到了最优解惹qwq。\n\n链接：[这是最优解](https://www.luogu.org/recordnew/show/16736118)\n\n```cpp\n#include<cstdio>\n#define ri register int\n#define getchar()(p1==p2&&(p2=(p1=buf)+fread(buf,1,1<<21,stdin),p1==p2)?EOF:*p1++)\nchar buf[1<<21],*p1=buf,*p2=buf;\nusing namespace std;\ntemplate<typename TP>inline void read(TP&x)\n{\n    x=0;int f=1;char c=getchar();\n    while(c>'9'||c<'0'){if(c=='-')f=-1;c=getchar();}\n    while(c>='0'&&c<='9'){x=(x<<1)+(x<<3)+(c^48);c=getchar();}\n    x*=f;\n}\ntemplate<typename TP>inline void print(TP x)\n{\n    if(x<0)x=-x,putchar('-');\n    if(x>=10)print(x/10);\n    putchar(x%10+'0');\n}\nconst int maxn=50005;\nstruct Map {\n    int to,nxt;\n}e1[maxn<<1];\nint head1[maxn],tot1;\ninline void add1(int from,int to)\n{\n    e1[++tot1].to=to;\n    e1[tot1].nxt=head1[from];\n    head1[from]=tot1;\n}\nstruct Map2 {\n    int to,nxt,num;\n}e2[maxn<<1];\nint head2[maxn],tot2;\ninline void add2(int from,int to,int num)\n{\n    e2[++tot2].to=to;\n    e2[tot2].num=num;\n    e2[tot2].nxt=head2[from];\n    head2[from]=tot2;\n}\nint t,n,q,cnt;\nint a,b,c;\nint st1[maxn],st2[maxn],w[maxn],tot[maxn];\nint ans[maxn],f[maxn],fath[maxn];\nbool check[maxn];\ninline int find(int x){if(f[x]!=x)f[x]=find(f[x]);return f[x];}\ninline void Union(int x,int y){f[x]=y;}\ninline void tarjan(int x,int fa)\n{\n    fath[x]=fa;\n    for(ri i=head1[x];i;i=e1[i].nxt)\n        if(e1[i].to!=fa)\n            tarjan(e1[i].to,x),Union(e1[i].to,x);\n    check[x]=1;\n    for(ri i=head2[x];i;i=e2[i].nxt)\n        if(check[e2[i].to])\n            ans[e2[i].num]=find(e2[i].to);\n}\ninline void dfs(int x,int fa)\n{\n    for(ri i=head1[x];i;i=e1[i].nxt)\n        if(e1[i].to!=fa)\n            dfs(e1[i].to,x),tot[x]+=tot[e1[i].to];\n}\nint main()\n{\n    read(t);\n    while(t--)\n    {\n        read(n),tot1=0,tot2=0;\n        for(ri i=0;i<=n;++i)check[i]=tot[i]=head1[i]=head2[i]=0,f[i]=i;\n        for(ri i=1;i<n;++i)read(a),read(b),add1(a+1,b+1),add1(b+1,a+1);\n        read(q);\n        for(ri i=1;i<=q;++i)\n        {\n            read(st1[i]),read(st2[i]),read(w[i]);\n            st1[i]+=1,st2[i]+=1;\n            add2(st1[i],st2[i],i),add2(st2[i],st1[i],i);\n        }\n        tarjan(1,0);\n        for(ri i=1;i<=q;++i)\n        {\n            tot[st1[i]]+=w[i];\n            tot[st2[i]]+=w[i];\n            tot[ans[i]]-=w[i];\n            tot[fath[ans[i]]]-=w[i];\n        }\n        dfs(1,0);\n        printf(\"Case #%d:\\n\",++cnt);\n        for(ri i=1;i<=n;++i)print(tot[i]),putchar('\\n');\n    }\n    return 0;\n}\n```\n\n~~顺便吐槽一句Uva的评测真辣鸡~~",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mehqgxhm"
+  },
+  {
+   "lid": "f3j75wcn",
+   "title": "题解 UVA1674 【闪电的能量 Lightning Energy Report】",
+   "category": 2,
+   "time": 1547112950,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 23243,
+    "name": "VenusM1nT"
+   },
+   "content": "树上差分。树链剖分放这题简直是大材小用，除非不会倍增求 $\\text{LCA}$。树上差分的原理是将区间的两个端点的值 $+val$，然后让 $\\text{LCA}$ 和 $\\text{LCA}$ 的**父亲**的值 $-val$，最后跑一遍 $\\text{DFS}$，使每个点加上它所有子节点的值，输出即可。\n\n特别的，$1$ 的父亲为 $0$，$dep[1]=1$。\n\n```cpp\n#include<bits/stdc++.h>\n#define MAXN 50005\nusing namespace std;\nint cnt,fst[MAXN],nxt[MAXN<<1],to[MAXN<<1];\nint n,m,f[MAXN][25],dep[MAXN],val[MAXN],ans;\nvoid AddEdge(int u,int v)\n{\n\tto[++cnt]=v;\n\tnxt[cnt]=fst[u];\n\tfst[u]=cnt;\n}\nvoid Dfs(int u)\n{\n\tfor(int i=fst[u];i;i=nxt[i])\n\t{\n\t\tint v=to[i];\n\t\tif(v==f[u][0]) continue;\n\t\tdep[v]=dep[u]+1;\n\t\tf[v][0]=u;\n\t\tDfs(v);\n\t}\n}\nint LCA(int x,int y)\n{\n\tif(dep[x]>dep[y]) swap(x,y);\n\tfor(int i=20;i>=0;i--) if(dep[f[y][i]]>=dep[x]) y=f[y][i];\n\tif(x==y) return x;\n\tfor(int i=20;i>=0;i--)\n\t{\n\t\tif(f[x][i]!=f[y][i])\n\t\t{\n\t\t\tx=f[x][i];\n\t\t\ty=f[y][i];\n\t\t}\n\t}\n\treturn f[x][0];\n}\nvoid Dfsx(int u)\n{\n\tfor(int i=fst[u];i;i=nxt[i])\n\t{\n\t\tint v=to[i];\n\t\tif(v==f[u][0]) continue;\n\t\tDfsx(v);\n\t\tval[u]+=val[v];\n\t}\n}\nint main()\n{\n\tint Time,Case=0;\n\tscanf(\"%d\",&Time);\n\twhile(Time--)\n\t{\n\t\tcnt=0;\n\t\tmemset(fst,0,sizeof(fst));\n\t\tmemset(val,0,sizeof(val));\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<n;i++)\n\t\t{\n\t\t\tint x,y;\n\t\t\tscanf(\"%d %d\",&x,&y);\n\t\t\tx++;\n\t\t\ty++;\n\t\t\tAddEdge(x,y);\n\t\t\tAddEdge(y,x);\n\t\t}\n\t\tdep[1]=1;\n\t\tDfs(1);\n\t\tfor(int i=1;i<=20;i++)\n\t\t{\n\t\t\tfor(int j=1;j<=n;j++) f[j][i]=f[f[j][i-1]][i-1];\n\t\t}\n\t\tscanf(\"%d\",&m);\n\t\twhile(m--)\n\t\t{\n\t\t\tint x,y,z;\n\t\t\tscanf(\"%d %d %d\",&x,&y,&z);\n\t\t\tx++;\n\t\t\ty++;\n\t\t\tint lca=LCA(x,y);\n\t\t\tval[x]+=z;\n\t\t\tval[y]+=z;\n\t\t\tval[lca]-=z;\n\t\t\tval[f[lca][0]]-=z;\n\t\t}\n\t\tDfsx(1);\n\t\tprintf(\"Case #%d:\\n\",++Case);\n\t\tfor(int i=1;i<=n;i++) printf(\"%d\\n\",val[i]);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f3j75wcn"
+  },
+  {
+   "lid": "u1km50tg",
+   "title": "题解 UVA1674 【闪电的能量 Lightning Energy Report】",
+   "category": 2,
+   "time": 1545277583,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 50092,
+    "name": "da32s1da"
+   },
+   "content": "没什么好说的，裸的**树链剖分**。\n\n注意编号从**0**开始即可。\n\n```\n#include<cstdio>\n#include<cstring>\nconst int N=5e4+50;\nint to[N<<1],las[N<<1],fir[N],cnt;\ninline void add_edge(int u,int v){\n\tto[++cnt]=v;las[cnt]=fir[u];fir[u]=cnt;\n\tto[++cnt]=u;las[cnt]=fir[v];fir[v]=cnt;\n}\ninline void swap(int &u,int &v){int G=u;u=v;v=G;}\nint T,TT=1,n,m,x,y,z,a[N];\nint fa[N],dep[N],son[N],siz[N];\nvoid dfs1(int u,int v){\n\tfa[u]=v;siz[u]=1;dep[u]=dep[v]+1;\n\tfor(int i=fir[u];i;i=las[i])\n\tif(to[i]!=v){\n\t\tdfs1(to[i],u);siz[u]+=siz[to[i]];\n\t\tif(siz[son[u]]<siz[to[i]])son[u]=to[i];\n\t}\n}\nint bh[N],rnk[N],top[N],BH;\nvoid dfs2(int u,int v){\n\ttop[u]=v;bh[u]=++BH;rnk[BH]=u;\n\tif(son[u])dfs2(son[u],v);\n\tfor(int i=fir[u];i;i=las[i])\n\tif(to[i]!=fa[u]&&to[i]!=son[u])\n\tdfs2(to[i],to[i]);\n}\nint bj[N<<3],tre[N<<3];\nvoid fa_son(int now,int ls,int rs){\n\tif(!bj[now])return;\n\tint noww=now<<1,nrs=ls+rs>>1;\n\tbj[noww]+=bj[now];\n\ttre[noww]+=(nrs-ls+1)*bj[now];\n\tbj[noww|1]+=bj[now];\n\ttre[noww|1]+=(rs-nrs)*bj[now];\n\tbj[now]=0;\n}\nvoid add(int now,int ls,int rs,int zuo,int you,int val){\n\tif(ls>you||rs<zuo)return;\n\tif(ls>=zuo&&rs<=you){\n\t\ttre[now]+=(rs-ls+1)*val;\n\t\tbj[now]+=val;\n\t\treturn;\n\t}\n\tfa_son(now,ls,rs);\n\tint noww=now<<1,nrs=ls+rs>>1;\n\tadd(noww,ls,nrs,zuo,you,val);\n\tadd(noww|1,nrs+1,rs,zuo,you,val);\n\ttre[now]=tre[noww]+tre[noww|1];\n}\nvoid gadd(int u,int v,int b){\n\twhile(top[u]!=top[v]){\n\t\tif(dep[top[u]]<dep[top[v]])swap(u,v);\n\t\tadd(1,1,n,bh[top[u]],bh[u],b);\n\t\tu=fa[top[u]];\n\t}\n\tif(dep[u]<dep[v])swap(u,v);\n\tadd(1,1,n,bh[v],bh[u],b);\n}\n//bh[x]是原树的x点的编号\n//rnk[x]是编号为x的点对应原树的序号\nvoid dfs(int now,int ls,int rs){\n\tif(ls==rs){a[rnk[ls]]=tre[now];return;}\n\tfa_son(now,ls,rs);\n\tint noww=now<<1,nrs=ls+rs>>1;\n\tdfs(noww,ls,nrs);\n\tdfs(noww|1,nrs+1,rs);\n}\nvoid pre(){\n\tcnt=0;BH=0;\n\tmemset(fir,0,sizeof(fir));\n\tmemset(siz,0,sizeof(siz));\n\tmemset(son,0,sizeof(son));\n\tmemset(tre,0,sizeof(tre));\n\tmemset(bj,0,sizeof(bj));\n}\nint main(){\n\tfor(scanf(\"%d\",&T);T;T--,TT++){\n\t\tscanf(\"%d\",&n);\n\t\tfor(int i=1;i<n;i++){\n\t\t\tscanf(\"%d%d\",&x,&y);\n\t\t\tadd_edge(x+1,y+1);\n\t\t}\n\t\tdfs1(1,1);dfs2(1,1);\n        //树剖的两个dfs\n\t\tscanf(\"%d\",&m);\n\t\tfor(int i=1;i<=m;i++){\n\t\t\tscanf(\"%d%d%d\",&x,&y,&z);\n\t\t\tgadd(x+1,y+1,z);\n\t\t\t//加操作\n        }\n\t\tdfs(1,1,n);//dfs一遍记录答案。\n\t\tprintf(\"Case #%d:\\n\",TT);\n\t\tfor(int i=1;i<=n;i++)printf(\"%d\\n\",a[i]);\n\t\tif(T!=1)pre();//清空数组\n\t}\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/u1km50tg"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA1674",
+ "fetched_at": "2026-12-30T13:51:29+08:00",
+ "source": "luogu.com.cn"
+}

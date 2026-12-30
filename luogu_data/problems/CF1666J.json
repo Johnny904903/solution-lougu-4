@@ -1,0 +1,140 @@
+{
+ "pid": "CF1666J",
+ "type": "CF",
+ "name": "Job Lookup",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 129,
+ "totalAccepted": 67,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "4\n0 566 1 0\n566 0 239 30\n1 239 0 1\n0 30 1 0",
+   "2 4 2 0"
+  ]
+ ],
+ "content": {
+  "name": "Job Lookup",
+  "background": null,
+  "description": "Julia 的 $n$ 个朋友想在他们刚搬到的新国家创办一家初创公司。他们根据各自的工作内容，从最前端的任务到最后端的任务，给彼此分配了 $1$ 到 $n$ 的编号。他们还估算了一个矩阵 $c$，其中 $c_{ij} = c_{ji}$ 表示从事工作 $i$ 和 $j$ 的人每月之间的平均消息数。\n\n现在他们想要建立一个层级树。这个树是一个二叉树，每个节点包含团队中的一名成员。某个成员会被选为团队的领导，作为根节点。为了让领导能够方便地联系任何下属，对于树中的每个节点 $v$，必须满足：其左子树中的所有成员编号都小于 $v$，右子树中的所有成员编号都大于 $v$。\n\n层级树确定后，从事工作 $i$ 和 $j$ 的人将通过树中连接他们节点的最短路径进行交流。我们用 $d_{ij}$ 表示这条路径的长度。因此，他们的通信代价为 $c_{ij} \\cdot d_{ij}$。\n\n你的任务是构建一个层级树，使得所有成员对之间的通信总成本 $\\sum_{1 \\le i < j \\le n} c_{ij} \\cdot d_{ij}$ 最小。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 200$），表示组织初创公司的团队成员数。\n\n接下来的 $n$ 行，每行包含 $n$ 个整数，第 $i$ 行第 $j$ 个数为 $c_{ij}$，表示成员 $i$ 和成员 $j$ 之间每月的消息数估计值（$0 \\le c_{ij} \\le 10^9$；$c_{ij} = c_{ji}$；$c_{ii} = 0$）。",
+  "formatO": "输出一个能使通信总成本最小的层级树的描述。对于每个编号从 $1$ 到 $n$ 的成员，输出其父节点的成员编号，如果该成员是领导，则输出 $0$。如果有多个最优解，输出任意一个即可。",
+  "hint": "最小可能的通信总成本为 $566 \\cdot 1+239 \\cdot 1+30 \\cdot 1+1 \\cdot 2+1 \\cdot 2=839$：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1666J/7d043f0dc31fa1bc60f31358d0ccffe9104138cc.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "m6zs0mzt",
+   "title": "CF1666J 题解",
+   "category": 2,
+   "time": 1672559990,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 539618,
+    "name": "DaiRuiChen007"
+   },
+   "content": "# CF1666J 题解\n\n\n\n## 思路分析\n\n记 $dp_{l,r}$ 表示区间 $[l,r]$ 中所有点**贡献**之和的最小值，我们枚举 $dp_{l,r}$ 中的根 $k$，则 $[l,k)$ 为 $k$ 的左子树，$(k,r]$ 为 $k$ 的右子树。\n\n一个显然的想法是把 $d_{i,j}$ 拆分到每条边上统计，每条边对答案产生多少贡献那么每次合并两棵子树的时候产生的新贡献为：左子树内每个点到左子树外每个点的通话数加上右子树内每个点到右子树外每个点的通话数。\n\n假设我们记 $C_{\\mathbf {I_1},\\mathbf {I_2}}$ 为 $x\\in \\mathbf {I_1},y\\in\\mathbf{I_2}$ 的 $c_{x,y}$ 的和，其中 $\\mathbf{I_1},\\mathbf{I_2}$ 为两个区间，可以通过二维前缀和快速查询，那么状态转移方程如下：\n$$\ndp_{l,r}=\\max_{k=l}^r\\{dp_{l,k-1}+dp_{k+1,r}+(C_{[l,k),[1,l)}+C_{[l,k),[k,n]})+(C_{(k,r],[1,k]}+C_{(k,r],(r,n]})\\}\n$$\n构造方案时记录每个 $[l,r]$ 转移时最优的 $k$，递归计算 $[l,k)$ 和 $(k,r]$ 子树的形态即可。\n\n时间复杂度 $\\Theta(n^3)$。\n\n## 代码呈现\n\n```cpp\n#include<bits/stdc++.h> \n#define int long long\nusing namespace std;\nconst int MAXN=201,INF=1e17;\nint dp[MAXN][MAXN],rt[MAXN][MAXN],c[MAXN][MAXN],sum[MAXN][MAXN],fa[MAXN];\ninline void dfs(int l,int r,int f) {\n\tif(l>r) return ;\n\tint k=rt[l][r];\n\tfa[k]=f;\n\tdfs(l,k-1,k),dfs(k+1,r,k);\n}\ninline int cnt(int r1,int r2,int c1,int c2) {\n\tif(r1>r2||c1>c2) return 0;\n\treturn sum[r2][c2]-sum[r2][c1-1]-sum[r1-1][c2]+sum[r1-1][c1-1];\n}\nsigned main() {\n\tint n;\n\tscanf(\"%lld\",&n);\n\tfor(int i=1;i<=n;++i) {\n\t\tfor(int j=1;j<=n;++j) {\n\t\t\tscanf(\"%lld\",&c[i][j]);\n\t\t\tsum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+c[i][j];\n\t\t}\n\t}\n\tfor(int i=1;i<=n;++i) for(int j=1;j<=n;++j) dp[i][j]=INF;\n\tfor(int i=1;i<=n;++i) dp[i][i]=0,rt[i][i]=i;\n\tfor(int len=1;len<n;++len) {\n\t\tfor(int l=1,r=l+len;r<=n;++l,++r) {\n\t\t\tfor(int k=l;k<=r;++k) {\n\t\t\t\tint val=cnt(l,k-1,1,l-1)+cnt(l,k-1,k,n)+\n\t\t\t\t\t\tcnt(k+1,r,1,k)+cnt(k+1,r,r+1,n)+\n\t\t\t\t\t\t(k==l?0:dp[l][k-1])+(k==r?0:dp[k+1][r]);\n\t\t\t\tif(val<dp[l][r]) rt[l][r]=k,dp[l][r]=val;\n\t\t\t}\n\t\t}\n\t}\n\tdfs(1,n,0);\n\tfor(int i=1;i<=n;++i) printf(\"%lld \",fa[i]);\n\tputs(\"\");\n\treturn 0;\n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m6zs0mzt"
+  },
+  {
+   "lid": "0gx8dzhi",
+   "title": "CF1666J题解",
+   "category": 2,
+   "time": 1650089205,
+   "upvote": 5,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 483879,
+    "name": "hyman00"
+   },
+   "content": "# CF1666J\n\n树形+区间dp\n\n设 $dp_{l,r}$ 为 l 到 r 的区间最小代价。\n\n那么枚举这一段的根 k，于是\n$$\ndp_{l,r}=\\min_{k=l}^r{dp_{l,k-1}+dp_{k+1,r}+\\sum_{i\\in[l,k-1]}(\\sum_{j\\in[0,l-1]}a_{i,j}+\\sum_{j\\in[k,n-1]}a_{i,j})+\\sum_{i\\in[k+1,r]}(\\sum_{j\\in[0,k]}a_{i,j}+\\sum_{j\\in[r+1,n-1]}a_{i,j})}\n$$\n\n后面的可以用二维前缀和做。\n\n```c++\nint calc(int l1,int r1,int l2,int r2){\n\tre sum[r1][r2]-sum[l1-1][r2]-sum[r1][l2-1]+sum[l1-1][l2-1];\n}\n```\n完整代码：\n```c++\nint a[202][202];\npii dp[202][202];\nint sum[202][202];\nint calc(int l1,int r1,int l2,int r2){\n\tre sum[r1][r2]-sum[l1-1][r2]-sum[r1][l2-1]+sum[l1-1][l2-1];\n}\nint ans[202];\nvoid getans(int l,int r,int p){\n\tif(r<l)re;//cout<<l<<\" \"<<r<<\" \"<<p<<\"\\n\";\n\tans[dp[l][r].S]=p;\n\tgetans(l,dp[l][r].S-1,dp[l][r].S);\n\tgetans(dp[l][r].S+1,r,dp[l][r].S);\n}\nvoid run(){\n\tint n;\n\tcin>>n;\n\trept(i,1,n+1)rept(j,1,n+1){\n\t\tcin>>a[i][j];\n\t\tsum[i][j]=sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1]+a[i][j];\n\t}\n\trept(i,1,n+1)rept(j,1,n+1)dp[i][j]={0,i};\n\trept(i,1,n+1)dp[i][i]={0,i};\n\trept(d,1,n){\n\t\tfor(int l=1,r=d+1;r<=n;l++,r++){\n\t\t\tdp[l][r]={INF,INF};\n\t\t\trept(k,l,r+1){\n\t\t\t\tint cc=dp[l][k-1].F+dp[k+1][r].F;\n\t\t\t\tcc+=calc(l,k-1,1,l-1);\n\t\t\t\tcc+=calc(l,k-1,k,n);\n\t\t\t\tcc+=calc(k+1,r,1,k);\n\t\t\t\tcc+=calc(k+1,r,r+1,n);\n\t\t\t\tMi(dp[l][r],{cc,k});\n\t\t\t}\n\t\t}\n\t}\n\tgetans(1,n,0);\n\trept(i,1,n+1)cout<<ans[i]<<\" \";\n\tcout<<\"\\n\";\n}\n```\n注意记录路径。\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0gx8dzhi"
+  },
+  {
+   "lid": "l826ii9x",
+   "title": "题解：CF1666J Job Lookup",
+   "category": 2,
+   "time": 1745300866,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1070026,
+    "name": "yuhong056"
+   },
+   "content": "# 题解：CF1666J Job Lookup\n[题目传送门](https://www.luogu.com.cn/problem/CF1666J)\n## 思路分析\n首先，对于“其任意一个节点的左子树内所有节点编号都小于它，右子树内所有节点编号都大于它”这个要求，我们可以将其转换成“当前子树的中序遍历有序”，进一步得知整个树的中序遍历为从 $1$ 到 $n$。\n\n接下来，我们尝试计算 $\\sum\\limits_{1 \\le i,j \\le n}c_{ij} \\times d_{ij}$。\n\n对于点，不好计算对答案的贡献，因为 $d_{ij}$ 会动态变化；那么边呢？\n\n很明显，树上的所有边都是[割边](https://oi-wiki.org/graph/cut/#%E5%89%B2%E8%BE%B9%E6%97%A0%E9%87%8D%E8%BE%B9%E6%97%B6)，也就是对于所有 $1 \\le u \\le i,i \\le v \\le n$ 的 $(u, v)$ 路径都会经过这条边（当前点为 $i$），这条边对答案的贡献自然就是 $\\sum\\limits_{u = 1} ^ i\\sum\\limits_{v = i} ^ n d_{uv}$。\n\n接下来，我们可以记录每一颗子树对答案的贡献。又因为“当前子树的中序遍历有序”，一棵子树就可以用一段区间来表示。\n\n于是，这道题就变成了一道区间 dp。\n\n很显然，对于一个子树，我们可以枚举这个子树的父亲。然后通过将大子树拆分成左子树、右子树、根到左子树的边、根到右子树的边，就可以得到转移方程：\n\n$$\ndp_{l, r} = \\min\\limits_{fa = l}^r (dp_{l, fa - 1} + dp_{fa + 1, r} + bl + br)\n$$\n\n其中 $bl$ 为根到左子树的边，也就是：\n\n$$\nbl = \\sum\\limits_{u = l} ^ {fa}\\sum\\limits_{v \\ne u}d_{uv} = \\sum\\limits_{u = l} ^ {fa}(\\sum\\limits_{v = 1}^{l - 1}d_{uv} + \\sum\\limits_{v = fa + 1}^{n}d_{uv}) = \\sum\\limits_{u = l} ^ {fa}\\sum\\limits_{v = 1}^{l - 1}d_{uv} + \\sum\\limits_{u = l} ^ {fa}\\sum\\limits_{v = fa + 1}^{n}d_{uv}\n$$\n\n$br$ 为根到右子树的边，也就是：\n\n$$\nbr = \\sum\\limits_{u = fa} ^ {r}\\sum\\limits_{v \\ne u}d_{uv} = \\sum\\limits_{u = fa} ^ {r}(\\sum\\limits_{v = 1}^{fa - 1}d_{uv} + \\sum\\limits_{v = r + 1}^{n}d_{uv}) = \\sum\\limits_{u = fa} ^ {r}\\sum\\limits_{v = 1}^{fa - 1}d_{uv} + \\sum\\limits_{u = fa} ^ {r}\\sum\\limits_{v = r + 1}^{n}d_{uv}\n$$\n\n很明显，$bl$ 和 $br$ 都是 $d$ 的两个子矩阵和之和，因此可以使用[二维前缀和](https://oi-wiki.org/basic/prefix-sum/#%E4%BA%8C%E7%BB%B4%E5%A4%9A%E7%BB%B4%E5%89%8D%E7%BC%80%E5%92%8C)优化。\n## CODE\n```cpp\n#include<bits/stdc++.h>\n\nusing namespace std;\nusing ll = long long;\n\nconst int MAXN = 2e2 + 12;\nconst ll INF = 1e18;\n\nint n;\nint d[MAXN][MAXN];\nll sum[MAXN][MAXN];\nll dp[MAXN][MAXN];\nint from[MAXN][MAXN];//该区间的根\n\nll ask(int x1, int y1, int x2, int y2) {\n\treturn sum[x2][y2] - sum[x2][y1 - 1] - sum[x1 - 1][y2] + sum[x1 - 1][y1 - 1];\n}\n\nvoid get_fa(int l, int r, int Fa) {\n\tif(r < l)return;\n\tget_fa(l, from[l][r] - 1, from[l][r]);\n\tcout << Fa << ' ';\n\tget_fa(from[l][r] + 1, r, from[l][r]);\n}\n\nint main(){\n\tcin >> n;\n\tfor(int i = 1; i <= n; i++) {\n\t\tfrom[i][i] = i;\n\t\tfor(int j = 1; j <= n; j++) {\n\t\t\tcin >> d[i][j];\n\t\t\tsum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + d[i][j];//预处理前缀和\n\t\t}\n\t}\n\tfor(int len = 2; len <= n; len++) {\n\t\tfor(int l = 1, r = len; r <= n; l++, r++) {\n\t\t\tdp[l][r] = INF;\n\t\t\tfor(int fa = l; fa <= r; fa++) {\n\t\t\t\tll ans = dp[l][fa - 1]/*左子树*/ + ask(1, l, l - 1, fa - 1) + ask(fa, l, n, fa - 1)/*根到左子树的边*/ + \n\t\t\t\t\t\t dp[fa + 1][r]/*右子树*/ + ask(1, fa + 1, fa, r) + ask(r + 1, fa + 1, n, r)/*根到右子树的边*/;\n\t\t\t\tif(dp[l][r] > ans) {\n\t\t\t\t\tfrom[l][r] = fa;\n\t\t\t\t\tdp[l][r] = ans;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\tget_fa(1, n, 0);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/l826ii9x"
+  },
+  {
+   "lid": "iwqtdusu",
+   "title": "题解：CF1666J Job Lookup",
+   "category": 2,
+   "time": 1797750351,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1400450,
+    "name": "StellarFord"
+   },
+   "content": "## 题意\n\n给你一个 $n\\times n\\ (1\\le n\\le 200)$ 的矩阵 $c\\ (0\\le c_{ij}\\le 10^9)$，构造一棵节点编号为 $1\\sim n$ 的二叉树，其任意一个节点的左子树内所有节点编号都小于它，右子树内所有节点编号都大于它，设 $d_{ij}$ 为 $i\\sim j$ 的最短路径，使得\n\n$$\n\\sum_{1\\le i,j\\le n} c_{ij}d_{ij}\n$$\n\n最小，输出每个节点的父亲（根节点输出 $0$）。\n\n## 分析\n\n每次找过根后就划分成了左右两个区间。两个区间分别构成两棵子树，是相对独立的。启示我们用区间 $dp$。\n\n然后就是拆贡献。把 $d_{i,j}$ 的系数分到路径的每条边上。相当于一条边的贡献就是子树里的点 $i$ 与子树外的点 $j$ 的 $d_{i,j}$ 之和。\n\n设 $dp_{l,r}$ 表示区间 $[l,r]$ 形成的树，把 $[l,r]$ 以外的点挂在根节点上的最小和。\n\n转移就是枚举 $[l,r]$ 区间中的一个根节点 $k$，然后有\n\n$$\ndp_{l,r}=\\min_{k=l}^{r}\\left(dp_{l,k-1}+dp_{k+1,r}+\\operatorname{calc}(l,k-1)+\\operatorname{calc}(k+1,r)\\right).\n$$\n\n其中\n\n$$\n\\operatorname{calc}(l,r)=\\sum_{i=l}^{r}\\sum_{j=1}^{n}[j<l \\mid\\mid j>r]\\times d_{i,j}.\n$$\n\n时间复杂度 $O(n^3)$。\n\n## CODE\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N = 205;\ntypedef long long LL;\nint n;\nint rt[N][N], fa[N];\nLL c[N][N], sum[N][N];\nLL f[N][N]; // f[l][r] 表示区间 [l, r] 构成一棵树， 把[l, r] 以外的点全部放到根上的最小值 \nLL calc(int l, int r) {\n\tif(l > r) return 0;\n\treturn sum[r][n] - sum[l - 1][n] - (sum[r][r] - sum[l - 1][r] - sum[r][l - 1] + sum[l - 1][l - 1]);\n}\nvoid dfs(int l, int r, int fat) {\n\tif(l > r) return ;\n\tfa[rt[l][r]] = fat;\n\tdfs(l, rt[l][r] - 1, rt[l][r]);\n\tdfs(rt[l][r] + 1, r, rt[l][r]);\n}\nint main() {\n\tscanf(\"%d\", &n);\n\tfor(int i = 1; i <= n; i ++ ) {\n\t\tfor(int j = 1; j <= n; j ++ ) {\n\t\t\tscanf(\"%lld\", &c[i][j]);\n\t\t\tsum[i][j] = sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1] + c[i][j];\n\t\t} \n\t}\n\tmemset(f, 0x3f, sizeof f);\n\tfor(int i = 1; i <= n; i ++ ) f[i][i] = 0, rt[i][i] = i;\n\tfor(int i = 1; i <= n + 1; i ++ ) f[i][i - 1] = 0;\n\tfor(int len = 2; len <= n; len ++ ) {\n\t\tfor(int L = 1; L + len - 1 <= n; L ++ ) {\n\t\t\tint R = L + len - 1;\n\t\t\tfor(int k = L; k <= R; k ++ ) { // 枚举根节点 \n\t\t\t    if(f[L][k - 1] + f[k + 1][R] + calc(L, k - 1) + calc(k + 1, R) < f[L][R]) {\n\t\t\t    \trt[L][R] = k;\n\t\t\t    \tf[L][R] = f[L][k - 1] + f[k + 1][R] + calc(L, k - 1) + calc(k + 1, R);\n\t\t\t\t} \n\t\t\t}\n\t\t}\n\t}\n\tdfs(1, n, 0);\n\tfor(int i = 1; i <= n; i ++ ) printf(\"%d \", fa[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/iwqtdusu"
+  },
+  {
+   "lid": "f32eoggo",
+   "title": "题解：CF1666J Job Lookup",
+   "category": 2,
+   "time": 1730084978,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 769811,
+    "name": "Redamancy_Lydic"
+   },
+   "content": "被迫来写篇题解。\n\n首先，第一个要求我们只需要在递归构造的时候保证子树对应区间连续即可，现在考虑第二个要求。\n\n就题目中的二叉树而言，想要确定其结构，我们只需要关注这段区间，即这棵子树根节点的编号，又因为子树区间连续，所以我们不难想到区间动态规划。\n\n设 $dp_{l,r}$ 表示 $l\\sim r$ 这段区间的答案，结合上文所说，我们可以枚举区间断点 $k$ 表示这段区间的根节点，这样 $dp_{l,r}$ 可以由 $dp_{l,k-1}$ 和 $dp_{k+1,r}$ 合并过来。\n\n具体的，我们可以把 $d_{i,j}$ 拆分开来，以左子树为例，其中的每一条边都会和子树外的每一条边产生贡献，即 $\\sum_{i=l}^{k-1}(\\sum_{j=1}^{l-1}c_{i,j}+\\sum_{j=k}^{n}c_{i,j})$，右子树同理。\n\n输出的话我们可以记录最优状态下的根节点，记录一下，递归构建树。\n\n```cpp\n#include<bits/stdc++.h>\n#define int long long\nusing namespace std;\ninline int read()\n{\n\tint w=1,s=0;char ch=getchar();\n\twhile(!isdigit(ch)){if(ch=='-')w=-1;ch=getchar();}\n\twhile(isdigit(ch)){s=s*10+(ch-'0');ch=getchar();}\n\treturn w*s;\n}\nconst int mod=998244353;\nconst int maxn=3e3+100;\nconst int inf=3e17+7;\nint n,c[300][300];\nint dp[300][300],ans[300][300];\nint sum[300][300],fa[300];\ninline int ask(int l1,int r1,int l2,int r2)\n{if(l1>r1||l2>r2)return 0;return sum[r1][r2]-sum[l1-1][r2]-sum[r1][l2-1]+sum[l1-1][l2-1];}\nvoid dfs(int l,int r,int rt)\n{\n    if(l>r)return ;\n    int k=ans[l][r];\n    fa[k]=rt;\n    dfs(l,k-1,k);\n    dfs(k+1,r,k);\n}\nsigned main()\n{\n#ifdef Lydic\n\tfreopen(\".in\", \"r\", stdin);\n\tfreopen(\".out\", \"w\", stdout);\n\n//  #else\n//   \tfreopen(\"Stone.in\",\"r\",stdin);\n//   \tfreopen(\"Stone.out\",\"w\",stdout);\n#endif\n    cin>>n;\n    for(int i=1;i<=n;i++)\n        for(int j=1;j<=n;j++)\n        {\n            c[i][j]=read();\n            sum[i][j]=c[i][j]+sum[i-1][j]+sum[i][j-1]-sum[i-1][j-1];\n        }\n    for(int i=1;i<n;i++)\n        for(int j=i+1;j<=n;j++)\n            dp[i][j]=inf;\n    for(int i=1;i<=n;i++)\n        ans[i][i]=i;\n    for(int len=1;len<n;len++)\n    {\n        for(int l=1;l<=n-len;l++)\n        {\n            int r=l+len;\n            for(int k=l;k<=r;k++)\n            {\n                int res=ask(l,k-1,1,l-1)+ask(l,k-1,k,n)+ask(k+1,r,1,k)+ask(k+1,r,r+1,n)+dp[l][k-1]+dp[k+1][r];\n                if(res<dp[l][r])\n                {\n                    dp[l][r]=res;\n                    ans[l][r]=k;\n                }\n            }\n        }\n    }\n    dfs(1,n,0);\n    for(int i=1;i<=n;i++)printf(\"%lld \",fa[i]);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f32eoggo"
+  },
+  {
+   "lid": "xp4ke7q8",
+   "title": "CF1666J题解",
+   "category": 2,
+   "time": 1666453285,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 765493,
+    "name": "OIerBoy"
+   },
+   "content": "# [题目传送门](https://www.luogu.com.cn/problem/CF1666J) \r\n## 前言\r\n显然，由题易知每棵子树的节点编号是一段连续的区间，所以可以我们可以用区间 DP 做这道题。\r\n## 思路\r\n我们知道树上两点之间只有一条边，所以我们没有必要去求两点之间的路径，我们要将 $c_{i,j},d_{i,j}$ 转换为 $c_{i,j}$，$\\left(\\begin{matrix}\\underbrace{1+1+\\dots+1}\\\\d_{i,j}\\end{matrix}\\right)$ 其中的 $1$ 则是代表每一条边，把费用分配到每一条边。\r\n\r\n怎么判断两个点要不要经过一条边呢，只需要看一颗子树之中，在子树里面的点与在子树外面的点是必然经过子树根节点的，所以我们每次计算所有子树里面与外面的点经过子树根节点的总和就可以了。\r\n\r\n设 $f_{l,r}$ 表示 $l$ 到 $r$ 区间的最小花费。\r\n\r\n\r\n转移时枚举这一段区间的根节点 $k$：\r\n\r\n$f_{l,r}=\\min(f_{l,r},f_{l,k-1}+f_{k+1,r}+\\sum_{i=l}^{k-1}\\left(\\sum_{j=1}^{l-1}c_{i,j}+\\sum_{j=k}^nc_{i,j}\\right)+\\sum_{i=k+1}^r\\left(\\sum_{j=1}^kc_{i,j}+\\sum_{j=r+1}^nc_{i,j}\\right)$\r\n\r\n\r\n而后面的 $\\sum_{i=l}^{k-1}\\left(\\sum_{j=1}^{l-1}c_{i,j}+\\sum_{j=k}^nc_{i,j}\\right)+\\sum_{i=k+1}^r\\left(\\sum_{j=1}^kc_{i,j}+\\sum_{j=r+1}^nc_{i,j}\\right)$ 就完全可以用二维前缀和来做。\r\n\r\n这样我们就可以得到一个 $O\\left(n^3\\right)$ 时间复杂度的算法了。\r\n## 完整代码\r\n```cpp\r\n#include<bits/stdc++.h>\r\nusing namespace std;\r\nlong long n,a[1000][1000],pre[1000][1000],f[1000][1000],y[1000][1000],fa[1000];\r\nvoid find(int now,int l,int r){//查找每一个点的父节点\r\n\tif(l==r)return;\r\n\tfa[y[l][now-1]]=now;\r\n\tfa[y[now+1][r]]=now;\r\n\tif(now>1)find(y[l][now-1],l,now-1);\r\n\tif(now<n)find(y[now+1][r],now+1,r);\r\n}\r\nint main(){\r\n\tmemset(f,0x3f,sizeof(f));\r\n\tcin>>n;\r\n\tfor(int i=1;i<=n;i++)\r\n\t\tfor(int j=1;j<=n;j++)\r\n\t\t\tcin>>a[i][j];\r\n\tfor(int i=1;i<=n;i++)//二位前缀和\r\n\t\tfor(int j=1;j<=n;j++)\r\n\t\t\tpre[i][j]=a[i][j]+pre[i-1][j]+pre[i][j-1]-pre[i-1][j-1];\r\n\tfor(int i=1;i<=n;i++)f[i][i]=0,y[i][i]=i;//对l=r的进行初始化\r\n\tfor(int k=2;k<=n;k++){//枚举长度，保证算法的可行性\r\n\t\tfor(int l=1;l<=n-k+1;l++){//枚举左节点\r\n\t\t\tlong long r=l+k-1;//计算右节点\r\n\t\t\tfor(int m=l;m<=r;m++){//枚举子树根节点\r\n\t\t\t\tlong long ls=pre[m-1][n]-pre[l-1][n]-(pre[m-1][m-1]-pre[l-1][m-1]-pre[m-1][l-1]+pre[l-1][l-1]);\r\n\t\t\t\tlong long rs=pre[r][n]-pre[m][n]-(pre[r][r]-pre[m][r]-pre[r][m]+pre[m][m]);//二位前缀和求值\r\n\t\t\t\tlong long ll=f[l][m-1],rr=f[m+1][r];\r\n\t\t\t\tif(m==l)ll=0,ls=0;if(m==r)rr=0,rs=0;//特判边界情况\r\n\t\t\t\tif(f[l][r]>=ll+rr+ls+rs){\r\n\t\t\t\t\tf[l][r]=ll+rr+ls+rs;\r\n\t\t\t\t\ty[l][r]=m;//记录下此子树的根节点\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t}\r\n\t}\r\n\tfind(y[1][n],1,n);\r\n\tfor(int i=1;i<=n;i++)cout<<fa[i]<<\" \";\r\n\treturn 0;//完结撒花\r\n}\r\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xp4ke7q8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1666J",
+ "fetched_at": "2026-12-30T13:38:13+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,152 @@
+{
+ "pid": "CF460D",
+ "type": "CF",
+ "name": "Little Victor and Set",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  111,
+  318
+ ],
+ "tagNames": [
+  "贪心",
+  "枚举",
+  "构造"
+ ],
+ "totalSubmit": 384,
+ "totalAccepted": 88,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "8 15 3\n",
+   "1\n2\n10 11\n"
+  ],
+  [
+   "8 30 7\n",
+   "0\n5\n14 9 28 11 16\n"
+  ]
+ ],
+ "content": {
+  "name": "Little Victor and Set",
+  "background": null,
+  "description": "小 Victor 非常喜欢集合论。我们再提醒一下，集合指的是所有元素都两两不同的一组数。今天 Victor 想要找到一个整数集合 $S$，满足以下条件：\n\n- 对于所有 $x$，满足 $l \\leq x \\leq r$；\n- $1 \\leq |S| \\leq k$；\n- 记集合 $S$ 的第 $i$ 个元素为 $s_{i}$，值 $f(S) = s_{1} \\operatorname{xor} s_{2} \\operatorname{xor} \\dots \\operatorname{xor} s_{|S|}$（即集合中所有元素的异或和）应尽可能小。\n\n请你帮助 Victor 找出满足要求的集合。",
+  "formatI": "第一行输入三个用空格分隔的整数 $l, r, k$，满足 $1 \\leq l \\leq r \\leq 10^{12}$，$1 \\leq k \\leq \\min(10^{6}, r-l+1)$。",
+  "formatO": "输出一行，包含三个部分：$f(S)$ 的最小值，其次是集合的大小 $|S|$，然后依次输出集合中的各个元素（顺序任意）。\n\n如果有多个最优解，可以输出任意一个。",
+  "hint": "操作 $\\operatorname{xor}$ 表示按位异或运算。换句话说，它是异或操作。\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "nec5pqma",
+   "title": "CF460D 题解",
+   "category": 2,
+   "time": 1718025910,
+   "upvote": 2,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 420998,
+    "name": "船酱魔王"
+   },
+   "content": "### 题意回顾\n\n在 $ [l,r] $ 找出最多 $ k $ 个、最少 $ 1 $ 个互异的整数使得异或和最小。\n\n### 分析\n\n$ k $ 上限很大，$ l,r $ 范围也很大，目测不是很好设计动态规划，猜测最终的集合不会很大。\n\n* $ k=1 $ 时，$ \\{l\\} $ 即为答案。\n\n* $ k=2 $ 时，若区间长度为 $ 2 $，答案显然；否则，必然存在 $ \\{p,p+1\\} \\in [l,r] $ 使得 $ p \\equiv 0 \\pmod 2 $，此时，$ p $ 与 $ p+1 $ 除了最后一位以外所有位都相同，最后一位异或值即总异或值为 $ 1 $。因为 $ l>0 $ 且集合元素互异，所以当集合元素个数为 $ 1 $ 或 $ 2 $ 时，异或值必然大于 $ 0 $。\n\n* $ k=3 $ 时，区间长度大于 $ 2 $，自然可以依照 $ k=2 $ 方法构造出异或和为 $ 1 $ 的集合；考虑能否异或和等于 $ 0 $，则集合元素个数为 $ 3 $，考虑找到 $ x,y,z \\in [l,r] $ 使得 $ x,y,z $ 互异且 $ x \\oplus y = z $，因为 $ l>0 $ 所以 $ x \\oplus y = z $ 时 $ x,y,z $ 必然互异，所以只用考虑 $ [l,r] $ 范围及异或限制即可，可以使用类似于数位 DP 的方法尝试寻找可行解。\n\n* $ k \\ge 4 $ 时，若区间长度大于 $ 7 $，则能找到 $ \\{p,p+1,p+2,p+3\\} \\in [l,r] $ 且 $ p \\equiv 0 \\pmod 4 $，此时四个数的除了最后两位外的所有位均相同，最后两位异或值即总异或值为 $ 0 $，为最优解；否则区间长度不超过 $ 7 $ 时可以暴力枚举解决。\n\n### 参考实现\n\n```cpp\n#include <iostream>\n#include <cstdio>\n#include <algorithm>\n#include <vector>\nusing namespace std;\nlong long l, r, k;\nint vis[60][64];\nlong long whr, gzh, todie;\nbool solve(int w, int sta) {\n\tif(w < 0) return true;\n\tif(vis[w][sta]) return false;\n\tvis[w][sta] = 1;\n\tint xmin = (sta & 1) ? 0 : ((l >> w) & 1);\n\tint xmax = (sta & 2) ? 1 : ((r >> w) & 1);\n\tint ymin = (sta & 4) ? 0 : ((l >> w) & 1);\n\tint ymax = (sta & 8) ? 1 : ((r >> w) & 1);\n\tint zmin = (sta & 16) ? 0 : ((l >> w) & 1);\n\tint zmax = (sta & 32) ? 1 : ((r >> w) & 1);\n\tfor(int xt = xmin; xt <= xmax; xt++) {\n\t\tfor(int yt = ymin; yt <= ymax; yt++) {\n\t\t\tint zt = xt ^ yt;\n\t\t\tif(zmin <= zt && zt <= zmax) {\n\t\t\t\tint newsta = sta;\n\t\t\t\tif(xt > xmin) newsta |= 1;\n\t\t\t\tif(xt < xmax) newsta |= 2;\n\t\t\t\tif(yt > ymin) newsta |= 4;\n\t\t\t\tif(yt < ymax) newsta |= 8;\n\t\t\t\tif(zt > zmin) newsta |= 16;\n\t\t\t\tif(zt < zmax) newsta |= 32;\n\t\t\t\tif(solve(w - 1, newsta)) {\n\t\t\t\t\tif(xt) whr ^= (1ll << w);\n\t\t\t\t\tif(yt) gzh ^= (1ll << w);\n\t\t\t\t\tif(zt) todie ^= (1ll << w);\n\t\t\t\t\treturn true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn false;\n}\nint main() {\n\tcin >> l >> r >> k;\n\tif(k == 1) {\n\t\tprintf(\"%lld\\n1\\n%lld\\n\", l, l);\n\t} else if(k == 2) {\n\t\tif(r - l + 1 >= 3 || l % 2 == 0) {\n\t\t\tlong long tp = l;\n\t\t\tif(l % 2) tp++;\n\t\t\tprintf(\"1\\n2\\n%lld %lld\\n\", tp, tp + 1);\n\t\t} else {\n\t\t\tif((l ^ r) < l && (l ^ r) < r) {\n\t\t\t\tprintf(\"%lld\\n2\\n%lld %lld\\n\", l ^ r, l, r);\n\t\t\t} else {\n\t\t\t\tprintf(\"%lld\\n1\\n%lld\\n\", l, l);\n\t\t\t}\n\t\t}\n\t} else if(k >= 4) {\n\t\tif(r - l + 1 >= 7) {\n\t\t\tfor(long long ti = l; ti <= r; ti++) {\n\t\t\t\tif(ti % 4 == 0) {\n\t\t\t\t\tprintf(\"0\\n4\\n%lld %lld %lld %lld\\n\", ti, ti + 1, ti + 2, ti + 3);\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t} else {\n\t\t\tlong long tr = (long long)1e18 + 5;\n\t\t\tint gzh = 0;\n\t\t\tfor(int whr = 1; whr < (1 << (r - l + 1)); whr++) {\n\t\t\t\tlong long nt = 0;\n\t\t\t\tint cm = 0;\n\t\t\t\tfor(int i = 0; i < r - l + 1; i++) {\n\t\t\t\t\tif(whr & (1 << i)) nt ^= l + i, cm++;\n\t\t\t\t}\n\t\t\t\tif(cm > k) continue;\n\t\t\t\tif(nt < tr) gzh = whr, tr = nt;\n\t\t\t}\n\t\t\tvector<long long> vec;\n\t\t\tvec.clear();\n\t\t\tprintf(\"%lld\\n\", tr);\n\t\t\tfor(int i = 0; i < r - l + 1; i++) {\n\t\t\t\tif(gzh & (1 << i)) vec.push_back(l + i);\n\t\t\t}\n\t\t\tprintf(\"%d\\n\", vec.size());\n\t\t\tfor(int i = 0; i < vec.size(); i++) {\n\t\t\t\tprintf(\"%lld\", vec[i]);\n\t\t\t\tif(i + 1 < vec.size()) printf(\" \");\n\t\t\t\telse printf(\"\\n\");\n\t\t\t}\n\t\t}\n\t} else if(k == 3) {\n\t\tif(solve(59, 0)) {\n\t\t\tprintf(\"0\\n3\\n%lld %lld %lld\\n\", whr, gzh, todie);\n\t\t} else {\n\t\t\tlong long tp = l;\n\t\t\tif(l % 2) tp++;\n\t\t\tprintf(\"1\\n2\\n%lld %lld\\n\", tp, tp + 1);\n\t\t}\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nec5pqma"
+  },
+  {
+   "lid": "xwubofp0",
+   "title": "Little Victor and Set 题解",
+   "category": 2,
+   "time": 1695296824,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 767096,
+    "name": "TKXZ133"
+   },
+   "content": "[Little Victor and Set](https://www.luogu.com.cn/problem/CF460D)\n\n### 题目大意\n\n在 $[l,r]$ 中选不超过 $k$ 个相异的数使得异或和最小，输出方案。\n\n### 思路分析\n\n分类讨论：\n\n- 当 $k=1$ 时：\n\n显然选 $l$ 是最优的。\n\n- 当 $r-l+1\\le 10$ 时：\n\n直接 $O(n2^n)$ 暴力枚举每个数选或不选即可。\n\n（判了这个之后后面的很多讨论会简单很多。）\n\n- 当 $k=2$ 时：\n\n我们发现两个不同的数的异或和最小为 $1$，因为当且仅当两个数相同时异或和为 $0$。\n\n所以我们可以在 $[l,r]$ 内任找一个偶数 $x$，那么方案就是 $x$ 和 $x+1$。\n\n（因为 $r-l+1>10$ 所以一定能找到）\n\n- 当 $k\\ge 4$ 时：\n\n容易发现对于任意 $k\\in N$，均有 $4k\\oplus(4k+1)\\oplus(4k+2)\\oplus (4k+3)=0$，所以我们只需要任取一个 $k$ 就行了。\n\n（因为 $r-l+1>10$ 所以一定能找到）\n\n- 当 $k=3$ 时：\n\n首先，我们可以按照 $k=2$ 的方法得到异或和为 $1$ 的答案，我们只需要考虑是否存在异或和为 $0$ 的方案即可。\n\n我们枚举 $i,j\\,(i>j)$，构造 $A=2^i+2^j,B=2^i+2^j-1,C=2^{j+1}-1$，容易发现 $A\\oplus B\\oplus C=0,A>B>C$，考虑证明这样构造的合法性：\n\n**证明**：\n\n我们只需要证明如果存在异或和为 $0$ 的选法，一定存在一种选法满足以上的形式即可。\n\n将 $A,B,C$ 的二进制形式列出：\n\n$$\\begin{cases} A=00...00100...00100...00\\\\\n\t\t\t   B=00...00100...00011...11\\\\\n           C=00...00000...00111...11\\\\\n           \\qquad\\;\\;\\;\\;{\\color{red}^1}\\;\\;\\;\\;\\;  i\\;\\;\\;\\;\\;{\\color{red}^2}\\;\\;\\;\\;j\\;\\;\\;\\;{\\color{red}^3}\\end{cases}$$\n           \n           \n当 $A$ 固定时，$C$ 不可能更大，因为当 $C$ 增大时，${\\color{red}2}$ 部分会多出若干 $1$，那么 $B$ 就必须也在 $2$ 部分增加若干 $1$，那么 $B$ 就大于 $A$ 了，不符合题设。\n\n若 $A$ 的二进制表示中 $1$ 的个数大于 $2$，那么 ${\\color{red}3}$ 部分会多出若干 $1$，$B,C$ 中必要有一个在对应的位置去掉若干个 $1$ 来满足异或和为 $0$ 的条件，故要么 $B$ 变小要么 $C$ 变小，如果这时的 $A,C$ 在 $[l,r]$ 的范围内，那么之前的 $A,C$ 也一定在 $[l,r]$ 的范围内。\n\n若 $A$ 的二进制表示中只有一个 $1$，那么不存在满足条件的 $B,C$。\n\n### 代码\n\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <cstring>\n#include <cstdio>\n#include <cmath>\n\nusing namespace std;\nconst int N = 200200, V = 40;\n#define inf 0x3f3f3f3f3f3f3f3f\n#define int long long\n\nint l, r, k;\n\nvector <int> ans;\n\nvoid add(int x){\n    ans.push_back(x);\n}\n\ntemplate <typename types, typename... Args> void add(types x, Args... args){\n    add(x), add(args...);\n}\n\nsigned main(){\n    cin >> l >> r >> k;\n    if (k == 1) add(l);\n    else if (r - l + 1 <= 10) {\n        int len = r - l + 1, minans = inf, way = 0;\n        for (int i = 1; i < (1ll << len); i ++) {\n            int ans = 0, cnt = 0;\n            for (int j = 0; j < len; j ++)\n                if (i >> j & 1) {\n                    ans ^= (l + j);\n                    cnt ++;\n                }\n            if (cnt <= k && ans < minans) {\n                minans = ans;\n                way = i;\n            }\n        }\n        for (int i = 0; i < len; i ++)\n            if (way >> i & 1) add(l + i);\n    }\n    else if (k == 2) {\n        if (l & 1) l ++;\n        add(l, l + 1); \n    }\n    else if (k == 3) {\n        int flag = 0;\n        for (int i = 0; i <= V && !flag; i ++) \n            for (int j = i + 1; j <= V; j ++) {\n                int x = (1ll << i) | (1ll << j), y = x - 1, z = (x ^ y);\n                if (x <= r && z >= l) {add(x, y, z); flag = 1; break;}\n            }\n        if (!flag) {\n            if (l & 1) l ++;\n            add(l, l + 1); \n        }\n    }\n    else if (k >= 4) {\n        for (int i = l; i <= l + 4; i ++)\n            if (i % 4 == 0) {\n                add(i, i + 1, i + 2, i + 3); break;\n            }\n    }\n    int res = 0;\n    for (auto it : ans) res ^= it;\n    cout << res << '\\n';\n    cout << ans.size() << '\\n';\n    for (auto it : ans) cout << it << ' ';\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/xwubofp0"
+  },
+  {
+   "lid": "0ncwgxqo",
+   "title": "题解 CF460D 【Little Victor and Set】",
+   "category": 2,
+   "time": 1543382412,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 6813,
+    "name": "mrsrz"
+   },
+   "content": "首先，当$r-l+1$比较小的时候，直接$O(2^nn)$枚举。\n\n之后的讨论中，我们至少要保证区间长度大于等于5。\n\n对$k$分类讨论：\n\n1. $k=1$，则$l$最小。\n2. $k=2$，则任选一个偶数$p$，这个数和$p+1$的异或结果为1，选$p$和$p+1$即可。显然不可能再小了。\n3. $k=4$，则任选两个偶数$p,q$，则它们分别异或$p+1,q+1$后的结果为1，然后再异或起来得到0。要保证能这么选，区间长度至少5，所以不到的时候要暴力。\n4. $k > 4$，则按照$k=4$的选法即可。\n5. $k=3$，以下考虑这种情况。\n\n首先，按照$k=2$的选法，能得到异或和为1的选法。所以，我们要考虑能否得到异或和为0的选法。\n\n我们设$A\\oplus B\\oplus C=0$，且$A>B>C$。\n\n则，存在如下选取方法：\n\n$$A=100\\dots00100\\dots00$$\n$$B=100\\dots00011\\dots11$$\n$$C=000\\dots00111\\dots11$$\n\n发现，$A$有且仅有2个二进制位为1。设$A=2^x+2^y(x>y)$。\n\n而$B=A-1$，$C=2^{y+1}-1$。\n\n当$A$确定的时候，$C$不可能再大了，否则，$C$一定会在$y+2\\sim x-1$位中多出一些1来，而$B$也要相应加上这些1来抵消。那么显然不满足$A>B$了。\n\n若$A$的二进制1个数大于2，则一定会在$0\\sim y-1$位中多出一些1来，则需要$B$或$C$去掉相应位置的1来抵消，这样$A$变大了，$C$要么不变，要么变小。若此时的$A',C'$满足$l\\leqslant A'< C'\\leqslant r$，则显然也满足$l\\leqslant A< C\\leqslant r$。\n\n而若$A$只有一个二进制位为1，则不存在$C< B< A$使得$A\\oplus B\\oplus C=0$，因为$A$那个二进制位无法被抵消掉。\n\n上面的一大堆话说明了：如果有异或和为0的选法，则一定存在一种选法，满足$A$恰有2个二进制位为1，$B=A-1$，$C=A\\oplus B$。\n\n所以只需要枚举两个二进制位，然后判断$A,B,C$是否在$[l,r]$内即可。\n\n## Code：\n```cpp\n#include<cstdio>\n#include<vector>\n#define LL long long\nLL l,r;int k;\n#define D \"%I64d \"\nint main(){\n\tscanf(D D\"%d\",&l,&r,&k);\n\tif(r-l+1<=12){\n\t\tstd::vector<LL>v;\n\t\tfor(LL i=l;i<=r;++i)v.push_back(i);\n\t\tint sz=v.size(),C=1<<sz,zt=0;\n\t\tLL mn=1e17;\n\t\tfor(int i=1;i<C;++i)\n\t\tif(__builtin_popcount(i)<=k){\n\t\t\tLL ans=0;\n\t\t\tfor(int j=0;j<sz;++j)\n\t\t\tans^=(i>>j&1)*v[j];\n\t\t\tif(ans<mn)mn=ans,zt=i;\n\t\t}\n\t\tprintf(D\"\\n%d\\n\",mn,__builtin_popcount(zt));\n\t\tfor(int i=0;i<sz;++i)\n\t\tif(zt>>i&1)printf(D,v[i]);\n\t}else\n\tif(k==1)printf(D\"\\n1\\n\" D,l,l);else\n\tif(k==2)printf(\"1\\n2\\n\" D D,l+2>>1<<1,(l+2>>1<<1)+1);else\n\tif(k>=4)printf(\"0\\n4\\n\" D D D D,l+2>>1<<1,(l+2>>1<<1)+1,l+4>>1<<1,(l+4>>1<<1)+1);else{\n\t\tfor(int i=40;i;--i)\n\t\tfor(int j=i-1;~j;--j){\n\t\t\tLL A=(1LL<<i)|(1LL<<j),C=A^(A-1);\n\t\t\tif(C>=l&&A<=r){\n\t\t\t\tprintf(\"0\\n3\\n\" D D D,A,C,A-1);\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t\tprintf(\"1\\n2\\n\" D D,l+2>>1<<1,(l+2>>1<<1)+1);\n\t}\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/0ncwgxqo"
+  },
+  {
+   "lid": "sp6v0e75",
+   "title": "题解 CF460D 【Little Victor and Set】",
+   "category": 2,
+   "time": 1539569772,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 86324,
+    "name": "pkh68"
+   },
+   "content": "这道题的思路真奇妙啊（~~qwq~~）！\n\n### 解析\n\n我们观察题目，考虑构造最优解，可以发现，对于集合 $A$ { $2k$，$2k+1$ }，他们的异或和为1，对于集合 $B$ { $2k$，$2k+1$，$2k+2$，$2k+3$ }，他们的异或和为0，则它们是最优解与次优解。\n\n### $case1.$\n\n$k=1$ ,取 $l$ 即可。\n\n### $case2.$\n\n$k=2$ ,若有集合 $B$ ，则取 $B$ ,否则 $r-l+1=2$，且 $l$ 为奇数，此时比较 $l$ , $l$ $xor$ $r$ ,\t取最小值即可。\n\n### $case3.$\n\n$k=3$ ,考虑构造为0的解，枚举最高位，则$1$的个数为$2$,即：\n\n$$00...001...$$\n$$00...001...$$\n$$00...000...$$\n\n考虑下一位，若有$3$个$0$,则：\n\n$$00...0010...$$\n$$00...0010...$$\n$$00...0000...$$\n\n则不如取：\n\n$$00...0001...$$\n$$00...0001...$$\n$$00...0000...$$\n\n(注：这种情况必定成立，且定会枚举到。)\n\n所以可以贪心地构造出对于当前枚举的最高位最优的解，即使两个以$1$开头的数尽量小，以$0$开头的数尽量大（想一想，为什么）。\n\n即如下方案：\n\n$$00...110000...$$\n$$00...101111...$$\n$$00...011111...$$\n\n最后检查一下情况是否成立就行了，若找不到这样的解，则取集合 $B$ 即可。\n\n### $case4.$\n\n$k=4$ ,若有集合 $A$ ，则取 $A$ ,否则 $r-l+1=4$，且 $l$ 为奇数，此时取集合 $B$ 即可。\n\n\n### 附上我真心丑陋的代码：\n\n```cpp\n\n#include<iostream>\n#include<cstdio>\n#include<cstdlib>\n#define LL long long\n#define re register\nusing namespace std;\nLL l,r,k;\nint main(){\n\tscanf(\"%lld%lld%lld\",&l,&r,&k);\n\tif(k==1ll) printf(\"%lld\\n%lld\\n%lld\\n\",l,1ll,l);\n\telse if(k==2ll){\n\t\tif(l==1ll) printf(\"%lld\\n%lld\\n%lld\\n\",1ll,1ll,l);\n\t\telse if(r-l==1ll&&(l&1ll)){\n\t\t\tLL ans=l^(l+1);\n\t\t\tif(l<ans) printf(\"%lld\\n%lld\\n%lld\\n\",l,1ll,l);\n\t\t\telse printf(\"%lld\\n%lld\\n%lld %lld\\n\",ans,2ll,l,l+1);\n\t\t}\n\t\telse if(l&1ll) printf(\"%lld\\n%lld\\n%lld %lld\\n\",1ll,2ll,l+1,l+2);\n\t\telse printf(\"%lld\\n%lld\\n%lld %lld\\n\",1ll,2ll,l,l+1);\n\t}\n\telse if(k==3ll){\n\t\tbool flag=false;\n\t\tfor(re int i=62;i>=0;--i){\n\t\t\tLL d1=(1ll<<i),d2=(1ll<<(i-1));\n\t\t\tLL a=d1|d2,b=d1|(d2-1),c=d1-1;\n\t\t\tif((l<=a&&a<=r)&&(l<=b&&b<=r)&&(l<=c&&c<=r)){\n\t\t\t\tflag=true;\n\t\t\t\tprintf(\"%lld\\n%lld\\n%lld %lld %lld\\n\",0ll,3ll,a,b,c);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif(!flag){\n\t\t\tif(l&(1ll)) printf(\"%lld\\n%lld\\n%lld %lld\\n\",1ll,2ll,l+1,l+2);\n\t\t\telse printf(\"%lld\\n%lld\\n%lld %lld\\n\",1ll,2ll,l,l+1);\n\t\t}\n\t}\n\telse{\n\t\tif(r-l+1>4){\n\t\t\tif(l&1ll) printf(\"%lld\\n%lld\\n%lld %lld %lld %lld\\n\",0ll,4ll,l+1,l+2,l+3,l+4);\n\t\t\telse printf(\"%lld\\n%lld\\n%lld %lld %lld %lld\\n\",0ll,4ll,l,l+1,l+2,l+3);\n\t\t}\n\t\telse if(r-l+1==4ll){\n\t\t\tbool flag=false;\n\t\t\tfor(re int i=62;i>=0;--i){\n\t\t\t\tLL d1=(1ll<<i),d2=(1ll<<(i-1));\n\t\t\t\tLL a=d1|d2,b=d1|(d2-1),c=d1-1;\n\t\t\t\tif((l<=a&&a<=r)&&(l<=b&&b<=r)&&(l<=c&&c<=r)){\n\t\t\t\t\tflag=true;\n\t\t\t\t\tprintf(\"%lld\\n%lld\\n%lld %lld %lld\\n\",0ll,3ll,a,b,c);\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif(!flag){\n\t\t\t\tif(l&1ll) printf(\"%lld\\n%lld\\n%lld %lld\\n\",1ll,2ll,l+1,l+2);\n\t\t\t\telse printf(\"%lld\\n%lld\\n%lld %lld %lld %lld\\n\",0ll,4ll,l,l+1,l+2,l+3);\n\t\t\t}\n\t\t\t\n\t\t}\n\t}\n\treturn 0;\n}\n\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/sp6v0e75"
+  },
+  {
+   "lid": "v9plzxe1",
+   "title": "题解：CF460D Little Victor and Set（*2300）",
+   "category": 2,
+   "time": 1739441166,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1254235,
+    "name": "Priestess_SLG"
+   },
+   "content": "首先特判 $r-l+1\\le 20$ 的情况，可以直接暴力枚举。\n\n剩下的分类讨论：\n\n+ $k\\ge 4$，构造任意相邻四个元素即可，异或值为 $0$。\n+ $k=1$，构造最小值 $l$ 即可。\n+ $k=2$，构造 $2k,2k+1$ 相邻两个数即可，异或值为 $1$。\n+ $k=3$。考虑到构造 $k=2$ 时异或值就可以为 $1$，所以只需要考虑是否可以构造出 $0$。那么可以发现构造 $2^{j+1}-1,2^i+2^j-1,2^i+2^j$ 一定是最优解。贪心的理性证明，若钦定 $i$ 位置前两个数选择了 $1$，$j$ 位置后两个串选择了 $1$，那么为了贪心的让极差最小，肯定后面部分让后面两个串一直都选 $1$，第一个串 $i$ 后面一直都选 $0$ 最优。枚举 $i,j$ 判断是否有合法解即可。时间复杂度为 $O(\\log^2n)$ 可以随便通过。\n\n```cpp\n#pragma GCC optimize(3, \"Ofast\", \"inline\")\n#include <bits/stdc++.h>\n#define int long long\nusing namespace std;\nconst int N = 500100;\nconst int mod = 1e9 + 7;\nint a[N], n, s;\nint power(int a, int b, int c) {\n    int ans = 1;\n    while (b) {\n        if (b & 1) ans = ans * a % c;\n        a = a * a % c, b >>= 1;\n    }\n    return ans;\n}\nint inversion(int x, int mod) {\n    return power(x, mod - 2, mod);\n}\nint binom(int a, int b) {\n    if (a < b) return 0;\n    int res = 1;\n    a %= mod;\n    for (int i = 1; i <= b; ++i) res = res * (a - i + 1) % mod;\n    for (int i = 1; i <= b; ++i) res = res * inversion(i, mod) % mod;\n    return res;\n}\ninline int op(int x) { return x * 2 - 1; }\nsigned main() {\n    cin.tie(0)->sync_with_stdio(false);\n    int l, r, k;\n    cin >> l >> r >> k;\n    int mi = 1e18;\n    vector<int> res;\n    if (r - l <= 20) {\n        for (int i = 1; i < (1 << (r - l + 1)); ++i) {\n            if (__builtin_popcount(i) > k) continue;\n            int xr = 0;\n            for (int j = 0; j < r - l + 1; ++j)\n                if (i >> j & 1) xr ^= (j + l);\n            if (xr < mi) {\n                mi = xr;\n                res.clear();\n                for (int j = 0; j < r - l + 1; ++j)\n                    if (i >> j & 1) res.emplace_back(j + l);\n            }\n        }\n        cout << mi << '\\n' << res.size() << '\\n';\n        for (int &i : res) cout << i << ' ';\n        cout << '\\n';\n    } else if (k == 1) {\n        cout << l << '\\n' << 1 << '\\n' << l << '\\n';\n    } else if (k == 2) {\n        int id = -1, mi = 1e18;\n        for (int i = l; i < r && i <= l + 100; ++i)\n            if ((i ^ (i + 1)) < mi) mi = i ^ (i + 1), id = i;\n        cout << mi << '\\n' << 2 << '\\n';\n        cout << id << ' ' << id + 1 << '\\n';\n    } else if (k == 3) {\n        for (int i = 60; i; --i)\n            for (int j = i - 1; ~j; --j) {\n                int x = (1ll << i) | (1ll << j), b = x ^ (x - 1), c = x - 1;\n                if (x >= l && x <= r && b >= l && b <= r && c >= l && c <= r) {\n                    cout << 0 << '\\n' << 3 << '\\n' << x << ' ' << b << ' ' << c << '\\n';\n                    return 0;\n                }\n            }\n        int id = -1, mi = 1e18;\n        for (int i = l; i < r && i <= l + 100; ++i)\n            if ((i ^ (i + 1)) < mi) mi = i ^ (i + 1), id = i;\n        cout << mi << '\\n' << 2 << '\\n';\n        cout << id << ' ' << id + 1 << '\\n';\n    } else {\n        int id = -1, mi = 1e18;\n        for (int i = l; i + 2 < r && i <= l + 100; ++i)\n            if ((i ^ (i + 1) ^ (i + 2) ^ (i + 3)) < mi) mi = i ^ (i + 1) ^ (i + 2) ^ (i + 3), id = i;\n        cout << mi << '\\n' << 4 << '\\n';\n        cout << id << ' ' << id + 1 << ' ' << id + 2 << ' ' << id + 3 << '\\n';\n    }\n    return 0;\n}\n\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/v9plzxe1"
+  },
+  {
+   "lid": "ypqr0qig",
+   "title": "题解 CF460D 【Little Victor and Set】",
+   "category": 2,
+   "time": 1606538928,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 244059,
+    "name": "king_xbz"
+   },
+   "content": "超级恶心毒瘤的分类讨论构造题目，考察细心程度和进制运算的基本功；\n\n首先，通过之前做题的经验(CF15C)，我们知道，一个偶数xor(这个偶数+1)=1，而两对这样的异或组合异或和为0；\n\n而拼凑最小的异或和自然需要尽可能凑0，然后是1……。但是我们还应该考虑是否有别的能构成0的情况，比如$a\\ xor\\  b=c$，那么$a\\ xor\\ b\\ xor\\ c=0$，同理更多的数也满足条件。\n\n这样我们就有个大体笼统的思路了。\n\n具体需要分16类讨论：\n\n1:$k=1$\n\n2:$k=2,l=1$\n\n3:$k=2,len=2,l\\&1,l<l\\ xor \\ (l+1)$\n\n4:$k=2,len=2,l\\&1,l>=l\\ xor \\ (l+1)$\n\n5:$k=2,l\\&1,len!=2$\n\n6:$k=2,!(l\\&1),len!=2$\n\n7:$k=3,a\\ xor \\ b=c$\n\n8:$k=3,a\\ xor \\ b!=c,l\\&1$\n\n9:$k=3,a\\ xor \\ b!=c,!(l\\&1)$\n\n10:$len>=4,k>=4,!(l\\&1)$\n\n11:$len>4,k>=4,l\\&1$\n\n12:$len=4,l\\&1,a\\ xor \\ b\\ xor \\ c=0$\n\n13:$len=4,l\\&1,a\\ xor \\ b\\ xor \\ d=0$\n\n14:$len=4,l\\&1,a\\ xor \\ d\\ xor \\ c=0$\n\n15:$len=4,l\\&1,d\\ xor \\ b\\ xor \\ c=0$\n\n16:$len=4,l\\&1$除上面四种之外的情况\n\n还有，不开long long见祖宗\n\n完整注释代码：\n\n```cpp\n#include<bits/stdc++.h>\n#define fint register int\n#define H 5001\n#define N 3457984\n#define int long long\nusing namespace std;\nsigned main()\n{\n\tint l,r,k;\n\tcin>>l>>r>>k;\n\tint len=r-l+1;\n\tif(k==1)//只能选1个数异或，那就选最小的那个 \n\t{\n\t\tcout<<l<<endl<<1<<endl<<l;\n\t\treturn 0;\n\t}\n\telse \n\tif(k==2)//只能选两个数异或，最少就是个1，不然的话就是l^(l+1) \n\t{\n\t\tif(l==1) \n\t\tcout<<1<<endl<<1<<endl<<1;\n\t\telse \n\t\tif(len==2&&(l&1LL))\n\t\t{\n\t\t\tint ans=l^(l+1);\n\t\t\tif(l<ans) \n\t\t\tcout<<l<<endl<<1<<endl<<l;\n\t\t\telse \n\t\t\tcout<<ans<<endl<<2<<endl<<l<<\" \"<<l+1;\n\t\t\treturn 0;\n\t\t}\n\t\telse \n\t\tif(l&1LL)\n\t\t{\n\t\t\tcout<<1<<endl<<2<<endl<<l+1<<\" \"<<l+2;\n\t\t\treturn 0;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tcout<<1<<endl<<2<<endl<<l<<\" \"<<l+1;\n\t\t\treturn 0;\n\t\t}\n\t}\n\telse \n\tif(k==3)//选3个数，暴力枚举每种情况 \n\t{\n\t\tbool ff=0;\n\t\tfor(fint i=62;i>=0;--i)//枚举2^i下a^b=c的情况 \n\t\t{\n\t\t\tint x=(1LL<<i),y=(1LL<<(i-1));\n\t\t\tint a=x|y,b=x|(y-1),c=x-1;\n\t\t\tif(l<=a&&a<=r&&l<=b&&b<=r&&l<=c&&c<=r&&((a^b^c)==0))\n\t\t\t{\n\t\t\t\tff=1;\n\t\t\t\tcout<<0<<endl<<3<<endl<<a<<\" \"<<b<<\" \"<<c;\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t}\n\t\tif(!ff)\n\t\t{\n\t\t\tif(l&1LL) \n\t\t\tcout<<1<<endl<<2<<endl<<l+1<<\" \"<<l+2;\n\t\t\telse \n\t\t\tcout<<1<<endl<<2<<endl<<l<<\" \"<<l+1;\n\t\t\treturn 0;\n\t\t}\n\t}\n\telse\n\tif(len>=4&&k>=4)//有至少4个数异或且至少四个数可选 \n\t{\n\t\tif(l%2==0)//第一个数为偶数，直接取前四个 \n\t\tcout<<0<<endl<<4<<endl<<l<<\" \"<<l+1<<\" \"<<l+2<<\" \"<<l+3;\n\t\telse\n\t\tif(len>4)//第一个数为奇数，取第2，3，4，5个，此时需要区间内至少有5个数 \n\t\tcout<<0<<endl<<4<<endl<<l+1<<\" \"<<l+2<<\" \"<<l+3<<\" \"<<l+4;\n\t\telse\n\t\tif(len==4&&k==4&&l%2==1)\n\t\tgoto lb;\n\t\treturn 0;\n\t}\n\telse\n\tif(len==4&&(l&1LL))\n\t{\n\t\tlb:\n\t\tint a=l,b=l+1,c=l+2,d=r;\n\t\tif((a^b^c)==0)//此时需要满足三数相互异或和为0,总共4种可能情况 \n\t\t{\n\t\t\tcout<<0<<endl<<3<<endl<<a<<\" \"<<b<<\" \"<<c;\n\t\t\treturn 0;\n\t\t}\n\t\telse\n\t\tif((a^b^d)==0)\n\t\t{\n\t\t\tcout<<0<<endl<<3<<endl<<a<<\" \"<<b<<\" \"<<d;\n\t\t\treturn 0;\n\t\t}\n\t\telse\n\t\tif((a^d^c)==0)\n\t\t{\n\t\t\tcout<<0<<endl<<3<<endl<<a<<\" \"<<c<<\" \"<<d;\n\t\t\treturn 0;\n\t\t}\n\t\telse\n\t\tif((d^b^c)==0)\n\t\t{\n\t\t\tcout<<0<<endl<<3<<endl<<b<<\" \"<<c<<\" \"<<d;\n\t\t\treturn 0;\n\t\t}\n\t\telse//否则的话就是异或和为1，也就是第二个数(偶)^第三个数(奇) \n\t\t{\n\t\t\tcout<<1<<endl<<2<<endl<<b<<\" \"<<c;\n\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 0; \n}\n```\n\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ypqr0qig"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF460D",
+ "fetched_at": "2026-12-30T13:45:08+08:00",
+ "source": "luogu.com.cn"
+}

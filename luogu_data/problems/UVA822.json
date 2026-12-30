@@ -1,0 +1,76 @@
+{
+ "pid": "UVA822",
+ "type": "UVA",
+ "name": "客户中心模拟 Queue and A",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 207,
+ "totalAccepted": 65,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   0
+  ]
+ },
+ "samples": [
+  [
+   "3\n128 20 0 5 10\n134 25 5 6 7\n153 30 10 4 5\n4\n10 2 128 134\n11 1 134\n12 2 128 153\n13 1 153\n0",
+   "Scenario 1: All requests are serviced within 195 minutes."
+  ]
+ ],
+ "content": {
+  "name": "客户中心模拟 Queue and A",
+  "background": "",
+  "description": "[problemUrl]: https://uva.onlinejudge.org/index.php?option=com_onlinejudge&Itemid=8&category=10&page=show_problem&problem=763\n\n[PDF](https://uva.onlinejudge.org/external/8/p822.pdf)\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA822/cd8afd023d9fc5d2b87c47d5325df72809b38882.png)",
+  "formatI": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA822/264435599a99398629f6b676aef8384ebe3ef902.png)",
+  "formatO": "![](https://cdn.luogu.com.cn/upload/vjudge_pic/UVA822/56ed83e2220f9139085ef98eeefb489a438a42be.png)",
+  "hint": "",
+  "locale": "en"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "wbctgpj9",
+   "title": "题解 UVA822 【Queue and A】",
+   "category": 2,
+   "time": 1544261163,
+   "upvote": 6,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 84282,
+    "name": "andyli"
+   },
+   "content": "核心部分的逻辑是将所有要发生的事情用事件来表示，用优先级队列来维护所有的事件，循环着每次从中取出最早的一个事件，然后按照时间类型进行分类处理：\n```cpp\nstruct Event\n{\n\tint time, id;\n    bool isRorC; // 是请求到达还是客服空闲事件\n};\n```\n\n输入时，每种请求就实现生成`num`个事件放到事件队列中。模拟的循环中，每个时间点，用`multiset<int>`作为要服务的请求队列，使用`multiset`是因为队列中可能用相同主题的请求。同时用一个`set`维护空闲的客服编号。\n\n首先取出所有时间相同的队首事件，挨个进行处理。\n1. 如果是请求事件，就放到请求队列。\n2. 如果是客服事件，就将客服加到空闲客服集合中。\n\n然后就是针对当前空闲客服以及请求队列中的请求进行匹配处理。\n\n```cpp\nwhile (请求队列非空 && 空闲客服集合非空)\n{\n\t(1) 针对每个请求建立一个集合set<int>，放置所有可以服务此请求的客服编号，编号排序规则参考题目的表述。\n    (2) 先将每个客服按照优先级分配到其能处理的每个任务的集合中。\n    (3) 如果没有进行匹配，直接退出while循环。\n    (4) 按照之前分配好的任务集合给客服分配任务，对于每个分配好的客服，要构造一个其变为空闲的事件，放入事件队列。\n}\n```\n\n完整程序如下：\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <queue>\n#include <cmath>\n#include <set>\n#include <map>\nusing namespace std;\nconst int maxn = 21, maxm = 8;\n\nstruct Event\n{\n\tint time, id;\n\tbool isRorC;\n\tbool operator<(const Event &rhs) const { return time > rhs.time; }\n\tEvent(int t, int i, bool isr = true) : time(t), id(i), isRorC(isr) {}\n};\n\nstruct ReqInfo\n{\n\tint tid, num, t0, t, dt;\n} reqs[maxn];\n\nstruct StaffInfo\n{\n\tint tids[maxn], pid, k, idx, last, req;\n\tbool operator<(const StaffInfo &rhs) const\n\t{\n\t\treturn last < rhs.last || (last == rhs.last && pid < rhs.pid);\n\t}\n} staffs[maxm];\n\nstruct Comp\n{\n\tbool operator()(int lhs, int rhs) const { return staffs[lhs] < staffs[rhs]; }\n};\n\nmultiset<int> rQs;\npriority_queue<Event> em;\nset<int> freeStaffs;\nset<int, Comp> rt[maxn];\nint n, m, kase = 0;\n\nvoid solve()\n{\n\tint Time = em.top().time;\n\twhile (!em.empty() && Time == em.top().time)\n\t{\n\t\tconst auto &e = em.top();\n\t\tif (e.isRorC)\n\t\t\trQs.insert(e.id);\n\t\telse\n\t\t\tfreeStaffs.insert(e.id);\n\t\tem.pop();\n\t}\n\twhile (!rQs.empty() && !freeStaffs.empty())\n\t{\n\t\tfor (int i = 0; i < n; i++)\n\t\t\trt[i].clear();\n\t\tbool canAssign = false;\n\t\tfor (auto &i : freeStaffs)\n\t\t{\n\t\t\tauto &si = staffs[i];\n\t\t\tfor (int j = 0; j < si.k; j++)\n\t\t\t{\n\t\t\t\tint tid = si.tids[j];\n\t\t\t\tif (!rQs.count(tid))\n\t\t\t\t\tcontinue;\n\t\t\t\tcanAssign = true;\n\t\t\t\trt[tid].insert(si.idx);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tif (!canAssign)\n\t\t\tbreak;\n\t\tfor (int i = 0; i < n; i++)\n\t\t{\n\t\t\tauto &ss = rt[i];\n\t\t\twhile (rQs.count(i) && !ss.empty())\n\t\t\t{\n\t\t\t\trQs.erase(rQs.find(i));\n\t\t\t\tint si = *(ss.begin());\n\t\t\t\tauto &s = staffs[si];\n\t\t\t\ts.last = Time;\n\t\t\t\tem.push(Event(Time + reqs[i].t, s.idx, false));\n\t\t\t\tfreeStaffs.erase(s.idx);\n\t\t\t\tss.erase(si);\n\t\t\t}\n\t\t}\n\t}\n\tif (em.empty())\n\t\tcout << \"Scenario \" << ++kase << \": All requests are serviced within \" << Time << \" minutes.\" << endl;\n}\n\nint main()\n{\n\tmap<int, int> tids;\n\twhile (cin >> n && n)\n\t{\n\t\tfreeStaffs.clear(), tids.clear(), rQs.clear();\n\t\tfor (int i = 0; i < n; i++)\n\t\t{\n\t\t\tauto &r = reqs[i];\n\t\t\tcin >> r.tid >> r.num >> r.t0 >> r.t >> r.dt;\n\t\t\ttids[r.tid] = i;\n\t\t\tr.tid = i;\n\t\t\tfor (int j = 0; j < r.num; j++)\n\t\t\t\tem.push(Event(r.t0 + r.dt * j, i));\n\t\t}\n\t\tcin >> m;\n\t\tfor (int i = 0; i < m; i++)\n\t\t{\n\t\t\tauto &s = staffs[i];\n\t\t\tcin >> s.pid >> s.k;\n\t\t\tfor (int j = 0; j < s.k; j++)\n\t\t\t{\n\t\t\t\tcin >> s.tids[j];\n\t\t\t\ts.tids[j] = tids[s.tids[j]];\n\t\t\t}\n\t\t\ts.last = 0;\n\t\t\ts.idx = i;\n\t\t\tem.push(Event(0, s.idx, false));\n\t\t}\n\t\twhile (!em.empty())\n\t\t\tsolve();\n\t}\n\treturn 0;\n}\n```\n\n此类离散事件模拟类的题目最关键是要掌握事件概念的抽象方法以及优先级队列的使用。UVa212也是一个很好的此类题目。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/wbctgpj9"
+  },
+  {
+   "lid": "ziugc2m8",
+   "title": "题解：UVA822 客户中心模拟 Queue and A",
+   "category": 2,
+   "time": 1770193483,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1430407,
+    "name": "#SUSPENDED#"
+   },
+   "content": "# 题解\n这题就是一个纯模拟（~~烦死我了~~）。想象一下有个客服中心，有几种不同的业务类型（比如投诉、咨询、退货这些），每种业务都有客户请求不断地来。同时还有几个客服人员，每个客服会处理某些业务，而且对不同业务还有优先级。\n\n考虑用一个**优先队列**（时间排序）来管理事件，队列里放两种事件：客户请求到达、客服处理完成。每个事件包含时间和类型。每次取出最早的事件处理（如果是请求到达：放入对应主题队列，并安排下一个到达；如果是客服完成：释放客服，统计完成数）。\n\n每次事件处理后，让所有空闲客服按优先级找自己能处理的第一个有请求的主题。如果多个客服选中同一个请求（同一主题的队列头），按规则（上次开始时间早的优先，时间相同则 id 小的优先）选一个客服，其他客服继续选别的。\n# Code\n```cpp\n#include<iostream>\n#include<queue>\nusing namespace std;\n\nstruct Evt{\n    int tm;\n    int tp;\n    int id;\n    bool operator>(const Evt& o)const{\n        if(tm!=o.tm)return tm>o.tm;\n        return tp>o.tp;\n    }\n};\n\nint n,m;\nint tid[20],tnm[20],tt0[20],ttr[20],tdt[20];\nint pid[5],kk[5],tlst[5][20];\nint q[20][1000],qf[20],qr[20];\nint gr[20];\nint ag[5],al[5];\npriority_queue<Evt,vector<Evt>,greater<Evt> > evq;\nint tot,done,ans;\n\nvoid fnd(int ct){\n    int as[5]={0};\n    while(1){\n        int ch=0;\n        int cnt[20]={0};\n        int lst[20][5];\n        for(int j=0;j<m;j++){\n            if(ag[j]==0&&as[j]==0){\n                int sel=-1;\n                for(int x=0;x<kk[j];x++){\n                    int ti=tlst[j][x];\n                    if(qf[ti]<qr[ti]){\n                        sel=ti;\n                        break;\n                    }\n                }\n                if(sel!=-1){\n                    lst[sel][cnt[sel]++]=j;\n                }\n            }\n        }\n        for(int t=0;t<n;t++){\n            if(cnt[t]>0){\n                int bj=lst[t][0];\n                for(int i=1;i<cnt[t];i++){\n                    int j=lst[t][i];\n                    if(al[j]<al[bj]||(al[j]==al[bj]&&pid[j]<pid[bj])){\n                        bj=j;\n                    }\n                }\n                if(qf[t]<qr[t]){\n                    qf[t]++;\n                    ag[bj]=1;\n                    al[bj]=ct;\n                    evq.push(Evt{ct+ttr[t],1,bj});\n                    as[bj]=1;\n                    ch=1;\n                }\n            }\n        }\n        if(ch==0)break;\n    }\n}\n\nint main(){\n    int sce=0;\n    while(1){\n        cin>>n;\n        if(n==0)break;\n        sce++;\n        for(int i=0;i<n;i++){\n            cin>>tid[i]>>tnm[i]>>tt0[i]>>ttr[i]>>tdt[i];\n            qf[i]=qr[i]=0;\n            gr[i]=0;\n        }\n        cin>>m;\n        for(int j=0;j<m;j++){\n            cin>>pid[j]>>kk[j];\n            for(int x=0;x<kk[j];x++){\n                int tval;\n                cin>>tval;\n                int tdx=-1;\n                for(int ti=0;ti<n;ti++){\n                    if(tid[ti]==tval){\n                        tdx=ti;\n                        break;\n                    }\n                }\n                tlst[j][x]=tdx;\n            }\n            ag[j]=0;\n            al[j]=-1;\n        }\n        while(!evq.empty())evq.pop();\n        tot=done=ans=0;\n        for(int i=0;i<n;i++){\n            tot+=tnm[i];\n            if(tnm[i]>0){\n                evq.push(Evt{tt0[i],0,i});\n            }\n        }\n        int fl=0;\n        while(!fl&&done<tot){\n            Evt ev=evq.top();\n            evq.pop();\n            int ct=ev.tm;\n            if(ev.tp==0){\n                int ti=ev.id;\n                if(gr[ti]<tnm[ti]){\n                    q[ti][qr[ti]++]=ct;\n                    gr[ti]++;\n                    if(gr[ti]<tnm[ti]){\n                        evq.push(Evt{ct+tdt[ti],0,ti});\n                    }\n                }\n            }else{\n                int aj=ev.id;\n                done++;\n                if(done==tot){\n                    ans=ct;\n                    fl=1;\n                }\n                ag[aj]=0;\n            }\n            if(!fl){\n                while(!evq.empty()&&evq.top().tm==ct){\n                    ev=evq.top();\n                    evq.pop();\n                    if(ev.tp==0){\n                        int ti=ev.id;\n                        if(gr[ti]<tnm[ti]){\n                            q[ti][qr[ti]++]=ct;\n                            gr[ti]++;\n                            if(gr[ti]<tnm[ti]){\n                                evq.push(Evt{ct+tdt[ti],0,ti});\n                            }\n                        }\n                    }else{\n                        int aj=ev.id;\n                        done++;\n                        if(done==tot){\n                            ans=ct;\n                            fl=1;\n                        }\n                        ag[aj]=0;\n                    }\n                    if(fl)break;\n                }\n            }\n            if(!fl){\n                fnd(ct);\n            }\n        }\n        cout<<\"Scenario \"<<sce<<\": All requests are serviced within \"<<ans<<\" minutes.\"<<endl;\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ziugc2m8"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/UVA822",
+ "fetched_at": "2026-12-30T13:51:48+08:00",
+ "source": "luogu.com.cn"
+}

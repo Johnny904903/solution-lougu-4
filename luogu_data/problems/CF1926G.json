@@ -1,0 +1,208 @@
+{
+ "pid": "CF1926G",
+ "type": "CF",
+ "name": "Vlad and Trouble at MIT",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  152
+ ],
+ "tagNames": [
+  "树形 DP"
+ ],
+ "totalSubmit": 167,
+ "totalAccepted": 115,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   256000
+  ]
+ },
+ "samples": [
+  [
+   "3\n3\n1 1\nCSP\n4\n1 2 2\nPCSS\n4\n1 2 2\nPPSS",
+   "1\n1\n2"
+  ]
+ ],
+ "content": {
+  "name": "Vlad and Trouble at MIT",
+  "background": null,
+  "description": "Vladislav 有一个儿子，非常想去 MIT。MIT（摩尔多瓦理工学院）的学生宿舍可以用一棵有 $n$ 个顶点的树来表示，每个顶点代表一个房间，且每个房间里正好有一名学生。一棵树是一个有 $n$ 个顶点和 $n-1$ 条边的连通无向图。\n\n今晚有三类学生：\n\n- 想要开派对并播放音乐的学生（用 $\\texttt{P}$ 标记）；\n- 想要睡觉并享受安静的学生（用 $\\texttt{S}$ 标记）；\n- 不在乎的学生（用 $\\texttt{C}$ 标记）。\n\n最初，所有的边都是薄墙，音乐可以穿透薄墙传播，所以当某个开派对的学生播放音乐时，所有房间都能听到。然而，我们可以在任意边上安装厚墙——厚墙可以阻挡音乐的传播。\n\n学校希望安装一些厚墙，使得每个开派对的学生都能播放音乐，但没有任何想睡觉的学生能听到音乐。\n\n由于学校在冠名权诉讼中损失了大量资金，他们希望你帮忙计算需要使用的最少厚墙数量。",
+  "formatI": "第一行包含一个整数 $t$（$1 \\leq t \\leq 1000$），表示测试用例的数量。\n\n每个测试用例的第一行包含一个整数 $n$（$2 \\leq n \\leq 10^5$），表示树的顶点数。\n\n每个测试用例的第二行包含 $n-1$ 个整数 $a_2, \\dots, a_n$（$1 \\leq a_i < i$），表示在树中第 $i$ 个顶点与 $a_i$ 之间有一条边。\n\n每个测试用例的第三行包含一个长度为 $n$ 的字符串 $s$，由字符 $\\texttt{P}$、$\\texttt{S}$ 和 $\\texttt{C}$ 组成，表示第 $i$ 个学生的类型为 $s_i$。\n\n所有测试用例中 $n$ 的总和不超过 $10^5$。",
+  "formatO": "对于每个测试用例，输出一个整数，表示需要安装的最少厚墙数量。",
+  "hint": "在第一个样例中，我们可以在房间 $1$ 和 $2$ 之间安装一堵厚墙，如下图所示。不能不安装墙，否则房间 $3$ 的音乐会传到房间 $2$，而房间 $2$ 的学生想要睡觉，所以答案是 $1$。当然，也存在其他可行方案。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1926G/db6834436606f869a9404c7ce68aa100c7fe544a.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 10,
+ "solutions_fetched": 10,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "5netikm9",
+   "title": "CF1926G 题解",
+   "category": 2,
+   "time": 1708747806,
+   "upvote": 12,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 965685,
+    "name": "yyrwlj"
+   },
+   "content": "## 思路\n\n树形 dp 板子题。\n\n定义状态 $f_{u,0/1}$ 表示把点 $u$ 看作 P 或 S 的最小花费。\n\n这个状态是针对 C 类型定义的，因为 P 和 S 只能看作它们本身，如果当前点是 P 或 S，那就把这个点对应的另外一种类型的 dp 值设为正无穷。\n\n然后对于每个节点的直接相连的点（除父节点），要么跟当前节点看作的类型相同，或者不同，但是代价要加一，两者取较小值即可。\n\n以任意节点为根节点开始 dp，最后的答案就是选定的根节点的两种可能类型的较小值。\n\n## Code\n\n```cpp\n#include <iostream>\nusing namespace std;\nconst int N = 100005;\nstruct Edge{\n    int to, nxt;\n}g[N << 1];\nint h[N], idx;\nint f[N][2];\nchar s[N];\nvoid add(int a,int b)\n{\n    g[++idx].to = b, g[idx].nxt = h[a], h[a] = idx;\n}\nvoid dfs(int u,int fa)\n{\n    f[u][0] = f[u][1] = 0;\n    for (int i = h[u]; i; i = g[i].nxt)\n    {\n        int j = g[i].to;\n        if (j == fa)\n            continue;\n        dfs(j, u);\n        f[u][0] += min(f[j][0], f[j][1] + 1);\n        f[u][1] += min(f[j][1], f[j][0] + 1);\n    }\n    if (s[u] == 'P')\n        f[u][1] = 1e9;\n    else if (s[u] == 'S')\n        f[u][0] = 1e9;\n}\nvoid work()\n{\n    int n;\n    scanf(\"%d\", &n);\n    for (int i=1;i<=n;i++)\n        h[i] = 0;\n    idx = 0;\n    for (int i=2;i<=n;i++)\n    {\n        int a;\n        scanf(\"%d\", &a);\n        add(i, a);\n        add(a, i);\n    }\n    scanf(\"%s\", s + 1);\n    dfs(1, 1);\n    printf(\"%d\\n\", min(f[1][0], f[1][1]));\n}\nint main()\n{\n    int T;\n    cin >> T;\n    while (T--)\n        work();\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5netikm9"
+  },
+  {
+   "lid": "50688t9s",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1787580811,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1371385,
+    "name": "_Kevin_Huang"
+   },
+   "content": "感觉这题挺好想的。\n\n如果一个连通块内同时存在 $\\texttt{P}$、$\\texttt{S}$，需要断开。\n\n对于一个节点组成的树，需要断开 $0$ 条边。如果当前是 $\\texttt{P}$，且子树含有 $\\texttt{S}$，需要断开，断开的边数增加 $1$。反过来也是一样的。\n\n对于合并信息，只需要知道子树的连通块是否有冲突，不需要关心具体哪里断开了。\n\n树形 DP 就非常自然地出来了。\n\n- $dp[cur][0]$ 表示子树包含 $\\texttt{C}$。\n- $dp[cur][1]$ 表示子树包含 $\\texttt{P}$ 且无 $\\texttt{S}$。\n- $dp[cur][2]$ 就是 $1$ 的情况反过来。\n\n合并的时候，如果子节点有 $1$、$2$，必须断，否则都可以，取最小值。\n\n贴出主要代码。\n\n```cpp\nconst int inf = 1e9;\nvector<array<int, 3>> dp(n + 1, {inf, inf, inf});\nauto dfs = [&](auto&& self, int cur, int parent) -> void {\n  dp[cur][t[cur]] = 0;\n  for (auto& x : graph[cur]) {\n    if (x == parent) continue;\n    self(self, x, cur);\n    array<int, 3> nxt{inf, inf, inf};\n    for (int i = 0; i < 3; i++) {\n      for (int j = 0; j < 3; j++) {\n        if (dp[cur][i] == inf || dp[x][j] == inf) continue;\n        // 切边\n        nxt[i] = min(nxt[i], dp[cur][i] + dp[x][j] + 1);\n        // 不切\n        if ((i == 1 && j == 2) || (j == 1 && i == 2)) continue;    // 必须断\n        int type = (i == 0 ? j : i);\n        nxt[type] = min(nxt[type], dp[cur][i] + dp[x][j]);\n      }\n    }\n    dp[cur] = nxt;\n  }\n};\ndfs(dfs, 1, 0);\ncout << *ranges::min_element(dp[1]) << endl;\n```\n\n:::info[完整代码]\n```cpp\n#include <bits/stdc++.h>\n\nusing namespace std;\n\nvoid solve() {\n  int n;\n  cin >> n;\n  vector<vector<int>> graph(n + 1);\n  for (int i = 2; i <= n; i++) {\n    int p;\n    cin >> p;\n    graph[i].push_back(p);\n    graph[p].push_back(i);\n  }\n  vector<int> t(n + 1);\n  for (int i = 1; i <= n; i++) {\n    char c;\n    cin >> c;\n    t[i] = (c == 'C' ? 0 : (c == 'P' ? 1 : 2));\n  }\n  const int inf = 1e9;\n  vector<array<int, 3>> dp(n + 1, {inf, inf, inf});\n  auto dfs = [&](auto&& self, int cur, int parent) -> void {\n    dp[cur][t[cur]] = 0;\n    for (auto& x : graph[cur]) {\n      if (x == parent) continue;\n      self(self, x, cur);\n      array<int, 3> nxt{inf, inf, inf};\n      for (int i = 0; i < 3; i++) {\n        for (int j = 0; j < 3; j++) {\n          if (dp[cur][i] == inf || dp[x][j] == inf) continue;\n          // 切边\n          nxt[i] = min(nxt[i], dp[cur][i] + dp[x][j] + 1);\n          // 不切\n          if ((i == 1 && j == 2) || (j == 1 && i == 2)) continue;    // 必须断\n          int type = (i == 0 ? j : i);\n          nxt[type] = min(nxt[type], dp[cur][i] + dp[x][j]);\n        }\n      }\n      dp[cur] = nxt;\n    }\n  };\n  dfs(dfs, 1, 0);\n  cout << *ranges::min_element(dp[1]) << endl;\n}\n\nint main() {\n  ios::sync_with_stdio(false);\n  cin.tie(nullptr);\n\n  int t;\n  cin >> t;\n  while (t--) solve();\n}\n```\n:::",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/50688t9s"
+  },
+  {
+   "lid": "f6likyd3",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1744795703,
+   "upvote": 3,
+   "replyCount": 4,
+   "favorCount": 0,
+   "author": {
+    "uid": 889336,
+    "name": "ydc66"
+   },
+   "content": "[题目链接](https://codeforces.com/problemset/problem/1926/G)  \n\n### 题目描述  \n给定一棵包含 $n$ 个节点的树结构，每个节点标记为 $\\text{C}$（普通）、$\\text{S}$（需要安静）或 $\\text{P}$（播放音乐）。要求删除最少的边，使得任意连通块中不同时存在 $\\text{S}$ 和 $\\text{P}$ 类型节点。求最少需要删除的边数。  \n\n### 思路  \n将树分割为若干子树，最终每个连通块只能是以下三种情况之一：  \n  • 仅含 $\\text{S}$ 和 $\\text{C}$ 节点。  \n  • 仅含 $\\text{P}$ 和 $\\text{C}$ 节点。  \n  • 仅含 $\\text{C}$ 节点。  \n  • 等价于将树分割为两个超集：$\\text{S}$-集合 和 $\\text{P}$-集合。  \n\n需要找到某种划分方式使得需要删除的边最少，考虑最小割。  \n\n### 建图方法  \n定义虚拟源点 $S$ 和汇点 $T$：  \n   • $\\text{S}$ 节点必须与源点连通。  \n     → $S$ 向所有 $\\text{S}$ 节点连容量 $\\infty$ 的边。  \n   • $\\text{P}$ 节点必须与汇点连通。  \n     → 所有 $\\text{P}$ 节点向 $T$ 连容量 $\\infty$ 的边。  \n   • 原树边建立双向容量 $1$ 的边（割断代价为 $1$）。  \n\n最小割值即为使 $\\text{S}$ 集合与 $\\text{P}$ 集合完全隔离的最小删除边数。  \n\n### 复杂度分析  \n• **时间复杂度**：$O(n\\sqrt{n})$。  \n  Dinic 算法在单位容量网络中的优异表现。  \n• **空间复杂度**：$O(n)$。  \n\n### 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\n\ntemplate <typename T>\nstruct MaxFlow {        // 基于Dinic\n\tconst int inf = 1e9;// 常量\n\t// 链式前向星\n\tstruct edge {\n\t\tint ne, to;\n\t\tT cap;// 容量\n\t};\n\tvector<int> h;\n\tint idx = 1;// 注意idx一定得从1开始\n\tMaxFlow() {}\n\tMaxFlow(int _n) {\n\t\tset_size(_n);\n\t}\n\tint s, t;           // 源点 汇点\n\tint n;              // 点数\n\tvector<edge> e;     // 存图\n\tvector<int> de, cur;// 深度 当前弧优化\n\tvoid _add(int u, int v, T cap) {\n\t\t++idx;\n\t\te.push_back({h[u], v, cap});\n\t\th[u] = idx;\n\t}\n\tvoid add(int u, int v, T cap) {\n\t\t_add(u, v, cap);\n\t\t_add(v, u, 0);// 建反边\n\t}\n\tvoid set_size(int _n) {\n\t\tn = _n;\n\t\th.assign(n + 50, 0);\n\t\tidx = 1;\n\t\te.resize(2);// 初始化为2，因为idx从1开始\n\t\tde.assign(n + 50, inf);\n\t\tcur.assign(n + 50, 0);\n\t}\n\t//\n\tbool bfs() {// 构建分层图\n\t\t//每个节点层次初始化\n\t\tfor (int i = 1; i <= n; i++) de[i] = inf;\n\t\tqueue<int> q;\n\t\tq.push(s);\n\t\tde[s] = 0;//源点初始化为1\n\t\tcur[s] = h[s];\n\n\t\twhile (!q.empty()) {\n\t\t\tint u = q.front();\n\t\t\tq.pop();\n\t\t\tfor (int i = h[u]; i; i = e[i].ne) {\n\t\t\t\tint v = e[i].to;\n\t\t\t\t//找有剩余流量且未被访问过的边\n\t\t\t\tif (e[i].cap > 0 && de[v] == inf) {\n\t\t\t\t\tq.push(v);\n\t\t\t\t\tcur[v] = h[v];\n\t\t\t\t\tde[v] = de[u] + 1;//分层\n\t\t\t\t\t//如果到达汇点，进行dfs\n\t\t\t\t\tif (v == t) return true;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn false;\n\t}\n\tT dfs(int u, T sum) {\n\t\tif (u == t) return sum;\n\t\t//sum是流入这个点的流量\n\t\tT flow = 0;// flow是流出的流量\n\t\t//注意流量不能为负数\n\t\tfor (int i = cur[u]; i && sum > 0; i = e[i].ne) {\n\t\t\tcur[u] = i;\n\t\t\tint v = e[i].to;\n\t\t\tif (e[i].cap > 0 && (de[v] == de[u] + 1)) {\n\t\t\t\tT k = dfs(v, min(sum, e[i].cap));//增广\n\t\t\t\tif (k == 0) de[v] = inf;\n\t\t\t\te[i].cap -= k;    //正边减\n\t\t\t\te[i ^ 1].cap += k;//反边加\n\t\t\t\tflow += k;\n\t\t\t\tsum -= k;\n\t\t\t}\n\t\t}\n\t\treturn flow;\n\t}\n\tT Dinic() {\n\t\tT flow = 0;\n\t\twhile (bfs()) {\n\t\t\tflow += dfs(s, inf);\n\t\t}\n\t\treturn flow;\n\t}\n};\nvoid _solve() {\n\tconst int inf = 1e9;\n\tint n;\n\tcin >> n;\n\tMaxFlow<int> f(n + 2);\n  // n+2为源点，n+1为汇点\n\tint s = n + 2, t = s - 1;\n\tf.s = s, f.t = t;\n  // 连树边（注意是双向边）\n\tfor (int i = 2; i <= n; i++) {\n\t\tint x;\n\t\tcin >> x;\n\t\tf.add(i, x, 1);\n\t\tf.add(x, i, 1);\n\t}\n\tfor (int i = 1; i <= n; i++) {\n\t\tchar x;\n\t\tcin >> x;\n\t\tif (x == 'S') f.add(s, i, inf);\n\t\tif (x == 'P') f.add(i, t, inf);\n\t}\n\tcout << f.Dinic() << endl;\n}\n\nint main() {\n\tint T = 1;\n\tcin >> T;\n\n\twhile (T--) _solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/f6likyd3"
+  },
+  {
+   "lid": "mhombdsh",
+   "title": "CF1926G Vlad and Trouble at MIT 题解",
+   "category": 2,
+   "time": 1708600291,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 565742,
+    "name": "Rain_zyl"
+   },
+   "content": "## 题目大意\n\n给定一个带点权的树，点权为 `C`、`S`、`P` 的任意一个。请你删掉最小数量的边，使得 `S` 和 `P` 不连通。输出最小数量。\n\n- 题外话\n\n同学们不要误会，点权不是在引用某个比赛的简称，而是分别代表：\n\n1. `C`：don't **C**are.\n2. `S`：enjoy **S**ilence.\n3. `P`：**P**arty and **P**lay music.\n\n## 题目分析\n\n显然是要树形 dp。考虑 $f_{i,0/1,0/1}$ 表示 $i$ 的子树已经满足条件，是否有 `S` 与 $i$ 父亲依旧连通，是否有 `P` 与 $i$ 的父亲依旧连通的最小删边数。\n\n转移很简单，处理到 $x$ 时，枚举 $x$ 的儿子 $y$ 与两者的状态，如果两者状态矛盾，则断掉边 $(x,y)$ ，即转移时加上 $1$，否则直接转移。\n\n初始化就根据节点的点权而定。\n\n复杂度 $O(n)$。\n\n```cpp\n#include<bits/stdc++.h>\n#define ll long long\n#define int ll\n#define rep(x,y,z) for(int x=(y);x<=(z);x++)\n#define e(x) for(int i=h[x],y=to[i];i;i=nxt[i],y=to[i])\ninline int read(){int s=0,w=1;char c=getchar();while(c<48||c>57) {if(c=='-') w=-1;c=getchar();}while(c>=48&&c<=57)s=(s<<1)+(s<<3)+c-48,c=getchar();return s*w;}\nusing namespace std;\nconst int N =1e5+5;\nint n,h[N],to[N],nxt[N],cnt;\nvoid add_(int a,int b){\n\tto[++cnt]=b,nxt[cnt]=h[a],h[a]=cnt;\n}\nint f[N][2][2]; \nstring s;\nvoid dp(int x){\n\tmemset(f[x],0,sizeof(f[x]));\n\tif(s[x]=='S')f[x][0][1]=f[x][0][0]=n+1;\n\tif(s[x]=='P')f[x][1][0]=f[x][0][0]=n+1;\n\te(x){\n\t\tdp(y);\n\t\tif(s[x]=='P'){\n\t\t\tf[x][0][1]+=min({f[y][1][0]+1,f[y][0][1],f[y][0][0]});\n\t\t}\n\t\tif(s[x]=='S'){\n\t\t\tf[x][1][0]+=min({f[y][1][0],f[y][0][1]+1,f[y][0][0]});\n\t\t}\n\t\tif(s[x]=='C'){\n\t\t\tf[x][0][0]+=min({f[y][1][0]+1,f[y][0][1]+1,f[y][0][0]});\n\t\t\tf[x][1][0]+=min({f[y][0][0],f[y][1][0],f[y][0][1]+1});\n\t\t\tf[x][0][1]+=min({f[y][0][0],f[y][1][0]+1,f[y][0][1]});\n\t\t}\n\t}\n}\nvoid clear(){\n\trepn(i)h[i]=0;\n\tcnt=0;\n}\nvoid Main(){\n\tn=read();\n\trep(i,2,n)add_(read(),i);\n\tcin >>s,s='#'+s;\n\tdp(1);\n\tcout <<min({f[1][1][0],f[1][0][0],f[1][0][1]})<<'\\n';\n\tclear();\n}\nsigned main(){\n\tint T=read();\n\twhile(T--)Main();\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/mhombdsh"
+  },
+  {
+   "lid": "47oi94g4",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1753436963,
+   "upvote": 2,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 1145280,
+    "name": "Trent900"
+   },
+   "content": "# CF1926G\n- 树形 DP。S 和 P 都只有一种状态，C 有两种状态。状态对应的值是这个子树最少需要放多少堵墙。\n- 枚举当前节点的状态，从儿子转移过来（求和），如果当前的状态与儿子的状态不一样，就要在这条边上放一堵墙（当前状态对应的值再加一）。\n# 代码\n- 对于 S、P 不存在的状态，赋一个极大值即可。\n```cpp\n#include <bits/stdc++.h>\n#define ll long long\nusing namespace std;\n/*\nFace the Fear, Make the Future.\nFILE OPERATION IF NEEDED!!!\nProblem: G. Vlad and Trouble at MIT\n*/\n\nconst int N = 1e5 + 7;\nvector<int> g[N];\nint dp[N][2];\nchar sta[N];\n\nvoid dfs(int u, int fa){\n    if(sta[u] == 'P') dp[u][1] = 0;\n    else if(sta[u] == 'S') dp[u][0] = 0;\n    else dp[u][0] = dp[u][1] = 0;\n    for(int v: g[u]) if(v != fa){\n        dfs(v, u);\n        if(sta[u] != 'S') dp[u][1] += min(dp[v][0] + 1, dp[v][1]);\n        if(sta[u] != 'P') dp[u][0] += min(dp[v][1] + 1, dp[v][0]);\n    }\n}\n\nvoid solve(){\n    int n;\n    cin >> n;\n    memset(dp, 0x3f, sizeof dp);\n    for(int i = 1; i <= n; i ++){\n        g[i].clear();\n    }\n    for(int i = 2; i <= n; i ++){\n        int a;\n        cin >> a;\n        g[i].push_back(a);\n        g[a].push_back(i);\n    }\n    for(int i = 1; i <= n; i ++) cin >> sta[i];\n    dfs(1, 0);\n    cout << min(dp[1][0], dp[1][1]) << \"\\n\";\n}\n\nint main(){\n    int t;\n    cin >> t;\n    while(t --){\n        solve();\n    }\n    return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/47oi94g4"
+  },
+  {
+   "lid": "a5d73ehr",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1791038715,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1411917,
+    "name": "Jiangqe"
+   },
+   "content": "# [CF1926G Vlad and Trouble at MIT](https://www.luogu.com.cn/problem/CF1926G) 题解\n\n# 思路\n\n一道动态规划题。\n\n本文中删掉边就是题目中的加装厚墙的意思。\n\n首先，将每一个 $C$ 类型的节点归为 $P$ 或 $S$，原本的 $P$ 或 $S$ 类型的节点不变。此时只需给删掉有两端不同的边。\n\n将这一转化与原问题等价，任意一种类型分配都能得到合法删边方案。反过来，对于任意合法划分，每个连通块至多包含 $P$ 和 $S$ 中的一种，将其中所有 $C$ 归为该类型即可。若整块都是 $C$ 则任选一种。这样，类型不同的边一定已经被删除，因此转化不会增加最优答案。\n\n设 $dp_{x, 0}$ 和 $dp_{x, 1}$ 分别表示将节点 $x$ 归为 $P$ 或 $S$ 时，使其子树合法所需的最少删边数，不计 $x$ 与父节点之间的边。\n\n初始化时 $C$ 的两个状态都是 $0$，然后 $P$ 节点的两个状态分别为 $0$ 和正无穷，然后 $S$ 节点的两个状态分别为正无穷和 $0$。\n\n对于 $x$ 的每一个子节点 $y$，若二者类型相同，则可以保留这一条边，若类型不同，则必须删边，代价增加 $1$。\n\n因此依次合并各个子节点，有转移方程 $dp_{x, 0} = \\min(dp_{y, 0}, dp_{y, 1} + 1)$ 和 $dp_{x, 1} = \\min(dp_{y, 1}, dp_{y, 0} + 1)$。\n\n不同子树之间只能通过 $x$ 相连，确定 $x$ 的类型后，各个子树可以独立取最优值。自底向上完成动态规划的转移，最后的答案为 $\\min(dp_{1, 0}, dp_{1, 1})$。\n\n由于父节点编号小于子节点编号，也可以按倒序的顺序，将每个节点的两个状态直接合并到父节点，无需另外求遍历顺序。\n\n时间复杂度和空间复杂度均为 $O(n)$。\n\n# 代码\n\n```cpp\n#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll N = 1e5 + 5;\nll dp[N][5];\nstring s;\nvector <ll> e[N];\nvoid dfs(ll x, ll fa) {\n    dp[x][0] = dp[x][1] = 0;\n    for(ll i = 0; i < e[x].size(); i++) {\n        ll j = e[x][i];\n        if(j == fa) continue;\n        dfs(j, x);\n        dp[x][0] += min(dp[j][0], dp[j][1] + 1);\n        dp[x][1] += min(dp[j][1], dp[j][0] + 1);\n    }\n    if(s[x - 1] == 'P') dp[x][1] = 1e18;\n    else if(s[x - 1] == 'S') dp[x][0] = 1e18;\n}\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(0);\n\tcout.tie(0);\n    ll T;\n    cin >> T;\n    while(T--) {\n    \tll n;\n\t    cin >> n;\n\t    for(ll i = 1; i <= n; i++) e[i].clear();\n\t    for(ll i = 2; i <= n; i++) {\n\t        ll x;\n\t        cin >> x;\n\t        e[x].push_back(i);\n\t        e[i].push_back(x);\n\t    }\n\t    cin >> s;\n\t    dfs(1, 1);\n\t    cout << min(dp[1][0], dp[1][1]) << endl;\n\t}\n    return 0;\n}\n```\n### 后记\n求管理员通过，管理员辛苦了。\n\n如果这篇题解对你有帮助，不妨点个赞再走吧。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/a5d73ehr"
+  },
+  {
+   "lid": "m23wc1lq",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1790994421,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 808511,
+    "name": "george0101"
+   },
+   "content": "发现题解区大佬都用的是树形 DP，来一篇不一样的做法。\n\n把题意翻译一下，对一棵树染色，每个节点是黑或白或没有颜色，要求把树分成最少的块，要求每一个块不能同时包含黑色和白色。\n\n第一个思路：能不切就不切，必须切就少切。\n\n设一个节点的 $k$ 色是在最优情况下包含这个节点的连通块的包含的颜色，最终要切的刀数是 $ans$\n\n我们可以递归求出每个点的子节点的情况，对于每个节点，首先分别求出他的儿子节点的 $k$ 色是黑和白的的节点的个数，分别计为 $black$ 和 $white$。\n\n然后在考虑这个节点的颜色。\n\n若是这个节点的颜色是黑，则所有白色都需要切掉，`ans += white`，这个节点的 $k$ 值是黑。  \n白色同理。\n若是这个节点是没有颜色，则看子节点的颜色和：\n - 若 `black > white`，则这个节点取黑，`ans += white`。应为在这个情况下，`black >= white + 1`，你取黑之后和这个节点的父节切一刀也不比把黑色切掉更劣。\n - 若 `balck < white`，则这个节点取白，`ans += black`。\n - 若 `black == white`，那我们就标记这个点是无色，因为无论怎么切都要切掉黑或白，就取决于他的父节点是什么颜色，他就取什么颜色，一定优，`ans += black`。\n\n然后就求出来了。\n\n代码：\n\n``` cpp\n#include<bits/stdc++.h>\nusing namespace std;\nvector<int> e[100007];\nint n;\nstring s;\nint ans=0;\nint dfs(int x) {\n    int a=0,b=0,c=0;\n    if(e[x].empty()) {\n        if(s[x]=='P') return 1;\n        else if(s[x]=='S') return 2;\n        else return 3;\n    }\n    for(int i=0;i<e[x].size();i++) {\n        int k=dfs(e[x][i]);\n        if(k==1) a++;\n        if(k==2) b++;\n        if(k==3) c++;\n    }\n    if(s[x]=='P') {\n        ans+=b;\n        return 1;\n    }\n    if(s[x]=='S') {\n        ans+=a;\n        return 2;\n    }\n    if(a==b) {\n        ans+=a;\n        return 3;\n    }\n    if(a>b) {\n        ans+=b;\n        return 1;\n    }\n    ans+=a;\n    return 2;\n}\nvoid calc() {\n    ans=0;\n    cin>>n;\n    for(int i=2;i<=n;i++) {\n        int u;\n        cin>>u;\n        e[u].push_back(i);\n    }cin>>s;s=' '+s;\n    dfs(1);\n    cout<<ans<<'\\n';\n    for(int i=1;i<=n;i++) e[i].clear();\n}\nint main() {ios::sync_with_stdio(false);\n    cin.tie(0);\n    cout.tie(0);\n    int T;cin>>T;\n    while(T--) {\n        calc();\n    }\n}\n```\n\n题外话：我把邻接矩阵的大小开成 $T$ 的大小的，导致调了 $10$ 分钟。",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/m23wc1lq"
+  },
+  {
+   "lid": "tiddew03",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1713966895,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 386795,
+    "name": "一只小咕咕"
+   },
+   "content": "[题目传送门](https://codeforces.com/contest/1926/problem/G)\n\n#### 思路\n发现权值为 `C` 的点可以选择看做是权值为 `S` 或为 `P` 的点，所以问题转换为怎么给 `C` 点赋值可以使答案最小，考虑树形 dp。\n\n$f_{i,0/i,1}$ 表示 $i$ 点赋值为 `S` 或 `P` 时最少要删除几条边。但如果当前点权值不为 `C` 的话，那显然他的父亲节点应该选择和他权值相同的点才最优，所以可以把权值相反时的 $f_i$ 赋值为一个很大的数，这样就不会被选择了。\n\n#### 代码\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\nconst int N=1e5+5;\nconst int inf=0x3f3f3f3f;\ninline int read();\nint T,n,a[N],cnt,head[N],f[N][2];\nbool vis[N]; \nstruct E{\n\tint to,next;\n}edge[N<<1];\nvoid add(int u,int v)\n{\n\tedge[++cnt].to=v;\n\tedge[cnt].next=head[u];\n\thead[u]=cnt;\n}\nvoid dfs(int x)\n{\n\tvis[x]=1;\n\tfor(int i=head[x];i;i=edge[i].next)\n\t{\n\t\tint to=edge[i].to;\n\t\tif(vis[to]) continue;\n\t\tdfs(to);\n\t\tf[x][0]+=min(f[to][0],f[to][1]+1);\n\t\tf[x][1]+=min(f[to][1],f[to][0]+1);\n\t}\n\tif(a[x]==1) f[x][0]=inf;\n\telse if(a[x]==-1) f[x][1]=inf;\n}\nint main()\n{\n\tT=read();\n\tfor(int d=1;d<=T;d++)\n\t{\n\t\tcnt=0;\n\t\tmemset(head,0,sizeof head);\n\t\tmemset(a,0,sizeof a);\n\t\tmemset(vis,0,sizeof vis);\n\t\tfor(int i=1;i<=n;i++) f[i][0]=f[i][1]=0;\n\t\tn=read();\n\t\tfor(int i=2;i<=n;i++)\n\t\t{\n\t\t\tint x;\n\t\t\tx=read();\n\t\t\tadd(i,x);\n\t\t\tadd(x,i);\n\t\t}\n\t\tfor(int i=1;i<=n;i++)\n\t\t{\n\t\t\tchar ch;\n\t\t\tcin>>ch;\n\t\t\tif(ch=='S') a[i]=1;\n\t\t\telse if(ch=='P') a[i]=-1;\n\t\t}\n\t\tdfs(1);\n\t\tprintf(\"%d\\n\",min(f[1][0],f[1][1]));\n\t}\n\treturn 0;\n}\n\ninline int read()\n{\n\tint x=0,f=1;\n\tchar ch;\n\tch=getchar();\n\twhile(ch>'9'||ch<'0'){if(ch=='-') f=-f;ch=getchar();}\n\twhile(ch<='9'&&ch>='0')\n\t{\n\t\tx=(x<<1)+(x<<3)+(ch&15);\n\t\tch=getchar();\n\t}\n    return x*f;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/tiddew03"
+  },
+  {
+   "lid": "j1ma7vvn",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1709989089,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1109968,
+    "name": "Yharimium"
+   },
+   "content": "题目链接：[CF1926G](https://www.luogu.com.cn/problem/CF1926G)\n\n## 题目大意\n\n给定一棵 $n$ 个节点 $n-1$ 条边的树。树上的节点有 S,P,C 三种类型。现要求 S 和 P 之间不能联通，问最少删除几条边。\n\n## 方法\n\n容易发现每个 C 都可以看作 S 或 P。在此基础上使用树形 DP。\n\n设计状态：\n- $f[x][0]$：把节点 $x$ 视作 S 时，在以 $x$ 为根的子树中最少要删的边数\n- $f[x][1]$：把节点 $x$ 视作 P 时，在以 $x$ 为根的子树中最少要删的边数\n\n如果节点 $x$ 本就是 S（或 P），与状态的描述不符，此时令 $f[x][1]$（或 $f[x][0]$）等于一个很大的数即可。\n\n若父节点和子节点类型不同，则其之间的边必须删除；若相同则没必要删。据此写出状态转移方程：\n\n$$f[x][t]=\\sum_{v\\in \\text{Son}(x)}\\min(f[v][t],f[v][!t]+1)$$\n\n任取一节点作为根节点，采用记忆化搜索。\n\n## 代码\n\n``` cpp\n#include <bits/stdc++.h>\n \nusing namespace std;\n \nconst int N = 1e5 + 1;\nchar type[N];\nint n;\nvector<int> g[N];\n \nint F[N][2];\n \nint f(int x, bool t, int fa = 0) {\n\tif (F[x][t])\n\t\treturn F[x][t];\n\t\n\tif (t && type[x] == 'P' || !t && type[x] == 'S')\n\t\treturn 1e9;\n\t\n\tfor (const auto& i : g[x]) {\n\t\tif (i == fa) continue;\n\t\t\n\t\tF[x][t] += min(f(i, t, x), f(i, !t, x) + 1);\n\t}\n\t\n\treturn F[x][t];\n}\n \nint main() {\n\t\n\tint t;\n\tscanf(\"%d\", &t);\n\t\n\tfor (; t --; ) {\n\t\tscanf(\"%d\", &n);\n\t\t\n\t\tfor (int i = 2; i <= n; i ++) {\n\t\t\tstatic int x;\n\t\t\tscanf(\"%d\", &x);\n\t\t\tg[i].push_back(x);\n\t\t\tg[x].push_back(i);\n\t\t}\n\t\t\n\t\tscanf(\"%s\", type + 1);\n\t\t\n\t\tmemset(F, 0, sizeof F);\n\t\t\n\t\tint result = min(f(1, false), f(1, true));\n\t\t\n\t\tprintf(\"%d\\n\", result);\n\t\t\n\t\tfor (int i = 1; i <= n; i ++)\n\t\t\tg[i].clear();\n\t}\n\t\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/j1ma7vvn"
+  },
+  {
+   "lid": "int1k2nr",
+   "title": "题解：CF1926G Vlad and Trouble at MIT",
+   "category": 2,
+   "time": 1791028832,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 1198462,
+    "name": "dvsfanjo"
+   },
+   "content": "## 思路\n\n很经典的树形 DP 啊，每个结点要么定下来是 `S` 或 `P`，或者两者皆是的状态，那么只需要用 $f_{u,0/1}$ 表示在 $u$ 的子树内，钦定结点 $u$ 为 `P` 或 `S` 的状态时的最小次数，当且仅当与子节点状态不同时的连边产生贡献。当然，要是结点 $u$ 定下来了，那么另一种不可能的钦定则非法，最小次数设为 $\\infty$ 即可。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n#define int long long\n#define fi first\n#define se second\nusing namespace std;\nconst int maxn = 2e5 + 5, inf = 1e18;\nint T, n, f[maxn][2];\nchar op[maxn];\nvector <int> G[maxn];\nvoid dfs(int u) {\n\tf[u][0] = f[u][1] = 0;\n\tfor (int v : G[u]) {\n\t\tdfs(v);\n\t\tf[u][0] += min(f[v][0], f[v][1] + 1);\n\t\tf[u][1] += min(f[v][1], f[v][0] + 1);\n\t}\n\tif (op[u] == 'P') f[u][1] = inf;\n\telse if (op[u] == 'S') f[u][0] = inf;\n}\nvoid solve() {\n\tcin >> n;\n\tfor (int i = 1; i <= n; i++) G[i].clear();\n\tfor (int i = 2, fa; i <= n; i++) {\n\t\tcin >> fa;\n\t\tG[fa].push_back(i);\n\t}\n\tfor (int i = 1; i <= n; i++) cin >> op[i];\n\tdfs(1);\n\tcout << min(f[1][0], f[1][1]) << '\\n';\n\treturn;\n}\nsigned main() {\n\tios::sync_with_stdio(0);\n\tcin.tie(0), cout.tie(0);\n\tcin >> T; while (T--) solve();\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/int1k2nr"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1926G",
+ "fetched_at": "2026-12-30T13:40:17+08:00",
+ "source": "luogu.com.cn"
+}

@@ -1,0 +1,71 @@
+{
+ "pid": "AT_jag2017autumn_e",
+ "type": "AT",
+ "name": "Tree Separator",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 88,
+ "totalAccepted": 46,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   2000
+  ],
+  "memory": [
+   524288
+  ]
+ },
+ "samples": [],
+ "content": {
+  "name": "Tree Separator",
+  "background": "",
+  "description": "给定一棵无根树 $T$ 与一个整数 $K$，你需要找到两个不同的节点 $u,v$，使得将在 $u,v$ 简单路径上的点及其所连接的边全部删去后剩余的连通块中大小至少为 $K$ 的连通块数量最多。",
+  "formatI": "第一行两个正整数 $N,K(2 \\le N \\le 10^5, 1 \\le K \\le N)$。\n\n接下来 $N-1$ 行，每行两个正整数 $u_i,v_i(1\\le u_i,v_i \\le n, u_i \\ne v_i)$，表示树上的一条边 $(u_i,v_i)$。",
+  "formatO": "输出剩余的连通块中大小至少为 $K$ 的连通块数量的最大值。",
+  "hint": "",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 2,
+ "solutions_fetched": 2,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "dwmaovg6",
+   "title": "AT_jag2017autumn_e 题解",
+   "category": 2,
+   "time": 1730467130,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 387840,
+    "name": "happy_dengziyue"
+   },
+   "content": "### 1 思路\n\n看到路径分割连通块，考虑点分治。\n\n设当前分治中心为 $x$，对于经过 $x$ 但端点不在 $x$ 的路径 $(u,v)$，考虑如何计算贡献。\n\n以下认为“子树 $p$”为以分治中心 $x$ 为根时以 $p$ 为根的子树，记这个子树的大小是 $si_p$，则它的贡献是 $[si_p\\ge k]$。\n\n设路径 $(x,u)$ 中，点 $a$ 是 $x$ 的下一个点；同理路径 $(x,v)$ 中，点 $b$ 是 $x$ 的下一个点。与路径 $(a,u)$ 或 $(b,v)$ 相连的子树的贡献都是好求的，而 $x$ 产生的贡献则是所有与 $x$ 相连的子树（包括子树 $a$ 和 $b$）的贡献减去子树 $a$ 和 $b$ 的贡献。\n\n我们发现，所有与 $x$ 相连的子树的贡献是无关乎 $u$ 和 $v$ 的，然后再对于每个 $a$ 求出最优的 $u$，选出最优的 $(a,b)$ 即可。\n\n对于端点在 $x$ 的路径同理。\n\n### 2 代码与记录\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n#define max_n 100000\nint tid;\nint n;\nint k;\nvector<int>g[max_n+2];\nint fa[max_n+2];\nint dfn[max_n+2],tim=0;\nint edfn[max_n+2];\nint sp[max_n+2];\nbool vis[max_n+2];\nint si[max_n+2],ssi=0;\nint masi[max_n+2];\nint dis[max_n+2];\nint rt=0;\nint ans=0;\nvoid dfs1(int u,int f){\n\tfa[u]=f; dfn[u]=++tim;\n\tfor(auto v:g[u]){\n\t\tif(v!=f)dfs1(v,u);\n\t}\n\tedfn[u]=tim;\n}\ninline int calcsi(int u,int v){\n\tif(dfn[u]<=dfn[v])return edfn[v]-dfn[v]+1;\n\treturn n-(edfn[u]-dfn[u]+1);\n}\nvoid asksi(int u,int f){\n\tsi[u]=1;\n\tfor(auto v:g[u]){\n\t\tif(v==f||vis[v])continue;\n\t\tasksi(v,u); si[u]+=si[v];\n\t}\n}\nvoid askrt(int u,int f){\n\tmasi[u]=0;\n\tfor(auto v:g[u]){\n\t\tif(v==f||vis[v])continue;\n\t\taskrt(v,u); masi[u]=max(masi[u],si[v]);\n\t}\n\tmasi[u]=max(masi[u],ssi-si[u]);\n\tif(masi[u]<=masi[rt])rt=u;\n}\ninline void askdis(int x,int u,int f,int sum){\n\tint w=sum+sp[u];\n\tif(calcsi(u,f)>=k)--w;\n\tdis[x]=max(dis[x],w);\n\tfor(auto v:g[u]){\n\t\tif(v==f||vis[v])continue;\n\t\tif(calcsi(u,v)>=k)askdis(x,v,u,w-1);//否则往下也没意义了 \n\t}\n}\nvoid askans(int u){\n//\tprintf(\"askans u=%d\\n\",u);\n\tvis[u]=true;\n\tvector<int>son;\n\tfor(auto v:g[u]){\n\t\tif(!vis[v])son.push_back(v);\n\t}\n\tif(son.empty())return;\n\tint soni=son.size(),tot=0;\n\tfor(auto v:g[u]){\n\t\tif(calcsi(u,v)>=k)++tot;\n\t}\n\tfor(int i=0;i<soni;++i)dis[i]=0;\n\tfor(int i=0;i<soni;++i){\n\t\taskdis(i,son[i],u,0);\n\t\tif(calcsi(u,son[i])>=k)--dis[i];\n\t}\n\tsort(dis,dis+soni,[](int x,int y){return x>y;});\n\tans=max(ans,tot+dis[0]);\n\tif(soni>=2)ans=max(ans,tot+dis[0]+dis[1]);\n\tfor(auto v:son){\n\t\tasksi(v,u); ssi=masi[rt=0]=si[v];\n\t\taskrt(v,u); askans(rt);\n\t}\n}\nint main(){\n    tid=1;\n\tfor(int ca=1;ca<=tid;++ca){\n\t\tscanf(\"%d%d\",&n,&k);\n\t\tfor(int i=1;i<=n;++i)g[i].clear();\n\t\tfor(int i=1,u,v;i<n;++i){\n\t\t\tscanf(\"%d%d\",&u,&v);\n\t\t\tg[u].push_back(v); g[v].push_back(u);\n\t\t}\n\t\t/*printf(\"n=%d k=%d\\n\",n,k);\n\t\tfor(int u=1;u<=n;++u){\n\t\t\tfor(auto v:g[u]){\n\t\t\t\tif(u<v)printf(\"%d %d\\n\",u,v);\n\t\t\t}\n\t\t}*/\n\t\ttim=0;\n\t\tdfs1(1,0);\n\t\tfor(int i=1;i<=n;++i)sp[i]=0;\n\t\tfor(int u=1;u<=n;++u){\n\t\t\tfor(auto v:g[u]){\n\t\t\t\tif(calcsi(u,v)>=k)++sp[u];\n\t\t\t}\n\t\t}\n\t\tfor(int i=1;i<=n;++i)vis[i]=false;\n\t\tans=0;\n\t\tasksi(1,0); ssi=masi[rt=0]=si[1];\n\t\taskrt(1,0); askans(rt);\n\t\tprintf(\"%d\\n\",ans);\n\t}\n\treturn 0;\n}\n```\n\n[记录传送门](https://www.luogu.com.cn/record/181383423)\n\nBy **dengziyue**",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/dwmaovg6"
+  },
+  {
+   "lid": "ewh653ap",
+   "title": "题解：AT_jag2017autumn_e Tree Separator",
+   "category": 2,
+   "time": 1727512361,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 558833,
+    "name": "__Floze3__"
+   },
+   "content": "## 思路简述\n\n具体而言，对于树上的每个点，我们可以分为两个部分来考虑：这个点是选择的两个端点中离根节点更近的那个，或是不同于选择的两个端点的 LCA。我们考虑通过树形 dp 来找出答案。我们设 $f_{i, 0/1}$ 表示对于每个点，它是上面两种情况之一时整个子树的答案。我们发现为了得出每个 dp 值，我们需要预先处理出子树的大小，记为 $siz_u$；和删除每个点能创造出的大小不小于于 $k$ 的连通块个数，记这个值为 $del_u$。那么对于第一个情况，我们不难写出这样的转移方程：\n\n$$\nf_{u, 0} = \\max_{v \\in son(u)} \\lbrace del_u + \\max(del_v, f_{v, 0}) - [siz_v \\ge k] \\rbrace\n$$\n\n对于第二种情况，我们需要从当前节点的儿子节点中选出两个作为两个被删除的链的顶端，我们可以得出选择一个儿子节点的贡献为：\n\n$$\n\\max(del_v, f_{v, 0} - [siz_v \\ge k])\n$$\n\n我们记最大的两个贡献值为 $m1$，$m2$，可以得出：\n\n$$\nf_{u, 1} = del_u + m1 + m2\n$$\n\n那么最终答案即为\n\n$$\n\\max_{u \\notin leaf} \\lbrace \\max(f_{u, 0}, f_{u, 1}) + [n - siz_u \\ge k] \\rbrace\n$$\n\n直接计算即可。\n\n## 代码\n\n```cpp\n#include <bits/stdc++.h>\n\nusing i64 = long long;\nusing vi = std::vector<int>;\n\nconstexpr int N = 1e5 + 5;\nconstexpr int inf = 0x3f3f3f3f;\n\nint n, k, f[N][2], siz[N], del[N], ans;\n\nvi g[N];\n\nvoid pre(int u, int fa) {\n  siz[u] = 1;\n  for (int v : g[u]) {\n    if (v == fa) continue;\n    pre(v, u);\n    siz[u] += siz[v];\n    if (siz[v] >= k) ++del[u];\n  }\n  return ;\n}\n\nvoid dp(int u, int fa) {\n  int m1 = -inf, m2 = -inf;\n  for (int v : g[u]) {\n    if (v == fa) continue;\n    dp(v, u);\n    int res = del[u] + std::max(del[v], f[v][0]) - (siz[v] >= k);\n    f[u][0] = std::max(f[u][0], res);\n    res -= del[u];\n    if (res > m1) m2 = m1, m1 = res;\n    else if (res > m2) m2 = res;\n  }\n  f[u][1] = del[u] + m1 + m2;\n  // 注意叶子节点不能更新答案\n  if(g[u].size() > 1) ans = std::max(ans, std::max(f[u][0], f[u][1]) + (n - siz[u] >= k));\n  return ;\n}\n\nsigned main() {\n  std::cin.tie(nullptr) -> sync_with_stdio(false);\n  std::cin >> n >> k;\n  for (int i = 1; i < n; ++i) {\n    int u, v;\n    std::cin >> u >> v;\n    g[u].emplace_back(v), g[v].emplace_back(u);\n  }\n  pre(1, 0), dp(1, 0);\n  std::cout << ans << '\\n';\n  return 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ewh653ap"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/AT_jag2017autumn_e",
+ "fetched_at": "2026-12-30T13:32:15+08:00",
+ "source": "luogu.com.cn"
+}

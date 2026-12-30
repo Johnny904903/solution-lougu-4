@@ -1,0 +1,144 @@
+{
+ "pid": "CF1323B",
+ "type": "CF",
+ "name": "Count Subrectangles",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [],
+ "tagNames": [],
+ "totalSubmit": 274,
+ "totalAccepted": 126,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   1000
+  ],
+  "memory": [
+   512000
+  ]
+ },
+ "samples": [
+  [
+   "3 3 2\n1 0 1\n1 1 1",
+   "4"
+  ],
+  [
+   "3 5 4\n1 1 1\n1 1 1 1 1",
+   "14"
+  ]
+ ],
+ "content": {
+  "name": "Count Subrectangles",
+  "background": null,
+  "description": "给定一个长度为 $n$ 的数组 $a$ 和一个长度为 $m$ 的数组 $b$，它们的元素均为 $0$ 或 $1$。定义一个 $n \\times m$ 的矩阵 $c$，其中 $c_{i, j} = a_i \\cdot b_j$（即 $a_i$ 与 $b_j$ 的乘积）。显然，$c$ 也只包含 $0$ 和 $1$。\n\n请问，在矩阵 $c$ 中，面积为 $k$ 且全部元素均为 $1$ 的子矩形有多少个？\n\n一个子矩形是指若干连续行与若干连续列的交集。即，给定四个整数 $x_1, x_2, y_1, y_2$（$1 \\le x_1 \\le x_2 \\le n$，$1 \\le y_1 \\le y_2 \\le m$），子矩形 $c[x_1 \\dots x_2][y_1 \\dots y_2]$ 表示第 $x_1$ 行到第 $x_2$ 行与第 $y_1$ 列到第 $y_2$ 列的交集。\n\n子矩形的面积即为其包含的单元格总数。",
+  "formatI": "第一行包含三个整数 $n$、$m$ 和 $k$（$1 \\leq n, m \\leq 40\\,000, 1 \\leq k \\leq n \\cdot m$），分别表示数组 $a$ 的长度、数组 $b$ 的长度和所需子矩形的面积。\n\n第二行包含 $n$ 个整数 $a_1, a_2, \\ldots, a_n$（$0 \\leq a_i \\leq 1$），表示数组 $a$ 的元素。\n\n第三行包含 $m$ 个整数 $b_1, b_2, \\ldots, b_m$（$0 \\leq b_i \\leq 1$），表示数组 $b$ 的元素。",
+  "formatO": "输出一个整数，表示在矩阵 $c$ 中，面积为 $k$ 且全部元素均为 $1$ 的子矩形的个数。",
+  "hint": "在第一个样例中，矩阵 $c$ 如下：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1323B/e15101752e569619838a0f9859eb0706f1619714.png)\n\n其中，面积为 $2$ 且全部为 $1$ 的子矩形共有 $4$ 个：\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF1323B/980c0eb5f8be8a323efa10a6215da0fcea6f84eb.png)\n\n在第二个样例中，矩阵 $c$ 如下：\n\n![](https://espresso.codeforces.com/3109dd0bc266b26bdd9a8a0f1f6c5f6f8cd64093.png)\n\n由 ChatGPT 4.1 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 6,
+ "solutions_fetched": 6,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "85doleca",
+   "title": "题解 CF1323B 【Count Subrectangles】",
+   "category": 2,
+   "time": 1584850343,
+   "upvote": 3,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 183889,
+    "name": "yunsenl"
+   },
+   "content": "观察题目可知，题意就是求a序列的一段长为x连续1区间与b序列的一段长为y连续1区间的个数，且$x \\times y = k $\n\n所以可以计算出a序列中连续为1的区间长度，b区间连续为1的区间长度，然后各排一次序。\n\n在处理a的连续1区间时，去一下重，方便我们后面枚举x。\n\n枚举a区间中长度为1的区间长度x，然后去b区间二分查找第一个y满足$x \\times y = k$，那么当前x对答案的贡献就是 ： a序列中区间长度为x的区间个数 $ \\times $ b序列中长度大于等于y的区间个数。\n\n```\n#include <cstdio>\n#include <algorithm>\n#define LL long long\n#define gc() getchar()\n#define rep(i, a, b) for (int i = (a); i <= (b); ++i)\nusing namespace std;\nconst int N = 4e5 + 5;\nLL n, m, k, cnt, a[N], b[N], s1[N], vis[N], val[N];\nLL c[N];\n\nstruct S {\n\tint pre, id;\t\n}s[N];\n\ninline int read() {\n\tchar ch = gc();\n\tint ans = 0;\n\twhile (ch > '9' || ch < '0') ch = gc();\n\twhile (ch >= '0' && ch <= '9') ans = (ans << 1) + (ans << 3) + ch - '0', ch = gc();\n\treturn ans;\n}\n\ninline bool cmp(S x, S y) {\n\treturn x.pre < y.pre;\t\n}\n\ninline LL search(LL x) {\n\tint left = 1, right = m, ret = 0;\n\twhile (left <= right) {\n\t\tint mid = (left + right) >> 1;\n\t\tif (s[mid].pre >= x) ret = mid, right = mid - 1;\n\t\telse left = mid + 1;\n\t}\n\treturn ret ? (m - ret + 1) : 0;\n}\n\nint main() {\n\tn = read(), m = read(), k = read();\n\trep(i, 1, n) {\n\t\ta[i] = read();\n\t\tif (a[i]) {\n\t\t\ts1[i] = s1[i - 1] + a[i];\n\t\t\tif (!vis[s1[i]]) val[++cnt] = s1[i];\n\t\t\t++vis[s1[i]];\n\t\t}\n\t} \n\trep(i, 1, m) {\n\t\tb[i] = read();\n\t\ts[i].id = i; s[i].pre = b[i - 1] && b[i] ? b[i] + s[i - 1].pre : b[i];\n\t}\n\tsort(s + 1, s + 1 + m, cmp);\n\tsort(s1 + 1, s1 + 1 + cnt);\n\trep(i, 1, cnt) c[i] = c[i - 1] + vis[val[i]];\n\tLL ans = 0; LL tot = c[val[cnt]];\n\trep(i, 1, cnt) if (val[i] && k % val[i] == 0) ans += (1LL * (tot - c[i - 1])) * search(k / val[i]);\n\tprintf(\"%lld\\n\", ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/85doleca"
+  },
+  {
+   "lid": "ejgvt2va",
+   "title": "CF1323B Count Subrectangles",
+   "category": 2,
+   "time": 1583823186,
+   "upvote": 3,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 91534,
+    "name": "TEoS"
+   },
+   "content": "**题意**\n\n通过两个仅由$0$和$1$构成的数列$a,b$描述一个矩阵$c$，$c_{i,j}=a_i⋅b_j$，求这个矩阵中仅由$1$构成的大小为$k$的子矩阵数\n\n**分析**\n\n可以想到将一个矩阵分成行和列来看，例如$k=i·j$，行上有$x$种$i$的情况，列上有$y$种$j$的情况，则这可以构成$x·y$种情况。\n\n因此可以分别统计行上和列上每种长度的情况数，最后统计即可。\n\n**实现**\n\n情况可以暴力地统计，但完全的暴力可能过不了。在统计列的情况的时候，若当前统计到$z$的情况，可以从$z-1$的情况拓展而来，不需要重新暴力统计。\n\n若$z-1$新增的情况有$f(z-1)$种，则$z$的情况为$2f(z-1)$再加上列长度为$z$的矩阵的情况。\n\n大概要开long long \n\n```cpp\n#include<iostream>\n#include<cstdio>\n#define ll long long\nusing namespace std;\nconst int N=4e4+100;\nint n,m,la;\nll k,ans,now;\nint a[N],b[N],cnt[N];\nint main()\n{\n\tscanf(\"%d%d%lld\",&n,&m,&k);\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tscanf(\"%d\",&a[i]);\n\t\tif(!a[i])\n\t\t{\n\t\t\tfor(int j=1;j<=i-la-1;j++)\n\t\t\t\tcnt[j]+=i-la-j;\n\t\t\tla=i;\n\t\t}\n\t}//统计行\n\tfor(int j=1;j<=n-la;j++)\n\t\tcnt[j]+=n+1-la-j;la=0;//统计行\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tscanf(\"%d\",&b[i]);\n\t\tif(b[i])\n\t\t{\n\t\t\tans+=now;\n\t\t\tif(k%(ll)(i-la)==0 && k/(ll)(i-la)<=n)\n\t\t\t\tans+=cnt[k/(ll)(i-la)],now+=cnt[k/(ll)(i-la)];\n\t\t}\n\t\telse\n\t\t\tla=i,now=0;\n\t}//统计列，同时统计答案\n\tprintf(\"%lld\",ans);\n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/ejgvt2va"
+  },
+  {
+   "lid": "5p9mqwl5",
+   "title": "题解 CF1323B 【Count Subrectangles】",
+   "category": 2,
+   "time": 1583813398,
+   "upvote": 3,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 287610,
+    "name": "流绪"
+   },
+   "content": "思维题吧。首先观察发现 b 数组的一项与 a 数组的全体相乘的结果是矩阵的一行，那么子矩阵的面积应该是 a,b 数组连续的几项组成的。那么我们可以预处理 a 数组连续的一段长度，若能从 b 数组找出一段长度与其乘积为 S，则 ans++。\n\n细节：对于每一个子段，他可以再细分乘更小的，那能分成几种呢？由于分完的必须是连续的一段，所以能分成，总长 - 小段长 +1 种。\n\n优化上述做法，找到 a 数组每一条最长子段长后，把其能分的更小段种数记录下来，然后对 b 一样的操作，若 k%b==0 且 k/b 的值被记录过，ans+= 这个值的种数。\n\n注意：子段长最大为 40000，注意舍去大于此的情况。\n\n可能讲得有点乱，看代码吧，有详细注释。\n\n下面是 AC 代码。\n```cpp\n#include<bits/stdc++.h>\n#define int long long\n#define ld long double\n#define inf 0x7f7f7f7f\n#define maxn 1000010\n#define ri register int\n#define il inline\n#define mod 1e9+9\n#define db() cout << 1 << endl\n#define eps 0.000001\nusing namespace std;\nint a[50000],b[50000],sum[maxn]={0};\nsigned main()\n{\n\tios::sync_with_stdio(0);\n\tint n,m,k;\n\tcin >> n >> m >> k;\n\tint p=0,cnt=0;\n\tfor(int i=1;i<=n;i++)\n\t{\n\t\tcin >> a[i];\n\t\tif(a[i])\n\t\t\tcnt++;记录子段长度\n\t\telse//若a[i] = 0,子段达到最长\n\t\t{\n\t\t\tfor(int j=1;j<=k&&j<=cnt;j++)//枚举子段再分的长度\n\t\t\t\tsum[j]+=cnt-j+1;//记录其有多少种\n\t\t\tcnt=0;//子段长归零\n\t\t}\n\t}\n\tfor(int i=1;i<=cnt&&i<=k;i++)\n\t\tsum[i]+=cnt-i+1;//结束了要再做一次,末尾可能没有0\n\tcnt=0;\n\tint ans = 0;\n\tfor(int i=1;i<=m;i++)\n\t{\n\t\tcin >> b[i];\n\t\tif(!b[i])//子段达到最长\n\t\t{\n\t\t\tfor(int j=1;j<=cnt&&j<=k;j++)//枚举子段再分的种数\n\t\t\t\tif(k%j==0)//若能构成所需矩形\n\t\t\t\t\tif(k/j<=40000)//边长要小于40000\n\t\t\t\t\t\tans += (cnt-j+1)*sum[k/j];\n\t\t\tcnt=0;\t\t\t\t//计算面积\n\t\t}\n\t\telse\n\t\t\tcnt++;\n\t}\n\tfor(int i=1;i<=cnt&&i<=k;i++)\n\t\tif(k%i==0)\n\t\t\tif(k/i<=40000)\n\t\t\t\tans += (cnt-i+1)*sum[k/i];//同样的结束了再做一次\n\tcout << ans; \n\treturn 0;\n}\n```\n",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5p9mqwl5"
+  },
+  {
+   "lid": "bvejncph",
+   "title": "题解 CF1323B 【Count Subrectangles】",
+   "category": 2,
+   "time": 1584193709,
+   "upvote": 0,
+   "replyCount": 1,
+   "favorCount": 0,
+   "author": {
+    "uid": 232125,
+    "name": "Anita_Hailey"
+   },
+   "content": "## 暴力\n\n史上最慢的题解\n\n我考场时，暴力水过去了2333\n\n就是一块一块检查符合的矩形就完了（笑）\n\n但是检查的时候我加了不少优化\n\n1. 对于区间长度做排序（笑\n2. 提前处理k的因数\n\n\n最后时间在最慢在982ms过去了。。\n放心肯定能交过的暴力\n\n```\n#include <iostream>\n#include <cstdio>\n#include <cmath>\n#include <algorithm>\n\nusing namespace std;\n\nconst int Maxn = 4e4 + 11;\n\nint k, a[Maxn], b[Maxn], n, m, cnt, kk[Maxn], cnt1;\n\nlong long ans;\n\nstruct Node{\n\tint l, r;\n}aa[Maxn];\n\nbool cmp(Node a, Node b) {\n\treturn a.r - a.l > b.r - b.l;\n}\n\nint main() {\n \t// freopen(\"test.in\", \"r\", stdin);\n\tios::sync_with_stdio(false);\n\tcin.tie(NULL);cout.tie(NULL);\n\tcin >> n >> m >> k;\n\tfor(int i = 1; i <= n; ++i) cin >> a[i];\n\tfor(int i = 1; i <= m; ++i) cin >> b[i];\n\tint las = 0;\n\tfor(int i = 1; i <= n; ++i) {\n\t\tif(a[i] && !a[i + 1]) aa[++cnt].l = las + 1, aa[cnt].r = i;\n\t\tif(!a[i]) las = i; \n\t}\n\tlas = 0;\n\tfor(int i = 1; i <= sqrt(k); ++i)\n\t\tif(k % i == 0) kk[++cnt1] = i;\n\tint cc = cnt1;\n\tfor(int i = cc; i >= 1; --i)\n\t\tif(k != kk[i] * kk[i]) kk[++cnt1] = k / kk[i];\n\tsort(aa + 1, aa + 1 + cnt, cmp);\n\tfor(int i = 1; i <= m; ++i) {\n\t\tif(!b[i]){\n\t\t\tlas = i;\n\t\t\tcontinue;\n\t\t}\n\t\tif(b[i + 1]) continue;\n\t\t// las + 1 - i\n\t\tint nn = i - las;\n\t\tfor(int o = 1; o <= cnt; ++o) {\n\t\t\tint l = aa[o].l, r = aa[o].r;\n\t\t\tint mm = r - l + 1;\n\t\t\tif(nn * mm < k) break;\n\t\t\telse if(nn * mm == k) ans += 1;\n\t\t\telse \n\t\t\tfor(int j = 1; j <= cnt1; ++j)\n\t\t\t\tif(nn - kk[j] + 1 > 0 && mm - k / kk[j] + 1 > 0)\n\t\t\t\t\tans += (nn - kk[j] + 1) * (mm - k / kk[j] + 1);\n\t\t\t\telse if(nn - kk[j] + 1 <= 0) break;\n\t\t}\n\t}\n\tcout << ans;\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/bvejncph"
+  },
+  {
+   "lid": "5xc5z5rx",
+   "title": "题解 CF1323B 【Count Subrectangles】",
+   "category": 2,
+   "time": 1583850405,
+   "upvote": 0,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 59388,
+    "name": "VinstaG173"
+   },
+   "content": "我真的不是数据结构学傻的选手，只是看见我一时半会不会的题就想数据结构（\n\n我在考场上 naive 地用的树状数组做法。\n\n想到肯定是由 $a$ 中连续 $i$ 个 $1$ 和 $b$ 中连续 $j$ 个 $1$ 组成的一个矩形，其中 $ij=k$。\n\n于是我们只要统计一个数列中连续 $x$ 个 $1$ 的数量就可以了。\n\n下面开始发傻。\n\n我们令连续一段为 $1$ 且两端都为 $0$ 的序列长度为 $k$ 的有 $t_k$ 个，上面要求的东西显然是\n\n$$\\sum_{i=x}^n t_i(i-x+1)$$\n\n于是我一眼看见 B 后一时没思路，于是我很 naive 地想了个树状数组。\n\n我们对于每个数列开一个树状数组，反向一下，一个每次给第 $i$ 位加 $i$，另一个加 $1$，然后我们就得到了\n\n$$\\sum_{i=x}^n t_i \\cdot i$$\n\n和\n\n$$\\sum_{i=x}^n t_i$$\n\n用上面减去下面的 $i-1$ 倍就完了，枚举一下 $k$ 的因数，又臭又长还带个 $\\log$，被吊打。\n\n技不如人，肝败吓疯。\n\nCode:\n```cpp\n#include<cstdio>\n#define ll long long\nll ans;\nint n,m,K,v,s;\nint c1[70003],c2[70003],c3[70003],c4[70003],l[70003];\ninline void a1(int x,int k)\n{\n\twhile(x<=n)\n\t{\n\t\tc1[x]+=k;\n\t\tx+=l[x];\n\t}\n}\ninline int s1(int x)\n{\n\tint t=0;\n\twhile(x>0)\n\t{\n\t\tt+=c1[x];\n\t\tx-=l[x];\n\t}\n\treturn t;\n}\ninline void a2(int x,int k)\n{\n\twhile(x<=m)\n\t{\n\t\tc2[x]+=k;\n\t\tx+=l[x];\n\t}\n}\ninline int s2(int x)\n{\n\tint t=0;\n\twhile(x>0)\n\t{\n\t\tt+=c2[x];\n\t\tx-=l[x];\n\t}\n\treturn t;\n}\ninline void a3(int x,int k)\n{\n\twhile(x<=n)\n\t{\n\t\tc3[x]+=k;\n\t\tx+=l[x];\n\t}\n}\ninline int s3(int x)\n{\n\tint t=0;\n\twhile(x>0)\n\t{\n\t\tt+=c3[x];\n\t\tx-=l[x];\n\t}\n\treturn t;\n}\ninline void a4(int x,int k)\n{\n\twhile(x<=m)\n\t{\n\t\tc4[x]+=k;\n\t\tx+=l[x];\n\t}\n}\ninline int s4(int x)\n{\n\tint t=0;\n\twhile(x>0)\n\t{\n\t\tt+=c4[x];\n\t\tx-=l[x];\n\t}\n\treturn t;\n}\nint main()\n{\n\tscanf(\" %d %d %d\",&n,&m,&K);\n\tfor(int i=1;i<=((n>m)?n:m);++i)l[i]=i&(-i);\n\tfor(int i=0;i<n;++i)\n\t{\n\t\tscanf(\" %d\",&v);\n\t\tif(v)++s;\n\t\telse\n\t\t{\n\t\t\tif(s)a1(n-s+1,1),a3(n-s+1,s);\n\t\t\ts=0;\n\t\t}\n\t}\n\ta1(n-s+1,1),a3(n-s+1,s);\n\ts=0;\n\tfor(int i=0;i<m;++i)\n\t{\n\t\tscanf(\" %d\",&v);\n\t\tif(v)++s;\n\t\telse\n\t\t{\n\t\t\tif(s)a2(m-s+1,1),a4(m-s+1,s);\n\t\t\ts=0;\n\t\t}\n\t}\n\ta2(m-s+1,1),a4(m-s+1,s);\n\tfor(int i=1,j;i<=n&&i*i<=K;++i)\n\t{\n\t\tif(K%i)continue;\n\t\tj=K/i;\n\t\tif(j<=m)\n\t\t{\n\t\t\tans+=(s3(n-i+1)-1ll*(i-1)*s1(n-i+1))*(s4(m-j+1)-1ll*(j-1)*s2(m-j+1));\n\t\t}\n\t}\n\tfor(int i=1,j;i<=m&&i*i<K;++i)\n\t{\n\t\tif(K%i)continue;\n\t\tj=K/i;\n\t\tif(j<=n)\n\t\t{\n\t\t\tans+=(s4(m-i+1)-1ll*(i-1)*s2(m-i+1))*(s3(n-j+1)-1ll*(j-1)*s1(n-j+1));\n\t\t}\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n\t\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/5xc5z5rx"
+  },
+  {
+   "lid": "69xvq941",
+   "title": "题解 CF1323B 【Count Subrectangles】",
+   "category": 2,
+   "time": 1583807710,
+   "upvote": 0,
+   "replyCount": 2,
+   "favorCount": 0,
+   "author": {
+    "uid": 108949,
+    "name": "Meatherm"
+   },
+   "content": "容易观察到 $c$ 的一个子矩阵若全为 $1$，则它对应的 $a$ 序列和 $b$ 序列中的这一段一定都是 $1$。\n\n考虑求出 $a$ 序列和 $b$ 序列中每一段连续的 $1$。设这样的段有 $das$/$dbs$ 个，第 $i$ 段的长是 $da_i$/$db_i$。\n\n从 $1$ 到 $n$ 枚举满足 $x|k$ 的 $x$，统计 $x\\times \\frac kx$ 的全 $1$ 矩阵数量。显然，这样的矩阵数量有 $\\sum_{i=1}^{das} \\max \\{da_i-x+1,0\\} \\times \\sum_{j=1}^{dbs} \\max\\{db_j-\\frac kx +1,0\\}$ 个。\n\n答案即为所有合法矩阵数量的和。\n\n看到这里可能有人要问了，从 $1$ 到 $n$ 枚举 $x$，然后统计上式的复杂度是 $O(n \\times (n+m))$ 的，无法通过本题。我们选择在 $x\\nmid k$ 的时候跳过，减少运行时间。由于 $[1,40000]$ 中因子最多的数只有 $96$ 个因子，则上式最多被统计 $96$ 次，复杂度可以接受。\n\n这道题需要使用 `long long`，否则会在 #6 WA。\n\n```cpp\n# include <bits/stdc++.h>\n# define rr register\n# define int long long\nconst int N=100010,INF=0x3f3f3f3f;\nint a[N],b[N];\nint n,m,k;\nint da[N],das;\nint db[N],dbs;\ninline int read(void){\n\tint res,f=1;\n\tchar c;\n\twhile((c=getchar())<'0'||c>'9')\n\t\tif(c=='-')f=-1;\n\tres=c-48;\n\twhile((c=getchar())>='0'&&c<='9')\n\t\tres=res*10+c-48;\n\treturn res*f;\n}\nsigned main(void){\n\tn=read(),m=read(),k=read();\n\tfor(rr int i=1;i<=n;++i){\n\t\ta[i]=read();\n\t}\n\tfor(rr int i=1;i<=m;++i){\n\t\tb[i]=read();\n\t}\n\tbool flag=false;\n\tint cnt=0;\n\tfor(rr int i=1;i<=n;++i){\n\t\tif(!a[i]){\n\t\t\tif(flag){\n\t\t\t\tda[++das]=cnt;\n\t\t\t\tcnt=0;\n\t\t\t\tflag=false;\n\t\t\t}\n\t\t}else{\n\t\t\tif(!flag){\n\t\t\t\tflag=true;\n\t\t\t}\n\t\t\t++cnt;\n\t\t}\n\t}\n\tif(flag){\n\t\tda[++das]=cnt;\n\t\tcnt=0;\n\t\tflag=false;\n\t}\n\tfor(rr int i=1;i<=m;++i){\n\t\tif(!b[i]){\n\t\t\tif(flag){\n\t\t\t\tdb[++dbs]=cnt;\n\t\t\t\tcnt=0;\n\t\t\t\tflag=false;\n\t\t\t}\n\t\t}else{\n\t\t\tif(!flag){\n\t\t\t\tflag=true;\n\t\t\t}\n\t\t\t++cnt;\n\t\t}\n\t}\n\tif(flag){\n\t\tdb[++dbs]=cnt;\n\t\tcnt=0;\n\t\tflag=false;\n\t}\n\tint ans=0;\n\tfor(rr int i=1;i<=n;++i){\n\t\tif(k%i)\n\t\t\tcontinue;\n\t\tint j=(k/i),cnta=0,cntb=0;\n\t\tfor(rr int k=1;k<=das;++k){\n\t\t\tcnta+=std::max(0ll,(da[k]-i+1));\n\t\t}\n\t\tfor(rr int k=1;k<=dbs;++k){\n\t\t\tcntb+=std::max(0ll,(db[k]-j+1));\n\t\t}\n\t\tans+=cnta*cntb;\n\t} \n\tprintf(\"%I64d\",ans);\n\treturn 0;\n}\n/*\n1 0 1 1\n1 0 1 1\n0 0 0 0\n1 0 1 1\n*/\n```\n\n### ",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/69xvq941"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF1323B",
+ "fetched_at": "2026-12-30T13:35:27+08:00",
+ "source": "luogu.com.cn"
+}

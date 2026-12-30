@@ -1,0 +1,70 @@
+{
+ "pid": "CF2181D",
+ "type": "CF",
+ "name": "Doorway",
+ "difficulty": 4,
+ "difficultyName": "提高+/省选−",
+ "tags": [
+  7,
+  113
+ ],
+ "tagNames": [
+  "贪心",
+  "排序"
+ ],
+ "totalSubmit": 0,
+ "totalAccepted": 0,
+ "provider": "洛谷",
+ "limits": {
+  "time": [
+   3000
+  ],
+  "memory": [
+   1024000
+  ]
+ },
+ "samples": [
+  [
+   "2\n2 2 11 3 2\n3 4 12 1 1 2",
+   "4"
+  ],
+  [
+   "2\n2 0 7 2 4\n1 4 9 4",
+   "0"
+  ]
+ ],
+ "content": {
+  "name": "Doorway",
+  "background": null,
+  "description": "Nonsense 工程与研究大会大门的建造被委托给了一位未来的与会者，他决定采用多层推拉门的设计。\n\n每一层可以描述为一个被实心墙壁限定的水平方向区间，其中包含若干长度固定的推拉门。在每一层中，每扇门都可以独立地向左或向右移动，只要不与其它门或墙壁重叠。所有层彼此平行，竖直堆叠。\n\n完工后，组织者发现一个问题：大门很难完全打开。由于预计会有大量与会者，他们需要尽可能扩大开口，使所有人都能自由通过。\n\n开口的大小定义为——在所有层中，每个该区间之内的点都没有门或墙所覆盖的所有水平区间长度之和。你的任务是，已知每层门的布局，求出可以实现的最大开口大小。",
+  "formatI": "第一行包含一个整数 $n$（$1 \\le n \\le 100\\,000$）——门的层数。\n\n接下来的 $n$ 行，每行以三个整数 $k_i$、$x_{i,1}$、$x_{i,2}$（$0 \\le k_i \\le 300\\,000$；$0 \\le x_{i,1} < x_{i,2} \\le 10^9$）开头，分别表示该层推拉门的数量以及该层左侧和右侧墙壁的 $x$ 坐标。$x_{i,1}$ 位置和 $x_{i,2}$ 位置各有一堵墙，$x < x_{i,1}$ 或 $x > x_{i,2}$ 的位置都被墙壁阻挡。\n\n随后是 $k_i$ 个整数 $l_{i,1}, \\ldots, l_{i,k_i}$（$1 \\le l_{i,j}$；$\\sum\\limits_{j=1}^{k_i} l_{i,j} \\le x_{i,2} - x_{i,1}$），依次表示该层从最左侧到最右侧的推拉门的长度。\n\n保证 $\\sum\\limits_{i=1}^n k_i \\le 300\\,000$。",
+  "formatO": "输出一行一个整数，表示通过移动每层推拉门可以获得的最大可能开口的大小。",
+  "hint": "下图显示了第一个样例的解法。墙体用黑色填充，门用不同深浅的灰色填充，开口部分为白色。当每层上的第一扇门全部靠左，剩下的门靠右移动时，可以获得宽度为 4 的最大开口。\n\n![](https://cdn.luogu.com.cn/upload/vjudge_pic/CF2181D/645ca69e5a0553a641aa64ab403fcc1b317b1d132f6f50a5ba7c27026e1cd510.png)\n\n由 ChatGPT 5 翻译",
+  "locale": "zh-CN"
+ },
+ "translations": null,
+ "solution_total": 1,
+ "solutions_fetched": 1,
+ "complete": true,
+ "solutions": [
+  {
+   "lid": "nap6e0rv",
+   "title": "题解：CF2181D Doorway",
+   "category": 2,
+   "time": 1766937328,
+   "upvote": 1,
+   "replyCount": 0,
+   "favorCount": 0,
+   "author": {
+    "uid": 350880,
+    "name": "MaxBlazeResFire"
+   },
+   "content": "该题解与[主题库版](https://www.luogu.com.cn/article/95sukope)完全一致。\n\n显然门板要靠边。\n\n那么每一层有 $k_i+1$ 种决策，第 $j$ 种决策可以用 $(L_{i,j},R_{i,j})$ 来表示，也即这一层的缝隙。\n\n现在需要在每一层选一个决策，最大化 $\\displaystyle\\min R-\\max L$。\n\n注意到不同的 $L$ 只有 $O(\\sum k)$ 个，因此考虑离散化后直接枚举。枚举一个 $L$ 时，显然一层的决策是选择最大的 $L_{j}\\leq L$；又因为同一层所有决策中 $L$ 单调增加，$R$ 单调递减，所以每个 $R$ 对一个后缀生效起取 $\\min$ 的作用，我们直接维护每个 $R$ 做出贡献的时刻即可，这是持久化的。\n\n复杂度 $O(\\sum k\\log\\sum k)$。\n\n```cpp\n#include<bits/stdc++.h>\nusing namespace std;\n\n#define int long long\n#define MAXN 400005\nint n,k[MAXN],X1[MAXN],X2[MAXN];\nint ssf[MAXN],cnt = 0;\n\nvector<int> tim[MAXN];\nvector< pair<int,int> > T[MAXN];\n\nsigned main(){\n\tscanf(\"%lld\",&n);\n\tfor( int i = 1 ; i <= n ; i ++ ){\n\t\tscanf(\"%lld%lld%lld\",&k[i],&X1[i],&X2[i]);\n\t\tvector<int> C( k[i] + 1 ),pre( k[i] + 1 ),suf( k[i] + 1 );\n\t\tint s = 0;\n\t\tfor( int j = 1 ; j <= k[i] ; j ++ )\n\t\t\tscanf(\"%lld\",&C[j]),s += C[j];\n\t\tpre[0] = X1[i];\n\t\tfor( int j = 1 ; j <= k[i] ; j ++ )\n\t\t\tpre[j] = pre[j - 1] + C[j];\n\t\tsuf[0] = X2[i] - s;\n\t\tfor( int j = 1 ; j <= k[i] ; j ++ )\n\t\t\tsuf[j] = suf[j - 1] + C[j];\n\t\tfor( int j = 0 ; j <= k[i] ; j ++ )\n\t\t\tT[i].emplace_back( make_pair( pre[j] , suf[j] ) );\n\t}\n\tfor( int i = 1 ; i <= n ; i ++ )\n\t\tfor( pair<int,int> p : T[i] )\n\t\t\tssf[++cnt] = p.first;\n\tsort( ssf + 1 , ssf + cnt + 1 );\n\tcnt = unique( ssf + 1 , ssf + cnt + 1 ) - ( ssf + 1 );\n\tfor( int i = 1 ; i <= n ; i ++ ){\n\t\tfor( int j = 0 ; j < k[i] ; j ++ ){\n\t\t\tint id = lower_bound( ssf + 1 , ssf + cnt + 1 , T[i][j + 1].first ) - ssf;\n\t\t\ttim[id - 1].emplace_back( T[i][j].second );\n\t\t}\n\t\tint id = lower_bound( ssf + 1 , ssf + cnt + 1 , T[i][0].first ) - ssf;\n\t\ttim[id - 1].emplace_back( -(int)1e18 ); \n\t}\n\tint Rig = (int)1e18,ans = 0;\n\tfor( int i = 1 ; i <= n ; i ++ ) Rig = min( Rig , T[i][k[i]].second );\n\tans = max( ans , Rig - ssf[cnt] );\n\tfor( int Timer = cnt - 1 ; Timer >= 1 ; Timer -- ){\n\t\tfor( int p : tim[Timer] ) Rig = min( Rig , p );\n\t\tans = max( ans , Rig - ssf[Timer] );\n\t}\n\tprintf(\"%lld\\n\",ans);\n\treturn 0;\n}\n```",
+   "contentFull": true,
+   "url": "https://www.luogu.com.cn/article/nap6e0rv"
+  }
+ ],
+ "url": "https://www.luogu.com.cn/problem/CF2181D",
+ "fetched_at": "2026-12-30T13:42:46+08:00",
+ "source": "luogu.com.cn"
+}
